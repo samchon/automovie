@@ -1,6 +1,6 @@
 import {
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
+  type AutoMovieCorePhysicsGjkTypes,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanAuditTangleModel,
@@ -127,7 +127,7 @@ interface IColliderHolder {
   readonly fallback: ReturnType<typeof preparePlacedHumanArmColliders>;
 }
 
-const EMPTY_SOLIDS: AutoMovieEnginePhysicsGjkTypes.ISolid[] = [];
+const EMPTY_SOLIDS: AutoMovieCorePhysicsGjkTypes.ISolid[] = [];
 
 class LazyLink implements IHumanArmTrajectoryLinksLink {
   public readonly part: number;
@@ -138,7 +138,7 @@ class LazyLink implements IHumanArmTrajectoryLinksLink {
   public readonly offset: number;
   private readonly indices: readonly number[] | undefined;
   private readonly holder: IColliderHolder;
-  private cached: AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined;
+  private cached: AutoMovieCorePhysicsGjkTypes.ISolid[] | undefined;
 
   public constructor(
     part: number,
@@ -162,7 +162,7 @@ class LazyLink implements IHumanArmTrajectoryLinksLink {
     this.holder = holder;
   }
 
-  public get solids(): AutoMovieEnginePhysicsGjkTypes.ISolid[] {
+  public get solids(): AutoMovieCorePhysicsGjkTypes.ISolid[] {
     if (this.cached !== undefined) return this.cached;
     const indices: readonly number[] | undefined = this.indices;
     if (indices === undefined || indices.length === 0) {
@@ -171,7 +171,7 @@ class LazyLink implements IHumanArmTrajectoryLinksLink {
     }
     const source: IPlacedHumanArmColliders = (this.holder.colliders ??=
       this.holder.fallback(this.holder.placed));
-    const list: AutoMovieEnginePhysicsGjkTypes.ISolid[] = new Array(
+    const list: AutoMovieCorePhysicsGjkTypes.ISolid[] = new Array(
       indices.length,
     );
     for (let i: number = 0; i < indices.length; ++i)

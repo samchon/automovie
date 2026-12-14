@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   AutoMovieMotionSampleSide,
   IAutoMovieMotionHumanComposed,
@@ -22,7 +22,7 @@ export function prepareContinueHumanFrameWithCodec(
     read,
     posed,
     side,
-    AutoMovieEngineMotionSampling.prepareSamplePoseVelocity(
+    AutoMovieCoreMotionSampling.prepareSamplePoseVelocity(
       codec,
       HUMAN_SEGMENT_CLOCK_STEP,
       side,

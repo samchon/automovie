@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanWalkCadence,
   IAutoMovieRandom,
@@ -21,7 +21,7 @@ const ROUNDING: number = 64 * Number.EPSILON * 16;
 
 /** A stream whose lock draw is 0.5 and whose normal draws are the median. */
 function centered(): IAutoMovieRandom {
-  const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom("0000000000000000");
+  const random: IAutoMovieRandom = AutoMovieCoreRandom.createRandom("0000000000000000");
   return { ...random, float: (index: number): number => (index === 0 ? 0.5 : 0.25) };
 }
 

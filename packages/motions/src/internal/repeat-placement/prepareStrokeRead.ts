@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
@@ -132,7 +132,7 @@ export function prepareStrokeRead(
           ? line(context, effector.value, stroke.goal, props.start)
           : {
               success: true,
-              value: AutoMovieEngineVector3.normalize(stroke.along),
+              value: AutoMovieCoreVector3.normalize(stroke.along),
             };
       if (!along.success) return along;
       if (along.warnings !== undefined) warnings.push(...along.warnings);
@@ -147,8 +147,8 @@ export function prepareStrokeRead(
           type: "offset",
           of: stroke.goal,
           transform: {
-            position: AutoMovieEngineVector3.scale(along.value, stroke.travel),
-            rotation: AutoMovieEngineQuaternion.identity(),
+            position: AutoMovieCoreVector3.scale(along.value, stroke.travel),
+            rotation: AutoMovieCoreQuaternion.identity(),
           },
         },
       });
@@ -188,22 +188,22 @@ export function prepareStrokeRead(
         if (!selected.success) return withContactWarnings(selected, observed);
         const face: IAutoMovieRigidTransform = selected.value;
         const normal: IAutoMovieVector3 =
-          AutoMovieEngineQuaternion.rotateVector(face.rotation, {
+          AutoMovieCoreQuaternion.rotateVector(face.rotation, {
             x: 0,
             y: 1,
             z: 0,
           });
         // Turning about r × n lifts the face off the goal along its normal.
-        const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.cross(
-            AutoMovieEngineVector3.subtract(face.position, pivot),
+        const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+          AutoMovieCoreVector3.cross(
+            AutoMovieCoreVector3.subtract(face.position, pivot),
             normal,
           ),
         );
         return withContactWarnings({ ...selected, value: turned(
           goal,
           pivot,
-          AutoMovieEngineQuaternion.prepareAxisAngle(axis)(angle),
+          AutoMovieCoreQuaternion.prepareAxisAngle(axis)(angle),
         ) }, observed);
       }));
     }
@@ -238,8 +238,8 @@ export function prepareStrokeRead(
         return { ...observed, value: turned(
           goal,
           placed.position,
-          AutoMovieEngineQuaternion.prepareAxisAngle(
-            AutoMovieEngineQuaternion.rotateVector(placed.rotation, {
+          AutoMovieCoreQuaternion.prepareAxisAngle(
+            AutoMovieCoreQuaternion.rotateVector(placed.rotation, {
               x: 0,
               y: 1,
               z: 0,
@@ -267,7 +267,7 @@ export function prepareStrokeRead(
       );
       if (!point.success) return point;
       if (point.warnings !== undefined) warnings.push(...point.warnings);
-      const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
         stroke.axis,
       );
       const aim: ReturnType<typeof prepareAim> = prepareAim(point.value, axis);
@@ -293,7 +293,7 @@ export function prepareStrokeRead(
             ? prepareCentred(context, stroke.target, base, aim)
             : (): IAutoMovieHumanLimbGoal => fixed;
         const up: (degrees: number) => IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+          AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
         const half: number = stroke.span / 2;
         const swing: (ratio: number) => number = prepareHumanStrokeSwing();
         return still(prepareStrokeGoal((posture: IAutoMovieMotionHumanPosture, t: number): Observation => {
@@ -377,7 +377,7 @@ export function prepareStrokeRead(
           of: stroke.frame,
           transform: {
             position: first,
-            rotation: AutoMovieEngineQuaternion.identity(),
+            rotation: AutoMovieCoreQuaternion.identity(),
           },
         },
       });
@@ -396,14 +396,14 @@ export function prepareStrokeRead(
           if (at.ratio <= 0 || at.ratio >= 1) return observed;
           const placed: ReturnType<BeneathFrame> = frame(posture, t);
           if (!placed.success) return withContactWarnings(placed, observed);
-          const local: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.subtract(
+          const local: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+            AutoMovieCoreVector3.subtract(
               timed.at(at.ratio * timed.end),
               first,
             ),
             at.amplitude,
           );
-          const delta: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          const delta: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
             placed.value.rotation,
             local,
           );

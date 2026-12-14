@@ -2,7 +2,7 @@ import type { IAutoMovieMeshPiece } from "@automovie/interface";
 
 /**
  * The cuff of a worn cloth chamber, from its measured pieces
- * (`AutoMovieEngineSoftBody.measureDomainPieces`): the one boundary cycle of
+ * (`AutoMovieCoreSoftBody.measureDomainPieces`): the one boundary cycle of
  * its one connected piece, in the cycle's own winding and from its own first
  * particle, when that cycle holds the marker; undefined when the cloth is not
  * one connected chamber whose sole opening holds the marker.

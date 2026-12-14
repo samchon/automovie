@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeNecklace } from "../../props/AutoMovieArchetypeNecklace";
@@ -27,7 +27,7 @@ describe("createNecklaceArchetype", (): void => {
       const necklace = requireArchetypeFixture(createNecklaceArchetype({ kind: "chain", length }, 1));
       const { a, b } = loop(necklace);
       assert.equal(a > b, length > 2 * Math.PI * b, "deeper than wide exactly when longer than the breadth's circle");
-      assert.ok(Math.abs(AutoMovieEngineGeometry.ellipsePerimeterRamanujan1(a, b) - length) <= 1e-9);
+      assert.ok(Math.abs(AutoMovieCoreGeometry.ellipsePerimeterRamanujan1(a, b) - length) <= 1e-9);
     }
     for (const seed of [0, 1, 2]) {
       const { a, b } = loop(requireArchetypeFixture(createNecklaceArchetype({ kind: "ribbon" }, seed)));

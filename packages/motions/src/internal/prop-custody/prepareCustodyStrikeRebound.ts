@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -59,8 +59,8 @@ export function prepareCustodyStrikeRebound(
       reason: "the prop has no incoming flight at the strike",
       fix: "place the strike while an earlier launch is still in flight",
     }, film), admitted, read);
-  const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.subtract(
+  const velocity: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    AutoMovieCoreVector3.subtract(
       approach.frame.position,
       approach.before.position,
     ),
@@ -70,11 +70,11 @@ export function prepareCustodyStrikeRebound(
     prepareCustodyImpactFrame(context, effector, time, hand);
   if (!contact.success) return withContactWarnings(contact, admitted, read);
   const impact: IAutoMovieRigidTransform = contact.value;
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     impact.rotation,
     UP,
   );
-  const toward: number = AutoMovieEngineVector3.dot(velocity, normal);
+  const toward: number = AutoMovieCoreVector3.dot(velocity, normal);
   if (toward >= 0)
     return withContactWarnings(refuseHumanMotion({
       kind: "reach",
@@ -88,7 +88,7 @@ export function prepareCustodyStrikeRebound(
   const value: IRebound = {
     frame: approach.frame,
     impact,
-    velocity: AutoMovieEngineVector3.addScaled(
+    velocity: AutoMovieCoreVector3.addScaled(
       velocity,
       normal,
       -(1 + restitution) * toward,

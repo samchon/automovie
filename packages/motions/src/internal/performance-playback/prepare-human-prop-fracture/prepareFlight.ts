@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineAir,
-  AutoMovieEngineGravity,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreAir,
+  AutoMovieCoreGravity,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanObject,
   IAutoMoviePhysicalShape,
@@ -26,26 +26,26 @@ export function prepareFlight(
   for (const shape of shapes)
     height = Math.min(
       height,
-      AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(frame).min.y,
+      AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(frame).min.y,
     );
   if (height < 0 || height === Infinity)
     throw new RangeError(
       "A departing fragment needs colliders on or above the floor at the fracture.",
     );
 
-  const velocity: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const velocity: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     frame.rotation,
     localVelocity,
   );
   const projectile: IAutoMovieProjectile = {
     origin: frame.position,
     velocity,
-    gravity: AutoMovieEngineGravity.DOWN,
+    gravity: AutoMovieCoreGravity.DOWN,
   };
 
   // The positive root of h + vy*t - g*t²/2. Rationalize the descending
   // branch to avoid subtracting nearly equal speeds near the floor.
-  const gravity: number = AutoMovieEngineGravity.STANDARD;
+  const gravity: number = AutoMovieCoreGravity.STANDARD;
   const impactSpeed: number = Math.hypot(
     velocity.y,
     Math.sqrt(height) * Math.sqrt(2 * gravity),
@@ -55,7 +55,7 @@ export function prepareFlight(
       ? height / (impactSpeed / 2 - velocity.y / 2)
       : velocity.y / gravity + impactSpeed / gravity;
   const fall: (t: number) => IAutoMovieProjectileState =
-    AutoMovieEngineAir.prepareProjectile(projectile);
+    AutoMovieCoreAir.prepareProjectile(projectile);
   const rest: IAutoMovieVector3 = {
     ...fall(stop).position,
     y: frame.position.y - height,

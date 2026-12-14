@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEnginePhysicalGeometry } from "@automovie/engine";
+import { AutoMovieCorePhysicalGeometry } from "@automovie/core";
 import {
   AutoMovieRenderCollisionSource,
   AutoMovieRenderDualQuaternionSkinning,
@@ -69,7 +69,7 @@ test("collects placed collision parts and observes them in place and in motion",
     [1, true],
   );
 
-  const geometry = await AutoMovieEnginePhysicalGeometry.prepare();
+  const geometry = await AutoMovieCorePhysicalGeometry.prepare();
   const skinScene: THREE.Scene = new THREE.Scene();
   const skinGeometry: THREE.BoxGeometry = new THREE.BoxGeometry(1, 1, 1);
   const vertices: number = skinGeometry.getAttribute("position").count;

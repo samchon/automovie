@@ -10,7 +10,7 @@ import { humanConicReliefRecentreLay } from "../internal/conic/conic-relief-rece
  * A family's relief nets re-expressed in the chart of a family re-centred on another origin line (`AutoMovieHumanConicRecentre`): the
  * same skin, each net written over a window of the new chart.
  *
- * What a net is to the chart (`IAutoMovieLoftRelief`, `AutoMovieEngineLoftReliefCompose.point`): the skin at a chart address `(s, t)` is the
+ * What a net is to the chart (`IAutoMovieLoftRelief`, `AutoMovieCoreLoftReliefCompose.point`): the skin at a chart address `(s, t)` is the
  * wall's point there moved by `h_k(s, t) e_k(t)` for every net `k`, all read at the one address. `e_k` is a fixed world axis, or with
  * `turn` the direction `cos(t - c) axis + sin(t - c) turn` about the window's middle `c`, which turns with the chart's phase. So the
  * origin enters a net three ways: its window is a rectangle of the chart, its heights are a tensor spline over that rectangle, and a

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionKinematics,
-  AutoMovieEngineRomTolerance,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMotionKinematics,
+  AutoMovieCoreRomTolerance,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieVector3Tuple,
@@ -92,7 +92,7 @@ export function prepareHumanCapturePalmReach(
     handBone.worldRotation,
   );
   const topology: IAutoMovieSkeletonTopology =
-    AutoMovieEngineKinematics.indexSkeletonTopology(prepared.skeleton);
+    AutoMovieCoreKinematics.indexSkeletonTopology(prepared.skeleton);
   const shoulder: THREE.Vector3 = origin("rightUpperArm");
   const length: number = shoulder.distanceTo(origin("rightLowerArm"));
   const local: THREE.Quaternion = rest.clone().invert();
@@ -102,8 +102,8 @@ export function prepareHumanCapturePalmReach(
     new THREE.Vector3(...knuckles[4]!).sub(wrist).applyQuaternion(local),
     palm.clone().applyQuaternion(local),
   ];
-  const resolve: ReturnType<typeof AutoMovieEngineKinematics.prepareResolvePose> =
-    AutoMovieEngineKinematics.prepareResolvePose(
+  const resolve: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> =
+    AutoMovieCoreKinematics.prepareResolvePose(
       prepared.skeleton,
       prepared.jointAxes,
       prepared.restFrames,
@@ -111,7 +111,7 @@ export function prepareHumanCapturePalmReach(
       ["rightLowerArm", "rightHand"],
     );
   const clamp: IAutoMovieClampPose.IJoints =
-    AutoMovieEngineKinematics.prepareClampJointToSkeleton(
+    AutoMovieCoreKinematics.prepareClampJointToSkeleton(
       prepared.skeleton, prepared.jointAxes,
     );
   const chain: AutoMovieHumanoidBone[] = [
@@ -146,7 +146,7 @@ export function prepareHumanCapturePalmReach(
       length,
     );
     const orientation: THREE.Quaternion = rotation.multiply(rest);
-    const seed: IAutoMoviePose = AutoMovieEngineMotionKinematics.prepareFitChainToTarget({
+    const seed: IAutoMoviePose = AutoMovieCoreMotionKinematics.prepareFitChainToTarget({
       skeleton: prepared.skeleton,
       jointAxes: prepared.jointAxes,
       restFrames: prepared.restFrames,
@@ -165,9 +165,9 @@ export function prepareHumanCapturePalmReach(
       );
       return joint === undefined ? [0, 0, 0] : angles(joint);
     });
-    const descend: ReturnType<typeof AutoMovieEngineKinematics.prepareFitDigitDescent> =
-      AutoMovieEngineKinematics.prepareFitDigitDescent(start.length, {
-        step: AutoMovieEngineRomTolerance,
+    const descend: ReturnType<typeof AutoMovieCoreKinematics.prepareFitDigitDescent> =
+      AutoMovieCoreKinematics.prepareFitDigitDescent(start.length, {
+        step: AutoMovieCoreRomTolerance,
         project: (x: readonly number[]): number[] => joints(x).map(clamp).flatMap(angles),
         read: (x: readonly number[]): IAutoMovieFitDigitDescent.IReading => {
           const resolved: IAutoMovieResolvedBone[] = resolve({

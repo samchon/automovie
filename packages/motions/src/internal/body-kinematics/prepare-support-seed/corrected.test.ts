@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieResolvedBone, IAutoMovieResolvedBones } from "@automovie/interface";
 
 import type { IEffector } from "./IEffector";
@@ -10,14 +10,14 @@ import type { Target } from "./Target";
 import { corrected } from "./corrected";
 
 describe("corrected", () => {
-  const foot = AutoMovieEngineBoneIndex.leftFoot;
-  const toes = AutoMovieEngineBoneIndex.leftToes;
+  const foot = AutoMovieCoreBoneIndex.leftFoot;
+  const toes = AutoMovieCoreBoneIndex.leftToes;
   // The correction reads only each bone's name and world frame.
   const bone = (name: "leftFoot" | "leftToes", y: number): IAutoMovieResolvedBone =>
     ({
       bone: name,
       worldPosition: { x: 0.1, y, z: 0.2 },
-      worldRotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
+      worldRotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
     }) as IAutoMovieResolvedBone;
   const bones: IAutoMovieResolvedBones = [];
   (bones as IAutoMovieResolvedBone[])[foot] = bone("leftFoot", 0.08);

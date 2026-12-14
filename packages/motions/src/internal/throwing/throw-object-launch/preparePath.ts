@@ -1,4 +1,4 @@
-import { AutoMovieEngineAir, AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreAir, AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanThrowObjectLaunch,
   IAutoMovieVector3,
@@ -12,10 +12,10 @@ import type {
 export function preparePath(
   launch: IAutoMovieMotionHumanThrowObjectLaunch.ILaunch,
 ): (t: number) => IAutoMovieVector3 {
-  const projectile = AutoMovieEngineAir.prepareProjectile({
+  const projectile = AutoMovieCoreAir.prepareProjectile({
     origin: launch.point,
     velocity: launch.velocity,
-    gravity: AutoMovieEngineGravity.DOWN,
+    gravity: AutoMovieCoreGravity.DOWN,
   });
   return (t: number): IAutoMovieVector3 => projectile(t).position;
 }

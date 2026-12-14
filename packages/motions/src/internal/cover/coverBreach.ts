@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionEvent,
@@ -51,7 +51,7 @@ export function coverBreach(
       context.offset,
     );
   const world: IAutoMovieRigidTransform = reader.frame(context.offset);
-  const opens: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const opens: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     world.rotation,
     {
       x: 0,
@@ -60,8 +60,8 @@ export function coverBreach(
     },
   );
   if (
-    AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(
+    AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(
         context.entry.posture.root,
         world.position,
       ),

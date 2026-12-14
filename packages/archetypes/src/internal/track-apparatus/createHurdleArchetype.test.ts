@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeHurdle } from "../../sport/AutoMovieArchetypeHurdle";
@@ -43,8 +43,8 @@ test("sets each upright's centre a half post inside the bar's end, from the foot
 test("grips the bar from its approach side, its line along +X", (): void => {
   const bar = requireArchetypeFixture(createHurdleArchetype({ kind: "men400" }, 5)).affordances.find(({ id }) => id === "bar");
   assert.ok(bar !== undefined);
-  near(AutoMovieEngineQuaternion.rotateVector(bar.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 1, y: 0, z: 0 });
-  near(AutoMovieEngineQuaternion.rotateVector(bar.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: -1 });
+  near(AutoMovieCoreQuaternion.rotateVector(bar.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 1, y: 0, z: 0 });
+  near(AutoMovieCoreQuaternion.rotateVector(bar.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: -1 });
   assert.equal(bar.aperture, AutoMovieArchetypeHurdle.BAR_DEPTH);
 });
 

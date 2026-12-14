@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMoviePhysicalShapeCapsule,
@@ -29,10 +29,10 @@ export function prepareCapsule(
       (s): s is IAutoMoviePhysicalShapeCapsule => s.kind === "capsule",
     )!;
     const frame: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareCompose(part.pose)(shape.transform);
+      AutoMovieCoreRigidTransform.prepareCompose(part.pose)(shape.transform);
     return {
       centre: frame.position,
-      axis: AutoMovieEngineQuaternion.rotateVector(frame.rotation, Y),
+      axis: AutoMovieCoreQuaternion.rotateVector(frame.rotation, Y),
       radius: shape.radius,
       halfLength: shape.halfLength,
     };

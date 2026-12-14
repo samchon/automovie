@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanConversation,
   IAutoMovieMotionHumanGaze,
@@ -22,8 +22,8 @@ describe("planGroupGlances", () => {
     { speaker: "a", addressee: "c", start: 1.5, end: 2.5 },
     { speaker: "b", addressee: "a", start: 3, end: 4 },
   ];
-  const seeded: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(
-    AutoMovieEngineRandom.deriveSeed("group-conversation"),
+  const seeded: IAutoMovieRandom = AutoMovieCoreRandom.createRandom(
+    AutoMovieCoreRandom.deriveSeed("group-conversation"),
   );
   // At this draw both role means give a dwell longer than the one-second
   // spans, so each turn is one glance on the turn's own boundaries.

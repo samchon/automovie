@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -29,7 +29,7 @@ export function measureHumanReachOverHead(
   const raised: number = humanTimingTransport(traverse) +
     (rise > 0 ? humanTimingTransport(rise) : 0);
   const landed: number = raised + humanTimingTransport(
-    AutoMovieEngineVector3.distance(lifted.position, placed.position),
+    AutoMovieCoreVector3.distance(lifted.position, placed.position),
   );
   return {
     success: true,

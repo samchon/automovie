@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieVector3,
@@ -16,18 +16,18 @@ import type { IGlove } from "./IGlove";
  * toward, world metres.
  */
 export function prepareHumanGuardGlove(socket: IAutoMovieVector3): IGlove {
-  const reach: number = AutoMovieEngineVector3.length(socket);
+  const reach: number = AutoMovieCoreVector3.length(socket);
   return (
     at: IAutoMovieVector3,
     elbow: IAutoMovieVector3,
   ): IAutoMovieHumanLimbGoal => {
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(at, elbow),
+    const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(at, elbow),
     );
     return {
-      point: AutoMovieEngineVector3.subtract(
+      point: AutoMovieCoreVector3.subtract(
         at,
-        AutoMovieEngineVector3.scale(along, reach),
+        AutoMovieCoreVector3.scale(along, reach),
       ),
       bend: elbow,
     };

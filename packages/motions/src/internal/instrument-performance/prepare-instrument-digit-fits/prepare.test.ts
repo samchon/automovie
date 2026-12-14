@@ -1,7 +1,7 @@
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHand,
@@ -35,9 +35,9 @@ function sited(
   const hand: IAutoMovieRigidTransform = requireMotionValue(AutoMovieMotionHumanFrame.prepareAt(context, {
     target: { type: "link", link: "rightHand" },
   })(0));
-  return AutoMovieEngineVector3.add(
+  return AutoMovieCoreVector3.add(
     hand.position,
-    AutoMovieEngineQuaternion.rotateVector(hand.rotation, fits.offsets(pose).get(surface)!),
+    AutoMovieCoreQuaternion.rotateVector(hand.rotation, fits.offsets(pose).get(surface)!),
   );
 }
 

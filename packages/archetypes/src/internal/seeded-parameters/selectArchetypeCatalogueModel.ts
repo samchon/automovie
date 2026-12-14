@@ -1,4 +1,4 @@
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IArchetypeDrawState } from "./IArchetypeDrawState";
@@ -47,8 +47,8 @@ export function selectArchetypeCatalogueModel<Dimension extends string, Name ext
             Math.min(
               Math.floor(
                 names.length *
-                  AutoMovieEngineRandom.createRandom(
-                    AutoMovieEngineRandom.deriveSeed(state.root, axis),
+                  AutoMovieCoreRandom.createRandom(
+                    AutoMovieCoreRandom.deriveSeed(state.root, axis),
                   ).float(0),
               ),
               names.length - 1,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -348,7 +348,7 @@ export function act(
       goal.track = "live";
       goal.freedom = {
         type: "cone",
-        axis: AutoMovieEngineVector3.normalize(
+        axis: AutoMovieCoreVector3.normalize(
           humanHandPrepareOffset(context.body, side, "handBack", "relaxed")()
             .normal,
         ),
@@ -385,7 +385,7 @@ export function act(
       goal.track = "live";
       goal.freedom = {
         type: "cone",
-        axis: AutoMovieEngineVector3.normalize(
+        axis: AutoMovieCoreVector3.normalize(
           humanHandPrepareOffset(context.body, side, "indexTip", "point")()
             .normal,
         ),

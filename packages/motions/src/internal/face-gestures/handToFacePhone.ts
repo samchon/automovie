@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -62,22 +62,22 @@ export function handToFacePhone(
       tool: undefined,
     },
   )(bones);
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    bones[AutoMovieEngineBoneIndex[wrist]]!.worldRotation,
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    bones[AutoMovieCoreBoneIndex[wrist]]!.worldRotation,
     prepareHumanTouchEffectorAxis(side)("palm"),
   );
   let extension: number = 0;
   for (const part of prepareHumanColliderPlacement(body)(bones))
     for (const shape of part.shapes) {
       const support: IAutoMovieVector3 =
-        AutoMovieEnginePhysics.preparePhysicalShapeSupport(shape)(
+        AutoMovieCorePhysics.preparePhysicalShapeSupport(shape)(
           part.pose,
           normal,
         );
       extension = Math.max(
         extension,
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(support, palm),
+        AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.subtract(support, palm),
           normal,
         ),
       );

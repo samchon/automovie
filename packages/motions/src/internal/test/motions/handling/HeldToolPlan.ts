@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -32,7 +32,7 @@ export namespace HeldToolPlan {
 
   /** Keep fixture axes aligned with the parent frame. */
   export const IDENTITY: IAutoMovieRigidTransform["rotation"] =
-    AutoMovieEngineQuaternion.identity();
+    AutoMovieCoreQuaternion.identity();
 
   /** Check the action's cues in clock order. */
   export function expectEvents(
@@ -107,7 +107,7 @@ export namespace HeldToolPlan {
     };
     const hand: IAutoMovieResolvedBone = body.poseResolution.resolveMap(
       AutoMovieMotionHumanPosture.prepareDisplay(body)(posture),
-    )[AutoMovieEngineBoneIndex.rightHand]!;
+    )[AutoMovieCoreBoneIndex.rightHand]!;
     return {
       posture,
       wrist: { position: hand.worldPosition, rotation: hand.worldRotation },
@@ -122,7 +122,7 @@ export namespace HeldToolPlan {
     entryPoint: IAutoMovieVector3,
   ): (t: number) => IAutoMovieVector3 {
     const local: IAutoMovieVector3 =
-      AutoMovieEngineRigidTransform.prepareLocalPoint(entryWrist)(entryPoint);
+      AutoMovieCoreRigidTransform.prepareLocalPoint(entryWrist)(entryPoint);
     const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
       AutoMovieMotionHumanEvaluator.prepareRead(context.body, motion);
     const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
@@ -141,8 +141,8 @@ export namespace HeldToolPlan {
         context.entry.posture,
       );
       const hand: IAutoMovieResolvedBone =
-        hands.map(display(posture))[AutoMovieEngineBoneIndex.rightHand]!;
-      return AutoMovieEngineRigidTransform.preparePoint({
+        hands.map(display(posture))[AutoMovieCoreBoneIndex.rightHand]!;
+      return AutoMovieCoreRigidTransform.preparePoint({
         position: hand.worldPosition,
         rotation: hand.worldRotation,
       })(local);

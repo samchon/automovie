@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { drawPracticalLightConstruction } from "./drawPracticalLightConstruction";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -12,7 +12,7 @@ describe("drawPracticalLightConstruction", (): void => {
     assert.ok(Math.abs((d.length ?? NaN) - 0.255) <= 1e-12);
     assert.equal(d.diameter, 0.022);
     assert.equal(d.mass, 0.0645);
-    builder.box("block", AutoMovieEngineVector3.create(0.02, 0.2, 0.02), AutoMovieEngineVector3.create(0, 0.1, 0));
+    builder.box("block", AutoMovieCoreVector3.create(0.02, 0.2, 0.02), AutoMovieCoreVector3.create(0, 0.1, 0));
     const candle = builder.build(d.mass ?? NaN);
     assert.equal(candle.name, "candle");
     assert.equal(candle.acoustic, "soft");
@@ -24,7 +24,7 @@ describe("drawPracticalLightConstruction", (): void => {
       ["pendant", "pendant", "metal"],
     ] satisfies ["fireTorch" | "pendant", string, string][]) {
       const { builder, d } = requireArchetypeFixture(drawPracticalLightConstruction<"grip">(kind, { id: "practical" }, 4));
-      builder.box("block", AutoMovieEngineVector3.create(0.1, 0.1, 0.1), AutoMovieEngineVector3.create(0, 0.05, 0));
+      builder.box("block", AutoMovieCoreVector3.create(0.1, 0.1, 0.1), AutoMovieCoreVector3.create(0, 0.05, 0));
       const light = builder.build(d.mass ?? NaN);
       assert.equal(light.id, "practical", kind);
       assert.equal(light.name, name, kind);

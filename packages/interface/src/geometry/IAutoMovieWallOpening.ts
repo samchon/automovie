@@ -5,7 +5,7 @@
  * The wall builder refuses a blank or repeated `id`, a nonpositive size, an
  * opening reaching past the wall, two openings that overlap, two that meet only
  * at a corner and pinch the wall to a line, and a set that removes the whole
- * wall. `AutoMovieEngineBuiltEnvironment.boundaryWallCut` derives one per built
+ * wall. `AutoMovieCoreBuiltEnvironment.boundaryWallCut` derives one per built
  * opening from the bounding box of its profile's hull.
  */
 export interface IAutoMovieWallOpening {

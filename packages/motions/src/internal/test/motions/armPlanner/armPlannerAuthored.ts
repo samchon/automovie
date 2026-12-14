@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanArmClearance,
@@ -43,9 +43,9 @@ export function armPlannerAuthored(
         root:
           offset === undefined
             ? null
-            : AutoMovieEngineTransform.of(
+            : AutoMovieCoreTransform.of(
                 offset,
-                AutoMovieEngineQuaternion.identity(),
+                AutoMovieCoreQuaternion.identity(),
               ),
         joints: [],
       };
@@ -81,21 +81,21 @@ export namespace armPlannerAuthored {
     >,
     centre: IAutoMovieVector3,
   ): number {
-    const vector = AutoMovieEngineVector3.subtract(wrist, elbow);
-    const offset = AutoMovieEngineVector3.subtract(centre, elbow);
+    const vector = AutoMovieCoreVector3.subtract(wrist, elbow);
+    const offset = AutoMovieCoreVector3.subtract(centre, elbow);
     const along = Math.max(
       0,
       Math.min(
         1,
-        AutoMovieEngineVector3.dot(vector, offset) /
-          AutoMovieEngineVector3.dot(vector, vector),
+        AutoMovieCoreVector3.dot(vector, offset) /
+          AutoMovieCoreVector3.dot(vector, vector),
       ),
     );
-    return AutoMovieEngineVector3.distance(
+    return AutoMovieCoreVector3.distance(
       centre,
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         elbow,
-        AutoMovieEngineVector3.scale(vector, along),
+        AutoMovieCoreVector3.scale(vector, along),
       ),
     );
   }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanStrikingHeld } from "@automovie/interface";
 
 import { prepareStrikingHeldPoint } from "./prepareStrikingHeldPoint";
@@ -27,7 +27,7 @@ export function prepareStrikingHeldDeviation(
     asked: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
   ): number =>
     Math.max(
-      AutoMovieEngineVector3.distance(behind(fitted), behind(asked)),
-      AutoMovieEngineVector3.distance(working(fitted), working(asked)),
+      AutoMovieCoreVector3.distance(behind(fitted), behind(asked)),
+      AutoMovieCoreVector3.distance(working(fitted), working(asked)),
     );
 }

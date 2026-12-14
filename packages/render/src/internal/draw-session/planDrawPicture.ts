@@ -1,4 +1,4 @@
-import { AutoMovieEnginePlayback } from "@automovie/engine";
+import { AutoMovieCorePlayback } from "@automovie/core";
 import type { IAutoMoviePlaybackLayer } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
@@ -22,7 +22,7 @@ export function planDrawPicture(
     seconds,
   );
   const shown: IAutoMoviePlaybackLayer | null =
-    layers === null ? null : AutoMovieEnginePlayback.playbackShownLayer(layers);
+    layers === null ? null : AutoMovieCorePlayback.playbackShownLayer(layers);
   return {
     layers,
     shown,
@@ -30,6 +30,6 @@ export function planDrawPicture(
       shown ??
       (scene.cut === undefined
         ? null
-        : AutoMovieEnginePlayback.playbackEntryAt(scene.cut.entries, seconds)),
+        : AutoMovieCorePlayback.playbackEntryAt(scene.cut.entries, seconds)),
   };
 }

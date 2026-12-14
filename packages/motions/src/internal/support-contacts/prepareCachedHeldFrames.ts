@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -73,10 +73,10 @@ export function prepareCachedHeldFrames(
     if (limb !== "leftLeg" && limb !== "rightLeg") continue;
     const left: boolean = limb === "leftLeg";
     feet[limb] = {
-      heel: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      heel: AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
         left ? body.surfaces.sockets.heelLeft : body.surfaces.sockets.heelRight,
       ),
-      ball: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      ball: AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
         left ? body.surfaces.sockets.ballLeft : body.surfaces.sockets.ballRight,
       ),
     };
@@ -153,7 +153,7 @@ export function prepareCachedHeldFrames(
           a === b ? fromSeed : readSeed(limb.limb, b, arrived);
         let seedFn: ((ratio: number) => IAutoMovieSwivelSeed) | undefined;
         if (fromSeed !== null && toSeed !== null) {
-          const swivel: number = AutoMovieEngineMath.wrapDegrees(
+          const swivel: number = AutoMovieCoreMath.wrapDegrees(
             toSeed.swivel - fromSeed.swivel,
           );
           const turned: number = fromSeed.twist ?? 0;
@@ -203,9 +203,9 @@ export function prepareCachedHeldFrames(
             return heel.y <= ball.y ? heel : ball;
           }
         }
-        const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(a0.worldRotation),
-          AutoMovieEngineVector3.subtract(pivot, a0.worldPosition),
+        const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.inverse(a0.worldRotation),
+          AutoMovieCoreVector3.subtract(pivot, a0.worldPosition),
         );
         return {
           ...held0,
@@ -214,9 +214,9 @@ export function prepareCachedHeldFrames(
             at: [
               { ...pivot },
               target === undefined
-                ? AutoMovieEngineVector3.add(
+                ? AutoMovieCoreVector3.add(
                     b0.worldPosition,
-                    AutoMovieEngineQuaternion.rotateVector(
+                    AutoMovieCoreQuaternion.rotateVector(
                       b0.worldRotation,
                       local,
                     ),

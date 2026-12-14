@@ -1,4 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 
 import { smoothstep5 } from "./smoothstep5";
@@ -55,8 +55,8 @@ export function prepareHumanMandibularClearance(
     }
   }
   if (!faces.length) return null;
-  const nearest: ReturnType<typeof AutoMovieEngineGeometry.createSignedMeshQuery> =
-    AutoMovieEngineGeometry.createSignedMeshQuery(
+  const nearest: ReturnType<typeof AutoMovieCoreGeometry.createSignedMeshQuery> =
+    AutoMovieCoreGeometry.createSignedMeshQuery(
       { positions: vertices, indices: faces, normals: null, uvs: null, skin: null },
       { boundary: "open" },
     );

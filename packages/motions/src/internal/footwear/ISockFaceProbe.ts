@@ -1,14 +1,14 @@
 import type {
-  AutoMovieEnginePhysics,
-  AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCorePhysicsGjkTypes,
+} from "@automovie/core";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 /** A limb solid's exact contact geometry and its separation support. */
 export interface ISockFaceProbe {
   /** The solid's exact contact geometry. */
-  geometry: ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact>;
+  geometry: ReturnType<typeof AutoMovieCorePhysics.prepareShapeContact>;
 
   /** Place the solid's separation support at a pose in the passage frame. */
-  placeSolid(pose: IAutoMovieRigidTransform): AutoMovieEnginePhysicsGjkTypes.ISolid;
+  placeSolid(pose: IAutoMovieRigidTransform): AutoMovieCorePhysicsGjkTypes.ISolid;
 }

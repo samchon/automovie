@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
@@ -33,7 +33,7 @@ describe("posedQuadrupedBarrel", (): void => {
     };
     const published = AutoMovieArchetypeQuadruped.record(DOG).barrel.trunk;
     const bar = posedQuadrupedBarrel(animal(moved(frame)), "trunk");
-    const axis = AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 });
+    const axis = AutoMovieCoreQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 });
     for (const key of ["x", "y", "z"] as const) {
       assert.ok(Math.abs((bar.from[key] + bar.to[key]) / 2 - frame.translation[key]) < 1e-15);
       assert.ok(Math.abs(bar.to[key] - bar.from[key] - published.length * axis[key]) < 1e-15);

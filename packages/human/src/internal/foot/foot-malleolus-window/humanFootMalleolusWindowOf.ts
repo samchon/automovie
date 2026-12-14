@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootBody,
@@ -32,14 +32,14 @@ export function humanFootMalleolusWindowOf(
     input.which,
     Math.min(body.fan.end, station + 1),
   );
-  const perMm: number = 1 / Math.max(1e-3, Math.hypot(...AutoMovieEngineSolidVector.sub(near, at)));
+  const perMm: number = 1 / Math.max(1e-3, Math.hypot(...AutoMovieCoreSolidVector.sub(near, at)));
 
   // The reach round the section, in phase, from the section's perimeter.
   const section: IAutoMovieHumanFootBody.ISection = body.section(station);
   const ring: Vec3[] = section.ring;
   let perimeter: number = 0;
   ring.forEach((p: Vec3, i: number): void => {
-    perimeter += Math.hypot(...AutoMovieEngineSolidVector.sub(ring[(i + 1) % ring.length]!, p));
+    perimeter += Math.hypot(...AutoMovieCoreSolidVector.sub(ring[(i + 1) % ring.length]!, p));
   });
   const reach: number = HUMAN_FOOT_MALLEOLUS_BUMP_WINDOW * input.radius;
   const centre: number =

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -56,8 +56,8 @@ test("weighs the head by its relative density against the wooden shaft", (): voi
 test("faces the working face down at the ground, as wide as the head", (): void => {
   const face: IAutoMovieAffordance = tool().affordance("face");
   near(face.frame.translation, { x: 0, y: 0, z: 0 });
-  near(AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 });
-  near(AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 1, y: 0, z: 0 });
+  near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 });
+  near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 1, y: 0, z: 0 });
   assert.equal(face.kind, "surface");
   assert.equal(face.direction, "normal");
   assert.equal(face.width, HEAD.width);
@@ -66,8 +66,8 @@ test("faces the working face down at the ground, as wide as the head", (): void 
 test("holds the shaft two-handed at its midpoint over its whole bare length", (): void => {
   const shaft: IAutoMovieAffordance = tool().affordance("shaft");
   near(shaft.frame.translation, { x: 0, y: (HEAD.height + SHAFT.top) / 2, z: 0 });
-  near(AutoMovieEngineQuaternion.rotateVector(shaft.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: -1 });
-  near(AutoMovieEngineQuaternion.rotateVector(shaft.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 });
+  near(AutoMovieCoreQuaternion.rotateVector(shaft.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: -1 });
+  near(AutoMovieCoreQuaternion.rotateVector(shaft.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 });
   assert.equal(shaft.kind, "bar");
   assert.equal(shaft.grip, "two-hand");
   assert.equal(shaft.symmetry, "round");

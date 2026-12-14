@@ -1,4 +1,4 @@
-import "@automovie/engine";
+import "@automovie/core";
 
 /**
  * The pitch classes of the black keys, counted in semitones up from C.

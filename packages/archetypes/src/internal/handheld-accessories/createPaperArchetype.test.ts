@@ -1,6 +1,6 @@
 import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { AutoMovieArchetypePaper } from "../../props/AutoMovieArchetypePaper";
@@ -29,10 +29,10 @@ describe("AutoMovieArchetypePaper.create", (): void => {
       const panel: IAutoMovieTransform | null | undefined = posed.parts.find(({ id }) => id === "panel")?.transform;
       assert.ok(panel, "the panel is placed");
       const face = posed.affordance("face").frame;
-      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(panel.rotation);
+      const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(panel.rotation);
       return {
-        translation: AutoMovieEngineQuaternion.rotateVector(inverse, AutoMovieEngineVector3.subtract(face.translation, panel.translation)),
-        rotation: AutoMovieEngineQuaternion.multiply(inverse, face.rotation),
+        translation: AutoMovieCoreQuaternion.rotateVector(inverse, AutoMovieCoreVector3.subtract(face.translation, panel.translation)),
+        rotation: AutoMovieCoreQuaternion.multiply(inverse, face.rotation),
       };
     }
     const rest = onPanel(0);

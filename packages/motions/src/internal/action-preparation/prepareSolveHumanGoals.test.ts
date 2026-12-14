@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPosture,
@@ -41,23 +41,23 @@ describe("prepareSolveHumanGoals", () => {
     const bones: IAutoMovieResolvedBones =
       prepareHumanPerformanceBones(state, "actor")(0);
     const leftFoot: IAutoMovieResolvedBone =
-      bones[AutoMovieEngineBoneIndex.leftFoot]!;
+      bones[AutoMovieCoreBoneIndex.leftFoot]!;
     const rightFoot: IAutoMovieResolvedBone =
-      bones[AutoMovieEngineBoneIndex.rightFoot]!;
+      bones[AutoMovieCoreBoneIndex.rightFoot]!;
     const left: IAutoMovieHumanLimbGoal = {
       point: leftFoot.worldPosition,
-      bend: bones[AutoMovieEngineBoneIndex.leftLowerLeg]!.worldPosition,
+      bend: bones[AutoMovieCoreBoneIndex.leftLowerLeg]!.worldPosition,
     };
     const right: IAutoMovieHumanLimbGoal = {
       point: rightFoot.worldPosition,
-      bend: bones[AutoMovieEngineBoneIndex.rightLowerLeg]!.worldPosition,
+      bend: bones[AutoMovieCoreBoneIndex.rightLowerLeg]!.worldPosition,
     };
     const local = { x: 0, y: -0.04, z: 0.12 };
     const contact: IAutoMovieHumanLimbGoal = {
       ...left,
-      point: AutoMovieEngineVector3.add(
+      point: AutoMovieCoreVector3.add(
         left.point,
-        AutoMovieEngineQuaternion.rotateVector(leftFoot.worldRotation, local),
+        AutoMovieCoreQuaternion.rotateVector(leftFoot.worldRotation, local),
       ),
       rotation: leftFoot.worldRotation,
       contact: local,

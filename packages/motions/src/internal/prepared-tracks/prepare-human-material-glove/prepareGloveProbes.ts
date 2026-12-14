@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -39,9 +39,9 @@ export function prepareGloveProbes(
       // The filter admits the forearm and the hand's own bones.
       const digit: boolean = bone !== `${side}LowerArm`;
       const local: IAutoMovieRigidTransform = { position: offset, rotation };
-      const placed = AutoMovieEngineRigidTransform.preparePoint(local);
+      const placed = AutoMovieCoreRigidTransform.preparePoint(local);
       return shapes.map((shape): IHumanGloveProbe => {
-        const bounds = AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape);
+        const bounds = AutoMovieCorePhysics.preparePhysicalShapeBounds(shape);
         const box: IAutoMoviePropBox = bounds(ORIGIN);
         const corners: IAutoMovieVector3[] = [box.min.x, box.max.x].flatMap(
           (x: number): IAutoMovieVector3[] =>

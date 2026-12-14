@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieJointPose,
@@ -115,9 +115,9 @@ export function prepareClosePreparedLimb(
       lower,
       end: goal.wrist === undefined
         ? clampEnd(
-            AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineQuaternion.inverse(
-                AutoMovieEngineQuaternion.multiply(
+            AutoMovieCoreQuaternion.multiply(
+              AutoMovieCoreQuaternion.inverse(
+                AutoMovieCoreQuaternion.multiply(
                   middle(frame, upper, lower),
                   effectorBaseRotation,
                 ),

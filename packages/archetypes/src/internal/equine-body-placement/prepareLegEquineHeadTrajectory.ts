@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import type { IEquineHeadReachTurn } from "./IEquineHeadReachTurn";
@@ -11,9 +11,9 @@ export function prepareLegEquineHeadTrajectory(
   // Godot's Quaternion::slerp selects a hemisphere from the endpoint dot.
   // Each candidate checks the same endpoints at every clearance share.
   const neck: (share: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareSlerp(from.neck, to.neck);
+    AutoMovieCoreQuaternion.prepareSlerp(from.neck, to.neck);
   const head: (share: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareSlerp(from.head, to.head);
+    AutoMovieCoreQuaternion.prepareSlerp(from.head, to.head);
   return (share: number): IEquineHeadReachTurn => ({
     neck: neck(share),
     head: head(share),

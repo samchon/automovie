@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieQuaternion,
@@ -20,7 +20,7 @@ function kerbContext(
   affordances: readonly IAutoMovieAffordance[],
   yaw: number = 0,
 ): Parameters<typeof prepareHumanObstacle>[0] {
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw);
+  const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw);
   return {
     offset: 2,
     prop(subject: string): IAutoMovieMotionHumanPropReader {

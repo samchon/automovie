@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieAffordanceCoupling } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -32,8 +32,8 @@ export function buildCrossbow(
   const top: number = BOW_CROSSBOW.fore;
   const nut: number = BOW_CROSSBOW.stock - BOW_CROSSBOW.nut;
   const rest: number = nut + BOW_CROSSBOW.rest;
-  const centre: ReturnType<typeof AutoMovieEngineVector3.create> =
-    AutoMovieEngineVector3.create(0, top, rest + d.brace!);
+  const centre: ReturnType<typeof AutoMovieCoreVector3.create> =
+    AutoMovieCoreVector3.create(0, top, rest + d.brace!);
   const half: number = d.length! / 2;
   const pocket: number = d.depth! / 2;
   const limb: number = Math.hypot(half - pocket, d.brace!);
@@ -42,8 +42,8 @@ export function buildCrossbow(
   // The stock, a box of its fore-end's section, the groove its top: the butt-stock from the butt to the nut and the fore-stock from the nut to the fore-end, which the bow hand holds.
   builder.box(
     "stock",
-    AutoMovieEngineVector3.create(d.depth!, top, nut),
-    AutoMovieEngineVector3.create(0, top / 2, nut / 2),
+    AutoMovieCoreVector3.create(d.depth!, top, nut),
+    AutoMovieCoreVector3.create(0, top / 2, nut / 2),
     {
       color: "#7a5230",
       surface: "wood",
@@ -52,8 +52,8 @@ export function buildCrossbow(
   const fore: number = (nut + BOW_CROSSBOW.stock) / 2;
   builder.box(
     "foreStock",
-    AutoMovieEngineVector3.create(d.depth!, top, BOW_CROSSBOW.nut),
-    AutoMovieEngineVector3.create(0, top / 2, fore),
+    AutoMovieCoreVector3.create(d.depth!, top, BOW_CROSSBOW.nut),
+    AutoMovieCoreVector3.create(0, top / 2, fore),
     {
       color: "#7a5230",
       surface: "wood",
@@ -69,8 +69,8 @@ export function buildCrossbow(
     builder.rod(
       id,
       r,
-      AutoMovieEngineVector3.create(sign * pocket, top, rest + d.brace!),
-      AutoMovieEngineVector3.create(sign * half, top, rest),
+      AutoMovieCoreVector3.create(sign * pocket, top, rest + d.brace!),
+      AutoMovieCoreVector3.create(sign * half, top, rest),
       {
         color: "#55595f",
         surface: "steel",
@@ -79,7 +79,7 @@ export function buildCrossbow(
   builder.ball(
     "nockingPoint",
     BOW_STRING,
-    AutoMovieEngineVector3.create(0, top, rest),
+    AutoMovieCoreVector3.create(0, top, rest),
     {
       color: "#c9a227",
     },
@@ -87,18 +87,18 @@ export function buildCrossbow(
   builder.rod(
     "trigger",
     BOW_CROSSBOW.triggerDiameter / 2,
-    AutoMovieEngineVector3.create(0, 0, nut),
-    AutoMovieEngineVector3.create(0, 0, nut - BOW_CROSSBOW.trigger),
+    AutoMovieCoreVector3.create(0, 0, nut),
+    AutoMovieCoreVector3.create(0, 0, nut - BOW_CROSSBOW.trigger),
     { color: "#55595f", surface: "steel" },
   );
   builder.box(
     "stirrup",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       BOW_CROSSBOW.stirrup,
       r,
       BOW_CROSSBOW.stirrup,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       top,
       BOW_CROSSBOW.stock + BOW_CROSSBOW.stirrup / 2,
@@ -111,9 +111,9 @@ export function buildCrossbow(
     id: "crank",
     kind: "crank",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(d.depth! / 2, top, nut - BOW_CROSSBOW.axle),
-      AutoMovieEngineVector3.create(1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(d.depth! / 2, top, nut - BOW_CROSSBOW.axle),
+      AutoMovieCoreVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
     ),
     extent: null,
     radius: BOW_CROSSBOW.handle,
@@ -123,9 +123,9 @@ export function buildCrossbow(
     id: "string",
     kind: "slider",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, top, rest),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, top, rest),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
     ),
     extent: null,
     travel: BOW_CROSSBOW.travel,
@@ -140,9 +140,9 @@ export function buildCrossbow(
     id: "nock",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, top, rest),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, top, rest),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     rides: "string",
@@ -169,9 +169,9 @@ export function buildCrossbow(
       id,
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(sign * pocket, top, rest + d.brace!),
-        AutoMovieEngineVector3.create(0, sign, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(sign * pocket, top, rest + d.brace!),
+        AutoMovieCoreVector3.create(0, sign, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       travel: table[table.length - 1]!.follower,
@@ -184,7 +184,7 @@ export function buildCrossbow(
   ] as const)
     builder.span(
       id,
-      { type: "part", part, at: AutoMovieEngineVector3.create(0, limb / 2, 0) },
+      { type: "part", part, at: AutoMovieCoreVector3.create(0, limb / 2, 0) },
       { type: "affordance", affordance: "nock" },
       BOW_STRING,
       { color: "#e8e1cf" },
@@ -195,9 +195,9 @@ export function buildCrossbow(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, top / 2, nut - BOW_CROSSBOW.trigger),
-      AutoMovieEngineVector3.create(1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, top / 2, nut - BOW_CROSSBOW.trigger),
+      AutoMovieCoreVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",
@@ -208,9 +208,9 @@ export function buildCrossbow(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, top / 2, fore),
-      AutoMovieEngineVector3.create(1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, top / 2, fore),
+      AutoMovieCoreVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",
@@ -222,8 +222,8 @@ export function buildCrossbow(
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
       centre,
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
   });
@@ -231,7 +231,7 @@ export function buildCrossbow(
     id: "rest",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, top, (nut + centre.z) / 2),
+      AutoMovieCoreVector3.create(0, top, (nut + centre.z) / 2),
     ),
     extent: null,
     width: d.depth!,
@@ -241,9 +241,9 @@ export function buildCrossbow(
     id: "butt",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, top / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, top / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     width: top,
@@ -253,13 +253,13 @@ export function buildCrossbow(
     id: "trigger",
     kind: "trigger",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         -BOW_CROSSBOW.triggerDiameter / 2,
         nut - BOW_CROSSBOW.trigger / 2,
       ),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     travel: BOW_CROSSBOW.release,
@@ -269,7 +269,7 @@ export function buildCrossbow(
     id: "stirrup",
     kind: "stirrup",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         top + r / 2,
         BOW_CROSSBOW.stock + BOW_CROSSBOW.stirrup / 2,

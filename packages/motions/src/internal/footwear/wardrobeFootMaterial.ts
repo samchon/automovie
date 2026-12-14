@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -71,8 +71,8 @@ export function wardrobeFootMaterial(
       ({ index }) => index,
     ),
   );
-  const pairDepth = AutoMovieEngineFilmTolerance.SELF;
-  const solidDepth = AutoMovieEngineFilmTolerance.RIGID;
+  const pairDepth = AutoMovieCoreFilmTolerance.SELF;
+  const solidDepth = AutoMovieCoreFilmTolerance.RIGID;
   const shoeIndex: number = segments.length;
   const chairIndex: number = shoeIndex + 1;
   const pairs: IMaterialPair[] = [];
@@ -215,7 +215,7 @@ export function wardrobeFootMaterial(
           b,
           tolerance,
           parts: `${aName}/${first.id} and ${bName}/${second.id}`,
-          read: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(first, second),
+          read: AutoMovieCorePhysics.preparePhysicalShapePairDistance(first, second),
         });
   }
 }

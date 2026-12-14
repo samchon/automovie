@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidSocket,
@@ -96,12 +96,12 @@ export function* grappleCases(
               : "gripRight";
         const frame = who.body.surfaces.sockets[name];
         const place: ReturnType<
-          typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+          typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
         > =
-          AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+          AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
             frame,
           );
-        const bone: number = AutoMovieEngineBoneIndex[frame.bone];
+        const bone: number = AutoMovieCoreBoneIndex[frame.bone];
         const partner: ReturnType<typeof clinchPreparePlace> =
           clinchPreparePlace(who.body, table[side].region, table[side].across);
         return {
@@ -122,8 +122,8 @@ export function* grappleCases(
         for (let t: number = start; t <= end + 1e-9; t += 1 / 24) {
           const hand = hands[side].hand(t);
           const want = hands[side].want(t);
-          const gap: number = AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(hand, want),
+          const gap: number = AutoMovieCoreVector3.length(
+            AutoMovieCoreVector3.subtract(hand, want),
           );
           if (gap > worst.value)
             worst = { value: gap, where: `${side} at ${t.toFixed(2)} s` };

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -109,7 +109,7 @@ export namespace typingWitness {
           vclose(
             read(before).point,
             read(context.entry.pose).point,
-            AutoMovieEngineFilmTolerance.RIGID,
+            AutoMovieCoreFilmTolerance.RIGID,
           ),
         ), "the fingertips hold their entry positions before typing");
     }
@@ -124,9 +124,9 @@ export namespace typingWitness {
       const bones: IAutoMovieResolvedBones = feet.map(pose);
       assert.ok(sides.every((side: AutoMovieHumanSide): boolean =>
           vclose(
-            bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition,
+            bones[AutoMovieCoreBoneIndex[`${side}Foot`]]!.worldPosition,
             context.entry.feet[side].ankle,
-            AutoMovieEngineFilmTolerance.SITE,
+            AutoMovieCoreFilmTolerance.SITE,
           ),
         ), `both feet stay at their entry plants at frame ${frame}`);
       if (unmoved.length !== 0)
@@ -134,10 +134,10 @@ export namespace typingWitness {
             vclose(
               read(pose).point,
               stillTips[i]!,
-              AutoMovieEngineFilmTolerance.RIGID,
+              AutoMovieCoreFilmTolerance.RIGID,
             ),
           ), `the idle fingertips stay at their entry positions at frame ${frame}`);
-      assert.ok(clearance(pose) >= -AutoMovieEngineFilmTolerance.SELF, `digit self-clearance at frame ${frame}`);
+      assert.ok(clearance(pose) >= -AutoMovieCoreFilmTolerance.SELF, `digit self-clearance at frame ${frame}`);
     }
     for (const [i, key] of [...keys.entries()].reverse()) {
       const event: IAutoMovieMotionEvent = events[i]!;
@@ -152,14 +152,14 @@ export namespace typingWitness {
         .filter(({ read }) => {
           const point: IAutoMovieVector3 = read(pose).point;
           return (
-            point.y <= target.y + AutoMovieEngineFilmTolerance.RIGID &&
-            AutoMovieEngineVector3.distance(point, target) <=
-              AutoMovieEngineFilmTolerance.SITE
+            point.y <= target.y + AutoMovieCoreFilmTolerance.RIGID &&
+            AutoMovieCoreVector3.distance(point, target) <=
+              AutoMovieCoreFilmTolerance.SITE
           );
         })
         .map(({ name }) => name);
       assert.deepEqual(touching, [`${key.side} indexTip`], `${event.name} is pressed below the key top by exactly the assigned fingertip`);
-      assert.ok(clearance(pose) >= -AutoMovieEngineFilmTolerance.SELF, `${event.name} has digit self-clearance at contact`);
+      assert.ok(clearance(pose) >= -AutoMovieCoreFilmTolerance.SELF, `${event.name} has digit self-clearance at contact`);
       poseAt(start);
       const replay: IAutoMoviePose = poseAt(event.time);
       assert.ok(tips.every(({ read }) =>
@@ -177,7 +177,7 @@ export namespace typingWitness {
           x: 0,
           y: body.measure.shoulderHeight - body.measure.upperArm - 0.005,
           z:
-            body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!.z +
+            body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!.z +
             body.measure.forearm +
             0.5 * body.measure.hand,
         },
@@ -188,13 +188,13 @@ export namespace typingWitness {
         {
           id: "homeRow",
           kind: "surface",
-          frame: AutoMovieEngineTransform.identity(),
+          frame: AutoMovieCoreTransform.identity(),
           extent: null,
         },
         {
           id: "keys",
           kind: "surface",
-          frame: AutoMovieEngineTransform.identity(),
+          frame: AutoMovieCoreTransform.identity(),
           extent: null,
           width: 0.25,
         },
@@ -230,13 +230,13 @@ export namespace typingWitness {
           segment.bone,
         )?.[0];
       if (digit === undefined) continue;
-      const compose = AutoMovieEngineRigidTransform.prepareCompose({
+      const compose = AutoMovieCoreRigidTransform.prepareCompose({
         position: segment.offset,
         rotation: segment.rotation,
       });
       for (const shape of segment.shapes) {
         if (shape.kind !== "capsule") continue;
-        const point = AutoMovieEngineRigidTransform.preparePoint(
+        const point = AutoMovieCoreRigidTransform.preparePoint(
           compose(shape.transform),
         );
         capsules.push({
@@ -256,8 +256,8 @@ export namespace typingWitness {
       const frames: IAutoMovieResolvedBones = bones.map(pose);
       const axes: readonly ICapsule[] = capsules.map((capsule): ICapsule => {
         const frame: IAutoMovieResolvedBone =
-          frames[AutoMovieEngineBoneIndex[capsule.bone]]!;
-        const place = AutoMovieEngineRigidTransform.preparePoint({
+          frames[AutoMovieCoreBoneIndex[capsule.bone]]!;
+        const place = AutoMovieCoreRigidTransform.preparePoint({
           position: frame.worldPosition,
           rotation: frame.worldRotation,
         });
@@ -269,7 +269,7 @@ export namespace typingWitness {
           if (a.digit !== b.digit)
             least = Math.min(
               least,
-              AutoMovieEngineMath.segmentSegmentDistance(
+              AutoMovieCoreMath.segmentSegmentDistance(
                 a.from,
                 a.to,
                 b.from,

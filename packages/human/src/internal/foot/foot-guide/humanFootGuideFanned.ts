@@ -1,4 +1,4 @@
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
+import { AutoMovieCoreEnvelope } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootFrame,
@@ -24,7 +24,7 @@ export function humanFootGuideFanned(
   knots: readonly IAutoMovieHumanFootGuide.IFanKnot[],
 ): AutoMovieVector3Tuple[] {
   const square: number = line.square / line.end;
-  const smooth = AutoMovieEngineEnvelope.prepareSmooth();
+  const smooth = AutoMovieCoreEnvelope.prepareSmooth();
 
   return knots.map(
     (q: IAutoMovieHumanFootGuide.IFanKnot): AutoMovieVector3Tuple => {

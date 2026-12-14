@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
@@ -23,13 +23,13 @@ export function prepareJumpAirborneLanded(
   t: number,
 ) => IAutoMovieMotionHumanPosture {
   const decay: (t: number) => { value: number } =
-    AutoMovieEngineMotionSampling.prepareInertializeOffset(
+    AutoMovieCoreMotionSampling.prepareInertializeOffset(
       touch.angle,
       0,
       end - start,
     );
   const rotate: (angle: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(touch.axis);
+    AutoMovieCoreQuaternion.prepareAxisAngle(touch.axis);
   return (
     posture: IAutoMovieMotionHumanPosture,
     t: number,

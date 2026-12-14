@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IArchetypeBuilderTypesOptions } from "../model-assembly/IArchetypeBuilderTypesOptions";
@@ -23,24 +23,24 @@ export function boltLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDrawn
   builder.rod(
     "bolt",
     LONG_GUN_LOCK_ESTIMATES.bolt.radius,
-    AutoMovieEngineVector3.create(0, 0, tail),
-    AutoMovieEngineVector3.create(0, 0, breech),
+    AutoMovieCoreVector3.create(0, 0, tail),
+    AutoMovieCoreVector3.create(0, 0, breech),
     steel,
   );
   builder.rod(
     "bolt-handle",
     LONG_GUN_LOCK_ESTIMATES.bolt.handle,
-    AutoMovieEngineVector3.create(0, 0, knob),
-    AutoMovieEngineVector3.create(-LONG_GUN_LOCK_ESTIMATES.bolt.reach, 0, knob),
+    AutoMovieCoreVector3.create(0, 0, knob),
+    AutoMovieCoreVector3.create(-LONG_GUN_LOCK_ESTIMATES.bolt.reach, 0, knob),
     steel,
   );
   builder.affordance({
     id: "bolt",
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, knob),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, knob),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(-1, 0, 0),
     ),
     extent: null,
     travel: LONG_GUN_LOCK_ESTIMATES.bolt.lift,
@@ -49,13 +49,13 @@ export function boltLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDrawn
     id: "boltSlide",
     kind: "slider",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         -LONG_GUN_LOCK_ESTIMATES.bolt.reach,
         0,
         knob,
       ),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
     ),
     extent: null,
     travel: LONG_GUN_LOCK_ESTIMATES.bolt.stroke,
@@ -66,13 +66,13 @@ export function boltLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDrawn
     id: "magazine",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         LONG_GUN_LOCK_ESTIMATES.bolt.well,
         breech - LONG_GUN_LOCK_ESTIMATES.bolt.stroke / 2,
       ),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
   });

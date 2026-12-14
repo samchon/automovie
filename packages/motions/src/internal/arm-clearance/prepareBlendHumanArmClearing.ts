@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 
 import { HUMAN_ARM_CLEARING_RATIOS } from "./HUMAN_ARM_CLEARING_RATIOS";
@@ -29,7 +29,7 @@ export function prepareBlendHumanArmClearing(
       }),
     );
   const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       lengths.length,
       (index: number): number => lengths[index]!.start,
     );

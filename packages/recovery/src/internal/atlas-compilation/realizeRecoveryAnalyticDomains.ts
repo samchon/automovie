@@ -1,4 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import type {
   IAutoMovieContourLoft64,
   IAutoMovieRecoveryAnalyticRealization,
@@ -239,8 +239,8 @@ export function realizeRecoveryAnalyticDomains(
       continue;
     }
     try {
-      const realization: ReturnType<typeof AutoMovieEngineGeometry.realizeBicubicAtlas64> =
-        AutoMovieEngineGeometry.realizeBicubicAtlas64(domain.geometry);
+      const realization: ReturnType<typeof AutoMovieCoreGeometry.realizeBicubicAtlas64> =
+        AutoMovieCoreGeometry.realizeBicubicAtlas64(domain.geometry);
       if (!realization.success || !realization.value.complete) {
         result.reports.push({
           id: domain.id,

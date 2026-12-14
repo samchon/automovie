@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   AutoMovieHumanSide,
@@ -88,7 +88,7 @@ function bar(
     skeleton: body.skeleton.id,
     root: null,
     joints: [],
-  })[AutoMovieEngineBoneIndex[bone]]!;
+  })[AutoMovieCoreBoneIndex[bone]]!;
   const palm: IAutoMovieMotionHumanHand.IFrame = prepareOffset(
     body,
     side,
@@ -96,15 +96,15 @@ function bar(
     "flat",
   )();
   const turn = (v: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(rest.worldRotation, v);
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(turn(palm.normal));
+    AutoMovieCoreQuaternion.rotateVector(rest.worldRotation, v);
+  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(turn(palm.normal));
   // The bar lies on the palm across the fingers, square to their direction.
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.cross(normal, turn(palm.forward)),
+  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.cross(normal, turn(palm.forward)),
   );
-  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.cross(Y, axis);
+  const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.cross(Y, axis);
   const degrees: number =
-    (Math.acos(Math.min(1, AutoMovieEngineVector3.dot(Y, axis))) * 180) / Math.PI;
+    (Math.acos(Math.min(1, AutoMovieCoreVector3.dot(Y, axis))) * 180) / Math.PI;
   return {
     wrist: { point: rest.worldPosition, rotation: rest.worldRotation },
     colliders: [
@@ -121,13 +121,13 @@ function bar(
           },
         },
         frame: {
-          position: AutoMovieEngineVector3.addScaled(
-            AutoMovieEngineVector3.add(rest.worldPosition, turn(palm.point)),
+          position: AutoMovieCoreVector3.addScaled(
+            AutoMovieCoreVector3.add(rest.worldPosition, turn(palm.point)),
             normal,
             radius,
           ),
-          rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
-            AutoMovieEngineVector3.normalize(pivot),
+          rotation: AutoMovieCoreQuaternion.prepareAxisAngle(
+            AutoMovieCoreVector3.normalize(pivot),
           )(degrees),
         },
       },
@@ -207,7 +207,7 @@ describe("prepareCloseHumanGrip", () => {
     // beside the pull, not one held against the palm, so it puts no stop in
     // the fingers' path around the pull.
     const turn = (x: number, z: number, w: number) =>
-      AutoMovieEngineQuaternion.normalize({ x, y: 0, z, w });
+      AutoMovieCoreQuaternion.normalize({ x, y: 0, z, w });
     const at = (x: number, y: number, z: number, rotation = turn(0, 0, 1)) => ({
       position: { x, y, z },
       rotation,
@@ -234,7 +234,7 @@ describe("prepareCloseHumanGrip", () => {
     }));
     const wrist: IAutoMovieMotionHumanHand.IWrist = {
       point: { x: 0.43, y: 0.91386, z: 0.04859 },
-      rotation: AutoMovieEngineQuaternion.normalize({
+      rotation: AutoMovieCoreQuaternion.normalize({
         x: -0.2706,
         y: 0.65328,
         z: 0.2706,

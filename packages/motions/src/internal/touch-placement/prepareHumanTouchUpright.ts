@@ -1,4 +1,4 @@
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import { AutoMovieCoreRomTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -17,7 +17,7 @@ import { prepareHumanTouchUprightTilt } from "./prepareHumanTouchUprightTilt";
  * The facing an upright vessel's arm reaches best, with its tilt: of the
  * candidate facings, the one whose reached hand keeps the vessel's axis
  * nearest the world's up, the nearest to head on on a tie: two tilts within
- * the joints' tolerance (`AutoMovieEngineRomTolerance`, the resolution a fit meets a
+ * the joints' tolerance (`AutoMovieCoreRomTolerance`, the resolution a fit meets a
  * rotation to) are one, so a rounding-sized difference between a hand's fit
  * and its mirror's never chooses another facing. A vessel at the lips is
  * `AutoMovieMotionHumanTouchDrink.drinking`'s.
@@ -51,13 +51,13 @@ export function prepareHumanTouchUpright(
     let least: number = Infinity;
     for (const facing of facings(place.normal, level)) {
       const error: number = tiltOf(posture, place, hint, facing);
-      if (error < least - AutoMovieEngineRomTolerance) {
+      if (error < least - AutoMovieCoreRomTolerance) {
         least = error;
         best = facing;
       }
       // A tilt is an angle, never below 0, so once the best is within the
       // tolerance of 0 no later facing can replace it.
-      if (least <= AutoMovieEngineRomTolerance) break;
+      if (least <= AutoMovieCoreRomTolerance) break;
     }
     return { facing: best, lean: 0, tilt: least };
   };

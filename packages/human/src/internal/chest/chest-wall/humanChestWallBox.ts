@@ -1,4 +1,4 @@
-import { AutoMovieEngineViewSection } from "@automovie/engine";
+import { AutoMovieCoreViewSection } from "@automovie/core";
 import type {
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanChestWall,
@@ -34,13 +34,13 @@ export function humanChestWallBox(
     throw new Error(
       "Chest-wall template needs positive tape and compressed-caliper predictions",
     );
-  const perimeter: number = AutoMovieEngineViewSection.of(
+  const perimeter: number = AutoMovieCoreViewSection.of(
     { extents: [depth / 2, breadth / 2, depth / 2, breadth / 2] },
     [
-      AutoMovieEngineViewSection.ELLIPSE,
-      AutoMovieEngineViewSection.ELLIPSE,
-      AutoMovieEngineViewSection.ELLIPSE,
-      AutoMovieEngineViewSection.ELLIPSE,
+      AutoMovieCoreViewSection.ELLIPSE,
+      AutoMovieCoreViewSection.ELLIPSE,
+      AutoMovieCoreViewSection.ELLIPSE,
+      AutoMovieCoreViewSection.ELLIPSE,
     ],
   ).girth;
   // A quadrature that admits no finite length measures Infinity.

@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type { IAutoMoviePhysicalProfile } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -9,7 +9,7 @@ import { bindCollisionJointedBody } from "../collision-inspection/bindCollisionJ
  *
  * The placed-scene check (`AutoMovieRenderCollisionSource.bindJointedBody`)
  * receives the parts, the part pairs the contact profile never lets collide,
- * and the human skin's give (`AutoMovieEngineKinematics.HUMANOID_SKIN_GIVE`,
+ * and the human skin's give (`AutoMovieCoreKinematics.HUMANOID_SKIN_GIVE`,
  * the motion tangle audit's limit), so the check skips the excluded pairs,
  * grades every other pair of the body within the give as a resting contact
  * and beyond it as an error.
@@ -19,7 +19,7 @@ import { bindCollisionJointedBody } from "../collision-inspection/bindCollisionJ
  * drawn rings, so a foot's subtalar and midfoot modules ride the foot segment
  * and every toe phalanx the toes), else to the segment named for its bone (a
  * finger phalanx's capsule). Two parts never collide when the profile excludes
- * their segments (`AutoMovieEnginePhysics.isPhysicalProfilePairExcluded`: one
+ * their segments (`AutoMovieCorePhysics.isPhysicalProfilePairExcluded`: one
  * segment, a joint's two segments, a declared pair), the rule the profile's
  * native filtering, goal fitting and audit share. That is MuJoCo's body pair
  * filter (`filterBodyPair`, mujoco `da8449a`,
@@ -71,7 +71,7 @@ export function declareHumanPolygonBody(
   // O(|joints| + |exclusions|) with zero pair-string allocations, matching
   // MuJoCo's body pair filter (`filterBodyPair`, mujoco `da8449a`,
   // `src/engine/engine_collision_driver.c:514-557`, Apache-2.0) and
-  // `AutoMovieEnginePhysics.isPhysicalProfilePairExcluded`.
+  // `AutoMovieCorePhysics.isPhysicalProfilePairExcluded`.
   const excluded: Uint8Array = new Uint8Array(segmentCount * segmentCount);
   for (let s: number = 0; s < segmentCount; ++s)
     excluded[s * segmentCount + s] = 1;
@@ -103,6 +103,6 @@ export function declareHumanPolygonBody(
   bindCollisionJointedBody(root, {
     parts: [...parts.values()],
     exclusions,
-    give: AutoMovieEngineKinematics.HUMANOID_SKIN_GIVE,
+    give: AutoMovieCoreKinematics.HUMANOID_SKIN_GIVE,
   });
 }

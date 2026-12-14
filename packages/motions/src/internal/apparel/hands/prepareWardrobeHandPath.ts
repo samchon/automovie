@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -16,14 +16,14 @@ export function prepareWardrobeHandPath(
   from: IAutoMovieRigidTransform,
   to: IAutoMovieRigidTransform,
 ): (ratio: number) => IAutoMovieRigidTransform {
-  const position: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
-    AutoMovieEngineVector3.prepareLerp(from.position, to.position);
-  const rotation: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
-    AutoMovieEngineQuaternion.prepareSlerp(from.rotation, to.rotation);
+  const position: ReturnType<typeof AutoMovieCoreVector3.prepareLerp> =
+    AutoMovieCoreVector3.prepareLerp(from.position, to.position);
+  const rotation: ReturnType<typeof AutoMovieCoreQuaternion.prepareSlerp> =
+    AutoMovieCoreQuaternion.prepareSlerp(from.rotation, to.rotation);
   const {
     share,
-  }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  }: ReturnType<typeof AutoMovieCoreMotionSampling.prepareMinimumJerk> =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (ratio: number): IAutoMovieRigidTransform => {
     const u: number = share(ratio);
     return { position: position(u), rotation: rotation(u) };

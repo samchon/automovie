@@ -8,7 +8,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * acceleration: a car body that dives under braking, squats under acceleration
  * and rolls out of a turn, read as a pure function of time.
  *
- * `AutoMovieEngineMotionSuspension.prepare` reads them. Each mode is a damped
+ * `AutoMovieCoreMotionSuspension.prepare` reads them. Each mode is a damped
  * harmonic oscillator about its quasi-static value, solved exactly under a
  * drive that is linear between knots, as the secondary-motion chains are.
  */
@@ -95,7 +95,7 @@ export namespace IAutoMovieMotionSuspension {
 
     /**
      * The longest spacing between knots, seconds; positive.
-     * `AutoMovieEngineMotionSuspension.STEP` when absent.
+     * `AutoMovieCoreMotionSuspension.STEP` when absent.
      */
     step?: number;
   }

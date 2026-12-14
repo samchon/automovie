@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieRigidTransform,
@@ -17,19 +17,19 @@ function prepareSegmentMinimum(
   segment: IAutoMovieMotionHumanColliders.ISegment,
 ): IPreparedSegment["minimum"] {
   const lows = segment.shapes.map((shape) =>
-    AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowestFromParent(shape),
+    AutoMovieCorePhysics.preparePhysicalShapeBoundsLowestFromParent(shape),
   );
   const first = lows[0];
   if (first === undefined) return () => Infinity;
   return (posed): number => {
     const origin: IAutoMovieVector3 = posed.worldPosition;
-    const offset: number = AutoMovieEngineQuaternion.rotateVectorY(
+    const offset: number = AutoMovieCoreQuaternion.rotateVectorY(
       posed.worldRotation,
       segment.offset,
     );
     const position: number = origin.y + offset;
     const rotation: IAutoMovieRigidTransform["rotation"] =
-      AutoMovieEngineQuaternion.multiply(posed.worldRotation, segment.rotation);
+      AutoMovieCoreQuaternion.multiply(posed.worldRotation, segment.rotation);
     let lowest: number = first(position, rotation);
     for (let i = 1; i < lows.length; ++i)
       lowest = Math.min(lowest, lows[i]!(position, rotation));

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMotionChain,
-  AutoMovieEngineMotionProfile,
-  type IAutoMovieEngineKernelError,
-  type IAutoMovieEngineMotionChainAlong,
-} from "@automovie/engine";
+  AutoMovieCoreMotionChain,
+  AutoMovieCoreMotionProfile,
+  type IAutoMovieCoreKernelError,
+  type IAutoMovieCoreMotionChainAlong,
+} from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionPose,
@@ -27,15 +27,15 @@ export function train<Link extends string>(
   props: AutoMovieMotionRail.ITrain<Link>,
 ): AutoMovieMotionRail.IRailResult<AutoMovieMotionRail.IConsist<Link>> {
   const { path, run, cars } = props;
-  const prepared: ReturnType<typeof AutoMovieEngineMotionProfile.prepare> =
-    AutoMovieEngineMotionProfile.prepare({ ...run, type: "jerk-limited" });
+  const prepared: ReturnType<typeof AutoMovieCoreMotionProfile.prepare> =
+    AutoMovieCoreMotionProfile.prepare({ ...run, type: "jerk-limited" });
   if (!prepared.success) return prepared;
   const motion: IAutoMovieMotionProfile.IPlan = prepared.value;
-  const laid: ReturnType<typeof AutoMovieEngineMotionChain.alongCurve> =
-    AutoMovieEngineMotionChain.alongCurve({
+  const laid: ReturnType<typeof AutoMovieCoreMotionChain.alongCurve> =
+    AutoMovieCoreMotionChain.alongCurve({
       path,
       links: cars.map(
-        ({ entity, length, gap }): IAutoMovieEngineMotionChainAlong.ILink => ({
+        ({ entity, length, gap }): IAutoMovieCoreMotionChainAlong.ILink => ({
           link: entity.id,
           length,
           gap,
@@ -44,7 +44,7 @@ export function train<Link extends string>(
       head: (t: number): number => motion.at(t).value,
     });
   if (!laid.success) return laid;
-  const refused: IAutoMovieEngineKernelError<"head"> | null =
+  const refused: IAutoMovieCoreKernelError<"head"> | null =
     tripRange(props, laid.value.length);
   if (refused !== null) return { success: false, value: null, errors: [refused] };
   const entities: IAutoMovieEntity<Link>[] = cars.map(

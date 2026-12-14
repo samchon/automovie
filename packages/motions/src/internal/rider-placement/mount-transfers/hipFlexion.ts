@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieQuaternion,
@@ -37,14 +37,14 @@ export function hipFlexion(
     pitch,
     roll: 0,
   });
-  const thigh: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(knee, hip);
+  const thigh: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(knee, hip);
   return (
     Math.atan2(
-      AutoMovieEngineVector3.dot(thigh, AutoMovieEngineQuaternion.rotateVector(pelvis, FORWARD)),
-      -AutoMovieEngineVector3.dot(
+      AutoMovieCoreVector3.dot(thigh, AutoMovieCoreQuaternion.rotateVector(pelvis, FORWARD)),
+      -AutoMovieCoreVector3.dot(
         thigh,
-        AutoMovieEngineQuaternion.rotateVector(pelvis, UP),
+        AutoMovieCoreQuaternion.rotateVector(pelvis, UP),
       ),
-    ) / AutoMovieEngineQuaternion.DEG2RAD
+    ) / AutoMovieCoreQuaternion.DEG2RAD
   );
 }

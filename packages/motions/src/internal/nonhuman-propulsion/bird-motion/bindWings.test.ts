@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionFlight } from "@automovie/engine";
+import { AutoMovieCoreMotionFlight } from "@automovie/core";
 import type { IAutoMovieArticulatedRig, IAutoMovieEntity } from "@automovie/interface";
 
 
@@ -45,7 +45,7 @@ function bird(): IAutoMovieEntity<Link> {
 }
 
 describe("bindWings", () => {
-  const course = AutoMovieEngineMotionFlight.prepare({
+  const course = AutoMovieCoreMotionFlight.prepare({
     start: {
       time: 4,
       position: { x: 0, y: 2, z: 0 },

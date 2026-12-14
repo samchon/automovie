@@ -1,4 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -23,7 +23,7 @@ test("rests on the turf and bears a golf ball at the chosen height", () => {
     assert.deepEqual(tee.affordance("seat").frame.translation, { x: 0, y: height, z: 0 });
     const geometry = tee.parts.find(({ id }) => id === "tee")?.geometry;
     assert(geometry?.type === "mesh");
-    const topology = AutoMovieEngineGeometry.inspectMeshTopology(geometry.mesh);
+    const topology = AutoMovieCoreGeometry.inspectMeshTopology(geometry.mesh);
     assert.equal(topology.triangles, 128);
     assert.equal(topology.degenerate, 0);
     assert(topology.watertight && topology.volume > 0);

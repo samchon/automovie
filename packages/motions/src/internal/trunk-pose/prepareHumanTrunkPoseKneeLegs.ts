@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -107,9 +107,9 @@ export function prepareHumanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): 
     ): IAutoMovieMotionHumanFoot.IPlacement => {
       const standingFoot: IAutoMovieMotionHumanFoot.IPlacement = flat(goal);
       return pivoted(
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           standingFoot.ankle,
-          AutoMovieEngineQuaternion.rotateVector(standingFoot.rotation, socket),
+          AutoMovieCoreQuaternion.rotateVector(standingFoot.rotation, socket),
         ),
         humanFootHeading(standingFoot.rotation),
         -lift(ankle),
@@ -200,7 +200,7 @@ export function prepareHumanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): 
       y: m.shank * Math.cos(shank) + m.thigh * Math.cos(thigh),
       z: 0,
     };
-    const horizontal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const horizontal: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       forward,
       m.shank * Math.sin(shank) - m.thigh * Math.sin(thigh),
     );
@@ -208,17 +208,17 @@ export function prepareHumanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): 
       ankle: IAutoMovieVector3,
       joint: IAutoMovieVector3,
     ): IAutoMovieVector3 {
-      const hip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(ankle, vertical),
+      const hip: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.add(ankle, vertical),
         horizontal,
       );
-      return AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(hip, joint),
+      return AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.subtract(hip, joint),
         0.5,
       );
     }
-    return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.add(
         { x: 0, y: 0, z: 0 },
         half(placed.left.ankle, joints.left),
       ),
@@ -230,9 +230,9 @@ export function prepareHumanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): 
     ratios: IHumanTrunkPoseKneeShares,
     placed?: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.subtract(over(ratios, placed), start),
-      AutoMovieEngineVector3.scale(start, ratios.knee),
+    return AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.subtract(over(ratios, placed), start),
+      AutoMovieCoreVector3.scale(start, ratios.knee),
     );
   }
 
@@ -253,7 +253,7 @@ export function prepareHumanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): 
     > = placements(posture, ratios.ankle);
     const moved: IAutoMovieMotionHumanPosture = {
       ...posture,
-      root: AutoMovieEngineVector3.add(
+      root: AutoMovieCoreVector3.add(
         posture.root,
         move(ratios, posture === standing ? placed : undefined),
       ),

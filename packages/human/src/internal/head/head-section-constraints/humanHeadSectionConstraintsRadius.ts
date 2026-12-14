@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftSectionNative } from "@automovie/engine";
+import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
 import type { IAutoMovieHumanHeadSectionConstraints } from "@automovie/interface";
 
 import { humanCalibratedSection } from "../../result/humanCalibratedSection";
@@ -12,7 +12,7 @@ export function humanHeadSectionConstraintsRadius(
   shoulders: IAutoMovieHumanHeadSectionConstraints.Extents,
   angle: number,
 ): number {
-  return humanCalibratedSection(AutoMovieEngineLoftSectionNative.value({
+  return humanCalibratedSection(AutoMovieCoreLoftSectionNative.value({
     extents,
     shoulders,
   }))(angle);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanBody,
@@ -217,16 +217,16 @@ describe("prepareHumanStrikeDefend", () => {
     );
     assert.deepEqual(offered(checked.segment), ["leftLeg"], "check");
     const m = body.measure;
-    const site: number = AutoMovieEngineFilmTolerance.SITE;
+    const site: number = AutoMovieCoreFilmTolerance.SITE;
     const leg = checked.performance.bones("b")(
       checked.segment.offset + at(checked.segment, "set"),
     );
-    const hip = leg[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition;
-    const knee = leg[AutoMovieEngineBoneIndex.leftLowerLeg]!.worldPosition;
-    const ankle = leg[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
+    const hip = leg[AutoMovieCoreBoneIndex.leftUpperLeg]!.worldPosition;
+    const knee = leg[AutoMovieCoreBoneIndex.leftLowerLeg]!.worldPosition;
+    const ankle = leg[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition;
     // `b` stands on the floor, so the knee's goal stands at the hip joint's
     // rest height over it, at or above the guard's displayed hip joint.
-    const level: number = body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!.y;
+    const level: number = body.rest[AutoMovieCoreBoneIndex.leftUpperLeg]!.y;
     assert.ok(
       knee.y >= hip.y - site && knee.y <= level + site,
       `check: knee ${knee.y.toFixed(3)} m between the hip joint's ${hip.y.toFixed(3)} m and its rest ${level.toFixed(3)} m`,
@@ -256,8 +256,8 @@ describe("prepareHumanStrikeDefend", () => {
       const lead = (t: number): number => {
         const b = bones(segment.offset + t);
         return (
-          b[AutoMovieEngineBoneIndex.head]!.worldPosition[axis] -
-          b[AutoMovieEngineBoneIndex.hips]!.worldPosition[axis]
+          b[AutoMovieCoreBoneIndex.head]!.worldPosition[axis] -
+          b[AutoMovieCoreBoneIndex.hips]!.worldPosition[axis]
         );
       };
       const moved: number = sign * (lead(at(segment, "set")) - lead(at(segment, "read")));

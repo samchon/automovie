@@ -2,10 +2,10 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionFrame,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionFrame,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionHumanActionContext,
@@ -27,8 +27,8 @@ const forward = { x: 0, y: 0, z: 1 };
 const horizontal = { x: 1, y: 0, z: 0 };
 const still = { x: 0, y: 0, z: 0 };
 const omega = (40 * Math.PI) / 180;
-const yaw = AutoMovieEngineQuaternion.prepareAxisAngle(up);
-const rotate = AutoMovieEngineQuaternion.rotateVector;
+const yaw = AutoMovieCoreQuaternion.prepareAxisAngle(up);
+const rotate = AutoMovieCoreQuaternion.rotateVector;
 
 function close(a: IAutoMovieVector3, b: IAutoMovieVector3, tolerance = 1e-11): void {
   assert(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) <= tolerance);
@@ -121,7 +121,7 @@ test("uses the centre-first stencil for a live surface even above an analytic ca
     placement: { type: "offset", up: 0, out: 0 },
   })();
   assert.deepEqual(aimReads, []);
-  const h = AutoMovieEngineMotionFrame.STEP;
+  const h = AutoMovieCoreMotionFrame.STEP;
   const samples = [0.75, 0.25];
   for (const t of samples) {
     const shown: IAutoMovieMotionFrameSample = requireMotionValue(surface.sample(t));
@@ -144,7 +144,7 @@ test("composes a carried offset and expresses it back in its root coordinates", 
   const { context, at } = await circle();
   const local = {
     position: { x: 0.1, y: 0.4, z: 0.3 },
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle(horizontal)(25),
+    rotation: AutoMovieCoreQuaternion.prepareAxisAngle(horizontal)(25),
   };
   const root = { type: "root" } as const;
   const target = { type: "offset", of: root, transform: local } as const;
@@ -172,8 +172,8 @@ test("binds a carried shoulder, uses the default forward place and refuses a fre
   const shoulder = prepareHumanFrameReader(context, { type: "place", name: "shoulder", side: "right" })();
   for (const t of [1, 0.5, 0]) {
     const bones = shown(at(t)).bones;
-    const joint = bones[AutoMovieEngineBoneIndex.rightUpperArm];
-    const chest = bones[AutoMovieEngineBoneIndex.chest];
+    const joint = bones[AutoMovieCoreBoneIndex.rightUpperArm];
+    const chest = bones[AutoMovieCoreBoneIndex.chest];
     assert(joint && chest);
     const sample: IAutoMovieRigidTransform = requireMotionValue(shoulder.at(t));
     close(sample.position, joint.worldPosition, 1e-6);

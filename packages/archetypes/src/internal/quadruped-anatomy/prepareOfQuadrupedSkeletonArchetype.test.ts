@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineKinematics, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreKinematics, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieAngleRange, IAutoMovieArticulatedRig, IAutoMovieJointConstraint } from "@automovie/interface";
 
 import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
@@ -42,7 +42,7 @@ function sagittal(v: Vector): number {
 
 /** A bar's direction at rest, from its joint to its far end. */
 function along(frames: readonly ({ rotation: { x: number; y: number; z: number; w: number } } | undefined)[], bone: Bone): Vector {
-  return AutoMovieEngineQuaternion.rotateVector(frames[QUADRUPED_SKELETON_BONES.indexOf(bone)]!.rotation, { x: 0, y: 1, z: 0 });
+  return AutoMovieCoreQuaternion.rotateVector(frames[QUADRUPED_SKELETON_BONES.indexOf(bone)]!.rotation, { x: 0, y: 1, z: 0 });
 }
 
 /** The sagittal angle a bar turns from its parent's at rest. */
@@ -92,9 +92,9 @@ describe("prepareOfQuadrupedSkeletonArchetype", (): void => {
     assert.equal(parents.get("tailTip"), "tailMiddle");
 
     // Forward kinematics at rest must recover the same bone positions on a second read.
-    const reader = AutoMovieEngineKinematics.prepareArticulatedRig(rig);
+    const reader = AutoMovieCoreKinematics.prepareArticulatedRig(rig);
     const frames = reader.demand().read();
-    const again = AutoMovieEngineKinematics.prepareArticulatedRig(readRig(horse)).demand().read();
+    const again = AutoMovieCoreKinematics.prepareArticulatedRig(readRig(horse)).demand().read();
     // Translated to the skeleton's places, the reader's rest frames are the model's own bone frames.
     const model = prepareQuadrupedFrames(horse, QUADRUPED_SKELETON_BONES)(horse);
     const placed = prepareQuadrupedRigOrder(reader.bones).skeleton(frames);
@@ -103,13 +103,13 @@ describe("prepareOfQuadrupedSkeletonArchetype", (): void => {
       const built = model[index];
       assert.equal(read === undefined, built === undefined, bone);
       if (read !== undefined && built !== undefined)
-        assert.ok(AutoMovieEngineVector3.distance(read.translation, built.translation) <= 1e-9, bone);
+        assert.ok(AutoMovieCoreVector3.distance(read.translation, built.translation) <= 1e-9, bone);
     });
     for (let i = 0; i < frames.length; ++i) {
       const a = frames[i];
       const b = again[i];
       assert.ok(a !== undefined && b !== undefined);
-      assert.ok(AutoMovieEngineVector3.distance(a.translation, b.translation) <= 1e-12);
+      assert.ok(AutoMovieCoreVector3.distance(a.translation, b.translation) <= 1e-12);
     }
   });
 
@@ -131,14 +131,14 @@ describe("prepareOfQuadrupedSkeletonArchetype", (): void => {
       assert.equal(joint.type, "spherical");
       if (joint.type !== "spherical") continue;
       const frame = frames[QUADRUPED_SKELETON_BONES.indexOf(bone)]!;
-      const flexion = AutoMovieEngineQuaternion.rotateVector(frame.rotation, joint.axes.flexion);
-      const twist = AutoMovieEngineQuaternion.rotateVector(frame.rotation, joint.axes.twist);
-      const along = AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 });
-      const lateral = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract({ x: 1, y: 0, z: 0 }, AutoMovieEngineVector3.scale(along, along.x)),
+      const flexion = AutoMovieCoreQuaternion.rotateVector(frame.rotation, joint.axes.flexion);
+      const twist = AutoMovieCoreQuaternion.rotateVector(frame.rotation, joint.axes.twist);
+      const along = AutoMovieCoreQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 });
+      const lateral = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.subtract({ x: 1, y: 0, z: 0 }, AutoMovieCoreVector3.scale(along, along.x)),
       );
-      assert.ok(AutoMovieEngineVector3.distance(twist, along) <= 1e-12, bone);
-      assert.ok(AutoMovieEngineVector3.distance(flexion, lateral) <= 1e-12, bone);
+      assert.ok(AutoMovieCoreVector3.distance(twist, along) <= 1e-12, bone);
+      assert.ok(AutoMovieCoreVector3.distance(flexion, lateral) <= 1e-12, bone);
     }
   });
 
@@ -158,7 +158,7 @@ describe("prepareOfQuadrupedSkeletonArchetype", (): void => {
         }
       }
       // The rest reads within every bound.
-      assert.doesNotThrow(() => AutoMovieEngineKinematics.prepareArticulatedRig(rig).demand().read());
+      assert.doesNotThrow(() => AutoMovieCoreKinematics.prepareArticulatedRig(rig).demand().read());
     }
     const rig = prepareOfQuadrupedSkeletonArchetype(dog)(dog);
     const frames = prepareQuadrupedFrames(dog, QUADRUPED_SKELETON_BONES)(dog);
@@ -179,8 +179,8 @@ describe("prepareOfQuadrupedSkeletonArchetype", (): void => {
       ["leftHindTibia", "caudal", 39, 190],
       ["leftHindCannon", "cranial", 25, 202],
     ] as const) {
-      const up = AutoMovieEngineQuaternion.rotateVector(frames[QUADRUPED_SKELETON_BONES.indexOf(QUADRUPED_SKELETON_PARENTS[bone]!)]!.rotation, { x: 0, y: -1, z: 0 });
-      const down = AutoMovieEngineQuaternion.rotateVector(frames[QUADRUPED_SKELETON_BONES.indexOf(bone)]!.rotation, { x: 0, y: 1, z: 0 });
+      const up = AutoMovieCoreQuaternion.rotateVector(frames[QUADRUPED_SKELETON_BONES.indexOf(QUADRUPED_SKELETON_PARENTS[bone]!)]!.rotation, { x: 0, y: -1, z: 0 });
+      const down = AutoMovieCoreQuaternion.rotateVector(frames[QUADRUPED_SKELETON_BONES.indexOf(bone)]!.rotation, { x: 0, y: 1, z: 0 });
       const toward = (v: Vector): number => (Math.atan2(-v.z, v.y) * 180) / Math.PI;
       const back = (((toward(down) - toward(up)) % 360) + 360) % 360;
       near(constraint(rig, bone).flexion, side === "caudal" ? [back - extension, back - flexion] : [flexion - (360 - back), extension - (360 - back)], bone);
@@ -206,8 +206,8 @@ describe("prepareOfQuadrupedSkeletonArchetype", (): void => {
     const limits = readEquineJointLimits("leftForeCannon").limits;
     assert.ok(limits !== null && limits.side === "caudal");
     // The carpus's palmar angle at rest, from the forearm up to the cannon down through the back of the limb.
-    const up = AutoMovieEngineQuaternion.rotateVector(frames[QUADRUPED_SKELETON_BONES.indexOf("leftForeRadius")]!.rotation, { x: 0, y: -1, z: 0 });
-    const down = AutoMovieEngineQuaternion.rotateVector(frames[QUADRUPED_SKELETON_BONES.indexOf("leftForeCannon")]!.rotation, { x: 0, y: 1, z: 0 });
+    const up = AutoMovieCoreQuaternion.rotateVector(frames[QUADRUPED_SKELETON_BONES.indexOf("leftForeRadius")]!.rotation, { x: 0, y: -1, z: 0 });
+    const down = AutoMovieCoreQuaternion.rotateVector(frames[QUADRUPED_SKELETON_BONES.indexOf("leftForeCannon")]!.rotation, { x: 0, y: 1, z: 0 });
     const toward = (v: { x: number; y: number; z: number }): number => (Math.atan2(-v.z, v.y) * 180) / Math.PI;
     const back = (((toward(down) - toward(up)) % 360) + 360) % 360;
     // The tables measure the carpus extended only standing under full weight, which a loaded carpus passes: only flexion bounds it.

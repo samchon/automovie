@@ -6,12 +6,12 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 
 
 import { prepareFlight } from "./prepareFlight";
 
-const g: number = AutoMovieEngineGravity.STANDARD;
+const g: number = AutoMovieCoreGravity.STANDARD;
 
 /** A fragment whose one box collider sits `bottom` metres below the frame. */
 function fragment(bottom: number): IAutoMovieMotionHumanObject.IModel {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieInspectionPickHit } from "@automovie/interface";
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import * as THREE from "three";
 
 import type { IInspectionSurface } from "../collision-inspection/IInspectionSurface";
@@ -18,7 +18,7 @@ function surface(object: THREE.Mesh): IInspectionSurface {
     vertices: [0, 1, 2],
     materials: [new THREE.MeshBasicMaterial()],
     mirrored: false,
-    caster: AutoMovieEngineGeometry.createMeshRayCaster({ positions, indices: [0, 1, 2], normals: null, uvs: null, skin: null }),
+    caster: AutoMovieCoreGeometry.createMeshRayCaster({ positions, indices: [0, 1, 2], normals: null, uvs: null, skin: null }),
   };
 }
 

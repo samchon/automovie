@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanLimits,
@@ -65,25 +65,25 @@ export function prepareHumanTrunkWithinTuck(
   ): IAutoMovieMotionHumanPosture => {
     const hip: IHumanTrunkPoseAxis = axisOf(posture);
     const across = (offset: IAutoMovieVector3): number =>
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(
           offset,
-          AutoMovieEngineVector3.scale(
+          AutoMovieCoreVector3.scale(
             hip.axis,
-            AutoMovieEngineVector3.dot(offset, hip.axis),
+            AutoMovieCoreVector3.dot(offset, hip.axis),
           ),
         ),
       );
     const radius = (p: IAutoMovieVector3): number =>
-      across(AutoMovieEngineVector3.subtract(p, hip.point));
+      across(AutoMovieCoreVector3.subtract(p, hip.point));
     let tucked: IAutoMovieMotionHumanPosture = posture;
     for (const joint of JOINTS) {
       const from: IAutoMovieVector3 = point(tucked);
       const far: number = radius(from);
       // A flexion in the plane square to the axis keeps the point's place
       // along it, so the goal's axial offset spends the tolerance first.
-      const along: number = AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(goal, from),
+      const along: number = AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(goal, from),
         hip.axis,
       );
       const reach: number =
@@ -93,9 +93,9 @@ export function prepareHumanTrunkWithinTuck(
         authored(tucked, tucked.joints),
       );
       const pivot: IAutoMovieVector3 =
-        resolved[AutoMovieEngineBoneIndex[joint]]!.worldPosition;
+        resolved[AutoMovieCoreBoneIndex[joint]]!.worldPosition;
       const near: number = radius(pivot);
-      const arm: number = across(AutoMovieEngineVector3.subtract(from, pivot));
+      const arm: number = across(AutoMovieCoreVector3.subtract(from, pivot));
       const opening = (distance: number): number =>
         Math.acos(
           Math.min(

@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { qclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieQuaternion,
@@ -28,7 +28,7 @@ describe("wardrobeCollar", () => {
     const moved: IAutoMovieRigidTransform = requireMotionValue(wardrobeCollar(
       motionActionContext(body, {}, { at: shift }),
     ));
-    assert.ok(vclose(moved.position, AutoMovieEngineVector3.add(home.position, shift), EPSILON));
+    assert.ok(vclose(moved.position, AutoMovieCoreVector3.add(home.position, shift), EPSILON));
     assert.ok(qclose(moved.rotation, home.rotation, EPSILON));
   });
 
@@ -36,7 +36,7 @@ describe("wardrobeCollar", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const home: IAutoMovieRigidTransform = requireMotionValue(wardrobeCollar(motionActionContext(body, {})));
     for (const yaw of [90, -135]) {
-      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({
+      const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({
         x: 0,
         y: 1,
         z: 0,
@@ -45,10 +45,10 @@ describe("wardrobeCollar", () => {
         motionActionContext(body, {}, { yaw }),
       ));
       assert.ok(
-        vclose(turned.position, AutoMovieEngineQuaternion.rotateVector(turn, home.position), EPSILON),
+        vclose(turned.position, AutoMovieCoreQuaternion.rotateVector(turn, home.position), EPSILON),
       );
       assert.ok(
-        qclose(turned.rotation, AutoMovieEngineQuaternion.multiply(turn, home.rotation), EPSILON),
+        qclose(turned.rotation, AutoMovieCoreQuaternion.multiply(turn, home.rotation), EPSILON),
       );
     }
   });

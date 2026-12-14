@@ -1,5 +1,5 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 
 export type AngleConversion = ReturnType<
-  typeof AutoMovieEngineKinematics.prepareToRigAngle
+  typeof AutoMovieCoreKinematics.prepareToRigAngle
 >;

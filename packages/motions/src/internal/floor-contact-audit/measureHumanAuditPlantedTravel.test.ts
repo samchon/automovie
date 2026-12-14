@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanAuditMotion,
@@ -61,7 +61,7 @@ describe("measureHumanAuditPlantedTravel", async () => {
     test("holds the contact in a moving support's frame", () => {
       // A deck travelling 1 m/s along +Z under a quarter-turned heading, so a
       // reading that left its rotation out would not hold the foot.
-      const rotation = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+      const rotation = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
       const deck = (speed: number, framed: boolean): number =>
         measure("slip", {
           shift: (t: number) => ({ x: 0, y: 0, z: speed * t }),

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -35,7 +35,7 @@ export function prepareBoxAcquisitions<Instant extends string>(
     extra !== undefined ||
     grasp.aperture === undefined ||
     Math.abs(2 * collider.shape.halfExtents.x - grasp.aperture) >
-      AutoMovieEngineFilmTolerance.REFINEMENT
+      AutoMovieCoreFilmTolerance.REFINEMENT
   )
     return { success: true, value: [] };
   const shape = collider.shape;
@@ -70,27 +70,27 @@ export function prepareBoxAcquisitions<Instant extends string>(
   }
   const pinch: typeof fitted.value = fitted.value;
   if (pinch?.item === undefined) return { success: true, value: [], ...findings };
-  const wristAt = AutoMovieEngineRigidTransform.prepareParent(pinch.item);
+  const wristAt = AutoMovieCoreRigidTransform.prepareParent(pinch.item);
   const target: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
     AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target })(
       closed,
     );
   if (!target.success) return withContactWarnings(target, findings);
-  const local: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
-    AutoMovieEngineRigidTransform.prepareRelative(target.value);
+  const local: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
+    AutoMovieCoreRigidTransform.prepareRelative(target.value);
   const rest = readGripSocket(context.body, props.side);
   const symmetry = context.prop(subject).prop.affordances?.find(
     ({ id }) => id === props.target.site,
   )?.symmetry;
   const frames = [collider.frame];
   if (symmetry === "round" || symmetry === "half") {
-    const world = AutoMovieEngineRigidTransform.prepareCompose(collider.frame)(
+    const world = AutoMovieCoreRigidTransform.prepareCompose(collider.frame)(
       shape.transform,
     );
     frames.push(
-      AutoMovieEngineRigidTransform.prepareParent(shape.transform)({
+      AutoMovieCoreRigidTransform.prepareParent(shape.transform)({
         position: world.position,
-        rotation: AutoMovieEngineQuaternion.multiply(
+        rotation: AutoMovieCoreQuaternion.multiply(
           world.rotation,
           prepareHandBackTurn(180),
         ),

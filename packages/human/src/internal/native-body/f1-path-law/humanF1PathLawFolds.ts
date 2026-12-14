@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineViewChain,
-  AutoMovieEngineViewJointedPath,
-} from "@automovie/engine";
+  AutoMovieCoreViewChain,
+  AutoMovieCoreViewJointedPath,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieViewAxis,
@@ -30,7 +30,7 @@ import { humanF1PathLawHalfLeast } from "./humanF1PathLawHalfLeast";
  * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain records.
  */
 export function humanF1PathLawFolds(family: IAutoMovieHumanConicLoft.IFamily): IFold[] {
-  const preparedResult = AutoMovieEngineViewJointedPath.prepare(
+  const preparedResult = AutoMovieCoreViewJointedPath.prepare(
     family.centres,
     family.halves,
   );
@@ -52,7 +52,7 @@ export function humanF1PathLawFolds(family: IAutoMovieHumanConicLoft.IFamily): I
         }
         const section: IAutoMovieViewChain.ISection = humanConicSectionChain(read(station), family.layout);
         if (section.fault !== null) throw new Error("section of " + family.name + " at " + station + ": " + section.fault);
-        concave = AutoMovieEngineViewChain.radius(section, Math.atan2(dot(bend, jet.value.v), dot(bend, jet.value.u)));
+        concave = AutoMovieCoreViewChain.radius(section, Math.atan2(dot(bend, jet.value.v), dot(bend, jet.value.u)));
       }
       const least: number | null = concave === null ? null : humanF1PathLawHalfLeast(turn.angle, concave);
       return { centre: names[turn.centre] ?? String(turn.centre), station, half: turn.half, angle: turn.angle, concave, least, margin: least === null ? null : turn.half / least };

@@ -22,7 +22,7 @@ import type { IAutoMovieBuiltRouteUnavailableLanding } from "./IAutoMovieBuiltRo
 
 /**
  * Inputs, routes and refusals of the deterministic walking-route planner
- * `AutoMovieEngineBuiltRoute.plan` over a built environment.
+ * `AutoMovieCoreBuiltRoute.plan` over a built environment.
  *
  * A route runs on walkable surfaces and through declared connectors only, and
  * keeps a disc of the stated radius clear of every floor edge, hole rim and

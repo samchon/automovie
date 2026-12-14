@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
@@ -21,9 +21,9 @@ import { humanPlacedGirdle } from "./humanPlacedGirdle";
 export function prepareHumanPlacedPitch(
   body: Pick<IAutoMovieMotionHumanBody, "rest">,
 ): (rise: number) => number {
-  const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const d: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     humanPlacedGirdle(body),
-    body.rest[AutoMovieEngineBoneIndex.hips]!,
+    body.rest[AutoMovieCoreBoneIndex.hips]!,
   );
   const length: number = Math.hypot(d.y, d.z);
   const rest: number = Math.atan2(d.z, d.y);

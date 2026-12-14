@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieGeometry,
   IAutoMovieQuaternion,
@@ -18,9 +18,9 @@ import type { IEquineObstacleObstacle } from "./IEquineObstacleObstacle";
 import type { IEquineObstacleSample } from "./IEquineObstacleSample";
 
 const TURN_X: (degrees: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
 const PROBE_FRAMES: readonly IAutoMovieTransform[] = [
-  AutoMovieEngineQuaternion.identity(),
+  AutoMovieCoreQuaternion.identity(),
   TURN_X(-90),
   TURN_X(90),
 ].map((rotation: IAutoMovieQuaternion): IAutoMovieTransform => ({
@@ -54,14 +54,14 @@ export function shortfallEquineObstacle(
   sample: (t: number) => IEquineObstacleSample,
 ): number {
   const leg: IAutoMovieTransform = plan.at(plan.when(start)).placement;
-  const inverseRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverseRotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     leg.rotation,
   );
   const inverse: IAutoMovieTransform = {
     rotation: inverseRotation,
-    translation: AutoMovieEngineQuaternion.rotateVector(
+    translation: AutoMovieCoreQuaternion.rotateVector(
       inverseRotation,
-      AutoMovieEngineVector3.scale(leg.translation, -1),
+      AutoMovieCoreVector3.scale(leg.translation, -1),
     ),
     scale: AutoMovieArchetypeFrame.UNIT,
   };
@@ -118,7 +118,7 @@ export function shortfallEquineObstacle(
         if (-front > obstacle.from - start && rear < obstacle.to - start)
           extra = Math.max(
             extra,
-            short / ((AutoMovieEngineGravity.STANDARD / 2) * (at - takeoff)),
+            short / ((AutoMovieCoreGravity.STANDARD / 2) * (at - takeoff)),
           );
       }
     }

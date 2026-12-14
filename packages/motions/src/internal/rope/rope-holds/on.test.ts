@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
@@ -48,11 +48,11 @@ describe("on", () => {
       assert.ok(
         vclose(target.transform.position, { x: 0, y: 0.75, z: 0 }, 1e-12),
       );
-      const localNormal = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(quarterZ),
+      const localNormal = AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(quarterZ),
         worldNormal,
       );
-      const turnedUp = AutoMovieEngineQuaternion.rotateVector(
+      const turnedUp = AutoMovieCoreQuaternion.rotateVector(
         target.transform.rotation,
         { x: 0, y: 1, z: 0 },
       );

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -23,14 +23,14 @@ export function buildCartChariot(
   const rail: number = floor + d.railHeight!;
   builder.box(
     "floor",
-    AutoMovieEngineVector3.create(width, 0.03, depth),
-    AutoMovieEngineVector3.create(0, radius + 0.015, depth / 2),
+    AutoMovieCoreVector3.create(width, 0.03, depth),
+    AutoMovieCoreVector3.create(0, radius + 0.015, depth / 2),
     { color: AutoMovieArchetypeCart.COLORS.wood, density: 0.4 },
   );
   builder.box(
     "siding-front",
-    AutoMovieEngineVector3.create(width, d.railHeight!, 0.02),
-    AutoMovieEngineVector3.create(0, (floor + rail) / 2, depth),
+    AutoMovieCoreVector3.create(width, d.railHeight!, 0.02),
+    AutoMovieCoreVector3.create(0, (floor + rail) / 2, depth),
     {
       color: AutoMovieArchetypeCart.COLORS.paint,
       density: 0.3,
@@ -42,8 +42,8 @@ export function buildCartChariot(
   ] as const)
     builder.box(
       `siding-${side}`,
-      AutoMovieEngineVector3.create(0.02, d.railHeight!, depth),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(0.02, d.railHeight!, depth),
+      AutoMovieCoreVector3.create(
         (sign * width) / 2,
         (floor + rail) / 2,
         depth / 2,
@@ -56,15 +56,15 @@ export function buildCartChariot(
   builder.rod(
     "rim",
     0.015,
-    AutoMovieEngineVector3.create(-width / 2, rail, depth),
-    AutoMovieEngineVector3.create(width / 2, rail, depth),
+    AutoMovieCoreVector3.create(-width / 2, rail, depth),
+    AutoMovieCoreVector3.create(width / 2, rail, depth),
     { color: AutoMovieArchetypeCart.COLORS.wood },
   );
   builder.affordance({
     id: "floor",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, floor, depth / 2),
+      AutoMovieCoreVector3.create(0, floor, depth / 2),
     ),
     extent: null,
     width,
@@ -75,7 +75,7 @@ export function buildCartChariot(
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, rail, depth),
+      AutoMovieCoreVector3.create(0, rail, depth),
     ),
     extent: null,
     grip: "power",
@@ -88,8 +88,8 @@ export function buildCartChariot(
   builder.rod(
     "pole",
     0.028,
-    AutoMovieEngineVector3.create(0, radius, 0),
-    AutoMovieEngineVector3.create(0, yoke, reach),
+    AutoMovieCoreVector3.create(0, radius, 0),
+    AutoMovieCoreVector3.create(0, yoke, reach),
     {
       color: AutoMovieArchetypeCart.COLORS.wood,
     },
@@ -98,7 +98,7 @@ export function buildCartChariot(
     id: "coupling",
     kind: "hook",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, yoke, reach),
+      AutoMovieCoreVector3.create(0, yoke, reach),
     ),
     extent: null,
   });

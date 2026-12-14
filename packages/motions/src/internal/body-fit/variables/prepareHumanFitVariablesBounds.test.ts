@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
+import { AutoMovieCoreDefaultHumanoidRom } from "@automovie/core";
 import type { IAutoMovieAngleRange } from "@automovie/interface";
 import { prepareHumanFitVariablesBounds } from "./prepareHumanFitVariablesBounds";
 
@@ -24,7 +24,7 @@ describe("prepareHumanFitVariablesBounds", () => {
   });
 
   test("clips an angle's step at the joint's range of motion", () => {
-    const flexion: IAutoMovieAngleRange = AutoMovieEngineDefaultHumanoidRom.leftLowerLeg!.flexion!;
+    const flexion: IAutoMovieAngleRange = AutoMovieCoreDefaultHumanoidRom.leftLowerLeg!.flexion!;
     const bounds = prepareHumanFitVariablesBounds([
       { kind: "angle", bone: "leftLowerLeg", axis: 0 },
     ]);
@@ -37,7 +37,7 @@ describe("prepareHumanFitVariablesBounds", () => {
   });
 
   test("collapses the box to nought when the angle lies further outside its range than one step", () => {
-    const flexion: IAutoMovieAngleRange = AutoMovieEngineDefaultHumanoidRom.leftLowerLeg!.flexion!;
+    const flexion: IAutoMovieAngleRange = AutoMovieCoreDefaultHumanoidRom.leftLowerLeg!.flexion!;
     const row = prepareHumanFitVariablesBounds([
       { kind: "angle", bone: "leftLowerLeg", axis: 0 },
     ])(Float64Array.from([flexion.max + 100]), 1)[0]!;
@@ -45,7 +45,7 @@ describe("prepareHumanFitVariablesBounds", () => {
   });
 
   test("raises hip abduction and twist ceilings with flexion via abductionFlexed and twistFlexed", () => {
-    const hip = AutoMovieEngineDefaultHumanoidRom.leftUpperLeg!;
+    const hip = AutoMovieCoreDefaultHumanoidRom.leftUpperLeg!;
     const bounds = prepareHumanFitVariablesBounds([
       { kind: "angle", bone: "leftUpperLeg", axis: 0 },
       { kind: "angle", bone: "leftUpperLeg", axis: 1 },

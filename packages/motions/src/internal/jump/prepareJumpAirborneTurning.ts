@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieHumanPostureRotation,
   IAutoMovieMotionError,
@@ -57,7 +57,7 @@ export function prepareJumpAirborneTurning(
             twist,
             ...(sideways
               ? {
-                  frame: AutoMovieEngineQuaternion.prepareAxisAngle({
+                  frame: AutoMovieCoreQuaternion.prepareAxisAngle({
                     x: 0,
                     y: 1,
                     z: 0,

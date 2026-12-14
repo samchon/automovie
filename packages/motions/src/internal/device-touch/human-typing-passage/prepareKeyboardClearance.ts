@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanTypeText,
@@ -35,8 +35,8 @@ export function prepareKeyboardClearance(
   );
   const roundoff: number = 1e-9;
   for (const shape of covers) {
-    const distance: AutoMovieEnginePhysics.SegmentDistance =
-      AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(frame);
+    const distance: AutoMovieCorePhysics.SegmentDistance =
+      AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(frame);
     if (
       resting.some((point: IAutoMovieVector3): boolean => distance(point, point) < -roundoff) ||
       strokes.some((stroke: IKeyboardStroke): boolean => distance(stroke.from, stroke.to) < -roundoff)

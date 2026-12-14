@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionError,
@@ -98,11 +98,11 @@ export const humanSwordParryParry: IStagedBladeLaw<IAutoMovieMotionHumanSwordPar
             share,
           );
           if (
-            AutoMovieEngineVector3.length(
-              AutoMovieEngineVector3.subtract(
-                AutoMovieEngineVector3.subtract(
+            AutoMovieCoreVector3.length(
+              AutoMovieCoreVector3.subtract(
+                AutoMovieCoreVector3.subtract(
                   frame.point,
-                  AutoMovieEngineQuaternion.rotateVector(
+                  AutoMovieCoreQuaternion.rotateVector(
                     frame.rotation,
                     grip,
                   ),
@@ -170,25 +170,25 @@ export const humanSwordParryParry: IStagedBladeLaw<IAutoMovieMotionHumanSwordPar
         // When a drilled parry's entry grip (e.g. drawn hammer/reverse-axis
         // grip) cannot point strictly vertically within wrist ROM, pitch the
         // parrying line forward toward the opponent (classic Tierce/Sixte).
-        const pitchedPoint: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        const pitchedPoint: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
           s.world({
             out: 0,
             up: m!.point.y >= 0 ? 0.7 : -0.7,
             forward: 0.7,
           }),
         );
-        const hiltBase: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const hiltBase: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
           m!.at,
-          AutoMovieEngineVector3.scale(
+          AutoMovieCoreVector3.scale(
             m!.point,
             HUMAN_SWORD_LANDS.parry * s.tool.length,
           ),
         );
         const pitchedMeet: IHumanSwordParryMeet = {
           ...m!,
-          at: AutoMovieEngineVector3.add(
+          at: AutoMovieCoreVector3.add(
             hiltBase,
-            AutoMovieEngineVector3.scale(
+            AutoMovieCoreVector3.scale(
               pitchedPoint,
               HUMAN_SWORD_LANDS.parry * s.tool.length,
             ),
@@ -230,8 +230,8 @@ export const humanSwordParryParry: IStagedBladeLaw<IAutoMovieMotionHumanSwordPar
       const speed: number = s.skill(HUMAN_SWORD_SPEED.thrust);
       const natural: number =
         (HUMAN_SWORD_TIMING_UNIT *
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.length(
+            AutoMovieCoreVector3.subtract(
               met.at,
               prepareStrikingHeldPoint(s.tool, back)(held),
             ),
@@ -262,20 +262,20 @@ export const humanSwordParryParry: IStagedBladeLaw<IAutoMovieMotionHumanSwordPar
         relax,
       );
       const closing: (ratio: number) => IAutoMovieVector3 =
-        AutoMovieEngineVector3.prepareLerp(held.point, closed.point);
+        AutoMovieCoreVector3.prepareLerp(held.point, closed.point);
       const turning: (ratio: number) => IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.prepareSlerp(
+        AutoMovieCoreQuaternion.prepareSlerp(
           held.rotation,
           closed.rotation,
         );
       const planned: ReturnType<typeof planStrikingBlade> = planStrikingBlade(context, {
         tool: s.tool,
         clock,
-        ...(AutoMovieEngineVector3.length(met.aside) === 0
+        ...(AutoMovieCoreVector3.length(met.aside) === 0
           ? {}
           : {
               follow: (t: number): IAutoMovieVector3 =>
-                AutoMovieEngineVector3.scale(met.aside, carried(t)),
+                AutoMovieCoreVector3.scale(met.aside, carried(t)),
             }),
         path: (
           ratio: number,
@@ -327,12 +327,12 @@ function prepareHumanSwordParryMeet(
     const point: IAutoMovieVector3 = { x: 0, y: high ? 1 : -1, z: 0 };
     const edge: number = (outside * m.chestBreadth) / 2 - m.shoulderHalfWidth;
     const value: () => IHumanSwordParryMeet = (): IHumanSwordParryMeet => ({
-      at: AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(
+      at: AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.add(
           s.shoulder,
           s.world({ out: edge, up: -m.upperArm, forward: m.forearm }),
         ),
-        AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.scale(
           point,
           HUMAN_SWORD_LANDS.parry * s.tool.length,
         ),
@@ -394,14 +394,14 @@ function prepareHumanSwordParryMeet(
       fix: "parry an attack made with a prop that declares its point",
     }, film)] }, placed, binding);
   const frame: IAutoMovieRigidTransform = held.frame(film);
-  const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     frame.rotation,
     tip.normal,
   );
-  const length: number = AutoMovieEngineVector3.dot(tip.point, tip.normal);
-  const end: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const length: number = AutoMovieCoreVector3.dot(tip.point, tip.normal);
+  const end: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     frame.position,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, tip.point),
+    AutoMovieCoreQuaternion.rotateVector(frame.rotation, tip.point),
   );
 
   // A taken blade is carried aside from the end of the attack's
@@ -420,9 +420,9 @@ function prepareHumanSwordParryMeet(
   const aside: ReturnType<typeof prepareHumanSwordParryAside> = taken
     ? prepareHumanSwordParryAside(context, s, [
         end,
-        AutoMovieEngineVector3.subtract(
+        AutoMovieCoreVector3.subtract(
           end,
-          AutoMovieEngineVector3.scale(along, length),
+          AutoMovieCoreVector3.scale(along, length),
         ),
       ])
     : (): IAutoMovieVector3 => ({ x: 0, y: 0, z: 0 });
@@ -434,42 +434,42 @@ function prepareHumanSwordParryMeet(
   // so the hand stays under a high parry and over a low one; an attacking
   // blade within the parry's own `LEAN` of upright is crossed level,
   // across the defender's front.
-  const lifted: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const lifted: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     { x: 0, y: 1, z: 0 },
-    AutoMovieEngineVector3.scale(along, along.y),
+    AutoMovieCoreVector3.scale(along, along.y),
   );
-  const upright: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.length(lifted) < Math.sin((HUMAN_SWORD_PARRY_LEAN * Math.PI) / 180)
-      ? AutoMovieEngineVector3.cross(along, forward)
+  const upright: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.length(lifted) < Math.sin((HUMAN_SWORD_PARRY_LEAN * Math.PI) / 180)
+      ? AutoMovieCoreVector3.cross(along, forward)
       : lifted,
   );
   const value: (weak: number) => IHumanSwordParryMeet = (weak: number): IHumanSwordParryMeet => {
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const middle: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       end,
-      AutoMovieEngineVector3.scale(along, weak * length),
+      AutoMovieCoreVector3.scale(along, weak * length),
     );
     const high: boolean = middle.y >= hand.y;
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const point: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       upright,
       upright.y >= 0 === high ? 1 : -1,
     );
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.cross(along, point),
+    const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.cross(along, point),
     );
     const mine: number =
-      AutoMovieEngineVector3.dot(
+      AutoMovieCoreVector3.dot(
         normal,
-        AutoMovieEngineVector3.subtract(s.shoulder, middle),
+        AutoMovieCoreVector3.subtract(s.shoulder, middle),
       ) >= 0
         ? 1
         : -1;
     return {
-      at: AutoMovieEngineVector3.add(
+      at: AutoMovieCoreVector3.add(
         middle,
-        AutoMovieEngineVector3.scale(normal, mine * HUMAN_SWORD_GAP),
+        AutoMovieCoreVector3.scale(normal, mine * HUMAN_SWORD_GAP),
       ),
       point,
-      edge: AutoMovieEngineVector3.scale(normal, -mine),
+      edge: AutoMovieCoreVector3.scale(normal, -mine),
       lead,
       stays,
       aside: aside(middle),

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanEnsemble,
@@ -23,11 +23,11 @@ export function prepareCrowdPlacement(
   members: readonly IAutoMovieMotionHumanEnsemble.IMember[],
   filmTime: number,
 ): IAutoMovieResult<ICrowdPlacement, IAutoMovieMotionError, null> {
-  const at: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const at: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     members.reduce(
       (sum: IAutoMovieVector3, member: IAutoMovieMotionHumanEnsemble.IMember): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(sum, member.place.at),
-      AutoMovieEngineVector3.create(),
+        AutoMovieCoreVector3.add(sum, member.place.at),
+      AutoMovieCoreVector3.create(),
     ),
     1 / members.length,
   );
@@ -41,7 +41,7 @@ export function prepareCrowdPlacement(
       const depth: number = radii[i]! + radii[j]! - Math.hypot(
         x - other.place.at.x, z - other.place.at.z,
       );
-      if (depth > AutoMovieEngineFilmTolerance.REFINEMENT)
+      if (depth > AutoMovieCoreFilmTolerance.REFINEMENT)
         return refuseHumanMotion({
           kind: "participant",
           performer: member.subject,

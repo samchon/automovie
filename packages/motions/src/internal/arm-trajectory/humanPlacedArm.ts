@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbGoalAxisRange,
@@ -62,7 +62,7 @@ export function humanPlacedArm(
   // surface's normal in the hand's own frame, through the contact on it,
   // which the arm planner leaves the hand to turn about continuously: a
   // palm on a sphere's (`sphere`), or a face on a plane's.
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
     humanHandPrepareOffset(props.body, props.side, surface, shape)().normal,
   );
   const free: IAutoMovieMotionContactFreedom | undefined =
@@ -140,7 +140,7 @@ export function humanPlacedArm(
           posture,
           {
             point: moved.point,
-            normal: AutoMovieEngineVector3.scale(moved.facing, -1),
+            normal: AutoMovieCoreVector3.scale(moved.facing, -1),
           },
           moved.forward,
         );

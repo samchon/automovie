@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -11,7 +11,7 @@ import type {
 export function yawEquineFallArchetype(
   rotation: IAutoMovieQuaternion,
 ): IAutoMovieQuaternion {
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
     {
       x: 0,
@@ -19,7 +19,7 @@ export function yawEquineFallArchetype(
       z: 1,
     },
   );
-  return AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+  return AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
     (Math.atan2(forward.x, forward.z) * 180) / Math.PI,
   );
 }

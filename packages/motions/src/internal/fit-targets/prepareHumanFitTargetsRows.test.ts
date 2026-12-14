@@ -2,9 +2,9 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanJacobian,
@@ -182,7 +182,7 @@ describe("prepareHumanFitTargetsRows", () => {
     const turned: IAutoMovieMotionHumanBodyFitTypes.ITarget = {
       bone: "leftHand",
       goal: P,
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
         90,
       ),
     };
@@ -208,11 +208,11 @@ describe("prepareHumanFitTargetsRows", () => {
         nclose(prepareHumanFitTargetsResidual(flat, 0)(at).turn, 90, 1e-9), "a planar contact's normal");
 
     // 6. A plant on a moving bone.
-    const hips: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
+    const hips: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
       { x: 0, y: 1, z: 0 },
     )(90);
     const anchors: (IAutoMovieResolvedBone | undefined)[] = [];
-    anchors[AutoMovieEngineBoneIndex.hips] = {
+    anchors[AutoMovieCoreBoneIndex.hips] = {
       bone: "hips",
       localRotation: hips,
       worldPosition: { x: 0, y: 1, z: 0 },
@@ -237,7 +237,7 @@ describe("prepareHumanFitTargetsRows", () => {
       frame: material,
       goal: { x: 0, y: 0, z: 0.35 },
       axes: ["y", "z"],
-      rotation: AutoMovieEngineQuaternion.inverse(hips),
+      rotation: AutoMovieCoreQuaternion.inverse(hips),
       normal: { local: { x: 0, y: 0, z: 1 }, world: { x: -1, y: 0, z: 0 } },
     };
     const lateral: IAutoMovieMotionHumanBodyFitTypes.ITarget = {

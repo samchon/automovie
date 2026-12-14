@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanDigit,
   AutoMovieHumanSide,
@@ -136,10 +136,10 @@ export function prepareHumanHandVoice<Instant extends string>(
         on: mounting.bone,
         place: prepareHumanPostureLinkFrame(context.body, mounting.bone),
       };
-  const mounted: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> | undefined =
+  const mounted: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose> | undefined =
     mounting === undefined
       ? undefined
-      : AutoMovieEngineRigidTransform.prepareCompose(mounting.offset);
+      : AutoMovieCoreRigidTransform.prepareCompose(mounting.offset);
   const strings: Map<string, IAutoMovieAffordance> = new Map<string, IAutoMovieAffordance>(
     prop.prop.affordances?.map(
       (item: IAutoMovieAffordance): [string, IAutoMovieAffordance] => [
@@ -174,7 +174,7 @@ export function prepareHumanHandVoice<Instant extends string>(
         ? undefined
         : {
             position: point.point,
-            rotation: AutoMovieEngineMath.rotationBetween(UP, point.normal),
+            rotation: AutoMovieCoreMath.rotationBetween(UP, point.normal),
           };
     if (local === undefined) {
       frames.set(
@@ -188,7 +188,7 @@ export function prepareHumanHandVoice<Instant extends string>(
       site,
       (_time: number, root: IAutoMovieRigidTransform): ReturnType<IStroke["frame"]> => ({
         success: true,
-        value: AutoMovieEngineRigidTransform.prepareCompose(root)(relative),
+        value: AutoMovieCoreRigidTransform.prepareCompose(root)(relative),
       }),
     );
   }
@@ -404,7 +404,7 @@ interface IVoiceCue {
 type Surface = IAutoMovieMotionHumanHand.DigitSurface;
 type Digits = NonNullable<IAutoMovieMotionHumanPosture["digits"]>;
 
-type Keys = readonly AutoMovieEngineMotionKeyCurve.IKey[];
+type Keys = readonly AutoMovieCoreMotionKeyCurve.IKey[];
 
 interface IStroke extends IPrepareInstrumentDigitFitsInstrumentDigit {
   index: number;
@@ -514,8 +514,8 @@ function prepareHand(
     const posture: IAutoMovieMotionHumanPosture = observed.value;
     const pose: IAutoMoviePose = display(posture);
     const bones = frameBones(pose);
-    const hand: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[wrist]]!;
-    const lower: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[elbow]]!;
+    const hand: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[wrist]]!;
+    const lower: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[elbow]]!;
     const placed: ReturnType<IHumanFrameReader["at"]> = binding.type === "input"
       ? binding.frame(time)
       : { success: true, value: binding.place(posture) };
@@ -523,7 +523,7 @@ function prepareHand(
     if (placed.warnings !== undefined) warnings.push(...placed.warnings);
     const frame: IAutoMovieRigidTransform = placed.value;
     const bend: IAutoMovieVector3 =
-      AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(
+      AutoMovieCoreRigidTransform.prepareLocalPoint(frame)(
         lower.worldPosition,
       );
     const goals: Digits = {};
@@ -540,7 +540,7 @@ function prepareHand(
     if (!measured.success) return withContactWarnings(measured, { warnings });
     if (measured.warnings !== undefined) warnings.push(...measured.warnings);
     const close: IGoal[] = measured.value;
-    const relative = AutoMovieEngineRigidTransform.prepareRelative(frame);
+    const relative = AutoMovieCoreRigidTransform.prepareRelative(frame);
     let wanted: IAutoMovieRigidTransform;
     let settlesFrom: number | undefined;
     if (close.length !== 0) {
@@ -557,23 +557,23 @@ function prepareHand(
       );
       const wrists: IAutoMovieVector3[] = close.map(
         ({ stroke, point }: IGoal): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.subtract(
             point,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               rotation,
               offsets.get(stroke.surface)!,
             ),
           ),
       );
       const centerWrist: IAutoMovieVector3 = mean(wrists);
-      const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         rotation,
         { x: side === "left" ? 1 : -1, y: 0, z: 0 },
       );
       const advance: number = Math.max(0, ...wrists.map((point: IAutoMovieVector3): number =>
-        AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(point, centerWrist), forward),
+        AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(point, centerWrist), forward),
       ));
-      wanted = relative({ position: AutoMovieEngineVector3.addScaled(centerWrist, forward, advance), rotation });
+      wanted = relative({ position: AutoMovieCoreVector3.addScaled(centerWrist, forward, advance), rotation });
       settled = index;
     } else if (settled !== undefined && !(time === end && returns)) {
       const { point, rotation } = keys[settled]!.limb.goal;
@@ -704,9 +704,9 @@ function prepareHand(
       if (misses.length === 0 && key.settlesFrom === undefined) continue;
       const point: IAutoMovieVector3 = key.settlesFrom !== undefined
         ? limbKeys[key.settlesFrom]!.goal.point
-        : AutoMovieEngineVector3.add(
+        : AutoMovieCoreVector3.add(
             own.goal.point,
-            AutoMovieEngineRigidTransform.prepareLocalDirection(own.frame!)(
+            AutoMovieCoreRigidTransform.prepareLocalDirection(own.frame!)(
               mean(misses.map(({ delta }): IAutoMovieVector3 => delta)),
             ),
           );
@@ -747,7 +747,7 @@ function prepareHand(
         end,
         blend: "replace",
         angles: times.map(
-          (time: number, index: number): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+          (time: number, index: number): AutoMovieCoreMotionKeyCurve.IVectorKey => {
             const joint: IAutoMovieJointPose = angles[index]!.get(bone)!;
             return {
               type: "stop",
@@ -803,19 +803,19 @@ function readGoals(
       continue;
     }
     const frame: IAutoMovieRigidTransform = placed.value;
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       frame.rotation,
       UP,
     );
     const depth: number = stroke.depth(time);
-    let point: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    let point: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       frame.position,
       normal,
       hover * (stroke.gap?.(time) ?? (1 - depth)) - stroke.travel * depth,
     );
     if (time > stroke.at && stroke.mode === "pluck")
-      point = AutoMovieEngineVector3.addScaled(
-        point, AutoMovieEngineQuaternion.rotateVector(frame.rotation, ACROSS), hover * (1 - depth),
+      point = AutoMovieCoreVector3.addScaled(
+        point, AutoMovieCoreQuaternion.rotateVector(frame.rotation, ACROSS), hover * (1 - depth),
       );
     goals.push({ stroke, point, normal });
   }
@@ -903,7 +903,7 @@ function prepareStrokes(
         });
         continue;
       }
-      const keys: AutoMovieEngineMotionKeyCurve.IKey[] = [];
+      const keys: AutoMovieCoreMotionKeyCurve.IKey[] = [];
       const approaches: boolean = item.mode !== "sweep" || item.sweepStart !== undefined;
       if (approaches && from < item.at) keys.push({ type: "stop", time: from, value: 0 });
       keys.push({ type: "stop", time: item.at, value: 1 });
@@ -1039,7 +1039,7 @@ function keyDrives(
       travel: prepareHumanCurve({
         type: "scalar",
         keys: [...keys].sort(([a], [b]): number => a - b)
-          .map(([time, value]): AutoMovieEngineMotionKeyCurve.IKey => ({
+          .map(([time, value]): AutoMovieCoreMotionKeyCurve.IKey => ({
             type: "stop", time, value: base + (instrument.travel - base) * value,
           })),
       }),
@@ -1057,7 +1057,7 @@ function offsetFrame(frame: IStroke["frame"], x: number): IStroke["frame"] {
     return {
       ...placed,
       value: {
-        position: AutoMovieEngineRigidTransform.preparePoint(at)(offset),
+        position: AutoMovieCoreRigidTransform.preparePoint(at)(offset),
         rotation: at.rotation,
       },
     };
@@ -1089,10 +1089,10 @@ function stroke(
 }
 
 function mean(points: readonly IAutoMovieVector3[]): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.scale(
+  return AutoMovieCoreVector3.scale(
     points.reduce(
       (sum: IAutoMovieVector3, point: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(sum, point),
+        AutoMovieCoreVector3.add(sum, point),
       { x: 0, y: 0, z: 0 },
     ),
     1 / points.length,

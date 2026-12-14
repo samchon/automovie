@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -131,8 +131,8 @@ export function humanMountOffPlan(
   const body: IAutoMovieMotionHumanBody = context.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const entry: IAutoMovieMotionHumanEntryState = context.entry;
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const socketOf: ReturnType<typeof seatedPrepareSocket> =
     seatedPrepareSocket(body);
   const rootOf: ReturnType<typeof seatedPrepareRoot> =
@@ -271,8 +271,8 @@ export function humanMountOffPlan(
     const rest: IAutoMovieVector3 =
       body.rest[
         side === "left"
-          ? AutoMovieEngineBoneIndex.leftFoot
-          : AutoMovieEngineBoneIndex.rightFoot
+          ? AutoMovieCoreBoneIndex.leftFoot
+          : AutoMovieCoreBoneIndex.rightFoot
       ]!;
     return stoodAt({
       x: rest.x,
@@ -337,7 +337,7 @@ export function humanMountOffPlan(
   const rising: ((u: number) => IAutoMovieQuaternion) | undefined =
     carriedSeat === undefined
       ? undefined
-      : AutoMovieEngineQuaternion.prepareSlerp(
+      : AutoMovieCoreQuaternion.prepareSlerp(
           carriedSeat.end.rotation,
           peakRotation,
         );
@@ -378,7 +378,7 @@ export function humanMountOffPlan(
         humanPostureHeadingAngles(
           moving === undefined
             ? rotation
-            : AutoMovieEngineQuaternion.multiply(moving.rotation, rotation),
+            : AutoMovieCoreQuaternion.multiply(moving.rotation, rotation),
         );
       const joints: IAutoMovieMotionHumanPosture["joints"] = { ...relaxed };
       for (const { bone, read } of trunk) joints[bone] = read(u);
@@ -386,7 +386,7 @@ export function humanMountOffPlan(
         root:
           moving === undefined
             ? root
-            : AutoMovieEngineVector3.add(root, moving.position),
+            : AutoMovieCoreVector3.add(root, moving.position),
         ...heading,
         joints,
       };
@@ -411,8 +411,8 @@ export function humanMountOffPlan(
     ankle: IAutoMovieVector3,
   ): number {
     const frame: Frame = frameAt(t);
-    return AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
+    return AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(
         ankle,
         hipsOf(
           frame.root,
@@ -664,13 +664,13 @@ export function humanMountOffPlan(
           lay(tipped);
           continue;
         }
-        const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+        const ankle: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
           flightGoal.point,
-          AutoMovieEngineVector3.subtract(tipped.point, flightGoal.point),
+          AutoMovieCoreVector3.subtract(tipped.point, flightGoal.point),
           u,
         );
         const rotation: IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.prepareSlerp(
+          AutoMovieCoreQuaternion.prepareSlerp(
             carried.end.rotation,
             tipped.rotation!,
           )(u);
@@ -680,22 +680,22 @@ export function humanMountOffPlan(
         const point: IAutoMovieVector3 =
           moving === undefined
             ? ankle
-            : AutoMovieEngineVector3.add(ankle, moving.position);
+            : AutoMovieCoreVector3.add(ankle, moving.position);
         lay({
           ...tipped,
           point,
           rotation:
             moving === undefined
               ? rotation
-              : AutoMovieEngineQuaternion.multiply(moving.rotation, rotation),
+              : AutoMovieCoreQuaternion.multiply(moving.rotation, rotation),
           bend:
             moving === undefined
               ? tipped.bend
-              : AutoMovieEngineVector3.add(
+              : AutoMovieCoreVector3.add(
                   point,
-                  AutoMovieEngineQuaternion.rotateVector(
+                  AutoMovieCoreQuaternion.rotateVector(
                     moving.rotation,
-                    AutoMovieEngineVector3.subtract(tipped.bend, ankle),
+                    AutoMovieCoreVector3.subtract(tipped.bend, ankle),
                   ),
                 ),
         });
@@ -790,7 +790,7 @@ export function humanMountOffPlan(
     lastLanding < duration ? Math.max(standing, lastLanding) : standing;
   const phases: readonly number[] = [
     ...[
-      ...AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
+      ...AutoMovieCoreMotionSampling.prepareWindowSampleTimes(
         firstRelease,
         lastLanding,
         HUMAN_ARM_SWING_PHASES / (lastLanding - firstRelease),

@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -26,8 +26,8 @@ export function prepareHumanBalanceCentre(
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const place: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
     body.massModel,
   );
   return (

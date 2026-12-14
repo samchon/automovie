@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieHumanMouthArch } from "@automovie/interface";
 
 import { HUMAN_MOUTH_PRIOR_ARCH_POWER } from "../mouth-prior/HUMAN_MOUTH_PRIOR_ARCH_POWER";
@@ -18,7 +18,7 @@ export function humanMouthArchBeta(
   return (
     BETA *
     a.depth *
-    AutoMovieEngineMath.pow(q, HUMAN_MOUTH_PRIOR_ARCH_POWER)
+    AutoMovieCoreMath.pow(q, HUMAN_MOUTH_PRIOR_ARCH_POWER)
   );
 }
 

@@ -1,4 +1,4 @@
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import { AutoMovieCoreRomTolerance } from "@automovie/core";
 import type {
   IAutoMoviePhysicalContactBinding,
   IAutoMoviePhysicalProfile,
@@ -171,7 +171,7 @@ export function planHumanSimulationBody(
     handoffDuration: PLAN_HUMAN_SIMULATION_BODY_HANDOFF,
     handoffLimits: {
       maximumLinearError: PLAN_HUMAN_SIMULATION_BODY_CONTACT_TOLERANCE,
-      maximumJointViolation: (AutoMovieEngineRomTolerance * Math.PI) / 180,
+      maximumJointViolation: (AutoMovieCoreRomTolerance * Math.PI) / 180,
     },
     rootStiffness: 0,
     rootDamping: 0,

@@ -3,7 +3,7 @@
  *
  * Seconds is local film time including native substeps; kind separates dynamic,
  * C1 kinematic return and authored authority.
- * AutoMovieEnginePhysics.prepareAdvancePhysicalOwnership emits events consumed
+ * AutoMovieCorePhysics.prepareAdvancePhysicalOwnership emits events consumed
  * by cache and playback ownershipAt using the latest matching event at or
  * before the query. A return event is a kinematic reconciliation, not force
  * response. Callers preserve producer order and initial events; missing

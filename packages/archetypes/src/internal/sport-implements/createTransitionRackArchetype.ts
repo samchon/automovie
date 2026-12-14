@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -52,8 +52,8 @@ export function createTransitionRackArchetype(
   builder.rod(
     "bar",
     radius,
-    AutoMovieEngineVector3.create(-d.length / 2, axis, 0),
-    AutoMovieEngineVector3.create(d.length / 2, axis, 0),
+    AutoMovieCoreVector3.create(-d.length / 2, axis, 0),
+    AutoMovieCoreVector3.create(d.length / 2, axis, 0),
     { color: TRANSITION_RACK_STEEL },
   );
   for (const [end, x] of [
@@ -67,8 +67,8 @@ export function createTransitionRackArchetype(
       builder.rod(
         `${end}-${leg}`,
         radius,
-        AutoMovieEngineVector3.create(x, foot, z),
-        AutoMovieEngineVector3.create(x, axis, 0),
+        AutoMovieCoreVector3.create(x, foot, z),
+        AutoMovieCoreVector3.create(x, axis, 0),
         {
           color: TRANSITION_RACK_STEEL,
           round: true,
@@ -78,7 +78,7 @@ export function createTransitionRackArchetype(
     id: "bar",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.height, 0),
+      AutoMovieCoreVector3.create(0, d.height, 0),
     ),
     extent: null,
     width: d.length,

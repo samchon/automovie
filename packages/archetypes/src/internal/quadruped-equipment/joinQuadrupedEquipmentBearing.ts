@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IQuadrupedEquipmentPlan } from "./IQuadrupedEquipmentPlan";
@@ -16,7 +16,7 @@ export function joinQuadrupedEquipmentBearing(
   clearance: number,
 ): boolean {
   if (
-    AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(to, from)) >
+    AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(to, from)) >
     0
   )
     return plan.rod(id, radius, from, to, color, clearance);

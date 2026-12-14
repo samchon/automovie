@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -65,17 +65,17 @@ test("A supported guitar keeps its mount while both hands play actual strings", 
   const { fixed, ...unmounted } = stock;
   assert.equal(fixed, true);
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const down = AutoMovieEngineMath.rotationBetween(up, { x: 0, y: -1, z: 0 });
+  const down = AutoMovieCoreMath.rotationBetween(up, { x: 0, y: -1, z: 0 });
   function boneFrame(context: IAutoMovieMotionHumanActionContext, name: AutoMovieHumanoidBone): IAutoMovieRigidTransform {
-    const bone = body.poseResolution.prepareBones([name]).map(context.entry.pose)[AutoMovieEngineBoneIndex[name]]!;
+    const bone = body.poseResolution.prepareBones([name]).map(context.entry.pose)[AutoMovieCoreBoneIndex[name]]!;
     return { position: bone.worldPosition, rotation: bone.worldRotation };
   }
   function top(context: IAutoMovieMotionHumanActionContext, name: AutoMovieHumanoidBone): IAutoMovieVector3 {
     const reads = prepareHumanCollidersPlaced(body, [name], ({ shapes }) =>
-      shapes.map(AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor));
+      shapes.map(AutoMovieCorePhysics.preparePhysicalShapeSurfaceAnchor));
     const bones = body.poseResolution.prepareBones([name]).map(context.entry.pose);
     const points = reads(bones).flatMap(({ pose, prepared }) => prepared.map(
-      (surface): IAutoMovieVector3 => surface(pose, AutoMovieEngineRigidTransform.prepareLocalDirection(pose)(up)).point,
+      (surface): IAutoMovieVector3 => surface(pose, AutoMovieCoreRigidTransform.prepareLocalDirection(pose)(up)).point,
     ));
     assert.ok(points.length > 0);
     return points.reduce((a, b) => a.y > b.y ? a : b);
@@ -83,21 +83,21 @@ test("A supported guitar keeps its mount while both hands play actual strings", 
   const base = boneFrame(fixture.context, "chest");
   const guitar: IAutoMovieMotionHumanProp = {
     ...unmounted,
-    worn: { subject: fixture.context.subject, bone: "chest", offset: AutoMovieEngineRigidTransform.prepareRelative(base)(stock.frame) },
+    worn: { subject: fixture.context.subject, bone: "chest", offset: AutoMovieCoreRigidTransform.prepareRelative(base)(stock.frame) },
   };
   const anchors = [
     { instrument: "strapTail", strap: "tail" },
     { instrument: "strapHeel", strap: "heel" },
   ] as const;
-  const point = AutoMovieEngineRigidTransform.preparePoint(stock.frame);
+  const point = AutoMovieCoreRigidTransform.preparePoint(stock.frame);
   const shoulder = top(fixture.context, body.surfaces.regions.shoulderLeft.bone);
   const strap: IAutoMovieMotionHumanProp = {
     subject: "strap",
-    frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity() },
+    frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieCoreQuaternion.identity() },
     worn: {
       subject: fixture.context.subject,
       bone: "chest",
-      offset: AutoMovieEngineRigidTransform.inverse(base),
+      offset: AutoMovieCoreRigidTransform.inverse(base),
     },
     points: {},
     affordances: [
@@ -136,8 +136,8 @@ test("A supported guitar keeps its mount while both hands play actual strings", 
   const pose = show(read(cue("note1"), [], undefined, entry.posture));
   const left = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "left", "indexTip");
   const right = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "indexTip");
-  assert.ok(AutoMovieEngineVector3.distance(left(pose).point, fixture.stop("string5", 12)) <= AutoMovieEngineFilmTolerance.RIGID);
-  assert.ok(AutoMovieEngineVector3.distance(right(pose).point, fixture.sound("string5")) <= AutoMovieEngineFilmTolerance.RIGID);
+  assert.ok(AutoMovieCoreVector3.distance(left(pose).point, fixture.stop("string5", 12)) <= AutoMovieCoreFilmTolerance.RIGID);
+  assert.ok(AutoMovieCoreVector3.distance(right(pose).point, fixture.sound("string5")) <= AutoMovieCoreFilmTolerance.RIGID);
 
   const disconnected: IAutoMovieMotionHumanProp = {
     ...strap,
@@ -153,8 +153,8 @@ test("A supported guitar keeps its mount while both hands play actual strings", 
     posture: { ...entry.posture, joints: { ...entry.posture.joints, leftUpperLeg: [85, 0, 0], leftLowerLeg: [85, 0, 0] } },
   });
   const rim = stock.affordances!.find(({ id }) => id === "lap")!.frame;
-  const lapPose = AutoMovieEngineRigidTransform.prepareCompose({ position: top(seated, "leftUpperLeg"), rotation: down })(
-    AutoMovieEngineRigidTransform.inverse({ position: rim.translation, rotation: rim.rotation }),
+  const lapPose = AutoMovieCoreRigidTransform.prepareCompose({ position: top(seated, "leftUpperLeg"), rotation: down })(
+    AutoMovieCoreRigidTransform.inverse({ position: rim.translation, rotation: rim.rotation }),
   );
   const lapBase = boneFrame(seated, "leftUpperLeg");
   const lap: IAutoMovieMotionHumanPlay.ILap = { type: "lap", side: "left", site: "lap" };
@@ -162,7 +162,7 @@ test("A supported guitar keeps its mount while both hands play actual strings", 
     const frame = { ...lapPose, position: { ...lapPose.position, y: lapPose.position.y + gap } };
     const prop: IAutoMovieMotionHumanProp = {
       ...unmounted, frame,
-      worn: { subject: seated.subject, bone: "leftUpperLeg", offset: AutoMovieEngineRigidTransform.prepareRelative(lapBase)(frame) },
+      worn: { subject: seated.subject, bone: "leftUpperLeg", offset: AutoMovieCoreRigidTransform.prepareRelative(lapBase)(frame) },
     };
     const read: IAutoMovieMotionHumanPropReader = { prop, frame: (): IAutoMovieRigidTransform => frame };
     const supported: ReturnType<typeof prepareSupportedInstrument> = prepareSupportedInstrument(seated, read, lap);

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -34,30 +34,30 @@ export function prepareHumanPalmOnSpherePlace(
     second: number,
   ): IHumanPalmOnSpherePlace => {
     if (first === 0 && second === 0) return at;
-    const facing: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    const facing: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
       at.facing,
     );
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       at.point,
-      AutoMovieEngineVector3.scale(facing, radius),
+      AutoMovieCoreVector3.scale(facing, radius),
     );
-    const outward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(facing, -1);
+    const outward: IAutoMovieVector3 = AutoMovieCoreVector3.scale(facing, -1);
     const turns: IHumanPalmOnSphereAxes = named ?? defaults(outward, at.forward);
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.prepareAxisAngle(turns.second)(second),
-      AutoMovieEngineQuaternion.prepareAxisAngle(turns.first)(first),
+    const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreQuaternion.prepareAxisAngle(turns.second)(second),
+      AutoMovieCoreQuaternion.prepareAxisAngle(turns.first)(first),
     );
-    const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const direction: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       turn,
       outward,
     );
     return {
-      point: AutoMovieEngineVector3.add(
+      point: AutoMovieCoreVector3.add(
         centre,
-        AutoMovieEngineVector3.scale(direction, radius),
+        AutoMovieCoreVector3.scale(direction, radius),
       ),
-      facing: AutoMovieEngineVector3.scale(direction, -1),
-      forward: AutoMovieEngineQuaternion.rotateVector(turn, at.forward),
+      facing: AutoMovieCoreVector3.scale(direction, -1),
+      forward: AutoMovieCoreQuaternion.rotateVector(turn, at.forward),
     };
   };
 }

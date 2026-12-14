@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditPartner,
@@ -51,7 +51,7 @@ describe("AutoMovieMotionHumanVerdicts.partner", () => {
             return still.map((bone) =>
               bone === undefined
                 ? undefined
-                : { ...bone, worldPosition: AutoMovieEngineVector3.add(bone.worldPosition, by) },
+                : { ...bone, worldPosition: AutoMovieCoreVector3.add(bone.worldPosition, by) },
             );
           };
         },

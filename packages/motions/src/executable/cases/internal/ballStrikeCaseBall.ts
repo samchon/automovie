@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieMotionHumanProp,
@@ -34,7 +34,7 @@ export function ballStrikeCaseBall(
     prop: {
       subject: "ball",
       frame: {
-        position: AutoMovieEngineVector3.subtract(
+        position: AutoMovieCoreVector3.subtract(
           centre,
           shape.transform.position,
         ),

@@ -3,14 +3,14 @@ import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
 /** An intent's timing. */
 export interface IAutoMovieIntentTiming {
   /**
-   * Full uncut duration in seconds; AutoMovieEngineSchedulePlace rejects
+   * Full uncut duration in seconds; AutoMovieCoreSchedulePlace rejects
    * negative values.
    */
   duration: number;
 
   /**
    * The name of the event in `events` at its contact or decisive instant.
-   * AutoMovieEngineSchedulePlace places the contact where it places that event,
+   * AutoMovieCoreSchedulePlace places the contact where it places that event,
    * `start + event.time`, and keeps it when the event is no later
    * than the cut, so the contact, the event and a cut at the contact are one
    * instant in one arithmetic. A name no event bears is refused.

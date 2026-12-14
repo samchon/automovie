@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IEquineStanceRowsState } from "../equine-footing/IEquineStanceRowsState";
@@ -14,10 +14,10 @@ export function shiftEquineAirsState(
   return {
     trunk: movedEquineStanceSupport(state.trunk, by),
     anchors: {
-      leftFore: AutoMovieEngineVector3.add(state.anchors.leftFore, by),
-      rightFore: AutoMovieEngineVector3.add(state.anchors.rightFore, by),
-      leftHind: AutoMovieEngineVector3.add(state.anchors.leftHind, by),
-      rightHind: AutoMovieEngineVector3.add(state.anchors.rightHind, by),
+      leftFore: AutoMovieCoreVector3.add(state.anchors.leftFore, by),
+      rightFore: AutoMovieCoreVector3.add(state.anchors.rightFore, by),
+      leftHind: AutoMovieCoreVector3.add(state.anchors.leftHind, by),
+      rightHind: AutoMovieCoreVector3.add(state.anchors.rightHind, by),
     },
   };
 }

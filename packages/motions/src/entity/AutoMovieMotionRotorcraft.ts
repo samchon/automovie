@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionRotorcraft,
-  type IAutoMovieEngineKernelError,
-} from "@automovie/engine";
+  AutoMovieCoreMotionRotorcraft,
+  type IAutoMovieCoreKernelError,
+} from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieEntity,
@@ -20,7 +20,7 @@ export namespace AutoMovieMotionRotorcraft {
   export interface IRotor<
     Link extends string,
   >
-    extends AutoMovieEngineMotionRotorcraft.IRotor {
+    extends AutoMovieCoreMotionRotorcraft.IRotor {
     /** A distinct continuous joint with a +Y spin axis in the body frame. */
     link: Link;
   }
@@ -28,7 +28,7 @@ export namespace AutoMovieMotionRotorcraft {
   /** A quadrotor course with its blades named in kernel order. */
   export interface ICourse<
     Link extends string,
-  > extends Omit<AutoMovieEngineMotionRotorcraft.IProps, "rotors"> {
+  > extends Omit<AutoMovieCoreMotionRotorcraft.IProps, "rotors"> {
     /** Four matched rotors, each bound to its own continuous rig joint. */
     rotors: readonly IRotor<Link>[];
   }
@@ -50,7 +50,7 @@ export namespace AutoMovieMotionRotorcraft {
 
   /** Findings from the flight kernel or the displayed blade binding. */
   export type IError =
-    | IAutoMovieEngineKernelError<AutoMovieEngineMotionRotorcraft.RefusalKind>
+    | IAutoMovieCoreKernelError<AutoMovieCoreMotionRotorcraft.RefusalKind>
     | IBindingError;
 
   /** A single-rotor craft descending on the authored film clock. */
@@ -62,7 +62,7 @@ export namespace AutoMovieMotionRotorcraft {
     rotor: NoInfer<Link>;
 
     /** The entry and the flare, cushion and touchdown keys in film seconds. */
-    descent: AutoMovieEngineMotionRotorcraft.IAutorotation;
+    descent: AutoMovieCoreMotionRotorcraft.IAutorotation;
   }
 
   /** A missing or incompatible rotor link. */
@@ -103,7 +103,7 @@ export namespace AutoMovieMotionRotorcraft {
    *
    * @param props The rig, blade link and film-clock descent keys.
    * @returns The entity plan, including any available descent or held entry on refusal.
-   * @see {@link AutoMovieEngineMotionRotorcraft.autorotate} for trajectory and rotor admission.
+   * @see {@link AutoMovieCoreMotionRotorcraft.autorotate} for trajectory and rotor admission.
    * @see {@link https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/helicopter_flying_handbook/hfh_ch11.pdf#page=4 | FAA Helicopter Flying Handbook, chapter 11}
    */
   export function autorotate<Link extends string>(

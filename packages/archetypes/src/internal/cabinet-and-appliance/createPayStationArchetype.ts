@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypePayStation } from "../../architecture/AutoMovieArchetypePayStation";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -36,14 +36,14 @@ export function createPayStationArchetype(
     cabinet;
   builder.box(
     "spacer",
-    AutoMovieEngineVector3.create(width, HEAD.spacer, depth),
-    AutoMovieEngineVector3.create(0, height + HEAD.spacer / 2, 0),
+    AutoMovieCoreVector3.create(width, HEAD.spacer, depth),
+    AutoMovieCoreVector3.create(0, height + HEAD.spacer / 2, 0),
     { color: "#2b5797" },
   );
   builder.box(
     "head",
-    AutoMovieEngineVector3.create(HEAD.width, HEAD.height, HEAD.depth),
-    AutoMovieEngineVector3.create(0, height + HEAD.spacer + HEAD.height / 2, 0),
+    AutoMovieCoreVector3.create(HEAD.width, HEAD.height, HEAD.depth),
+    AutoMovieCoreVector3.create(0, height + HEAD.spacer + HEAD.height / 2, 0),
     { color: "#2b5797" },
   );
   facesServiceCabinet(cabinet);

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 import type { IWalkDescentPlan } from "./IWalkDescentPlan";
 import { WALK_DESCENT_START } from "./WALK_DESCENT_START";
@@ -16,12 +16,12 @@ export function prepareWalkDescentClaim(
   const span: number = schedule.end - WALK_DESCENT_START;
   const rate: number = schedule.rate * span;
   const bend: number = schedule.bend * span * span;
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const carriedRate: (t: number) => number =
-    AutoMovieEngineMotionSampling.prepareCarriedRate(1);
+    AutoMovieCoreMotionSampling.prepareCarriedRate(1);
   const carriedAcceleration: (t: number) => number =
-    AutoMovieEngineMotionSampling.prepareCarriedAcceleration(1);
+    AutoMovieCoreMotionSampling.prepareCarriedAcceleration(1);
   return (u: number, actual: number, from: number): number => {
     if (u >= schedule.end) return actual;
     const x: number = Math.max(0, (u - WALK_DESCENT_START) / span);

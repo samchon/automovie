@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeClipboard } from "../../props/AutoMovieArchetypeClipboard";
@@ -26,8 +26,8 @@ export function createClipboardArchetype(
 
   builder.box(
     "board",
-    AutoMovieEngineVector3.create(width, thick, length),
-    AutoMovieEngineVector3.create(0, thick / 2, 0),
+    AutoMovieCoreVector3.create(width, thick, length),
+    AutoMovieCoreVector3.create(0, thick / 2, 0),
     { color: "#8a6a4a" },
   );
   addPanelContactsStationeryDraw(builder, { width, length, thick }, 0);

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
@@ -29,8 +29,8 @@ export function prepareHumanBalancePoiseSample(
     return {
       share: ratio,
       posture,
-      distance: AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(centre, props.over),
+      distance: AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(centre, props.over),
         props.axis,
       ),
     };

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHullEdge,
@@ -67,7 +67,7 @@ export function prepareSupportCorrection(
   const weightAt: (t: number) => number =
     prepareWeightAt(window);
   const centreOf: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+    AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
       body.massModel,
     );
   const phaseAt: (ratio: number) => IPhase | undefined = preparePhases(
@@ -77,7 +77,7 @@ export function prepareSupportCorrection(
     held,
   );
   const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
-    AutoMovieEngineMath.prepareConvexHull2D();
+    AutoMovieCoreMath.prepareConvexHull2D();
   return (
     posture: IAutoMovieMotionHumanPosture,
     t: number,
@@ -100,13 +100,13 @@ export function prepareSupportCorrection(
     const centre: IAutoMovieVector3 = centreOf(bones);
     if (
       hull.length >= 3 &&
-      AutoMovieEngineMath.preparePointInHull(hull)(centre)
+      AutoMovieCoreMath.preparePointInHull(hull)(centre)
     )
       return { ...solved.admission, success: true, value: posture };
     const edge: IAutoMovieHullEdge =
-      AutoMovieEngineMath.prepareNearestHullEdge(hull)(centre);
+      AutoMovieCoreMath.prepareNearestHullEdge(hull)(centre);
     const target: IAutoMovieVector3 =
-      AutoMovieEngineMath.prepareClosestPointOnSegmentXZ(
+      AutoMovieCoreMath.prepareClosestPointOnSegmentXZ(
         edge.start,
         edge.end,
       )(centre);
@@ -125,7 +125,7 @@ export function prepareSupportCorrection(
           ...held.map(({ target }: IPin) => target(bones)),
         ],
         centre: {
-          point: AutoMovieEngineVector3.prepareLerp(centre, target)(weight),
+          point: AutoMovieCoreVector3.prepareLerp(centre, target)(weight),
           axes: [
             { type: "axis", axis: "x" },
             { type: "axis", axis: "z" },

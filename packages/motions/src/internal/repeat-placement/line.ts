@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -71,10 +71,10 @@ export function line(
   return withContactWarnings(
     {
       ...frame,
-      value: AutoMovieEngineVector3.normalize(
-        AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(frame.value.rotation),
-          AutoMovieEngineVector3.subtract(
+      value: AutoMovieCoreVector3.normalize(
+        AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.inverse(frame.value.rotation),
+          AutoMovieCoreVector3.subtract(
             face.value.position,
             grip.value.position,
           ),

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreGravity, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeSwing } from "../../architecture/AutoMovieArchetypeSwing";
@@ -34,7 +34,7 @@ function refusal(result: ReturnType<typeof rideSwing>): IAutoMovieArchetypeError
 describe("rideSwing", (): void => {
   test("swings each half in the pendulum's half period, π √(L / g)", (): void => {
     const ride = requireArchetypeFixture(rideSwing(requireArchetypeFixture(AutoMovieArchetypeSwing.create({}, 1)), PLACEMENT, RIDE));
-    near(ride.half, Math.PI * Math.sqrt(RIDE.length / AutoMovieEngineGravity.STANDARD), 1e-12, "half period");
+    near(ride.half, Math.PI * Math.sqrt(RIDE.length / AutoMovieCoreGravity.STANDARD), 1e-12, "half period");
   });
 
   test("alternates the turning points, widening each pumped half by the increment and keeping the rest", (): void => {
@@ -65,7 +65,7 @@ describe("rideSwing", (): void => {
     const ride = requireArchetypeFixture(rideSwing(swing, PLACEMENT, RIDE));
     const seat: IAutoMovieTransform = ride.seat(0);
     assert.deepEqual(seat.translation, { x: 0, y: defined(swing.dimensions.pivot, "pivot"), z: 0 });
-    const down = AutoMovieEngineQuaternion.rotateVector(seat.rotation, AutoMovieEngineVector3.create(0, -1, 0));
+    const down = AutoMovieCoreQuaternion.rotateVector(seat.rotation, AutoMovieCoreVector3.create(0, -1, 0));
     near(down.z, Math.sin((RIDE.start * Math.PI) / 180), 1e-12, "seat toward +Z");
   });
 

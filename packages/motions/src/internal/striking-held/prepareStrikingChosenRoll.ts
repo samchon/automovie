@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -41,8 +41,8 @@ export function prepareStrikingChosenRoll(
   const limb: AutoMovieHumanLimb = left ? "leftArm" : "rightArm";
   const other: AutoMovieHumanSide = left ? "right" : "left";
   const handBone: number = left
-    ? AutoMovieEngineBoneIndex.leftHand
-    : AutoMovieEngineBoneIndex.rightHand;
+    ? AutoMovieCoreBoneIndex.leftHand
+    : AutoMovieCoreBoneIndex.rightHand;
   const wrist: ReturnType<typeof prepareStrikingWristReach> =
     prepareStrikingWristReach(context, tool);
   const miss: ReturnType<typeof prepareStrikingReachMiss> = prepareStrikingReachMiss(

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -13,7 +13,7 @@ describe("readHandshakeForearm", () => {
     for (const name of ["m-average", "f-small"] as const) {
       const body: IAutoMovieMotionHumanBody = await humanFixtureBody(name);
       for (const side of ["left", "right"] as const) {
-        const socket: number = AutoMovieEngineVector3.length(prepareOffset(body, side, "palm")().point);
+        const socket: number = AutoMovieCoreVector3.length(prepareOffset(body, side, "palm")().point);
         const forearm: number = readHandshakeForearm(body, side);
         assert.ok(forearm < body.measure.forearm + socket, `${name}:${side}`);
         assert.ok(forearm > body.measure.forearm - socket, `${name}:${side}`);

@@ -1,4 +1,4 @@
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import { AutoMovieCoreRomTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -97,7 +97,7 @@ export function supportBalance<P extends IHumanPhysicsBalanced>(
       adjust,
       {
         root: HUMAN_BALANCE_TOLERANCE,
-        angle: AutoMovieEngineRomTolerance,
+        angle: AutoMovieCoreRomTolerance,
         step: HUMAN_ARM_TRAJECTORY_STEP,
       },
     );

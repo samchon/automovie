@@ -1,4 +1,4 @@
-import { AutoMovieEngineAffordanceArticulation } from "@automovie/engine";
+import { AutoMovieCoreAffordanceArticulation } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieAffordanceArticulation,
@@ -43,8 +43,8 @@ export function prepareHumanObjectSettlement(
     const latest: Map<string, IHumanObjectWriter> = new Map();
     const affordances: Map<string, IAutoMovieAffordance> = new Map();
     for (const site of prop.affordances ?? []) affordances.set(site.id, site);
-    const check: ReturnType<typeof AutoMovieEngineAffordanceArticulation.prepareInputs> | undefined =
-      prop.articulate === undefined ? undefined : AutoMovieEngineAffordanceArticulation.prepareInputs(affordances);
+    const check: ReturnType<typeof AutoMovieCoreAffordanceArticulation.prepareInputs> | undefined =
+      prop.articulate === undefined ? undefined : AutoMovieCoreAffordanceArticulation.prepareInputs(affordances);
     for (const writer of all) {
       if (writer.source === undefined) {
         candidates.push(writer);

@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieHumanBindBone,
   IAutoMovieHumanSkeleton,
@@ -33,7 +33,7 @@ export function buildHumanPolygonParts(
     return new THREE.Vector3(value.x, value.y, value.z);
   }
   let headObject: THREE.Group | undefined;
-  for (const module of AutoMovieEngineKinematics.resolveAutoMovieHumanoidRingModules(
+  for (const module of AutoMovieCoreKinematics.resolveAutoMovieHumanoidRingModules(
     output.bones,
   )) {
     const group: THREE.Group = add(

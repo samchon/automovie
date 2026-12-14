@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieResult, IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -46,7 +46,7 @@ describe("createStageBladeCarrierArchetype", (): void => {
           z: 0,
         }),
       );
-      const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const out: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         belt.frame.rotation,
         UP,
       );

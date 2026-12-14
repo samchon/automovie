@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -124,7 +124,7 @@ export function weaponStrike<Instant extends string>(
       fix: "use land, whose contact is authored, for a held weapon's blow",
     }]);
   const through: IAutoMovieVector3 = props.through ?? STRAIGHT;
-  if (AutoMovieEngineVector3.length(through) === 0 || through.y >= 0)
+  if (AutoMovieCoreVector3.length(through) === 0 || through.y >= 0)
     return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "through",
@@ -222,7 +222,7 @@ export function weaponStrike<Instant extends string>(
     },
   }).value;
   const contact: number = (1 + Math.sqrt(1 - Math.sqrt(impact))) / 2;
-  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const covered: number = share(contact);
   // A strike that meets its target with an end effector lays the end joint
   // there at the contact, on the body beneath: past the limb's two segments
@@ -235,7 +235,7 @@ export function weaponStrike<Instant extends string>(
       outcome.type === "stop" ||
       outcome.type === "graze") &&
     readHumanReachDistalShare(effector) === undefined &&
-    measured.distance > segments + AutoMovieEngineFilmTolerance.REFINEMENT
+    measured.distance > segments + AutoMovieCoreFilmTolerance.REFINEMENT
   )
     return { ...humanValidationFailure(context, [{
       kind: "reach",
@@ -272,7 +272,7 @@ export function weaponStrike<Instant extends string>(
   const maxExtension: number = endEffector
     ? Math.max(
         1e-3,
-        segments - measured.distance - AutoMovieEngineFilmTolerance.REFINEMENT,
+        segments - measured.distance - AutoMovieCoreFilmTolerance.REFINEMENT,
       )
     : Infinity;
   const room: number =
@@ -391,7 +391,7 @@ export function weaponStrike<Instant extends string>(
     )(posture, end);
     const margin: number = pulled
       ? tolerance!.value
-      : AutoMovieEngineFilmTolerance.REFINEMENT;
+      : AutoMovieCoreFilmTolerance.REFINEMENT;
     const overshoot: number = Math.max(
       0,
       checked.distance - checked.length + margin,
@@ -402,11 +402,11 @@ export function weaponStrike<Instant extends string>(
       > = prepareHumanFrame(context, scattered)().at(time);
       warnings.push(...(frame.warnings ?? []));
       if (!frame.success) return { ...frame, ...notices() };
-      short = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(frame.value.rotation),
-        AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.normalize(
-            AutoMovieEngineVector3.subtract(checked.root, end),
+      short = AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(frame.value.rotation),
+        AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.normalize(
+            AutoMovieCoreVector3.subtract(checked.root, end),
           ),
           overshoot,
         ),
@@ -417,7 +417,7 @@ export function weaponStrike<Instant extends string>(
     type: "offset",
     of: target,
     transform: {
-      position: AutoMovieEngineVector3.add(place, short),
+      position: AutoMovieCoreVector3.add(place, short),
       rotation: IDENTITY,
     },
   };
@@ -566,13 +566,13 @@ export function weaponStrike<Instant extends string>(
   warnings.push(...(targetAt.warnings ?? []));
   if (!targetAt.success) return { ...targetAt, ...notices() };
   const aimFrame: typeof targetAt.value = tracking?.target.transform ?? targetAt.value;
-  const aimedPoint: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(aimFrame)(
+  const aimedPoint: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(aimFrame)(
     aimed.transform.position,
   );
   const planned: IAutoMovieVector3 = tracking === undefined
     ? aimedPoint
-    : AutoMovieEngineVector3.add(aimedPoint, tracking.displacement());
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    : AutoMovieCoreVector3.add(aimedPoint, tracking.displacement());
+  const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     planned,
     targetAt.value.position,
   );

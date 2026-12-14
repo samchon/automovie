@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftViewFullSource } from "@automovie/engine";
+import { AutoMovieCoreLoftViewFullSource } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -34,8 +34,8 @@ import { humanJoinLoopAddress } from "./humanJoinLoopAddress";
  */
 export function humanJoinLoopCreate(host: IAutoMovieViewPart, part: IAutoMovieViewPart, count: number, side: (p: readonly number[]) => number): AutoMovieHumanJoinLoop.IContact {
   const [onto, from]: IAutoMovieLoftViewFullSource.IReader[] = [
-    humanCalibratedValue(AutoMovieEngineLoftViewFullSource.create(host)),
-    humanCalibratedValue(AutoMovieEngineLoftViewFullSource.create(part)),
+    humanCalibratedValue(AutoMovieCoreLoftViewFullSource.create(host)),
+    humanCalibratedValue(AutoMovieCoreLoftViewFullSource.create(part)),
   ];
 
   function chart(p: readonly number[], guess: number): [number, number] {

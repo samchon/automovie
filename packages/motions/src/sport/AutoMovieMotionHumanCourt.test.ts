@@ -8,13 +8,13 @@ import {
 } from "@automovie/archetypes";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionFrameSample,
@@ -74,7 +74,7 @@ test("the guard follows a driving opponent along the defended line", async () =>
   const lag: number = 0.2;
   const gap: number = 0.9;
   const start: IAutoMovieVector3 = { x: -0.5, y: 0, z: 0 };
-  const line = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(hoop, start));
+  const line = AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.subtract(hoop, start));
   const proficiency = { type: "level", level: "trained" } as const;
   const drive = AutoMovieMotionHumanChain.subject("drive").play({
     name: "walk",
@@ -90,7 +90,7 @@ test("the guard follows a driving opponent along the defended line", async () =>
     seed: "court guard",
     performers: [
       { subject: "drive", body, at: start, yaw: 30, proficiency },
-      { subject: "guard", body, at: AutoMovieEngineVector3.addScaled(start, line, gap), yaw: -173, proficiency },
+      { subject: "guard", body, at: AutoMovieCoreVector3.addScaled(start, line, gap), yaw: -173, proficiency },
     ],
     composition: { type: "parallel" as const, parts: [drive.node, guard.node] },
   };
@@ -108,19 +108,19 @@ test("the guard follows a driving opponent along the defended line", async () =>
   for (const t of [0.35, stop * 0.4, stop * 0.6, stop * 0.8, stop - 0.1]) {
     const live = attacker(Math.max(0, t - lag)).root!.translation;
     const delta = { x: hoop.x - live.x, y: 0, z: hoop.z - live.z };
-    const aimed = AutoMovieEngineVector3.addScaled(live, AutoMovieEngineVector3.normalize(delta), gap);
+    const aimed = AutoMovieCoreVector3.addScaled(live, AutoMovieCoreVector3.normalize(delta), gap);
     const own = defender(t).root!.translation;
     assert.ok(Math.hypot(own.x - aimed.x, own.z - aimed.z) < 0.23, `the guard stays on the delayed line at ${t} s`);
     const shown = frame.value(t).people[0]!;
-    const head = shown.bones![AutoMovieEngineBoneIndex.head]!;
-    const forward = AutoMovieEngineQuaternion.rotateVector(head.worldRotation, { x: 0, y: 0, z: 1 });
+    const head = shown.bones![AutoMovieCoreBoneIndex.head]!;
+    const forward = AutoMovieCoreQuaternion.rotateVector(head.worldRotation, { x: 0, y: 0, z: 1 });
     assert.ok(forward.x * (live.x - own.x) + forward.z * (live.z - own.z) > 0, `the guard faces the driver at ${t} s`);
     assert.ok(shown.contacts!.active.some(({ window }) => window.contact.kind === "plant"), `the guard bears weight at ${t} s`);
   }
   const verdict = AutoMovieMotionHumanVerdicts.read(take);
   assert.deepEqual(verdict.findings.filter(({ check }) => ["skate", "floor", "balance", "partner"].includes(check)), []);
 
-  const crowdedProtect: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(start, line, gap / 2);
+  const crowdedProtect: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(start, line, gap / 2);
   const crowded = AutoMovieMotionHumanChain.subject("guard").play({
     name: "guard",
     template: Court.guard,
@@ -196,8 +196,8 @@ test("a guard already on the line keeps both plants for the authored seconds", a
   const bearing = late.contacts!.active.filter(({ window }) => window.contact.kind === "plant");
   assert.deepEqual(bearing.map(({ window }) => window.contact.part).sort(), ["leftFoot", "rightFoot"]);
   const hips = prepared.value.bones("defender");
-  const upright: number = hips(0)[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
-  const ready: number = hips(segment.offset + 3.4)[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
+  const upright: number = hips(0)[AutoMovieCoreBoneIndex.hips]!.worldPosition.y;
+  const ready: number = hips(segment.offset + 3.4)[AutoMovieCoreBoneIndex.hips]!.worldPosition.y;
   assert.ok(upright - ready > 0.04, `the stationary guard bears weight in a crouch (${upright - ready} m)`);
   const away = against(0);
   if (away.success) assert.fail("a fixed rear-facing stance cannot guard the opponent");
@@ -218,7 +218,7 @@ test("the guard turns with a protected prop across the attacker line", async () 
   });
   const frame = (t: number): IAutoMovieRigidTransform => ({
     position: goal(t),
-    rotation: AutoMovieEngineQuaternion.identity(),
+    rotation: AutoMovieCoreQuaternion.identity(),
   });
   const moving: IAutoMovieMotionHumanProp = {
     subject: "protected",
@@ -228,8 +228,8 @@ test("the guard turns with a protected prop across the attacker line", async () 
   };
   const proficiency = { type: "level", level: "trained" } as const;
   const gap: number = 0.9;
-  const entry: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.normalize(goal(0)),
+  const entry: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    AutoMovieCoreVector3.normalize(goal(0)),
     gap,
   );
   const result = AutoMovieMotionHumanPerformance.prepare({
@@ -275,16 +275,16 @@ test("the guard turns with a protected prop across the attacker line", async () 
   for (const t of [end * 0.4, end * 0.7, end]) {
     const actor: IAutoMovieRigidTransform["position"] = root(t).root!.translation;
     const target: IAutoMovieVector3 = opponent(t).root!.translation;
-    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+    const direction: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
       x: target.x - actor.x, y: 0, z: target.z - actor.z,
     });
     for (const bone of ["hips", "chest"] as const) {
-      const heading: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        bones(t)[AutoMovieEngineBoneIndex[bone]]!.worldRotation,
+      const heading: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+        bones(t)[AutoMovieCoreBoneIndex[bone]]!.worldRotation,
         { x: 0, y: 0, z: 1 },
       );
       assert.ok(
-        AutoMovieEngineVector3.dot(direction, heading) > 0.8,
+        AutoMovieCoreVector3.dot(direction, heading) > 0.8,
         bone + " faces the attacker when the protected point moves",
       );
     }
@@ -324,13 +324,13 @@ describe("sport court chest pass template plan", () => {
       "right",
       "palm",
     )(entry.pose);
-    const entryCentre = AutoMovieEngineVector3.addScaled(
+    const entryCentre = AutoMovieCoreVector3.addScaled(
       palm.point,
       palm.normal,
       shape.radius,
     );
     const heldFrame: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineVector3.subtract(entryCentre, localCentre),
+      position: AutoMovieCoreVector3.subtract(entryCentre, localCentre),
       rotation: ball.frame.rotation,
     };
     const held: motionActionContext.IOptions = {
@@ -352,8 +352,8 @@ describe("sport court chest pass template plan", () => {
         return {
           name,
           bone: frame.bone,
-          index: AutoMovieEngineBoneIndex[frame.bone],
-          place: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(frame),
+          index: AutoMovieCoreBoneIndex[frame.bone],
+          place: AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(frame),
         };
       });
     const bones = body.poseResolution.prepareBones([
@@ -364,7 +364,7 @@ describe("sport court chest pass template plan", () => {
     ]);
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     function wrist(shown: IAutoMovieResolvedBones): IAutoMovieRigidTransform {
-      const hand = shown[AutoMovieEngineBoneIndex.rightHand]!;
+      const hand = shown[AutoMovieCoreBoneIndex.rightHand]!;
       return { position: hand.worldPosition, rotation: hand.worldRotation };
     }
     for (const pace of [1, 0.5]) {
@@ -393,7 +393,7 @@ describe("sport court chest pass template plan", () => {
       assert.ok(nclose(launch.time, 0.61 / pace, 1e-9), "action-local release");
 
       const entered = bones.map(context.entry.pose);
-      const attachment = AutoMovieEngineRigidTransform.prepareRelative(
+      const attachment = AutoMovieCoreRigidTransform.prepareRelative(
         wrist(entered),
       )(heldFrame);
       const posture = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
@@ -415,7 +415,7 @@ describe("sport court chest pass template plan", () => {
         );
       }
       const releaseBones = read(launch.time);
-      const released = AutoMovieEngineRigidTransform.prepareCompose(
+      const released = AutoMovieCoreRigidTransform.prepareCompose(
         wrist(releaseBones),
       )(attachment);
       const contacts = soles.map(({ name, index, place }) => ({
@@ -436,15 +436,15 @@ describe("sport court chest pass template plan", () => {
       ]) {
         const shown = t === launch.time ? releaseBones : read(t);
         for (const { name, index, place, anchor } of contacts) {
-          const gap = AutoMovieEngineVector3.distance(
+          const gap = AutoMovieCoreVector3.distance(
             place(shown[index]!).point,
             anchor,
           );
-          assert.ok(gap <= AutoMovieEngineFilmTolerance.SLIP, `${name} holds its entered world contact at ${t} s (${gap} m)`);
+          assert.ok(gap <= AutoMovieCoreFilmTolerance.SLIP, `${name} holds its entered world contact at ${t} s (${gap} m)`);
         }
       }
       assert.ok(vclose(launch.point, released.position, 1e-6), "release starts from the displayed grip");
-      const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const offset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         released.rotation,
         launch.sphere.centre,
       );
@@ -453,8 +453,8 @@ describe("sport court chest pass template plan", () => {
         y: launch.point.y + offset.y,
         z: launch.point.z + offset.z,
       };
-      const left = releaseBones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition;
-      const right = releaseBones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+      const left = releaseBones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition;
+      const right = releaseBones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
       const arm: number = body.measure.upperArm + body.measure.forearm;
       const expectedCentre: IAutoMovieVector3 = {
         x: (left.x + right.x) / 2,
@@ -468,7 +468,7 @@ describe("sport court chest pass template plan", () => {
           nclose(launch.aim.duration, 0.42, 1e-9), "the launch carries the fixed aim and flight time to playback");
       read(plan.end);
       read(0);
-      const replayed = AutoMovieEngineRigidTransform.prepareCompose(
+      const replayed = AutoMovieCoreRigidTransform.prepareCompose(
         wrist(read(launch.time)),
       )(attachment);
       assert.ok(vclose(replayed.position, released.position, 1e-9), "release read is order independent");
@@ -508,9 +508,9 @@ describe("sport court chest pass template plan", () => {
       take.prop(ball.subject);
     function displayedCentre(t: number): IAutoMovieVector3 {
       const frame: IAutoMovieRigidTransform = displayedBall(t);
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         frame.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, localCentre),
+        AutoMovieCoreQuaternion.rotateVector(frame.rotation, localCentre),
       );
     }
     const reached: IAutoMovieVector3 = displayedCentre(arrivalTime);
@@ -564,27 +564,27 @@ describe("sport court stage catch template plan", () => {
     const site = ball.affordances.find(({ id }) => id === "grip");
     if (shape?.kind !== "sphere" || site === undefined)
       throw new Error("Expected a tennis sphere with a grip site");
-    const centre = AutoMovieEngineVector3.addScaled(
-      AutoMovieEngineVector3.add(palm.point, { x: 0, y: 0.12, z: 0.06 }),
+    const centre = AutoMovieCoreVector3.addScaled(
+      AutoMovieCoreVector3.add(palm.point, { x: 0, y: 0.12, z: 0.06 }),
       hand.normal,
       shape.radius,
     );
     const grip = AutoMovieArchetypeFrame.facing(
       centre,
-      AutoMovieEngineVector3.scale(hand.normal, -1),
+      AutoMovieCoreVector3.scale(hand.normal, -1),
       hand.forward,
     );
-    const rotation = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
+    const rotation = AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(
         grip.rotation,
-        AutoMovieEngineQuaternion.inverse(site.frame.rotation),
+        AutoMovieCoreQuaternion.inverse(site.frame.rotation),
       ),
     );
-    const originOffset = AutoMovieEngineQuaternion.rotateVector(
+    const originOffset = AutoMovieCoreQuaternion.rotateVector(
       rotation,
       shape.transform.position,
     );
-    const origin = AutoMovieEngineVector3.subtract(centre, originOffset);
+    const origin = AutoMovieCoreVector3.subtract(centre, originOffset);
     const gravity: number = 9.80665;
     const speed: number = 0.3;
     function frame(filmSecond: number): IAutoMovieRigidTransform {
@@ -862,7 +862,7 @@ describe("sport defender facing placement", () => {
       const arrival = take.posture(SUBJECT)(slide.end);
       const headingError: number = arrival.yaw - yaw;
       const hips: IAutoMovieVector3 =
-        take.bones(SUBJECT)(slide.end)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+        take.bones(SUBJECT)(slide.end)[AutoMovieCoreBoneIndex.hips]!.worldPosition;
       const miss: number = Math.hypot(hips.x - LATERAL.x, hips.z - LATERAL.z);
       const turn: number = Math.abs(headingError - 360 * Math.round(headingError / 360));
       assert.ok(miss < 0.02 && turn < 10, `the walk reaches the authored point and faces the requested direction (${JSON.stringify(facing)}: ${miss} m off, ${turn} degrees off)`);
@@ -896,9 +896,9 @@ describe("sport defender facing placement", () => {
     const approach = approachRun();
     const starts: number[] = [];
     const left: IAutoMovieVector3 =
-      performer.body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
+      performer.body.rest[AutoMovieCoreBoneIndex.leftFoot]!;
     const right: IAutoMovieVector3 =
-      performer.body.rest[AutoMovieEngineBoneIndex.rightFoot]!;
+      performer.body.rest[AutoMovieCoreBoneIndex.rightFoot]!;
     // The gait closes its footprints about the floor waypoint. At the authored
     // zero yaw the horizontal rest-foot midpoint is already in world axes.
     const expectedRootX: number = route.x - (left.x + right.x) / 2;
@@ -1066,11 +1066,11 @@ describe("sport defender facing placement", () => {
   }
 
   const ENTRY_BONES: readonly number[] = [
-    AutoMovieEngineBoneIndex.hips,
-    AutoMovieEngineBoneIndex.leftHand,
-    AutoMovieEngineBoneIndex.rightHand,
-    AutoMovieEngineBoneIndex.leftFoot,
-    AutoMovieEngineBoneIndex.rightFoot,
+    AutoMovieCoreBoneIndex.hips,
+    AutoMovieCoreBoneIndex.leftHand,
+    AutoMovieCoreBoneIndex.rightHand,
+    AutoMovieCoreBoneIndex.leftFoot,
+    AutoMovieCoreBoneIndex.rightFoot,
   ];
 
   function checkJoin(take: AutoMovieMotionHumanPerformance, time: number): void {
@@ -1321,9 +1321,9 @@ describe("sport court high hand contest plan", () => {
             4 * key + 4,
           );
           const rotation: IAutoMovieQuaternion = { x: x!, y: y!, z: z!, w: w! };
-          assert.ok(AutoMovieEngineQuaternion.rotateVector(rotation, palm.normal).z >
+          assert.ok(AutoMovieCoreQuaternion.rotateVector(rotation, palm.normal).z >
               Math.SQRT1_2 &&
-              AutoMovieEngineQuaternion.rotateVector(rotation, palm.forward!).y >
+              AutoMovieCoreQuaternion.rotateVector(rotation, palm.forward!).y >
                 Math.SQRT1_2, `${side} palm faces forward with fingers up at ${phase}`);
         }
       }
@@ -1379,8 +1379,8 @@ describe("sport court dribble", () => {
         {
           ...ball,
           frame: {
-            position: AutoMovieEngineVector3.subtract(
-              AutoMovieEngineVector3.addScaled(palm.point, palm.normal, shape.radius),
+            position: AutoMovieCoreVector3.subtract(
+              AutoMovieCoreVector3.addScaled(palm.point, palm.normal, shape.radius),
               shape.transform.position,
             ),
             rotation: ball.frame.rotation,

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -167,8 +167,8 @@ export function prepare(
   const framePoint: ReturnType<typeof prepareHumanFramePoint> =
     prepareHumanFramePoint(frame);
   const shoulders: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
-    right: bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+    left: bones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition,
+    right: bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition,
   };
   const elbow: number =
     (only === undefined
@@ -205,7 +205,7 @@ export function prepare(
   if (
     sides.some(
       (side: AutoMovieHumanSide): boolean =>
-        AutoMovieEngineVector3.distance(
+        AutoMovieCoreVector3.distance(
           framePoint(home[side]),
           shoulders[side],
         ) >
@@ -261,7 +261,7 @@ export function prepare(
     const rotate: ReturnType<typeof prepareRotation> =
       prepareRotation(side);
     const homePoint: IAutoMovieVector3 = framePoint(home[side]);
-    const approach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const approach: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       homePoint,
       shoulders[side],
     );
@@ -271,7 +271,7 @@ export function prepare(
             origin: { x: 0, y: 0, z: 0 },
             yaw: keyboard.yaw,
           })({ x: 0, y: 0, z: 1 })
-        : AutoMovieEngineVector3.normalize({ ...approach, y: 0 });
+        : AutoMovieCoreVector3.normalize({ ...approach, y: 0 });
     const fingers: IAutoMovieVector3 = {
       ...planar,
       y: HUMAN_TYPING_PASSAGE_FINGER_SLOPE,
@@ -359,8 +359,8 @@ export function prepare(
           (): undefined => undefined,
         )
       : undefined;
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   function posture(t: number): IAutoMovieMotionHumanPosture {
     const at: IAutoMovieMotionHumanPosture = typing(t);
     if (eased === undefined || t >= lead) return at;

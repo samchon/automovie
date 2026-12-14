@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -32,8 +32,8 @@ export function buildCartWagon(
   const middle: number = d.wheelbase! / 2;
   builder.box(
     "bed-floor",
-    AutoMovieEngineVector3.create(width, 0.04, length),
-    AutoMovieEngineVector3.create(0, floor - 0.02, middle),
+    AutoMovieCoreVector3.create(width, 0.04, length),
+    AutoMovieCoreVector3.create(0, floor - 0.02, middle),
     { color: AutoMovieArchetypeCart.COLORS.wood },
   );
   for (const [side, sign] of [
@@ -42,8 +42,8 @@ export function buildCartWagon(
   ] as const)
     builder.box(
       `bed-${side}`,
-      AutoMovieEngineVector3.create(AutoMovieArchetypeCart.BOARD, depth, length),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(AutoMovieArchetypeCart.BOARD, depth, length),
+      AutoMovieCoreVector3.create(
         sign * (width / 2 + AutoMovieArchetypeCart.BOARD / 2),
         floor + depth / 2,
         middle,
@@ -58,12 +58,12 @@ export function buildCartWagon(
   ] as const)
     builder.box(
       `bed-${end}`,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         width + 2 * AutoMovieArchetypeCart.BOARD,
         depth,
         AutoMovieArchetypeCart.BOARD,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         floor + depth / 2,
         middle + sign * (length / 2 + AutoMovieArchetypeCart.BOARD / 2),
@@ -76,7 +76,7 @@ export function buildCartWagon(
     id: "bed",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, floor, middle),
+      AutoMovieCoreVector3.create(0, floor, middle),
     ),
     extent: null,
     width,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionPropLaunch,
   IAutoMovieQuaternion,
@@ -25,9 +25,9 @@ export function prepareOriginFrame(
     position:
       sphere === undefined
         ? position
-        : AutoMovieEngineVector3.subtract(
+        : AutoMovieCoreVector3.subtract(
             position,
-            AutoMovieEngineQuaternion.rotateVector(rotation, sphere.centre),
+            AutoMovieCoreQuaternion.rotateVector(rotation, sphere.centre),
           ),
     rotation,
   });

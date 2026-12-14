@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTargetSite,
@@ -122,7 +122,7 @@ describe("flatButtonIndex", () => {
     refused((value) => value === "thumb", () =>
       flatButtonIndex(reader(), TARGET, SLIDER, box(), tilted(9)),
     );
-    const refinement: number = AutoMovieEngineFilmTolerance.REFINEMENT;
+    const refinement: number = AutoMovieCoreFilmTolerance.REFINEMENT;
     const shifted = (by: number): IAutoMovieAffordance =>
       face("index", { x: by, y: -THICK, z: 0 }, DOWN, { rides: "slider" });
     requireMotionValue(flatButtonIndex(reader(shifted(0.9 * refinement)), TARGET, SLIDER, box(), THUMB));

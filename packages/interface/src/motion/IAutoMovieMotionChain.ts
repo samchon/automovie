@@ -9,7 +9,7 @@ import type { IAutoMovieMotionChainTwoBone } from "./IAutoMovieMotionChainTwoBon
 
 /**
  * Inputs and results of solving an articulated chain of any rig, root to tip,
- * against a goal (`AutoMovieEngineMotionChain`): aiming an axis fixed in the
+ * against a goal (`AutoMovieCoreMotionChain`): aiming an axis fixed in the
  * tip at a world point (`IAim`), or bringing a point fixed in the tip onto a
  * world point (`IReach`).
  *
@@ -92,7 +92,7 @@ export namespace IAutoMovieMotionChain {
 
     /**
      * The pass budget and angular stopping tolerance in degrees when weights
-     * are absent. Defaults to `AutoMovieEngineMotionChain.AIM_READ`. A budget
+     * are absent. Defaults to `AutoMovieCoreMotionChain.AIM_READ`. A budget
      * above one fits a key with repeated reach-weighted passes.
      */
     solver?: ISolver;

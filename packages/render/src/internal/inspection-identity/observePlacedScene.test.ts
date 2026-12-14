@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMovieContactReceipt,
   IAutoMoviePhysicalFrame,
@@ -110,7 +110,7 @@ test("observes a placed scene", (): void => {
       },
     ],
   };
-  const received = AutoMovieEnginePhysics.prepareSamplePhysicalContactEvents(
+  const received = AutoMovieCorePhysics.prepareSamplePhysicalContactEvents(
     receipt,
   )(time.filmTime)[0]!;
   const edge = {

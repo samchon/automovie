@@ -57,7 +57,7 @@ export namespace IAutoMoviePrepareJointRotationProjection {
 
     /**
      * Raw
-     * AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis
+     * AutoMovieCoreKinematicsJointRotation.prepareJointToQuaternionOnBasis
      * result, before any caller normalization/world composition.
      */
     quaternion: IAutoMovieQuaternion;

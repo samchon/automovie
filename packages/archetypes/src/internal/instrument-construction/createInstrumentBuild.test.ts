@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
 import { createInstrumentBuild } from "./createInstrumentBuild";
@@ -13,7 +13,7 @@ function build(kind: AutoMovieArchetypeInstrument.Kind, params: Partial<Record<A
   const seen: Drawn[] = [];
   const archetype = requireArchetypeFixture(createInstrumentBuild<AutoMovieArchetypeInstrument.Affordance>(kind, `a ${kind}`, params, seed, (builder, dimensions): void => {
     seen.push(dimensions);
-    builder.box("body", AutoMovieEngineVector3.create(0.1, 0.1, 0.1), AutoMovieEngineVector3.create(0, 0.05, 0));
+    builder.box("body", AutoMovieCoreVector3.create(0.1, 0.1, 0.1), AutoMovieCoreVector3.create(0, 0.05, 0));
   }));
   const drawn: Drawn | undefined = seen[0];
   assert(drawn !== undefined && seen.length === 1, "the construction runs once");

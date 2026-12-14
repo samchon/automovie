@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysicalHullFaces } from "@automovie/engine";
+import { AutoMovieCorePhysicalHullFaces } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShape,
@@ -28,7 +28,7 @@ export function humanColliderPlacementMirrored(
         };
         if (shape.kind !== "hull") return { ...shape, transform };
         const points: IAutoMovieVector3[] =
-          AutoMovieEnginePhysicalHullFaces.mirrorX(shape.points);
+          AutoMovieCorePhysicalHullFaces.mirrorX(shape.points);
         return {
           ...shape,
           transform,
@@ -36,7 +36,7 @@ export function humanColliderPlacementMirrored(
           ...(shape.hull === undefined
             ? {}
             : {
-                hull: AutoMovieEnginePhysicalHullFaces.mirrorHull(
+                hull: AutoMovieCorePhysicalHullFaces.mirrorHull(
                   points,
                   shape.hull,
                 ),

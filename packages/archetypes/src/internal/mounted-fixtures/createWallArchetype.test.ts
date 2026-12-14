@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWall } from "../../architecture/AutoMovieArchetypeWall";
@@ -19,7 +19,7 @@ test("puts the front surface halfway up, half a thickness out and facing +Z", ()
     assert.equal(face.width, length);
     assert.equal(face.depth, height);
     assert.deepEqual(face.frame.translation, { x: 0, y: height / 2, z: thickness / 2 });
-    const normal = AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 });
+    const normal = AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 });
     assert.ok(Math.hypot(normal.x, normal.y, normal.z - 1) <= 1e-12);
   }
 });

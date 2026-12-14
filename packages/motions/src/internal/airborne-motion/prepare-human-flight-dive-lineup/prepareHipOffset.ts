@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -20,20 +20,20 @@ export function prepareHipOffset(
   assembly?: ReturnType<typeof prepareAssembleHumanPosture>,
 ): IPrepareHumanFlightDiveLineupHipOffset {
   const hip: IAutoMovieMotionHumanBody["bones"][number] =
-    body.bones[AutoMovieEngineBoneIndex.hips]!;
+    body.bones[AutoMovieCoreBoneIndex.hips]!;
   if (hip.parent === null)
     return {
       pose: (_posture, rotation): IAutoMovieVector3 =>
-        AutoMovieEngineQuaternion.rotateVector(rotation, hip.rest.translation),
+        AutoMovieCoreQuaternion.rotateVector(rotation, hip.rest.translation),
       point: (posture): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(posture.root, AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), hip.rest.translation)),
+        AutoMovieCoreVector3.add(posture.root, AutoMovieCoreQuaternion.rotateVector(humanPostureHeading(posture), hip.rest.translation)),
     };
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> = assembly ?? prepareAssembleHumanPosture(body);
   const hipsAt: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
     "hips",
   ]);
   function point(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-    return hipsAt(assemble(posture).pose)[AutoMovieEngineBoneIndex.hips]!
+    return hipsAt(assemble(posture).pose)[AutoMovieCoreBoneIndex.hips]!
       .worldPosition;
   }
   return { point, pose: point };

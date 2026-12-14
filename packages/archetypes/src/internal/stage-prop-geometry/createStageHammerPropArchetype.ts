@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -23,8 +23,8 @@ export function createStageHammerPropArchetype(
       const centre: number = 0.06 * height;
       builder.box(
         "ornament",
-        AutoMovieEngineVector3.create(width, 0.2 * height, 0.095 * height),
-        AutoMovieEngineVector3.create(centre, 0.9 * height, 0),
+        AutoMovieCoreVector3.create(width, 0.2 * height, 0.095 * height),
+        AutoMovieCoreVector3.create(centre, 0.9 * height, 0),
         { color: "#968ccc" },
       );
       builder.affordance({
@@ -32,9 +32,9 @@ export function createStageHammerPropArchetype(
         kind: "surface",
         direction: "normal",
         frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(centre + width / 2, 0.9 * height, 0),
-          AutoMovieEngineVector3.create(1, 0, 0),
-          AutoMovieEngineVector3.create(0, 0, 1),
+          AutoMovieCoreVector3.create(centre + width / 2, 0.9 * height, 0),
+          AutoMovieCoreVector3.create(1, 0, 0),
+          AutoMovieCoreVector3.create(0, 0, 1),
         ),
         extent: null,
       });

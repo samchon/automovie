@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineRandom,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreRandom,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -58,15 +58,15 @@ export function createRockArchetype(
     color: "#7d7a74",
     surface: "stone",
   };
-  let grip: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, r, 0);
-  let top: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, d.diameter, 0);
-  let side: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, r, r);
+  let grip: IAutoMovieVector3 = AutoMovieCoreVector3.create(0, r, 0);
+  let top: IAutoMovieVector3 = AutoMovieCoreVector3.create(0, d.diameter, 0);
+  let side: IAutoMovieVector3 = AutoMovieCoreVector3.create(0, r, r);
   let volume: number = (Math.PI / 6) * d.diameter ** 3;
   const shape: AutoMovieArchetypeRock.Form = params.form ?? "irregular";
   if (shape === "irregular") {
     const form: ReturnType<typeof irregularRockForm> = irregularRockForm(
-      AutoMovieEngineRandom.deriveSeed(
-        AutoMovieEngineRandom.deriveSeed(
+      AutoMovieCoreRandom.deriveSeed(
+        AutoMovieCoreRandom.deriveSeed(
           String(seed ?? 0),
           "archetype",
           "rock",
@@ -78,14 +78,14 @@ export function createRockArchetype(
     builder.convex(
       "stone",
       form.cell,
-      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
       look,
     );
     grip = form.cell.centroid;
     top = form.top;
     side = form.side;
     volume = form.cell.volume;
-  } else builder.ball("stone", r, AutoMovieEngineVector3.create(0, r, 0), look);
+  } else builder.ball("stone", r, AutoMovieCoreVector3.create(0, r, 0), look);
   if (kind === "cobble")
     builder.affordance({
       id: "grip",
@@ -93,8 +93,8 @@ export function createRockArchetype(
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
         grip,
-        AutoMovieEngineVector3.create(-1, 0, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(-1, 0, 0),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",
@@ -112,8 +112,8 @@ export function createRockArchetype(
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
         side,
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
     });

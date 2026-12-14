@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRandom,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRandom,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
@@ -101,18 +101,18 @@ describe("look aim", () => {
       position: IAutoMovieVector3;
       rotation: IAutoMovieQuaternion;
     } {
-      const read = demand.map(display(posture))[AutoMovieEngineBoneIndex.head]!;
+      const read = demand.map(display(posture))[AutoMovieCoreBoneIndex.head]!;
       return { position: read.worldPosition, rotation: read.worldRotation };
     }
     const standing = head(entry);
     // The head's forward at the entry, in the head's own frame.
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(standing.rotation),
+    const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(standing.rotation),
       { x: 0, y: 0, z: 1 },
     );
     function target(degrees: number): IAutoMovieVector3 {
       const radians: number = (degrees * Math.PI) / 180;
-      return AutoMovieEngineVector3.add(standing.position, {
+      return AutoMovieCoreVector3.add(standing.position, {
         x: 2 * Math.sin(radians),
         y: 0,
         z: 2 * Math.cos(radians),
@@ -169,16 +169,16 @@ describe("look aim", () => {
     }
     const aimed = read(phases.end / 2);
     const turned = head(aimed);
-    const pointing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const pointing: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       turned.rotation,
       axis,
     );
-    const wanted: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(target(25), turned.position),
+    const wanted: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(target(25), turned.position),
     );
     const miss: number =
       (Math.acos(
-        Math.min(1, Math.max(-1, AutoMovieEngineVector3.dot(pointing, wanted))),
+        Math.min(1, Math.max(-1, AutoMovieCoreVector3.dot(pointing, wanted))),
       ) *
         180) /
       Math.PI;
@@ -304,13 +304,13 @@ describe("look at", () => {
     const bones = body.poseResolution.prepareBones(["leftEye", "rightEye"]).map(
       context.entry.pose,
     );
-    const eyes = AutoMovieEngineVector3.prepareLerp(
-      bones[AutoMovieEngineBoneIndex.leftEye]!.worldPosition,
-      bones[AutoMovieEngineBoneIndex.rightEye]!.worldPosition,
+    const eyes = AutoMovieCoreVector3.prepareLerp(
+      bones[AutoMovieCoreBoneIndex.leftEye]!.worldPosition,
+      bones[AutoMovieCoreBoneIndex.rightEye]!.worldPosition,
     )(0.5);
     // At yaw 0 the performer's left is +X and its facing +Z.
     const side = (sign: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(eyes, { x: 2 * sign, y: 0, z: 0 });
+      AutoMovieCoreVector3.add(eyes, { x: 2 * sign, y: 0, z: 0 });
 
     function world(point: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
       return {
@@ -438,7 +438,7 @@ describe("look at", () => {
         phases,
         start: "start",
         end: "end",
-        target: world(AutoMovieEngineVector3.add(eyes, {
+        target: world(AutoMovieCoreVector3.add(eyes, {
           x: Math.sin(yaw), y: 0, z: Math.cos(yaw),
         })),
         track: "frozen",
@@ -691,8 +691,8 @@ describe("sdk published mz", () => {
           { speaker: "b", start: 4, end: 8 },
         ],
         partner: (): string => "b",
-        random: AutoMovieEngineRandom.createRandom(
-          AutoMovieEngineRandom.deriveSeed("glances"),
+        random: AutoMovieCoreRandom.createRandom(
+          AutoMovieCoreRandom.deriveSeed("glances"),
         ),
         eyes: 1.6,
       }));

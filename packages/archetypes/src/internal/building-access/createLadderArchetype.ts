@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -88,12 +88,12 @@ export function createLadderArchetype(
 
   // The ladder's own line: up, tilted back toward the wall at -Z by the pitch from the floor.
   const pitch: number = d.pitch * AutoMovieArchetypeUnits.DEGREE;
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const along: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     Math.sin(pitch),
     -Math.cos(pitch),
   );
-  const out: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const out: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     Math.cos(pitch),
     Math.sin(pitch),
@@ -104,7 +104,7 @@ export function createLadderArchetype(
     ["left", 1],
     ["right", -1],
   ] as const) {
-    const foot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const foot: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       sign * (d.width / 2 + radius),
       0,
       0,
@@ -113,9 +113,9 @@ export function createLadderArchetype(
       `rail-${side}`,
       radius,
       foot,
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         foot,
-        AutoMovieEngineVector3.scale(along, length),
+        AutoMovieCoreVector3.scale(along, length),
       ),
       { color: "#b9bcc0" },
     );
@@ -124,9 +124,9 @@ export function createLadderArchetype(
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           foot,
-          AutoMovieEngineVector3.scale(along, length / 2),
+          AutoMovieCoreVector3.scale(along, length / 2),
         ),
         out,
         along,
@@ -138,20 +138,20 @@ export function createLadderArchetype(
     });
   }
   for (const k of rungNumbers) {
-    const at: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const at: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       along,
       k * d.spacing,
     );
     builder.rod(
       `rung-${k}`,
       radius,
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         at,
-        AutoMovieEngineVector3.create(-d.width / 2, 0, 0),
+        AutoMovieCoreVector3.create(-d.width / 2, 0, 0),
       ),
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         at,
-        AutoMovieEngineVector3.create(d.width / 2, 0, 0),
+        AutoMovieCoreVector3.create(d.width / 2, 0, 0),
       ),
       { color: "#b9bcc0" },
     );
@@ -163,7 +163,7 @@ export function createLadderArchetype(
       frame: AutoMovieArchetypeFrame.facing(
         at,
         out,
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "power",

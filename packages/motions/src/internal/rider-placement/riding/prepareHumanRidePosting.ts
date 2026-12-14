@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -54,7 +54,7 @@ export function prepareHumanRidePosting(
         )
       : [];
   const holding: (t: number) => IWindow | undefined =
-    AutoMovieEngineKeyframeSearch.prepareFirstContaining(windows);
+    AutoMovieCoreKeyframeSearch.prepareFirstContaining(windows);
   function stride(t: number): number | undefined {
     if (rising === undefined) return undefined;
     if (rising.kind === "period") return (t / rising.duration) % 1;

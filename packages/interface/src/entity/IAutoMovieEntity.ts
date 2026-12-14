@@ -16,7 +16,7 @@ import type { IAutoMovieSite } from "./IAutoMovieSite";
  * no consumer branches on what kind of thing an entity is. A rigid prop is a
  * rig of one root link. Lengths are metres, authored angles degrees and masses
  * kilograms, in the entity's root frame with `+Y` up and `+Z` forward. Engine
- * admission (`AutoMovieEngineEntity.admit`) owns the referential rules: unique
+ * admission (`AutoMovieCoreEntity.admit`) owns the referential rules: unique
  * ids, a connected acyclic rig, bodies, sites and effectors on existing links,
  * slots on existing sites, and couplings without cycles.
  *

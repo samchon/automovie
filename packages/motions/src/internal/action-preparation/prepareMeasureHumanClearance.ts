@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -109,6 +109,6 @@ function prepareRoom(
       apart > 0
         ? -apart
         : Math.max(0, ...into(a, theirs(b)), ...onto(b, mine(a)));
-    return AutoMovieEngineFilmTolerance.SELF - depth;
+    return AutoMovieCoreFilmTolerance.SELF - depth;
   };
 }

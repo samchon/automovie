@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineFluid } from "@automovie/engine";
+import { AutoMovieCoreFluid } from "@automovie/core";
 import type { IAutoMovieFluidDomain, IAutoMovieFluidSpray, IAutoMovieFluidSprayParticle, IAutoMovieFluidSpraySample, IAutoMovieFluidState, IAutoMovieFluidSurface } from "@automovie/interface";
 import type { AutoMovieMotionWave } from "../../../entity/AutoMovieMotionWave";
 import { fluidDomain } from "../../test/motions/fluidDomain";
@@ -78,7 +78,7 @@ describe("entity wave spray", () => {
     const states: IAutoMovieFluidState[] = Array.from(
       { length: 8 },
       (_, step): IAutoMovieFluidState =>
-        AutoMovieEngineFluid.simulateFluidDomain(domain, step),
+        AutoMovieCoreFluid.simulateFluidDomain(domain, step),
     );
     const prepared: AutoMovieMotionWave.IPreparedSpray = prepare({
       domain,
@@ -245,7 +245,7 @@ describe("entity wave surface", () => {
       })),
     });
     const states: IAutoMovieFluidState[] = [0, 1, 2].map((step) =>
-      AutoMovieEngineFluid.simulateFluidDomain(domain, step),
+      AutoMovieCoreFluid.simulateFluidDomain(domain, step),
     );
     const props: AutoMovieMotionWave.ISpray = { domain, states, start: 4 };
     const result: ReturnType<typeof waveSpray> =
@@ -301,7 +301,7 @@ describe("entity wave surface", () => {
       [2, replay],
     ] as const) {
       const direct: IAutoMovieFluidSurface =
-        AutoMovieEngineFluid.fluidSurfaceGeometry({
+        AutoMovieCoreFluid.fluidSurfaceGeometry({
           domain,
           state: states[step]!,
         });

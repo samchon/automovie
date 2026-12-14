@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineRomTolerance,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreRomTolerance,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanPreparedSkin,
@@ -31,8 +31,8 @@ export function humanCaptureSeatedKnees(
   limit: ReturnType<typeof prepareHumanCaptureLimit>,
   flexion: number,
 ): IAutoMovieJointPose[] {
-  const resolve: ReturnType<typeof AutoMovieEngineKinematics.prepareResolvePose> =
-    AutoMovieEngineKinematics.prepareResolvePose(
+  const resolve: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> =
+    AutoMovieCoreKinematics.prepareResolvePose(
       prepared.skeleton,
       prepared.jointAxes,
       prepared.restFrames,
@@ -75,8 +75,8 @@ export function humanCaptureSeatedKnees(
     }
     const medial: number = limit(thigh, "abduction", "min");
     const lateral: number = limit(thigh, "abduction", "max");
-    const angle: number = AutoMovieEngineMath.bracketedRoot(
-      distance, medial, lateral, AutoMovieEngineRomTolerance,
+    const angle: number = AutoMovieCoreMath.bracketedRoot(
+      distance, medial, lateral, AutoMovieCoreRomTolerance,
     );
     joints.push(
       captureJointPose(thigh, flexion, angle, 0),

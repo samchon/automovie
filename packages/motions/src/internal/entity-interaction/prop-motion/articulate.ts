@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionCycle,
-  AutoMovieEngineMotionProfile,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMotionCycle,
+  AutoMovieCoreMotionProfile,
+} from "@automovie/core";
 import type {
   IAutoMovieArticulatedRigReader,
   IAutoMovieConstraintError,
@@ -120,12 +120,12 @@ export function articulate<Link extends string>(
         fix: "name a revolute, continuous or prismatic link of the rig",
       }, track.profile.start);
     // A pendulum's one prepared plan carries its period.
-    const pendulum: IAutoMovieResult<AutoMovieEngineMotionProfile.IPendulumPlan, ErrorOfProfile, null> | undefined =
+    const pendulum: IAutoMovieResult<AutoMovieCoreMotionProfile.IPendulumPlan, ErrorOfProfile, null> | undefined =
       track.profile.type === "pendulum"
-        ? AutoMovieEngineMotionProfile.prepare(track.profile)
+        ? AutoMovieCoreMotionProfile.prepare(track.profile)
         : undefined;
-    const prepared: ReturnType<typeof AutoMovieEngineMotionProfile.prepare> =
-      pendulum ?? AutoMovieEngineMotionProfile.prepare(track.profile);
+    const prepared: ReturnType<typeof AutoMovieCoreMotionProfile.prepare> =
+      pendulum ?? AutoMovieCoreMotionProfile.prepare(track.profile);
     if (!prepared.success) return kernelFailure("track", `tracks[${i}].profile`, prepared.errors, track.profile.start,
       holdEntityPlan(props.entity, props.placement, track.profile.start));
     const plan: IAutoMovieMotionProfile.IPlan = prepared.value;
@@ -183,8 +183,8 @@ export function articulate<Link extends string>(
       moved.push(tracks);
     }
     if (period !== undefined) {
-      const cycle: ReturnType<typeof AutoMovieEngineMotionCycle.prepareFromTime> =
-        AutoMovieEngineMotionCycle.prepareFromTime({
+      const cycle: ReturnType<typeof AutoMovieCoreMotionCycle.prepareFromTime> =
+        AutoMovieCoreMotionCycle.prepareFromTime({
           name: `swing:${track.link}`,
           start: plan.start,
           frequency: 1 / period,
@@ -205,7 +205,7 @@ export function articulate<Link extends string>(
     ({ list }: IMoved<Link>): ((t: number) => number) => {
       const first: IPlanned = list[0]!;
       if (list.length === 1) return (t: number): number => first.plan.at(t).value;
-      const after: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      const after: (t: number) => number = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
         list.length,
         (index: number): number => list[index]!.start,
       );
@@ -222,7 +222,7 @@ export function articulate<Link extends string>(
   // The rig resolves every scalar constraint even when no world frame is
   // requested. Its parent-first order can differ from the author's order.
   const rig: IAutoMovieArticulatedRigReader<Link> =
-    AutoMovieEngineKinematics.prepareArticulatedRig(props.entity.rig);
+    AutoMovieCoreKinematics.prepareArticulatedRig(props.entity.rig);
   // Where each rig bone's value stands among the moved links, or none.
   const slots: number[] = rig.bones.map(
     (bone: Link): number => indices.get(bone) ?? -1,
@@ -311,4 +311,4 @@ export function articulate<Link extends string>(
   }
 }
 
-type ErrorOfProfile = Extract<ReturnType<typeof AutoMovieEngineMotionProfile.prepare>, { success: false }>["errors"][number];
+type ErrorOfProfile = Extract<ReturnType<typeof AutoMovieCoreMotionProfile.prepare>, { success: false }>["errors"][number];

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { inverseRightJacobian } from "./inverseRightJacobian";
@@ -39,6 +39,6 @@ describe("inverseRightJacobian", () => {
     const below = inverseRightJacobian({ x: 0, y: 0, z: 0.99e-4 }, rate);
     const above = inverseRightJacobian({ x: 0, y: 0, z: 1.01e-4 }, rate);
     close(below, above, 1e-5);
-    assert.ok(AutoMovieEngineVector3.length(below) > 0);
+    assert.ok(AutoMovieCoreVector3.length(below) > 0);
   });
 });

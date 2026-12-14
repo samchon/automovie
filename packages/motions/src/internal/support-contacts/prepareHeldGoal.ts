@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -29,17 +29,17 @@ export function prepareHeldGoal(
   );
   const bend: IPoint = prepareRetainedPoint(frame.bend, material);
   const local: (u: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareSlerp(
+    AutoMovieCoreQuaternion.prepareSlerp(
       material === undefined
         ? frame.rotation[0]
-        : AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.inverse(material.endpoints[0].rotation),
+        : AutoMovieCoreQuaternion.multiply(
+            AutoMovieCoreQuaternion.inverse(material.endpoints[0].rotation),
             frame.rotation[0],
           ),
       material === undefined
         ? frame.rotation[1]
-        : AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.inverse(material.endpoints[1].rotation),
+        : AutoMovieCoreQuaternion.multiply(
+            AutoMovieCoreQuaternion.inverse(material.endpoints[1].rotation),
             frame.rotation[1],
           ),
     );
@@ -50,7 +50,7 @@ export function prepareHeldGoal(
     material === undefined
       ? local
       : (ratio, sites) =>
-          AutoMovieEngineQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(
             sites[material.index]!.rotation,
             local(ratio),
           );
@@ -69,9 +69,9 @@ export function prepareHeldGoal(
       point:
         pivot === undefined
           ? at
-          : AutoMovieEngineVector3.subtract(
+          : AutoMovieCoreVector3.subtract(
               at,
-              AutoMovieEngineQuaternion.rotateVector(rotation, pivot.local),
+              AutoMovieCoreQuaternion.rotateVector(rotation, pivot.local),
             ),
       rotation,
       bend: bend(ratio, sites),

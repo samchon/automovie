@@ -79,7 +79,7 @@ The joint alone (`--realize`: a trunk slab, the carried arm and one `merge` with
 
 ## Premises of the join
 
-Taken from `AutoMovieEngineConstructionSharedLoop.create`, `AutoMovieEngineSolidSharedCurve`, the fold branch of `AutoMovieEngineConstructionWidths` and `IAutoMovieConstructionJoin`.
+Taken from `AutoMovieCoreConstructionSharedLoop.create`, `AutoMovieCoreSolidSharedCurve`, the fold branch of `AutoMovieCoreConstructionWidths` and `IAutoMovieConstructionJoin`.
 
 | Premise | Today | Needs |
 | --- | --- | --- |

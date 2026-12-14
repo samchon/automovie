@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
@@ -13,7 +13,7 @@ export function prepareRegion(): (
   t: number,
 ) => IAutoMovieVector3[] {
   const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
-    AutoMovieEngineMath.prepareConvexHull2D();
+    AutoMovieCoreMath.prepareConvexHull2D();
   return (
     bones: IAutoMovieResolvedBones,
     open: readonly IHumanAuditStaticBearing[],

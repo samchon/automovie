@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -58,9 +58,9 @@ export const humanSwordGuardGuard: IStagedBladeLaw<IAutoMovieMotionHumanSwordGua
         s.support !== null && row.hilt.up < 0 && row.hilt.forward < 0.52
           ? { ...row.hilt, forward: 0.52 }
           : row.hilt;
-      const hilt: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const hilt: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         s.shoulder,
-        AutoMovieEngineVector3.scale(s.world(hiltParts), s.arm),
+        AutoMovieCoreVector3.scale(s.world(hiltParts), s.arm),
       );
       const forward: IAutoMovieVector3 = s.world({
         out: 0,
@@ -96,7 +96,7 @@ export const humanSwordGuardGuard: IStagedBladeLaw<IAutoMovieMotionHumanSwordGua
         return advance === 0
           ? basePose
           : {
-              point: AutoMovieEngineVector3.addScaled(
+              point: AutoMovieCoreVector3.addScaled(
                 basePose.point,
                 forward,
                 advance,
@@ -112,16 +112,16 @@ export const humanSwordGuardGuard: IStagedBladeLaw<IAutoMovieMotionHumanSwordGua
       // far root of |hilt + forward d - shoulder| = arm. The arm planner
       // chooses how far, the nearest the row it admits (the stroke's
       // `family`).
-      const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const from: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         hilt,
         s.shoulder,
       );
-      const along: number = AutoMovieEngineVector3.dot(from, forward);
+      const along: number = AutoMovieCoreVector3.dot(from, forward);
       const reach: number =
         -along +
         Math.sqrt(
           along * along -
-            AutoMovieEngineVector3.dot(from, from) +
+            AutoMovieCoreVector3.dot(from, from) +
             s.arm * s.arm,
         );
       const entered: IAutoMovieMotionHumanStrikingHeld.IHandFrame =

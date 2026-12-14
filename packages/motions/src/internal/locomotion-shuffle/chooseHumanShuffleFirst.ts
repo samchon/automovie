@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieVector3,
@@ -23,11 +23,11 @@ export function chooseHumanShuffleFirst(
   if (shuffle.airborne !== undefined) return shuffle.airborne;
   if (shuffle.swap) return lead === "left" ? "right" : "left";
   const along: IAutoMovieVector3 =
-    AutoMovieEngineVector3.length(shuffle.travel) > 0
+    AutoMovieCoreVector3.length(shuffle.travel) > 0
       ? shuffle.travel
-      : AutoMovieEngineVector3.fromHeading(shuffle.yaw);
-  return AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(
+      : AutoMovieCoreVector3.fromHeading(shuffle.yaw);
+  return AutoMovieCoreVector3.dot(
+    AutoMovieCoreVector3.subtract(
       shuffle.entry.right.ankle,
       shuffle.entry.left.ankle,
     ),

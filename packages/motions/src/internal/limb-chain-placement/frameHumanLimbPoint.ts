@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanLimbFitFrame,
   IAutoMovieVector3,
@@ -14,7 +14,7 @@ export function frameHumanLimbPoint(
   frame: IAutoMovieMotionHumanLimbFitFrame.IFrame,
   point: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(frame.into, {
+  return AutoMovieCoreQuaternion.rotateVector(frame.into, {
     x: point.x - frame.x,
     y: point.y - (frame.y ?? 0),
     z: point.z - frame.z,

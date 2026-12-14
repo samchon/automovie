@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -25,7 +25,7 @@ function flintlock(model: "seaService" | "lightDragoon") {
 /** The z component of a shape's rotated local axis. */
 function along(rotation: IAutoMovieQuaternion, axis: "x" | "y" | "z"): number {
   return Math.abs(
-    AutoMovieEngineQuaternion.rotateVector(rotation, { x: axis === "x" ? 1 : 0, y: axis === "y" ? 1 : 0, z: axis === "z" ? 1 : 0 }).z,
+    AutoMovieCoreQuaternion.rotateVector(rotation, { x: axis === "x" ? 1 : 0, y: axis === "y" ? 1 : 0, z: axis === "z" ? 1 : 0 }).z,
   );
 }
 

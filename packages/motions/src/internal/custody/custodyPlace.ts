@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -99,7 +99,7 @@ export function custodyPlace<Instant extends string>(
               freedom: {
                 type: "slab",
                 normal:
-                  bearing?.value.direction ?? AutoMovieEngineQuaternion.rotateVector(
+                  bearing?.value.direction ?? AutoMovieCoreQuaternion.rotateVector(
                         held.frame.rotation,
                         { x: 0, y: 1, z: 0 },
                       ),

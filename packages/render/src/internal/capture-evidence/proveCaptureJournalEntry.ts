@@ -1,4 +1,4 @@
-import { AutoMovieEnginePicture } from "@automovie/engine";
+import { AutoMovieCorePicture } from "@automovie/core";
 import type {
   IAutoMovieCaptureCell,
   IAutoMovieCaptureFolder,
@@ -57,7 +57,7 @@ export async function proveCaptureJournalEntry(
   const bytes: Uint8Array | null = await readCaptureJournalFile(folder, file);
   if (
     bytes === null ||
-    AutoMovieEnginePicture.digestAutoMovieBytes(bytes).slice(
+    AutoMovieCorePicture.digestAutoMovieBytes(bytes).slice(
       "sha256:".length,
     ) !== row.fileSha256
   )

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieTransform,
@@ -46,17 +46,17 @@ export function readPropeller<Link extends string>(
       reason: "The propeller requires an independent continuous joint.",
       fix: "Name a free continuous propeller joint turning about the body's +Z.",
     };
-  const rig = AutoMovieEngineKinematics.prepareArticulatedRig(entity.rig);
+  const rig = AutoMovieCoreKinematics.prepareArticulatedRig(entity.rig);
   const rest: IAutoMovieTransform = rig.demand([propeller]).read()[
     rig.bones.indexOf(propeller)
   ]!;
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rest.rotation,
-    AutoMovieEngineVector3.normalize(joint.axis),
+    AutoMovieCoreVector3.normalize(joint.axis),
   );
   const error: number =
     (Math.atan2(Math.hypot(axis.x, axis.y), Math.abs(axis.z)) * 180) / Math.PI;
-  if (error > AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE)
+  if (error > AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE)
     return {
       domain: "constraint",
       kind: "range",
@@ -68,7 +68,7 @@ export function readPropeller<Link extends string>(
       feasible: {
         kind: "range",
         minimum: 0,
-        maximum: AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+        maximum: AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
         unit: "deg",
       },
       expected: "the joint axis along the body's forward axis",

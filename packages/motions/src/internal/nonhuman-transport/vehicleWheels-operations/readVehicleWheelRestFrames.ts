@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieTransform,
@@ -10,7 +10,7 @@ import type {
  *
  * Every point of the body turns about one centre on the rear (or driven)
  * axle's line, so a wheel's path length per metre of the trajectory point's is the
- * engine's `AutoMovieEngineMotionVehicle.rate` at the chassis's curvature, the
+ * engine's `AutoMovieCoreMotionVehicle.rate` at the chassis's curvature, the
  * trajectory's curvature flipped on a reversed stretch because the chassis then
  * faces against its travel. On a grade the wheel climbs with the trajectory point,
  * so only the horizontal part scales: `hypot(rate cos θ, sin θ)` with `θ` the
@@ -28,7 +28,7 @@ export function readVehicleWheelRestFrames<Link extends string>(
   entity: IAutoMovieEntity<Link>,
   only?: readonly Link[],
 ): readonly (IAutoMovieTransform | undefined)[] {
-  const rig = AutoMovieEngineKinematics.prepareArticulatedRig(entity.rig);
+  const rig = AutoMovieCoreKinematics.prepareArticulatedRig(entity.rig);
   const frames = rig.demand(only).read();
   if (only?.length === 0) return [];
   const places: Map<Link, number> = new Map();

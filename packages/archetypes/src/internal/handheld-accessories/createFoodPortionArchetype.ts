@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -42,15 +42,15 @@ export function createFoodPortionArchetype(
   });
   builder.box(
     "portion",
-    AutoMovieEngineVector3.create(size.width, size.height, size.depth),
-    AutoMovieEngineVector3.create(0, size.height / 2, 0),
+    AutoMovieCoreVector3.create(size.width, size.height, size.depth),
+    AutoMovieCoreVector3.create(0, size.height / 2, 0),
     { color: kind === "morsel" ? "#e8d9b0" : "#7a3b2a" },
   );
   builder.affordance({
     id: "top",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, size.height, 0),
+      AutoMovieCoreVector3.create(0, size.height, 0),
     ),
     extent: null,
     width: size.width,
@@ -60,7 +60,7 @@ export function createFoodPortionArchetype(
     id: "base",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
     ),
     extent: null,
   });
@@ -68,7 +68,7 @@ export function createFoodPortionArchetype(
     id: "pick",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, size.height, 0),
+      AutoMovieCoreVector3.create(0, size.height, 0),
     ),
     extent: null,
   });

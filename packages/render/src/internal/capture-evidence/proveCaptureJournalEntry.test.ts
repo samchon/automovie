@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEnginePicture } from "@automovie/engine";
+import { AutoMovieCorePicture } from "@automovie/core";
 import type { IAutoMovieRasterImage } from "@automovie/interface";
 
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
@@ -43,7 +43,7 @@ describe("proveCaptureJournalEntry", (): void => {
           index: 1,
           name: "cell_0001",
           file: "cell_0001.png",
-          fileSha256: AutoMovieEnginePicture.digestAutoMovieBytes(still).slice(
+          fileSha256: AutoMovieCorePicture.digestAutoMovieBytes(still).slice(
             "sha256:".length,
           ),
           seconds: 0,

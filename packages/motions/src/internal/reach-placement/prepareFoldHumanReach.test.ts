@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
@@ -48,7 +48,7 @@ describe("prepareFoldHumanReach", async () => {
     assert.ok(vclose(elbowGoal.bend, contactAt, 1e-12));
     assert.ok(
       nclose(
-        AutoMovieEngineVector3.distance(elbowGoal.point, elbowGoal.bend),
+        AutoMovieCoreVector3.distance(elbowGoal.point, elbowGoal.bend),
         body.measure.forearm,
         1e-12,
       ),
@@ -77,14 +77,14 @@ describe("prepareFoldHumanReach", async () => {
     assert.equal(forearmGoal.elbow, undefined);
     assert.ok(
       nclose(
-        AutoMovieEngineVector3.distance(contactAt, forearmGoal.bend),
+        AutoMovieCoreVector3.distance(contactAt, forearmGoal.bend),
         0.4 * body.measure.forearm,
         1e-12,
       ),
     );
     assert.ok(
       nclose(
-        AutoMovieEngineVector3.distance(forearmGoal.point, forearmGoal.bend),
+        AutoMovieCoreVector3.distance(forearmGoal.point, forearmGoal.bend),
         body.measure.forearm,
         1e-12,
       ),
@@ -130,7 +130,7 @@ describe("prepareFoldHumanReach", async () => {
     // A level thigh's back faces down: the right angle hangs the shank plumb.
     assert.ok(
       vclose(
-        AutoMovieEngineVector3.subtract(goal.point, goal.bend),
+        AutoMovieCoreVector3.subtract(goal.point, goal.bend),
         { x: 0, y: -body.measure.shank, z: 0 },
         1e-12,
       ),
@@ -143,7 +143,7 @@ describe("prepareFoldHumanReach", async () => {
     const radians: number = (flexion * Math.PI) / 180;
     assert.ok(
       vclose(
-        AutoMovieEngineVector3.subtract(folded.point, folded.bend),
+        AutoMovieCoreVector3.subtract(folded.point, folded.bend),
         {
           x: 0,
           y: -Math.sin(radians) * body.measure.shank,

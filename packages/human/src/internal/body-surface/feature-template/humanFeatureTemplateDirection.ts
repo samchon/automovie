@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
@@ -20,7 +20,7 @@ import { humanLimbFrameUnit } from "../../kinematics/limb-frame/humanLimbFrameUn
  * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
  */
 export function humanFeatureTemplateDirection(template: AutoMovieHumanFeatureTemplate.ITemplate, normal?: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  if (template.stands !== "host") return humanLimbFrameUnit(AutoMovieEngineSolidVector.cross(template.along, template.across));
+  if (template.stands !== "host") return humanLimbFrameUnit(AutoMovieCoreSolidVector.cross(template.along, template.across));
   if (normal === undefined || Math.hypot(normal[0], normal[1], normal[2]) === 0)
     throw new Error("feature template: " + template.name + " stands on its host and needs the host's normal");
   return humanLimbFrameUnit(normal);

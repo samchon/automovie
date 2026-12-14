@@ -1,20 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareHumanContactFreedomTwisted } from "./prepareHumanContactFreedomTwisted";
 
 const AXIS: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 const ACROSS: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-const ASKED: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(25);
+const ASKED: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(25);
 const turn = (axis: IAutoMovieVector3, degrees: number): IAutoMovieQuaternion =>
-  AutoMovieEngineQuaternion.prepareAxisAngle(axis)(degrees);
+  AutoMovieCoreQuaternion.prepareAxisAngle(axis)(degrees);
 const after = (...turns: IAutoMovieQuaternion[]): IAutoMovieQuaternion =>
-  turns.reduce((q: IAutoMovieQuaternion, t: IAutoMovieQuaternion) => AutoMovieEngineQuaternion.multiply(q, t), ASKED);
+  turns.reduce((q: IAutoMovieQuaternion, t: IAutoMovieQuaternion) => AutoMovieCoreQuaternion.multiply(q, t), ASKED);
 /** q and -q are one rotation. */
 const same = (a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): boolean =>
-  Math.abs(Math.abs(AutoMovieEngineQuaternion.dot(a, b)) - 1) < 1e-12;
+  Math.abs(Math.abs(AutoMovieCoreQuaternion.dot(a, b)) - 1) < 1e-12;
 
 test("keeps the hand's twist about the axis and drops its swing across it", (): void => {
   const twisted = prepareHumanContactFreedomTwisted(AXIS, undefined);

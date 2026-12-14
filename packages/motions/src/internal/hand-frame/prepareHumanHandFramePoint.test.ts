@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
 
 import type { HumanHandFrameWorldBone } from "./HumanHandFrameWorldBone";
@@ -19,7 +19,7 @@ test("captures the hand offset once and follows only the requested wrist", () =>
   });
   frame.point.x = 1;
   const bones: (HumanHandFrameWorldBone | undefined)[] = [];
-  bones[AutoMovieEngineBoneIndex.leftHand] = {
+  bones[AutoMovieCoreBoneIndex.leftHand] = {
     worldPosition: { x: 100, y: 100, z: 0 },
     worldRotation: { x: 0, y: 0, z: 0, w: 1 },
   };
@@ -27,14 +27,14 @@ test("captures the hand offset once and follows only the requested wrist", () =>
     worldPosition: { x: 2, y: 3, z: 4 },
     worldRotation: { x: 0, y: 0, z: 0, w: 1 },
   };
-  bones[AutoMovieEngineBoneIndex.rightHand] = first;
+  bones[AutoMovieCoreBoneIndex.rightHand] = first;
   assert.deepEqual(read(bones), { x: 2.25, y: 3, z: 4 });
-  bones[AutoMovieEngineBoneIndex.rightHand] = {
+  bones[AutoMovieCoreBoneIndex.rightHand] = {
     worldPosition: { x: 4, y: 5, z: 6 },
     worldRotation: { x: 0, y: 0, z: 1, w: 0 },
   };
   assert.deepEqual(read(bones), { x: 3.75, y: 5, z: 6 });
-  bones[AutoMovieEngineBoneIndex.rightHand] = first;
+  bones[AutoMovieCoreBoneIndex.rightHand] = first;
   assert.deepEqual(read(bones), { x: 2.25, y: 3, z: 4 });
   assert.equal(preparations, 1);
 });

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -8,8 +8,8 @@ export function across(
   v: IAutoMovieVector3,
   n: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.subtract(
+  return AutoMovieCoreVector3.subtract(
     v,
-    AutoMovieEngineVector3.scale(n, AutoMovieEngineVector3.dot(v, n)),
+    AutoMovieCoreVector3.scale(n, AutoMovieCoreVector3.dot(v, n)),
   );
 }

@@ -2,10 +2,10 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -43,7 +43,7 @@ async function flightCut(): Promise<void> {
   ): IAutoMovieMotionHumanEntryState.IFoot {
     return {
       ankle: { x, y: body.measure.ankleHeight + 0.1, z },
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
       planted: false,
       velocity: { x: 0, y: 0, z: 1 },
       acceleration: origin,
@@ -57,7 +57,7 @@ async function flightCut(): Promise<void> {
       rightLeg: {
         ...posture.limbs.rightLeg!,
         point: { x: -0.11, y: body.measure.ankleHeight + 0.027, z: 0.46 },
-        rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+        rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
           x: 1,
           y: 0,
           z: 0,
@@ -243,14 +243,14 @@ async function flightCutPlayback(): Promise<void> {
       !incoming.context.entry.feet.right.planted, "the public chain hands flight to the same next ground contact");
   const bones = performance.bones("runner");
   function ankle(side: AutoMovieHumanoidBone, time: number): IAutoMovieVector3 {
-    return bones(incoming.entryTime + time)[AutoMovieEngineBoneIndex[side]]!
+    return bones(incoming.entryTime + time)[AutoMovieCoreBoneIndex[side]]!
       .worldPosition;
   }
   const delta: number = 0.00001;
   for (const side of ["leftFoot", "rightFoot"] as const) {
     const after: IAutoMovieVector3 = ankle(side, delta);
     const before: IAutoMovieVector3 = ankle(side, -delta);
-    assert.ok(AutoMovieEngineVector3.distance(before, after) < 0.002, "the displayed ankle joins through the flight");
+    assert.ok(AutoMovieCoreVector3.distance(before, after) < 0.002, "the displayed ankle joins through the flight");
     assert.ok(vclose(ankle(side, delta), after, 1e-12), "shuffled playback retains the same ankle");
   }
 }

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieQuaternion,
@@ -93,7 +93,7 @@ export function afterEquineFallArchetype<Id extends string, D extends string>(
   const heading: IAutoMovieQuaternion = yawEquineFallArchetype(
     start.placement.rotation,
   );
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     heading,
     {
       x: 0,
@@ -131,7 +131,7 @@ export function afterEquineFallArchetype<Id extends string, D extends string>(
     return {
       rotation: { ...frame.rotation },
       scale: { ...frame.scale },
-      translation: AutoMovieEngineVector3.addScaled(
+      translation: AutoMovieCoreVector3.addScaled(
         frame.translation,
         forward,
         travel(t),
@@ -173,8 +173,8 @@ export function afterEquineFallArchetype<Id extends string, D extends string>(
   ];
   if (walk?.success === false) errors.push(...walk.errors.map(placeWalkFinding));
 
-  const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const jerk: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   // The same horizontal slide moves both endpoints. It cancels in model
   // space and leaves all ground heights unchanged.
   const landing: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(

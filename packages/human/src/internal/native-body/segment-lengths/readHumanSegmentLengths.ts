@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   IAutoMovieHumanF1Placing,
   IAutoMovieHumanF1SegmentLengths,
@@ -53,36 +53,36 @@ export function readHumanSegmentLengths(
           return [
             digit,
             [
-              AutoMovieEngineSolidVector.norm(jointOffset(a)),
-              AutoMovieEngineSolidVector.norm(jointOffset(b)),
-              AutoMovieEngineSolidVector.norm(pointLocal(digit + "End")),
+              AutoMovieCoreSolidVector.norm(jointOffset(a)),
+              AutoMovieCoreSolidVector.norm(jointOffset(b)),
+              AutoMovieCoreSolidVector.norm(pointLocal(digit + "End")),
             ],
           ];
         },
       ),
     );
   return {
-    upperArm: AutoMovieEngineSolidVector.norm(jointOffset("forearm")),
-    forearm: AutoMovieEngineSolidVector.norm(jointOffset("hand")),
-    thigh: AutoMovieEngineSolidVector.norm(jointOffset("tibia")),
-    shank: AutoMovieEngineSolidVector.norm(jointOffset("foot")),
-    pelvisToThorax: AutoMovieEngineSolidVector.norm(jointOffset("thorax")),
-    thoraxToHead: AutoMovieEngineSolidVector.norm(jointOffset("head")),
+    upperArm: AutoMovieCoreSolidVector.norm(jointOffset("forearm")),
+    forearm: AutoMovieCoreSolidVector.norm(jointOffset("hand")),
+    thigh: AutoMovieCoreSolidVector.norm(jointOffset("tibia")),
+    shank: AutoMovieCoreSolidVector.norm(jointOffset("foot")),
+    pelvisToThorax: AutoMovieCoreSolidVector.norm(jointOffset("thorax")),
+    thoraxToHead: AutoMovieCoreSolidVector.norm(jointOffset("head")),
     headHeight: pointLocal("axisCrown")[1],
-    handLength: AutoMovieEngineSolidVector.dot(
+    handLength: AutoMovieCoreSolidVector.dot(
       jointOffset("middle.proximal"),
       hand[0],
     ),
-    handBreadth: AutoMovieEngineSolidVector.dot(
-      AutoMovieEngineSolidVector.sub(
+    handBreadth: AutoMovieCoreSolidVector.dot(
+      AutoMovieCoreSolidVector.sub(
         jointOffset("index.proximal"),
         jointOffset("pinky.proximal"),
       ),
       hand[1],
     ),
-    footLength: AutoMovieEngineSolidVector.dot(pointLocal("footEnd"), foot[0]),
-    footBreadth: AutoMovieEngineSolidVector.dot(
-      AutoMovieEngineSolidVector.sub(
+    footLength: AutoMovieCoreSolidVector.dot(pointLocal("footEnd"), foot[0]),
+    footBreadth: AutoMovieCoreSolidVector.dot(
+      AutoMovieCoreSolidVector.sub(
         jointOffset("bigtoe.proximal"),
         jointOffset("littletoe.proximal"),
       ),

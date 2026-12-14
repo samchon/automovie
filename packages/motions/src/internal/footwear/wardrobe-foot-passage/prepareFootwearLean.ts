@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 import { WARDROBE_FOOT_BISECTIONS } from "../WARDROBE_FOOT_BISECTIONS";
 import type { IFootwearLean } from "./IFootwearLean";
@@ -10,17 +10,17 @@ export function prepareFootwearLean(
   preferred: number,
 ): IFootwearLean {
   const atLimit: number = distance(limit);
-  const terminal: AutoMovieEngineMath.IBracketedMinimumResult = {
+  const terminal: AutoMovieCoreMath.IBracketedMinimumResult = {
     at: limit,
     value: atLimit,
   };
   // Deep flexion can carry the shoulder past the wrist. The two reach tiers
   // share that extremum but still take full lean where their own bound fits.
-  const interior: AutoMovieEngineMath.IBracketedMinimumResult =
+  const interior: AutoMovieCoreMath.IBracketedMinimumResult =
     atLimit > preferred && limit > 0
-      ? AutoMovieEngineMath.bracketedMinimum(distance, 0, limit, 0.001)
+      ? AutoMovieCoreMath.bracketedMinimum(distance, 0, limit, 0.001)
       : terminal;
-  const nearest: AutoMovieEngineMath.IBracketedMinimumResult =
+  const nearest: AutoMovieCoreMath.IBracketedMinimumResult =
     interior.value < atLimit ? interior : terminal;
   return {
     nearest,

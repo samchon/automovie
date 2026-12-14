@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -61,12 +61,12 @@ export function createRunnerSledArchetype(
     const x: number = sign * gauge;
     builder.box(
       `${side}Runner`,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         RUNNER_SLED_RUNNER,
         RUNNER_SLED_RUNNER_HEIGHT,
         front - rear,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         x,
         RUNNER_SLED_RUNNER_HEIGHT / 2,
         (front + rear) / 2,
@@ -76,19 +76,19 @@ export function createRunnerSledArchetype(
     builder.rod(
       `${side}Curl`,
       RUNNER_SLED_RUNNER / 2,
-      AutoMovieEngineVector3.create(x, RUNNER_SLED_RUNNER_HEIGHT / 2, front),
-      AutoMovieEngineVector3.create(x, underside, length / 2),
+      AutoMovieCoreVector3.create(x, RUNNER_SLED_RUNNER_HEIGHT / 2, front),
+      AutoMovieCoreVector3.create(x, underside, length / 2),
       { color: "#b3261e" },
     );
     for (const share of [0.15, 0.5, 0.85])
       builder.box(
         `${side}Knee${Math.round(share * 100)}`,
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           RUNNER_SLED_RUNNER,
           underside - RUNNER_SLED_RUNNER_HEIGHT,
           RUNNER_SLED_KNEE,
         ),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           x,
           (RUNNER_SLED_RUNNER_HEIGHT + underside) / 2,
           rear + share * (front - rear),
@@ -98,8 +98,8 @@ export function createRunnerSledArchetype(
   }
   builder.box(
     "deck",
-    AutoMovieEngineVector3.create(width, RUNNER_SLED_DECK, front - rear),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(width, RUNNER_SLED_DECK, front - rear),
+    AutoMovieCoreVector3.create(
       0,
       underside + RUNNER_SLED_DECK / 2,
       (front + rear) / 2,
@@ -108,8 +108,8 @@ export function createRunnerSledArchetype(
   );
   builder.box(
     "steeringBar",
-    AutoMovieEngineVector3.create(width, RUNNER_SLED_DECK, RUNNER_SLED_BAR),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(width, RUNNER_SLED_DECK, RUNNER_SLED_BAR),
+    AutoMovieCoreVector3.create(
       0,
       underside + RUNNER_SLED_DECK / 2,
       length / 2 - RUNNER_SLED_BAR / 2,
@@ -120,7 +120,7 @@ export function createRunnerSledArchetype(
     id: "deck",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, (front + rear) / 2),
+      AutoMovieCoreVector3.create(0, height, (front + rear) / 2),
     ),
     extent: null,
     width,
@@ -134,7 +134,7 @@ export function createRunnerSledArchetype(
       id,
       kind: "socket",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           (sign * width) / 2,
           height,
           rear + RUNNER_SLED_SEAT,

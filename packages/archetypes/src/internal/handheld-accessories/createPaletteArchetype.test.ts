@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createPaletteArchetype } from "./createPaletteArchetype";
@@ -15,7 +15,7 @@ describe("createPaletteArchetype", (): void => {
       const hold = board.affordance("hold");
       assert.ok(Math.abs(hold.frame.translation.x - (x.low + 0.04)) <= 1e-12);
       assert.ok(Math.abs(hold.frame.translation.y - y.low) <= 1e-12);
-      assert.ok(Math.abs(AutoMovieEngineQuaternion.rotateVector(hold.frame.rotation, { x: 0, y: 1, z: 0 }).y + 1) <= 1e-12);
+      assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(hold.frame.rotation, { x: 0, y: 1, z: 0 }).y + 1) <= 1e-12);
       assert.ok(Math.abs((hold.aperture ?? 0) - y.size) <= 1e-12);
     }
   });

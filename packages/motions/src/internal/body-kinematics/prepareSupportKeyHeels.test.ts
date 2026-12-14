@@ -2,9 +2,9 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
@@ -60,7 +60,7 @@ test("sets a new foot down on the stated stance heading and keeps a planted foot
   const kept: IAutoMovieVector3 = offset(body, turned);
   const toes: IAutoMovieVector3 = body.poseResolution.resolveMap(
     prepareResolveHumanPosture(body)(turned).pose,
-  )[AutoMovieEngineBoneIndex.leftToes]!.worldPosition;
+  )[AutoMovieCoreBoneIndex.leftToes]!.worldPosition;
 
   const stepped: IAutoMovieVector3 = { x: toes.x + 0.3, y: 0, z: toes.z };
   const landed: IAutoMovieVector3 = goal(
@@ -134,10 +134,10 @@ function offset(
   const socket: IAutoMovieHumanoidSurfaces.IFrame =
     body.surfaces.sockets.heelLeft;
   const heel: IAutoMovieVector3 =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       socket,
-    )(bones[AutoMovieEngineBoneIndex[socket.bone]]!);
+    )(bones[AutoMovieCoreBoneIndex[socket.bone]]!);
   const toes: IAutoMovieVector3 =
-    bones[AutoMovieEngineBoneIndex.leftToes]!.worldPosition;
+    bones[AutoMovieCoreBoneIndex.leftToes]!.worldPosition;
   return { x: heel.x - toes.x, y: heel.y - toes.y, z: heel.z - toes.z };
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieInteractionEvent,
   IAutoMovieVector3,
@@ -38,14 +38,14 @@ export function blasts(
         blast.point,
       );
       if (struck.distance > blast.radius) continue;
-      const away: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const away: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         struck.point,
         blast.point,
       );
-      const reach: number = AutoMovieEngineVector3.length(away);
+      const reach: number = AutoMovieCoreVector3.length(away);
       const along: IAutoMovieVector3 =
         reach > 0
-          ? AutoMovieEngineVector3.scale(away, 1 / reach)
+          ? AutoMovieCoreVector3.scale(away, 1 / reach)
           : struck.normal;
       out.push({
         id: `blast:${blast.id}:${subject}`,
@@ -61,7 +61,7 @@ export function blasts(
         bone: struck.bone,
         region: struck.region,
         normal: struck.normal,
-        impulse: AutoMovieEngineVector3.scale(
+        impulse: AutoMovieCoreVector3.scale(
           along,
           readHumanBlastImpulse(blast, reach),
         ),

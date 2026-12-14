@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -43,7 +43,7 @@ export function prepareFoot(
       ? mirrorHumanPlacement(
           other,
           centre,
-          AutoMovieEngineVector3.fromHeading(
+          AutoMovieCoreVector3.fromHeading(
             shuffle.yaw + shuffle.turn * index,
           ),
         )

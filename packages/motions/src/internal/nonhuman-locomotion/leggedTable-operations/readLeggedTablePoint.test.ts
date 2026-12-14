@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieGaitTable } from "@automovie/interface";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 
 import type { ILeggedTableReading } from "./ILeggedTableReading";
 import { readLeggedTablePoint } from "./readLeggedTablePoint";
@@ -69,7 +69,7 @@ describe("readLeggedTablePoint", () => {
   test("reads a Froude change point as sqrt(F g h)", () => {
     const trot = gait(TROT_ROWS, undefined, { type: "froude", froude: 0.5 });
     const point: number = readLeggedTablePoint(reading({ walk: WALK, trot }, { hip: 0.8 }), "walk", "trot");
-    assert.equal(point, Math.sqrt(0.5 * AutoMovieEngineGravity.STANDARD * 0.8));
+    assert.equal(point, Math.sqrt(0.5 * AutoMovieCoreGravity.STANDARD * 0.8));
   });
 
   test("scales a mass change point by the body's mass to the rule's exponent", () => {

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -8,7 +8,7 @@ import type {
 export function prepareHumanGroundClearance(
   frame: IAutoMovieRigidTransform,
 ): (point: IAutoMovieVector3) => number {
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     frame.rotation,
     { x: 0, y: 1, z: 0 },
   );

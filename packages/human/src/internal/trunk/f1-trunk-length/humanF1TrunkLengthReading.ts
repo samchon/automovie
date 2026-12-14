@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanF1Placement,
@@ -29,11 +29,11 @@ export function humanF1TrunkLengthReading(
   const crown: AutoMovieVector3Tuple =
     vertex ?? humanF1PlacementPoint("axisCrown", frames);
   const tangent: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    AutoMovieEngineSolidVector.sub(crown, floor),
+    AutoMovieCoreSolidVector.sub(crown, floor),
   );
   function station(p: AutoMovieVector3Tuple): number {
-    return AutoMovieEngineSolidVector.dot(
-      AutoMovieEngineSolidVector.sub(p, floor),
+    return AutoMovieCoreSolidVector.dot(
+      AutoMovieCoreSolidVector.sub(p, floor),
       tangent,
     );
   }

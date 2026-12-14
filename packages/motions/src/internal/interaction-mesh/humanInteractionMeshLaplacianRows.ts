@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanInteractionMesh,
   IAutoMovieVector3,
@@ -29,8 +29,8 @@ export function humanInteractionMeshLaplacianRows(
     );
     if (kept.length === 0) return [];
     const distances: number[] = kept.map((j: number): number =>
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(reference[i]!, reference[j]!),
+      AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(reference[i]!, reference[j]!),
       ),
     );
     const closest: number = Math.min(...distances);

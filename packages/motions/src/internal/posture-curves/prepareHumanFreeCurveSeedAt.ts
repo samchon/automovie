@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieMotionHumanResolveHumanPosture,
@@ -22,7 +22,7 @@ export function prepareHumanFreeCurveSeedAt({
   turns,
   trajectory,
 }: IPrepared): (ratio: number) => IHumanFreeCurveFitAnchor {
-  const find: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareSegment(
+  const find: (t: number) => number = AutoMovieCoreKeyframeSearch.prepareSegment(
     ratios.length,
     (index: number): number => ratios[index]!,
     "next",

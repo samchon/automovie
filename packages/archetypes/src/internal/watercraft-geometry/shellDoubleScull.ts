@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { DOUBLE_SCULL_DECK } from "./DOUBLE_SCULL_DECK";
@@ -31,12 +31,12 @@ export function shellDoubleScull(builder: DoubleScullBuilder, length: number, be
     const floor: number = s.bottom + (inset ? DOUBLE_SCULL_WALL : 0);
     const chine: number = inset ? DOUBLE_SCULL_WALL : 0;
     return [
-      AutoMovieEngineVector3.create(-w * 1.1, DOUBLE_SCULL_RIM, s.z),
-      AutoMovieEngineVector3.create(-w, chine, s.z),
-      AutoMovieEngineVector3.create(-w * 0.57, floor, s.z),
-      AutoMovieEngineVector3.create(w * 0.57, floor, s.z),
-      AutoMovieEngineVector3.create(w, chine, s.z),
-      AutoMovieEngineVector3.create(w * 1.1, DOUBLE_SCULL_RIM, s.z),
+      AutoMovieCoreVector3.create(-w * 1.1, DOUBLE_SCULL_RIM, s.z),
+      AutoMovieCoreVector3.create(-w, chine, s.z),
+      AutoMovieCoreVector3.create(-w * 0.57, floor, s.z),
+      AutoMovieCoreVector3.create(w * 0.57, floor, s.z),
+      AutoMovieCoreVector3.create(w, chine, s.z),
+      AutoMovieCoreVector3.create(w * 1.1, DOUBLE_SCULL_RIM, s.z),
     ];
   }
   const rings = sections.map((s: IDoubleScullShellSection) => ({

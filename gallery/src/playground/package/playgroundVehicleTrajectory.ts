@@ -1,6 +1,6 @@
-import type { AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
+import type { AutoMovieCoreRigidCarrierSample } from "@automovie/core";
 import * as archetypes from "@automovie/archetypes";
-import { AutoMovieEngineEntity } from "@automovie/engine";
+import { AutoMovieCoreEntity } from "@automovie/core";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionGround,
@@ -260,7 +260,7 @@ export namespace playgroundVehicleTrajectory {
      * (`IAutoMovieMotionHumanProp.point`): a travel the state names is set, any
      * other keeps the ride's own or its joint key's.
      */
-    contact: AutoMovieEngineRigidCarrierSample.Point;
+    contact: AutoMovieCoreRigidCarrierSample.Point;
 
     /** The model posed with the same articulation state, in its own frame. */
     model: (
@@ -352,9 +352,9 @@ function tow(
   if (!towed.success) return towed;
   const planned = PlaygroundConstraintRefusal.located(
     AutoMovieMotionVehicle.tow({
-      entity: AutoMovieEngineEntity.fromModel(cart),
+      entity: AutoMovieCoreEntity.fromModel(cart),
       vehicle: towed.value,
-      leader: AutoMovieEngineEntity.prepareReader(leader),
+      leader: AutoMovieCoreEntity.prepareReader(leader),
       site: object.tow!.site,
       start: leader.start,
       end: leader.end,

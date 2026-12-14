@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -20,13 +20,13 @@ export function createStageLinkedPropArchetype(
     seed,
     0.5,
     (builder, height, shaftTop, shaftRadius) => {
-      const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.create(
         0,
         shaftTop,
         0,
       );
       const radius: number = 0.11 * height;
-      const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      const centre: IAutoMovieVector3 = AutoMovieCoreVector3.create(
         0,
         height - radius,
         0,
@@ -42,8 +42,8 @@ export function createStageLinkedPropArchetype(
         kind: "hinge",
         frame: AutoMovieArchetypeFrame.facing(
           pivot,
-          AutoMovieEngineVector3.create(0, 0, 1),
-          AutoMovieEngineVector3.create(1, 0, 0),
+          AutoMovieCoreVector3.create(0, 0, 1),
+          AutoMovieCoreVector3.create(1, 0, 0),
         ),
         extent: null,
         travel: 180,
@@ -54,7 +54,7 @@ export function createStageLinkedPropArchetype(
         kind: "surface",
         direction: "along",
         frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieEngineVector3.create(0, height, 0),
+          AutoMovieCoreVector3.create(0, height, 0),
         ),
         extent: null,
         rides: "link",

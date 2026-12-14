@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -52,7 +52,7 @@ export function prepareHumanReachLegShift(
   );
   const { thigh, shank }: typeof context.body.measure = context.body.measure;
   const reach: number = thigh + shank;
-  const fittedReach: number = reach - AutoMovieEngineFilmTolerance.REFINEMENT;
+  const fittedReach: number = reach - AutoMovieCoreFilmTolerance.REFINEMENT;
   const times: number[] = [trajectory.start];
   for (const { time } of trajectory.keys)
     if (time > times[times.length - 1]!) times.push(time);
@@ -65,7 +65,7 @@ export function prepareHumanReachLegShift(
   for (const time of times) {
     const observed: ReturnType<typeof beneath> = beneath(
       time === actionEnd
-        ? AutoMovieEngineMath.adjacentFloat64(time, false)
+        ? AutoMovieCoreMath.adjacentFloat64(time, false)
         : time,
     );
     if (!observed.success) return withContactWarnings(observed, { warnings });
@@ -86,7 +86,7 @@ export function prepareHumanReachLegShift(
         humanPostureHeading(base),
         base.joints.hips,
       );
-      if (AutoMovieEngineVector3.distance(hips[side], goal) > reach) {
+      if (AutoMovieCoreVector3.distance(hips[side], goal) > reach) {
         if (!foot.planted || plant === undefined)
           return withContactWarnings(refuseHumanMotion({
             performer: context.subject,
@@ -119,7 +119,7 @@ export function prepareHumanReachLegShift(
             reason: "no level root shift keeps both ankles within reach",
             fix: "bring the goal nearer or set the supporting foot closer",
           }, context.offset + time, goal), { warnings });
-        root = AutoMovieEngineVector3.add(base.root, move);
+        root = AutoMovieCoreVector3.add(base.root, move);
         shifted = true;
       }
     }

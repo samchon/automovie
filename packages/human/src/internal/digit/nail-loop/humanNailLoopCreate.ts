@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftPoint } from "@automovie/engine";
+import { AutoMovieCoreLoftPoint } from "@automovie/core";
 import type {
   IAutoMovieHumanNail,
   IAutoMovieHumanNailLoop,
@@ -37,7 +37,7 @@ export function humanNailLoopCreate(nail: IAutoMovieHumanNail.INail, plate: Chai
   function ring(station: number, phase: number): [number, number] {
     const frame: IAutoMovieLoftSectionFrame = axis.at(station);
     const p: number[] = humanCalibratedValue(
-      AutoMovieEngineLoftPoint.point(plate, station, phase),
+      AutoMovieCoreLoftPoint.point(plate, station, phase),
     );
     const d: number[] = [0, 1, 2].map(
       (k: number): number => p[k]! - frame.origin[k]!,
@@ -109,7 +109,7 @@ export function humanNailLoopCreate(nail: IAutoMovieHumanNail.INail, plate: Chai
   function outside(clock: number, share: number): boolean {
     const [s, t]: [number, number] = chart(clock, share);
     const found: ICreateFound | null = over(
-      humanCalibratedValue(AutoMovieEngineLoftPoint.point(host, s, t)),
+      humanCalibratedValue(AutoMovieCoreLoftPoint.point(host, s, t)),
     );
     return found === null || found.gap > 0;
   }
@@ -130,7 +130,7 @@ export function humanNailLoopCreate(nail: IAutoMovieHumanNail.INail, plate: Chai
   }
   const [s, t]: [number, number] = chart(0, shape[0]!);
   const seed: ICreateSeed | null = over(
-    humanCalibratedValue(AutoMovieEngineLoftPoint.point(host, s, t)),
+    humanCalibratedValue(AutoMovieCoreLoftPoint.point(host, s, t)),
   );
   if (seed === null) throw new Error("nail loop: " + nail.plate.name + "'s curve has no point on the plate at clock 0");
   return {

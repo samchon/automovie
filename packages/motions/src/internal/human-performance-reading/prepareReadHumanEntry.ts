@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
@@ -57,9 +57,9 @@ export function prepareReadHumanEntry(
     prepareReadHumanSupports(previous, person.performer.at.y);
   const holdsAt: ReturnType<typeof prepareHeld> = prepareHeld(person.holds);
   const sampled: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareSamplePoseVelocity
-  > = AutoMovieEngineMotionSampling.prepareSamplePoseVelocity(
-    AutoMovieEngineKinematics.preparePoseJointCodec(rig),
+    typeof AutoMovieCoreMotionSampling.prepareSamplePoseVelocity
+  > = AutoMovieCoreMotionSampling.prepareSamplePoseVelocity(
+    AutoMovieCoreKinematics.preparePoseJointCodec(rig),
     step,
     "before",
   );
@@ -82,7 +82,7 @@ export function prepareReadHumanEntry(
         time: t,
         pose: state.pose,
         velocity: state.velocity,
-        acceleration: AutoMovieEngineVector3.create(),
+        acceleration: AutoMovieCoreVector3.create(),
         posture: person.initial,
         feet: {
           left: left(feet, bones, supports),

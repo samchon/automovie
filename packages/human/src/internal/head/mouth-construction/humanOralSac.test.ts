@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineConstruction, AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreConstruction, AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanMouthConstruction,
@@ -76,11 +76,11 @@ describe("humanOralSac", (): void => {
       const crown = humanToothCrownSections(tooth);
       for (const [above, half, labial] of crown.held) {
         for (const [a, b] of [[half, 0], [-half, 0], [0, labial]] as const) {
-          const p: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
-            AutoMovieEngineSolidVector.add(tooth.neck, AutoMovieEngineSolidVector.scale(crown.axis, above)),
-            AutoMovieEngineSolidVector.add(
-              AutoMovieEngineSolidVector.scale(crown.u, a),
-              AutoMovieEngineSolidVector.scale(crown.v, b),
+          const p: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+            AutoMovieCoreSolidVector.add(tooth.neck, AutoMovieCoreSolidVector.scale(crown.axis, above)),
+            AutoMovieCoreSolidVector.add(
+              AutoMovieCoreSolidVector.scale(crown.u, a),
+              AutoMovieCoreSolidVector.scale(crown.v, b),
             ),
           );
           front = Math.max(front, p[0]);
@@ -93,7 +93,7 @@ describe("humanOralSac", (): void => {
 
   // The lining's realized mesh, millimetres, and the distances along a ray from a point at which it crosses the lining.
   const sac = humanOralSac(mouth, PARAMS);
-  const real = AutoMovieEngineConstruction.realize(
+  const real = AutoMovieCoreConstruction.realize(
     { name: sac.part.name, root: { type: "source", name: sac.part.name, source: sac.part.name } },
     { chord: 0.0002, sources: new Map([[sac.part.name, sac.part]]) },
   );
@@ -107,18 +107,18 @@ describe("humanOralSac", (): void => {
           (d: number): number => positions[3 * indices[t + k]! + d]! * 1000,
         ) as AutoMovieVector3Tuple,
       ) as [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple];
-      const e1 = AutoMovieEngineSolidVector.sub(b, a);
-      const e2 = AutoMovieEngineSolidVector.sub(c, a);
-      const h = AutoMovieEngineSolidVector.cross(dir, e2);
-      const det: number = AutoMovieEngineSolidVector.dot(e1, h);
+      const e1 = AutoMovieCoreSolidVector.sub(b, a);
+      const e2 = AutoMovieCoreSolidVector.sub(c, a);
+      const h = AutoMovieCoreSolidVector.cross(dir, e2);
+      const det: number = AutoMovieCoreSolidVector.dot(e1, h);
       if (Math.abs(det) < 1e-12) continue;
-      const o = AutoMovieEngineSolidVector.sub(p, a);
-      const u: number = AutoMovieEngineSolidVector.dot(o, h) / det;
+      const o = AutoMovieCoreSolidVector.sub(p, a);
+      const u: number = AutoMovieCoreSolidVector.dot(o, h) / det;
       if (u < 0 || u > 1) continue;
-      const q = AutoMovieEngineSolidVector.cross(o, e1);
-      const v: number = AutoMovieEngineSolidVector.dot(dir, q) / det;
+      const q = AutoMovieCoreSolidVector.cross(o, e1);
+      const v: number = AutoMovieCoreSolidVector.dot(dir, q) / det;
       if (v < 0 || u + v > 1) continue;
-      const along: number = AutoMovieEngineSolidVector.dot(e2, q) / det;
+      const along: number = AutoMovieCoreSolidVector.dot(e2, q) / det;
       if (along > 0) found.push(along);
     }
     return found;
@@ -134,11 +134,11 @@ describe("humanOralSac", (): void => {
       const r: number = (1 + crown.shoulder) / 2;
       for (const [above, half, labial, lingual] of crown.held)
         for (const [a, b] of [[half, 0], [-half, 0], [0, labial], [0, -lingual], [r * half, r * labial], [-r * half, r * labial]] as const) {
-          const p: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
-            AutoMovieEngineSolidVector.add(tooth.neck, AutoMovieEngineSolidVector.scale(crown.axis, above)),
-            AutoMovieEngineSolidVector.add(
-              AutoMovieEngineSolidVector.scale(crown.u, a),
-              AutoMovieEngineSolidVector.scale(crown.v, b),
+          const p: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+            AutoMovieCoreSolidVector.add(tooth.neck, AutoMovieCoreSolidVector.scale(crown.axis, above)),
+            AutoMovieCoreSolidVector.add(
+              AutoMovieCoreSolidVector.scale(crown.u, a),
+              AutoMovieCoreSolidVector.scale(crown.v, b),
             ),
           );
           assert.ok(inside(p), `${tooth.name} lies within the lining at ${p.map((x: number): string => x.toFixed(1)).join(",")}`);

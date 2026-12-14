@@ -1,12 +1,12 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -192,16 +192,16 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
     );
     if (!fitted.success) return withContactWarnings(fitted, planned, targetGoal);
     const pose: IAutoMoviePose = fitted.value.pose;
-    const gap: number = AutoMovieEngineVector3.distance(
+    const gap: number = AutoMovieCoreVector3.distance(
       palm(bones(pose)),
       target.position,
     );
-    if (gap > AutoMovieEngineFilmTolerance.SITE)
+    if (gap > AutoMovieCoreFilmTolerance.SITE)
       return withContactWarnings(humanValidationFailure(context, [{
         kind: "reach",
         axis,
         value: gap,
-        feasible: { kind: "range", minimum: 0, maximum: AutoMovieEngineFilmTolerance.SITE, unit: "m" },
+        feasible: { kind: "range", minimum: 0, maximum: AutoMovieCoreFilmTolerance.SITE, unit: "m" },
         reason: `${context.subject}'s ${side} palm misses the offer at ${ready} s by ${gap} m`,
         fix: "put the target within reach of the open palm",
       }], ready, target.position), planned, targetGoal, fitted);
@@ -213,7 +213,7 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
   // as in a clap. A clasp instead fits both hands at its own shared site.
   const frame: IAutoMovieRigidTransform = setback === 0 || clasp !== undefined ? target : {
     rotation: target.rotation,
-    position: AutoMovieEngineRigidTransform.preparePoint(target)({
+    position: AutoMovieCoreRigidTransform.preparePoint(target)({
       x: 0,
       y: -Math.max(0, palmExtent(body, side) - HUMAN_ARM_TRAJECTORY_DEPTH / 2),
       z: 0,
@@ -225,15 +225,15 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
   const strike: ReturnType<typeof fitAt> | undefined = setback === 0 ? undefined :
     fitAt({
       rotation: frame.rotation,
-      position: AutoMovieEngineRigidTransform.preparePoint(frame)({ x: 0, y: -setback, z: 0 }),
+      position: AutoMovieCoreRigidTransform.preparePoint(frame)({ x: 0, y: -setback, z: 0 }),
     }, "setback");
   if (strike?.success === false) return withContactWarnings(strike, arrival);
   const before: number = ready - Math.min(straight(setback), ready / 2);
   const raised: Joints = strike?.value ?? atPalm;
   const blend: ReturnType<typeof AutoMovieMotionHumanHand.prepareBlend> =
     AutoMovieMotionHumanHand.prepareBlend(from, raised);
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   // Keep one spatial refinement step of reserve inside the 10 mm self-clearance
   // allowance so cubic Hermite pass segments between knots stay clear at 48-96 Hz.
   const clear: ReturnType<ReturnType<typeof prepareClearedHumanArm>> =
@@ -241,7 +241,7 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
       body,
       side,
       [],
-      HUMAN_ARM_TRAJECTORY_DEPTH - AutoMovieEngineFilmTolerance.REFINEMENT,
+      HUMAN_ARM_TRAJECTORY_DEPTH - AutoMovieCoreFilmTolerance.REFINEMENT,
     )(0);
   // A raised palm would sweep through its partner on a joint-space arc.
   // The wrist's Cartesian chord (MoveIt CartesianInterpolator) gives its
@@ -250,10 +250,10 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
   const fold: ReturnType<typeof prepareFold> | undefined =
     strike === undefined ? undefined : prepareFold();
   function prepareFold(): (progress: number, joints: Joints) => Joints {
-    const wrist: number = AutoMovieEngineBoneIndex[`${side}Hand`];
-    const shoulder: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
+    const wrist: number = AutoMovieCoreBoneIndex[`${side}Hand`];
+    const shoulder: number = AutoMovieCoreBoneIndex[`${side}UpperArm`];
     const elbow: AutoMovieHumanoidBone = `${side}LowerArm`;
-    const maximum: number = AutoMovieEngineKinematics.getConstraint(
+    const maximum: number = AutoMovieCoreKinematics.getConstraint(
       elbow, readHumanBone(body, elbow)?.constraint ?? null,
     )?.flexion?.max ?? 0;
     // Keep room beside the waist for the fully folded forearm throughout
@@ -265,8 +265,8 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
     const final: ReturnType<typeof read> = read(assemble({
       ...entry, joints: { ...entry.joints, ...raised },
     }).pose);
-    const point: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
-      AutoMovieEngineVector3.prepareLerp(initial[wrist]!.worldPosition, final[wrist]!.worldPosition);
+    const point: ReturnType<typeof AutoMovieCoreVector3.prepareLerp> =
+      AutoMovieCoreVector3.prepareLerp(initial[wrist]!.worldPosition, final[wrist]!.worldPosition);
     const { upperArm, forearm }: typeof body.measure = body.measure;
     const reach: number = upperArm + forearm;
     const flexion: ReturnType<typeof prepareRangeHumanElbow> = prepareRangeHumanElbow(upperArm, forearm);
@@ -278,7 +278,7 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
     return (progress: number, joints: Joints): Joints => {
       const upper: IAutoMovieMotionHumanArmAngles.IAngles["upper"] = joints[`${side}UpperArm`]!;
       const lower: IAutoMovieMotionHumanArmAngles.IAngles["lower"] = joints[elbow]!;
-      const radius: number = AutoMovieEngineVector3.distance(initial[shoulder]!.worldPosition, point(progress));
+      const radius: number = AutoMovieCoreVector3.distance(initial[shoulder]!.worldPosition, point(progress));
       const angle: number = Math.min(maximum, flexion(radius, reach) / radians);
       const turn: number = (bearing(angle * radians) - bearing(lower[0] * radians)) / radians;
       return {
@@ -377,7 +377,7 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
           bone,
           blend: "replace",
           angles: keys.map(
-            ({ time, type, joints }: IOfferKey): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+            ({ time, type, joints }: IOfferKey): AutoMovieCoreMotionKeyCurve.IVectorKey => {
               const [x, y, z] = joints[bone] ?? [0, 0, 0];
               return { type, time, value: { x, y, z } };
             },

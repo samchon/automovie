@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieRigidTransform,
@@ -11,7 +11,7 @@ import type { ReadOverheadHandGapTarget } from "../ReadOverheadHandGapTarget";
 export function target(local: IAutoMovieRigidTransform): ReadOverheadHandGapTarget {
   return (frame: IAutoMovieRigidTransform): IAutoMovieMotionHumanArmTarget.ITarget => {
     const { position, rotation }: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareCompose(frame)(local);
+      AutoMovieCoreRigidTransform.prepareCompose(frame)(local);
     return {
       surface: "wrist",
       shape: "relaxed",

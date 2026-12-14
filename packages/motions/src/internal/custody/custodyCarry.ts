@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -47,7 +47,7 @@ export function prepareCustodyCarry<Instant extends string>(
             start,
             end,
             bone: `${held.side}Hand`,
-            axis: AutoMovieEngineQuaternion.rotateVector(held.frame.rotation, {
+            axis: AutoMovieCoreQuaternion.rotateVector(held.frame.rotation, {
               x: 0,
               y: 1,
               z: 0,

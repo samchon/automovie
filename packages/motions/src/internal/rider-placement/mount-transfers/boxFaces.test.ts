@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
 
 import { boxFaces } from "./boxFaces";
@@ -13,7 +13,7 @@ function close(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
 
 describe("boxFaces", () => {
   test("turns the box's three face normals by its pose and then its own turn", () => {
-    const quarter = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    const quarter = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
     const shape: IAutoMoviePhysicalShape = {
       kind: "box",
       id: "deck",

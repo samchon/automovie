@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -160,10 +160,10 @@ export function prepareSolved(
       const goal: IAutoMovieHumanLimbGoal = world[side];
       const contact: IAutoMovieVector3 = goal.contact ?? { x: 0, y: 0, z: 0 };
       return {
-        point: AutoMovieEngineVector3.add(
+        point: AutoMovieCoreVector3.add(
           goal.point,
-          AutoMovieEngineQuaternion.rotateVector(
-            goal.rotation ?? AutoMovieEngineQuaternion.identity(),
+          AutoMovieCoreQuaternion.rotateVector(
+            goal.rotation ?? AutoMovieCoreQuaternion.identity(),
             contact,
           ),
         ),
@@ -253,7 +253,7 @@ export function prepareSolved(
               ? near[side]
               : {
                   ...own[side].seed,
-                  tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+                  tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
                 },
           );
           if (!checkedFit.success) return withContactWarnings(checkedFit, { warnings });

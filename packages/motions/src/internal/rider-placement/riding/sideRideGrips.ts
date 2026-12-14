@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanMountRider,
@@ -32,7 +32,7 @@ export function sideRideGrips(
     NonNullable<IAutoMovieMotionHumanMountRider.IHoldGrip["across"]>
   >
 > {
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     humanPostureHeading(seated),
     { x: 0, y: 0, z: 1 },
   );
@@ -42,8 +42,8 @@ export function sideRideGrips(
     grip: IAutoMovieMotionHumanMountRider.IHoldGrip | undefined,
   ): NonNullable<IAutoMovieMotionHumanMountRider.IHoldGrip["across"]> | undefined {
     if (grip?.axis === undefined) return undefined;
-    return AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.cross(grip.axis, grip.normal),
+    return AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.cross(grip.axis, grip.normal),
       forward,
     ) < 0
       ? -1

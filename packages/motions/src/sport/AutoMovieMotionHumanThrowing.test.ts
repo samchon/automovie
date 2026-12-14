@@ -4,11 +4,11 @@ import {
   test,
 } from "vitest";
 import {
-  AutoMovieEngineVector3,
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreVector3,
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -289,7 +289,7 @@ describe("AutoMovieMotionHumanThrowing", () => {
       left.point.x > right.point.x,
       `the left hand releases on the body's left (+X): ${left.point.x} against ${right.point.x}`,
     );
-    assert.ok(AutoMovieEngineVector3.length(left.point) > 0);
+    assert.ok(AutoMovieCoreVector3.length(left.point) > 0);
   });
 });
 
@@ -333,7 +333,7 @@ describe("sport stride ball display", () => {
       subject: "ball",
       frame: {
         position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
       points: {},
       affordances: model.affordances,
@@ -358,7 +358,7 @@ describe("sport stride ball display", () => {
         z: Math.cos(yaw),
       };
       const left: IAutoMovieVector3 = { x: forward.z, y: 0, z: -forward.x };
-      const target: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      const target: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
         { ...origin, y: body.measure.chestHeight },
         forward,
         1.55,
@@ -369,12 +369,12 @@ describe("sport stride ball display", () => {
       if (flight === undefined) throw new Error(`${label} should launch the ball.`);
       assert.ok(nclose(flight.launch, release, 1e-9), `${label} launch seconds`);
       assert.ok(nclose(
-          AutoMovieEngineVector3.length(flight.published.velocity),
+          AutoMovieCoreVector3.length(flight.published.velocity),
           speed,
           1e-9,
         ), `${label} planned launch speed`);
       assert.ok(nclose(
-          AutoMovieEngineVector3.length(flight.projectile.velocity),
+          AutoMovieCoreVector3.length(flight.projectile.velocity),
           speed,
           1e-9,
         ), `${label} displayed launch speed`);
@@ -385,19 +385,19 @@ describe("sport stride ball display", () => {
       const show: (time: number) => IAutoMovieRigidTransform = take.prop(
         ball.subject,
       );
-      const lead: number = AutoMovieEngineBoneIndex[row.side === "left"
+      const lead: number = AutoMovieCoreBoneIndex[row.side === "left"
         ? "rightFoot"
         : "leftFoot"];
-      const rear: number = AutoMovieEngineBoneIndex[`${row.side}Foot`];
-      const hand: number = AutoMovieEngineBoneIndex[`${row.side}Hand`];
-      const shoulder: number = AutoMovieEngineBoneIndex[`${row.side}UpperArm`];
+      const rear: number = AutoMovieCoreBoneIndex[`${row.side}Foot`];
+      const hand: number = AutoMovieCoreBoneIndex[`${row.side}Hand`];
+      const shoulder: number = AutoMovieCoreBoneIndex[`${row.side}UpperArm`];
       const opening: IAutoMovieResolvedBones = bones(0);
-      const landed: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      const landed: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
         opening[lead]!.worldPosition,
         forward,
         stride,
       );
-      assert.ok(bones(plant / 2)[lead]!.worldPosition.y > opening[lead]!.worldPosition.y + AutoMovieEngineFilmTolerance.SITE, `${label} lifts the opposite ankle`);
+      assert.ok(bones(plant / 2)[lead]!.worldPosition.y > opening[lead]!.worldPosition.y + AutoMovieCoreFilmTolerance.SITE, `${label} lifts the opposite ankle`);
       for (const time of [
         plant,
         (plant + release) / 2,
@@ -408,44 +408,44 @@ describe("sport stride ball display", () => {
         assert.ok(vclose(
             pose[lead]!.worldPosition,
             landed,
-            AutoMovieEngineFilmTolerance.SLIP,
+            AutoMovieCoreFilmTolerance.SLIP,
           ), `${label} keeps the landed ankle at ${time} seconds`);
         assert.ok(vclose(
             pose[rear]!.worldPosition,
             opening[rear]!.worldPosition,
-            AutoMovieEngineFilmTolerance.SLIP,
+            AutoMovieCoreFilmTolerance.SLIP,
           ), `${label} keeps the rear ankle at ${time} seconds`);
       }
       const delivered: IAutoMovieResolvedBones = bones(release);
-      const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const arm: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         delivered[hand]!.worldPosition,
         delivered[shoulder]!.worldPosition,
       );
-      const outward: number = AutoMovieEngineVector3.dot(arm, left) * (row.side === "left" ? 1 : -1);
+      const outward: number = AutoMovieCoreVector3.dot(arm, left) * (row.side === "left" ? 1 : -1);
       assert.ok(arm.y > 0 && outward > 0, `${label} delivers over its own shoulder`);
 
       const offset: IAutoMovieVector3 = gripAt(0);
       for (const time of [plant / 2, plant, release - 1 / 240, release])
-        assert.ok(vclose(gripAt(time), offset, AutoMovieEngineFilmTolerance.SITE), `${label} keeps the material grip at ${time} seconds`);
+        assert.ok(vclose(gripAt(time), offset, AutoMovieCoreFilmTolerance.SITE), `${label} keeps the material grip at ${time} seconds`);
 
       const launched: IAutoMovieVector3 = centre(release);
       assert.ok(vclose(
           flight.projectile.origin,
           launched,
-          AutoMovieEngineFilmTolerance.SITE,
+          AutoMovieCoreFilmTolerance.SITE,
         ), `${label} flies from the displayed sphere centre`);
-      const along: number = AutoMovieEngineVector3.dot(
+      const along: number = AutoMovieCoreVector3.dot(
         flight.projectile.velocity,
         forward,
       );
-      const distance: number = AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(target, launched),
+      const distance: number = AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(target, launched),
         forward,
       );
       const arrival: number = release + distance / along;
       assert.ok(arrival > release && arrival < Math.min(flight.end, take.end), `${label} arrives in flight during the take`);
       const shown: IAutoMovieVector3 = centre(arrival);
-      assert.ok(vclose(shown, target, AutoMovieEngineFilmTolerance.SITE), `${label} reaches the world aim`);
+      assert.ok(vclose(shown, target, AutoMovieCoreFilmTolerance.SITE), `${label} reaches the world aim`);
       centre(plant / 2);
       centre(0);
       assert.ok(vclose(centre(arrival), shown, 1e-9) &&
@@ -473,17 +473,17 @@ describe("sport stride ball display", () => {
 
       function centre(time: number): IAutoMovieVector3 {
         const frame: IAutoMovieRigidTransform = show(time);
-        return AutoMovieEngineVector3.add(
+        return AutoMovieCoreVector3.add(
           frame.position,
-          AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphereCentre),
+          AutoMovieCoreQuaternion.rotateVector(frame.rotation, sphereCentre),
         );
       }
 
       function gripAt(time: number): IAutoMovieVector3 {
         const wrist = bones(time)[hand]!;
-        return AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(wrist.worldRotation),
-          AutoMovieEngineVector3.subtract(centre(time), wrist.worldPosition),
+        return AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.inverse(wrist.worldRotation),
+          AutoMovieCoreVector3.subtract(centre(time), wrist.worldPosition),
         );
       }
     }
@@ -561,7 +561,7 @@ describe("sport styled ball display", () => {
       subject: "ball",
       frame: {
         position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
       points: {},
       affordances: model.affordances,
@@ -642,53 +642,53 @@ describe("sport styled ball display", () => {
       );
       function centre(t: number): IAutoMovieVector3 {
         const frame: IAutoMovieRigidTransform = show(t);
-        return AutoMovieEngineVector3.add(
+        return AutoMovieCoreVector3.add(
           frame.position,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             frame.rotation,
             sphere!.transform.position,
           ),
         );
       }
       const bones: ReturnType<typeof take.bones> = take.bones("thrower");
-      const hand: number = AutoMovieEngineBoneIndex[`${row.side}Hand`];
-      const shoulder: number = AutoMovieEngineBoneIndex[`${row.side}UpperArm`];
+      const hand: number = AutoMovieCoreBoneIndex[`${row.side}Hand`];
+      const shoulder: number = AutoMovieCoreBoneIndex[`${row.side}UpperArm`];
       const pose = bones(release);
       const wrist: IAutoMovieVector3 = pose[hand]!.worldPosition;
       const upper: IAutoMovieVector3 = pose[shoulder]!.worldPosition;
       assert.ok((wrist.y > upper.y) === row.above &&
         (row.side === "left" ? wrist.x > upper.x : wrist.x < upper.x), row.style + " uses its own shoulder and height");
-      for (const foot of [AutoMovieEngineBoneIndex.leftFoot, AutoMovieEngineBoneIndex.rightFoot])
-        assert.ok(AutoMovieEngineVector3.distance(bones(0)[foot]!.worldPosition, pose[foot]!.worldPosition) <=
-            AutoMovieEngineFilmTolerance.SLIP, row.style + " stance");
+      for (const foot of [AutoMovieCoreBoneIndex.leftFoot, AutoMovieCoreBoneIndex.rightFoot])
+        assert.ok(AutoMovieCoreVector3.distance(bones(0)[foot]!.worldPosition, pose[foot]!.worldPosition) <=
+            AutoMovieCoreFilmTolerance.SLIP, row.style + " stance");
 
       function heldOffset(t: number): IAutoMovieVector3 {
         const wrist = bones(t)[hand]!;
-        return AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(wrist.worldRotation),
-          AutoMovieEngineVector3.subtract(centre(t), wrist.worldPosition),
+        return AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.inverse(wrist.worldRotation),
+          AutoMovieCoreVector3.subtract(centre(t), wrist.worldPosition),
         );
       }
-      assert.ok(AutoMovieEngineVector3.distance(heldOffset(0), heldOffset(release / 2)) <=
-          AutoMovieEngineFilmTolerance.SITE, row.style + " keeps its material grip");
+      assert.ok(AutoMovieCoreVector3.distance(heldOffset(0), heldOffset(release / 2)) <=
+          AutoMovieCoreFilmTolerance.SITE, row.style + " keeps its material grip");
 
       const h: number = 1 / 240;
       const p: IAutoMovieVector3 = centre(release);
       const a: IAutoMovieVector3 = centre(release + h);
       const b: IAutoMovieVector3 = centre(release + 2 * h);
-      const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(a, p), 3),
-          AutoMovieEngineVector3.subtract(b, a),
+      const velocity: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.subtract(
+          AutoMovieCoreVector3.scale(AutoMovieCoreVector3.subtract(a, p), 3),
+          AutoMovieCoreVector3.subtract(b, a),
         ),
         1 / (2 * h),
       );
       const before: IAutoMovieVector3 = centre(release - h);
-      const extrapolated: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const extrapolated: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         before,
-        AutoMovieEngineVector3.scale(velocity, h),
+        AutoMovieCoreVector3.scale(velocity, h),
       );
-      assert.ok(AutoMovieEngineVector3.distance(extrapolated, p) <= AutoMovieEngineFilmTolerance.JUMP, row.style + " joins the grip and flight");
+      assert.ok(AutoMovieCoreVector3.distance(extrapolated, p) <= AutoMovieCoreFilmTolerance.JUMP, row.style + " joins the grip and flight");
       // The style's angle tilted at most two trained deviations, and never
       // past the style's bound; the displayed tilt is the reported draw.
       const elevation: number = Math.atan2(velocity.y, Math.hypot(velocity.x, velocity.z)) * 180 / Math.PI;
@@ -702,7 +702,7 @@ describe("sport styled ball display", () => {
       assert.ok(nclose(tilted, tilt.value, 0.1), row.style + " displays its reported tilt");
       const arrival: number = release + (target.z - p.z) / velocity.z;
       const shown: IAutoMovieVector3 = centre(arrival);
-      assert.ok(AutoMovieEngineVector3.distance(shown, target) <= 0.01, row.style + " reaches the authored target");
+      assert.ok(AutoMovieCoreVector3.distance(shown, target) <= 0.01, row.style + " reaches the authored target");
       centre(release / 2);
       centre(0);
       assert.ok(vclose(centre(arrival), shown, 1e-9), row.style + " replays the same displayed ball");
@@ -759,9 +759,9 @@ describe("sport throwing catch object", () => {
     if (sphere?.kind !== "sphere") throw new Error("The stock ball needs a sphere");
     const centreAt = (time: number): IAutoMovieVector3 => {
       const frame = shown(time);
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         frame.position,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           frame.rotation,
           sphere.transform.position,
         ),
@@ -923,8 +923,8 @@ describe("sport throwing template plan", () => {
     const bones: IAutoMovieResolvedBones = body.poseResolution
       .prepareBones(["rightUpperArm", "rightHand"])
       .map(entry.pose);
-    const shoulder = bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
-    const hand = bones[AutoMovieEngineBoneIndex.rightHand]!;
+    const shoulder = bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
+    const hand = bones[AutoMovieCoreBoneIndex.rightHand]!;
     const implied: AutoMovieMotionHumanThrowing.IThrow = {
       side: "right",
       release: {

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -102,8 +102,8 @@ export function createBagArchetype(
   if (kind === "tote") {
     builder.box(
       "body",
-      AutoMovieEngineVector3.create(width, BAG_WALL, depth),
-      AutoMovieEngineVector3.create(0, BAG_WALL / 2, 0),
+      AutoMovieCoreVector3.create(width, BAG_WALL, depth),
+      AutoMovieCoreVector3.create(0, BAG_WALL / 2, 0),
       { color },
     );
     for (const [id, z] of [
@@ -112,12 +112,12 @@ export function createBagArchetype(
     ] as const)
       builder.box(
         id,
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           width,
           height - BAG_WALL,
           BAG_WALL,
         ),
-        AutoMovieEngineVector3.create(0, (height + BAG_WALL) / 2, z),
+        AutoMovieCoreVector3.create(0, (height + BAG_WALL) / 2, z),
         { color },
       );
     for (const [id, x] of [
@@ -126,21 +126,21 @@ export function createBagArchetype(
     ] as const)
       builder.box(
         id,
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           BAG_WALL,
           height - BAG_WALL,
           depth - 2 * BAG_WALL,
         ),
-        AutoMovieEngineVector3.create(x, (height + BAG_WALL) / 2, 0),
+        AutoMovieCoreVector3.create(x, (height + BAG_WALL) / 2, 0),
         { color },
       );
     builder.affordance({
       id: "opening",
       kind: "aperture",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, height, 0),
-        AutoMovieEngineVector3.create(0, -1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(0, height, 0),
+        AutoMovieCoreVector3.create(0, -1, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
       width: width - 2 * BAG_WALL,
@@ -150,7 +150,7 @@ export function createBagArchetype(
       id: "inside",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, BAG_WALL, 0),
+        AutoMovieCoreVector3.create(0, BAG_WALL, 0),
       ),
       extent: null,
       width: width - 2 * BAG_WALL,
@@ -159,8 +159,8 @@ export function createBagArchetype(
   } else
     builder.box(
       "body",
-      AutoMovieEngineVector3.create(width, height, depth),
-      AutoMovieEngineVector3.create(0, height / 2, 0),
+      AutoMovieCoreVector3.create(width, height, depth),
+      AutoMovieCoreVector3.create(0, height / 2, 0),
       { color },
     );
   const bar: number = d.handleDiameter! / 2;
@@ -174,8 +174,8 @@ export function createBagArchetype(
     builder.rod(
       id,
       bar,
-      AutoMovieEngineVector3.create(-span / 2, y, 0),
-      AutoMovieEngineVector3.create(span / 2, y, 0),
+      AutoMovieCoreVector3.create(-span / 2, y, 0),
+      AutoMovieCoreVector3.create(span / 2, y, 0),
       { color: "#5a4630" },
     );
     for (const [side, sign] of [
@@ -185,8 +185,8 @@ export function createBagArchetype(
       builder.rod(
         `${id}-riser-${side}`,
         bar / 2,
-        AutoMovieEngineVector3.create((sign * span) / 2, height, 0),
-        AutoMovieEngineVector3.create((sign * span) / 2, y, 0),
+        AutoMovieCoreVector3.create((sign * span) / 2, height, 0),
+        AutoMovieCoreVector3.create((sign * span) / 2, y, 0),
         { color: "#5a4630" },
       );
     builder.affordance({
@@ -194,7 +194,7 @@ export function createBagArchetype(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, y, 0),
+        AutoMovieCoreVector3.create(0, y, 0),
       ),
       extent: null,
       grip: id === "strap" ? "hook" : "power",
@@ -218,8 +218,8 @@ export function createBagArchetype(
       builder.rod(
         `strap-${side}`,
         bar,
-        AutoMovieEngineVector3.create(x, height * 0.15, z),
-        AutoMovieEngineVector3.create(x, height * 0.95, z),
+        AutoMovieCoreVector3.create(x, height * 0.15, z),
+        AutoMovieCoreVector3.create(x, height * 0.95, z),
         { color: "#5a4630" },
       );
       builder.affordance({
@@ -227,9 +227,9 @@ export function createBagArchetype(
         kind: "handle",
         symmetry: "none",
         frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(x, height * 0.55, z),
-          AutoMovieEngineVector3.create(0, 0, -1),
-          AutoMovieEngineVector3.create(0, 1, 0),
+          AutoMovieCoreVector3.create(x, height * 0.55, z),
+          AutoMovieCoreVector3.create(0, 0, -1),
+          AutoMovieCoreVector3.create(0, 1, 0),
         ),
         extent: null,
         grip: "hook",
@@ -254,8 +254,8 @@ export function createBagArchetype(
     builder.rod(
       "pull",
       bar,
-      AutoMovieEngineVector3.create(-width * 0.2, height + 0.02, z),
-      AutoMovieEngineVector3.create(width * 0.2, height + 0.02, z),
+      AutoMovieCoreVector3.create(-width * 0.2, height + 0.02, z),
+      AutoMovieCoreVector3.create(width * 0.2, height + 0.02, z),
       { color: "#22262b" },
     );
     for (const [side, sign] of [
@@ -265,21 +265,21 @@ export function createBagArchetype(
       builder.rod(
         `pull-post-${side}`,
         0.008,
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           sign * width * 0.2,
           height + 0.02 - travel,
           z,
         ),
-        AutoMovieEngineVector3.create(sign * width * 0.2, height + 0.02, z),
+        AutoMovieCoreVector3.create(sign * width * 0.2, height + 0.02, z),
         { color: "#8a8d91" },
       );
     builder.affordance({
       id: "telescope",
       kind: "slider",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, height + 0.02, z),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, height + 0.02, z),
+        AutoMovieCoreVector3.create(0, 0, -1),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
       extent: null,
       travel,
@@ -290,7 +290,7 @@ export function createBagArchetype(
       kind: "bar",
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, height + 0.02, z),
+        AutoMovieCoreVector3.create(0, height + 0.02, z),
       ),
       extent: null,
       grip: "power",

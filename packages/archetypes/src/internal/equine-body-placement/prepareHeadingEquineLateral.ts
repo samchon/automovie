@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import type { IEquineLateralSpan } from "./IEquineLateralSpan";
 import type { IEquineLateralWindow } from "./IEquineLateralWindow";
@@ -14,7 +14,7 @@ export function prepareHeadingEquineLateral(
   windows: readonly IEquineLateralWindow[],
 ): (t: number) => number {
   const holding: (t: number) => IEquineLateralSpan | undefined =
-    AutoMovieEngineKeyframeSearch.prepareFirstContaining(
+    AutoMovieCoreKeyframeSearch.prepareFirstContaining(
       spansOfEquineLateral(windows),
     );
   return (t: number): number => {

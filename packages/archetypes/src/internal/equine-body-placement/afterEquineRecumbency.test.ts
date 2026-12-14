@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -75,7 +75,7 @@ describe("afterEquineRecumbency", (): void => {
   test("lies the horse a quarter turn onto its side about its long axis, resting on the floor", (): void => {
     const halt = ride.at(ride.duration).placement;
     const held = lie.at(from + 3).placement;
-    const turn = AutoMovieEngineQuaternion.multiply(held.rotation, AutoMovieEngineQuaternion.inverse(halt.rotation));
+    const turn = AutoMovieCoreQuaternion.multiply(held.rotation, AutoMovieCoreQuaternion.inverse(halt.rotation));
     const degrees: number = (2 * Math.acos(Math.min(1, Math.abs(turn.w))) * 180) / Math.PI;
     assert.ok(Math.abs(degrees - 90) <= 1e-9);
     // About the horizontal heading: no vertical component in the axis.

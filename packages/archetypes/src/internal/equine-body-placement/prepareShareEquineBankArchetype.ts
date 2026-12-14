@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 
 import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
 import type { IEquineBankSpan } from "./IEquineBankSpan";
@@ -10,10 +10,10 @@ import type { IEquineBankSpan } from "./IEquineBankSpan";
 export function prepareShareEquineBankArchetype(
   windows: readonly AutoMovieArchetypeEquineBank.IWindow[],
 ): (t: number) => number {
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const holding: (t: number) => IEquineBankSpan | undefined =
-    AutoMovieEngineKeyframeSearch.prepareFirstContaining(
+    AutoMovieCoreKeyframeSearch.prepareFirstContaining(
       windows.map(
         (window: AutoMovieArchetypeEquineBank.IWindow): IEquineBankSpan => ({
           start: window.from,

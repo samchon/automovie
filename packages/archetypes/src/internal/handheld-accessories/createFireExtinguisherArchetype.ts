@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -46,30 +46,30 @@ export function createFireExtinguisherArchetype(
   builder.rod(
     "cylinder",
     r,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, body, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, body, 0),
     { color: "#b3201b" },
   );
   builder.box(
     "valve",
-    AutoMovieEngineVector3.create(0.03, 0.04, valve),
-    AutoMovieEngineVector3.create(0, body + 0.02, 0),
+    AutoMovieCoreVector3.create(0.03, 0.04, valve),
+    AutoMovieCoreVector3.create(0, body + 0.02, 0),
     {
       color: "#3a3a3a",
     },
   );
   builder.box(
     "handle",
-    AutoMovieEngineVector3.create(0.025, 0.012, handleLength),
-    AutoMovieEngineVector3.create(0, body + 0.045, handleAt),
+    AutoMovieCoreVector3.create(0.025, 0.012, handleLength),
+    AutoMovieCoreVector3.create(0, body + 0.045, handleAt),
     {
       color: "#2a2a2a",
     },
   );
   builder.box(
     "lever",
-    AutoMovieEngineVector3.create(0.025, 0.01, 0.11),
-    AutoMovieEngineVector3.create(0, body + 0.07, -0.035),
+    AutoMovieCoreVector3.create(0.025, 0.01, 0.11),
+    AutoMovieCoreVector3.create(0, body + 0.07, -0.035),
     {
       color: "#2a2a2a",
     },
@@ -77,15 +77,15 @@ export function createFireExtinguisherArchetype(
   builder.rod(
     "pin",
     0.003,
-    AutoMovieEngineVector3.create(-0.02, body + 0.055, 0.01),
-    AutoMovieEngineVector3.create(0.02, body + 0.055, 0.01),
+    AutoMovieCoreVector3.create(-0.02, body + 0.055, 0.01),
+    AutoMovieCoreVector3.create(0.02, body + 0.055, 0.01),
     { color: "#c9ccd0" },
   );
   builder.rod(
     "horn",
     0.01,
-    AutoMovieEngineVector3.create(0, body + 0.04, 0.02),
-    AutoMovieEngineVector3.create(0, body + 0.03, 0.09),
+    AutoMovieCoreVector3.create(0, body + 0.04, 0.02),
+    AutoMovieCoreVector3.create(0, body + 0.03, 0.09),
     {
       color: "#2a2a2a",
     },
@@ -95,9 +95,9 @@ export function createFireExtinguisherArchetype(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, body + 0.039, (back + end) / 2),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, body + 0.039, (back + end) / 2),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
     ),
     extent: null,
     grip: "power",
@@ -111,9 +111,9 @@ export function createFireExtinguisherArchetype(
     travel: FIRE_EXTINGUISHER_SIZE.lever,
     parts: ["lever"],
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, body + 0.07, 0.015),
-      AutoMovieEngineVector3.create(1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, body + 0.07, 0.015),
+      AutoMovieCoreVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
     ),
   });
   builder.affordance({
@@ -121,7 +121,7 @@ export function createFireExtinguisherArchetype(
     kind: "button",
     rides: "lever",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, body + 0.075, -0.08),
+      AutoMovieCoreVector3.create(0, body + 0.075, -0.08),
     ),
     extent: null,
   });
@@ -132,9 +132,9 @@ export function createFireExtinguisherArchetype(
     travel: FIRE_EXTINGUISHER_SIZE.pin,
     parts: ["pin"],
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0.02, body + 0.055, 0.01),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0.02, body + 0.055, 0.01),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
   });
   builder.affordance({
@@ -143,9 +143,9 @@ export function createFireExtinguisherArchetype(
     symmetry: "round",
     rides: "pin",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0.035, body + 0.055, 0.01),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0.035, body + 0.055, 0.01),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "precision",
@@ -156,9 +156,9 @@ export function createFireExtinguisherArchetype(
     id: "nozzle",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, body + 0.03, 0.09),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, body + 0.03, 0.09),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

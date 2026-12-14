@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieArticulatedRigReader,
@@ -72,9 +72,9 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
   }
   const sign: number = side === "left" ? 1 : -1;
   const roll: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
-  const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+  const jerk: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
 
   // Both halves join the same independently sampled sternal animal.
   const held: AutoMovieArchetypeQuadrupedRestPlan.ISample<Id, D> =
@@ -89,7 +89,7 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
     return { success: false, value: rest, errors, ...advisory };
   }
   const reader: IAutoMovieArticulatedRigReader<AutoMovieArchetypeQuadrupedBody.Bone> =
-    AutoMovieEngineKinematics.prepareArticulatedRig(
+    AutoMovieCoreKinematics.prepareArticulatedRig(
       AutoMovieArchetypeQuadrupedSkeleton.prepareOf(held.animal)(held.animal),
     );
   // The reader lists its links in its own order; the neutral frames are at the skeleton's places.
@@ -120,7 +120,7 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
   const tucked: readonly ITuck[] = lowSide.map(([bone, next, ...distal]): ITuck => {
     const root: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone!]]!;
     const joint: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[next!]]!;
-    const link: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const link: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       joint.translation,
       root.translation,
     );
@@ -130,8 +130,8 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
       distal,
       root,
       link,
-      turn: AutoMovieEngineQuaternion.prepareAxisAngle(
-        AutoMovieEngineVector3.cross(link, { x: -sign, y: 0, z: 0 }),
+      turn: AutoMovieCoreQuaternion.prepareAxisAngle(
+        AutoMovieCoreVector3.cross(link, { x: -sign, y: 0, z: 0 }),
       ),
     };
   });
@@ -215,19 +215,19 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
       turn,
     } of tucked) {
       const inward: IAutoMovieQuaternion = turn(tuckDegrees * amount);
-      const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        AutoMovieEngineQuaternion.rotateVector(inward, link),
+      const shift: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+        AutoMovieCoreQuaternion.rotateVector(inward, link),
         link,
       );
       joints[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] = {
         ...root,
-        rotation: AutoMovieEngineQuaternion.multiply(inward, root.rotation),
+        rotation: AutoMovieCoreQuaternion.multiply(inward, root.rotation),
       };
       for (const child of [next, ...distal]) {
         const frame: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[child]]!;
         joints[AutoMovieArchetypeQuadrupedSkeleton.INDEX[child]] = {
           ...frame,
-          translation: AutoMovieEngineVector3.add(frame.translation, shift),
+          translation: AutoMovieCoreVector3.add(frame.translation, shift),
         };
       }
     }

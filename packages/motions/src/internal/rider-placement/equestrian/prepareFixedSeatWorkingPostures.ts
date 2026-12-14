@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineDefaultHumanoidRom,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreDefaultHumanoidRom,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -56,11 +56,11 @@ export function prepareFixedSeatWorkingPostures(
     seatedPrepareRoot(body);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
-  const tiltAbout: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  const tiltAbout: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   const limit: OptionalLimit =
-    body.bones[AutoMovieEngineBoneIndex.neck]?.constraint ??
-    AutoMovieEngineDefaultHumanoidRom.neck;
+    body.bones[AutoMovieCoreBoneIndex.neck]?.constraint ??
+    AutoMovieCoreDefaultHumanoidRom.neck;
   return (
     poseAt: Source,
     origin: IAutoMovieRigidTransform,
@@ -76,9 +76,9 @@ export function prepareFixedSeatWorkingPostures(
     const supported: IAutoMovieMotionHumanPosture = poseAt(cap);
     const designs: readonly FixedSeatJoints[] = trunk(supported)(wrists);
     if (!designs.length) return undefined;
-    const neutral: ReturnType<typeof AutoMovieEngineQuaternion.multiply> =
-    AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(origin.rotation),
+    const neutral: ReturnType<typeof AutoMovieCoreQuaternion.multiply> =
+    AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreQuaternion.inverse(origin.rotation),
       humanPostureHeading(poseAt(0)),
     );
     const tilt: ReturnType<typeof tiltAbout> = tiltAbout(cap);
@@ -90,21 +90,21 @@ export function prepareFixedSeatWorkingPostures(
     raw: IAutoMovieMotionHumanPosture,
     frame: IAutoMovieRigidTransform,
   ): Alternatives {
-      const level: ReturnType<typeof AutoMovieEngineQuaternion.multiply> =
-      AutoMovieEngineQuaternion.multiply(frame.rotation, neutral);
-      const turn: ReturnType<typeof AutoMovieEngineQuaternion.multiply> =
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(level),
+      const level: ReturnType<typeof AutoMovieCoreQuaternion.multiply> =
+      AutoMovieCoreQuaternion.multiply(frame.rotation, neutral);
+      const turn: ReturnType<typeof AutoMovieCoreQuaternion.multiply> =
+      AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.inverse(level),
         humanPostureHeading(raw),
       );
       const sign: number = turn.w < 0 ? -1 : 1;
       const degrees: number =
       (2 * Math.atan2(sign * turn.x, sign * turn.w)) /
-      AutoMovieEngineQuaternion.DEG2RAD;
+      AutoMovieCoreQuaternion.DEG2RAD;
       if (degrees <= cap) return;
       const angles: ReturnType<typeof humanPostureHeadingAngles> =
       humanPostureHeadingAngles(
-        AutoMovieEngineQuaternion.multiply(level, tilt),
+        AutoMovieCoreQuaternion.multiply(level, tilt),
       );
       const base: IAutoMovieMotionHumanPosture = {
         ...raw,
@@ -118,8 +118,8 @@ export function prepareFixedSeatWorkingPostures(
         resolve({ ...raw, limbs: {} }).pose,
       );
       const old: Points = {
-        left: before[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
-        right: before[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+        left: before[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition,
+        right: before[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition,
       };
       const fitted: ReturnType<ReturnType<typeof prepareFixedSeatTrunk>> =
       trunk(base);

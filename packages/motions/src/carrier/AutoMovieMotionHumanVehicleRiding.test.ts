@@ -14,14 +14,14 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -114,7 +114,7 @@ describe("riding rows", () => {
     const carrier: IAutoMovieMotionHumanProp = rider.prop(
       params.site.entity!,
     ).prop;
-    const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+    const turn = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
     const props: readonly IAutoMovieMotionHumanProp[] = seat.props.map(
       (prop): IAutoMovieMotionHumanProp =>
         prop !== carrier
@@ -165,7 +165,7 @@ describe("riding rows", () => {
         position: { x: 0, y: 0, z: t * vehicleRiderFixture.SPEED },
         rotation,
       };
-      const point = AutoMovieEngineRigidTransform.preparePoint(transform);
+      const point = AutoMovieCoreRigidTransform.preparePoint(transform);
       const shown = bones.map(display(read(t)));
       for (const [side, socket] of [
         ["left", "soleLeft"],
@@ -174,29 +174,29 @@ describe("riding rows", () => {
         const sole = body.surfaces.sockets[socket];
         const peg = carrier.points[params.feet[side].site]!;
         const placed =
-          AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+          AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
             sole,
-          )(shown[AutoMovieEngineBoneIndex[sole.bone]]!);
+          )(shown[AutoMovieCoreBoneIndex[sole.bone]]!);
         assert.ok(
           vclose(
             placed.point,
             point(peg.point),
-            AutoMovieEngineFilmTolerance.SITE,
+            AutoMovieCoreFilmTolerance.SITE,
           ),
           `${side} sole stays on its peg at ${t} s`,
         );
-        const expectedNormal = AutoMovieEngineQuaternion.rotateVector(
+        const expectedNormal = AutoMovieCoreQuaternion.rotateVector(
           rotation,
           peg.normal,
         );
         assert.ok(
-          -AutoMovieEngineVector3.dot(placed.normal, expectedNormal) >=
+          -AutoMovieCoreVector3.dot(placed.normal, expectedNormal) >=
             Math.cos(
-              (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
+              (AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
             ),
           `${side} sole opposes its peg at ${t} s`,
         );
-        const thigh = AutoMovieEngineBoneIndex[`${side}UpperLeg`];
+        const thigh = AutoMovieCoreBoneIndex[`${side}UpperLeg`];
         assert.ok(
           vclose(
             shown[thigh]!.worldPosition,
@@ -207,9 +207,9 @@ describe("riding rows", () => {
         );
         assert.ok(
           nclose(
-            AutoMovieEngineQuaternion.angle(
+            AutoMovieCoreQuaternion.angle(
               shown[thigh]!.worldRotation,
-              AutoMovieEngineQuaternion.multiply(
+              AutoMovieCoreQuaternion.multiply(
                 rotation,
                 entered[thigh]!.worldRotation,
               ),
@@ -344,14 +344,14 @@ describe("riding rows", () => {
       nclose(
         late.root.z - context.entry.posture.root.z,
         0.12,
-        AutoMovieEngineFilmTolerance.SITE,
+        AutoMovieCoreFilmTolerance.SITE,
       ),
     );
     assert.ok(
       nclose(
         early.root.z - context.entry.posture.root.z,
         0.02,
-        AutoMovieEngineFilmTolerance.SITE,
+        AutoMovieCoreFilmTolerance.SITE,
       ),
     );
     assert.ok(vclose(late.root, read(1.5).root, 1e-10));
@@ -362,7 +362,7 @@ describe("riding rows", () => {
     const body = await humanFixtureBody("m-average");
     const stood = motionActionContext(body, {});
     const feet = stood.entry.feet;
-    const rotation = AutoMovieEngineQuaternion.identity();
+    const rotation = AutoMovieCoreQuaternion.identity();
     const identity: IAutoMovieRigidTransform = {
       position: { x: 0, y: 0, z: 0 },
       rotation,
@@ -378,9 +378,9 @@ describe("riding rows", () => {
             id: "wheel",
             kind: "surface",
             extent: null,
-            frame: AutoMovieEngineTransform.of(
-              AutoMovieEngineQuaternion.rotateVector(
-                AutoMovieEngineQuaternion.inverse(feet[side].rotation),
+            frame: AutoMovieCoreTransform.of(
+              AutoMovieCoreQuaternion.rotateVector(
+                AutoMovieCoreQuaternion.inverse(feet[side].rotation),
                 { x: 0, y: -feet[side].ankle.y, z: 0 },
               ),
               rotation,
@@ -432,14 +432,14 @@ describe("riding rows", () => {
       nclose(
         coast.z - roller.entry.posture.root.z,
         1.5,
-        AutoMovieEngineFilmTolerance.SITE,
+        AutoMovieCoreFilmTolerance.SITE,
       ),
     );
     assert.ok(
       nclose(
         skateAt(0.4).root.z - roller.entry.posture.root.z,
         0.4,
-        AutoMovieEngineFilmTolerance.SITE,
+        AutoMovieCoreFilmTolerance.SITE,
       ),
     );
     assert.ok(vclose(skateAt(1.5).root, coast, 1e-10));
@@ -624,14 +624,14 @@ describe("riding rows", () => {
     ] as const) {
       const opening: IAutoMovieVector3 = prop.prop.points[`${side}Pedal`]!.point;
       const ball =
-        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+        AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
           socket,
-        )(shown[AutoMovieEngineBoneIndex[socket.bone]]!);
+        )(shown[AutoMovieCoreBoneIndex[socket.bone]]!);
       assert.ok(
         vclose(
           ball,
           { ...opening, y: opening.y + height, z: opening.z + 0.02 },
-          AutoMovieEngineFilmTolerance.SITE,
+          AutoMovieCoreFilmTolerance.SITE,
         ),
         `${side} pedal ball follows its phase`,
       );

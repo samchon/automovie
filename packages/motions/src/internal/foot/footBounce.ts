@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -122,23 +122,23 @@ export function footBounce<Instant extends string>(
   const heel: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "heel")();
   const ankle: IAutoMovieVector3 = opening === undefined
     ? foot.ankle
-    : AutoMovieEngineRigidTransform.prepareLocalPoint(opening)(foot.ankle);
+    : AutoMovieCoreRigidTransform.prepareLocalPoint(opening)(foot.ankle);
   const rotation: IAutoMovieQuaternion = opening === undefined
     ? foot.rotation
-    : AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(opening.rotation),
+    : AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.inverse(opening.rotation),
         foot.rotation,
       );
-  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     ankle,
-    AutoMovieEngineQuaternion.rotateVector(rotation, ball),
+    AutoMovieCoreQuaternion.rotateVector(rotation, ball),
   );
   const joints: IAutoMovieMotionHumanLimits["joints"] =
     AutoMovieMotionHumanLimits.of(context).joints;
   const toeRange: IAutoMovieMotionHumanLimits.IRange | undefined = joints[toes]?.flexion;
   const ankleRange: IAutoMovieMotionHumanLimits.IRange | undefined =
     joints[`${side}Foot`]?.flexion;
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(heel, ball);
+  const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(heel, ball);
   const heelHeight: IRockerHeight = rockerHeight(rotation, offset);
   const limit: number = Math.max(
     0,
@@ -159,18 +159,18 @@ export function footBounce<Instant extends string>(
     body.surfaces.sockets[side === "left" ? "toeLeft" : "toeRight"].bone === toes
       ? prepareBounceToe(body, side, toeFlexion, rotation, ankle)
       : undefined;
-  const bend: IAutoMovieVector3 = posed[AutoMovieEngineBoneIndex[knee]]!.worldPosition;
+  const bend: IAutoMovieVector3 = posed[AutoMovieCoreBoneIndex[knee]]!.worldPosition;
   const localBend: IAutoMovieVector3 = opening === undefined
     ? bend
-    : AutoMovieEngineRigidTransform.prepareLocalPoint(opening)(bend);
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    : AutoMovieCoreRigidTransform.prepareLocalPoint(opening)(bend);
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   // The angle step uses a circular-arc sagitta with half the rigid bound.
   // The fastest part of a minimum-jerk half runs at 15/8 of its mean rate.
-  const radius: number = AutoMovieEngineVector3.length(ball);
+  const radius: number = AutoMovieCoreVector3.length(ball);
   const step: number = (360 / Math.PI) * Math.acos(Math.max(
     -1,
-    1 - AutoMovieEngineFilmTolerance.RIGID / (2 * radius),
+    1 - AutoMovieCoreFilmTolerance.RIGID / (2 * radius),
   ));
   const segments: number = Math.max(1, Math.ceil((15 * peak) / (8 * step)));
   const rise: IBounceKey[] = [];
@@ -178,13 +178,13 @@ export function footBounce<Instant extends string>(
     const u: number = index / segments;
     const angle: number = peak * share(u);
     const rotated: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.multiply(
+      AutoMovieCoreQuaternion.multiply(
         rotation,
         HUMAN_FOOT_ROTATION_PITCH(angle),
       );
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const point: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       pivot,
-      AutoMovieEngineQuaternion.rotateVector(rotated, ball),
+      AutoMovieCoreQuaternion.rotateVector(rotated, ball),
     );
     const flexion: number =
       angle === 0

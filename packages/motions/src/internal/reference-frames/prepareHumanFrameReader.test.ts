@@ -2,10 +2,10 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionFrameTargetSegment,
@@ -22,8 +22,8 @@ import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanP
 import { prepareHumanCollidersDistance } from "../collider-distance/prepareHumanCollidersDistance";
 import { prepareHumanFrameReader } from "./prepareHumanFrameReader";
 
-const { dot, subtract, normalize } = AutoMovieEngineVector3;
-const rotate = AutoMovieEngineQuaternion.rotateVector;
+const { dot, subtract, normalize } = AutoMovieCoreVector3;
+const rotate = AutoMovieCoreQuaternion.rotateVector;
 
 function segment(
   context: IAutoMovieMotionHumanActionContext,
@@ -63,10 +63,10 @@ const fixture = humanFixtureBody("m-average").then((body) => {
     origin,
     stand,
     display,
-    pose: (bone: AutoMovieHumanoidBone) => posed[AutoMovieEngineBoneIndex[bone]]!,
+    pose: (bone: AutoMovieHumanoidBone) => posed[AutoMovieCoreBoneIndex[bone]]!,
     distanceOn(bone: IAutoMovieResolvedBone, point: IAutoMovieVector3): number {
       const selected: (IAutoMovieResolvedBone | undefined)[] = [];
-      selected[AutoMovieEngineBoneIndex[bone.bone]] = bone;
+      selected[AutoMovieCoreBoneIndex[bone.bone]] = bone;
       return distance(selected)(point).distance;
     },
     context: motionActionContext(body, {}, { posture: raised }),
@@ -131,8 +131,8 @@ test("uses the named partner's displaced segment rather than the acting posture"
     }],
   });
   const displayed = body.poseResolution.resolveMap(display(partner));
-  const elbow = displayed[AutoMovieEngineBoneIndex.rightLowerArm]!;
-  const wrist = displayed[AutoMovieEngineBoneIndex.rightHand]!;
+  const elbow = displayed[AutoMovieCoreBoneIndex.rightLowerArm]!;
+  const wrist = displayed[AutoMovieCoreBoneIndex.rightHand]!;
   const actual = segment(context, { entity: "partner", link: "rightLowerArm", share: 0.5 });
   close(actual.position, interpolate(elbow.worldPosition, wrist.worldPosition, 0.5), 1e-9);
 });

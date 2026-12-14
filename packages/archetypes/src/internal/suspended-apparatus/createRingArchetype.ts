@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -56,8 +56,8 @@ export function createRingArchetype(
   const floor: number = d.platform;
   builder.box(
     "platform",
-    AutoMovieEngineVector3.create(outer, floor, outer),
-    AutoMovieEngineVector3.create(0, floor / 2, 0),
+    AutoMovieCoreVector3.create(outer, floor, outer),
+    AutoMovieCoreVector3.create(0, floor / 2, 0),
     {
       color: "#3a3d42",
     },
@@ -72,8 +72,8 @@ export function createRingArchetype(
     builder.rod(
       `${id}Post`,
       RING_POST / 2,
-      AutoMovieEngineVector3.create(x, floor, z),
-      AutoMovieEngineVector3.create(x, top, z),
+      AutoMovieCoreVector3.create(x, floor, z),
+      AutoMovieCoreVector3.create(x, top, z),
       {
         color: "#c9ccd1",
       },
@@ -82,7 +82,7 @@ export function createRingArchetype(
       id,
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(x, top, z),
+        AutoMovieCoreVector3.create(x, top, z),
       ),
       extent: null,
     });
@@ -95,11 +95,11 @@ export function createRingArchetype(
       const along: boolean = side === "north" || side === "south";
       const sign: number = side === "north" || side === "east" ? 1 : -1;
       const from: IAutoMovieVector3 = along
-        ? AutoMovieEngineVector3.create(-half, y, sign * half)
-        : AutoMovieEngineVector3.create(sign * half, y, -half);
+        ? AutoMovieCoreVector3.create(-half, y, sign * half)
+        : AutoMovieCoreVector3.create(sign * half, y, -half);
       const to: IAutoMovieVector3 = along
-        ? AutoMovieEngineVector3.create(half, y, sign * half)
-        : AutoMovieEngineVector3.create(sign * half, y, half);
+        ? AutoMovieCoreVector3.create(half, y, sign * half)
+        : AutoMovieCoreVector3.create(sign * half, y, half);
       builder.rod(`${side}Rope${level}`, RING_ROPE / 2, from, to, {
         color: "#b22222",
       });
@@ -114,8 +114,8 @@ export function createRingArchetype(
     const along: boolean = side === "north" || side === "south";
     const sign: number = side === "north" || side === "east" ? 1 : -1;
     const at: IAutoMovieVector3 = along
-      ? AutoMovieEngineVector3.create(0, top, sign * half)
-      : AutoMovieEngineVector3.create(sign * half, top, 0);
+      ? AutoMovieCoreVector3.create(0, top, sign * half)
+      : AutoMovieCoreVector3.create(sign * half, top, 0);
     builder.affordance({
       id,
       kind: "bar",
@@ -123,11 +123,11 @@ export function createRingArchetype(
       frame: AutoMovieArchetypeFrame.facing(
         at,
         along
-          ? AutoMovieEngineVector3.create(0, 0, -sign)
-          : AutoMovieEngineVector3.create(-sign, 0, 0),
+          ? AutoMovieCoreVector3.create(0, 0, -sign)
+          : AutoMovieCoreVector3.create(-sign, 0, 0),
         along
-          ? AutoMovieEngineVector3.create(1, 0, 0)
-          : AutoMovieEngineVector3.create(0, 0, 1),
+          ? AutoMovieCoreVector3.create(1, 0, 0)
+          : AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "power",
@@ -139,7 +139,7 @@ export function createRingArchetype(
     id: "canvas",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, floor, 0),
+      AutoMovieCoreVector3.create(0, floor, 0),
     ),
     extent: null,
     width: d.size,

@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -15,7 +15,7 @@ import { prepareHumanBendSolveKeys } from "./prepareHumanBendSolveKeys";
 test("fits fixed wrist keys against one shared posture and returns independent sampled hints", async (): Promise<void> => {
   const body = await humanFixtureBody("m-average");
   const shoulder: IAutoMovieVector3 =
-    body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!;
+    body.rest[AutoMovieCoreBoneIndex.leftUpperArm]!;
   const first: IAutoMovieVector3 = {
     x: shoulder.x + 0.2,
     y: shoulder.y - 0.3,

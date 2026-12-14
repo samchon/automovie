@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { HumanPinchShapeSpan } from "./HumanPinchShapeSpan";
@@ -15,6 +15,6 @@ export function prepareHumanPinchLowest(
     for (const { pose, prepared } of placed)
       for (const span of prepared)
         least = Math.min(least, span(pose, along)[0]);
-    return least - AutoMovieEngineVector3.dot(middle, along);
+    return least - AutoMovieCoreVector3.dot(middle, along);
   };
 }

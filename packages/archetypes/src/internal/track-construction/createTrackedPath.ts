@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineSweep,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreSweep,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieGeometryError,
@@ -56,7 +56,7 @@ export function createTrackedPath(
 
   const chords: number[] = [0];
   for (let i: number = 1; i < points.length; ++i) {
-    const distance: number = AutoMovieEngineVector3.distance(
+    const distance: number = AutoMovieCoreVector3.distance(
       points[i - 1]!,
       points[i]!,
     );
@@ -75,15 +75,15 @@ export function createTrackedPath(
     chords.push(total);
   }
 
-  const firstDirection: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(points[1]!, points[0]!),
+  const firstDirection: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(points[1]!, points[0]!),
   );
   const direction: IAutoMovieVector3 = closed
-    ? AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.add(
+    ? AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.add(
           firstDirection,
-          AutoMovieEngineVector3.normalize(
-            AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.normalize(
+            AutoMovieCoreVector3.subtract(
               points[0]!,
               points[points.length - 2]!,
             ),
@@ -91,17 +91,17 @@ export function createTrackedPath(
         ),
       )
     : firstDirection;
-  if (AutoMovieEngineVector3.length(direction) < 1e-9)
+  if (AutoMovieCoreVector3.length(direction) < 1e-9)
     return refuse("points[0]", points[0], "Closed track reverses at the seam", "Arrange the first and last spans to travel through the closure without reversing.");
   let lateral: IAutoMovieVector3 | undefined = input.lateral;
   if (lateral === undefined) {
-    const transverse: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    const transverse: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
       UP,
       direction,
     );
-    lateral = AutoMovieEngineVector3.length(transverse) > 1e-9 ? transverse : { x: 1, y: 0, z: 0 };
+    lateral = AutoMovieCoreVector3.length(transverse) > 1e-9 ? transverse : { x: 1, y: 0, z: 0 };
   }
-  const prepared = AutoMovieEngineSweep.frameSweepSpine({
+  const prepared = AutoMovieCoreSweep.frameSweepSpine({
     points,
     normal: lateral,
     ...(closed ? { tangents: { start: direction, end: direction } } : {}),
@@ -115,11 +115,11 @@ export function createTrackedPath(
   if (closed) {
     const last: IAutoMovieSweepFrame = path.frame(1);
     correction = Math.atan2(
-        AutoMovieEngineVector3.dot(
+        AutoMovieCoreVector3.dot(
           first.normal,
-          AutoMovieEngineVector3.cross(last.x, first.x),
+          AutoMovieCoreVector3.cross(last.x, first.x),
         ),
-        AutoMovieEngineVector3.dot(last.x, first.x),
+        AutoMovieCoreVector3.dot(last.x, first.x),
       ) / AutoMovieArchetypeUnits.DEGREE;
   }
   const chordLength: number = chords[chords.length - 1]!;
@@ -135,7 +135,7 @@ export function createTrackedPath(
       const point: IAutoMovieVector3 = path.point(u);
       const total: number =
         stations[stations.length - 1]! +
-        AutoMovieEngineVector3.distance(previous, point);
+        AutoMovieCoreVector3.distance(previous, point);
       if (total <= stations[stations.length - 1]!)
         return refuse(`points[${closed && i === points.length - 1 ? 0 : i}]`, total, `Track spline interval at waypoint ${i} does not increase`, "Adjust the adjacent waypoints so each prepared spline section advances.");
       parameters.push(u);
@@ -172,11 +172,11 @@ export function createTrackedPath(
         fraction * sectionBanks[right]! +
         correction * (distance / length);
       const rotation: IAutoMovieQuaternion =
-        AutoMovieEngineMath.quaternionFromBasis(frame.x, frame.y, frame.normal);
+        AutoMovieCoreMath.quaternionFromBasis(frame.x, frame.y, frame.normal);
       return {
         translation: frame.origin,
-        rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(
+        rotation: AutoMovieCoreQuaternion.normalize(
+          AutoMovieCoreQuaternion.multiply(
             rotation,
             turnBank(bank),
           ),
@@ -208,4 +208,4 @@ const SECTIONS_PER_SPAN: number = 32;
  * The axis of the bank in the local track frame.
  */
 const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-const turnBank = AutoMovieEngineQuaternion.prepareAxisAngle(FORWARD);
+const turnBank = AutoMovieCoreQuaternion.prepareAxisAngle(FORWARD);

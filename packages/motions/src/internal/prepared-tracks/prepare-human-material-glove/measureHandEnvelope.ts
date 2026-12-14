@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPosture,
@@ -37,15 +37,15 @@ export function measureHandEnvelope(
   lastCuff: number,
   offset: number,
 ): IAutoMovieResult<readonly (readonly IBodyEnvelope[])[], IAutoMovieMotionError, null> {
-  const plane: number = firstCuff - AutoMovieEngineFilmTolerance.SITE;
+  const plane: number = firstCuff - AutoMovieCoreFilmTolerance.SITE;
   function read(time: number): IAutoMovieResult<IBodyEnvelope[], IAutoMovieMotionError, null> {
     const posture: IAutoMovieMotionHumanPosture = readPosture(time);
     if (time === opening) {
-      const point = AutoMovieEngineRigidTransform.preparePoint(wrist(posture))(
+      const point = AutoMovieCoreRigidTransform.preparePoint(wrist(posture))(
         palm,
       );
       const gap: number = vector.length(project(point));
-      if (gap > AutoMovieEngineFilmTolerance.SITE)
+      if (gap > AutoMovieCoreFilmTolerance.SITE)
         return refuse("opening", gap, "land the palm centre on the measured cuff at the opening cue", offset + time, point);
     }
     const frames: IAutoMovieRigidTransform[] = placeBones(posture);

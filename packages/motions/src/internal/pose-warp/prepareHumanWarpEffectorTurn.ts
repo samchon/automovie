@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -22,7 +22,7 @@ export function prepareHumanWarpEffectorTurn(
   landing: IAutoMovieMotionHumanPosture,
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieQuaternion {
   if (frame === "world") {
-    const still: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+    const still: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
     return (): IAutoMovieQuaternion => still;
   }
   const placed: (
@@ -34,9 +34,9 @@ export function prepareHumanWarpEffectorTurn(
           context.body,
           side === "left" ? "leftShoulder" : "rightShoulder",
         );
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     placed(landing).rotation,
   );
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieQuaternion =>
-    AutoMovieEngineQuaternion.multiply(placed(posture).rotation, inverse);
+    AutoMovieCoreQuaternion.multiply(placed(posture).rotation, inverse);
 }

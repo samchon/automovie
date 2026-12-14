@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -36,7 +36,7 @@ export function measureCustodyPace(
   const ratio: number = load / mass;
   const moving: number = unloaded / (1 + ratio) - 2 * ratio * ratio;
   if (moving <= 0) {
-    const limit: number = AutoMovieEngineMath.bracketedBisection(
+    const limit: number = AutoMovieCoreMath.bracketedBisection(
       (at: number): boolean => 2 * (1 + at) * at * at < unloaded,
       0,
       Math.sqrt(unloaded / 2),

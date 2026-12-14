@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -31,7 +31,7 @@ export function narrowHumanBody(
       const joint: IAutoMovieMotionHumanLimits.IJoint | undefined =
         joints[bone.bone];
       const own: IAutoMovieJointConstraint | null =
-        AutoMovieEngineKinematics.getConstraint(
+        AutoMovieCoreKinematics.getConstraint(
           bone.bone,
           bone.constraint ?? null,
         );
@@ -44,7 +44,7 @@ export function narrowHumanBody(
   // Narrowing keeps every bone, so a record stands at its source's index.
   const bones: (IAutoMovieBone | undefined)[] = [];
   records.forEach((record: IAutoMovieBone): void => {
-    bones[AutoMovieEngineBoneIndex[record.bone]] = record;
+    bones[AutoMovieCoreBoneIndex[record.bone]] = record;
   });
   const chains: IAutoMovieMotionHumanBody["chains"] = prepareHumanBodyChains(
     skeleton,
@@ -62,7 +62,7 @@ export function narrowHumanBody(
     topology: source.topology,
     poseResolution: source.poseResolution,
     chains,
-    projection: AutoMovieEngineKinematics.prepareClampPose(skeleton),
+    projection: AutoMovieCoreKinematics.prepareClampPose(skeleton),
     settled: humanSettledJoints(skeleton),
     reads: humanLimbReads(skeleton, source.poseResolution, chains),
     tangle: undefined as unknown as IAutoMovieMotionHumanBody["tangle"],

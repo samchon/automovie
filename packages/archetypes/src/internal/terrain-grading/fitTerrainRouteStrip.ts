@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineGeometry,
-  AutoMovieEnginePlanarArea,
-} from "@automovie/engine";
+  AutoMovieCoreGeometry,
+  AutoMovieCorePlanarArea,
+} from "@automovie/core";
 import type {
   AutoMovieRingPlacement,
   IAutoMoviePlanarPoint,
@@ -55,9 +55,9 @@ export function fitTerrainRouteStrip(
       },
     );
     const intersection: [number, number][] =
-      AutoMovieEngineGeometry.intersectConvexPolygons(local, strip);
+      AutoMovieCoreGeometry.intersectConvexPolygons(local, strip);
     const area: number = Math.abs(
-      AutoMovieEnginePlanarArea.measure(
+      AutoMovieCorePlanarArea.measure(
         intersection.map(
           ([x, y]: [number, number]): IAutoMoviePlanarPoint => ({ x, y }),
         ),

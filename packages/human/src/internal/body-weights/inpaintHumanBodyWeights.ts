@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   AutoMovieSkinJoint,
   IAutoMovieCreateQuadraticFactor,
@@ -88,7 +88,7 @@ export function inpaintHumanBodyWeights(
   }
   const diagonal: Float64Array = new Float64Array(n);
   const edges: NonNullable<
-    Parameters<typeof AutoMovieEngineMath.createQuadraticFactor>[0]["edges"]
+    Parameters<typeof AutoMovieCoreMath.createQuadraticFactor>[0]["edges"]
   >[number][] = [];
   const boundary: Map<number, Float64Array> = new Map();
   for (const [i, v] of missing.entries()) {
@@ -139,7 +139,7 @@ export function inpaintHumanBodyWeights(
   unknown.clear();
   const empty: Float64Array = new Float64Array(0);
   const factor: IAutoMovieCreateQuadraticFactor.IResult =
-    AutoMovieEngineMath.createQuadraticFactor({
+    AutoMovieCoreMath.createQuadraticFactor({
       n, m: 0, equalities: 0, p: diagonal, edges, q: new Float64Array(n),
       columns: new Int32Array(n + 1), rows: new Int32Array(0), values: empty,
       b: empty, originalRows: new Int32Array(0), signs: empty,

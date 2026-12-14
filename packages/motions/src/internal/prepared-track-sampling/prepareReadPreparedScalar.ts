@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
 import { prepareStopSpan } from "./prepare-read-prepared-scalar/prepareStopSpan";
@@ -13,7 +13,7 @@ export function prepareReadPreparedScalar(
 ): (t: number) => number {
   const { times, stops } = curve;
   if (stops !== undefined) {
-    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
     const readSpan = (end: number, i: number): ((t: number) => number) =>
       prepareStopSpan(times[i]!, end, stops[i]!, stops[i + 1]!, share);
     if (stops.length === 2) return readSpan(times[1]!, 0);

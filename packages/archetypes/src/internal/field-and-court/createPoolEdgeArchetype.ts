@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -57,8 +57,8 @@ export function createPoolEdgeArchetype(
   // The wall from the deck down to the pool's floor, the deck running back from its edge.
   builder.box(
     "wall",
-    AutoMovieEngineVector3.create(width, -floor, POOL_EDGE_ESTIMATES.deck),
-    AutoMovieEngineVector3.create(0, floor / 2, -POOL_EDGE_ESTIMATES.deck / 2),
+    AutoMovieCoreVector3.create(width, -floor, POOL_EDGE_ESTIMATES.deck),
+    AutoMovieCoreVector3.create(0, floor / 2, -POOL_EDGE_ESTIMATES.deck / 2),
     {
       color: "#d9dcd6",
     },
@@ -66,12 +66,12 @@ export function createPoolEdgeArchetype(
   const ledge: number = water - d.ledgeDepth!;
   builder.box(
     "rest-ledge",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       width,
       POOL_EDGE_ESTIMATES.ledge,
       d.ledgeWidth!,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       ledge - POOL_EDGE_ESTIMATES.ledge / 2,
       d.ledgeWidth! / 2,
@@ -82,7 +82,7 @@ export function createPoolEdgeArchetype(
     id: "deck",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
     ),
     extent: null,
     width,
@@ -92,7 +92,7 @@ export function createPoolEdgeArchetype(
     kind: "surface",
     materialPart: "wall",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, -POOL_EDGE_ESTIMATES.deck / 2),
+      AutoMovieCoreVector3.create(0, 0, -POOL_EDGE_ESTIMATES.deck / 2),
     ),
     extent: null,
     width,
@@ -103,9 +103,9 @@ export function createPoolEdgeArchetype(
     kind: "surface",
     materialPart: "wall",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, floor / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, floor / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width,
@@ -115,9 +115,9 @@ export function createPoolEdgeArchetype(
     id: "edge",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     length: width,
@@ -126,7 +126,7 @@ export function createPoolEdgeArchetype(
     id: "water",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, water, 0),
+      AutoMovieCoreVector3.create(0, water, 0),
     ),
     extent: null,
     width,
@@ -135,9 +135,9 @@ export function createPoolEdgeArchetype(
     id: "restLedge",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, ledge, d.ledgeWidth!),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, ledge, d.ledgeWidth!),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     length: width,
@@ -154,12 +154,12 @@ export function createPoolEdgeArchetype(
     POOL_EDGE_ESTIMATES.slab / Math.cos(slope);
   builder.box(
     "pedestal",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       size,
       pedestal,
       size - POOL_EDGE_ESTIMATES.recess,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       pedestal / 2,
       -(size + POOL_EDGE_ESTIMATES.recess) / 2,
@@ -175,30 +175,30 @@ export function createPoolEdgeArchetype(
   };
   builder.box(
     "top",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       size,
       POOL_EDGE_ESTIMATES.slab,
       size,
     ),
-    AutoMovieEngineVector3.create(0, centre.y, centre.z),
+    AutoMovieCoreVector3.create(0, centre.y, centre.z),
     {
       color: "#3a6ea5",
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
-        AutoMovieEngineVector3.create(1, 0, 0),
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle(
+        AutoMovieCoreVector3.create(1, 0, 0),
 )(
         d.slope!,
       ),
     },
   );
-  const normal: ReturnType<typeof AutoMovieEngineVector3.create> =
-    AutoMovieEngineVector3.create(0, Math.cos(slope), Math.sin(slope));
+  const normal: ReturnType<typeof AutoMovieCoreVector3.create> =
+    AutoMovieCoreVector3.create(0, Math.cos(slope), Math.sin(slope));
   builder.affordance({
     id: "platform",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, top, -size / 2),
+      AutoMovieCoreVector3.create(0, top, -size / 2),
       normal,
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width: size,
@@ -208,12 +208,12 @@ export function createPoolEdgeArchetype(
   builder.rod(
     "backstroke-grip",
     POOL_EDGE_ESTIMATES.grip / 2,
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       -size / 2,
       grip,
       -POOL_EDGE_ESTIMATES.grip / 2,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       size / 2,
       grip,
       -POOL_EDGE_ESTIMATES.grip / 2,
@@ -225,9 +225,9 @@ export function createPoolEdgeArchetype(
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, grip, -POOL_EDGE_ESTIMATES.grip / 2),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, grip, -POOL_EDGE_ESTIMATES.grip / 2),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",
@@ -237,13 +237,13 @@ export function createPoolEdgeArchetype(
     id: "front",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         top - (size / 2) * Math.sin(slope),
         -(size / 2) * (1 - Math.cos(slope)),
       ),
       normal,
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     length: size,

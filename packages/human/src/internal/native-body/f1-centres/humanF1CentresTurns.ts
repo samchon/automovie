@@ -1,4 +1,4 @@
-import { AutoMovieEngineViewJointedPath } from "@automovie/engine";
+import { AutoMovieCoreViewJointedPath } from "@automovie/core";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieViewAxis,
@@ -24,7 +24,7 @@ import { humanF1CentresSection } from "./humanF1CentresSection";
  * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain records.
  */
 export function humanF1CentresTurns(family: IAutoMovieHumanConicLoft.IFamily): ITurn[] {
-  const preparedResult = AutoMovieEngineViewJointedPath.prepare(
+  const preparedResult = AutoMovieCoreViewJointedPath.prepare(
     family.centres,
     family.halves,
   );

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -47,7 +47,7 @@ export function prepareSlideGroundArrival(
   const warnings: IAutoMovieMotionError[] = [...(prepared.warnings ?? [])];
   const incoming = prepared.value;
   const material = floor(incoming.posture, height);
-  if (material === undefined || Math.abs(material.clearance) > AutoMovieEngineFilmTolerance.SITE)
+  if (material === undefined || Math.abs(material.clearance) > AutoMovieCoreFilmTolerance.SITE)
     return refuse("approach", through, "the airborne exterior must meet the ground at the slide start", through);
   const bearing = bearingAt(material.bone);
   if (bearing === undefined) return refuse(
@@ -67,7 +67,7 @@ export function prepareSlideGroundArrival(
     warnings.push(...(reading.warnings ?? []));
     const posture: IAutoMovieMotionHumanPosture = reading.value;
     const clearance = floor(posture, height)?.clearance;
-    if (clearance !== undefined && clearance < -AutoMovieEngineFilmTolerance.SITE)
+    if (clearance !== undefined && clearance < -AutoMovieCoreFilmTolerance.SITE)
       return refuse("approach", time, "an exterior body part crosses the plane before the named landing", time, posture.root);
   }
   const velocity = incoming.motion?.((posture) => posture.root);
@@ -91,7 +91,7 @@ export function prepareSlideGroundArrival(
     if (part === "leftHip" || part === "rightHip" || part === "leftSide" || part === "rightSide") {
       const left = part === "leftHip" || part === "leftSide";
       const side = left ? "left" : "right";
-      const outside = AutoMovieEngineQuaternion.rotateVectorY(
+      const outside = AutoMovieCoreQuaternion.rotateVectorY(
         humanPostureHeading(incoming.posture),
         { x: left ? 1 : -1, y: 0, z: 0 },
       );

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsGjkTypes,
-  AutoMovieEngineSolidVector as Vector,
-  AutoMovieEngineViewSection,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  type AutoMovieCorePhysicsGjkTypes,
+  AutoMovieCoreSolidVector as Vector,
+  AutoMovieCoreViewSection,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanToothPlacement,
   IAutoMovieVector3,
@@ -28,16 +28,16 @@ import { humanToothCrownSections } from "./humanToothCrownSections";
 export function humanBiteClearance(
   teeth: readonly IAutoMovieHumanToothPlacement[],
 ): number {
-  const distance: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
-    AutoMovieEnginePhysics.preparePhysicalShapeGjk(0);
+  const distance: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeGjk> =
+    AutoMovieCorePhysics.preparePhysicalShapeGjk(0);
   const right: IAutoMovieHumanToothPlacement[] = teeth.filter(
     (tooth: IAutoMovieHumanToothPlacement): boolean => tooth.neck[2] > 0,
   );
-  function row(jaw: "upper" | "lower"): AutoMovieEnginePhysicsGjkTypes.ISolid[] {
+  function row(jaw: "upper" | "lower"): AutoMovieCorePhysicsGjkTypes.ISolid[] {
     return right.filter((tooth: IAutoMovieHumanToothPlacement): boolean => tooth.jaw === jaw).map(hull);
   }
-  const upper: AutoMovieEnginePhysicsGjkTypes.ISolid[] = row("upper");
-  const lower: AutoMovieEnginePhysicsGjkTypes.ISolid[] = row("lower");
+  const upper: AutoMovieCorePhysicsGjkTypes.ISolid[] = row("upper");
+  const lower: AutoMovieCorePhysicsGjkTypes.ISolid[] = row("lower");
   let drop: number = 0;
   for (const a of upper)
     for (const b of lower) {
@@ -64,7 +64,7 @@ export function humanBiteClearance(
 }
 
 /** Sample the conic crowns at the same angular resolution as their lofts. */
-function hull(tooth: IAutoMovieHumanToothPlacement): AutoMovieEnginePhysicsGjkTypes.ISolid {
+function hull(tooth: IAutoMovieHumanToothPlacement): AutoMovieCorePhysicsGjkTypes.ISolid {
   const crown: IHumanToothCrownSections = humanToothCrownSections(tooth);
   const w: number = crown.shoulder;
   const points: IAutoMovieVector3[] = [];
@@ -76,13 +76,13 @@ function hull(tooth: IAutoMovieHumanToothPlacement): AutoMovieEnginePhysicsGjkTy
   }
   append(tooth.crown.height, 0, 0);
   for (const [height, half, labial, lingual] of humanToothCrownRows(crown, tooth.crown.height)) {
-    const section: IAutoMovieViewSection.ISection = AutoMovieEngineViewSection.bare(
+    const section: IAutoMovieViewSection.ISection = AutoMovieCoreViewSection.bare(
       { extents: [half, labial, half, lingual] },
       [w, w, w, w],
     );
     for (let i: number = 0; i < HUMAN_CROWN_SAMPLES; ++i) {
       const angle: number = (2 * Math.PI * i) / HUMAN_CROWN_SAMPLES;
-      const [radius] = AutoMovieEngineViewSection.radius(section, angle);
+      const [radius] = AutoMovieCoreViewSection.radius(section, angle);
       append(height, radius * Math.cos(angle), radius * Math.sin(angle));
     }
   }

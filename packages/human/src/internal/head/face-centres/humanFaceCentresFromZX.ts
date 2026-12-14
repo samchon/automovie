@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
@@ -20,7 +20,7 @@ export function humanFaceCentresFromZX(
 ): IAutoMovieHumanSegmentFrame {
   const Z: AutoMovieVector3Tuple = normalizeHumanDirection(z);
   const X: AutoMovieVector3Tuple = normalizeHumanDirection(
-    humanFaceCentresAlong(x, Z, -AutoMovieEngineSolidVector.dot(x, Z)),
+    humanFaceCentresAlong(x, Z, -AutoMovieCoreSolidVector.dot(x, Z)),
   );
-  return { origin, axes: [X, AutoMovieEngineSolidVector.cross(Z, X), Z] };
+  return { origin, axes: [X, AutoMovieCoreSolidVector.cross(Z, X), Z] };
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanPreparedPosture } from "@automovie/interface";
 
 import { ZERO } from "../reference-frames/ZERO";
@@ -28,14 +28,14 @@ export function shareHumanBearingTranslation(
     const second: IAutoMovieMotionHumanPreparedPosture.IRigidTranslationCell["minimumJerk"] = other.minimumJerk;
     if (first === undefined || second === undefined ||
         cell.origin !== other.origin || first.end !== second.end ||
-        first.terms.some((term, p): boolean => !AutoMovieEngineVector3.equals(term, second.terms[p]!)))
+        first.terms.some((term, p): boolean => !AutoMovieCoreVector3.equals(term, second.terms[p]!)))
       return false;
     // Identical moving terms prove fixed separation within the cell. A later
     // cell also needs the same constant separation at its actual opening key.
     if (i !== 0 && HUMAN_BEARING_AXES.some((axis, a): boolean =>
       dyadicUnits(first.position[axis]) - dyadicUnits(second.position[axis]) !== separation[a],
     )) return false;
-    moving ||= first.terms.some((term): boolean => !AutoMovieEngineVector3.equals(term, ZERO));
+    moving ||= first.terms.some((term): boolean => !AutoMovieCoreVector3.equals(term, ZERO));
   }
   return moving;
 }

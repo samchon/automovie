@@ -25,7 +25,7 @@ export namespace IAutoMovieSolidBlendChain {
 
     /**
      * The curve parameter of the chain's phase 0, radians
-     * (`AutoMovieEngineSolidIntersection.IPoint.t`).
+     * (`AutoMovieCoreSolidIntersection.IPoint.t`).
      */
     seed: number;
 
@@ -45,7 +45,7 @@ export namespace IAutoMovieSolidBlendChain {
     /**
      * The part's chart direction at each column from the curve's preimage
      * toward its rail, of unit world speed at the preimage
-     * (`AutoMovieEngineSolidRail.IRail.partAcross`): the part continues past
+     * (`AutoMovieCoreSolidRail.IRail.partAcross`): the part continues past
      * its rail along it.
      */
     partAcross: [number, number][];
@@ -55,14 +55,14 @@ export namespace IAutoMovieSolidBlendChain {
 
     /**
      * The declared chords at each column, mm
-     * (`AutoMovieEngineSolidJoin.IJoin.widths`); the part's null where its rail
+     * (`AutoMovieCoreSolidJoin.IJoin.widths`); the part's null where its rail
      * is one fixed station.
      */
     widths: IBlendWidths;
 
     /**
      * The kind of the curve's parameter
-     * (`AutoMovieEngineSolidIntersection.Parameter`).
+     * (`AutoMovieCoreSolidIntersection.Parameter`).
      */
     parameter: IAutoMovieSolidIntersection.IParameter["kind"];
 

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
@@ -55,10 +55,10 @@ export function prepareGestureTouch(
     u: number,
   ): IAutoMovieMotionHumanGestureStroke.IHand => {
     const surface: IHumanTrunkSurface = read(input.base);
-    const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
+    const up: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(
         { x: 0, y: 1, z: 0 },
-        AutoMovieEngineVector3.scale(surface.normal, surface.normal.y),
+        AutoMovieCoreVector3.scale(surface.normal, surface.normal.y),
       ),
     );
     const slide: number =
@@ -70,14 +70,14 @@ export function prepareGestureTouch(
     return {
       surface: "indexTip",
       shape: "flat",
-      point: AutoMovieEngineVector3.addScaled(
-        AutoMovieEngineVector3.addScaled(surface.point, surface.normal, pad),
+      point: AutoMovieCoreVector3.addScaled(
+        AutoMovieCoreVector3.addScaled(surface.point, surface.normal, pad),
         up,
         slide,
       ),
       rotation: rotation({
         fingers: up,
-        palm: AutoMovieEngineVector3.scale(surface.normal, -1),
+        palm: AutoMovieCoreVector3.scale(surface.normal, -1),
       }),
       out: TOUCH_OUT,
     };

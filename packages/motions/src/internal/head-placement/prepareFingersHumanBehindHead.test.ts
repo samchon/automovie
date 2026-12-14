@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { prepareFingersHumanBehindHead } from "./prepareFingersHumanBehindHead";
 
@@ -11,8 +11,8 @@ describe("prepareFingersHumanBehindHead", () => {
   test("lies on the skin, unit long and pointing up the head", () => {
     for (const side of ["left", "right"] as const) {
       const fingers = prepareFingersHumanBehindHead(side)(identity)(behind);
-      assert.ok(Math.abs(AutoMovieEngineVector3.length(fingers) - 1) < 1e-12);
-      assert.ok(Math.abs(AutoMovieEngineVector3.dot(fingers, behind)) < 1e-12);
+      assert.ok(Math.abs(AutoMovieCoreVector3.length(fingers) - 1) < 1e-12);
+      assert.ok(Math.abs(AutoMovieCoreVector3.dot(fingers, behind)) < 1e-12);
       assert.ok(fingers.y > 0);
     }
   });

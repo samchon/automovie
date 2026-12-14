@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
@@ -32,14 +32,14 @@ export function createPlayer(
     target,
     sampleMotion: prepareDeferredMotionSampler(motion),
     cursor: { segment: 0 },
-    express: AutoMovieEngineKinematics.prepareResolveExpressionJoints(
+    express: AutoMovieCoreKinematics.prepareResolveExpressionJoints(
       skeleton,
       target.expressionJoints ?? [],
       target.visemeJoints ?? [],
     ),
-    look: AutoMovieEngineKinematics.prepareResolveLookAt(target.lookAt),
+    look: AutoMovieCoreKinematics.prepareResolveLookAt(target.lookAt),
     clamp: clampToRom
-      ? AutoMovieEngineKinematics.prepareClampPose(skeleton)
+      ? AutoMovieCoreKinematics.prepareClampPose(skeleton)
       : undefined,
     place: prepareApplyPose(target, skeleton, jointAxes, restFrames),
     lastSample: null,

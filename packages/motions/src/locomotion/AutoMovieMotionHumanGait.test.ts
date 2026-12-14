@@ -2,13 +2,13 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineComposition,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreComposition,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
@@ -117,9 +117,9 @@ test("the last walk or run footfall carries planted legs into seating, gestures 
     assert.ok(reference.success);
     const stop: number = requireMotionValue(reference.value.time({ of: "travel", event: "lastFootfall" }));
     const bones = reference.value.bones(performer.subject)(stop);
-    const shoulder = bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
-    const left = bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
-    const right = bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
+    const shoulder = bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
+    const left = bones[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition;
+    const right = bones[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition;
     const seat = { at: {
       x: (left.x + right.x) / 2,
       y: body.measure.ankleHeight + body.measure.shank - body.measure.thighRadius,
@@ -192,7 +192,7 @@ describe("opt-in walking clearance", () => {
     const result = AutoMovieMotionHumanPerformance.prepare({
       seed: "walking clearance",
       performers: steps.map(([person]) => person),
-      composition: AutoMovieEngineComposition.parallel(...steps.map(([person, params]) =>
+      composition: AutoMovieCoreComposition.parallel(...steps.map(([person, params]) =>
         AutoMovieMotionHumanChain.subject(person.subject).play({
           name: "walk", template: AutoMovieMotionHumanGait.walk, params,
         }).node)),
@@ -207,7 +207,7 @@ describe("opt-in walking clearance", () => {
   ): (t: number) => IAutoMovieVector3 {
     const bones: ReturnType<typeof take.bones> = take.bones(subject);
     return (t: number): IAutoMovieVector3 =>
-      bones(t)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+      bones(t)[AutoMovieCoreBoneIndex.hips]!.worldPosition;
   }
 
   function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
@@ -265,8 +265,8 @@ describe("opt-in walking clearance", () => {
     const nearest: number = clearance(take, read, () => pillar);
     assert.ok(nearest >= 0.68, `the displayed pelvis passes both clearance radii (${nearest} m)`);
     assert.ok(distance(read(take.end), to) < 0.005);
-    const rotation = take.bones(person.subject)(take.end)[AutoMovieEngineBoneIndex.hips]!.worldRotation;
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
+    const rotation = take.bones(person.subject)(take.end)[AutoMovieCoreBoneIndex.hips]!.worldRotation;
+    const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
     assert.ok(nclose(Math.atan2(forward.x, forward.z) * 180 / Math.PI, 20, 3));
     clean(take);
   });
@@ -436,25 +436,25 @@ function arrivalTurn(body: IAutoMovieMotionHumanBody): void {
     for (const side of ["left", "right"] as const) {
       const goal: IAutoMovieVector3 = ankles[side](local);
       const shown: IAutoMovieVector3 =
-        bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition;
-      const miss: number = AutoMovieEngineVector3.distance(goal, shown);
-      const hip = bones[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
-      const knee = bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition;
+        bones[AutoMovieCoreBoneIndex[`${side}Foot`]]!.worldPosition;
+      const miss: number = AutoMovieCoreVector3.distance(goal, shown);
+      const hip = bones[AutoMovieCoreBoneIndex[`${side}UpperLeg`]]!.worldPosition;
+      const knee = bones[AutoMovieCoreBoneIndex[`${side}LowerLeg`]]!.worldPosition;
       const length: number =
-        AutoMovieEngineVector3.distance(hip, knee) +
-        AutoMovieEngineVector3.distance(knee, shown);
+        AutoMovieCoreVector3.distance(hip, knee) +
+        AutoMovieCoreVector3.distance(knee, shown);
       const joint = miss > 0.002
         ? performance.pose("w0")(seconds).joints.find(
             ({ bone }) => bone === `${side}UpperLeg`,
           )
         : undefined;
-      assert.ok(miss <= 0.002, `${e.name} keeps the ${side} ankle within 2 mm (miss ${miss} m at local ${local} s, target ${JSON.stringify(goal)}, shown ${JSON.stringify(shown)}, hip reach ${AutoMovieEngineVector3.distance(hip, goal)} of ${length} m, upper leg ${JSON.stringify(joint)})`);
+      assert.ok(miss <= 0.002, `${e.name} keeps the ${side} ankle within 2 mm (miss ${miss} m at local ${local} s, target ${JSON.stringify(goal)}, shown ${JSON.stringify(shown)}, hip reach ${AutoMovieCoreVector3.distance(hip, goal)} of ${length} m, upper leg ${JSON.stringify(joint)})`);
     }
   }
   const hips: IAutoMovieResolvedBone = readBones(performance.end)[
-    AutoMovieEngineBoneIndex.hips
+    AutoMovieCoreBoneIndex.hips
   ]!;
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     hips.worldRotation,
     { x: 0, y: 0, z: 1 },
   );
@@ -533,10 +533,10 @@ function shortWalkRockers(body: IAutoMovieMotionHumanBody): void {
     const time: number = walk.offset +
       walk.motion.end * (contact.start + u * (contact.end - contact.start));
     const bone: IAutoMovieResolvedBone =
-      bones(time)[AutoMovieEngineBoneIndex[frame.bone]]!;
-    return AutoMovieEngineVector3.add(
+      bones(time)[AutoMovieCoreBoneIndex[frame.bone]]!;
+    return AutoMovieCoreVector3.add(
       bone.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, frame.point),
+      AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, frame.point),
     );
   }
   for (const [kind, contact] of [
@@ -546,12 +546,12 @@ function shortWalkRockers(body: IAutoMovieMotionHumanBody): void {
     const anchor: IAutoMovieVector3 = socket(contact, kind, 0);
     for (const u of [0.25, 0.5, 0.75, 0.99]) {
       const point: IAutoMovieVector3 = socket(contact, kind, u);
-      assert.ok(Math.abs(point.y) <= AutoMovieEngineFilmTolerance.SLIP &&
-          vclose(point, anchor, AutoMovieEngineFilmTolerance.SLIP), `the displayed ${kind} keeps its floor point at stance share ${u}`);
+      assert.ok(Math.abs(point.y) <= AutoMovieCoreFilmTolerance.SLIP &&
+          vclose(point, anchor, AutoMovieCoreFilmTolerance.SLIP), `the displayed ${kind} keeps its floor point at stance share ${u}`);
     }
   }
   assert.ok(socket(toe, "heel", 0.75).y - socket(toe, "heel", 0).y >
-      AutoMovieEngineFilmTolerance.SITE, "rocking from the planted toe visibly lifts the heel");
+      AutoMovieCoreFilmTolerance.SITE, "rocking from the planted toe visibly lifts the heel");
 }
 
 /**
@@ -660,10 +660,10 @@ describe("actions run arrival", () => {
       );
       const bone: AutoMovieHumanoidBone = `${side}Foot`;
       let before: IAutoMovieVector3 =
-        bones(from)[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+        bones(from)[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
       for (let t: number = from + READ; t <= end; t += READ) {
         const now: IAutoMovieVector3 =
-          bones(t)[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+          bones(t)[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
         step = Math.max(
           step,
           Math.hypot(now.x - before.x, now.y - before.y, now.z - before.z),
@@ -750,12 +750,12 @@ describe("actions walk backward swing", () => {
     function flexion(side: AutoMovieHumanSide, seconds: number): number {
       const bones = readBones(seconds);
       const hip: IAutoMovieVector3 =
-        bones[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
+        bones[AutoMovieCoreBoneIndex[`${side}UpperLeg`]]!.worldPosition;
       const knee: IAutoMovieVector3 =
-        bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition;
-      const thigh: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(
-          bones[AutoMovieEngineBoneIndex["hips"]]!.worldRotation,
+        bones[AutoMovieCoreBoneIndex[`${side}LowerLeg`]]!.worldPosition;
+      const thigh: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(
+          bones[AutoMovieCoreBoneIndex["hips"]]!.worldRotation,
         ),
         { x: knee.x - hip.x, y: knee.y - hip.y, z: knee.z - hip.z },
       );
@@ -923,8 +923,8 @@ describe("actions walk facing sideways", () => {
       // 1-3.
       const hips: IAutoMovieResolvedBone = performance.bones("d")(
         performance.end,
-      )[AutoMovieEngineBoneIndex.hips]!;
-      const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      )[AutoMovieCoreBoneIndex.hips]!;
+      const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         hips.worldRotation,
         { x: 0, y: 0, z: 1 },
       );
@@ -997,30 +997,30 @@ describe("actions walk in place", () => {
     for (let k: number = 0; k <= 100; ++k) {
       const seconds: number = reverse.offset + (reverse.motion.end * k) / 100;
       const hips: IAutoMovieResolvedBone =
-        readBones(seconds)[AutoMovieEngineBoneIndex.hips]!;
-      const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        readBones(seconds)[AutoMovieCoreBoneIndex.hips]!;
+      const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         hips.worldRotation,
         { x: 0, y: 0, z: 1 },
       );
-      const signed: number = AutoMovieEngineMath.degrees(
+      const signed: number = AutoMovieCoreMath.degrees(
         Math.atan2(forward.x, forward.z),
       );
       // Use the alias nearest the middle of the requested 90-to-180 turn.
-      const yaw: number = 135 + AutoMovieEngineMath.shortestDegrees(signed - 135);
+      const yaw: number = 135 + AutoMovieCoreMath.shortestDegrees(signed - 135);
       least = Math.min(least, yaw);
       most = Math.max(most, yaw);
     }
     assert.ok(least >= 80 && most <= 190 && most >= 179.999, `the heading goes from 90 to 180 the short way (${least} to ${most})`);
     const middle = (seconds: number): { x: number; z: number } => {
       const bones = readBones(seconds);
-      const left = bones[AutoMovieEngineBoneIndex["leftFoot"]]!.worldPosition;
-      const right = bones[AutoMovieEngineBoneIndex["rightFoot"]]!.worldPosition;
+      const left = bones[AutoMovieCoreBoneIndex["leftFoot"]]!.worldPosition;
+      const right = bones[AutoMovieCoreBoneIndex["rightFoot"]]!.worldPosition;
       return { x: (left.x + right.x) / 2, z: (left.z + right.z) / 2 };
     };
     const stood = middle(reverse.offset);
     const ended = middle(performance.end);
     const off: number = Math.hypot(ended.x - stood.x, ended.z - stood.z);
-    assert.ok(off <= AutoMovieEngineFilmTolerance.SITE, `the feet's middle stays where it stood (${off} m)`);
+    assert.ok(off <= AutoMovieCoreFilmTolerance.SITE, `the feet's middle stays where it stood (${off} m)`);
   });
 });
 
@@ -1104,9 +1104,9 @@ describe("actions walk reverse reach", () => {
         const local: number = event.time + delay;
         const goal: IAutoMovieVector3 = targets[side](local);
         const ankle: IAutoMovieVector3 =
-          readBones(offset + local)[AutoMovieEngineBoneIndex[`${side}Foot`]]!
+          readBones(offset + local)[AutoMovieCoreBoneIndex[`${side}Foot`]]!
             .worldPosition;
-        const miss: number = AutoMovieEngineVector3.distance(goal, ankle);
+        const miss: number = AutoMovieCoreVector3.distance(goal, ankle);
         assert.ok(miss <= 0.002, `${event.name} keeps the ankle within 2 mm at ${delay} s (miss ${miss} m)`);
       }
     }

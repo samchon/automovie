@@ -1,4 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieSignedMeshQueryHit,
@@ -23,7 +23,7 @@ export function prepareHumanMouthLiningQuery(
       for (let k: number = 0; k < 3; ++k)
         positions[3 * local + k] = posed[3 * v + k]!;
     });
-    return AutoMovieEngineGeometry.createSignedMeshQuery(
+    return AutoMovieCoreGeometry.createSignedMeshQuery(
       { positions, indices, normals: null, uvs: null, skin: null },
       { boundary: "open" },
     );

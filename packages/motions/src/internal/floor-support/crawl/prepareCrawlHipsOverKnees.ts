@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieVector3,
@@ -37,8 +37,8 @@ export function prepareCrawlHipsOverKnees(
   ): IOverResult => {
     function height(side: AutoMovieHumanSide): number {
       const along: number =
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(knees[side], level),
+        AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.subtract(knees[side], level),
           forward,
         ) - ahead[side];
       return (

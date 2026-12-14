@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IStuntFallLiveBlend } from "./IStuntFallLiveBlend";
@@ -10,15 +10,15 @@ export function prepareStuntFallBlendRoot<Input>(
   { fromRoot, toRoot }: IStuntFallLiveBlend<Input>,
 ): (weight: number, input: Input) => IAutoMovieVector3 {
   if (fromRoot === undefined && toRoot === undefined)
-    return AutoMovieEngineVector3.prepareLerp(from, to);
+    return AutoMovieCoreVector3.prepareLerp(from, to);
   const startAt: (input: Input) => IAutoMovieVector3 = fromRoot ?? (() => from);
   const endAt: (input: Input) => IAutoMovieVector3 = toRoot ?? (() => to);
   return (weight, input): IAutoMovieVector3 => {
     const start: IAutoMovieVector3 = startAt(input);
     const end: IAutoMovieVector3 = endAt(input);
-    return AutoMovieEngineVector3.addScaled(
+    return AutoMovieCoreVector3.addScaled(
       start,
-      AutoMovieEngineVector3.subtract(end, start),
+      AutoMovieCoreVector3.subtract(end, start),
       weight,
     );
   };

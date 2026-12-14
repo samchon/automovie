@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSaloonDoor } from "../../architecture/AutoMovieArchetypeSaloonDoor";
@@ -59,8 +59,8 @@ export function createSaloonDoorArchetype(
   ] as const) {
     builder.box(
       part,
-      AutoMovieEngineVector3.create(half, d.height, d.thickness),
-      AutoMovieEngineVector3.create((sign * half) / 2, middle, 0),
+      AutoMovieCoreVector3.create(half, d.height, d.thickness),
+      AutoMovieCoreVector3.create((sign * half) / 2, middle, 0),
       {
         color: "#8a5a2b",
       },
@@ -69,9 +69,9 @@ export function createSaloonDoorArchetype(
       id: hinge,
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(sign * half, middle, d.thickness / 2),
-        AutoMovieEngineVector3.create(0, sign, 0),
-        AutoMovieEngineVector3.create(-sign, 0, 0),
+        AutoMovieCoreVector3.create(sign * half, middle, d.thickness / 2),
+        AutoMovieCoreVector3.create(0, sign, 0),
+        AutoMovieCoreVector3.create(-sign, 0, 0),
       ),
       extent: null,
       travel: SWING,
@@ -82,13 +82,13 @@ export function createSaloonDoorArchetype(
       id: push,
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           (sign * half) / 2,
           middle,
           d.thickness / 2,
         ),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
       width: half,
@@ -100,7 +100,7 @@ export function createSaloonDoorArchetype(
     id: "passage",
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
     ),
     extent: null,
     width: d.opening,

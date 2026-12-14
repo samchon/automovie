@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieResolvedBones } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
@@ -15,7 +15,7 @@ describe("prepareFloat", () => {
   test("raises the still body to where buoyancy just carries its weight", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(motionActionContext(body, {}).entry.pose);
-    const weight: number = body.profile.mass * AutoMovieEngineGravity.STANDARD;
+    const weight: number = body.profile.mass * AutoMovieCoreGravity.STANDARD;
     for (const water of [{ surface: 0.9 }, { surface: -1.2, density: 1025 }]) {
       const offset: number = requireMotionValue(prepareFloat(body, water)(bones));
       // Raising the body by the offset is lowering the surface by it.

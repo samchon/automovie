@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionTrajectory } from "@automovie/engine";
+import { AutoMovieCoreMotionTrajectory } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieIntegrateMotionTrajectory,
@@ -69,7 +69,7 @@ export function towedRideArchetype<
     IAutoMovieIntegrateMotionTrajectory.ITrajectory,
     IAutoMovieArchetypeError,
     IAutoMovieIntegrateMotionTrajectory.ITrajectory | null
-  > = AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+  > = AutoMovieCoreMotionTrajectory.integrateMotionTrajectory({
       rate: (
         t: number,
         x: readonly number[],

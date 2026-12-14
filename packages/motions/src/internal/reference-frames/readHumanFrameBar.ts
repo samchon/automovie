@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -52,17 +52,17 @@ export function readHumanFrameBar(
   if (checked !== undefined && !checked.success) return { ...checked, value: null };
   const site: IAutoMovieRigidTransform =
     checked?.value ??
-    AutoMovieEngineRigidTransform.prepareCompose(reader.frame(film))({
+    AutoMovieCoreRigidTransform.prepareCompose(reader.frame(film))({
       position: bar.frame.translation,
       rotation: bar.frame.rotation,
     });
-  const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const direction: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     site.rotation,
     HUMAN_FRAME_BAR_LENGTH_AXIS,
   );
   const axis: IAutoMovieVector3 =
     direction.y <= -HUMAN_FRAME_BAR_LEVEL
-      ? AutoMovieEngineVector3.scale(direction, -1)
+      ? AutoMovieCoreVector3.scale(direction, -1)
       : direction;
   const level: boolean = Math.abs(axis.y) < HUMAN_FRAME_BAR_LEVEL;
   const rise: number = level
@@ -70,7 +70,7 @@ export function readHumanFrameBar(
     : Math.abs(axis.y * bar.length * bar.frame.scale.x) / 2;
   const minimum: number = site.position.y - rise;
   const maximum: number = site.position.y + rise;
-  const refinement: number = AutoMovieEngineFilmTolerance.REFINEMENT;
+  const refinement: number = AutoMovieCoreFilmTolerance.REFINEMENT;
   if (
     height !== undefined &&
     (height < minimum - refinement || height > maximum + refinement)
@@ -86,7 +86,7 @@ export function readHumanFrameBar(
   const position: IAutoMovieVector3 =
     height === undefined || level
       ? { ...site.position }
-      : AutoMovieEngineVector3.addScaled(
+      : AutoMovieCoreVector3.addScaled(
           site.position,
           axis,
           (Math.min(maximum, Math.max(minimum, height)) - site.position.y) /
@@ -95,13 +95,13 @@ export function readHumanFrameBar(
   // ropeLine.prepareAim projects the entry root across the bar. At the axis
   // itself, the site's +Y supplies a perpendicular facing.
   const across: IAutoMovieVector3 = squareHumanFrameVector(
-    AutoMovieEngineVector3.subtract(context.entry.posture.root, site.position),
+    AutoMovieCoreVector3.subtract(context.entry.posture.root, site.position),
     axis,
   );
   const normal: IAutoMovieVector3 =
-    AutoMovieEngineVector3.length(across) > HUMAN_FRAME_BAR_LEVEL
-      ? AutoMovieEngineVector3.normalize(across)
-      : AutoMovieEngineQuaternion.rotateVector(site.rotation, UP);
+    AutoMovieCoreVector3.length(across) > HUMAN_FRAME_BAR_LEVEL
+      ? AutoMovieCoreVector3.normalize(across)
+      : AutoMovieCoreQuaternion.rotateVector(site.rotation, UP);
   return withContactWarnings(
     { success: true, value: frameHumanSurface(position, normal, axis) },
     checked,

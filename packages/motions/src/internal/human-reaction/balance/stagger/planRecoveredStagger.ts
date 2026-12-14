@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbReference,
   IAutoMovieMotionClock,
@@ -82,8 +82,8 @@ export function planRecoveredStagger(
   const settledEntry: number = unshifted.settle(0, unshifted.standing(0)).root
     .y;
   const reaction: number = STAGGER_REACTION.seconds;
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const base: IAutoMovieMotionHumanActionPlan = humanBaseStill(duration, {
     root: entry.root,
     yaw: entry.yaw,
@@ -122,7 +122,7 @@ export function planRecoveredStagger(
         // pelvis is settled where that puts it, under the trunk's tilt: the
         // legs are fitted to the hips the pose shows.
         const reacting: number = share(t / reaction);
-        const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        const shift: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
           shiftAt(t),
           reacting,
         );
@@ -173,7 +173,7 @@ export function planRecoveredStagger(
   // own clearance), read at plan time against the plan's own posture (its
   // dropped pelvis and swinging thighs) at knots AutoKnots places (Vitenti et
   // al. 2024, arXiv:2412.13423; `prepareHumanAdaptiveKnots`) to the
-  // solver's own angular resolution (`AutoMovieEngineRomTolerance`); no pose query fits an
+  // solver's own angular resolution (`AutoMovieCoreRomTolerance`); no pose query fits an
   // arm.
   const resolved: IStaggerResolvedReader = prepareStaggerResolved(body);
   const frames: number = Math.ceil(duration / HUMAN_ARM_TRAJECTORY_STEP) + 1;
@@ -190,7 +190,7 @@ export function planRecoveredStagger(
         before = read.seeds;
         return [read.need.left, read.need.right];
       },
-      tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
+      tolerance: { kind: "absolute", absolute: AutoMovieCoreRomTolerance },
       maxKnots: frames,
     }).trajectory;
   const carriage = (t: number): readonly number[] =>

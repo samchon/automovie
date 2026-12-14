@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -25,11 +25,11 @@ export function prepareCarried(
   frame: ReturnType<typeof prepareReadHumanFrame>,
 ): (t: number) => IAutoMovieRigidTransform {
   const requested: readonly AutoMovieHumanoidBone[] = [bone];
-  const index: number = AutoMovieEngineBoneIndex[bone];
+  const index: number = AutoMovieCoreBoneIndex[bone];
   const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
     body,
     requested,
   );
   return (t: number): IAutoMovieRigidTransform =>
-    AutoMovieEngineRigidTransform.bone(posed(frame(t).pose)[index]!);
+    AutoMovieCoreRigidTransform.bone(posed(frame(t).pose)[index]!);
 }

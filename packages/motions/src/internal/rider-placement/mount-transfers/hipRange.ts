@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -18,7 +18,7 @@ export function hipRange(
 ): number {
   const bone: AutoMovieHumanoidBone =
     side === "left" ? "leftUpperLeg" : "rightUpperLeg";
-  const constraint: IAutoMovieJointConstraint | null = AutoMovieEngineKinematics.getConstraint(
+  const constraint: IAutoMovieJointConstraint | null = AutoMovieCoreKinematics.getConstraint(
     bone,
     readHumanBone(body, bone)?.constraint ?? null,
   );

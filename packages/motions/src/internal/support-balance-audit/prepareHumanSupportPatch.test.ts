@@ -1,7 +1,7 @@
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanContactWindowGround, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -35,7 +35,7 @@ describe("prepareHumanSupportPatch", async () => {
       kind: "ground",
       frame: {
         position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(10),
+        rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(10),
       },
     };
     for (const support of [{ kind: "ground" } as const, incline]) {

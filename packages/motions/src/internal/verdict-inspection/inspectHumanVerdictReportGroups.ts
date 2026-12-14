@@ -1,4 +1,4 @@
-import { AutoMovieEngineText } from "@automovie/engine";
+import { AutoMovieCoreText } from "@automovie/core";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMotionHumanVerdicts,
@@ -76,7 +76,7 @@ export function inspectHumanVerdictReportGroups(
     return [
       performers[Math.floor(pair / count)]!.path,
       performers[pair % count]!.path,
-    ].sort(AutoMovieEngineText.compareCodeUnits);
+    ].sort(AutoMovieCoreText.compareCodeUnits);
   }
   // The groups in first-finding order, found by check then subject.
   const groups: IHumanVerdictGroup[] = [];

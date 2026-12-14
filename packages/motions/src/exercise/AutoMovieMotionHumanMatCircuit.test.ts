@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { AutoMovieArchetypeBarbell, AutoMovieArchetypeBench } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanConditioning,
@@ -64,7 +64,7 @@ test("Burpee and loaded bench movements publish the ordered supports", async () 
     props: [bench, bar],
     holds: { left: "bar" },
     carried: {
-      left: AutoMovieEngineRigidTransform.inverse({
+      left: AutoMovieCoreRigidTransform.inverse({
         position: gripLeft.frame.translation,
         rotation: gripLeft.frame.rotation,
       }),

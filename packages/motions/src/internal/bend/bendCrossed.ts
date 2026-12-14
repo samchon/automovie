@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -74,7 +74,7 @@ export function bendCrossed(
   // The crossing track drives the relaxed socket because the fingers close
   // separately. Put the open palm's bearing plane on the other arm.
   function pad(side: AutoMovieHumanSide, arm: IArm): number {
-    return AutoMovieEngineVector3.distance(
+    return AutoMovieCoreVector3.distance(
       arm.palm.point,
       prepareOffset(body, side, "palm", "flat")().point,
     );
@@ -122,12 +122,12 @@ export function bendCrossed(
       };
       const moved: number = Math.max(
         0,
-        AutoMovieEngineVector3.distance(next.left, elbows.left),
-        AutoMovieEngineVector3.distance(next.right, elbows.right),
+        AutoMovieCoreVector3.distance(next.left, elbows.left),
+        AutoMovieCoreVector3.distance(next.right, elbows.right),
       );
       elbows = next;
       places = laid(elbows);
-      if (moved <= AutoMovieEngineFilmTolerance.REFINEMENT) break;
+      if (moved <= AutoMovieCoreFilmTolerance.REFINEMENT) break;
     }
     return { elbows, places };
 
@@ -144,9 +144,9 @@ export function bendCrossed(
     };
   }
   const overlaps: ReturnType<
-    typeof AutoMovieEngineMath.prepareSegmentSegmentDistanceBelow
-  > = AutoMovieEngineMath.prepareSegmentSegmentDistanceBelow(
-    2 * radius - AutoMovieEngineFilmTolerance.SELF,
+    typeof AutoMovieCoreMath.prepareSegmentSegmentDistanceBelow
+  > = AutoMovieCoreMath.prepareSegmentSegmentDistanceBelow(
+    2 * radius - AutoMovieCoreFilmTolerance.SELF,
   );
   // The left arm at a forward hang and the right arm hung forward by the
   // least more that leaves the forearms' axes a diameter apart less the
@@ -176,7 +176,7 @@ export function bendCrossed(
   for (const segment of trunk)
     for (const shape of segment.shapes)
       distances.push(
-        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(segment.pose),
+        AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(segment.pose),
       );
   // How far the nearer forearm's axis passes outside the trunk's colliders
   // by more than the forearm's radius.
@@ -192,7 +192,7 @@ export function bendCrossed(
     left.upper * Math.sin((FLEXION * Math.PI) / 180),
     AHEAD * left.upper,
     (value: number): boolean =>
-      clearance(stacked(value)) < AutoMovieEngineFilmTolerance.SELF,
+      clearance(stacked(value)) < AutoMovieCoreFilmTolerance.SELF,
   );
   const folded: IPlacedArms = stacked(forward);
 
@@ -204,7 +204,7 @@ export function bendCrossed(
     rotation: IAutoMovieQuaternion,
   ) => IAutoMovieMotionFrameTarget = prepareOn(
     "chest",
-    bones[AutoMovieEngineBoneIndex.chest]!,
+    bones[AutoMovieCoreBoneIndex.chest]!,
   );
   return {
     left: {

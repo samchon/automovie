@@ -1,4 +1,4 @@
-import { AutoMovieEngineSwivelJointReadings } from "@automovie/engine";
+import { AutoMovieCoreSwivelJointReadings } from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import type { IHumanBendStrainHalves } from "../bend-strain/IHumanBendStrainHalves";
@@ -25,8 +25,8 @@ export function prepareShoulder(
     humanBendStrainHalvesOf(props.range);
   const { basis, neutral, frame } = props;
   const premised: IPremised = preparePremised(basis);
-  const readingsOf: ReturnType<typeof AutoMovieEngineSwivelJointReadings.prepareOf> =
-    AutoMovieEngineSwivelJointReadings.prepareOf(basis);
+  const readingsOf: ReturnType<typeof AutoMovieCoreSwivelJointReadings.prepareOf> =
+    AutoMovieCoreSwivelJointReadings.prepareOf(basis);
   const flexed: ITerm = prepareTerm(neutral.flexion, frame?.flexion, flexion);
   const abducted: ITerm = prepareTerm(
     neutral.abduction,

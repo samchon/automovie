@@ -1,4 +1,4 @@
-import "@automovie/engine";
+import "@automovie/core";
 
 /**
  * The fallboard's travel, degrees: the quarter turn about its level hinge

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanBody,
@@ -48,6 +48,6 @@ function leaned(still: IAutoMovieResolvedBones): IAutoMovieResolvedBones {
   return still.map((bone) =>
     bone === undefined || /(Foot|Toes)$/.test(bone.bone)
       ? bone
-      : { ...bone, worldPosition: AutoMovieEngineVector3.add(bone.worldPosition, { x: 0, y: 0, z: LEAN }) },
+      : { ...bone, worldPosition: AutoMovieCoreVector3.add(bone.worldPosition, { x: 0, y: 0, z: LEAN }) },
   );
 }

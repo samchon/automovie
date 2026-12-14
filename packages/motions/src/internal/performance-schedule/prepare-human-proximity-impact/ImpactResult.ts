@@ -1,3 +1,3 @@
-import { AutoMovieEngineMotionBound } from "@automovie/engine";
+import { AutoMovieCoreMotionBound } from "@automovie/core";
 
-export type ImpactResult = ReturnType<AutoMovieEngineMotionBound.IImpact["first"]>;
+export type ImpactResult = ReturnType<AutoMovieCoreMotionBound.IImpact["first"]>;

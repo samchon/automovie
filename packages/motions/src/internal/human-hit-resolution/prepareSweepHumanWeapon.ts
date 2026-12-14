@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPreparedWeapon,
   IAutoMovieMotionHumanSegment,
@@ -47,8 +47,8 @@ export function prepareSweepHumanWeapon(
   }
   function carried(t: number): IAutoMovieResolveContactEvents.IWeaponFrame {
     const frame: IAutoMovieRigidTransform = carrier(t);
-    const place: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
-      AutoMovieEngineRigidTransform.preparePoint(frame);
+    const place: ReturnType<typeof AutoMovieCoreRigidTransform.preparePoint> =
+      AutoMovieCoreRigidTransform.preparePoint(frame);
     return {
       position: place(weapon.tip),
       tail: place(weapon.tail),

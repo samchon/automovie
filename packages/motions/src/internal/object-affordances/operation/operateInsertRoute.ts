@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -91,12 +91,12 @@ export function operateInsertRoute(
   // bore at any depth, so only a grip on the line can be met by it.
   const half: number =
     (OPERATE_LONG_INSERT_BREADTH * context.body.measure.hand) / 2;
-  const across: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(
+  const across: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(
       tool.tip,
-      AutoMovieEngineVector3.scale(
+      AutoMovieCoreVector3.scale(
         tool.axis,
-        AutoMovieEngineVector3.dot(tool.tip, tool.axis),
+        AutoMovieCoreVector3.dot(tool.tip, tool.axis),
       ),
     ),
   );

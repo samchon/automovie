@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type { IAutoMovieMotionClock } from "@automovie/interface";
 
 /**
@@ -23,8 +23,8 @@ export function prepareMotionClockThrough(
   if (b - a < 1e-12) return (t: number): number => (t >= b ? 1 : 0);
   const arrested: boolean = c - b < 1e-9;
   const k: number = arrested ? 0.5 : (b - a) / (c - a);
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const passed: number = share(k);
   const before: (t: number) => number = clock.linear(window[0], window[1]);
   const after: (t: number) => number = clock.linear(window[1], window[2]);

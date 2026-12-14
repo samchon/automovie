@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionTrajectory,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionTrajectory,
+} from "@automovie/core";
 import type { IAutoMovieIntegrateMotionTrajectory } from "@automovie/interface";
 
 import type { IHumanForceExchangeSwing } from "./IHumanForceExchangeSwing";
@@ -21,7 +21,7 @@ import { prepareHumanForceExchangeSwingRate as prepareRate } from "./prepareHuma
  */
 export function prepareHumanForceExchangeSwing(props: IHumanForceExchangeSwingProps): IHumanForceExchangeSwing | null {
   const { mass, radius } = props;
-  const gravity: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
+  const gravity: number = props.gravity ?? AutoMovieCoreGravity.STANDARD;
   const moment: number = props.inertia + mass * radius * radius;
   const k: number = (mass * gravity * radius) / moment;
   const span: number = 1 / Math.sqrt(k);
@@ -36,12 +36,12 @@ export function prepareHumanForceExchangeSwing(props: IHumanForceExchangeSwingPr
   let t0: number = 0;
   for (;;) {
     const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-      AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+      AutoMovieCoreMotionTrajectory.integrateMotionTrajectory({
         f: rate,
         x0: start,
         start: t0,
         end: t0 + span,
-        h: AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep(),
+        h: AutoMovieCoreMotionTrajectory.integrateMotionTrajectoryStep(),
       }).value;
     spans.push(trajectory);
     const ended: readonly number[] = trajectory.at(t0 + span).x;
@@ -56,11 +56,11 @@ export function prepareHumanForceExchangeSwing(props: IHumanForceExchangeSwingPr
   const at: (t: number) => readonly number[] = prepareAt(spans, span);
   const last: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
     spans[spans.length - 1]!;
-  const release: number = AutoMovieEngineMath.bracketedBisection(
+  const release: number = AutoMovieCoreMath.bracketedBisection(
     (t: number): boolean => at(t)[0]! < Math.PI / 2,
     last.start,
     last.end,
-    AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep() ** 2,
+    AutoMovieCoreMotionTrajectory.integrateMotionTrajectoryStep() ** 2,
   );
   return {
     release,

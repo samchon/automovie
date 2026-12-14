@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -16,6 +16,6 @@ export function rides(
   const { bone, parent }: IAutoMovieBone = body.bones[index]!;
   return (
     bone === root ||
-    (parent !== null && rides(body, AutoMovieEngineBoneIndex[parent], root))
+    (parent !== null && rides(body, AutoMovieCoreBoneIndex[parent], root))
   );
 }

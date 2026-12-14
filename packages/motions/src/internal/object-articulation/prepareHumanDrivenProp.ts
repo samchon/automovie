@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformanceState,
@@ -64,7 +64,7 @@ export function prepareHumanDrivenProp(
         ...kept,
         ...spans.map((span: IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan): IWriter => ({ source, span })),
       ].sort((a: IWriter, b: IWriter): number => a.span.start - b.span.start);
-      after = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      after = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
         writers.length,
         (i: number): number => writers[i]!.span.start,
       );
@@ -75,7 +75,7 @@ export function prepareHumanDrivenProp(
       const errors: IAutoMovieMotionError[] = [];
       const spans: IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan[] = admitted(errors);
       if (errors.length === 0) return { success: true, value: null };
-      const find: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      const find: (t: number) => number = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
         spans.length, (i: number): number => spans[i]!.start,
       );
       read = (t: number): IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan | undefined => spans[find(t) - 1];
@@ -101,7 +101,7 @@ export function prepareHumanDrivenProp(
         },
       );
       const find: (t: number) => number =
-        AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        AutoMovieCoreKeyframeSearch.prepareFirstAfter(
           spans.length,
           (i: number): number => spans[i]!.start,
         );

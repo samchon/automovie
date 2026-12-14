@@ -1,4 +1,4 @@
-import { AutoMovieEngineTransform } from "@automovie/engine";
+import { AutoMovieCoreTransform } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieBone,
@@ -90,7 +90,7 @@ function preparePosed(
     legs: IAutoMovieMotionHumanPreparedFits.ILegs | undefined,
   ): IAutoMoviePose => ({
     skeleton: id,
-    root: AutoMovieEngineTransform.of(
+    root: AutoMovieCoreTransform.of(
       posture.root,
       humanPostureHeading(posture),
     ),

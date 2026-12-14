@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -40,12 +40,12 @@ export function prepareHumanHelmetApproach(
   const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, HANDS)(
     pose,
   );
-  const relative: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
-    AutoMovieEngineRigidTransform.prepareRelative(frame);
-  const point: ReturnType<typeof AutoMovieEngineRigidTransform.prepareLocalPoint> =
-    AutoMovieEngineRigidTransform.prepareLocalPoint(frame);
-  const down: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(frame.rotation),
+  const relative: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
+    AutoMovieCoreRigidTransform.prepareRelative(frame);
+  const point: ReturnType<typeof AutoMovieCoreRigidTransform.prepareLocalPoint> =
+    AutoMovieCoreRigidTransform.prepareLocalPoint(frame);
+  const down: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(frame.rotation),
     { x: 0, y: -context.body.measure.forearm, z: 0 },
   );
   return { defaults: [peak.use, setback.use], hand };
@@ -56,17 +56,17 @@ export function prepareHumanHelmetApproach(
     wrist: IAutoMovieRigidTransform,
   ): IHelmetHandApproach {
     const entry: IAutoMovieRigidTransform = relative(
-      AutoMovieEngineRigidTransform.bone(
-        bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!,
+      AutoMovieCoreRigidTransform.bone(
+        bones[AutoMovieCoreBoneIndex[`${side}Hand`]]!,
       ),
     );
     const elbow: IAutoMovieVector3 =
-      point(bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition);
-    const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      point(bones[AutoMovieCoreBoneIndex[`${side}LowerArm`]]!.worldPosition);
+    const outward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       site.frame.rotation,
       { x: 0, y: 1, z: 0 },
     );
-    const outside: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const outside: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       wrist.position,
       outward,
       setback.value,
@@ -99,12 +99,12 @@ export function prepareHumanHelmetApproach(
           goal: {
             point: outside,
             rotation: wrist.rotation,
-            bend: AutoMovieEngineVector3.add(outside, down),
+            bend: AutoMovieCoreVector3.add(outside, down),
             reach: "exact",
           },
         },
       ],
-      fingers: (bone, closed): readonly AutoMovieEngineMotionKeyCurve.IVectorKey[] => [
+      fingers: (bone, closed): readonly AutoMovieCoreMotionKeyCurve.IVectorKey[] => [
         digitKey(0, entered[bone] ?? STILL_FINGERS),
         digitKey(ready, open[bone] ?? STILL_FINGERS),
         digitKey(capture, closed),

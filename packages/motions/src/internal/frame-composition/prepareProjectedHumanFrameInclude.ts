@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -12,7 +12,7 @@ export function prepareProjectedHumanFrameInclude(
   for (
     let at: AutoMovieHumanoidBone | null | undefined = bone;
     at !== null && at !== undefined && !set.has(at);
-    at = body.bones[AutoMovieEngineBoneIndex[at]]?.parent
+    at = body.bones[AutoMovieCoreBoneIndex[at]]?.parent
   )
     set.add(at);
 }

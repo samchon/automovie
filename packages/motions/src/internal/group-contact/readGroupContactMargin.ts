@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMoviePhysicalShapeBounds,
@@ -37,8 +37,8 @@ export function readGroupContactMargin(
   offset: IAutoMovieVector3 | undefined,
   time: number,
 ): IAutoMovieResult<IHumanGroupMargin, IAutoMovieMotionError, null> {
-  const site = AutoMovieEngineFilmTolerance.SITE;
-  const skin = AutoMovieEngineFilmTolerance.SELF;
+  const site = AutoMovieCoreFilmTolerance.SITE;
+  const skin = AutoMovieCoreFilmTolerance.SELF;
   let margin: number = Infinity;
   let facing: number = Infinity;
   const material = new Map<IHumanGroupPlacedEdge, number>();
@@ -83,13 +83,13 @@ export function readGroupContactMargin(
     const [p, q]: readonly [IHumanGroupSite, IHumanGroupSite] = edge.b.subject === b
       ? [aSite, bSite]
       : [bSite, aSite];
-    const distance: number = AutoMovieEngineVector3.distance(
+    const distance: number = AutoMovieCoreVector3.distance(
       p.point,
       offset === undefined
         ? q.point
-        : AutoMovieEngineVector3.add(q.point, offset),
+        : AutoMovieCoreVector3.add(q.point, offset),
     );
-    const dot: number = AutoMovieEngineVector3.dot(p.normal, q.normal);
+    const dot: number = AutoMovieCoreVector3.dot(p.normal, q.normal);
     if (distance > site || dot >= 0)
       return refuse(
         axis, { a, b, time, distance }, "the displayed contact points must coincide and face each other",
@@ -105,7 +105,7 @@ export function readGroupContactMargin(
     if (offset === undefined)
       // The change of the dot of two unit normals is bounded by their total
       // angle travelled. Use that margin without taking an inverse cosine.
-      facing = Math.min(facing, AutoMovieEngineMath.adjacentFloat64(-dot, false));
+      facing = Math.min(facing, AutoMovieCoreMath.adjacentFloat64(-dot, false));
   }
   return { success: true, value: { distance: margin, angle: facing } };
 
@@ -123,9 +123,9 @@ export function readGroupContactMargin(
         margin = Math.min(margin, gap + skin);
         continue;
       }
-      const shapeA: ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact> = x.query.prepared ??= AutoMovieEnginePhysics.prepareShapeContact(x.query.shape);
-      const shapeB: ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact> = y.query.prepared ??= AutoMovieEnginePhysics.prepareShapeContact(y.query.shape);
-      const distance = AutoMovieEnginePhysics.readShapePairContact(
+      const shapeA: ReturnType<typeof AutoMovieCorePhysics.prepareShapeContact> = x.query.prepared ??= AutoMovieCorePhysics.prepareShapeContact(x.query.shape);
+      const shapeB: ReturnType<typeof AutoMovieCorePhysics.prepareShapeContact> = y.query.prepared ??= AutoMovieCorePhysics.prepareShapeContact(y.query.shape);
+      const distance = AutoMovieCorePhysics.readShapePairContact(
         shapeA,
         shapeB,
         x.pose,
@@ -133,7 +133,7 @@ export function readGroupContactMargin(
           ? y.pose
           : {
               ...y.pose,
-              position: AutoMovieEngineVector3.add(y.pose.position, offset),
+              position: AutoMovieCoreVector3.add(y.pose.position, offset),
             },
         [x.bounds, yBounds],
       ).distance;

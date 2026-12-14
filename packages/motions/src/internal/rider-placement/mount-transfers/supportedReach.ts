@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBones,
@@ -29,25 +29,25 @@ export function supportedReach(
   bones: IAutoMovieResolvedBones,
 ): IAutoMovieVector3 {
   type Interval = readonly [number, number];
-  const direction = AutoMovieEngineQuaternion.rotateVector(
+  const direction = AutoMovieCoreQuaternion.rotateVector(
     support.seat.frame.rotation,
     FORWARD,
   );
   const { point, range } = support.domain;
   let stations: Interval[] = [[range[0] - point.z, range[1] - point.z]];
   for (const { side, ankle } of feet) {
-    const difference = AutoMovieEngineVector3.subtract(
+    const difference = AutoMovieCoreVector3.subtract(
       ankle.position,
       bones[
         side === "left"
-          ? AutoMovieEngineBoneIndex.leftUpperLeg
-          : AutoMovieEngineBoneIndex.rightUpperLeg
+          ? AutoMovieCoreBoneIndex.leftUpperLeg
+          : AutoMovieCoreBoneIndex.rightUpperLeg
       ]!.worldPosition,
     );
-    const along = AutoMovieEngineVector3.dot(direction, difference);
+    const along = AutoMovieCoreVector3.dot(direction, difference);
     const across = Math.max(
       0,
-      AutoMovieEngineVector3.dot(difference, difference) - along ** 2,
+      AutoMovieCoreVector3.dot(difference, difference) - along ** 2,
     );
     const geometry = (side === "left"
       ? body.chains.leftLeg
@@ -81,5 +81,5 @@ export function supportedReach(
     );
   }
   // Each intersection retains the order of the disjoint reach intervals.
-  return AutoMovieEngineVector3.scale(direction, stations.at(-1)?.[1] ?? 0);
+  return AutoMovieCoreVector3.scale(direction, stations.at(-1)?.[1] ?? 0);
 }

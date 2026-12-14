@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -78,7 +78,7 @@ export function head(
           of: { type: "root" },
           transform: {
             position: { x: 0, y: 0, z: 0 },
-            rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+            rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
               x: 0,
               y: 1,
               z: 0,

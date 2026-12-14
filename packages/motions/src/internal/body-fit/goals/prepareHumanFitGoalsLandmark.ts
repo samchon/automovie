@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanFitGoals,
   IAutoMovieResolvedBone,
@@ -21,7 +21,7 @@ export function prepareHumanFitGoalsLandmark(
 ): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
   const parts: IPart[] = points.map(
     (point): IPart => ({
-      index: AutoMovieEngineBoneIndex[point.bone],
+      index: AutoMovieCoreBoneIndex[point.bone],
       bone: point.bone,
       point: point.point,
     }),
@@ -36,9 +36,9 @@ export function prepareHumanFitGoalsLandmark(
       const placed: IAutoMovieVector3 =
         part.point === undefined
           ? bone.worldPosition
-          : AutoMovieEngineVector3.add(
+          : AutoMovieCoreVector3.add(
               bone.worldPosition,
-              AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.rotateVector(
                 bone.worldRotation,
                 part.point,
               ),
@@ -47,6 +47,6 @@ export function prepareHumanFitGoalsLandmark(
       sum.y = sum.y + placed.y;
       sum.z = sum.z + placed.z;
     }
-    return AutoMovieEngineVector3.scale(sum, share);
+    return AutoMovieCoreVector3.scale(sum, share);
   };
 }

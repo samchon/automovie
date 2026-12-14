@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -29,8 +29,8 @@ export function prepareWardrobeGrip(
   ];
   const hand: number =
     side === "left"
-      ? AutoMovieEngineBoneIndex.leftHand
-      : AutoMovieEngineBoneIndex.rightHand;
+      ? AutoMovieCoreBoneIndex.leftHand
+      : AutoMovieCoreBoneIndex.rightHand;
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body, selected);
   const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(

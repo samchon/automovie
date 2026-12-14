@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanSegment,
@@ -32,11 +32,11 @@ export function alignHumanGroupRoots(
   }
   const links = new Map<string, IHumanGroupShiftEdge[]>();
   for (const { a, b } of edges) {
-    const delta = AutoMovieEngineVector3.subtract(
+    const delta = AutoMovieCoreVector3.subtract(
       a.point(poses.get(a.subject)!).point,
       b.point(poses.get(b.subject)!).point,
     );
-    if (Math.abs(delta.y) > AutoMovieEngineFilmTolerance.SITE)
+    if (Math.abs(delta.y) > AutoMovieCoreFilmTolerance.SITE)
       return refuse(
         axis, [a.subject, b.subject], "group alignment cannot move a planted actor vertically",
       );
@@ -49,10 +49,10 @@ export function alignHumanGroupRoots(
   // Map iteration visits the next attached member once, in edge order.
   for (const [subject, shift] of shifts)
     for (const { toward, delta } of links.get(subject) ?? []) {
-      const target = AutoMovieEngineVector3.add(shift, delta);
+      const target = AutoMovieCoreVector3.add(shift, delta);
       const prior = shifts.get(toward);
       if (prior === undefined) shifts.set(toward, target);
-      else if (AutoMovieEngineVector3.distance(prior, target) > AutoMovieEngineFilmTolerance.REFINEMENT)
+      else if (AutoMovieCoreVector3.distance(prior, target) > AutoMovieCoreFilmTolerance.REFINEMENT)
         return refuse(axis, [subject, toward], "the contact cycle cannot close with planar actor translations");
     }
   if (shifts.size !== cast.size)
@@ -61,14 +61,14 @@ export function alignHumanGroupRoots(
     if (shift.x === 0 && shift.z === 0) continue;
     const person = cast.get(subject)!;
     person.initial = prepareHumanPostureRawTranslated(person.initial)(
-      AutoMovieEngineVector3.add(person.initial.root, shift),
+      AutoMovieCoreVector3.add(person.initial.root, shift),
     );
     const root = person.standing.root!;
     person.standing = {
       ...person.standing,
       root: {
         ...root,
-        translation: AutoMovieEngineVector3.add(root.translation, shift),
+        translation: AutoMovieCoreVector3.add(root.translation, shift),
       },
     };
   }

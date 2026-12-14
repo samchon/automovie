@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanSignature,
   IAutoMovieResolvedBone,
@@ -20,7 +20,7 @@ test("reads the shared neighbours of a joint speed window once and in order", ()
         return (second) => {
           observed.push(second);
           const resolved: (IAutoMovieResolvedBone | undefined)[] = [];
-          resolved[AutoMovieEngineBoneIndex.head] = {
+          resolved[AutoMovieCoreBoneIndex.head] = {
             bone: "head",
             localRotation: identity,
             worldPosition: { x: 2 * second, y: 0, z: 0 },

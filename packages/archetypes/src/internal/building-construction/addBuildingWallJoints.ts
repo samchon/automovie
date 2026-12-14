@@ -1,4 +1,4 @@
-import { AutoMovieEnginePlanarRegion } from "@automovie/engine";
+import { AutoMovieCorePlanarRegion } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieProfilePoint,
@@ -25,7 +25,7 @@ export function addBuildingWallJoints(
   const warnings: IAutoMovieGeometryError[] = [];
   for (const { key, hull } of joints.hulls) {
     const id: string = `${level.id}/joint/${key}`;
-    const region = AutoMovieEnginePlanarRegion.triangulate(
+    const region = AutoMovieCorePlanarRegion.triangulate(
       {
         outer: hull.map(
           (point: IAutoMovieVector3): IAutoMovieProfilePoint => ({

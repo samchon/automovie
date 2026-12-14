@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 
@@ -9,7 +9,7 @@ import { prepareHumanObjectPoint } from "./prepareHumanObjectPoint";
 
 describe("prepareHumanObjectPoint", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
-  const quarterZ = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
+  const quarterZ = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
 
   test("returns undefined for missing points and resolves articulated point translations and rotated normals", () => {
     const lidProp: IAutoMovieMotionHumanProp = {

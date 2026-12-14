@@ -17,14 +17,14 @@ import {
   AutoMovieArchetypeStageFootwear,
 } from "@automovie/archetypes";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -86,8 +86,8 @@ export namespace wardrobeTemplatePlanFixtures {
     const hold: IAutoMovieAffordance | undefined = local.affordances?.find(
       ({ id }) => id === "hold",
     );
-    const middle = AutoMovieEngineBoneIndex.leftMiddleProximal;
-    const hand = AutoMovieEngineBoneIndex.leftHand;
+    const middle = AutoMovieCoreBoneIndex.leftMiddleProximal;
+    const hand = AutoMovieCoreBoneIndex.leftHand;
     const pad = body.profile.segments
       .find(({ bone }) => bone === "leftMiddleProximal")
       ?.shapes.find((shape) => shape.kind === "capsule");
@@ -95,26 +95,26 @@ export namespace wardrobeTemplatePlanFixtures {
     const grip = body.surfaces.sockets.gripLeft;
     const display = motionActionContext.prepareDisplay(body);
     const open = display(posture).bones;
-    const wrist = AutoMovieEngineRigidTransform.bone(open[hand]!);
+    const wrist = AutoMovieCoreRigidTransform.bone(open[hand]!);
     // Give the straight proximal pad one pad radius of room to close.
     // Keep the stock pull's axis across the fingers and approach from behind.
-    const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.subtract(body.rest[middle]!, body.rest[hand]!),
+    const center: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.subtract(body.rest[middle]!, body.rest[hand]!),
       pad.transform.position,
     );
     const pullAt = AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.addScaled(
+      AutoMovieCoreVector3.addScaled(
         center,
         grip.normal,
         2 * pad.radius + hold.aperture / 2,
       ),
-      AutoMovieEngineVector3.scale(grip.normal, -1),
+      AutoMovieCoreVector3.scale(grip.normal, -1),
       grip.forward,
     );
-    const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareParent({
+    const frame: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareParent({
       position: hold.frame.translation,
       rotation: hold.frame.rotation,
-    })(AutoMovieEngineRigidTransform.prepareCompose(wrist)({
+    })(AutoMovieCoreRigidTransform.prepareCompose(wrist)({
       position: pullAt.translation, rotation: pullAt.rotation,
     }));
     const shoe: IAutoMovieMotionHumanProp = { ...local, frame };
@@ -155,11 +155,11 @@ export namespace wardrobeTemplatePlanFixtures {
       )
         continue;
       const index: number =
-        AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone];
-      const straight = AutoMovieEngineRigidTransform.bone(open[index]!);
-      const digit = AutoMovieEngineRigidTransform.bone(bones[index]!);
+        AutoMovieCoreBoneIndex[segment.bone as AutoMovieHumanoidBone];
+      const straight = AutoMovieCoreRigidTransform.bone(open[index]!);
+      const digit = AutoMovieCoreRigidTransform.bone(bones[index]!);
       for (const phalanx of segment.shapes) {
-        const gap = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+        const gap = AutoMovieCorePhysics.preparePhysicalShapePairDistance(
           phalanx,
           pull,
         );
@@ -168,12 +168,12 @@ export namespace wardrobeTemplatePlanFixtures {
       }
     }
     assert.ok(
-      initial > AutoMovieEngineFilmTolerance.SITE,
+      initial > AutoMovieCoreFilmTolerance.SITE,
       `expected the open fingers to clear the shoe pull, gap ${initial} m`,
     );
     assert.ok(
-      closest >= -AutoMovieEngineFilmTolerance.RIGID &&
-        closest <= AutoMovieEngineFilmTolerance.SITE,
+      closest >= -AutoMovieCoreFilmTolerance.RIGID &&
+        closest <= AutoMovieCoreFilmTolerance.SITE,
       `expected a displayed finger on the shoe pull, gap ${closest} m`,
     );
     return { shoe, held };
@@ -201,10 +201,10 @@ export namespace wardrobeTemplatePlanFixtures {
       ...ribbon.points,
     };
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-    const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+    const pitch = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
       30,
     );
-    const yaw = AutoMovieEngineQuaternion.prepareAxisAngle(up);
+    const yaw = AutoMovieCoreQuaternion.prepareAxisAngle(up);
     for (const [id, sign] of [
       ["holdLeft", 1],
       ["holdRight", -1],
@@ -212,11 +212,11 @@ export namespace wardrobeTemplatePlanFixtures {
       // The shoulders stay fixed as the loop descends. Angle the material bars
       // so the starting grip can follow that descent within the wrist's range.
       const position: IAutoMovieVector3 = { x: sign * 0.175, y: 0.11, z: 0.03 };
-      const turn = AutoMovieEngineQuaternion.multiply(yaw(sign * 25), pitch);
+      const turn = AutoMovieCoreQuaternion.multiply(yaw(sign * 25), pitch);
       const frame = AutoMovieArchetypeFrame.facing(
         position,
-        AutoMovieEngineQuaternion.rotateVector(turn, { x: sign, y: 0.25, z: 0 }),
-        AutoMovieEngineQuaternion.rotateVector(turn, { x: 0, y: -0.35, z: -1 }),
+        AutoMovieCoreQuaternion.rotateVector(turn, { x: sign, y: 0.25, z: 0 }),
+        AutoMovieCoreQuaternion.rotateVector(turn, { x: 0, y: -0.35, z: -1 }),
       );
       const radius: number = 0.013;
       const halfLength: number = 0.055;
@@ -238,7 +238,7 @@ export namespace wardrobeTemplatePlanFixtures {
         halfLength,
         transform: {
           position,
-          rotation: AutoMovieEngineMath.rotationBetween(
+          rotation: AutoMovieCoreMath.rotationBetween(
             up,
             AutoMovieArchetypeFrame.axis(frame, "x"),
           ),
@@ -263,7 +263,7 @@ export namespace wardrobeTemplatePlanFixtures {
       })),
       { at: ZERO, yaw: 0 },
     );
-    const entry: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(crown)(
+    const entry: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(crown)(
       {
         position: { x: 0, y: -0.005, z: 0.19 },
         rotation: shell.frame.rotation,
@@ -332,14 +332,14 @@ export namespace wardrobeTemplatePlanFixtures {
         halfLength,
         transform: {
           position,
-          rotation: AutoMovieEngineMath.rotationBetween(
+          rotation: AutoMovieCoreMath.rotationBetween(
             { x: 0, y: 1, z: 0 },
             axis,
           ),
         },
       });
       // The cantilever joins the aft end to the shell outside its cavity.
-      const end: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      const end: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
         position,
         axis,
         halfLength,

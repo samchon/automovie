@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 /**
@@ -8,7 +8,7 @@ export function prepareStepped(
   walked: readonly number[],
 ): (side: AutoMovieHumanSide, on: number) => boolean {
   const from: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
       walked.length,
       (index: number): number => walked[index]!,
     );

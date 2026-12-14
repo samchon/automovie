@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -17,7 +17,7 @@ import { danceFootworkCarry } from "./danceFootworkCarry";
 describe("danceFootworkCarry", () => {
   test("back-solves root so world hips track the requested path and heading while leaving leg joints to foot rows", async () => {
     const body = await humanFixtureBody("m-average");
-    const restHips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+    const restHips: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.hips]!;
     const primitive: IAutoMovieMotionHumanPrimitive = danceFootworkCarry(
       body,
       2,
@@ -45,11 +45,11 @@ describe("danceFootworkCarry", () => {
     assert.deepEqual(written.joints.head, [5, 0, 0]);
 
     // Turning +90 deg about +Y maps restHips into world (+restHips.z, restHips.y, -restHips.x).
-    const turnedRest: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
+    const turnedRest: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
       restHips,
     );
-    const worldHips: IAutoMovieVector3 = AutoMovieEngineVector3.add(written.root, turnedRest);
+    const worldHips: IAutoMovieVector3 = AutoMovieCoreVector3.add(written.root, turnedRest);
     assert.ok(Math.abs(worldHips.x - 1.0) <= 1e-9);
     assert.ok(Math.abs(worldHips.y - 0.95) <= 1e-9);
     assert.ok(Math.abs(worldHips.z - -0.5) <= 1e-9);

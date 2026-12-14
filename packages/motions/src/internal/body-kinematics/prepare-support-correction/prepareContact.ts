@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
@@ -32,7 +32,7 @@ export function prepareContact(
     body,
     contact,
   );
-  const index: number = AutoMovieEngineBoneIndex[frame.bone];
+  const index: number = AutoMovieCoreBoneIndex[frame.bone];
   const goal: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 =
     prepareHumanSupportPatchPoint(body, contact);
   const left: boolean = contact.part.startsWith("left");

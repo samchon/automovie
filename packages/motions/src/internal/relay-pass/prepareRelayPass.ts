@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -86,8 +86,8 @@ export function prepareRelayPass(
         type: "offset",
         of: { type: "root" },
         transform: {
-          position: AutoMovieEngineVector3.add(
-            context.body.rest[AutoMovieEngineBoneIndex.hips]!,
+          position: AutoMovieCoreVector3.add(
+            context.body.rest[AutoMovieCoreBoneIndex.hips]!,
             params.palm!,
           ),
           rotation: UPSWEEP,
@@ -231,15 +231,15 @@ function checkZone(
   const root: IAutoMovieVector3 | undefined =
     context.carrier?.frame(at).transform.position;
   if (root === undefined) return { success: true, value: undefined };
-  const lane: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const lane: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     zone.to,
     zone.from,
   );
   const along: number =
-    AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(root, zone.from),
+    AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(root, zone.from),
       lane,
-    ) / AutoMovieEngineVector3.dot(lane, lane);
+    ) / AutoMovieCoreVector3.dot(lane, lane);
   if (along < 0 || along > 1)
     return humanValidationFailure(context, [{
       kind: "parameter",

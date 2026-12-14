@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftRelief } from "@automovie/engine";
+import { AutoMovieCoreLoftRelief } from "@automovie/core";
 import type {
   IAutoMovieHumanLegReliefWindow,
   IAutoMovieLoftRelief,
@@ -66,7 +66,7 @@ export function humanLegReliefWindowCreate(
   };
 
   // Scale the net so the evaluated height at the centre is the declared one.
-  const reached: number = AutoMovieEngineLoftRelief.height(
+  const reached: number = AutoMovieCoreLoftRelief.height(
     unit,
     centre,
     first + window.halfAngle,

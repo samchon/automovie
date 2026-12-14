@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -26,7 +26,7 @@ describe("prepareHumanGripPhalanges", async () => {
     let at: number = 0;
     for (const name of names)
       for (const shape of capsules(name)) {
-        const placed = read[AutoMovieEngineBoneIndex[name]]!;
+        const placed = read[AutoMovieCoreBoneIndex[name]]!;
         assert.equal(colliders[at]!.shape, shape);
         assert.deepEqual(colliders[at]!.frame, { position: placed.worldPosition, rotation: placed.worldRotation });
         ++at;

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -180,8 +180,8 @@ export function plan(
     prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw });
   const hipsAt: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const rootOf: ReturnType<typeof prepareStandRoot> = prepareStandRoot(body);
 
   // Shallow sitting first: the pelvis edges forward on the seat until the
@@ -219,14 +219,14 @@ export function plan(
       Math.max(0, along(sat.at) - 0.6 * body.measure.thigh - along(start)),
     );
   const edging: number = scoot > RISE_EDGE ? 0.4 + 1.5 * scoot : 0;
-  const begin: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const begin: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     start,
-    AutoMovieEngineVector3.scale(forwardDir, scoot),
+    AutoMovieCoreVector3.scale(forwardDir, scoot),
   );
   const edged:
-    | ReturnType<typeof AutoMovieEngineVector3.prepareLerp>
+    | ReturnType<typeof AutoMovieCoreVector3.prepareLerp>
     | undefined =
-    edging > 0 ? AutoMovieEngineVector3.prepareLerp(start, begin) : undefined;
+    edging > 0 ? AutoMovieCoreVector3.prepareLerp(start, begin) : undefined;
 
   // Then the feet are drawn back, one at a time, until each ankle stands
   // behind its knee with the shank at an angle forward of vertical, and
@@ -250,14 +250,14 @@ export function plan(
       let out: IAutoMovieVector3 = foot;
       const back: number = along(foot) - behind;
       if (back > RISE_NUDGE)
-        out = AutoMovieEngineVector3.subtract(
+        out = AutoMovieCoreVector3.subtract(
           out,
-          AutoMovieEngineVector3.scale(forwardDir, back),
+          AutoMovieCoreVector3.scale(forwardDir, back),
         );
       if (Math.abs(aside) > RISE_NUDGE)
-        out = AutoMovieEngineVector3.add(
+        out = AutoMovieCoreVector3.add(
           out,
-          AutoMovieEngineVector3.scale(leftDir, aside),
+          AutoMovieCoreVector3.scale(leftDir, aside),
         );
       return out;
     }
@@ -476,7 +476,7 @@ export function plan(
           ): IAutoMovieMotionHumanPosture => adjust.value(posture, t),
           {
             root: HUMAN_BALANCE_TOLERANCE,
-            angle: AutoMovieEngineRomTolerance,
+            angle: AutoMovieCoreRomTolerance,
             step: HUMAN_ARM_TRAJECTORY_STEP,
           },
         );

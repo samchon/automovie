@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -210,7 +210,7 @@ function firstShaftShare(input: IAutoMovieHumanDigitWalk.IInput): number {
   const joint: AutoMovieVector3Tuple = input.attachment.joint;
   const first: AutoMovieVector3Tuple = input.centres[1]!;
   return (
-    (AutoMovieEngineSolidVector.distance(joint, root) + AutoMovieEngineSolidVector.distance(first, joint) / 2) / AutoMovieEngineSolidVector.distance(first, root)
+    (AutoMovieCoreSolidVector.distance(joint, root) + AutoMovieCoreSolidVector.distance(first, joint) / 2) / AutoMovieCoreSolidVector.distance(first, root)
   );
 }
 

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -27,7 +27,7 @@ export function footPattern<Instant extends string>(
     pitch: 0,
     roll: 0,
   });
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     heading,
   );
   const used: readonly IAutoMovieMotionHumanFoot.IPatternStep[] = props.pattern.slice(

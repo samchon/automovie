@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -42,7 +42,7 @@ export function prepareBaseSeatedRide(
       limbs[`${side}Leg`] ??= {
         point: foot.ankle,
         rotation: foot.rotation,
-        bend: poses[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
+        bend: poses[AutoMovieCoreBoneIndex[`${side}LowerLeg`]]!.worldPosition,
       };
     }
     context = { ...context, entry: { ...entry, posture: { ...entry.posture, limbs } } };

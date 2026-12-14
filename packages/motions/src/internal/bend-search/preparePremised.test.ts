@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineSwivelJointReadings } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreSwivelJointReadings } from "@automovie/core";
 import type { IAutoMovieJointAxes, IAutoMovieQuaternion } from "@automovie/interface";
 
 import { preparePremised } from "./preparePremised";
@@ -12,9 +12,9 @@ describe("preparePremised", () => {
     twist: { x: 0, y: 1, z: 0 },
   };
   const premised = preparePremised(basis);
-  const readingsOf = AutoMovieEngineSwivelJointReadings.prepareOf(basis);
+  const readingsOf = AutoMovieCoreSwivelJointReadings.prepareOf(basis);
   const flexed = (degrees: number): ((swivel: number) => IAutoMovieQuaternion) => {
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(basis.flexion)(degrees);
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(basis.flexion)(degrees);
     return (): IAutoMovieQuaternion => rotation;
   };
 

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineMotionSecondary,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreMotionSecondary,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieQuaternion,
@@ -35,7 +35,7 @@ import { readQuadrupedTailBars } from "./readQuadrupedTailBars";
  *
  * The tail is its caudal bars from the dock out in the neutral model, one
  * chain hung from the hindquarters' displayed frame and driven by that frame's
- * acceleration (`AutoMovieEngineMotionSecondary`). Each bar swings as its own
+ * acceleration (`AutoMovieCoreMotionSecondary`). Each bar swings as its own
  * stretch of a uniform rod hung from the dock: between `a` and `b` metres from
  * the dock, `ω² = g ((a + b) / 2) / ((b³ - a³) / 3 (b - a))`, which is
  * `3 g / 2 L` for a whole tail of length `L`, so the bars farther out answer
@@ -66,12 +66,12 @@ export function followQuadrupedTail<Id extends string, D extends string>(
   const joints: IAutoMovieSecondaryChain.IJoint[] = bars.map(
     (bar: IQuadrupedTailBar): IAutoMovieSecondaryChain.IJoint => {
       const a: number = reach;
-      const b: number = (reach += AutoMovieEngineVector3.distance(bar.base, bar.tip));
+      const b: number = (reach += AutoMovieCoreVector3.distance(bar.base, bar.tip));
       return {
         tip: bar.tip,
         frequency:
           Math.sqrt(
-            (AutoMovieEngineGravity.STANDARD * ((a + b) / 2) * 3 * (b - a)) /
+            (AutoMovieCoreGravity.STANDARD * ((a + b) / 2) * 3 * (b - a)) /
               (b ** 3 - a ** 3),
           ) /
           (2 * Math.PI),
@@ -81,8 +81,8 @@ export function followQuadrupedTail<Id extends string, D extends string>(
       };
     },
   );
-  const prepared: AutoMovieEngineMotionSecondary.IObservedResult<IAutoMovieArchetypeError> =
-    AutoMovieEngineMotionSecondary.prepareObserved({
+  const prepared: AutoMovieCoreMotionSecondary.IObservedResult<IAutoMovieArchetypeError> =
+    AutoMovieCoreMotionSecondary.prepareObserved({
       root: dock,
       joints,
       observeAnchor: quarters,
@@ -94,7 +94,7 @@ export function followQuadrupedTail<Id extends string, D extends string>(
           {
             type: "plane",
             point: AutoMovieArchetypeFrame.point(at, dock),
-            normal: AutoMovieEngineVector3.scale(
+            normal: AutoMovieCoreVector3.scale(
               AutoMovieArchetypeFrame.axis(at, "z"),
               -1,
             ),
@@ -114,7 +114,7 @@ export function followQuadrupedTail<Id extends string, D extends string>(
       errors.push(finding);
     }
   if (prepared.value === null) return { success: false, value: null, errors, warnings };
-  const chain: AutoMovieEngineMotionSecondary.IObservedPrepared = prepared.value;
+  const chain: AutoMovieCoreMotionSecondary.IObservedPrepared = prepared.value;
   const pose: IQuadrupedWorldPosePrepared<Id, D> = QuadrupedWorldPose(
     animal,
     ofQuadrupedCarriage(animal, species),
@@ -137,7 +137,7 @@ export function followQuadrupedTail<Id extends string, D extends string>(
     const current: IQuadrupedWorldPosePose = pose.read(model, at);
     const local: (IAutoMovieQuaternion | undefined)[] = [...current.local];
     // The unswung world rotation of the bar each caudal bar hangs from, and that bar's swing.
-    let carried: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    let carried: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       current.root.rotation,
       current.local[QUADRUPED_SKELETON_INDEX.hindquarters]!,
     );
@@ -147,12 +147,12 @@ export function followQuadrupedTail<Id extends string, D extends string>(
         const index: number = QUADRUPED_SKELETON_INDEX[bone];
         const swing: IAutoMovieQuaternion = segments[k]!.swing;
         // The bar's world swing past the one above it, taken into that bar's carried frame, turns it about its own joint.
-        local[index] = AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineQuaternion.inverse(carried),
-              AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineQuaternion.inverse(above),
+        local[index] = AutoMovieCoreQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(
+            AutoMovieCoreQuaternion.multiply(
+              AutoMovieCoreQuaternion.inverse(carried),
+              AutoMovieCoreQuaternion.multiply(
+                AutoMovieCoreQuaternion.inverse(above),
                 swing,
               ),
             ),
@@ -160,7 +160,7 @@ export function followQuadrupedTail<Id extends string, D extends string>(
           ),
           current.local[index]!,
         );
-        carried = AutoMovieEngineQuaternion.multiply(carried, current.local[index]!);
+        carried = AutoMovieCoreQuaternion.multiply(carried, current.local[index]!);
         above = swing;
       },
     );

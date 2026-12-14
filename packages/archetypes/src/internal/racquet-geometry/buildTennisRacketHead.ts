@@ -1,4 +1,4 @@
-import { AutoMovieEnginePlanarRegion } from "@automovie/engine";
+import { AutoMovieCorePlanarRegion } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieProfilePoint,
@@ -75,7 +75,7 @@ export function buildTennisRacketHead(
   }
   throat.push({ x: -neckInner.x, y: neckInner.y }, neckInner);
 
-  const rim = AutoMovieEnginePlanarRegion.extrude({
+  const rim = AutoMovieCorePlanarRegion.extrude({
     outer,
     holes: [inner, throat],
     depth: thickness,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -183,8 +183,8 @@ export function planJump(
       (left ? -1 : 1) *
       Math.abs(
         (left
-          ? body.rest[AutoMovieEngineBoneIndex.rightFoot]!
-          : body.rest[AutoMovieEngineBoneIndex.leftFoot]!
+          ? body.rest[AutoMovieCoreBoneIndex.rightFoot]!
+          : body.rest[AutoMovieCoreBoneIndex.leftFoot]!
         ).x,
       ),
     y: JUMP_TUCK_HEIGHT * l,

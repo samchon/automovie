@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieMesh } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -27,7 +27,7 @@ export function validateGeometryPhysicalVertices(
       position.getY(vertex),
       position.getZ(vertex),
     );
-  AutoMovieEngineMath.resolveMeshPhysicalVertices({
+  AutoMovieCoreMath.resolveMeshPhysicalVertices({
     positions,
     physicalVertices: result,
   });

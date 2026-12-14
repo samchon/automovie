@@ -1,4 +1,4 @@
-import { AutoMovieEngineTransform } from "@automovie/engine";
+import { AutoMovieCoreTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -40,7 +40,7 @@ export function prepareHumanGazeBones(
       turnHumanPosture({ ...posture, limbs: {} });
     return read(joints)({
       skeleton,
-      root: AutoMovieEngineTransform.of(turned.position, turned.rotation),
+      root: AutoMovieCoreTransform.of(turned.position, turned.rotation),
     });
   };
 }

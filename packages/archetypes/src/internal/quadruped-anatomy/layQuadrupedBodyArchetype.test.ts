@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineModelValidation } from "@automovie/engine";
+import { AutoMovieCoreModelValidation } from "@automovie/core";
 import type {
   IAutoMovieMaterial,
   IAutoMovieMeshPartSkin,
@@ -114,7 +114,7 @@ describe("layQuadrupedBodyArchetype", (): void => {
       assert.ok(bar !== undefined, `joint ${joint} is a part`);
       assert.deepEqual(skin.binds[k], bar.transform, `${joint} binds at rest`);
     });
-    const validation = AutoMovieEngineModelValidation.validateModel({ model: built });
+    const validation = AutoMovieCoreModelValidation.validateModel({ model: built });
     assert.ok(
       validation.success,
       validation.success ? "" : JSON.stringify(validation.errors.slice(0, 3)),

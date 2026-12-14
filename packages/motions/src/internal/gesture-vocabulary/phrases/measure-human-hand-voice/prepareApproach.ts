@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -23,7 +23,7 @@ export function prepareApproach(
   const pose: IAutoMovieResolvedBones = preparePoseBones(context.body, ["leftHand", "rightHand"])(
     context.entry.pose,
   );
-  const toWorld = AutoMovieEngineRigidTransform.preparePoint(
+  const toWorld = AutoMovieCoreRigidTransform.preparePoint(
     reader.frame(context.offset),
   );
   const affordances = new Map(
@@ -48,10 +48,10 @@ export function prepareApproach(
     }
     const cached: number | undefined = target.hands[side];
     if (cached !== undefined) return cached;
-    const wrist: IAutoMovieVector3 | undefined = pose[AutoMovieEngineBoneIndex[`${side}Hand`]]?.worldPosition;
+    const wrist: IAutoMovieVector3 | undefined = pose[AutoMovieCoreBoneIndex[`${side}Hand`]]?.worldPosition;
     const distance: number = wrist === undefined
       ? Infinity
-      : AutoMovieEngineVector3.distance(wrist, target.point);
+      : AutoMovieCoreVector3.distance(wrist, target.point);
     target.hands[side] = distance;
     return distance;
   };

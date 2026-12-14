@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -69,8 +69,8 @@ export function prepareReach(
     band: [shortest, longest],
   } of legs) {
       const hip: IAutoMovieVector3 = hips[side];
-      const d: number = AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(feet[side], hip),
+      const d: number = AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(feet[side], hip),
       );
       if (d > longest || d < shortest) {
         const dy: number = hip.y - feet[side].y;

@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -35,7 +35,7 @@ export function flightLandingTouchdown(
       const { position, rotation } = track;
       const arc: boolean = part.ends === undefined && position.times.length === 2 && position.degree === 3 &&
         position.coefficients[2] === 0 && position.coefficients[3] === 0 &&
-        position.coefficients[6] === -AutoMovieEngineGravity.STANDARD / 2 && position.coefficients[7] === 0 &&
+        position.coefficients[6] === -AutoMovieCoreGravity.STANDARD / 2 && position.coefficients[7] === 0 &&
         position.coefficients[10] === 0 && position.coefficients[11] === 0;
       if (part.ends?.kind !== "airborne" && !arc)
         return refuseFlightLanding("base", part.ends?.kind, "the incoming root track must belong to an airborne part", context.offset + time);

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieResolvedBones } from "@automovie/interface";
 
 /**
@@ -6,5 +6,5 @@ import type { IAutoMovieResolvedBones } from "@automovie/interface";
  * standing for the ear.
  */
 export function ear(map: IAutoMovieResolvedBones): number {
-  return map[AutoMovieEngineBoneIndex.head]!.worldPosition.z;
+  return map[AutoMovieCoreBoneIndex.head]!.worldPosition.z;
 }

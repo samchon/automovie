@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -46,13 +46,13 @@ export function RideRestingHands(
         : ["rightLowerArm", "rightHand"],
     ),
   )(entry);
-  const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const back: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     humanPostureHeading(seated),
   );
   function local(point: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(
+    return AutoMovieCoreQuaternion.rotateVector(
       back,
-      AutoMovieEngineVector3.subtract(point, seated.root),
+      AutoMovieCoreVector3.subtract(point, seated.root),
     );
   }
   const rests: IRideRestingHandsRests = {};
@@ -60,17 +60,17 @@ export function RideRestingHands(
     const hand: IAutoMovieResolvedBone =
       bones[
         side === "left"
-          ? AutoMovieEngineBoneIndex.leftHand
-          : AutoMovieEngineBoneIndex.rightHand
+          ? AutoMovieCoreBoneIndex.leftHand
+          : AutoMovieCoreBoneIndex.rightHand
       ]!;
     const rest: IRideRestingHandsRest = {
       offset: local(hand.worldPosition),
-      turn: AutoMovieEngineQuaternion.multiply(back, hand.worldRotation),
+      turn: AutoMovieCoreQuaternion.multiply(back, hand.worldRotation),
       elbow: local(
         bones[
           side === "left"
-            ? AutoMovieEngineBoneIndex.leftLowerArm
-            : AutoMovieEngineBoneIndex.rightLowerArm
+            ? AutoMovieCoreBoneIndex.leftLowerArm
+            : AutoMovieCoreBoneIndex.rightLowerArm
         ]!.worldPosition,
       ),
     };

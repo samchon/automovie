@@ -1,7 +1,7 @@
 import { nclose, qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
@@ -17,15 +17,15 @@ describe("prepareHumanFootSwing", async (): Promise<void> => {
   const clearance: number = 0.05;
   const from: IAutoMovieMotionHumanFoot.IPlacement = {
     ankle: { x: 0.1, y: 0.08, z: 0 },
-    rotation: AutoMovieEngineQuaternion.identity(),
+    rotation: AutoMovieCoreQuaternion.identity(),
   };
   const to: IAutoMovieMotionHumanFoot.IPlacement = {
     ankle: { x: 0.1, y: 0.08, z: 0.4 },
-    rotation: AutoMovieEngineQuaternion.identity(),
+    rotation: AutoMovieCoreQuaternion.identity(),
   };
   const tipped: IAutoMovieMotionHumanFoot.IPlacement = {
     ...to,
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-30),
+    rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-30),
   };
 
   test("starts and ends on the prescribed ankle placements", (): void => {

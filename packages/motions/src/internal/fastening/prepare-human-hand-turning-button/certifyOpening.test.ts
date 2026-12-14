@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMoviePhysicalShapeBounds,
   IAutoMovieVector3,
@@ -10,7 +10,7 @@ import { certifyOpening } from "./certifyOpening";
 import { readMotionFinding } from "../../test/motions/readMotionFinding";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 
-const FILM: number = AutoMovieEngineFilmTolerance.RIGID;
+const FILM: number = AutoMovieCoreFilmTolerance.RIGID;
 // A 20 by 10 mm slot standing on its local origin in the plane z = 0.
 const WIDTH: number = 0.02;
 const HEIGHT: number = 0.01;

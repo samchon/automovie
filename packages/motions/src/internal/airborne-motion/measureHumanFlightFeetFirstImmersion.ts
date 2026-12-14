@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -27,11 +27,11 @@ export function measureHumanFlightFeetFirstImmersion(
   const frame: IAutoMovieRigidTransform | undefined =
     support.kind === "ground" ? support.frame : undefined;
   if (frame !== undefined) {
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       frame.rotation,
       UP,
     );
-    if (normal.y < Math.cos((AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180))
+    if (normal.y < Math.cos((AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180))
       return refuseHumanMotion({
         kind: "base",
         axis: "support",
@@ -54,7 +54,7 @@ export function measureHumanFlightFeetFirstImmersion(
   if (!measured.success) return withContactWarnings(measured, height);
   const { entry } = measured.value;
   const gap: number = entry.point.y - props.water.height;
-  if (Math.abs(gap) > AutoMovieEngineFilmTolerance.REFINEMENT)
+  if (Math.abs(gap) > AutoMovieCoreFilmTolerance.REFINEMENT)
     return withContactWarnings(feetFirstImmersionUnreachable(gap, context.offset + entry.time, entry.point), height, measured);
   return withContactWarnings(measured, height);
 }

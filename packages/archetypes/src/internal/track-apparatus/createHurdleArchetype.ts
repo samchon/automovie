@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -49,12 +49,12 @@ export function createHurdleArchetype(
     const x: number = (side * (d.width - AutoMovieArchetypeHurdle.POST)) / 2;
     builder.box(
       side < 0 ? "leftFoot" : "rightFoot",
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         AutoMovieArchetypeHurdle.POST,
         AutoMovieArchetypeHurdle.POST,
         AutoMovieArchetypeHurdle.FOOT,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         x,
         AutoMovieArchetypeHurdle.POST / 2,
         AutoMovieArchetypeHurdle.FOOT / 2,
@@ -64,8 +64,8 @@ export function createHurdleArchetype(
     builder.rod(
       side < 0 ? "leftUpright" : "rightUpright",
       AutoMovieArchetypeHurdle.POST / 2,
-      AutoMovieEngineVector3.create(x, AutoMovieArchetypeHurdle.POST, 0),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(x, AutoMovieArchetypeHurdle.POST, 0),
+      AutoMovieCoreVector3.create(
         x,
         d.height - AutoMovieArchetypeHurdle.BAR,
         0,
@@ -75,12 +75,12 @@ export function createHurdleArchetype(
   }
   builder.box(
     "bar",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       d.width,
       AutoMovieArchetypeHurdle.BAR,
       AutoMovieArchetypeHurdle.BAR_DEPTH,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       d.height - AutoMovieArchetypeHurdle.BAR / 2,
       0,
@@ -91,13 +91,13 @@ export function createHurdleArchetype(
     id: "top",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         d.height,
         -AutoMovieArchetypeHurdle.BAR_DEPTH / 2,
       ),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(-1, 0, 0),
     ),
     extent: null,
     length: d.width,
@@ -107,13 +107,13 @@ export function createHurdleArchetype(
     kind: "bar",
     symmetry: "half",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         d.height - AutoMovieArchetypeHurdle.BAR / 2,
         0,
       ),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",

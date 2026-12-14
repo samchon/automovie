@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanPerformanceHold,
@@ -78,15 +78,15 @@ export function prepareSocket(
         "point",
       );
     return {
-      position: AutoMovieEngineVector3.add(
+      position: AutoMovieCoreVector3.add(
         frame.position,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           frame.rotation,
           found.frame.translation,
         ),
       ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
+      rotation: AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(
           frame.rotation,
           found.frame.rotation,
         ),

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -106,8 +106,8 @@ export function prepareMachineRide(
             fix: "name the support that the modeled mechanism actually moves",
           });
     const origin: number = started[id] ?? 0;
-    const absolute: AutoMovieEngineMotionKeyCurve.IKey[] = keys.map(
-      (key: AutoMovieEngineMotionKeyCurve.IKey): AutoMovieEngineMotionKeyCurve.IKey => ({
+    const absolute: AutoMovieCoreMotionKeyCurve.IKey[] = keys.map(
+      (key: AutoMovieCoreMotionKeyCurve.IKey): AutoMovieCoreMotionKeyCurve.IKey => ({
         ...key,
         value: origin + key.value,
       }),
@@ -167,7 +167,7 @@ export function prepareMachineRide(
           return {
             point: posed.position,
             rotation: posed.rotation,
-            normal: AutoMovieEngineQuaternion.rotateVector(posed.rotation, UP),
+            normal: AutoMovieCoreQuaternion.rotateVector(posed.rotation, UP),
           };
         };
       },
@@ -214,7 +214,7 @@ export function prepareMachineRide(
 interface IMachineTravel {
   id: string;
   kind: "crank" | "slider";
-  keys: readonly AutoMovieEngineMotionKeyCurve.IKey[];
+  keys: readonly AutoMovieCoreMotionKeyCurve.IKey[];
   followers: readonly string[];
 }
 

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -48,12 +48,12 @@ export function prepareCustodyRollOffset(
   const posture: IAutoMovieMotionHumanPosture = observed.value;
   const wrist: IAutoMovieRigidTransform =
     prepareHumanPostureLinkFrame(context.body, `${side}Hand`)(posture);
-  const local: ReturnType<typeof AutoMovieEngineRigidTransform.prepareLocalPoint> =
-    AutoMovieEngineRigidTransform.prepareLocalPoint(wrist);
+  const local: ReturnType<typeof AutoMovieCoreRigidTransform.prepareLocalPoint> =
+    AutoMovieCoreRigidTransform.prepareLocalPoint(wrist);
   const grip: IAutoMovieVector3 =
     humanHandPrepareOffset(context.body, side, "grip")().point;
   function point(name: string): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.subtract(
+    return AutoMovieCoreVector3.subtract(
       local(
         prepareHumanPostureSiteFrame(context.body, `${name}${suffix}`)(posture).position,
       ),
@@ -62,29 +62,29 @@ export function prepareCustodyRollOffset(
   }
   const index: IAutoMovieVector3 = point("indexPad");
   const little: IAutoMovieVector3 = point("littlePad");
-  const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const shift: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     little,
     index,
   );
-  const distance: number = AutoMovieEngineVector3.length(shift);
+  const distance: number = AutoMovieCoreVector3.length(shift);
   const normal: IAutoMovieVector3 =
     humanHandPrepareOffset(context.body, side, "palm")().normal;
   const centre: IAutoMovieVector3 =
-    AutoMovieEngineRigidTransform.preparePoint(frame)(site.frame.translation);
-  const spoke: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    AutoMovieCoreRigidTransform.preparePoint(frame)(site.frame.translation);
+  const spoke: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     centre,
     index,
   );
-  const spin: IAutoMovieVector3 = AutoMovieEngineVector3.cross(normal, spoke);
-  const travel: number = AutoMovieEngineVector3.dot(spin, shift);
-  const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
+  const spin: IAutoMovieVector3 = AutoMovieCoreVector3.cross(normal, spoke);
+  const travel: number = AutoMovieCoreVector3.dot(spin, shift);
+  const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
   if (
     distance <= tolerance ||
-    Math.abs(AutoMovieEngineVector3.length(spoke) - radius) > tolerance ||
-    Math.abs(AutoMovieEngineVector3.dot(normal, spoke)) > tolerance ||
-    AutoMovieEngineVector3.distance(
+    Math.abs(AutoMovieCoreVector3.length(spoke) - radius) > tolerance ||
+    Math.abs(AutoMovieCoreVector3.dot(normal, spoke)) > tolerance ||
+    AutoMovieCoreVector3.distance(
       shift,
-      AutoMovieEngineVector3.scale(spin, (Math.sign(travel) * distance) / radius),
+      AutoMovieCoreVector3.scale(spin, (Math.sign(travel) * distance) / radius),
     ) > tolerance
   )
     return withContactWarnings(refuseHumanMotion({
@@ -95,16 +95,16 @@ export function prepareCustodyRollOffset(
       fix: "shape the pads and seat the rolling site on the index pad first",
     }, film, wrist.position), observed);
   // The engine's rolling constraint translates by radius times the arc
-  // in AutoMovieEnginePhysicalProp.roll. Here the pad path supplies that arc.
+  // in AutoMovieCorePhysicalProp.roll. Here the pad path supplies that arc.
   const angle: number = (Math.sign(travel) * distance * 180) / (Math.PI * radius);
   const turn: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(normal);
+    AutoMovieCoreQuaternion.prepareAxisAngle(normal);
   function value(progress: number): IAutoMovieRigidTransform {
     const rotation: IAutoMovieQuaternion = turn(progress * angle);
     return {
-      position: AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.addScaled(centre, shift, progress),
-        AutoMovieEngineQuaternion.rotateVector(rotation, centre),
+      position: AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.addScaled(centre, shift, progress),
+        AutoMovieCoreQuaternion.rotateVector(rotation, centre),
       ),
       rotation,
     };

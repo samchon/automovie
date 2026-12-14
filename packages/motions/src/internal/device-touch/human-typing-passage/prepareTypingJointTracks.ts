@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -54,7 +54,7 @@ export function prepareTypingJointTracks(
           ({
             time,
             joints,
-          }: ITypingJointKey): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+          }: ITypingJointKey): AutoMovieCoreMotionKeyCurve.IVectorKey => {
             const [x, y, z]: readonly [number, number, number] = joints[bone]!;
             return { type: "pass", time, value: { x, y, z } };
           },

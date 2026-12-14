@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -38,9 +38,9 @@ export function prepareWardrobeArm(
     site,
   );
   function wrist(target: IAutoMovieRigidTransform): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.subtract(
+    return AutoMovieCoreVector3.subtract(
       target.position,
-      AutoMovieEngineQuaternion.rotateVector(target.rotation, site),
+      AutoMovieCoreQuaternion.rotateVector(target.rotation, site),
     );
   }
   const elbow: (t: number) => IAutoMovieVector3 = prepareHumanElbowPath(

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import type { Endpoint } from "./Endpoint";
@@ -28,7 +28,7 @@ describe("prepareNear", (): void => {
     origin: { x, y: 0.5, z: 0 },
     rotation,
   });
-  const slip: number = AutoMovieEngineFilmTolerance.SLIP;
+  const slip: number = AutoMovieCoreFilmTolerance.SLIP;
 
   test("holds two placements whose corners move within a planted foot's slip", (): void => {
     assert.equal(near(at(1), at(1)), true);
@@ -41,7 +41,7 @@ describe("prepareNear", (): void => {
 
   test("parts a turn that keeps the centre but swings a corner beyond the slip", (): void => {
     // A 2° turn moves a corner 0.36 m out by about 12.6 mm.
-    const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({
+    const turned: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({
       x: 0,
       y: 1,
       z: 0,

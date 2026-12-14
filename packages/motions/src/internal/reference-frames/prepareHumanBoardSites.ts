@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -79,7 +79,7 @@ export function prepareHumanBoardSites(
     rotation: b.frame.rotation,
   };
   return (film: number): IBoardSites => {
-    const world: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> = AutoMovieEngineRigidTransform.prepareCompose(
+    const world: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose> = AutoMovieCoreRigidTransform.prepareCompose(
       board.frame(film),
     );
     return {

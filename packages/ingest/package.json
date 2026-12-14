@@ -41,7 +41,7 @@
     }
   },
   "dependencies": {
-    "@automovie/engine": "workspace:^",
+    "@automovie/core": "workspace:^",
     "@automovie/interface": "workspace:^",
     "@gltf-transform/core": "catalog:gltf"
   },

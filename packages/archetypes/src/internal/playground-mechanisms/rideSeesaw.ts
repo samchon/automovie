@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSeesaw } from "../../architecture/AutoMovieArchetypeSeesaw";
@@ -38,7 +38,7 @@ export function rideSeesaw(
 ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeSeesaw.IRideResult> {
   const limit: number =
     Math.asin(seesaw.dimensions.pivot! / (seesaw.dimensions.length! / 2)) /
-    AutoMovieEngineQuaternion.DEG2RAD;
+    AutoMovieCoreQuaternion.DEG2RAD;
   for (const [index, at] of ride.pushes.entries()) {
     const before: number = index === 0 ? ride.settle : ride.pushes[index - 1]!;
     if (at < before + ride.swing || ride.swing <= 0)
@@ -52,10 +52,10 @@ export function rideSeesaw(
         fix: "space the push-offs at least one rock apart",
       });
   }
-  const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share: eased }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const rock: (angleDeg: number) => IAutoMovieTransform["rotation"] =
-    AutoMovieEngineQuaternion.prepareAxisAngle(X_AXIS);
+    AutoMovieCoreQuaternion.prepareAxisAngle(X_AXIS);
   function angle(t: number): number {
     // Held level until it is let go, the front end then drops to the ground.
     if (t <= ride.settle) return 0;

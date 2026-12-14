@@ -1,4 +1,4 @@
-import { type AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
+import { type AutoMovieCorePhysicsGjkTypes } from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -12,7 +12,7 @@ import type { IMaterialPairShape } from "./IMaterialPairShape";
 export function isMaterialPairSupported(
   shape: IMaterialPairShape,
   pose: IAutoMovieRigidTransform,
-): AutoMovieEnginePhysicsGjkTypes.Support {
+): AutoMovieCorePhysicsGjkTypes.Support {
   return (direction: IAutoMovieVector3): IAutoMovieVector3 =>
     shape.support(pose, direction);
 }

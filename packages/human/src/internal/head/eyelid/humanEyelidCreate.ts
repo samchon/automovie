@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineEnvelope,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreEnvelope,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanEyeSeat,
@@ -41,12 +41,12 @@ export function humanEyelidCreate(
   // Projected coordinates relative to the globe centre.
   const plane: [number, number][] = raw.map(
     (p: AutoMovieVector3Tuple): [number, number] => [
-      AutoMovieEngineSolidVector.dot(
-        AutoMovieEngineSolidVector.sub(p, globe.centre),
+      AutoMovieCoreSolidVector.dot(
+        AutoMovieCoreSolidVector.sub(p, globe.centre),
         globe.lateral,
       ),
-      AutoMovieEngineSolidVector.dot(
-        AutoMovieEngineSolidVector.sub(p, globe.centre),
+      AutoMovieCoreSolidVector.dot(
+        AutoMovieCoreSolidVector.sub(p, globe.centre),
         globe.up,
       ),
     ],
@@ -106,7 +106,7 @@ export function humanEyelidCreate(
   const upperArc: Set<number> = new Set(
     height(first) > height(second) ? first : second,
   );
-  const smooth = AutoMovieEngineEnvelope.prepareSmooth();
+  const smooth = AutoMovieCoreEnvelope.prepareSmooth();
   const radial: number = humanEyeGlobeDimensions.radial;
   const taper = humanEyelidPrepareSmoothstep(0, humanEyelidRule.taper, smooth);
   const globeBlend = humanEyelidPrepareSmoothstep(
@@ -124,19 +124,19 @@ export function humanEyelidCreate(
       const tlen: number = Math.hypot(tl, tv) || 1;
       const t2: [number, number] = [tl / tlen, tv / tlen];
       const o2: [number, number] = [turn * t2[1], -turn * t2[0]];
-      const tangent: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
-        AutoMovieEngineSolidVector.scale(globe.lateral, t2[0]),
-        AutoMovieEngineSolidVector.scale(globe.up, t2[1]),
+      const tangent: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+        AutoMovieCoreSolidVector.scale(globe.lateral, t2[0]),
+        AutoMovieCoreSolidVector.scale(globe.up, t2[1]),
       );
-      const outward: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
-        AutoMovieEngineSolidVector.scale(globe.lateral, o2[0]),
-        AutoMovieEngineSolidVector.scale(globe.up, o2[1]),
+      const outward: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+        AutoMovieCoreSolidVector.scale(globe.lateral, o2[0]),
+        AutoMovieCoreSolidVector.scale(globe.up, o2[1]),
       );
 
       // Posterior edge: on the globe where it lies behind the point, the
       // calibrated depth beyond its silhouette, never inside it.
       const rho: number = Math.hypot(plane[i]![0], plane[i]![1]);
-      const depth: number = AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, globe.centre), globe.forward);
+      const depth: number = AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(p, globe.centre), globe.forward);
       const globeDepth: number | null = humanEyeGlobeAnterior(rho);
       let placed: number = depth;
       if (globeDepth !== null) {
@@ -145,9 +145,9 @@ export function humanEyelidCreate(
         const free: number = Math.max(depth, surface);
         placed = w > 0 ? w * surface + (1 - w) * free : free;
       }
-      const contact: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+      const contact: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
         p,
-        AutoMovieEngineSolidVector.scale(globe.forward, placed - depth),
+        AutoMovieCoreSolidVector.scale(globe.forward, placed - depth),
       );
 
       const upper: boolean = upperArc.has(i);
@@ -164,9 +164,9 @@ export function humanEyelidCreate(
       return {
         phase: (2 * Math.PI * i) / HUMAN_EYELID_SAMPLES,
         contact,
-        anterior: AutoMovieEngineSolidVector.add(
+        anterior: AutoMovieCoreSolidVector.add(
           contact,
-          AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(globe.forward, thickness), AutoMovieEngineSolidVector.scale(outward, humanEyelidRule.offset)),
+          AutoMovieCoreSolidVector.add(AutoMovieCoreSolidVector.scale(globe.forward, thickness), AutoMovieCoreSolidVector.scale(outward, humanEyelidRule.offset)),
         ),
         outward,
         tangent,

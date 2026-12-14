@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieQuaternion,
@@ -34,7 +34,7 @@ export function prepareHumanFootAnkle(
     // The foot's rotation at zero pitch (heading, no roll): the images of its
     // three axes are the columns every pitch's rotation is composed with.
     const level: IAutoMovieQuaternion = prepareHumanFootRotation(heading, 0)(0);
-    const xs: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const xs: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       level,
       {
         x: 1,
@@ -42,7 +42,7 @@ export function prepareHumanFootAnkle(
         z: 0,
       },
     );
-    const ys: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const ys: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       level,
       {
         x: 0,
@@ -50,7 +50,7 @@ export function prepareHumanFootAnkle(
         z: 0,
       },
     );
-    const zs: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const zs: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       level,
       {
         x: 0,

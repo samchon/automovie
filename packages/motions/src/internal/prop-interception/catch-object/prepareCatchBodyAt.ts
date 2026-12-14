@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCatchObject,
@@ -21,13 +21,13 @@ export function prepareCatchBodyAt(
     context,
     { type: "root" },
   );
-  const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> = AutoMovieEngineQuaternion.prepareAxisAngle(
+  const turn: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> = AutoMovieCoreQuaternion.prepareAxisAngle(
     { x: 0, y: 1, z: 0 },
   );
   const ahead: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   return (t: number): IAutoMovieRigidTransform => {
     const pose: IAutoMovieRigidTransform = root.pose(t);
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       pose.rotation,
       ahead,
     );

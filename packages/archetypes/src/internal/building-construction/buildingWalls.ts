@@ -1,4 +1,4 @@
-import { AutoMovieEnginePlanarGeometry } from "@automovie/engine";
+import { AutoMovieCorePlanarGeometry } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieProfilePoint,
@@ -36,7 +36,7 @@ export function buildingWalls(
         const forward: boolean = compare(a, b) < 0;
         const cuts: IAutoMovieProfilePoint[] = [...points.values()]
           .filter((point: IAutoMovieProfilePoint): boolean =>
-            AutoMovieEnginePlanarGeometry.pointOnSegment(point, a, b),
+            AutoMovieCorePlanarGeometry.pointOnSegment(point, a, b),
           )
           .sort(compare);
         for (let cut: number = 1; cut < cuts.length; ++cut) {

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -36,7 +36,7 @@ export function prepareStaggerDorsal(
   body: IAutoMovieMotionHumanBody,
 ): IStaggerDorsal {
   const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
-    AutoMovieEngineMath.prepareConvexHull2D();
+    AutoMovieCoreMath.prepareConvexHull2D();
   const full: number = walkLegDorsal(1);
   return {
     place: { left: preparePlant("left"), right: preparePlant("right") },
@@ -60,7 +60,7 @@ export function prepareStaggerDorsal(
         placement,
         toes: 0,
         distance: (pressure: IAutoMovieVector3): number =>
-          AutoMovieEngineVector3.distance(nearest(pressure), pressure),
+          AutoMovieCoreVector3.distance(nearest(pressure), pressure),
       };
     };
   }

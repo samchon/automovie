@@ -1,7 +1,7 @@
-import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
+import { AutoMovieCoreDefaultHumanoidRom } from "@automovie/core";
 
 /**
  * The ankle's greatest roll, degrees: the foot's abduction range's high end
- * (`AutoMovieEngineDefaultHumanoidRom`).
+ * (`AutoMovieCoreDefaultHumanoidRom`).
  */
-export const HUMAN_FOOT_RELAX_ROLL_MOST: number = AutoMovieEngineDefaultHumanoidRom.leftFoot!.abduction!.max;
+export const HUMAN_FOOT_RELAX_ROLL_MOST: number = AutoMovieCoreDefaultHumanoidRom.leftFoot!.abduction!.max;

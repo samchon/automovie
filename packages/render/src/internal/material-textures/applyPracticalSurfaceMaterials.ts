@@ -1,4 +1,4 @@
-import { AutoMovieEnginePractical } from "@automovie/engine";
+import { AutoMovieCorePractical } from "@automovie/core";
 import { type IAutoMovieShot } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -56,7 +56,7 @@ export function applyPracticalSurfaceMaterials(
         `Practical surface "${track.node}" part "${track.part}" has no distinct single-material mesh`,
       );
 
-    const selected: string = AutoMovieEnginePractical.samplePracticalSurfaceTrackMaterial(
+    const selected: string = AutoMovieCorePractical.samplePracticalSurfaceTrackMaterial(
       track,
       seconds,
     );

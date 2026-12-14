@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -148,7 +148,7 @@ export function motionHumanLieDown<Instant extends string>(
     entered ?? standing,
   );
   const hipsRest: IAutoMovieVector3 =
-    body.rest[AutoMovieEngineBoneIndex.hips]!;
+    body.rest[AutoMovieCoreBoneIndex.hips]!;
   const lower: (
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(body)();
@@ -231,7 +231,7 @@ export function motionHumanLieDown<Instant extends string>(
     moved: IAutoMovieVector3,
     raised: number,
   ): IAutoMovieMotionHumanPosture {
-    const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const offset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       humanPostureHeading(posture),
       hipsRest,
     );
@@ -309,8 +309,8 @@ export function motionHumanLieDown<Instant extends string>(
     };
   }
   const minimumJerk: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   // Each stage's raw route key placed on the floor. The last of a lateral lie
   // rolls on the heel the stage before it ends with.
   const rollHeel: ((posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3) | undefined =
@@ -423,7 +423,7 @@ export function motionHumanLieDown<Instant extends string>(
     least[index] = nextStart;
   }
   const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       stages.length,
       (i: number): number => least[i]!,
     );

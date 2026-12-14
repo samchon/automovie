@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 /**
  * Cubic Hermite from `a` to `b` with end derivatives `ta`, `tb` at unit
@@ -12,10 +12,10 @@ export function humanSeamHermite(
   tb: readonly number[],
   u: number,
 ): number[] {
-  const h00: number = 2 * AutoMovieEngineMath.pow(u, 3) - 3 * u ** 2 + 1;
-  const h10: number = AutoMovieEngineMath.pow(u, 3) - 2 * u ** 2 + u;
-  const h01: number = -2 * AutoMovieEngineMath.pow(u, 3) + 3 * u ** 2;
-  const h11: number = AutoMovieEngineMath.pow(u, 3) - u ** 2;
+  const h00: number = 2 * AutoMovieCoreMath.pow(u, 3) - 3 * u ** 2 + 1;
+  const h10: number = AutoMovieCoreMath.pow(u, 3) - 2 * u ** 2 + u;
+  const h01: number = -2 * AutoMovieCoreMath.pow(u, 3) + 3 * u ** 2;
+  const h11: number = AutoMovieCoreMath.pow(u, 3) - u ** 2;
   return a.map(
     (_: number, k: number): number =>
       h00 * a[k]! + h10 * ta[k]! + h01 * b[k]! + h11 * tb[k]!,

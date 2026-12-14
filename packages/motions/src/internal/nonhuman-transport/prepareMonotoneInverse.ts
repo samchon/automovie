@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 /**
  * The first time at which a non-decreasing function of time reaches a value,
@@ -20,7 +20,7 @@ export function prepareMonotoneInverse(
   return (value: number): number => {
     if (value <= atStart) return start;
     if (value > atEnd) return Infinity;
-    return AutoMovieEngineMath.bracketedBisection(
+    return AutoMovieCoreMath.bracketedBisection(
       (t: number): boolean => f(t) < value,
       start,
       end,

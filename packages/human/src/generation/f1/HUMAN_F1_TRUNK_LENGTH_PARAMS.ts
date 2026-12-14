@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { humanPathRunsLength } from "../../internal/kinematics/path-runs/humanPathRunsLength";
@@ -10,12 +10,12 @@ import type { IHumanTrunkLengthParams } from "../../internal/trunk-connections/t
 const floor: AutoMovieVector3Tuple = humanF1PlacementPoint("axisFloor");
 const crown: AutoMovieVector3Tuple = humanF1PlacementPoint("axisCrown");
 const tangent: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-  AutoMovieEngineSolidVector.sub(crown, floor),
+  AutoMovieCoreSolidVector.sub(crown, floor),
 );
 
 function f1StationOf(point: AutoMovieVector3Tuple): number {
-  return AutoMovieEngineSolidVector.dot(
-    AutoMovieEngineSolidVector.sub(point, floor),
+  return AutoMovieCoreSolidVector.dot(
+    AutoMovieCoreSolidVector.sub(point, floor),
     tangent,
   );
 }

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineCompositionContact,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreCompositionContact,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPrepared,
@@ -52,10 +52,10 @@ describe("human strike scan swept bounds (#4774)", async () => {
     for (const placed of placeColliders(bones)) {
       for (const shape of placed.shapes) {
         const centre: IAutoMovieVector3 =
-          AutoMovieEngineRigidTransform.preparePoint(placed.pose)(
+          AutoMovieCoreRigidTransform.preparePoint(placed.pose)(
             shape.transform.position,
           );
-        const distance: number = AutoMovieEngineVector3.distance(centre, root);
+        const distance: number = AutoMovieCoreVector3.distance(centre, root);
         assert.ok(
           distance <= reach,
           `${placed.bone}/${shape.id} distance ${distance} exceeds reach ${reach}`,
@@ -147,7 +147,7 @@ describe("human strike scan swept bounds (#4774)", async () => {
       const center: IAutoMovieVector3 = { x, y: 1.0, z: 0 };
       const radius: number = 0.25;
       function distance(point: IAutoMovieVector3): number {
-        return AutoMovieEngineVector3.distance(point, center) - radius;
+        return AutoMovieCoreVector3.distance(point, center) - radius;
       }
       return {
         id: subject,
@@ -234,13 +234,13 @@ describe("human strike scan swept bounds (#4774)", async () => {
     ];
 
     const boundedEvents: readonly IAutoMovieResolveContactEvents.IEvent[] =
-      AutoMovieEngineCompositionContact.prepareResolveEvents({
+      AutoMovieCoreCompositionContact.prepareResolveEvents({
         weapons: [makeWeapon(true)],
         bodies: boundedBodies,
         step: 1 / 60,
       })(0, 1);
     const unboundedEvents: readonly IAutoMovieResolveContactEvents.IEvent[] =
-      AutoMovieEngineCompositionContact.prepareResolveEvents({
+      AutoMovieCoreCompositionContact.prepareResolveEvents({
         weapons: [makeWeapon(false)],
         bodies: unboundedBodies,
         step: 1 / 60,
@@ -294,7 +294,7 @@ describe("human strike scan swept bounds (#4774)", async () => {
         },
       );
       const events: readonly IAutoMovieResolveContactEvents.IEvent[] =
-        AutoMovieEngineCompositionContact.prepareResolveEvents({
+        AutoMovieCoreCompositionContact.prepareResolveEvents({
           weapons: [makeWeapon(true)],
           bodies: [striker, target, ...bystanders],
           step: 1 / 60,
@@ -338,7 +338,7 @@ describe("human strike scan swept bounds (#4774)", async () => {
       },
     );
     const remoteEvents: readonly IAutoMovieResolveContactEvents.IEvent[] =
-      AutoMovieEngineCompositionContact.prepareResolveEvents({
+      AutoMovieCoreCompositionContact.prepareResolveEvents({
         weapons: [makeWeapon(true)],
         bodies: remoteBodies,
         step: 1 / 60,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IArcheryFlightImpactCandidate } from "./IArcheryFlightImpactCandidate";
@@ -15,13 +15,13 @@ export function findPlaneHit(
   duration: number,
   target: IArcheryFlightPlaneTarget,
 ): IArcheryFlightImpactCandidate | null {
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
     target.normal,
   );
-  const a: number = 0.5 * AutoMovieEngineVector3.dot(gravity, normal);
-  const b: number = AutoMovieEngineVector3.dot(v0, normal);
-  const c: number = AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(tip0, target.point),
+  const a: number = 0.5 * AutoMovieCoreVector3.dot(gravity, normal);
+  const b: number = AutoMovieCoreVector3.dot(v0, normal);
+  const c: number = AutoMovieCoreVector3.dot(
+    AutoMovieCoreVector3.subtract(tip0, target.point),
     normal,
   );
 

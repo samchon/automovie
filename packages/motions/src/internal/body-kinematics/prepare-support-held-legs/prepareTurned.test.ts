@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import { AutoMovieCoreHingedArmSwivel } from "@automovie/core";
 
 import { prepareTurned } from "./prepareTurned";
 
 test("blends the swivel on its shortest arc, including across the wrap", () => {
   const across = prepareTurned({ branch: 1, swivel: 170, tolerance: 1 }, { branch: 1, swivel: -170, tolerance: 1 })!;
-  assert.deepEqual(across(0), { branch: 1, swivel: 170, tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION });
+  assert.deepEqual(across(0), { branch: 1, swivel: 170, tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION });
   assert.equal(across(0.5).swivel, 180);
   assert.equal(across(1).swivel, 190);
   const plain = prepareTurned({ branch: -1, swivel: 10, tolerance: 1 }, { branch: -1, swivel: 50, tolerance: 1 })!;

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootGuide,
@@ -37,8 +37,8 @@ export function humanFootGuideAt(
       (c: number): number =>
         a * g.values[lo]![c]! +
         b * g.values[hi]![c]! +
-        (((AutoMovieEngineMath.pow(a, 3) - a) * g.curvatures[lo]![c]! +
-          (AutoMovieEngineMath.pow(b, 3) - b) * g.curvatures[hi]![c]!) *
+        (((AutoMovieCoreMath.pow(a, 3) - a) * g.curvatures[lo]![c]! +
+          (AutoMovieCoreMath.pow(b, 3) - b) * g.curvatures[hi]![c]!) *
           h *
           h) /
           6,
@@ -46,11 +46,11 @@ export function humanFootGuideAt(
   }
   const f: IAutoMovieLoftSectionFrame = humanFootFanPlane(line, station);
 
-  return AutoMovieEngineSolidVector.add(
+  return AutoMovieCoreSolidVector.add(
     f.origin,
-    AutoMovieEngineSolidVector.add(
-      AutoMovieEngineSolidVector.scale(f.v, q[0]),
-      AutoMovieEngineSolidVector.scale(f.u, q[1]),
+    AutoMovieCoreSolidVector.add(
+      AutoMovieCoreSolidVector.scale(f.v, q[0]),
+      AutoMovieCoreSolidVector.scale(f.u, q[1]),
     ),
   );
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineSchedule } from "@automovie/engine";
+import { AutoMovieCoreSchedule } from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieMotionHumanAuditMotion,
@@ -56,7 +56,7 @@ import { exemptions } from "./exemptions";
  *   self-collision matrix, which sets aside the pairs that collide in the
  *   default pose (Chitta, Sucan and Cousins 2012, MoveIt, IEEE Robot Autom Mag
  *   19:18). Where that reference depth is itself more than the skin gives
- *   (`AutoMovieEngineFilmTolerance.SELF`), the two convex colliders occupy one volume by their build, as
+ *   (`AutoMovieCoreFilmTolerance.SELF`), the two convex colliders occupy one volume by their build, as
  *   the upper arm's and the trunk's do along the flank, and their corners are
  *   set aside altogether, as that matrix does; below it the reference depth is
  *   kept as the allowance. A point of a bone's axis keeps its own reference
@@ -69,7 +69,7 @@ import { exemptions } from "./exemptions";
  * contact window (`exemptions`): the hand is meant to lie there. An arm's
  * segment a law declares lying on a segment of the same person (a self-hug's
  * forearm on the other forearm or on the chest) is read against that segment
- * only beyond `AutoMovieEngineFilmTolerance.SELF` over its window: a resting forearm may press the skin as
+ * only beyond `AutoMovieCoreFilmTolerance.SELF` over its window: a resting forearm may press the skin as
  * far as it gives, and no deeper.
  */
 
@@ -137,7 +137,7 @@ export function measure(
         due: 0,
         kept: -1,
         recorded: AUTO_MOVIE_MOTION_HUMAN_AUDIT_TANGLE_MARGIN_NANOMETRE,
-        advance: AutoMovieEngineSchedule.prepareAdvanceGrid(
+        advance: AutoMovieCoreSchedule.prepareAdvanceGrid(
           times.length - 1,
           (from: number, to: number): number =>
             travelled[to]![i]! -

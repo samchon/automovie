@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieResolvedBone,
@@ -33,14 +33,14 @@ export function readMountHangingAnkle(
   const knee: IAutoMovieResolvedBone =
     bones[
       side === "left"
-        ? AutoMovieEngineBoneIndex.leftLowerLeg
-        : AutoMovieEngineBoneIndex.rightLowerLeg
+        ? AutoMovieCoreBoneIndex.leftLowerLeg
+        : AutoMovieCoreBoneIndex.rightLowerLeg
     ]!;
   const ankle: IAutoMovieResolvedBone =
     bones[
       side === "left"
-        ? AutoMovieEngineBoneIndex.leftFoot
-        : AutoMovieEngineBoneIndex.rightFoot
+        ? AutoMovieCoreBoneIndex.leftFoot
+        : AutoMovieCoreBoneIndex.rightFoot
     ]!;
   const { x, y, z } = knee.worldPosition;
   const shank: number = Math.hypot(
@@ -53,8 +53,8 @@ export function readMountHangingAnkle(
     const hip: IAutoMovieResolvedBone | undefined =
       bones[
         side === "left"
-          ? AutoMovieEngineBoneIndex.leftUpperLeg
-          : AutoMovieEngineBoneIndex.rightUpperLeg
+          ? AutoMovieCoreBoneIndex.leftUpperLeg
+          : AutoMovieCoreBoneIndex.rightUpperLeg
       ];
     if (hip !== undefined) {
       const thigh: number = Math.hypot(

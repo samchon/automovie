@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanJointCentres,
@@ -28,11 +28,11 @@ export function humanNeutralTurnBody(
     direction: (bone: string): AutoMovieVector3Tuple => {
       const j: IAutoMovieHumanJointCentres.IJoint = byBone.get(bone)!;
       return humanSegmentFrameUnit(
-        AutoMovieEngineSolidVector.sub(j.toward, j.position),
+        AutoMovieCoreSolidVector.sub(j.toward, j.position),
       );
     },
     between: (from: string, to: string): AutoMovieVector3Tuple =>
-      AutoMovieEngineSolidVector.sub(
+      AutoMovieCoreSolidVector.sub(
         byBone.get(to)!.position,
         byBone.get(from)!.position,
       ),

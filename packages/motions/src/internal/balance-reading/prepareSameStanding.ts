@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanLeanInto,
@@ -27,7 +27,7 @@ export function prepareSameStanding(
   for (
     let bone: AutoMovieHumanoidBone | null | undefined = shoulder;
     bone !== null && bone !== undefined;
-    bone = body.bones[AutoMovieEngineBoneIndex[bone]]?.parent
+    bone = body.bones[AutoMovieCoreBoneIndex[bone]]?.parent
   )
     bones.add(bone);
   const joints = [...bones].map((bone) => {

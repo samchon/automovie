@@ -1,4 +1,4 @@
-import { AutoMovieEngineSha256DigestPattern } from "@automovie/engine";
+import { AutoMovieCoreSha256DigestPattern } from "@automovie/core";
 import type { IAutoMovieHumanPreparedSkin, IAutoMovieModelPart } from "@automovie/interface";
 
 import type { IHumanSkinTensor } from "./IHumanSkinTensor";
@@ -18,7 +18,7 @@ export function encodeHumanSkin(
   identity: string,
   maximumBytes: number,
 ): Uint8Array<ArrayBuffer> {
-  if (!AutoMovieEngineSha256DigestPattern.test(identity))
+  if (!AutoMovieCoreSha256DigestPattern.test(identity))
     throw new Error("Invalid prepared skin identity");
   // Reject an impossible budget before visiting the skin. While collecting
   // fields the payload alone already gives a lower bound on archive size.

@@ -1,4 +1,4 @@
-import { AutoMovieEnginePlayback } from "@automovie/engine";
+import { AutoMovieCorePlayback } from "@automovie/core";
 import type { IAutoMoviePlaybackEntry } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
@@ -42,11 +42,11 @@ export function bindFilmShotEffects(
           (shot: string): IShotEffectPlacement => ({ shot, time: seconds }),
         );
       const entry: IAutoMoviePlaybackEntry =
-        AutoMovieEnginePlayback.playbackEntryAt(entries, seconds);
+        AutoMovieCorePlayback.playbackEntryAt(entries, seconds);
       return [
         {
           shot: entry.shot,
-          time: AutoMovieEnginePlayback.playbackEntryTime(entry, seconds),
+          time: AutoMovieCorePlayback.playbackEntryTime(entry, seconds),
         },
       ];
     },

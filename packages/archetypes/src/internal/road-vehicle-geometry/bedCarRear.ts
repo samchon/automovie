@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -28,14 +28,14 @@ export function bedCarRear(
   const rail: number = l.belt;
   builder.box(
     "cab-back",
-    AutoMovieEngineVector3.create(l.d.width!, l.top - l.floor, 0.04),
-    AutoMovieEngineVector3.create(0, (l.top + l.floor) / 2, l.back + 0.02),
+    AutoMovieCoreVector3.create(l.d.width!, l.top - l.floor, 0.04),
+    AutoMovieCoreVector3.create(0, (l.top + l.floor) / 2, l.back + 0.02),
     { color: CAR_BODY_PAINT },
   );
   builder.box(
     "bed-floor",
-    AutoMovieEngineVector3.create(inner, 0.06, length),
-    AutoMovieEngineVector3.create(0, floor - 0.03, middle),
+    AutoMovieCoreVector3.create(inner, 0.06, length),
+    AutoMovieCoreVector3.create(0, floor - 0.03, middle),
     {
       color: CAR_BODY_PAINT,
     },
@@ -46,18 +46,18 @@ export function bedCarRear(
   ] as const)
     builder.box(
       name,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         (l.d.width! - inner) / 2,
         rail - floor + 0.06,
         length,
       ),
-      AutoMovieEngineVector3.create(x, (rail + floor - 0.06) / 2, middle),
+      AutoMovieCoreVector3.create(x, (rail + floor - 0.06) / 2, middle),
       { color: CAR_BODY_PAINT },
     );
   builder.box(
     "tailgate",
-    AutoMovieEngineVector3.create(inner, rail - floor, TAILGATE_THICKNESS),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(inner, rail - floor, TAILGATE_THICKNESS),
+    AutoMovieCoreVector3.create(
       0,
       (rail + floor) / 2,
       l.rear + TAILGATE_THICKNESS / 2,
@@ -70,8 +70,8 @@ export function bedCarRear(
     id: "tailgate",
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, floor, l.rear + TAILGATE_THICKNESS / 2),
-      AutoMovieEngineVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, floor, l.rear + TAILGATE_THICKNESS / 2),
+      AutoMovieCoreVector3.create(-1, 0, 0),
       UP,
     ),
     extent: null,
@@ -84,9 +84,9 @@ export function bedCarRear(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, rail, l.rear),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, rail, l.rear),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "hook",
@@ -98,7 +98,7 @@ export function bedCarRear(
     id: "bed",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, floor, middle),
+      AutoMovieCoreVector3.create(0, floor, middle),
     ),
     extent: null,
     width: inner,

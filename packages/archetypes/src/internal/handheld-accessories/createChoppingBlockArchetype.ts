@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -42,8 +42,8 @@ export function createChoppingBlockArchetype(
   builder.rod(
     "round",
     d.radius,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, d.height, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, d.height, 0),
     {
       color: "#8a6a45",
     },
@@ -52,7 +52,7 @@ export function createChoppingBlockArchetype(
     id: "top",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.height, 0),
+      AutoMovieCoreVector3.create(0, d.height, 0),
     ),
     extent: null,
     width: 2 * d.radius,

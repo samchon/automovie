@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieClip,
@@ -80,13 +80,13 @@ export function addBuildingOpening(
     return { ...failure, warnings };
   }
   const facing: IAutoMovieQuaternion = turn
-    ? AutoMovieEngineQuaternion.prepareAxisAngle(
-        AutoMovieEngineVector3.create(0, 1, 0),
+    ? AutoMovieCoreQuaternion.prepareAxisAngle(
+        AutoMovieCoreVector3.create(0, 1, 0),
       )(180)
-    : AutoMovieEngineQuaternion.identity();
+    : AutoMovieCoreQuaternion.identity();
   const datum: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
     local,
-    buildingFrame(AutoMovieEngineVector3.create(center, sill, 0), facing),
+    buildingFrame(AutoMovieCoreVector3.create(center, sill, 0), facing),
   );
   const world: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
     context.frame,
@@ -105,7 +105,7 @@ export function addBuildingOpening(
       assembly.anchors[`${leafKey}/clear/${edge}`] =
         AutoMovieArchetypeFrame.compose(
           world,
-          buildingFrame(AutoMovieEngineVector3.create(x, y, 0)),
+          buildingFrame(AutoMovieCoreVector3.create(x, y, 0)),
         );
   // A door states its leaf's travel as one revolute panel standing `closed`, so
   // lowering stages the leaf exactly as its rest pose while the display clip
@@ -168,7 +168,7 @@ export function addBuildingOpening(
     );
     assembly.props.push({ node: id, model: door.leaf, articulation: null });
     const clip: IAutoMovieClip | null = door.clip(
-      AutoMovieEngineQuaternion.multiply(
+      AutoMovieCoreQuaternion.multiply(
         world.rotation,
         door.leafFrame.rotation,
       ),

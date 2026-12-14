@@ -1,8 +1,8 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanQuadraticProgram,
@@ -226,7 +226,7 @@ export function prepareHumanArmTrajectoryConvexification(
       return {
         idx: waypoints[a]![k]!.idx,
         coef: rows3.map(
-          (g: IAutoMovieVector3) => sign * AutoMovieEngineVector3.dot(g, dir),
+          (g: IAutoMovieVector3) => sign * AutoMovieCoreVector3.dot(g, dir),
         ),
       };
     }
@@ -239,7 +239,7 @@ export function prepareHumanArmTrajectoryConvexification(
         // turned by the bases' relative turn.
         const { travel, turn, ends }: IWaypoint = waypoints[a]![k]!;
         for (const { probe, path, speed } of probes) {
-          const d: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+          const d: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
             travel!(
               at.placed[a]![k]!.probes[probe]![0],
               at.placed[a]![k + 1]!.probes[probe]![0],
@@ -257,7 +257,7 @@ export function prepareHumanArmTrajectoryConvexification(
                       a,
                       k,
                       jac[a]![k]!.probe(probe),
-                      AutoMovieEngineQuaternion.rotateVector(turn!, dir),
+                      AutoMovieCoreQuaternion.rotateVector(turn!, dir),
                       -1,
                     ),
                   ]
@@ -270,14 +270,14 @@ export function prepareHumanArmTrajectoryConvexification(
               if (s.idx.length > 0)
                 squares.push({
                   weight: HUMAN_ARM_TRAJECTORY_LENGTH,
-                  residual: AutoMovieEngineVector3.dot(d, e),
+                  residual: AutoMovieCoreVector3.dot(d, e),
                   ...s,
                 });
             }
-          const length: number = AutoMovieEngineVector3.length(d);
+          const length: number = AutoMovieCoreVector3.length(d);
           if (speed && length > 1e-6) {
             const s: ILinear = step(
-              AutoMovieEngineVector3.scale(d, 1 / length),
+              AutoMovieCoreVector3.scale(d, 1 / length),
             );
             if (s.idx.length > 0)
               rows.push({
@@ -353,7 +353,7 @@ export function prepareHumanArmTrajectoryConvexification(
             const own: ILinear = along(a, k, jac[a]![k]!.pad, dir);
             if (located.on === undefined) return own;
             const { arm: b, owner, origin } = located.on;
-            const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+            const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
               contact0,
               origin,
             );
@@ -365,10 +365,10 @@ export function prepareHumanArmTrajectoryConvexification(
                     : owner === "lower"
                       ? column.lower
                       : column.hand;
-                return AutoMovieEngineVector3.add(
+                return AutoMovieCoreVector3.add(
                   moved.origin,
-                  AutoMovieEngineVector3.scale(
-                    AutoMovieEngineVector3.cross(moved.omega, offset),
+                  AutoMovieCoreVector3.scale(
+                    AutoMovieCoreVector3.cross(moved.omega, offset),
                     1000,
                   ),
                 );
@@ -453,7 +453,7 @@ export function prepareHumanArmTrajectoryConvexification(
             for (const e of residual)
               squares.push({
                 weight: HUMAN_ARM_TRAJECTORY_ROTATION,
-                residual: AutoMovieEngineVector3.dot(r, e),
+                residual: AutoMovieCoreVector3.dot(r, e),
                 ...along(a, k, jac[a]![k]!.hand, e),
               });
           }
@@ -493,12 +493,12 @@ export function prepareHumanArmTrajectoryConvexification(
           const p: IAutoMovieVector3 = pair.point;
           const g: IAutoMovieVector3 =
             pair.direction ??
-            AutoMovieEnginePhysics.preparePhysicalShapeNormal(
+            AutoMovieCorePhysics.preparePhysicalShapeNormal(
               pair.shape.shape,
             )(pair.shape.pose)(
               p,
-              AutoMovieEngineVector3.normalize(
-                AutoMovieEngineVector3.subtract(p, pair.shape.centre),
+              AutoMovieCoreVector3.normalize(
+                AutoMovieCoreVector3.subtract(p, pair.shape.centre),
               ),
             );
           const v: ILinear = along(
@@ -538,12 +538,12 @@ export function prepareHumanArmTrajectoryConvexification(
           const p: IAutoMovieVector3 =
             at.placed[a]![k]!.probes[pair.probe]![0];
           const g: IAutoMovieVector3 =
-            AutoMovieEnginePhysics.preparePhysicalShapeNormal(
+            AutoMovieCorePhysics.preparePhysicalShapeNormal(
               pair.shape.shape,
             )(pair.shape.pose)(
               p,
-              AutoMovieEngineVector3.normalize(
-                AutoMovieEngineVector3.subtract(p, pair.shape.centre),
+              AutoMovieCoreVector3.normalize(
+                AutoMovieCoreVector3.subtract(p, pair.shape.centre),
               ),
             );
           const s: ILinear = join(

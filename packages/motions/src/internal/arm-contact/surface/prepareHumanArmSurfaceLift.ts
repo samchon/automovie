@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMoviePhysicalShapeNearest,
   IAutoMovieVector3,
@@ -34,8 +34,8 @@ export function prepareHumanArmSurfaceLift(
   const shape: NonNullable<IHumanArmTrajectoryPairsLocated["shape"]> = at.shape;
   const height: number = at.height ?? at.gap(at.point);
   const touch: ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest
-  > = AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape.shape);
+    typeof AutoMovieCorePhysics.preparePhysicalShapeNearest
+  > = AutoMovieCorePhysics.preparePhysicalShapeNearest(shape.shape);
   const above: number = Math.max(0, height);
   const resolution: number = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
   return (contact: IAutoMovieVector3): IHumanArmSurfaceLiftReading => {
@@ -48,10 +48,10 @@ export function prepareHumanArmSurfaceLift(
       };
     }
     // A supporting normal is a subgradient of the convex signed distance.
-    if (AutoMovieEngineVector3.dot(normal, nearest.normal) >= 0) return local();
+    if (AutoMovieCoreVector3.dot(normal, nearest.normal) >= 0) return local();
     let high: number =
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(shape.centre, contact),
+      AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(shape.centre, contact),
         normal,
       ) +
       shape.radius +
@@ -59,16 +59,16 @@ export function prepareHumanArmSurfaceLift(
       resolution;
     if (high <= 0) return local();
     function point(distance: number): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         contact,
-        AutoMovieEngineVector3.scale(normal, distance),
+        AutoMovieCoreVector3.scale(normal, distance),
       );
     }
     const deepest: IAutoMoviePhysicalShapeNearest.IResult =
       touch(shape.pose, contact, point(high));
     if (deepest.distance >= height) return local();
-    let low: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(deepest.at, contact),
+    let low: number = AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(deepest.at, contact),
       normal,
     );
     // The signed distance is nondecreasing after the ray's minimum. Keep the

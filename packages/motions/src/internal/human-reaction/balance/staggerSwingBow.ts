@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -53,10 +53,10 @@ export function staggerSwingBow(
   const need: ReturnType<typeof prepareStaggerSwingBowNeed> =
     prepareStaggerSwingBowNeed(fixed, normal);
   // The least bow on each side over the swing, the largest of each second's
-  // need found by Brent's method (`AutoMovieEngineMath.bracketedMinimum`)
+  // need found by Brent's method (`AutoMovieCoreMath.bracketedMinimum`)
   // to the display's frame (`STEP`).
   function largest(side: 0 | 1): number {
-    return -AutoMovieEngineMath.bracketedMinimum(
+    return -AutoMovieCoreMath.bracketedMinimum(
       (t: number): number => {
         const foot: IAutoMovieMotionHumanWalkFoot.IScheduled = swing(t);
         return -need(sole(foot.placement), foot.swing?.u ?? 0)[side];
@@ -70,7 +70,7 @@ export function staggerSwingBow(
     largest(0),
     largest(1),
     2 *
-      AutoMovieEngineVector3.distance(
+      AutoMovieCoreVector3.distance(
         prepareHumanFootPoint(body, step.side, "toe")()(step.from),
         prepareHumanFootPoint(body, step.side, "heel")()(step.from),
       ),

@@ -1,4 +1,4 @@
-import { AutoMovieEngineHandAnthropometry } from "@automovie/engine";
+import { AutoMovieCoreHandAnthropometry } from "@automovie/core";
 import type { IAutoMovieHandAnthropometry } from "@automovie/interface";
 
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
@@ -12,9 +12,9 @@ import { fingerLoopDepth } from "./fingerLoopDepth";
  */
 export function drinkwareFingerLoop(k: 0 | 1): IDrinkwareFingerLoop {
   const index: IAutoMovieHandAnthropometry.IJoint =
-    AutoMovieEngineHandAnthropometry.JOINTS[k][1]![1];
+    AutoMovieCoreHandAnthropometry.JOINTS[k][1]![1];
   const middle: IAutoMovieHandAnthropometry.IJoint =
-    AutoMovieEngineHandAnthropometry.JOINTS[k][2]![1];
+    AutoMovieCoreHandAnthropometry.JOINTS[k][2]![1];
   return {
     tall:
       (index.breadth + middle.breadth) * AutoMovieArchetypeUnits.MILLIMETRE,

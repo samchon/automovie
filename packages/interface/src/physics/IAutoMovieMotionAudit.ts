@@ -14,7 +14,7 @@ export namespace IAutoMovieMotionAudit {
    * description.
    *
    * The union requires either a physical profile or geometry-only description
-   * and excludes supplying both. AutoMovieEngineMotionAudit reads the selected
+   * and excludes supplying both. AutoMovieCoreMotionAudit reads the selected
    * description through motionAuditGeometry; frame body identity comes from the
    * inherited policy id. The admission validates the selected
    * representation before sampling; neither branch makes the audited poses a
@@ -30,7 +30,7 @@ export namespace IAutoMovieMotionAudit {
    *
    * Speed limits are m/s, angular limits radians and geometric tolerances
    * metres; support windows use inclusive film seconds and world bone-origin
-   * points. AutoMovieEngineMotionAudit reads these limits independently of the
+   * points. AutoMovieCoreMotionAudit reads these limits independently of the
    * observed frame; absent speed entries are unbounded and absent constraints
    * add no extra checks. Admission requires nonnegative tolerances and valid
    * body-local references. Compression allowance is opt-in; inter-body overlap
@@ -74,7 +74,7 @@ export namespace IAutoMovieMotionAudit {
    * bound.
    *
    * Kind selects actual and limit units: m/s for speed, radians for angle or
-   * joint, metres for all other kinds. AutoMovieEngineMotionAudit allocates
+   * joint, metres for all other kinds. AutoMovieCoreMotionAudit allocates
    * findings in sample traversal order and labels the responsible segment,
    * joint, constraint or inter-body pair. Every violation is retained; the
    * record contains a measured value and the failed bound rather than a
@@ -117,7 +117,7 @@ export namespace IAutoMovieMotionAudit {
    *
    * Start and end are finite film seconds with end >= start; rate is positive
    * finite samples/s and floor is finite world Y in metres.
-   * AutoMovieEngineMotionAudit retains the preceding frame for speed
+   * AutoMovieCoreMotionAudit retains the preceding frame for speed
    * differences during the run. sample and allowed are synchronous callbacks
    * whose exceptions reject the promise. Admission validates policies and
    * sampled frame completeness; callers keep returned frames stable through the

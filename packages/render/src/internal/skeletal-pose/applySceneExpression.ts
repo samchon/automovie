@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieExpression,
   IAutoMovieHumanVisemeWeights,
@@ -29,7 +29,7 @@ import { layerVisemeWeights } from "./layerVisemeWeights";
  * visemes' own shapes instead: each viseme weighs its target, 0 outside a
  * line, and the channels of the joints its visemes own yield by the speaking
  * share, so a held viseme alone sets the jaw and the tongue
- * (`AutoMovieEngineKinematics.visemeExpressionWeights`). Every other channel
+ * (`AutoMovieCoreKinematics.visemeExpressionWeights`). Every other channel
  * keeps its authored weight.
  */
 export function applySceneExpression(
@@ -38,9 +38,9 @@ export function applySceneExpression(
   visemes?: IAutoMovieHumanVisemeWeights,
 ): void {
   const weights: Map<string, number> =
-    AutoMovieEngineKinematics.expressionChannelWeights(expression);
+    AutoMovieCoreKinematics.expressionChannelWeights(expression);
   if (target.visemeTargets === true)
-    for (const [name, weight] of AutoMovieEngineKinematics.visemeExpressionWeights(
+    for (const [name, weight] of AutoMovieCoreKinematics.visemeExpressionWeights(
       weights,
       visemes,
       target.expressionJoints ?? [],

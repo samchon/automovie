@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieBodyMeasure,
@@ -74,8 +74,8 @@ export function stageBladeFootworkSchedule(
   const forward: IAutoMovieVector3 = place(DIRECTIONS.forward);
   const lead: AutoMovieHumanSide =
     params.lead ??
-    (AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(feet.left.ankle, feet.right.ankle),
+    (AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(feet.left.ankle, feet.right.ankle),
       forward,
     ) > 0
       ? "left"
@@ -86,7 +86,7 @@ export function stageBladeFootworkSchedule(
       : params.direction === "back"
         ? opposite(lead)
         : params.direction;
-  const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const travel: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     place(DIRECTIONS[params.direction]),
     distance,
   );

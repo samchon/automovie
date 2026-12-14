@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineText,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreText,
+} from "@automovie/core";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieHumanSegmentFrame,
@@ -70,10 +70,10 @@ export function digestHumanSkin(
       ...(tongueContact ? [HUMAN_MOUTH_CLOSED] : []),
       ...(options.contact === false
         ? []
-        : [AutoMovieEngineFilmTolerance.REFINEMENT]),
+        : [AutoMovieCoreFilmTolerance.REFINEMENT]),
       HUMAN_SPOKEN_VISEMES,
       HUMAN_VISEME_TONGUE_CONTACTS,
-      [...HUMAN_MOUTH_LINING_OWNERS].sort(AutoMovieEngineText.compareCodeUnits),
+      [...HUMAN_MOUTH_LINING_OWNERS].sort(AutoMovieCoreText.compareCodeUnits),
       HUMAN_EYE_TURN,
       ...((options.eyePieces?.length ?? 0) === 0
         ? []

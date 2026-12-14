@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionGroundFit,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreMotionGroundFit,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionGround,
   IAutoMovieMotionStride,
@@ -21,10 +21,10 @@ export function prepareLeggedGround(
   rest: IAutoMovieQuaternion,
   contact: IAutoMovieQuaternion,
 ): (foot: IAutoMovieMotionStride.IFoot) => IAutoMovieQuaternion {
-  const yaw: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const yaw: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   function flat(heading: number): IAutoMovieQuaternion {
-    return AutoMovieEngineQuaternion.multiply(yaw(heading), rest);
+    return AutoMovieCoreQuaternion.multiply(yaw(heading), rest);
   }
   const normalAt: IAutoMovieMotionGround["normal"] = ground?.normal;
   if (normalAt === undefined && ground?.sample === undefined)
@@ -32,11 +32,11 @@ export function prepareLeggedGround(
       flat(foot.heading);
 
   // Preserve each contact's own heading relative to the body at rest.
-  const sole: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+  const sole: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     rest,
     contact,
   );
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     sole,
     { x: 0, y: 0, z: 1 },
   );
@@ -44,15 +44,15 @@ export function prepareLeggedGround(
   // IAutoMovieEffector places +Y out of the contacting surface. A sole
   // authored facing down (QUADRUPED_ENTITY_SOLE) opposes the terrain
   // normal. Preserve its forward axis by the same half turn about +Z.
-  const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const outward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     sole,
     { x: 0, y: 1, z: 0 },
   );
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     contact,
   );
   const toLink: IAutoMovieQuaternion = outward.y < 0
-    ? AutoMovieEngineQuaternion.multiply({ x: 0, y: 0, z: 1, w: 0 }, inverse)
+    ? AutoMovieCoreQuaternion.multiply({ x: 0, y: 0, z: 1, w: 0 }, inverse)
     : inverse;
   // The contact normal belongs to the same point as its height, as in
   // Godot's RayCast3D hit record (scene/3d/physics/ray_cast_3d.cpp).
@@ -65,8 +65,8 @@ export function prepareLeggedGround(
           : stance.normal;
       return normal === null
         ? null
-        : AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineMotionGroundFit.orientation(
+        : AutoMovieCoreQuaternion.multiply(
+            AutoMovieCoreMotionGroundFit.orientation(
               stance.heading + neutral,
               normal,
             ),
@@ -84,15 +84,15 @@ export function prepareLeggedGround(
           rotations[index + 1];
         if (next === undefined || (rotation === null && next === null))
           return null;
-        return AutoMovieEngineQuaternion.prepareSlerp(
+        return AutoMovieCoreQuaternion.prepareSlerp(
           rotation ?? flat(stances[index]!.heading),
           next ?? flat(stances[index + 1]!.heading),
         );
       },
     );
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
 
   return (foot: IAutoMovieMotionStride.IFoot): IAutoMovieQuaternion => {
     if (foot.planted) return rotations[foot.stance] ?? flat(foot.heading);

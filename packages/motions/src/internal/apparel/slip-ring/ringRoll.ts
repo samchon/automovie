@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -51,8 +51,8 @@ export function ringRoll(
     ...custody,
     value: {
       type: "slab",
-      normal: AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(
+      normal: AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.multiply(
           held.offset.rotation,
           wear.frame.rotation,
         ),

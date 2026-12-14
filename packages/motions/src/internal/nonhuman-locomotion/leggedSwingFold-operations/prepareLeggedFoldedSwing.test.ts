@@ -2,9 +2,9 @@ import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineMotionChain,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreMotionChain,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionChain,
   IAutoMovieQuaternion,
@@ -68,7 +68,7 @@ describe("prepareLeggedFoldedSwing", () => {
 
   test("closes the folded chain onto the foot goal, preserves tip world attitude, and eases peak flexion when needed", () => {
     const tip = { x: 0, y: 0.45, z: 0.12 };
-    const wantedHoof = AutoMovieEngineQuaternion.prepareAxisAngle({
+    const wantedHoof = AutoMovieCoreQuaternion.prepareAxisAngle({
       x: 1,
       y: 0,
       z: 0,
@@ -76,7 +76,7 @@ describe("prepareLeggedFoldedSwing", () => {
 
     const folded = fold(parent, restRotations, tip, wantedHoof, 35, { x: 0, y: 0, z: 1 });
     const frames = forwardFrames(parent, folded);
-    const tolerance = 10 * AutoMovieEngineMotionChain.REACH_TOLERANCE;
+    const tolerance = 10 * AutoMovieCoreMotionChain.REACH_TOLERANCE;
     assert.ok(vclose(frames[4]!.position, tip, tolerance));
     assert.ok(qclose(frames[4]!.rotation, wantedHoof, 1e-6));
 

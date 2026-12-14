@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieQuaternion,
@@ -20,13 +20,13 @@ export function prepareCheckLevel(
 ): (rotation: IAutoMovieQuaternion, t: number) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const radius: number = Math.hypot(endpoint.x, endpoint.z);
   return (rotation: IAutoMovieQuaternion, t: number): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
-    const up: number = AutoMovieEngineQuaternion.rotateVector(rotation, {
+    const up: number = AutoMovieCoreQuaternion.rotateVector(rotation, {
       x: 0,
       y: 1,
       z: 0,
     }).y;
     const tilt: number = Math.sqrt(Math.max(0, 1 - up * up));
-    if (up <= 0 || radius * tilt > AutoMovieEngineFilmTolerance.RIGID)
+    if (up <= 0 || radius * tilt > AutoMovieCoreFilmTolerance.RIGID)
       return refuseHumanMotion({
         kind: "base",
         axis: endpoint.axis,

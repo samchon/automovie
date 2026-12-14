@@ -1,8 +1,8 @@
 import * as archetypes from "@automovie/archetypes";
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineMotionTrajectoryPlanner,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreMotionTrajectoryPlanner,
+} from "@automovie/core";
 import type {
   AutoMovieQuadrupedLink,
   IAutoMovieAffordance,
@@ -26,12 +26,12 @@ import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
  * (`AutoMovieMotionLegged.move`) over the animal's entity
  * (`AutoMovieArchetypeQuadrupedEntity.of`), as the playground's ride reader.
  *
- * The trajectory is planned by the engine (`AutoMovieEngineMotionTrajectoryPlanner`), and the
+ * The trajectory is planned by the engine (`AutoMovieCoreMotionTrajectoryPlanner`), and the
  * animal's own species table times its footfalls at its withers height, hip
  * height, mass and tempo, so a trajectory its gaits cannot cover is refused before
  * the take plays. Each film second reads the plan's root as the animal's
  * placement and draws the animal at the plan's pose
- * (`AutoMovieEngineEntity.prepareDraw`), its neck nodding, as an archetype re-posed
+ * (`AutoMovieCoreEntity.prepareDraw`), its neck nodding, as an archetype re-posed
  * with its contacts moved by the links their sites ride, so a rider reads the
  * saddle where the animal carries it. The ride's instants are the plan's: the
  * trajectory's and the footfalls'.
@@ -49,7 +49,7 @@ export function playgroundLeggedMove(
   const result = playgroundLeggedMove.prepare(animal, trajectory, subject);
   if (!result.success) return result;
   const { plan, prepared, restLinks } = result.value;
-  const draw = AutoMovieEngineEntity.prepareDrawFromLinks(animal, prepared.entity, restLinks);
+  const draw = AutoMovieCoreEntity.prepareDrawFromLinks(animal, prepared.entity, restLinks);
   const value: ArchetypeRegistry.IRide = {
     plan,
     linkParts: prepared.entity.bodies.flatMap(({ parts }) => parts),
@@ -136,7 +136,7 @@ export namespace playgroundLeggedMove {
     subject: string,
   ): IAutoMovieResult<IInputs, IAutoMovieError, null> {
     const planned = PlaygroundConstraintRefusal.located(
-      AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory),
+      AutoMovieCoreMotionTrajectoryPlanner.plan(trajectory),
       subject,
     );
     if (!planned.success) return { ...planned, value: null };
@@ -145,7 +145,7 @@ export namespace playgroundLeggedMove {
       id: subject,
     };
     const prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink, string> =
-      AutoMovieEngineEntity.prepare(entity);
+      AutoMovieCoreEntity.prepare(entity);
     const restLinks: ISkeleton["restLinks"] = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
     const hip: number = restLinks.leftHindFemur.position.y;
     const dimensions: Readonly<Partial<Record<string, number>>> = animal.dimensions;

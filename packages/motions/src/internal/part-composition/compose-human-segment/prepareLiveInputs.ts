@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionFrameSample,
@@ -54,7 +54,7 @@ export function prepareLiveInputs(
             prepareHumanBoneSelector(entity, actor.body, target);
           if (!selector.success) return undefined;
           bones.add(selector.value.bone);
-          const index: number = AutoMovieEngineBoneIndex[selector.value.bone];
+          const index: number = AutoMovieCoreBoneIndex[selector.value.bone];
           writes.push((pose: IAutoMovieResolvedBones, frames: Frames): void => {
             const frame: IAutoMovieRigidTransform = readPosedBoneRigidFrame(pose[index]!);
             frames[slot] = poseInput(selector.value.place(frame));

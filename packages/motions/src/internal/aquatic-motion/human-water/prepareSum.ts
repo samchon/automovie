@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanWater,
@@ -37,12 +37,12 @@ export function prepareSum(
       const force: IAutoMovieResolveHydrodynamicForce.IForce =
         segment.resolve({ centre: segment.centreAt(bones), velocity });
       lift += force.buoyancy.y;
-      drag = AutoMovieEngineVector3.add(drag, force.drag);
+      drag = AutoMovieCoreVector3.add(drag, force.drag);
       submerged += force.submerged;
     }
     return {
       buoyancy: { x: 0, y: lift, z: 0 },
-      drag: AutoMovieEngineVector3.add(drag, finDrag(bones, velocity)),
+      drag: AutoMovieCoreVector3.add(drag, finDrag(bones, velocity)),
       submerged,
       volume,
     };

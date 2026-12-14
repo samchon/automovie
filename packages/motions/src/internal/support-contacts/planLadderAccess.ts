@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -116,18 +116,18 @@ export function planLadderAccess(
     );
 
   const model: IAutoMovieRigidTransform = landing.frame(context.offset);
-  const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const center: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     model.position,
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       model.rotation,
       surface.frame.translation,
     ),
   );
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+  const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     model.rotation,
     surface.frame.rotation,
   );
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     turn,
     {
       x: 0,
@@ -135,7 +135,7 @@ export function planLadderAccess(
       z: 0,
     },
   );
-  const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const across: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     turn,
     {
       x: 1,
@@ -143,7 +143,7 @@ export function planLadderAccess(
       z: 0,
     },
   );
-  const into: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(turn, {
+  const into: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(turn, {
     x: 0,
     y: 0,
     z: 1,
@@ -151,10 +151,10 @@ export function planLadderAccess(
   const local: IAutoMovieVector3 = frame.local(center);
   const yaw: number = ladder.frame.yaw;
   const acrossIn: IAutoMovieVector3 = frame.local(
-    AutoMovieEngineVector3.add(center, across),
+    AutoMovieCoreVector3.add(center, across),
   );
   const intoIn: IAutoMovieVector3 = frame.local(
-    AutoMovieEngineVector3.add(center, into),
+    AutoMovieCoreVector3.add(center, into),
   );
   if (
     normal.y < 0.999 ||
@@ -200,7 +200,7 @@ export function planLadderAccess(
     PLAN_LADDER_ACCESS_BOUNDS_HEEL_ROOM * body.measure.footLength;
   if (
     context.entry.base.kind !== "standing" ||
-    Math.abs(AutoMovieEngineMath.wrapDegrees(context.entry.posture.yaw - yaw)) >
+    Math.abs(AutoMovieCoreMath.wrapDegrees(context.entry.posture.yaw - yaw)) >
       15 ||
     Math.abs(trace.x) > 0.15 ||
     (down
@@ -232,7 +232,7 @@ export function planLadderAccess(
   type Points = Record<AutoMovieHumanSide, IAutoMovieVector3>;
   const rung: ReturnType<typeof humanLadderPrepareRung> =
     humanLadderPrepareRung(ladder);
-  const dip: number = Math.abs(body.rest[AutoMovieEngineBoneIndex.leftFoot]!.x);
+  const dip: number = Math.abs(body.rest[AutoMovieCoreBoneIndex.leftFoot]!.x);
   if (
     dip + PLAN_LADDER_ACCESS_BOUNDS_SOLE_MARGIN >
       Math.min(
@@ -272,8 +272,8 @@ export function planLadderAccess(
     context.entry.pose,
   );
   const toes: Points = {
-    left: entered[AutoMovieEngineBoneIndex.leftToes]!.worldPosition,
-    right: entered[AutoMovieEngineBoneIndex.rightToes]!.worldPosition,
+    left: entered[AutoMovieCoreBoneIndex.leftToes]!.worldPosition,
+    right: entered[AutoMovieCoreBoneIndex.rightToes]!.worldPosition,
   };
   function neutralToe(side: AutoMovieHumanSide): IAutoMovieVector3 {
     const leg: IAutoMovieHumanLimbGoal =
@@ -361,9 +361,9 @@ export function planLadderAccess(
     return stage(part, "grip", {
       subject: context.params.ladder,
       key: rail.id + ":" + level,
-      point: AutoMovieEngineVector3.add(
+      point: AutoMovieCoreVector3.add(
         rail.center,
-        AutoMovieEngineVector3.scale(rail.axis, along),
+        AutoMovieCoreVector3.scale(rail.axis, along),
       ),
       grip: { rail: !rail.id.startsWith("rung"), rung: undefined },
     });

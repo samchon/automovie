@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanPropReader,
@@ -42,15 +42,15 @@ export function prepareRead(
   return (t: number): IPair | undefined => {
     const model: IAutoMovieRigidTransform = ladder.frame(t);
     const rails: IRail[] = bars.map((bar: IAutoMovieAffordance): IRail => {
-      const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const center: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         model.position,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           model.rotation,
           bar.frame.translation,
         ),
       );
-      const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(model.rotation, bar.frame.rotation),
+      const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.multiply(model.rotation, bar.frame.rotation),
         { x: 1, y: 0, z: 0 },
       );
       return {

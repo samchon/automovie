@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -70,16 +70,16 @@ export function preparePlantedHumanStance(
       ? leftAnchor
       : needLeft
         ? goal(
-            frames![AutoMovieEngineBoneIndex.leftFoot]!,
-            frames![AutoMovieEngineBoneIndex.leftLowerLeg]!,
+            frames![AutoMovieCoreBoneIndex.leftFoot]!,
+            frames![AutoMovieCoreBoneIndex.leftLowerLeg]!,
           )
         : undefined;
     const rightLeg: IAutoMovieHumanLimbGoal | undefined = rightAnchor?.planted
       ? rightAnchor
       : needRight
         ? goal(
-            frames![AutoMovieEngineBoneIndex.rightFoot]!,
-            frames![AutoMovieEngineBoneIndex.rightLowerLeg]!,
+            frames![AutoMovieCoreBoneIndex.rightFoot]!,
+            frames![AutoMovieCoreBoneIndex.rightLowerLeg]!,
           )
         : undefined;
     return {

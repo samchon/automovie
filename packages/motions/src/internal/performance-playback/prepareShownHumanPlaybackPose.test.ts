@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEnginePhysicsCache } from "@automovie/engine";
+import { AutoMovieCorePhysicsCache } from "@automovie/core";
 import type {
   IAutoMoviePhysicalProfile,
   IAutoMoviePose,
@@ -180,7 +180,7 @@ function windowOf(
           maximumSteps: steps,
           maximumSegments: 1,
         },
-        cache: new AutoMovieEnginePhysicsCache(`${start}-${end}`, rate, duration),
+        cache: new AutoMovieCorePhysicsCache(`${start}-${end}`, rate, duration),
         recomputedSteps: 0,
         tracking: [],
         trackingAt: () => [],

@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieVector3,
@@ -31,7 +31,7 @@ export function humanTraceKeyed(
   const curve: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
     type: "vector",
     keys: points.map(
-      (point: IAutoMovieVector3, i: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+      (point: IAutoMovieVector3, i: number): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
         time: times[i]!,
         type: stopped.has(times[i]!) ? "stop" : "pass",
         value: point,

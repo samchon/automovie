@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -17,14 +17,14 @@ export function prepareContactLineTurnRigidContactFrames(
   direction: IAutoMovieVector3,
 ): (degrees: number) => AutoMovieArchetypeFrame.IMotion {
   const pivot: IAutoMovieVector3 = { ...through };
-  const rotate = AutoMovieEngineQuaternion.prepareAxisAngle(direction);
+  const rotate = AutoMovieCoreQuaternion.prepareAxisAngle(direction);
   return (degrees): AutoMovieArchetypeFrame.IMotion => {
     const rotation: IAutoMovieQuaternion = rotate(degrees);
     return {
       rotation,
-      translation: AutoMovieEngineVector3.subtract(
+      translation: AutoMovieCoreVector3.subtract(
         pivot,
-        AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
+        AutoMovieCoreQuaternion.rotateVector(rotation, pivot),
       ),
     };
   };

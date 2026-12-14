@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieArticulatedRig,
@@ -62,7 +62,7 @@ export function prepareShakes<Link extends string>(
           "Shake no wider than every link's declared twist range.",
           `${link} twists only over [${range.min}, ${range.max}] degrees`,
         );
-      twists.push(AutoMovieEngineQuaternion.prepareAxisAngle(joint.axes.twist));
+      twists.push(AutoMovieCoreQuaternion.prepareAxisAngle(joint.axes.twist));
     }
     // Dickerson, Mills and Hu (2012), figure 1b, measures the axial shake as
     // a periodic angular displacement. The raised-cosine window seals both
@@ -79,7 +79,7 @@ export function prepareShakes<Link extends string>(
       const weight: number = Math.sin(scale * elapsed) ** 2 * amplitude;
       const phase: number = frequency * elapsed;
       for (const [j, link] of links.entries())
-        poses[link] = AutoMovieEngineQuaternion.multiply(
+        poses[link] = AutoMovieCoreQuaternion.multiply(
           poses[link] ?? ORIGIN.rotation,
           twists[j]!(weight * Math.sin(phase - j * lag)),
         );

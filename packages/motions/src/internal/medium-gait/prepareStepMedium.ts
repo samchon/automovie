@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineVector3,
-  AutoMovieEngineWind,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreVector3,
+  AutoMovieCoreWind,
+} from "@automovie/core";
 import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionError,
@@ -49,8 +49,8 @@ export function prepareStepMedium(
     return { success: true, value: (gait) => ({ gait, apply: keepStepMediumPlan }) };
   const { body, entry } = context;
   const { measure }: typeof body = body;
-  const gl: number = AutoMovieEngineGravity.STANDARD * measure.hipHeight;
-  const weight: number = body.massModel.mass * AutoMovieEngineGravity.STANDARD;
+  const gl: number = AutoMovieCoreGravity.STANDARD * measure.hipHeight;
+  const weight: number = body.massModel.mass * AutoMovieCoreGravity.STANDARD;
   const floor: number = (entry.feet.left.ankle.y + entry.feet.right.ankle.y) / 2 - measure.ankleHeight;
   const water: Extract<IAutoMovieMotionHumanStep.IMedium, { type: "water" }>[] = [];
   const wind: Extract<IAutoMovieMotionHumanStep.IMedium, { type: "wind" }>[] = [];
@@ -106,7 +106,7 @@ export function prepareStepMedium(
     (current: number, forces: ReturnType<typeof AutoMovieMotionHumanWater.prepareForces>): number =>
       Math.min(
         current,
-        wade!(AutoMovieEngineVector3.length(forces(bones!, FORWARD).drag)),
+        wade!(AutoMovieCoreVector3.length(forces(bones!, FORWARD).drag)),
       ),
     groundPace,
   );
@@ -130,27 +130,27 @@ export function prepareStepMedium(
     };
     const distance: number = Math.hypot(delta.x, delta.z);
     if (distance === 0) return { gait, apply: keepStepMediumPlan };
-    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const direction: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       delta,
       1 / distance,
     );
     const froude: number = gait.froude * pace * pace;
-    const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const velocity: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       direction,
       Math.sqrt(froude * gl),
     );
     let force: IAutoMovieVector3 = ZERO;
     wet.forEach((forces: ReturnType<typeof AutoMovieMotionHumanWater.prepareForces>, index: number): void => {
-      force = AutoMovieEngineVector3.add(force, forces(bones!, AutoMovieEngineVector3.subtract(velocity, water[index]!.current ?? ZERO)).drag);
+      force = AutoMovieCoreVector3.add(force, forces(bones!, AutoMovieCoreVector3.subtract(velocity, water[index]!.current ?? ZERO)).drag);
     });
     for (const { velocity: air } of wind)
-      force = AutoMovieEngineVector3.add(force, AutoMovieEngineWind.force({
+      force = AutoMovieCoreVector3.add(force, AutoMovieCoreWind.force({
         velocity, air, normal: direction, area, drag: 1.28, lift: 0, twoSided: true,
       }));
     const horizontal: number = Math.hypot(force.x, force.z);
     const into: IAutoMovieVector3 = horizontal === 0
       ? ZERO
-      : AutoMovieEngineVector3.scale(
+      : AutoMovieCoreVector3.scale(
           { ...force, y: 0 },
           -Math.atan2(horizontal, weight) * 180 / (Math.PI * horizontal),
         );

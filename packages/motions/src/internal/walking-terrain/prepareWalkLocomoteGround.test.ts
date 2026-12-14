@@ -2,9 +2,9 @@ import { nclose, throwsError } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -65,8 +65,8 @@ describe("prepareWalkLocomoteGround", () => {
     function stance(side: AutoMovieHumanSide): IWalkStepFootScheduled {
       return {
         placement: {
-          ankle: body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!,
-          rotation: AutoMovieEngineQuaternion.identity(),
+          ankle: body.rest[AutoMovieCoreBoneIndex[`${side}Foot`]]!,
+          rotation: AutoMovieCoreQuaternion.identity(),
         },
         toes: 0,
       };

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionChain,
   IAutoMovieQuaternion,
@@ -42,29 +42,29 @@ export function readLeggedArticulationSide(
     frames.push(frame);
   }
   const root: IAutoMovieVector3 = frames[first]!.position;
-  const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     frames[end]!.position,
     root,
   );
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     frames[first + 1]!.position,
     root,
   );
-  const squared: number = AutoMovieEngineVector3.dot(line, line);
+  const squared: number = AutoMovieCoreVector3.dot(line, line);
   if (squared === 0) return null;
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     offset,
-    AutoMovieEngineVector3.scale(
+    AutoMovieCoreVector3.scale(
       line,
-      AutoMovieEngineVector3.dot(offset, line) / squared,
+      AutoMovieCoreVector3.dot(offset, line) / squared,
     ),
   );
-  const length: number = AutoMovieEngineVector3.length(across);
-  if (length <= STRAIGHT * AutoMovieEngineVector3.length(offset)) return null;
+  const length: number = AutoMovieCoreVector3.length(across);
+  if (length <= STRAIGHT * AutoMovieCoreVector3.length(offset)) return null;
   const carrier: IAutoMovieQuaternion =
     first === 0 ? { x: 0, y: 0, z: 0, w: 1 } : frames[first - 1]!.rotation;
-  return AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(carrier),
-    AutoMovieEngineVector3.scale(across, 1 / length),
+  return AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(carrier),
+    AutoMovieCoreVector3.scale(across, 1 / length),
   );
 }

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -19,12 +19,12 @@ export function prepareAbout(
 ): (q: IAutoMovieQuaternion) => number {
   if (axis === undefined) return (): number => 0;
   return (q: IAutoMovieQuaternion): number => {
-    const n: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(q);
+    const n: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(q);
     const sign: number = n.w < 0 ? -1 : 1;
     const sine: number = Math.hypot(n.x, n.y, n.z);
     return sine < 1e-9
       ? 0
-      : ((AutoMovieEngineVector3.dot(n, axis) * sign) / sine) *
+      : ((AutoMovieCoreVector3.dot(n, axis) * sign) / sine) *
           ((2 * Math.atan2(sine, Math.abs(n.w)) * 180) / Math.PI);
   };
 }

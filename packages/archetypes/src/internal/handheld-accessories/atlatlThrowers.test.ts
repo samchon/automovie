@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -38,6 +38,6 @@ describe("atlatlThrowers", (): void => {
     const z = archetypeExtent(thrower, "z", ["shaft"]);
     assert.ok(Math.abs(spur.frame.translation.y - (0.6 - 0.035)) <= 1e-12);
     assert.ok(Math.abs(spur.frame.translation.z - z.high) <= 1e-12);
-    assert.ok(Math.abs(AutoMovieEngineQuaternion.rotateVector(spur.frame.rotation, { x: 0, y: 1, z: 0 }).y + 1) <= 1e-12);
+    assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(spur.frame.rotation, { x: 0, y: 1, z: 0 }).y + 1) <= 1e-12);
   });
 });

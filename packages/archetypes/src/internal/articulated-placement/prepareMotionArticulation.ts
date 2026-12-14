@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieVector3,
@@ -32,6 +32,6 @@ export function prepareMotionArticulation(
   const sign: number = slider ? 1 : -1;
   return (travel) => ({
     rotation: { ...AutoMovieArchetypeFrame.STILL.rotation },
-    translation: AutoMovieEngineVector3.scale(axis, sign * travel),
+    translation: AutoMovieCoreVector3.scale(axis, sign * travel),
   });
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieEnginePhysicalProp } from "@automovie/engine";
+import type { AutoMovieCorePhysicalProp } from "@automovie/core";
 import type { IAutoMovieEntity, IAutoMovieMotionEntityPlan, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { spinDown } from "./spinDown";
@@ -52,7 +52,7 @@ const ENTITY: IAutoMovieEntity<"body"> = {
 };
 
 /** A 5 cm, 25 g disc released at 6 degrees of tilt at 7 s. */
-const MOTION: AutoMovieEnginePhysicalProp.ISpinDown = {
+const MOTION: AutoMovieCorePhysicalProp.ISpinDown = {
   surface: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 }, friction: 0.5, resistance: 0.12 },
   point: { x: 0, y: 0, z: 0 },
   radius: 0.05,

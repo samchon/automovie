@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  AutoMovieEngineViolationCollector,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+  AutoMovieCoreViolationCollector,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -87,8 +87,8 @@ export function pickUpIntercept(
       "interception requires a rigid socket on a directly driven support",
     );
 
-  const frames: AutoMovieEngineViolationCollector =
-    new AutoMovieEngineViolationCollector();
+  const frames: AutoMovieCoreViolationCollector =
+    new AutoMovieCoreViolationCollector();
   frames.unitQuaternion(
     "socket.rotation",
     socket.frame.rotation,
@@ -104,26 +104,26 @@ export function pickUpIntercept(
 
   // Keep the mount's local transform once. A detached object can still carry
   // an initial mount declaration, but its displayed frame no longer follows it.
-  const localPosition: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const localPosition: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     socket.frame.translation,
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       socket.frame.rotation,
       mount.offset.position,
     ),
   );
   const localRotation: IAutoMovieRigidTransform["rotation"] =
-    AutoMovieEngineQuaternion.multiply(
+    AutoMovieCoreQuaternion.multiply(
       socket.frame.rotation,
       mount.offset.rotation,
     );
 
   const from: IAutoMovieRigidTransform = prop.frame(context.offset);
   const to: IAutoMovieRigidTransform = prop.frame(context.offset + closeAt);
-  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     to.position,
     from.position,
   );
-  const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const velocity: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     delta,
     1 / closeAt,
   );
@@ -133,8 +133,8 @@ export function pickUpIntercept(
   const tolerance: number = 1e-6;
   if (
     Math.abs(velocity.y) > tolerance ||
-    AutoMovieEngineVector3.length(velocity) <= tolerance ||
-    AutoMovieEngineVector3.length(velocity) > maximumSpeed + tolerance
+    AutoMovieCoreVector3.length(velocity) <= tolerance ||
+    AutoMovieCoreVector3.length(velocity) > maximumSpeed + tolerance
   )
     return refuse(
       "the mounted prop's translation exceeds the horizontal conveyor bounds",
@@ -162,16 +162,16 @@ export function pickUpIntercept(
       );
 
     if (
-      AutoMovieEngineQuaternion.angle(
+      AutoMovieCoreQuaternion.angle(
         sample.rotation,
-        AutoMovieEngineQuaternion.multiply(carrier.rotation, localRotation),
+        AutoMovieCoreQuaternion.multiply(carrier.rotation, localRotation),
       ) > tolerance ||
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(
           sample.position,
-          AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.add(
             carrier.position,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               carrier.rotation,
               localPosition,
             ),
@@ -184,14 +184,14 @@ export function pickUpIntercept(
         t,
       );
     if (
-      AutoMovieEngineQuaternion.angle(from.rotation, sample.rotation) >
+      AutoMovieCoreQuaternion.angle(from.rotation, sample.rotation) >
         tolerance ||
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(
           sample.position,
-          AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.add(
             from.position,
-            AutoMovieEngineVector3.scale(delta, ratio),
+            AutoMovieCoreVector3.scale(delta, ratio),
           ),
         ),
       ) > tolerance

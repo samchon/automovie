@@ -1,7 +1,7 @@
 import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { HumanFootRotation } from "./HumanFootRotation";
@@ -17,12 +17,12 @@ describe("prepareHumanFootPivot", async () => {
   test("turns the foot to its heading, pitch and roll and puts the pivot on the point", () => {
     const placed = pivot(-15);
     assert.ok(qclose(placed.rotation, HumanFootRotation(20, -15, 3), 1e-15));
-    assert.ok(vclose(AutoMovieEngineVector3.add(placed.ankle, AutoMovieEngineQuaternion.rotateVector(placed.rotation, local)), at, 1e-12));
+    assert.ok(vclose(AutoMovieCoreVector3.add(placed.ankle, AutoMovieCoreQuaternion.rotateVector(placed.rotation, local)), at, 1e-12));
   });
 
   test("puts the pivot on a given contact instead", () => {
     const contact = { x: 0, y: 0.05, z: 0 };
     const placed = pivot(0, contact);
-    assert.ok(vclose(AutoMovieEngineVector3.add(placed.ankle, AutoMovieEngineQuaternion.rotateVector(placed.rotation, local)), contact, 1e-12));
+    assert.ok(vclose(AutoMovieCoreVector3.add(placed.ankle, AutoMovieCoreQuaternion.rotateVector(placed.rotation, local)), contact, 1e-12));
   });
 });

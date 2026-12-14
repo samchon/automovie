@@ -1,4 +1,4 @@
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import { AutoMovieCoreHingedArmSwivel } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHingedArmSwivel,
@@ -46,8 +46,8 @@ export function prepareBendPreparedLimb<
     withLower ? prepareClampPreparedJoint(body, chain.lower) : undefined;
   const projectValues: IAutoMovieMotionHumanBody["projection"]["values"] =
     body.projection.values;
-  const prepared: ReturnType<typeof AutoMovieEngineHingedArmSwivel.prepare> =
-    AutoMovieEngineHingedArmSwivel.prepare(geometry.reference);
+  const prepared: ReturnType<typeof AutoMovieCoreHingedArmSwivel.prepare> =
+    AutoMovieCoreHingedArmSwivel.prepare(geometry.reference);
   return (
     parent: IAutoMovieRigidTransform,
     goal: Goal,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 /**
  * The width share along a run: whole up to `from`, down to `least` at `to` by the quintic smoothstep, `least` past it.
@@ -20,5 +20,5 @@ export function humanGrooveFadeShare(station: number, from: number, to: number, 
   if (to <= from) throw new Error("groove fade: the narrowing needs a stretch to run over");
   if (least <= 0 || least > 1) throw new Error("groove fade: the remainder's width share lies in (0, 1]");
   const t: number = Math.min(1, Math.max(0, (station - from) / (to - from)));
-  return 1 - (1 - least) * (10 * AutoMovieEngineMath.pow(t, 3) - 15 * AutoMovieEngineMath.pow(t, 4) + 6 * AutoMovieEngineMath.pow(t, 5));
+  return 1 - (1 - least) * (10 * AutoMovieCoreMath.pow(t, 3) - 15 * AutoMovieCoreMath.pow(t, 4) + 6 * AutoMovieCoreMath.pow(t, 5));
 }

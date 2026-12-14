@@ -3,7 +3,7 @@
  * never silently drop an unknown domain.
  *
  * A domain with no adapter is answered by an `unsupported` run. Reports roll up
- * in the order of `AutoMovieEngineAnalysisDomains`, not this union's member
+ * in the order of `AutoMovieCoreAnalysisDomains`, not this union's member
  * order.
  */
 export type AutoMovieAnalysisDomain =

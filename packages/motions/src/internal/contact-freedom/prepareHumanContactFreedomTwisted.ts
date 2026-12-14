@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -16,21 +16,21 @@ export function prepareHumanContactFreedomTwisted(
   asked: IAutoMovieQuaternion,
   hand: IAutoMovieQuaternion,
 ) => IAutoMovieQuaternion {
-  const about: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+  const about: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
+    AutoMovieCoreQuaternion.prepareAxisAngle(axis);
   return (
     asked: IAutoMovieQuaternion,
     hand: IAutoMovieQuaternion,
   ): IAutoMovieQuaternion => {
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(asked),
+    const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreQuaternion.inverse(asked),
       hand,
     );
     const along: number = turn.x * axis.x + turn.y * axis.y + turn.z * axis.z;
     const size: number = Math.hypot(turn.w, along);
     if (size < 1e-12) return asked;
     if (bounds === undefined)
-      return AutoMovieEngineQuaternion.multiply(asked, {
+      return AutoMovieCoreQuaternion.multiply(asked, {
         x: (axis.x * along) / size,
         y: (axis.y * along) / size,
         z: (axis.z * along) / size,
@@ -40,7 +40,7 @@ export function prepareHumanContactFreedomTwisted(
     let angle: number = (2 * Math.atan2(along, turn.w) * 180) / Math.PI;
     if (angle > 180) angle -= 360;
     else if (angle <= -180) angle += 360;
-    return AutoMovieEngineQuaternion.multiply(
+    return AutoMovieCoreQuaternion.multiply(
       asked,
       about(Math.min(bounds.to, Math.max(bounds.from, angle))),
     );

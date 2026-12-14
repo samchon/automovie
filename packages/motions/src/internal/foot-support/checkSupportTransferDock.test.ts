@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionError, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { checkSupportTransferDock } from "./checkSupportTransferDock";
@@ -9,8 +9,8 @@ import { checkSupportTransferDock } from "./checkSupportTransferDock";
 type Endpoint = Parameters<typeof checkSupportTransferDock>[0];
 
 describe("checkSupportTransferDock", () => {
-  const up: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
-  const tilt: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(5);
+  const up: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
+  const tilt: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(5);
   let reads: number = 0;
   /** A level half-metre rectangle at `at`, moved by `move` over the transfer. */
   const endpoint = (

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -35,8 +35,8 @@ export function createGamingChipArchetype(
   builder.rod(
     "chip",
     GAMING_CHIP.diameter / 2,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, GAMING_CHIP.thickness, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, GAMING_CHIP.thickness, 0),
     { color: "#2a6db2" },
   );
   contactsTabletopStack(builder, GAMING_CHIP.thickness, GAMING_CHIP.diameter);

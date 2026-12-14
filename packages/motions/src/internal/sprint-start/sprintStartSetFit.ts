@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -107,19 +107,19 @@ export function sprintStartSetFit(
   // status only says whether sco met its own finer tolerance, so a set it
   // left a fraction of a millimetre off at its iteration limit stands.
   // The residuals read in millimetres.
-  const site: number = AutoMovieEngineFilmTolerance.SITE * 1000;
-  const refinement: number = AutoMovieEngineFilmTolerance.REFINEMENT * 1000;
+  const site: number = AutoMovieCoreFilmTolerance.SITE * 1000;
+  const refinement: number = AutoMovieCoreFilmTolerance.REFINEMENT * 1000;
   const sitesMet: boolean = solved.residuals.every(
     (
       residual: IAutoMovieMotionHumanBodyFitTypes.IResult["residuals"][number],
     ): boolean =>
       residual.point <= site &&
-      residual.turn <= AutoMovieEngineFilmTolerance.SITE_ATTITUDE,
+      residual.turn <= AutoMovieCoreFilmTolerance.SITE_ATTITUDE,
   );
   const measuresMet: boolean =
     solved.angles.every(
       (angle: number): boolean =>
-        angle <= AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+        angle <= AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
     ) && solved.centre <= refinement;
   if (!sitesMet || !measuresMet)
     return refuseHumanMotion({

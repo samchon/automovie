@@ -18,7 +18,7 @@ export namespace IAutoMovieProjectileContinue {
    * Kind separates stick depth in metres, bounce restitution/friction, roll
    * resistance and pass speed loss; coefficients are dimensionless except depth
    * and optional roll radius.
-   * AutoMovieEnginePhysicalProjectile.prepareContinueFlight applies the chosen
+   * AutoMovieCorePhysicalProjectile.prepareContinueFlight applies the chosen
    * analytical response using the contact's world normal; it does not select an
    * outcome from material names or modify the original flight. The producer
    * checks nonnegative depth/friction/resistance and restitution/loss in [0,1]
@@ -63,7 +63,7 @@ export namespace IAutoMovieProjectileContinue {
    *
    * From and until are seconds since that launch; position/origin are world
    * metres, velocity m/s and rolling deceleration m/s².
-   * AutoMovieEnginePhysicalProjectile.prepareContinueFlight returns a new
+   * AutoMovieCorePhysicalProjectile.prepareContinueFlight returns a new
    * segment but may retain source gravity, attitude or pose objects. Its at
    * reader can return borrowed rest positions or held rotations, so consumers
    * treat nested values as read-only. A rolling segment omits along-slope

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -49,14 +49,14 @@ export function prepareMonkeyTraverseEntry(
   const bones: IAutoMovieResolvedBones = preparePoseBones(body, [
     "hips", "head", "leftHand", "rightHand", "leftToes", "rightToes",
   ])(entry.pose);
-  const ahead: number = AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(
-      bones[AutoMovieEngineBoneIndex.head]!.worldPosition,
-      bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
+  const ahead: number = AutoMovieCoreVector3.dot(
+    AutoMovieCoreVector3.subtract(
+      bones[AutoMovieCoreBoneIndex.head]!.worldPosition,
+      bones[AutoMovieCoreBoneIndex.hips]!.worldPosition,
     ),
     line.axis,
   );
-  if (Math.sign(route.along) * ahead <= AutoMovieEngineFilmTolerance.SITE)
+  if (Math.sign(route.along) * ahead <= AutoMovieCoreFilmTolerance.SITE)
     return refusal("along", route.along, "the crawl must continue toward the entered head", entry.time);
 
   const leftHand: ReturnType<typeof read> = read("hand", "left");
@@ -111,18 +111,18 @@ export function prepareMonkeyTraverseEntry(
     const held: IAutoMovieVector3 = readHold.value.position;
     const shown: IAutoMovieVector3 = hand
       ? AutoMovieMotionHumanObject.prepareGrip(body, { side })(bones).position
-      : bones[AutoMovieEngineBoneIndex[`${side}Toes`]]!.worldPosition;
-    const station: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(held, line.low),
+      : bones[AutoMovieCoreBoneIndex[`${side}Toes`]]!.worldPosition;
+    const station: number = AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(held, line.low),
       line.axis,
     );
-    const onLine: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const onLine: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       line.low,
       line.axis,
       Math.max(0, Math.min(line.length, station)),
     );
-    if (AutoMovieEngineVector3.distance(held, onLine) > AutoMovieEngineFilmTolerance.REFINEMENT ||
-      AutoMovieEngineVector3.distance(shown, held) > AutoMovieEngineFilmTolerance.SITE / 2)
+    if (AutoMovieCoreVector3.distance(held, onLine) > AutoMovieCoreFilmTolerance.REFINEMENT ||
+      AutoMovieCoreVector3.distance(shown, held) > AutoMovieCoreFilmTolerance.SITE / 2)
       return withContactWarnings(refuse(part, `the displayed ${part} no longer meets its retained station`), readHold);
     return {
       ...readHold,

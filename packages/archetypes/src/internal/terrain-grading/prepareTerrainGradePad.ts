@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePlanarRegion,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCorePlanarRegion,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieEnvironmentModule,
   IAutoMovieError,
@@ -63,7 +63,7 @@ export function prepareTerrainGradePad(
     };
   const outline: IAutoMoviePlanarPoint[] = pad.outline.map(
     ({ x, z }: IAutoMovieTerrainRecipe.IXzPoint): IAutoMoviePlanarPoint => {
-      const point: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const point: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         frame.rotation,
         {
           x,
@@ -77,7 +77,7 @@ export function prepareTerrainGradePad(
       };
     },
   );
-  const failure: string | null = AutoMovieEnginePlanarRegion.failure(
+  const failure: string | null = AutoMovieCorePlanarRegion.failure(
     {
       outer: outline,
     },

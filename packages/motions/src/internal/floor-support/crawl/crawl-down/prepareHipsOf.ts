@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -25,6 +25,6 @@ export function prepareHipsOf(
       humanPostureHeading(posture),
       posture.joints.hips,
     );
-    return AutoMovieEngineVector3.prepareLerp(joints.left, joints.right)(0.5);
+    return AutoMovieCoreVector3.prepareLerp(joints.left, joints.right)(0.5);
   };
 }

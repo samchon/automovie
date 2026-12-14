@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieMotionHumanClimbStairsFlight } from "@automovie/interface";
 
 import type { IClimbStairsProfileEdge } from "./prepare-climb-stairs-profile/IClimbStairsProfileEdge";
@@ -32,7 +32,7 @@ export function prepareClimbStairsProfile(
     },
   );
   const passed: (z: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
       edges.length,
       (index: number): number => edges[index]!.z + near,
     );

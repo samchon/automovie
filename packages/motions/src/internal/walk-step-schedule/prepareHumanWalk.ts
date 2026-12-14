@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -125,9 +125,9 @@ export function prepareHumanWalk(
       roll: 0,
     });
     return (t: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         position(t),
-        AutoMovieEngineQuaternion.rotateVector(rotation(t), local),
+        AutoMovieCoreQuaternion.rotateVector(rotation(t), local),
       );
   }
   const leftHip: (t: number) => IAutoMovieVector3 = prepareHip("left");
@@ -208,7 +208,7 @@ export function prepareHumanWalk(
         {
           ...walk,
           parent: (t: number): IAutoMovieRigidTransform =>
-            AutoMovieEngineRigidTransform.prepareCompose({
+            AutoMovieCoreRigidTransform.prepareCompose({
               position: lowered(t),
               rotation: rotation(t),
             })(parent),

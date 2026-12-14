@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieClinicalAxis,
   AutoMovieHumanSide,
@@ -91,7 +91,7 @@ export function prepareSeed(
       const record: IAutoMovieBone | undefined = body.skeleton.bones.find(
         (b: IAutoMovieBone): boolean => b.bone === bone,
       );
-      return AutoMovieEngineKinematics.getConstraint(
+      return AutoMovieCoreKinematics.getConstraint(
         bone,
         record?.constraint ?? null,
       );
@@ -143,7 +143,7 @@ export function prepareSeed(
     ),
   );
 
-  const lever: number = AutoMovieEngineVector3.length(indexPad.point);
+  const lever: number = AutoMovieCoreVector3.length(indexPad.point);
   // The index's end joint following its middle joint, as an arc: its digits
   // stand last, after the thumb's.
   const index: number = digitBones.length - indexBones.length;
@@ -189,19 +189,19 @@ export function prepareSeed(
       const list: IAutoMovieJointPose[] = fitted(x);
       const bones: IAutoMovieResolvedBones = frames(pose(list));
       const at: IPads = pads(bones);
-      const opposed: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const opposed: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         at.thumb.normal,
         at.index.normal,
       );
-      const between: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const between: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         at.thumb.point,
         at.index.point,
       );
-      const along: number = AutoMovieEngineVector3.dot(
+      const along: number = AutoMovieCoreVector3.dot(
         between,
         at.index.normal,
       );
-      const across: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      const across: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
         between,
         at.index.normal,
         -along,
@@ -226,14 +226,14 @@ export function prepareSeed(
       };
     };
   }
-  const wristIndex: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+  const wristIndex: number = AutoMovieCoreBoneIndex[`${side}Hand`];
   const opposes = prepareOpposed(body, side);
   const descent: Pick<
     IAutoMovieFitDigitDescent.IProps,
     "project" | "step" | "tolerance"
   > = {
     project: (x: readonly number[]): number[] => read(fitted(x)),
-    step: AutoMovieEngineRomTolerance,
+    step: AutoMovieCoreRomTolerance,
     // The pads' motion for one resolution step of every variable: the
     // nearest the pinch can be met.
     tolerance: (
@@ -246,12 +246,12 @@ export function prepareSeed(
           Math.hypot(
             ...J1.map((row: readonly number[]): number => row[i]!),
           ) *
-            AutoMovieEngineRomTolerance,
+            AutoMovieCoreRomTolerance,
         0,
       ),
   };
   return (width: number): IHumanPinchSeed => {
-    const solved: number[] = AutoMovieEngineKinematics.prepareFitDigitDescent(
+    const solved: number[] = AutoMovieCoreKinematics.prepareFitDigitDescent(
     variables.length,
     {
       ...descent,
@@ -263,10 +263,10 @@ export function prepareSeed(
     const bones: IAutoMovieResolvedBones = frames(result);
     const at: IPads = pads(bones);
     const wrist: IAutoMovieResolvedBone = bones[wristIndex]!;
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       wrist.worldRotation,
     );
-    const between: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const between: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       at.thumb.point,
       at.index.point,
     );
@@ -280,17 +280,17 @@ export function prepareSeed(
         ]),
       ),
     },
-    contact: AutoMovieEngineQuaternion.rotateVector(
+    contact: AutoMovieCoreQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.prepareLerp(at.thumb.point, at.index.point)(0.5),
+      AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.prepareLerp(at.thumb.point, at.index.point)(0.5),
         wrist.worldPosition,
       ),
     ),
-    axis: AutoMovieEngineQuaternion.rotateVector(inverse, at.index.normal),
+    axis: AutoMovieCoreQuaternion.rotateVector(inverse, at.index.normal),
     met:
       opposes(at, between) &&
-      Math.abs(AutoMovieEngineVector3.length(between) - width) <= HUMAN_PINCH_CONTACT,
+      Math.abs(AutoMovieCoreVector3.length(between) - width) <= HUMAN_PINCH_CONTACT,
   };
   };
 }

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineArkitChannels,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreArkitChannels,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieArkitChannel,
   AutoMovieExpressionPreset,
@@ -38,7 +38,7 @@ export function listHumanCaptureExpressionActions(
     actions.push({ name, sample: { pose, expression } });
   }
   function sweep(weight: number): void {
-    for (const channel of AutoMovieEngineArkitChannels)
+    for (const channel of AutoMovieCoreArkitChannels)
       add(`${channel} ${weight}`, "neutral", [{ channel, weight }]);
   }
   sweep(1);
@@ -65,11 +65,11 @@ export function listHumanCaptureExpressionActions(
   ];
   function channels(preset: AutoMovieExpressionPreset): IAutoMovieBlendshapeChannel[] {
     const overrides: IAutoMovieBlendshapeChannel[] = [];
-    for (const [name, weight] of AutoMovieEngineKinematics.expressionChannelWeights({
+    for (const [name, weight] of AutoMovieCoreKinematics.expressionChannelWeights({
       preset, intensity: 1, blendshapes: null,
     })) {
       const channel: AutoMovieArkitChannel = name as AutoMovieArkitChannel;
-      if (AutoMovieEngineArkitChannels.has(channel))
+      if (AutoMovieCoreArkitChannels.has(channel))
         overrides.push({ channel, weight });
     }
     return overrides;

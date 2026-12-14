@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 /**
  * A strike's channel by the second: its gain of its excursion, minimum-jerk
@@ -10,6 +10,6 @@ export function prepareStaged(
   gain: number,
 ): (t: number) => number {
   const length: number = Math.max(end - onset, 1e-9);
-  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (t: number): number => gain * share((t - onset) / length);
 }

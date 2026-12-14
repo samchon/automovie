@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
@@ -10,8 +10,8 @@ import { surfaceSwimCrawlDepth } from "./surfaceSwimCrawlDepth";
 describe("surfaceSwimCrawlDepth", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const entry = motionActionContext(body, {}).entry.posture;
-  const hipOffset = body.rest[AutoMovieEngineBoneIndex.hips]!;
-  const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+  const hipOffset = body.rest[AutoMovieCoreBoneIndex.hips]!;
+  const turn = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
 
   test("caps hip depth at half the chest depth and stays invariant under root translation", () => {
     const depth = surfaceSwimCrawlDepth(body, entry, hipOffset, turn);

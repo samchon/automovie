@@ -28,7 +28,7 @@ import type { IAutoMovieMotionProfile } from "./IAutoMovieMotionProfile";
  * contact, solved, never authored.
  *
  * Closure is the engine's
- * `AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact` (the
+ * `AutoMovieCoreKinematicsChains.prepareCurlChainUntilContact` (the
  * auto-grasp stopping rule of Miller and Allen 2004): the digits named by the
  * grip kind close proximal to distal until each phalanx first touches the
  * object, the four fingers before the thumb so the thumb closes over them as in

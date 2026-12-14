@@ -1,11 +1,11 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
 import { prepareHumanCurve } from "../../prepared-tracks/prepareHumanCurve";
 
 /** Preserve the admitted bounds of a machine carriage between its stops. */
 export function prepareMachineSlider(
-  keys: readonly AutoMovieEngineMotionKeyCurve.IKey[],
+  keys: readonly AutoMovieCoreMotionKeyCurve.IKey[],
 ): IAutoMovieMotionHumanPreparedCurve {
   if (keys.length < 2 || !keys.every(({ type }): boolean => type === "stop"))
     return prepareHumanCurve({ type: "scalar", keys });

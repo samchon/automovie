@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyApertures,
@@ -66,9 +66,9 @@ export function humanBodyAperturesPrepare(
       );
       const edge: AutoMovieVector3Tuple[] = lid.samples.map(
         (s: IAutoMovieHumanEyelid.ISample): AutoMovieVector3Tuple =>
-          AutoMovieEngineSolidVector.add(
+          AutoMovieCoreSolidVector.add(
             s.contact,
-            AutoMovieEngineSolidVector.scale(
+            AutoMovieCoreSolidVector.scale(
               s.outward,
               humanEyelidRule.band,
             ),

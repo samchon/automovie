@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -29,7 +29,7 @@ export function prepareForearm(
 ): (
   bones: IAutoMovieResolvedBones,
 ) => ReturnType<ReturnType<typeof prepareHumanCollidersReading>> {
-  const index: number = AutoMovieEngineBoneIndex[`${side}LowerArm`];
+  const index: number = AutoMovieCoreBoneIndex[`${side}LowerArm`];
   const reading: ReturnType<typeof prepareHumanCollidersReading> =
     prepareHumanCollidersReading(body);
   return (

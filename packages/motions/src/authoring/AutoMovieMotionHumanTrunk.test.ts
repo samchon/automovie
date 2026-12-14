@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -70,12 +70,12 @@ describe("trunk clearance prepared work", () => {
     const entry: IAutoMovieMotionHumanPosture = base.entry.posture;
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const bones = body.poseResolution.prepareBones([region.bone]);
-    const headIndex: number = AutoMovieEngineBoneIndex[region.bone];
+    const headIndex: number = AutoMovieCoreBoneIndex[region.bone];
     function temple(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
       const bone = bones.map(display(posture))[headIndex]!;
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         bone.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, region.point),
+        AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, region.point),
       );
     }
     const near: number = bones.map(display(entry))[headIndex]!.worldPosition.z + 0.15;
@@ -121,7 +121,7 @@ describe("trunk clearance prepared work", () => {
           type: "world",
           transform: {
             position: target,
-            rotation: AutoMovieEngineQuaternion.identity(),
+            rotation: AutoMovieCoreQuaternion.identity(),
           },
         },
       },
@@ -160,7 +160,7 @@ describe("trunk clearance prepared work", () => {
     const tolerance: number = AutoMovieMotionHumanDefaults.number(context, {
       key: "contact.point",
     }).value;
-    assert.ok(AutoMovieEngineVector3.distance(temple(readHead(held)), target) <= tolerance, "the displayed left temple meets its reference position");
+    assert.ok(AutoMovieCoreVector3.distance(temple(readHead(held)), target) <= tolerance, "the displayed left temple meets its reference position");
     assert.ok(requireMotionValue(query(readClearance(held), held))[0]!.distance >= margin - 1e-4, "the displayed head opens the additional 30 mm wall clearance");
     for (const seconds of [0, held, phases.end, held, 0]) {
       readHead(seconds);
@@ -222,7 +222,7 @@ describe("trunk head", () => {
     ): boolean {
       const placed = demand.map(display(posture));
       return locked.every((bone) => {
-        const i = AutoMovieEngineBoneIndex[bone];
+        const i = AutoMovieCoreBoneIndex[bone];
         return vclose(
           placed[i]!.worldPosition,
           standing[i]!.worldPosition,
@@ -231,10 +231,10 @@ describe("trunk head", () => {
       });
     }
     function foreheadOn(bones: IAutoMovieResolvedBones): IAutoMovieVector3 {
-      const bone = bones[AutoMovieEngineBoneIndex[region.bone]]!;
-      return AutoMovieEngineVector3.add(
+      const bone = bones[AutoMovieCoreBoneIndex[region.bone]]!;
+      return AutoMovieCoreVector3.add(
         bone.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, region.point),
+        AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, region.point),
       );
     }
     function forehead(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
@@ -298,7 +298,7 @@ describe("trunk head", () => {
     const read = prepareRead(part);
     const hold = (phases.time("contact") + phases.time("release")) / 2;
     const held = read(hold);
-    assert.ok(AutoMovieEngineVector3.distance(forehead(held), target) <= tolerance, "joint-only placement reaches the reference forehead");
+    assert.ok(AutoMovieCoreVector3.distance(forehead(held), target) <= tolerance, "joint-only placement reaches the reference forehead");
 
     assert.ok(vclose(held.root, entry.root) &&
         nclose(held.yaw, entry.yaw) &&
@@ -339,7 +339,7 @@ describe("trunk head", () => {
       crouchContext.entry.pose,
     );
     const depth: number = 0.06;
-    const below: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const below: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       foreheadOn(entering),
       { x: 0, y: -depth, z: 0 },
     );
@@ -360,7 +360,7 @@ describe("trunk head", () => {
     const heldBones: IAutoMovieResolvedBones = demand.map(
       displayLowered(lowered),
     );
-    const miss: number = AutoMovieEngineVector3.distance(
+    const miss: number = AutoMovieCoreVector3.distance(
       foreheadOn(heldBones),
       below,
     );
@@ -368,22 +368,22 @@ describe("trunk head", () => {
     const drop: number = crouchContext.entry.posture.root.y - lowered.root.y;
     assert.ok(nclose(drop, depth, tolerance), `the root lowers by the target drop (measured ${drop} m)`);
     for (const foot of ["leftFoot", "rightFoot"] as const) {
-      const index: number = AutoMovieEngineBoneIndex[foot];
-      const shift: number = AutoMovieEngineVector3.distance(
+      const index: number = AutoMovieCoreBoneIndex[foot];
+      const shift: number = AutoMovieCoreVector3.distance(
         entering[index]!.worldPosition,
         heldBones[index]!.worldPosition,
       );
       assert.ok(shift <= tolerance, `the displayed ${foot} ankle stays planted (shift ${shift} m)`);
     }
 
-    const near: IAutoMovieVector3 = AutoMovieEngineVector3.add(start, {
+    const near: IAutoMovieVector3 = AutoMovieCoreVector3.add(start, {
       x: 0,
       y: -0.03,
       z: 0.06,
     });
     const nearPart: IAutoMovieMotionHumanPreparedPart = requireMotionValue(build(goal(near), ["lower"]));
     const nearHeld = prepareRead(nearPart)(hold);
-    const nearMiss: number = AutoMovieEngineVector3.distance(
+    const nearMiss: number = AutoMovieCoreVector3.distance(
       forehead(nearHeld),
       near,
     );
@@ -417,7 +417,7 @@ describe("trunk head", () => {
     assert.deepEqual(shuffled, forward, "shuffled sampling matches forward");
 
     const reach: IAutoMovieMotionError = readMotionFinding(
-      build(goal(AutoMovieEngineVector3.add(start, { x: 0, y: 0, z: 1 }))),
+      build(goal(AutoMovieCoreVector3.add(start, { x: 0, y: 0, z: 1 }))),
     );
     assert.deepEqual([reach?.kind, reach?.axis], ["reach", "goal.target"], "a goal a metre ahead is refused as out of reach");
     const hand: IAutoMovieMotionError = readMotionFinding(
@@ -513,7 +513,7 @@ describe("trunk head partner clearance", () => {
     assert.ok(refused?.kind === "reach" &&
         refused.axis === "goal.target" &&
         typeof refused.value === "number" &&
-        refused.value > AutoMovieEngineFilmTolerance.SELF &&
+        refused.value > AutoMovieCoreFilmTolerance.SELF &&
         refused.reason.includes("the head colliders still overlap"), "the exact forehead point is refused on the head-pair overlap");
 
     const filmOffset: number = 1.5;
@@ -522,16 +522,16 @@ describe("trunk head partner clearance", () => {
     const forehead = rigid.surfaces.regions.forehead;
     const bone = rigid.poseResolution
       .prepareBones([forehead.bone])
-      .map(context.entry.pose)[AutoMovieEngineBoneIndex[forehead.bone]]!;
+      .map(context.entry.pose)[AutoMovieCoreBoneIndex[forehead.bone]]!;
     const { normal } =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
         forehead,
       )(bone);
     const apart: IAutoMovieMotionHumanPosture = {
       ...posture,
-      root: AutoMovieEngineVector3.addScaled(
+      root: AutoMovieCoreVector3.addScaled(
         posture.root,
-        AutoMovieEngineVector3.normalize(normal),
+        AutoMovieCoreVector3.normalize(normal),
         separation,
       ),
     };
@@ -602,7 +602,7 @@ describe("trunk head partner clearance", () => {
       target: { type: "site", entity: "partner", site: "forehead" },
       offset: {
         position: { x: 0, y: -separation, z: 0 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
       delay,
     } as const;
@@ -697,34 +697,34 @@ describe("trunk head rise", () => {
     const entry: IAutoMovieResolvedBones = bones.map(display(posture));
     const region = rigid.surfaces.regions.forehead;
     function forehead(pose: IAutoMovieResolvedBones): IAutoMovieVector3 {
-      const head = pose[AutoMovieEngineBoneIndex[region.bone]]!;
-      return AutoMovieEngineVector3.add(
+      const head = pose[AutoMovieCoreBoneIndex[region.bone]]!;
+      return AutoMovieCoreVector3.add(
         head.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(head.worldRotation, region.point),
+        AutoMovieCoreQuaternion.rotateVector(head.worldRotation, region.point),
       );
     }
     const sides = ["left", "right"] as const;
     const lifted = sides.map((side): IAutoMovieVector3 => {
-      const ankle = entry[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
-      const pivot = entry[AutoMovieEngineBoneIndex[`${side}Toes`]]!.worldPosition;
-      const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const ankle = entry[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
+      const pivot = entry[AutoMovieCoreBoneIndex[`${side}Toes`]]!.worldPosition;
+      const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         ankle.worldRotation,
         { x: 1, y: 0, z: 0 },
       );
       const lever: IAutoMovieVector3 =
-        AutoMovieEngineVector3.subtract(ankle.worldPosition, pivot);
-      const turn = AutoMovieEngineQuaternion.prepareAxisAngle(axis)(15);
-      return AutoMovieEngineVector3.subtract(
-        AutoMovieEngineQuaternion.rotateVector(turn, lever),
+        AutoMovieCoreVector3.subtract(ankle.worldPosition, pivot);
+      const turn = AutoMovieCoreQuaternion.prepareAxisAngle(axis)(15);
+      return AutoMovieCoreVector3.subtract(
+        AutoMovieCoreQuaternion.rotateVector(turn, lever),
         lever,
       );
     });
-    const raise: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(lifted[0]!, lifted[1]!),
+    const raise: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(lifted[0]!, lifted[1]!),
       0.5,
     );
     const position: IAutoMovieVector3 =
-      AutoMovieEngineVector3.add(forehead(entry), raise);
+      AutoMovieCoreVector3.add(forehead(entry), raise);
     function headAt(recourse?: readonly "rise"[]): ReturnType<typeof AutoMovieMotionHumanTrunk.head> {
       return AutoMovieMotionHumanTrunk.head(context, {
         phases,
@@ -738,7 +738,7 @@ describe("trunk head rise", () => {
             type: "world",
             transform: {
               position,
-              rotation: AutoMovieEngineQuaternion.identity(),
+              rotation: AutoMovieCoreQuaternion.identity(),
             },
           },
         },
@@ -760,13 +760,13 @@ describe("trunk head rise", () => {
     const tolerance: number = AutoMovieMotionHumanDefaults.number(context, {
       key: "contact.point",
     }).value;
-    assert.ok(AutoMovieEngineVector3.distance(forehead(shown), position) <= tolerance, "the displayed forehead reaches the reference heel raise");
+    assert.ok(AutoMovieCoreVector3.distance(forehead(shown), position) <= tolerance, "the displayed forehead reaches the reference heel raise");
     for (const side of sides) {
-      const pivot: number = AutoMovieEngineBoneIndex[`${side}Toes`];
-      assert.ok(AutoMovieEngineVector3.distance(
+      const pivot: number = AutoMovieCoreBoneIndex[`${side}Toes`];
+      assert.ok(AutoMovieCoreVector3.distance(
           shown[pivot]!.worldPosition,
           entry[pivot]!.worldPosition,
-        ) <= AutoMovieEngineFilmTolerance.SLIP, `the ${side} toe joint stays at its planted pivot`);
+        ) <= AutoMovieCoreFilmTolerance.SLIP, `the ${side} toe joint stays at its planted pivot`);
     }
   });
 });
@@ -1077,7 +1077,7 @@ describe("trunk shape", () => {
     function position(posture: IAutoMovieMotionHumanPosture, bone: AutoMovieHumanoidBone) {
       return demand.map(
         display(posture),
-      )[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+      )[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
     }
     const hips = (posture: IAutoMovieMotionHumanPosture) => position(
       posture,
@@ -1404,7 +1404,7 @@ describe("trunk within", () => {
     ): IAutoMovieVector3 {
       return bones.map(
         display(posture),
-      )[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+      )[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
     }
     const shoulder: IAutoMovieVector3 = joint(entry, "rightUpperArm");
     function goal(
@@ -1421,7 +1421,7 @@ describe("trunk within", () => {
       };
     }
     function ahead(distance: number, drop: number): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(shoulder, {
+      return AutoMovieCoreVector3.add(shoulder, {
         x: 0,
         y: -drop,
         z: Math.sqrt(distance * distance - drop * drop),
@@ -1463,26 +1463,26 @@ describe("trunk within", () => {
     const reached = sample(farMotion);
     const held: IAutoMovieMotionHumanPosture = reached(0.8);
     assert.ok(nclose(
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(far, joint(held, "rightUpperArm")),
+        AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(far, joint(held, "rightUpperArm")),
         ),
         bent,
         1e-6,
       ), "on the hold the shoulder stands the default margin's bent reach from the goal");
 
     const hipMiddle = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.prepareLerp(
+      AutoMovieCoreVector3.prepareLerp(
         joint(posture, "leftUpperLeg"),
         joint(posture, "rightUpperLeg"),
       )(0.5);
-    assert.ok(AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(hipMiddle(held), hipMiddle(entry)),
+    assert.ok(AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(hipMiddle(held), hipMiddle(entry)),
       ) <= 1e-9, "the hip joints' midpoint stays where it was");
 
     const hinge: number = held.pitch - entry.pitch;
     assert.ok(hinge > 0 &&
         nclose(reached(0.2).pitch, entry.pitch, 1e-9) &&
-        AutoMovieEngineVector3.distance(reached(0.2).root, entry.root) <= 1e-9 &&
+        AutoMovieCoreVector3.distance(reached(0.2).root, entry.root) <= 1e-9 &&
         nclose(reached(0.4).pitch - entry.pitch, hinge / 2, 1e-9), "the hinge is 0 at the window's opening and half at the rise's midpoint");
 
     const near: IAutoMovieVector3 = ahead(0.7 * arm, 0.25);
@@ -1506,8 +1506,8 @@ describe("trunk within", () => {
     ]);
     const marginHeld: IAutoMovieMotionHumanPosture = sample(marginedMotion)(0.8);
     assert.ok(nclose(
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(
+        AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(
             margined,
             joint(marginHeld, "rightUpperArm"),
           ),
@@ -1588,7 +1588,7 @@ describe("trunk within head", () => {
       posture: IAutoMovieMotionHumanPosture,
       bone: AutoMovieHumanoidBone,
     ): { position: IAutoMovieVector3; rotation: { x: number; y: number; z: number; w: number } } {
-      const read = demand.map(display(posture))[AutoMovieEngineBoneIndex[bone]]!;
+      const read = demand.map(display(posture))[AutoMovieCoreBoneIndex[bone]]!;
       return { position: read.worldPosition, rotation: read.worldRotation };
     }
     function forehead(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
@@ -1600,9 +1600,9 @@ describe("trunk within head", () => {
     ): IAutoMovieVector3 {
       const region = body.surfaces.regions[site];
       const frame = joint(posture, region.bone);
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         frame.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, region.point),
+        AutoMovieCoreQuaternion.rotateVector(frame.rotation, region.point),
       );
     }
     function goal(
@@ -1631,28 +1631,28 @@ describe("trunk within head", () => {
     // The forehead turned forward about the hip axis (right joint to left).
     const left: IAutoMovieVector3 = joint(entry, "leftUpperLeg").position;
     const right: IAutoMovieVector3 = joint(entry, "rightUpperLeg").position;
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(left, right)(
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(left, right)(
       0.5,
     );
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(left, right),
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(left, right),
     );
-    const rotation = AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+    const rotation = AutoMovieCoreQuaternion.prepareAxisAngle(axis);
     const start: IAutoMovieVector3 = forehead(entry);
     function turned(degrees: number, out: number = 0): IAutoMovieVector3 {
-      const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const arm: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         start,
         centre,
       );
-      const radial: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.normalize(arm),
+      const radial: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.normalize(arm),
         out,
       );
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         centre,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           rotation(degrees),
-          AutoMovieEngineVector3.add(arm, radial),
+          AutoMovieCoreVector3.add(arm, radial),
         ),
       );
     }
@@ -1661,11 +1661,11 @@ describe("trunk within head", () => {
       ["chest", "sternum", 15],
       ["back", "upperBack", -15],
     ] as const) {
-      const target: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const target: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         centre,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           rotation(pitch),
-          AutoMovieEngineVector3.subtract(surface(entry, site), centre),
+          AutoMovieCoreVector3.subtract(surface(entry, site), centre),
         ),
       );
       const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
@@ -1680,7 +1680,7 @@ describe("trunk within head", () => {
         entry,
       );
       assert.ok(Math.sign(pose.pitch - entry.pitch) === Math.sign(pitch) &&
-          nclose(AutoMovieEngineVector3.distance(surface(pose, site), target), tolerance, 1e-6), name + " reaches its target in the permitted hinge direction");
+          nclose(AutoMovieCoreVector3.distance(surface(pose, site), target), tolerance, 1e-6), name + " reaches its target in the permitted hinge direction");
     }
 
     const peek: IAutoMovieVector3 = turned(20);
@@ -1696,8 +1696,8 @@ describe("trunk within head", () => {
       undefined,
       entry,
     );
-    const gap: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(forehead(held), peek),
+    const gap: number = AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(forehead(held), peek),
     );
     assert.ok(nclose(gap, tolerance, 1e-6) && held.pitch - entry.pitch < 20, "on the hold the forehead lies the contact point from the goal, short of the full turn");
     assert.ok((["neck", "head"] as const).every(
@@ -1721,12 +1721,12 @@ describe("trunk within head", () => {
         maximum < 0, "a goal no hinge reaches is refused with a negative feasible offset");
     // Moved by the offset along the line the refusal reports on: from the
     // forehead at the nearest hinge (20 degrees, on its circle) toward the goal.
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(beyond, peek),
+    const toward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(beyond, peek),
     );
-    const moved: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const moved: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       beyond,
-      AutoMovieEngineVector3.scale(toward, (maximum ?? 0) - 1e-4),
+      AutoMovieCoreVector3.scale(toward, (maximum ?? 0) - 1e-4),
     );
     assert.ok(within(goal(moved)).success, "the goal moved by the feasible offset is admitted");
 
@@ -1776,7 +1776,7 @@ describe("trunk within read", () => {
     const arm: number = body.measure.upperArm + body.measure.forearm;
     const shoulder = body.poseResolution.prepareBones(["rightUpperArm"]).map(
       context.entry.pose,
-    )[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+    )[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
     const drop: number = 0.25;
     const distance: number = 1.1 * arm;
     const goal: IAutoMovieMotionHumanEffectorGoal = {
@@ -1784,7 +1784,7 @@ describe("trunk within read", () => {
       target: {
         type: "world",
         transform: {
-          position: AutoMovieEngineVector3.add(shoulder, {
+          position: AutoMovieCoreVector3.add(shoulder, {
             x: 0,
             y: -drop,
             z: Math.sqrt(distance * distance - drop * drop),

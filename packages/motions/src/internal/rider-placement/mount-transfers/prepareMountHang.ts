@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -237,11 +237,11 @@ export function prepareMountHang(
       ));
       continue;
     }
-    const travel: number = AutoMovieEngineMath.bracketedBisection(
+    const travel: number = AutoMovieCoreMath.bracketedBisection(
       (travel: number): boolean => !bears(travel),
       0,
       most,
-      AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+      AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
     );
     if (errors.length === before) state[swing.id] = travel;
   }

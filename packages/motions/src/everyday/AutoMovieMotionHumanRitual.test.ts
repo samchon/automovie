@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPrepared,
@@ -114,11 +114,11 @@ describe("AutoMovieMotionHumanRitual genuflection plan", () => {
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body, context.entry.pose);
     const bones = body.poseResolution.resolveMap(display(read(at("kneeContact"), [], undefined, context.entry.posture)));
     const knee = body.surfaces.regions.kneeRight;
-    const height: number = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(knee)(
-      bones[AutoMovieEngineBoneIndex[knee.bone]]!,
+    const height: number = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(knee)(
+      bones[AutoMovieCoreBoneIndex[knee.bone]]!,
     ).y;
     assert.ok(
-      Math.abs(height) <= AutoMovieEngineFilmTolerance.SITE,
+      Math.abs(height) <= AutoMovieCoreFilmTolerance.SITE,
       `the right knee's front lies ${height.toFixed(4)} m above the floor at its contact`,
     );
   });

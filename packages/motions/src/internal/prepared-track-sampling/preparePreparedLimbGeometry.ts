@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHingedChainGeometry,
@@ -43,9 +43,9 @@ export function preparePreparedLimbGeometry(
   });
   const preferredMidRest: IAutoMovieQuaternion = distal
     ? constants.lowerRotation
-    : AutoMovieEngineQuaternion.multiply(constants.lowerRotation, preferredTurn);
+    : AutoMovieCoreQuaternion.multiply(constants.lowerRotation, preferredTurn);
   const preferredEndOffset: IAutoMovieVector3 = distal
-    ? AutoMovieEngineQuaternion.rotateVector(
+    ? AutoMovieCoreQuaternion.rotateVector(
         preferredTurn,
         constants.effectorOffset,
       )
@@ -83,13 +83,13 @@ export function preparePreparedLimbGeometry(
       }
       midRest = distal
         ? constants.lowerRotation
-        : AutoMovieEngineQuaternion.multiply(constants.lowerRotation, turn);
+        : AutoMovieCoreQuaternion.multiply(constants.lowerRotation, turn);
       endOffset = distal
-        ? AutoMovieEngineQuaternion.rotateVector(turn, constants.effectorOffset)
+        ? AutoMovieCoreQuaternion.rotateVector(turn, constants.effectorOffset)
         : constants.effectorOffset;
     }
 
-    // Inline `AutoMovieEngineRigidTransform.prepareCompose(parent)(upper)` with
+    // Inline `AutoMovieCoreRigidTransform.prepareCompose(parent)(upper)` with
     // bit-exact quaternion multiply, normalize, and vector rotation.
     const pr: IAutoMovieQuaternion = parent.rotation;
     const pp: IAutoMovieVector3 = parent.position;
@@ -114,7 +114,7 @@ export function preparePreparedLimbGeometry(
     ) {
       worldPosition = { x: pp.x + rpx, y: pp.y + rpy, z: pp.z + rpz };
     } else {
-      const rotated: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const rotated: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         pr,
         upperTrans,
       );
@@ -125,7 +125,7 @@ export function preparePreparedLimbGeometry(
       };
     }
     const worldRotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.normalize({
+      AutoMovieCoreQuaternion.normalize({
         x: pqw * upperRot.x + pqx * upperRot.w + pqy * upperRot.z - pqz * upperRot.y,
         y: pqw * upperRot.y - pqx * upperRot.z + pqy * upperRot.w + pqz * upperRot.x,
         z: pqw * upperRot.z + pqx * upperRot.y - pqy * upperRot.x + pqz * upperRot.w,

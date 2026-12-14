@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -73,19 +73,19 @@ export function drawVesselConstruction<Id extends AutoMovieArchetypeVessel.Affor
   builder.rod(
     "floor",
     r,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, VESSEL_WALL, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, VESSEL_WALL, 0),
     { color },
   );
   for (const [id, size, at] of [
     [
       "wallFront",
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         d.diameter,
         d.height - VESSEL_WALL,
         VESSEL_WALL,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         (d.height + VESSEL_WALL) / 2,
         r - VESSEL_WALL / 2,
@@ -93,12 +93,12 @@ export function drawVesselConstruction<Id extends AutoMovieArchetypeVessel.Affor
     ],
     [
       "wallBack",
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         d.diameter,
         d.height - VESSEL_WALL,
         VESSEL_WALL,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         (d.height + VESSEL_WALL) / 2,
         -r + VESSEL_WALL / 2,
@@ -106,12 +106,12 @@ export function drawVesselConstruction<Id extends AutoMovieArchetypeVessel.Affor
     ],
     [
       "wallLeft",
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         VESSEL_WALL,
         d.height - VESSEL_WALL,
         d.diameter - 2 * VESSEL_WALL,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         r - VESSEL_WALL / 2,
         (d.height + VESSEL_WALL) / 2,
         0,
@@ -119,12 +119,12 @@ export function drawVesselConstruction<Id extends AutoMovieArchetypeVessel.Affor
     ],
     [
       "wallRight",
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         VESSEL_WALL,
         d.height - VESSEL_WALL,
         d.diameter - 2 * VESSEL_WALL,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         -r + VESSEL_WALL / 2,
         (d.height + VESSEL_WALL) / 2,
         0,
@@ -136,7 +136,7 @@ export function drawVesselConstruction<Id extends AutoMovieArchetypeVessel.Affor
     id: "rim",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.height, 0),
+      AutoMovieCoreVector3.create(0, d.height, 0),
     ),
     extent: null,
     width: d.diameter,
@@ -151,7 +151,7 @@ export function drawVesselConstruction<Id extends AutoMovieArchetypeVessel.Affor
     id: "inside",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, VESSEL_WALL, 0),
+      AutoMovieCoreVector3.create(0, VESSEL_WALL, 0),
     ),
     extent: null,
     materialPart: "floor",

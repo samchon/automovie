@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -71,7 +71,7 @@ export function prepareHumanGuardStep(
   );
   const lead: AutoMovieHumanSide = stood.lead;
   const forward: IAutoMovieVector3 = stood.line;
-  const left: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+  const left: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
     { x: 0, y: 1, z: 0 },
     forward,
   );
@@ -131,16 +131,16 @@ export function prepareHumanGuardStep(
     p.direction === "forward"
       ? forward
       : p.direction === "back"
-        ? AutoMovieEngineVector3.scale(forward, -1)
+        ? AutoMovieCoreVector3.scale(forward, -1)
         : p.direction === "left"
           ? left
-          : AutoMovieEngineVector3.scale(left, -1);
+          : AutoMovieCoreVector3.scale(left, -1);
   const pivot: AutoMovieHumanSide | undefined =
     length === 0 && turn !== 0 && !swap ? lead : undefined;
   const step: ReturnType<typeof AutoMovieMotionHumanStep.shuffle> =
     AutoMovieMotionHumanStep.shuffle(context, {
       phases,
-      travel: AutoMovieEngineVector3.scale(unit, length),
+      travel: AutoMovieCoreVector3.scale(unit, length),
       start: "lift",
       end: "follow",
       follow: {

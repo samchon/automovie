@@ -1,4 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   AutoMovieViseme,
@@ -68,7 +68,7 @@ export function prepareHumanVisemeInspection(
   )!.mesh;
   const landmarks: ReturnType<typeof humanVisemeTongueLandmarks> =
     humanVisemeTongueLandmarks(mouth.tongue, mouth);
-  const nearest: ReturnType<typeof AutoMovieEngineGeometry.createSignedMeshQuery> = AutoMovieEngineGeometry.createSignedMeshQuery(mesh);
+  const nearest: ReturnType<typeof AutoMovieCoreGeometry.createSignedMeshQuery> = AutoMovieCoreGeometry.createSignedMeshQuery(mesh);
   function track(point: AutoMovieVector3Tuple): (posed: Float64Array) => THREE.Vector3 {
     const hit: IAutoMovieSignedMeshQueryHit = nearest(point);
     const corners: number[] = mesh.indices!.slice(3 * hit.triangle, 3 * hit.triangle + 3);

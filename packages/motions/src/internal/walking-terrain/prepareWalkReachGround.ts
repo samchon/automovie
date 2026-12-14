@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -143,7 +143,7 @@ export function prepareWalkReachGround(
     const smooth: ((a: number, b: number) => number) | undefined =
       width === 0
         ? undefined
-        : AutoMovieEngineMotionSampling.prepareSmoothMinimum(width);
+        : AutoMovieCoreMotionSampling.prepareSmoothMinimum(width);
     function asked(drop: number, l: boolean, r: boolean): number {
       const ofLeft: number = claim(short, left, l, drop);
       const ofRight: number = claim(short, right, r, drop);
@@ -167,7 +167,7 @@ export function prepareWalkReachGround(
       if (over >= 0) return high;
       // A stance can trade heel rise for lowering almost one for one.
       // Finish the Illinois bracket by bisection and keep the supported end.
-      return AutoMovieEngineMath.bracketedCrossing({
+      return AutoMovieCoreMath.bracketedCrossing({
         f: (d: number): number => asked(d, l, r) - d,
         past: (residual: number): boolean => residual <= 0,
         low: 0,

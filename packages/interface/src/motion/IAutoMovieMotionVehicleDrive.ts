@@ -29,7 +29,7 @@ export namespace IAutoMovieMotionVehicleDrive {
     /** The vehicle's kinematic sheet. */
     vehicle: IAutoMovieVehicle<Link>;
 
-    /** The planned trajectory the root follows (`AutoMovieEngineMotionTrajectoryPlanner.plan`). */
+    /** The planned trajectory the root follows (`AutoMovieCoreMotionTrajectoryPlanner.plan`). */
     trajectory: IAutoMovieMotionTrajectory.IPlan;
 
     /**
@@ -79,9 +79,9 @@ export namespace IAutoMovieMotionVehicleDrive {
    *
    * @example
    *   const towed = AutoMovieMotionVehicle.tow({
-   *     entity: AutoMovieEngineEntity.fromModel(cart),
+   *     entity: AutoMovieCoreEntity.fromModel(cart),
    *     vehicle: AutoMovieArchetypeCart.towed(cart),
-   *     leader: AutoMovieEngineEntity.prepareReader(horse.plan),
+   *     leader: AutoMovieCoreEntity.prepareReader(horse.plan),
    *     site: "hitch",
    *     start: 0,
    *     end: 12,
@@ -96,7 +96,7 @@ export namespace IAutoMovieMotionVehicleDrive {
 
     /**
      * The entity that draws it, read at film seconds, such as a horse's or a
-     * car's planned entity (`AutoMovieEngineEntity.prepareReader`). Its root's origin
+     * car's planned entity (`AutoMovieCoreEntity.prepareReader`). Its root's origin
      * stands on the ground the towed wheels roll on.
      */
     leader: IAutoMovieMotionEntityReader;

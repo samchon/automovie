@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieVector3,
@@ -9,8 +9,8 @@ export function readStrikingHeldWristOffset(
   tool: IAutoMovieMotionHumanStrikingHeld.ITool,
   back: number,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.subtract(
+  return AutoMovieCoreVector3.subtract(
     tool.tip,
-    AutoMovieEngineVector3.scale(tool.axis, back),
+    AutoMovieCoreVector3.scale(tool.axis, back),
   );
 }

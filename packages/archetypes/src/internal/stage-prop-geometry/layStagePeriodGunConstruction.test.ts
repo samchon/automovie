@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { layStagePeriodGunConstruction } from "./layStagePeriodGunConstruction";
 
@@ -20,7 +20,7 @@ test("runs the barrel from the breech to the muzzle, which faces down the bore",
   assert.ok(Math.abs(barrel.transform.translation.z - 0.8) <= 1e-15);
   const muzzle = GUN.affordance("muzzle");
   assert.deepEqual(muzzle.frame.translation, { x: 0, y: 0, z: 1.2 });
-  assert.ok(vclose(AutoMovieEngineQuaternion.rotateVector(muzzle.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 }, 1e-12));
+  assert.ok(vclose(AutoMovieCoreQuaternion.rotateVector(muzzle.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 }, 1e-12));
 });
 
 test("puts the trigger's face at the pull and the grip between the wrist and the breech", (): void => {

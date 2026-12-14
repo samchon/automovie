@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -127,11 +127,11 @@ export function prepareStageCatch(
     if (!shape.success) return withContactWarnings(shape, anchor);
     const geometry: IHumanBallPlaced = shape.value.geometry;
     const expected: IAutoMovieVector3 = geometry.read(reading.frame).centre;
-    const movement: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const movement: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       expected,
       geometry.read(reading.before).centre,
     );
-    if (AutoMovieEngineVector3.length(movement) <= 0)
+    if (AutoMovieCoreVector3.length(movement) <= 0)
       return withContactWarnings(refuseHumanMotion({
         kind: "reach",
         axis: "intercept",
@@ -144,7 +144,7 @@ export function prepareStageCatch(
       contact,
       ...(sphereHands ? { sphereHands: true } : {}),
       ...(staged === undefined ? {} : { staged }),
-      speed: AutoMovieEngineVector3.scale(movement, 1 / (at - previous)),
+      speed: AutoMovieCoreVector3.scale(movement, 1 / (at - previous)),
       before: (t: number): IAutoMovieVector3 =>
         t < contact
           ? geometry.read(
@@ -255,8 +255,8 @@ export function prepareStageCatch(
         }),
     ...(reception === undefined ? {} : { reception }),
     matches: (frame: IAutoMovieRigidTransform): boolean =>
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(preparedBall.geometry.read(frame).centre, expected.value),
+      AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(preparedBall.geometry.read(frame).centre, expected.value),
       ) <= flightParity,
   };
   const displayed: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> =

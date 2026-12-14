@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -54,20 +54,20 @@ export function createPullUpBarArchetype(
   builder.rod(
     "bar",
     d.diameter / 2,
-    AutoMovieEngineVector3.create(-half, height, 0),
-    AutoMovieEngineVector3.create(half, height, 0),
+    AutoMovieCoreVector3.create(-half, height, 0),
+    AutoMovieCoreVector3.create(half, height, 0),
     { color: "#b8bcc2" },
   );
   for (const side of [1, -1])
     builder.rod(
       side === 1 ? "upright-left" : "upright-right",
       PULL_UP_BAR_UPRIGHT,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         side * (half + PULL_UP_BAR_UPRIGHT),
         0,
         0,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         side * (half + PULL_UP_BAR_UPRIGHT),
         height,
         0,
@@ -79,7 +79,7 @@ export function createPullUpBarArchetype(
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, 0),
+      AutoMovieCoreVector3.create(0, height, 0),
     ),
     extent: null,
     length: d.length,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
@@ -46,7 +46,7 @@ export function prepareDrawFromCarrier(
   if (!openingFrame.success) return withContactWarnings(openingFrame, seatedFrame);
   const opening: IAutoMovieRigidTransform = openingFrame.value;
   const drawn: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareRelative(seated)(opening);
+    AutoMovieCoreRigidTransform.prepareRelative(seated)(opening);
   // The draw is one aimed movement over the line's length, as a pickup times
   // the carry of what it lifts (Fitts; `AutoMovieMotionHumanVariation.accuracy`).
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"draw", "drawn">> =
@@ -56,7 +56,7 @@ export function prepareDrawFromCarrier(
           name: "draw",
           length: {
             type: "aimed",
-            reach: AutoMovieEngineVector3.length(drawn.position),
+            reach: AutoMovieCoreVector3.length(drawn.position),
             target: 0,
           },
           event: false,

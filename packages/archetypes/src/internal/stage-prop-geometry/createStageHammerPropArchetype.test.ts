@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { createStageHammerPropArchetype } from "./createStageHammerPropArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -15,6 +15,6 @@ test("puts the striking face on the head's +X side at its centre height, facing 
     assert.ok(Math.abs(face.frame.translation.x - (head.transform.translation.x + head.geometry.shape.width / 2)) <= 1e-15);
     assert.equal(face.frame.translation.y, head.transform.translation.y);
     assert.ok(Math.abs(face.frame.translation.x - 0.18 * height) <= 1e-15);
-    assert.ok(vclose(AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 1, y: 0, z: 0 }, 1e-12));
+    assert.ok(vclose(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 1, y: 0, z: 0 }, 1e-12));
   }
 });

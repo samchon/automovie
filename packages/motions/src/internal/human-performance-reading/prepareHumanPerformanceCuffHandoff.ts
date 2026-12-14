@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -91,17 +91,17 @@ export function prepareHumanPerformanceCuffHandoff(
       return refused("wearer", wearer, "the receiving foot needs one direct constant-velocity display with fixed joints and rotation through film end");
     const read: ReturnType<typeof prepareHumanPerformanceBones> =
       prepareHumanPerformanceBones(state, wearer, [foot]);
-    const index: number = AutoMovieEngineBoneIndex[foot];
-    const from: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
-      read(AutoMovieEngineMath.adjacentFloat64(time, false))[index]!,
+    const index: number = AutoMovieCoreBoneIndex[foot];
+    const from: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(
+      read(AutoMovieCoreMath.adjacentFloat64(time, false))[index]!,
     );
-    const to: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
+    const to: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(
       read(time)[index]!,
     );
     if (
-      AutoMovieEngineVector3.distance(from.position, to.position) > AutoMovieEngineFilmTolerance.REFINEMENT ||
-      AutoMovieEngineQuaternion.angle(from.rotation, to.rotation) * 180 >
-        AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI
+      AutoMovieCoreVector3.distance(from.position, to.position) > AutoMovieCoreFilmTolerance.REFINEMENT ||
+      AutoMovieCoreQuaternion.angle(from.rotation, to.rotation) * 180 >
+        AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI
     )
       return refused("at", time, "the translating ankle frame must meet the incoming ankle at the seam");
   } else if (prepareStationaryHumanDisplay(person, [foot])(window) === undefined)
@@ -145,7 +145,7 @@ export function prepareHumanPerformanceCuffHandoff(
   for (const { id, particle, actor, hand, offset } of pins) {
     const frames: IHandFrames = hands.get(actor)![hand]!;
     const incoming: IAutoMovieVector3 = frames.incoming(offset);
-    if (AutoMovieEngineVector3.distance(incoming, frames.preceding(offset)) > AutoMovieEngineFilmTolerance.REFINEMENT)
+    if (AutoMovieCoreVector3.distance(incoming, frames.preceding(offset)) > AutoMovieCoreFilmTolerance.REFINEMENT)
       errors.push(finding("anchors", id, "the holder must keep the cuff pin settled at the transfer seam"));
     targets.set(particle, incoming);
   }
@@ -154,14 +154,14 @@ export function prepareHumanPerformanceCuffHandoff(
     : { success: false, value: null, errors };
 
   function prepareHandFrames(actor: string, hand: CuffHand): IHandFrames {
-    const bone: number = AutoMovieEngineBoneIndex[hand];
+    const bone: number = AutoMovieCoreBoneIndex[hand];
     const read = prepareHumanPerformanceBones(state, actor, [hand]);
     // A reader may reuse its frames, so each kept transform owns its values.
     function pointAt(t: number): CuffPointReader {
-      const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
+      const frame: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(
         read(t)[bone]!,
       );
-      return AutoMovieEngineRigidTransform.preparePoint({
+      return AutoMovieCoreRigidTransform.preparePoint({
         position: { ...frame.position },
         rotation: { ...frame.rotation },
       });

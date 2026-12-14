@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -55,7 +55,7 @@ export function fitWalkPaceTravelled(
   // A completion within the boundary share of a stride keeps that strike.
   // The search returns the last candidate if no earlier strike qualifies.
   const firstClosing: (share: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
       latest - 2,
       (index: number): number => travel(opening + (index + 2 + boundary) * T),
     );

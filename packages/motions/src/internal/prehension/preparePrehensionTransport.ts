@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineMotionTrajectory,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreMotionTrajectory,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPrehension,
   IAutoMovieQuaternion,
@@ -71,10 +71,10 @@ export function preparePrehensionTransport(
   duration: number,
 ): IAutoMovieMotionHumanPrehension.ITransport {
   if (duration <= 0) throw new Error("A transport lasts a positive time");
-  const via: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const via: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     to,
-    AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.normalize(approach),
+    AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.normalize(approach),
       setback,
     ),
   );
@@ -85,19 +85,19 @@ export function preparePrehensionTransport(
     setback === 0
       ? [
           {
-            displacement: AutoMovieEngineVector3.subtract(to, from),
+            displacement: AutoMovieCoreVector3.subtract(to, from),
             start: 0,
             end: duration,
           },
         ]
       : [
           {
-            displacement: AutoMovieEngineVector3.subtract(via, from),
+            displacement: AutoMovieCoreVector3.subtract(via, from),
             start: 0,
             end: PREHENSION_APPROACH.end * duration,
           },
           {
-            displacement: AutoMovieEngineVector3.subtract(to, via),
+            displacement: AutoMovieCoreVector3.subtract(to, via),
             start: PREHENSION_APPROACH.start * duration,
             end: duration,
           },
@@ -108,13 +108,13 @@ export function preparePrehensionTransport(
   const turning: number =
     setback === 0 ? duration : PREHENSION_APPROACH.start * duration;
   const turned: (ratio: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareSlerp(rotation.from, rotation.to);
+    AutoMovieCoreQuaternion.prepareSlerp(rotation.from, rotation.to);
   const course: ReturnType<
-    typeof AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition
+    typeof AutoMovieCoreMotionTrajectory.prepareSuperposeMinimumJerkPosition
   > =
-    AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition(units);
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    AutoMovieCoreMotionTrajectory.prepareSuperposeMinimumJerkPosition(units);
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return {
     duration,
     wrist: (t: number): IAutoMovieVector3 =>

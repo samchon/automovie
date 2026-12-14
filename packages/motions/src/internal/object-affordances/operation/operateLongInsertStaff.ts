@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -51,7 +51,7 @@ export function operateLongInsertStaff(
       reason: `${mechanism.prop} declares no working point and handle or bar with a length along it to regrip`,
       fix: "insert a staff that declares its grippable run, or insert no deeper than one grip reaches",
     }, filmTime);
-  const middle: number = AutoMovieEngineVector3.distance(
+  const middle: number = AutoMovieCoreVector3.distance(
     bar.frame.translation,
     tip.frame.translation,
   );

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -22,15 +22,15 @@ export function prepareTrailing(
   const feet: IAutoMovieMotionHumanEntryState["feet"] = context.entry.feet;
   if (!feet.left.planted) return (): AutoMovieHumanSide => "left";
   if (!feet.right.planted) return (): AutoMovieHumanSide => "right";
-  const apart: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const apart: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     feet.right.ankle,
     feet.left.ankle,
   );
   return (yaw: number): AutoMovieHumanSide => {
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
       FORWARD,
     );
-    return AutoMovieEngineVector3.dot(apart, forward) > 0 ? "left" : "right";
+    return AutoMovieCoreVector3.dot(apart, forward) > 0 ? "left" : "right";
   };
 }

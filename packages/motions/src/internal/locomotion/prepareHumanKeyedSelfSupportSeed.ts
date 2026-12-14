@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -50,26 +50,26 @@ export function prepareHumanKeyedSelfSupportSeed(
     let pose: IAutoMoviePose = resolve(seed).pose;
     for (const { limb, on, target } of contacts) {
       const bones: IAutoMovieResolvedBones = frames(pose);
-      const anchor: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[on]]!;
-      const current: IAutoMovieQuaternion = bones[AutoMovieEngineBoneIndex[target.bone]]!.worldRotation;
+      const anchor: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[on]]!;
+      const current: IAutoMovieQuaternion = bones[AutoMovieCoreBoneIndex[target.bone]]!.worldRotation;
       const rotation: IAutoMovieQuaternion = target.normal === undefined
         ? current
-        : AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineMath.rotationBetween(
-              AutoMovieEngineQuaternion.rotateVector(
+        : AutoMovieCoreQuaternion.multiply(
+            AutoMovieCoreMath.rotationBetween(
+              AutoMovieCoreQuaternion.rotateVector(
                 current,
                 target.normal.local,
               ),
-              AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.rotateVector(
                 anchor.worldRotation,
                 target.normal.world,
               ),
             ),
             current,
           );
-      const goal: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const goal: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         anchor.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           anchor.worldRotation,
           target.goal,
         ),
@@ -79,10 +79,10 @@ export function prepareHumanKeyedSelfSupportSeed(
         ...posture,
         limbs: {
           [limb]: {
-            point: AutoMovieEngineVector3.subtract(
-              goal, AutoMovieEngineQuaternion.rotateVector(rotation, target.point ?? ZERO),
+            point: AutoMovieCoreVector3.subtract(
+              goal, AutoMovieCoreQuaternion.rotateVector(rotation, target.point ?? ZERO),
             ),
-            bend: bones[AutoMovieEngineBoneIndex[chain.lower]]!.worldPosition,
+            bend: bones[AutoMovieCoreBoneIndex[chain.lower]]!.worldPosition,
             ...(target.point === undefined || target.point === ZERO ? {} : { rotation }),
           },
         },

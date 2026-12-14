@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -52,7 +52,7 @@ beforeAll(async () => {
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   const feet = body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
   leg = (posture, side) => {
-    const foot = feet.map(display(posture))[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+    const foot = feet.map(display(posture))[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
     return { point: foot.worldPosition, rotation: foot.worldRotation };
   };
   const offsets = {
@@ -60,7 +60,7 @@ beforeAll(async () => {
     right: prepareHumanFootOffset(body, "right", "ball")(),
   };
   ball = (goal, side) =>
-    AutoMovieEngineVector3.add(goal.point, AutoMovieEngineQuaternion.rotateVector(goal.rotation, offsets[side]));
+    AutoMovieCoreVector3.add(goal.point, AutoMovieCoreQuaternion.rotateVector(goal.rotation, offsets[side]));
 });
 
 /** Reads an act of `parts` over the entered base. */
@@ -107,7 +107,7 @@ void describe("footPivot", () => {
         [phases.end - (phases.end - off) / 2, 1],
       ] as const)
         assert.ok(Math.abs(heading(time) - (entry + outward * 30 * share)) <= 1e-6, `${side} at ${time} s`);
-      assert.ok(AutoMovieEngineVector3.distance(ball(leg(pivoted(off), side), side), ball(start, side)) <= 1e-9, side);
+      assert.ok(AutoMovieCoreVector3.distance(ball(leg(pivoted(off), side), side), ball(start, side)) <= 1e-9, side);
     }
   });
 
@@ -145,7 +145,7 @@ void describe("footPivot", () => {
       assert.ok(Math.abs(attitude(end).pitch - entry.pitch) <= 1e-6, `${side} flat`);
       for (const time of [(on + off) / 2, off, (off + end) / 2, end])
         assert.ok(
-          AutoMovieEngineVector3.distance(ball(leg(pivoted(time), side), side), ball(start, side)) <= 1e-9,
+          AutoMovieCoreVector3.distance(ball(leg(pivoted(time), side), side), ball(start, side)) <= 1e-9,
           `${side} ball kept at ${time} s`,
         );
     }

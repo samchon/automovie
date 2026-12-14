@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineImplicitSkinning,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineSkinning,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreImplicitSkinning,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreSkinning,
+} from "@automovie/core";
 import type {
   IAutoMovieImplicitRegion,
   IAutoMovieHumanPreparedSkin,
@@ -95,8 +95,8 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
     },
   };
   const resolve: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolvePose
-  > = AutoMovieEngineKinematics.prepareResolvePose(skeleton);
+    typeof AutoMovieCoreKinematics.prepareResolvePose
+  > = AutoMovieCoreKinematics.prepareResolvePose(skeleton);
   const restBones: IAutoMovieResolvedBone[] = resolve({
     skeleton: skeleton.id,
     root: null,
@@ -118,7 +118,7 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
   const regions: IAutoMovieImplicitRegion[] = [0, 1].map(
     (r: number): IAutoMovieImplicitRegion => {
       const field: IAutoMovieImplicitRegion | null =
-        AutoMovieEngineImplicitSkinning.fitRegion(
+        AutoMovieCoreImplicitSkinning.fitRegion(
           positions,
           normals,
           Array.from(
@@ -133,8 +133,8 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
       return field;
     },
   );
-  const project: AutoMovieEngineImplicitSkinning.IProjectContact =
-    AutoMovieEngineImplicitSkinning.prepareContact({
+  const project: AutoMovieCoreImplicitSkinning.IProjectContact =
+    AutoMovieCoreImplicitSkinning.prepareContact({
       regions,
       carriers: [0, 1],
       restBones,
@@ -143,15 +143,15 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
       restNormals: mesh.normals,
       vertexRegions,
       pairs: [[1, 0]],
-      clearance: AutoMovieEngineFilmTolerance.REFINEMENT / 2,
+      clearance: AutoMovieCoreFilmTolerance.REFINEMENT / 2,
     });
   const read: ReturnType<
-    typeof AutoMovieEngineSkinning.prepareMorphTargetWeights
-  > = AutoMovieEngineSkinning.prepareMorphTargetWeights(targets);
-  const raw: ReturnType<typeof AutoMovieEngineSkinning.prepareSkinMeshInto> =
-    AutoMovieEngineSkinning.prepareSkinMeshInto(mesh, restBones);
-  const baked: ReturnType<typeof AutoMovieEngineSkinning.prepareSkinMeshInto> =
-    AutoMovieEngineSkinning.prepareSkinMeshInto(
+    typeof AutoMovieCoreSkinning.prepareMorphTargetWeights
+  > = AutoMovieCoreSkinning.prepareMorphTargetWeights(targets);
+  const raw: ReturnType<typeof AutoMovieCoreSkinning.prepareSkinMeshInto> =
+    AutoMovieCoreSkinning.prepareSkinMeshInto(mesh, restBones);
+  const baked: ReturnType<typeof AutoMovieCoreSkinning.prepareSkinMeshInto> =
+    AutoMovieCoreSkinning.prepareSkinMeshInto(
       { ...mesh, targets },
       restBones,
     );
@@ -190,7 +190,7 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
         actual[v + 2]! - expected[v + 2]!,
       );
       assert.ok(
-        error <= AutoMovieEngineFilmTolerance.REFINEMENT / 4,
+        error <= AutoMovieCoreFilmTolerance.REFINEMENT / 4,
         `vertex ${v / 3} at ${flexion} degrees: ${error} m`,
       );
     }
@@ -325,7 +325,7 @@ test("head contact field does not let a recurved jaw child cull the face and for
       method: "linear",
     },
   };
-  const resolve = AutoMovieEngineKinematics.prepareResolvePose(skeleton);
+  const resolve = AutoMovieCoreKinematics.prepareResolvePose(skeleton);
   const restBones: IAutoMovieResolvedBone[] = resolve({
     skeleton: skeleton.id,
     root: null,

@@ -13,9 +13,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
@@ -40,26 +40,26 @@ test("checks the offset sphere's material tangency before deflection", async () 
     entry,
     { target: { type: "site", site: "sternum" } },
   )(0));
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     face.rotation,
     { x: 0, y: 1, z: 0 },
   );
   const radius: number = 0.11;
   const centre: IAutoMovieVector3 = { x: 0, y: radius, z: 0 };
-  const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    AutoMovieEngineVector3.addScaled(face.position, normal, radius),
+  const point: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+    AutoMovieCoreVector3.addScaled(face.position, normal, radius),
     centre,
   );
   const ball: IAutoMovieMotionHumanProp = {
     subject: "ball",
-    frame: { position: point, rotation: AutoMovieEngineQuaternion.identity() },
+    frame: { position: point, rotation: AutoMovieCoreQuaternion.identity() },
     points: {},
     shapes: [{
       kind: "sphere",
       id: "ball",
       material: "rubber",
       radius,
-      transform: { position: centre, rotation: AutoMovieEngineQuaternion.identity() },
+      transform: { position: centre, rotation: AutoMovieCoreQuaternion.identity() },
     }],
   };
   const impact: number = 0.5;
@@ -73,8 +73,8 @@ test("checks the offset sphere's material tangency before deflection", async () 
   const incoming: IAutoMovieMotionPropLaunch = {
     prop: ball.subject,
     time: 0,
-    point: AutoMovieEngineVector3.addScaled(point, normal, impact),
-    velocity: AutoMovieEngineVector3.scale(normal, -1),
+    point: AutoMovieCoreVector3.addScaled(point, normal, impact),
+    velocity: AutoMovieCoreVector3.scale(normal, -1),
   };
   const tolerance: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "contact.point",
@@ -85,7 +85,7 @@ test("checks the offset sphere's material tangency before deflection", async () 
   ): ReturnType<typeof AutoMovieMotionHumanCustody.strike> {
     const sample = (time: number): IAutoMovieRigidTransform => ({
       ...ball.frame,
-      position: AutoMovieEngineVector3.addScaled(point, normal, gap + impact - time),
+      position: AutoMovieCoreVector3.addScaled(point, normal, gap + impact - time),
     });
     const tracked: IAutoMovieMotionHumanActionContext = {
       ...context,

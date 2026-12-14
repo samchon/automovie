@@ -1,4 +1,4 @@
-import { AutoMovieEngineSplineCurve } from "@automovie/engine";
+import { AutoMovieCoreSplineCurve } from "@automovie/core";
 import type { IAutoMovieHumanTrunkQuadrant } from "@automovie/interface";
 
 import { HUMAN_TRUNK_QUADRANT_ORDER } from "../trunk-quadrant/HUMAN_TRUNK_QUADRANT_ORDER";
@@ -24,7 +24,7 @@ export function humanTrunkFeaturesPhaseAt(
 
   for (let k: number = 0; k < 40; k++) {
     const mid: number = (lo + hi) / 2;
-    const zm: number = AutoMovieEngineSplineCurve.evaluate(
+    const zm: number = AutoMovieCoreSplineCurve.evaluate(
       controls,
       HUMAN_TRUNK_QUADRANT_ORDER,
       mid,

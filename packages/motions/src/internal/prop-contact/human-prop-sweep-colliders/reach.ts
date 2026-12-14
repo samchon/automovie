@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMovieVector3,
@@ -17,16 +17,16 @@ export function reach(shapes: readonly IAutoMoviePhysicalShape[]): number {
         : shape.kind === "capsule"
           ? shape.halfLength + shape.radius
           : shape.kind === "box"
-            ? AutoMovieEngineVector3.length(shape.halfExtents)
+            ? AutoMovieCoreVector3.length(shape.halfExtents)
             : Math.max(
                 0,
                 ...shape.points.map((point: IAutoMovieVector3): number =>
-                  AutoMovieEngineVector3.length(point),
+                  AutoMovieCoreVector3.length(point),
                 ),
               );
     far = Math.max(
       far,
-      AutoMovieEngineVector3.length(shape.transform.position) + own,
+      AutoMovieCoreVector3.length(shape.transform.position) + own,
     );
   }
   return far;

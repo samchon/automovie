@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionContactFreedomCone,
   IAutoMovieMotionContactFreedomRing,
@@ -14,9 +14,9 @@ const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 const Y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-const aboutX: (degrees: number) => IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(X);
-const aboutY: (degrees: number) => IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(Y);
-const aboutZ: (degrees: number) => IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(Z);
+const aboutX: (degrees: number) => IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(X);
+const aboutY: (degrees: number) => IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(Y);
+const aboutZ: (degrees: number) => IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(Z);
 
 /** Assert two rotations equal up to sign within the tolerance. */
 function same(actual: IAutoMovieQuaternion, expected: IAutoMovieQuaternion, tolerance: number): void {
@@ -56,7 +56,7 @@ describe("prepareHumanContactFreedomHeld", () => {
       [10, 20],
     ] as const)
       same(held(identity, aboutX(slope)), aboutX(kept), 1e-12);
-    const twisted: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(aboutX(40), aboutZ(50));
+    const twisted: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(aboutX(40), aboutZ(50));
     same(held(identity, twisted), twisted, 1e-12);
   });
 

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -28,13 +28,13 @@ export function prepareBounceToe(
   );
   const height: IRockerHeight = rockerHeight(
     rotation,
-    AutoMovieEngineVector3.subtract(toe, mtp),
+    AutoMovieCoreVector3.subtract(toe, mtp),
   );
   const neutral: number =
-    ankle.y + AutoMovieEngineQuaternion.rotateVector(rotation, mtp).y + height.cosine;
+    ankle.y + AutoMovieCoreQuaternion.rotateVector(rotation, mtp).y + height.cosine;
   return (angle: number, point: IAutoMovieVector3, rocked: IAutoMovieQuaternion): number => {
     const centre: number =
-      point.y + AutoMovieEngineQuaternion.rotateVector(rocked, mtp).y;
+      point.y + AutoMovieCoreQuaternion.rotateVector(rocked, mtp).y;
     return entry + angle - height.angle(neutral - centre);
   };
 }

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -22,13 +22,13 @@ export function prepareBlendEquineStanceSupport(
   to: AutoMovieArchetypeFrame.IMotion,
 ): (share: number) => AutoMovieArchetypeFrame.IMotion {
   const translation: (share: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(from.translation, to.translation);
+    AutoMovieCoreVector3.prepareLerp(from.translation, to.translation);
   const a: IAutoMovieQuaternion = from.rotation;
   const b: IAutoMovieQuaternion = to.rotation;
   const rotation: (share: number) => IAutoMovieQuaternion =
     a.x === b.x && a.y === b.y && a.z === b.z && a.w === b.w
       ? (): IAutoMovieQuaternion => b
-      : AutoMovieEngineQuaternion.prepareSlerp(a, b);
+      : AutoMovieCoreQuaternion.prepareSlerp(a, b);
   return (share: number): AutoMovieArchetypeFrame.IMotion => ({
     rotation: rotation(share),
     translation: translation(share),

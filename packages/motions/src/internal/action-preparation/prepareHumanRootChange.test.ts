@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedTrack,
@@ -33,12 +33,12 @@ function moved(x: number): IAutoMovieMotionHumanPosture {
 test("adds no track when nothing changes beyond the refinement tolerance", () => {
   assert.deepEqual(prepareHumanRootChange(keys(rest), 0, 1), []);
   assert.deepEqual(
-    prepareHumanRootChange(keys(moved(AutoMovieEngineFilmTolerance.REFINEMENT / 2)), 0, 1),
+    prepareHumanRootChange(keys(moved(AutoMovieCoreFilmTolerance.REFINEMENT / 2)), 0, 1),
     [],
   );
   assert.deepEqual(
     prepareHumanRootChange(
-      keys({ ...rest, yaw: rest.yaw + AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE / 2 }),
+      keys({ ...rest, yaw: rest.yaw + AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE / 2 }),
       0,
       1,
     ),

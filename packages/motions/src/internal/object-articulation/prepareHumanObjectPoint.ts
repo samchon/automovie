@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
@@ -30,7 +30,7 @@ export function prepareHumanObjectPoint(
           if (found === undefined) return rest;
           return {
             point: found.frame.translation,
-            normal: AutoMovieEngineQuaternion.rotateVector(
+            normal: AutoMovieCoreQuaternion.rotateVector(
               found.frame.rotation,
               { x: 0, y: 1, z: 0 },
             ),

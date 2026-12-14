@@ -1,8 +1,8 @@
 import type {
-  AutoMovieEngineMotionOrbit,
-  IAutoMovieEngineKernelError,
-  IAutoMovieEngineMotionPlan,
-} from "@automovie/engine";
+  AutoMovieCoreMotionOrbit,
+  IAutoMovieCoreKernelError,
+  IAutoMovieCoreMotionPlan,
+} from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieErrorLocation,
@@ -19,8 +19,8 @@ import { holdEntityPlan } from "../holdEntityPlan";
 export function bindSpacecraftCourse<Link extends string>(
   entity: IAutoMovieEntity<Link>,
   motion: IAutoMovieResult<
-    IAutoMovieEngineMotionPlan,
-    IAutoMovieEngineKernelError<AutoMovieEngineMotionOrbit.RefusalKind>,
+    IAutoMovieCoreMotionPlan,
+    IAutoMovieCoreKernelError<AutoMovieCoreMotionOrbit.RefusalKind>,
     null
   >,
   entry?: IAutoMovieErrorLocation,

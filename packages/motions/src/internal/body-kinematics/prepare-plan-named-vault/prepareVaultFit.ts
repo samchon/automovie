@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -118,9 +118,9 @@ export function prepareVaultFit(
   const spine: number = body.projection.values("spine", 0, lean, 0).abduction ?? 0;
   const chest: number = body.projection.values("chest", 0, lean - spine, 0).abduction ?? 0;
   const roll: number = lean - spine - chest;
-  const origin: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const origin: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     humanPostureHeading({ yaw, pitch: 0, roll }),
-    body.rest[AutoMovieEngineBoneIndex.hips]!,
+    body.rest[AutoMovieCoreBoneIndex.hips]!,
   );
   const joints: IAutoMovieMotionHumanPosture["joints"] = {
     ...entry.joints,
@@ -145,14 +145,14 @@ export function prepareVaultFit(
       body,
       side,
     );
-    const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const offset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       standing.rotation!,
       standing.contact!,
     );
     return (hips: IAutoMovieVector3, toe: IAutoMovieVector3): IAutoMovieHumanLimbGoal =>
       reach(
         { root: hips, yaw },
-        AutoMovieEngineVector3.subtract(toe, offset),
+        AutoMovieCoreVector3.subtract(toe, offset),
         standing.rotation!,
         true,
       );
@@ -183,7 +183,7 @@ export function prepareVaultFit(
       z: (frame.local(feet.left).z + frame.local(feet.right).z - measure.footLength) / 2,
     });
     const posture: IAutoMovieMotionHumanPosture = articulate({
-      root: AutoMovieEngineVector3.subtract(hips, origin),
+      root: AutoMovieCoreVector3.subtract(hips, origin),
       yaw,
       pitch: 0,
       roll,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftTopology } from "@automovie/engine";
+import { AutoMovieCoreLoftTopology } from "@automovie/core";
 
 import type { IHumanPolygonTopology } from "./IHumanPolygonTopology";
 
@@ -12,7 +12,7 @@ export function zipHumanPolygonRings(
   upper: readonly number[],
   upperPhases: readonly number[],
 ): void {
-  AutoMovieEngineLoftTopology.zipper(
+  AutoMovieCoreLoftTopology.zipper(
     context.indices,
     lower,
     lowerPhases,

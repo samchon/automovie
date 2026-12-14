@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -16,7 +16,7 @@ export function tossFlight(
   vy: number,
   fall: number,
 ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
-  const g: number = AutoMovieEngineGravity.STANDARD;
+  const g: number = AutoMovieCoreGravity.STANDARD;
   if (vy * vy + 2 * g * fall < 0 || vy <= 0)
     return refuseHumanMotion({
       kind: "reach",

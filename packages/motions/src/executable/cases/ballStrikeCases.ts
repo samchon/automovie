@@ -1,9 +1,9 @@
 import { AutoMovieArchetypeRacket } from "@automovie/archetypes";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanForehand,
@@ -75,7 +75,7 @@ export function* ballStrikeCases(
     const name: string = `ball-kick${bodies.length === 1 ? "" : `-${id}`}`;
     const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
     const foot: IAutoMovieVector3 =
-      who.body.rest[AutoMovieEngineBoneIndex.rightFoot]!;
+      who.body.rest[AutoMovieCoreBoneIndex.rightFoot]!;
     const toe: number =
       foot.z + prepareHumanFootOffset(who.body, "right", "toe")().z;
     const preparedBall = ballStrikeCaseBall(
@@ -118,7 +118,7 @@ export function* ballStrikeCases(
     const bonesOf: ReturnType<typeof performance.bones> =
       performance.bones("a");
     const instep: IAutoMovieVector3 = bonesOf(contact)[
-      AutoMovieEngineBoneIndex.rightToes
+      AutoMovieCoreBoneIndex.rightToes
     ]!.worldPosition;
     const sockets: ReturnType<typeof prepareHumanFootSockets> =
       prepareHumanFootSockets(who.body, "right");
@@ -135,8 +135,8 @@ export function* ballStrikeCases(
         everydayVerdicts.within(
           "instep on the ball at contact",
           Math.abs(
-            AutoMovieEngineVector3.length(
-              AutoMovieEngineVector3.subtract(instep, centre),
+            AutoMovieCoreVector3.length(
+              AutoMovieCoreVector3.subtract(instep, centre),
             ) - radius,
           ),
           0.015,
@@ -166,7 +166,7 @@ function ballHeaderCase(id: string, suffix: string): IMotionCaptureCase {
   const name: string = `ball-header${suffix}`;
   const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
   const head: IAutoMovieVector3 =
-    who.body.rest[AutoMovieEngineBoneIndex.head]!;
+    who.body.rest[AutoMovieCoreBoneIndex.head]!;
   const preparedBall = ballStrikeCaseBall(
     (): IAutoMovieVector3 => ({ x: head.x, y: head.y, z: head.z + 0.25 }),
   );
@@ -205,7 +205,7 @@ function ballHeaderCase(id: string, suffix: string): IMotionCaptureCase {
     body: who.body,
     region: "forehead",
   })(contact).point;
-  const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+  const line: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
     x: goal.x - centre.x,
     y: 0,
     z: goal.z - centre.z,
@@ -220,8 +220,8 @@ function ballHeaderCase(id: string, suffix: string): IMotionCaptureCase {
       everydayVerdicts.within(
         "forehead on the ball at contact",
         Math.abs(
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(forehead, centre),
+          AutoMovieCoreVector3.length(
+            AutoMovieCoreVector3.subtract(forehead, centre),
           ) - radius,
         ),
         0.015,
@@ -317,26 +317,26 @@ function ballForehandCase(id: string, suffix: string): IMotionCaptureCase {
   }
   const contact: number = FamilyCaseKit.event(performance, "stroke");
   const held: IAutoMovieRigidTransform = performance.prop("racket")(contact);
-  const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const at: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     held.position,
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       held.rotation,
       face.frame.translation,
     ),
   );
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+  const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     held.rotation,
     face.frame.rotation,
   );
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     turn,
     { x: 0, y: 1, z: 0 },
   );
-  const shaft: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const shaft: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     turn,
     { x: 0, y: 0, z: 1 },
   );
-  const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+  const line: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
     x: goal.x - centre.x,
     y: 0,
     z: goal.z - centre.z,
@@ -346,7 +346,7 @@ function ballForehandCase(id: string, suffix: string): IMotionCaptureCase {
   const degrees = (a: IAutoMovieVector3, b: IAutoMovieVector3): string =>
     (
       (Math.acos(
-        Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(a, b))),
+        Math.max(-1, Math.min(1, AutoMovieCoreVector3.dot(a, b))),
       ) *
         180) /
       Math.PI
@@ -361,8 +361,8 @@ function ballForehandCase(id: string, suffix: string): IMotionCaptureCase {
       everydayVerdicts.within(
         "racket face on the ball at contact",
         Math.abs(
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(at, centre),
+          AutoMovieCoreVector3.length(
+            AutoMovieCoreVector3.subtract(at, centre),
           ) - radius,
         ),
         0.015,
@@ -370,12 +370,12 @@ function ballForehandCase(id: string, suffix: string): IMotionCaptureCase {
       ),
       {
         name: "strings' palm side along the return at contact",
-        passed: AutoMovieEngineVector3.dot(normal, line) > 0,
+        passed: AutoMovieCoreVector3.dot(normal, line) > 0,
         detail: `${degrees(normal, line)} deg from the return line`,
       },
       {
         name: "racket head out on the racket side at contact",
-        passed: AutoMovieEngineVector3.dot(shaft, across) > 0,
+        passed: AutoMovieCoreVector3.dot(shaft, across) > 0,
         detail: `head-to-handle ${degrees(shaft, across)} deg from across the line toward the body`,
       },
       launchVerdict(performance, ball, line, params.speed!, contact),
@@ -406,12 +406,12 @@ function launchVerdict(
   const after: IAutoMovieRigidTransform = performance.prop(ball.prop.subject)(
     contact + 0.1,
   );
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     after.position,
-    AutoMovieEngineQuaternion.rotateVector(after.rotation, offset),
+    AutoMovieCoreQuaternion.rotateVector(after.rotation, offset),
   );
-  const moved: number = AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(centre, ball.centre),
+  const moved: number = AutoMovieCoreVector3.dot(
+    AutoMovieCoreVector3.subtract(centre, ball.centre),
     line,
   );
   return everydayVerdicts.within(

@@ -1,4 +1,4 @@
-import { AutoMovieEngineStationHermite } from "@automovie/engine";
+import { AutoMovieCoreStationHermite } from "@automovie/core";
 import type {
   IAutoMovieStationHermite,
   IAutoMovieVector3,
@@ -36,11 +36,11 @@ export function prepareJumpPath(
     slope: [v1.x, v1.y, v1.z],
     curvature: [0, 0, 0],
   };
-  const weights: ReturnType<typeof AutoMovieEngineStationHermite.prepareWeights> =
-    AutoMovieEngineStationHermite.prepareWeights(end, 0, true);
+  const weights: ReturnType<typeof AutoMovieCoreStationHermite.prepareWeights> =
+    AutoMovieCoreStationHermite.prepareWeights(end, 0, true);
   return (t: number): IAutoMovieVector3 => {
     const u: number = Math.min(1, Math.max(0, t / end));
-    const [x, y, z]: number[] = AutoMovieEngineStationHermite.combine(
+    const [x, y, z]: number[] = AutoMovieCoreStationHermite.combine(
       from,
       into,
       weights(u),

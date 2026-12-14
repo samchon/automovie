@@ -1,4 +1,4 @@
-import { AutoMovieEngineAffordanceArticulation } from "@automovie/engine";
+import { AutoMovieCoreAffordanceArticulation } from "@automovie/core";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
 import type { Prop } from "../Prop";
@@ -14,7 +14,7 @@ export function prepareDisplayTravel(
   const degrees = affordances.filter(
     (site) =>
       site.follows === undefined &&
-      AutoMovieEngineAffordanceArticulation.KINDS.includes(site.kind),
+      AutoMovieCoreAffordanceArticulation.KINDS.includes(site.kind),
   );
   const reads = degrees.map(({ id }) => {
     const followers = groupDisplayRows(
@@ -26,7 +26,7 @@ export function prepareDisplayTravel(
       const key: string = rows[0]!.articulation;
       return {
         key,
-        project: AutoMovieEngineAffordanceArticulation.prepareInput(
+        project: AutoMovieCoreAffordanceArticulation.prepareInput(
           affordances,
           key,
         ),

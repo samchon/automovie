@@ -1,9 +1,9 @@
 import {
-  AutoMovieEnginePlanarGeometry,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePlanarGeometry,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEntryState,
@@ -53,15 +53,15 @@ export function readHumanFrameWall(
   const opening: ReturnType<typeof site.opening> = site.opening();
   if (!opening.success) return { ...opening, value: null };
   const face: IHumanMaterialContactFace = opening.value;
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     face.frame.rotation,
     UP,
   );
-  const horizontal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+  const horizontal: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
     UP,
     normal,
   );
-  const horizontalLength: number = AutoMovieEngineVector3.length(horizontal);
+  const horizontalLength: number = AutoMovieCoreVector3.length(horizontal);
   if (horizontalLength < HUMAN_FRAME_WALL_REFINEMENT_SINE)
     return withContactWarnings(
       humanValidationFailure(context, [missingHumanFrameWallFace(props.wall)], props.time, face.frame.position),
@@ -69,11 +69,11 @@ export function readHumanFrameWall(
     );
 
   // wallRunHumanWallRun.before keeps the toe's coordinate along the wall.
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     horizontal,
     1 / horizontalLength,
   );
-  const up: IAutoMovieVector3 = AutoMovieEngineVector3.cross(normal, axis);
+  const up: IAutoMovieVector3 = AutoMovieCoreVector3.cross(normal, axis);
   const toeFrame: ReturnType<typeof prepareExternalHumanFrame> = prepareExternalHumanFrame(
     context,
     {
@@ -87,12 +87,12 @@ export function readHumanFrameWall(
   const forward: IAutoMovieVector3 = humanFrameForward(
     context.entry.posture.yaw,
   );
-  const sign: number = AutoMovieEngineVector3.dot(forward, axis) < -HUMAN_FRAME_WALL_REFINEMENT_SINE
+  const sign: number = AutoMovieCoreVector3.dot(forward, axis) < -HUMAN_FRAME_WALL_REFINEMENT_SINE
     ? -1
     : 1;
   const along: number =
-    AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(toe.position, face.frame.position),
+    AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(toe.position, face.frame.position),
       axis,
     ) + sign * (props.along ?? 0);
   const feet: IAutoMovieMotionHumanEntryState["feet"] = context.entry.feet;
@@ -106,13 +106,13 @@ export function readHumanFrameWall(
     ? context.entry.posture.root.y
     : support.ankle.y - context.body.measure.ankleHeight;
   const elevation: number = floor + props.height;
-  const position: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-    AutoMovieEngineVector3.addScaled(face.frame.position, axis, along),
+  const position: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
+    AutoMovieCoreVector3.addScaled(face.frame.position, axis, along),
     up,
     (elevation - face.frame.position.y) / up.y,
   );
-  const local: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
-    AutoMovieEngineRigidTransform.inverse(face.frame),
+  const local: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(
+    AutoMovieCoreRigidTransform.inverse(face.frame),
   )(position);
   const outline: IAutoMoviePlanarPoint[] = face.outline.map(
     (corner: IAutoMovieVector3): IAutoMoviePlanarPoint => ({
@@ -120,7 +120,7 @@ export function readHumanFrameWall(
       y: corner.z,
     }),
   );
-  if (!AutoMovieEnginePlanarGeometry.pointInPolygon({ x: local.x, y: local.z }, outline))
+  if (!AutoMovieCorePlanarGeometry.pointInPolygon({ x: local.x, y: local.z }, outline))
     return withContactWarnings(humanValidationFailure(context, [{
       kind: "reach",
       axis: "height",

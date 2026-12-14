@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -86,8 +86,8 @@ export function prepareHumanMountPushRoll(
         contact,
       },
       roll: turn === null ? 0 : Math.max(0, turn.down),
-      reach: AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(rolled.point, hip),
+      reach: AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(rolled.point, hip),
       ),
     };
   };

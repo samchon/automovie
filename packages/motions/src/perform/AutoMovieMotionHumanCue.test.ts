@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineComposition, AutoMovieEngineSchedule } from "@automovie/engine";
+import { AutoMovieCoreComposition, AutoMovieCoreSchedule } from "@automovie/core";
 import type { IAutoMovieScheduleCue } from "@automovie/interface";
 
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
@@ -61,15 +61,15 @@ describe("AutoMovieMotionHumanCue", () => {
       listed(shifted),
       "downbeat@-1 beat@-1 beat@7 downbeat@15 beat@15",
     );
-    const composition = AutoMovieEngineComposition.parallel(
-      ...["beat", "downbeat"].map((event) => AutoMovieEngineComposition.at(
+    const composition = AutoMovieCoreComposition.parallel(
+      ...["beat", "downbeat"].map((event) => AutoMovieCoreComposition.at(
         "pulse",
-        AutoMovieEngineComposition.sequence({ subject: event, capability: "mark" }),
+        AutoMovieCoreComposition.sequence({ subject: event, capability: "mark" }),
         0,
         { event, index: 1 },
       )),
     );
-    const placed = AutoMovieEngineSchedule.resolveResult(composition, {
+    const placed = AutoMovieCoreSchedule.resolveResult(composition, {
       cues: { pulse: shifted },
       timing: () => ({ success: true, value: { duration: 1 } }),
     });

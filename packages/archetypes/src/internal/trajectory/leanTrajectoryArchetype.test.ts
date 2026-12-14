@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { leanTrajectoryArchetype } from "./leanTrajectoryArchetype";
@@ -15,7 +15,7 @@ test("leans 45 degrees into a turn whose lateral acceleration equals gravity, an
     distance: 0,
     speed: 2,
     progress: 0,
-    curvature: AutoMovieEngineGravity.STANDARD / 4,
+    curvature: AutoMovieCoreGravity.STANDARD / 4,
     reverse: false,
     placement: {
       translation: { x: 2, y: 3, z: 4 },

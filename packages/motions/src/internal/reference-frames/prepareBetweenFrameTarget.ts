@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieQuaternion,
@@ -28,7 +28,7 @@ export function prepareBetweenFrameTarget(
   b: EntityStage,
 ): EntityStage {
   const axes: NonNullable<typeof target.axes> = target.axes ?? "a";
-  const world: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+  const world: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
   const allWorld: boolean =
     axes !== "root" && isWorldTree(target.a) && isWorldTree(target.b);
   return (binding: IEntityBinding): IEntityReader => {
@@ -58,9 +58,9 @@ export function prepareBetweenFrameTarget(
           {
             ...end,
             value: {
-              position: AutoMovieEngineVector3.addScaled(
+              position: AutoMovieCoreVector3.addScaled(
                 from.position,
-                AutoMovieEngineVector3.subtract(to.position, from.position),
+                AutoMovieCoreVector3.subtract(to.position, from.position),
                 share,
               ),
               rotation: heading !== undefined

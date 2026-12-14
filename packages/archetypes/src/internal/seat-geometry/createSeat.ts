@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -123,22 +123,22 @@ export function createSeat(
     builder.rod(
       "seat",
       width / 2,
-      AutoMovieEngineVector3.create(0, height - SLAB, 0),
-      AutoMovieEngineVector3.create(0, height, 0),
+      AutoMovieCoreVector3.create(0, height - SLAB, 0),
+      AutoMovieCoreVector3.create(0, height, 0),
       { color: WOOD },
     );
   else
     builder.box(
       "seat",
-      AutoMovieEngineVector3.create(width, SLAB, depth),
-      AutoMovieEngineVector3.create(0, height - SLAB / 2, 0),
+      AutoMovieCoreVector3.create(width, SLAB, depth),
+      AutoMovieCoreVector3.create(0, height - SLAB / 2, 0),
       { color: kind === "sofa" || kind === "armchair" ? CLOTH : WOOD },
     );
   builder.affordance({
     id: "seat",
     kind: "seat",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, depth / 2),
+      AutoMovieCoreVector3.create(0, height, depth / 2),
     ),
     extent: null,
     depth,
@@ -155,8 +155,8 @@ export function createSeat(
     builder.rod(
       "column",
       0.03,
-      AutoMovieEngineVector3.create(0, 0.08, 0),
-      AutoMovieEngineVector3.create(0, height - SLAB, 0),
+      AutoMovieCoreVector3.create(0, 0.08, 0),
+      AutoMovieCoreVector3.create(0, height - SLAB, 0),
       { color: METAL },
     );
     for (let k: number = 0; k < 5; k++) {
@@ -164,8 +164,8 @@ export function createSeat(
       builder.rod(
         `spoke-${k}`,
         0.02,
-        AutoMovieEngineVector3.create(0, 0.08, 0),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(0, 0.08, 0),
+        AutoMovieCoreVector3.create(
           BASE_RADIUS * Math.sin(angle),
           0.04,
           BASE_RADIUS * Math.cos(angle),
@@ -176,8 +176,8 @@ export function createSeat(
   } else if (kind === "sofa")
     builder.box(
       "plinth",
-      AutoMovieEngineVector3.create(width, height - SLAB, depth),
-      AutoMovieEngineVector3.create(0, (height - SLAB) / 2, 0),
+      AutoMovieCoreVector3.create(width, height - SLAB, depth),
+      AutoMovieCoreVector3.create(0, (height - SLAB) / 2, 0),
       { color: CLOTH, density: 0.4 },
     );
   else {
@@ -187,8 +187,8 @@ export function createSeat(
       builder.rod(
         name,
         LEG,
-        AutoMovieEngineVector3.create(sx * x, 0, sz * z),
-        AutoMovieEngineVector3.create(sx * x, height - SLAB, sz * z),
+        AutoMovieCoreVector3.create(sx * x, 0, sz * z),
+        AutoMovieCoreVector3.create(sx * x, height - SLAB, sz * z),
         { color: WOOD },
       );
     if (kind === "barStool") {
@@ -196,8 +196,8 @@ export function createSeat(
       builder.rod(
         "footrest",
         0.012,
-        AutoMovieEngineVector3.create(-x, rest, z),
-        AutoMovieEngineVector3.create(x, rest, z),
+        AutoMovieCoreVector3.create(-x, rest, z),
+        AutoMovieCoreVector3.create(x, rest, z),
         { color: METAL },
       );
       builder.affordance({
@@ -205,7 +205,7 @@ export function createSeat(
         kind: "bar",
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieEngineVector3.create(0, rest, z),
+          AutoMovieCoreVector3.create(0, rest, z),
         ),
         extent: null,
         length: 2 * x,
@@ -222,7 +222,7 @@ export function createSeat(
           kind: "bar",
           symmetry: "round",
           frame: AutoMovieArchetypeFrame.upright(
-            AutoMovieEngineVector3.create((sx * x) / 2, rest, z),
+            AutoMovieCoreVector3.create((sx * x) / 2, rest, z),
           ),
           extent: null,
           length: x,
@@ -236,17 +236,17 @@ export function createSeat(
     const z: number = -depth / 2 - PANEL / 2;
     builder.box(
       "back",
-      AutoMovieEngineVector3.create(width, back, PANEL),
-      AutoMovieEngineVector3.create(0, height + back / 2, z),
+      AutoMovieCoreVector3.create(width, back, PANEL),
+      AutoMovieCoreVector3.create(0, height + back / 2, z),
       { color: kind === "sofa" || kind === "armchair" ? CLOTH : WOOD },
     );
     builder.affordance({
       id: "back",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, height + back / 2, -depth / 2),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(0, height + back / 2, -depth / 2),
+        AutoMovieCoreVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
       width,
@@ -257,9 +257,9 @@ export function createSeat(
       kind: "handle",
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, height + back - PANEL / 2, z),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(0, height + back - PANEL / 2, z),
+        AutoMovieCoreVector3.create(0, 0, -1),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "power",
@@ -278,12 +278,12 @@ export function createSeat(
       const solid: boolean = kind !== "office";
       builder.box(
         `arm-${side}`,
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           ARM,
           solid ? height + arm : PANEL,
           depth * 0.7,
         ),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           x,
           solid ? (height + arm) / 2 : height + arm - PANEL / 2,
           -depth * 0.15,
@@ -294,19 +294,19 @@ export function createSeat(
         builder.rod(
           `arm-post-${side}`,
           0.012,
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(
             sign * (width / 2 - LEG),
             height - SLAB / 2,
             -depth * 0.15,
           ),
-          AutoMovieEngineVector3.create(x, height + arm - PANEL, -depth * 0.15),
+          AutoMovieCoreVector3.create(x, height + arm - PANEL, -depth * 0.15),
           { color: METAL },
         );
       builder.affordance({
         id: `${side}Arm`,
         kind: "surface",
         frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieEngineVector3.create(x, height + arm, -depth * 0.15),
+          AutoMovieCoreVector3.create(x, height + arm, -depth * 0.15),
         ),
         extent: null,
         width: ARM,
@@ -320,7 +320,7 @@ export function createSeat(
       id: "lie",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, height, 0),
+        AutoMovieCoreVector3.create(0, height, 0),
       ),
       extent: null,
       width,

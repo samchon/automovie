@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
@@ -25,7 +25,7 @@ import { humanSegmentFrameWorld } from "../segment-frame/humanSegmentFrameWorld"
  * @evidence contracts/development/implementation.md#bound-retention-and-release-resources A changed result owns one array and one root record with its offset.
  */
 export function humanStandingRootPlace(reference: readonly IAutoMovieHumanSegmentJoint[], person: readonly IAutoMovieHumanSegmentJoint[], support: string, up: AutoMovieVector3Tuple): readonly IAutoMovieHumanSegmentJoint[] {
-  if (Math.abs(AutoMovieEngineSolidVector.dot(up, up) - 1) > 1e-9) throw new Error("standing root needs a unit floor normal");
+  if (Math.abs(AutoMovieCoreSolidVector.dot(up, up) - 1) > 1e-9) throw new Error("standing root needs a unit floor normal");
   const roots: IAutoMovieHumanSegmentJoint[] = person.filter(
     (joint: IAutoMovieHumanSegmentJoint): boolean => joint.parent === null,
   );
@@ -37,7 +37,7 @@ export function humanStandingRootPlace(reference: readonly IAutoMovieHumanSegmen
       support,
     );
     if (frame === undefined) throw new Error("standing root's supporting segment is absent: " + support);
-    return AutoMovieEngineSolidVector.dot(frame.origin, up);
+    return AutoMovieCoreSolidVector.dot(frame.origin, up);
   }
   const rise: number = height(reference) - height(person);
   if (rise === 0) return person;
@@ -48,9 +48,9 @@ export function humanStandingRootPlace(reference: readonly IAutoMovieHumanSegmen
     (joint: IAutoMovieHumanSegmentJoint): IAutoMovieHumanSegmentJoint => (joint === root
       ? {
           ...joint,
-          offset: AutoMovieEngineSolidVector.add(
+          offset: AutoMovieCoreSolidVector.add(
             joint.offset,
-            AutoMovieEngineSolidVector.scale(up, rise),
+            AutoMovieCoreSolidVector.scale(up, rise),
           ),
         }
       : joint),

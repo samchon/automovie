@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanClearance,
@@ -119,14 +119,14 @@ export function stepOverPathSwing(
     const baseBall: IAutoMovieVector3 =
       rotation === undefined
         ? flatBall
-        : AutoMovieEngineQuaternion.rotateVector(
+        : AutoMovieCoreQuaternion.rotateVector(
             HumanFootRotation(humanFootHeading(rotation), 0),
             levelBall,
           );
     return {
-      ankle: AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.add(ankle, baseBall),
-        AutoMovieEngineQuaternion.rotateVector(
+      ankle: AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.add(ankle, baseBall),
+        AutoMovieCoreQuaternion.rotateVector(
           resolved,
           flexedBall(Math.max(0, -pitch)),
         ),
@@ -178,8 +178,8 @@ export function stepOverPathSwing(
     left: prepareSole("left"),
     right: prepareSole("right"),
   };
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const prepareSmooth: IStepOverPathPlan["prepareSmooth"] = (
     a: number,
     b: number,
@@ -215,7 +215,7 @@ export function stepOverPathSwing(
   }
   const trailRadius: number = Math.max(
     ...HUMAN_FOOT_SOCKETS.map((socket): number =>
-      AutoMovieEngineVector3.length(
+      AutoMovieCoreVector3.length(
         prepareHumanFootOffset(body, trail, socket)(),
       ),
     ),

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineConstruction,
-  AutoMovieEngineLoftPoint,
-} from "@automovie/engine";
+  AutoMovieCoreConstruction,
+  AutoMovieCoreLoftPoint,
+} from "@automovie/core";
 import type {
   IAutoMovieConstructionCurve,
   IAutoMovieGeometryError,
@@ -88,8 +88,8 @@ export namespace AutoMovieHumanCaptureCurves {
       let flagged: boolean = loft.diagnostics.length !== 0;
       const rings: (number[] | null)[][] = [];
       for (const station of stations) {
-        const source: ReturnType<typeof AutoMovieEngineLoftPoint.sampler> =
-          AutoMovieEngineLoftPoint.sampler(chain, station);
+        const source: ReturnType<typeof AutoMovieCoreLoftPoint.sampler> =
+          AutoMovieCoreLoftPoint.sampler(chain, station);
         if (source.warnings !== undefined) warnings.push(...source.warnings);
         if (!source.success) {
           errors.push(...source.errors);
@@ -171,7 +171,7 @@ export namespace AutoMovieHumanCaptureCurves {
             ),
           });
     }
-    const value: IAutoMovieMark[] = AutoMovieEngineConstruction.markConstructionCurves(
+    const value: IAutoMovieMark[] = AutoMovieCoreConstruction.markConstructionCurves(
       curves,
       person,
     );

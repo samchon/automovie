@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineSparseQuadratic,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreSparseQuadratic,
+} from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieMotionHumanQuadraticProgram,
@@ -151,16 +151,16 @@ function prepareProgram(
         curvature[row + off]!.push({ row, value: band[off]! });
   }
 
-  const constraints: AutoMovieEngineSparseQuadratic.IMatrix = csc(
+  const constraints: AutoMovieCoreSparseQuadratic.IMatrix = csc(
     lower.length,
     columns,
   );
-  const hessian: AutoMovieEngineSparseQuadratic.IMatrix = csc(
+  const hessian: AutoMovieCoreSparseQuadratic.IMatrix = csc(
     linear.length,
     curvature,
   );
-  const prepared: AutoMovieEngineSparseQuadratic.IPrepared =
-    AutoMovieEngineSparseQuadratic.prepare({ hessian, constraints });
+  const prepared: AutoMovieCoreSparseQuadratic.IPrepared =
+    AutoMovieCoreSparseQuadratic.prepare({ hessian, constraints });
   let appliedPenalty: number | undefined;
   return (
     trust: readonly IInterval[],
@@ -232,7 +232,7 @@ function satisfies({ index, coef, l, u }: IRow, step: Float64Array): boolean {
 /** An unbounded activity side cannot certify a finite row bound. */
 function outward(value: number, upper: boolean): number {
   return Math.abs(value) < Number.MAX_VALUE
-    ? AutoMovieEngineMath.adjacentFloat64(value, upper)
+    ? AutoMovieCoreMath.adjacentFloat64(value, upper)
     : upper
       ? Infinity
       : -Infinity;
@@ -242,7 +242,7 @@ function outward(value: number, upper: boolean): number {
 function csc(
   rows: number,
   columns: readonly (readonly IEntry[])[],
-): AutoMovieEngineSparseQuadratic.IMatrix {
+): AutoMovieCoreSparseQuadratic.IMatrix {
   const start: number[] = [0];
   const index: number[] = [];
   const value: number[] = [];

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineMotionFrame,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreMotionFrame,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
@@ -61,13 +61,13 @@ export function moveLoad<Machine extends string, Load extends string>(
     position: { ...props.loadPlacement.position },
     rotation: { ...props.loadPlacement.rotation },
   };
-  const mounted: ReturnType<typeof AutoMovieEngineMotionFrame.attach> =
-    AutoMovieEngineMotionFrame.attach({
+  const mounted: ReturnType<typeof AutoMovieCoreMotionFrame.attach> =
+    AutoMovieCoreMotionFrame.attach({
       child: (): IAutoMovieRigidTransform => initial,
       time: grip,
       parents: [
         {
-          frame: AutoMovieEngineEntity.prepareReader(result.value).link(
+          frame: AutoMovieCoreEntity.prepareReader(result.value).link(
             props.holder,
           ),
           weight: (): number => 1,

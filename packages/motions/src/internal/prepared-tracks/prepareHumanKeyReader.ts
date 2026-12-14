@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionKeyCurve as Curve } from "@automovie/engine";
+import { AutoMovieCoreMotionKeyCurve as Curve } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,

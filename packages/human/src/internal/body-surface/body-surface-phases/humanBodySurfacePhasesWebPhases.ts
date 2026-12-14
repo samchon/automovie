@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftPoint } from "@automovie/engine";
+import { AutoMovieCoreLoftPoint } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanSurfaceContext,
@@ -29,7 +29,7 @@ export function humanBodySurfacePhasesWebPhases(
       event.direction === "down"
         ? target.layers[0]!.y
         : target.layers[target.layers.length - 1]!.y;
-    const section: ReturnType<typeof AutoMovieEngineLoftPoint.sampler> = AutoMovieEngineLoftPoint.sampler(
+    const section: ReturnType<typeof AutoMovieCoreLoftPoint.sampler> = AutoMovieCoreLoftPoint.sampler(
       target,
       s,
     );

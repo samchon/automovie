@@ -1,7 +1,7 @@
 import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -31,14 +31,14 @@ describe("prepareHeld", () => {
     assert.ok(
       vclose(
         derived.point,
-        bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+        bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
         1e-9,
       ),
     );
     assert.ok(
       qclose(
         derived.rotation!,
-        bones[AutoMovieEngineBoneIndex.rightHand]!.worldRotation,
+        bones[AutoMovieCoreBoneIndex.rightHand]!.worldRotation,
         1e-9,
       ),
     );

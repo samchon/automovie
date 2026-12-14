@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeSwing } from "../../architecture/AutoMovieArchetypeSwing";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -39,16 +39,16 @@ export function seatSwingArchetype(
     });
   builder.box(
     "seat",
-    AutoMovieEngineVector3.create(seatWidth, 0.03, seatDepth),
-    AutoMovieEngineVector3.create(0, -length - 0.015, 0),
+    AutoMovieCoreVector3.create(seatWidth, 0.03, seatDepth),
+    AutoMovieCoreVector3.create(0, -length - 0.015, 0),
     { color: "#222222" },
   );
   for (const side of [-1, 1] as const) {
     builder.rod(
       side < 0 ? "rightChainLink" : "leftChainLink",
       0.008,
-      AutoMovieEngineVector3.create((side * seatWidth) / 2, 0, 0),
-      AutoMovieEngineVector3.create((side * seatWidth) / 2, -length, 0),
+      AutoMovieCoreVector3.create((side * seatWidth) / 2, 0, 0),
+      AutoMovieCoreVector3.create((side * seatWidth) / 2, -length, 0),
       { color: "#9a9a9a" },
     );
     builder.affordance({
@@ -57,9 +57,9 @@ export function seatSwingArchetype(
       symmetry: "round",
       grip: "power",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create((side * seatWidth) / 2, grip - length, 0),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create((side * seatWidth) / 2, grip - length, 0),
+        AutoMovieCoreVector3.create(0, 0, -1),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
       extent: null,
       length: 0.2,
@@ -70,7 +70,7 @@ export function seatSwingArchetype(
     id: "seat",
     kind: "seat",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, -length, seatDepth / 2),
+      AutoMovieCoreVector3.create(0, -length, seatDepth / 2),
     ),
     extent: null,
     width: seatWidth,

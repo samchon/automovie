@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -97,22 +97,22 @@ export function prepareRifleWield<Instant extends string>(
   const foreEndAff: IAutoMovieAffordance = affordances.find(
     (item: IAutoMovieAffordance): boolean => item.id === "foreEnd",
   )!;
-  const barrelAxis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(
+  const barrelAxis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(
       muzzleAff.frame.translation,
       buttAff.frame.translation,
     ),
   );
-  const gripAlong: number = AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(
+  const gripAlong: number = AutoMovieCoreVector3.dot(
+    AutoMovieCoreVector3.subtract(
       gripAff.frame.translation,
       buttAff.frame.translation,
     ),
     barrelAxis,
   );
   const foreEndRear: number =
-    AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(
+    AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(
         foreEndAff.frame.translation,
         buttAff.frame.translation,
       ),
@@ -240,9 +240,9 @@ export function prepareRifleWield<Instant extends string>(
           time,
           pose,
         }): IAutoMovieMotionHumanReach.IStage<Instant | "start" | "end"> => {
-          const foreEndPos: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          const foreEndPos: IAutoMovieVector3 = AutoMovieCoreVector3.add(
             pose.position,
-            AutoMovieEngineQuaternion.rotateVector(pose.rotation, {
+            AutoMovieCoreQuaternion.rotateVector(pose.rotation, {
               x: 0,
               y: 0.02,
               z: foreEndOffsetAlong,

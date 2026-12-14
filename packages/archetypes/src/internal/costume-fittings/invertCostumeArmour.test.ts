@@ -1,15 +1,15 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { invertCostumeArmour } from "./invertCostumeArmour";
 
 function apply(frame: IAutoMovieTransform, p: IAutoMovieVector3): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
+  return AutoMovieCoreVector3.add(
     frame.translation,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, p),
+    AutoMovieCoreQuaternion.rotateVector(frame.rotation, p),
   );
 }
 
@@ -17,7 +17,7 @@ describe("invertCostumeArmour", (): void => {
   test("undoes a rigid frame on any point, both ways round", (): void => {
     const frame: IAutoMovieTransform = {
       translation: { x: 0.3, y: 1.2, z: -0.4 },
-      rotation: AutoMovieEngineQuaternion.normalize({ x: 0.2, y: -0.5, z: 0.1, w: 0.8 }),
+      rotation: AutoMovieCoreQuaternion.normalize({ x: 0.2, y: -0.5, z: 0.1, w: 0.8 }),
       scale: { x: 1, y: 1, z: 1 },
     };
     const inverse: IAutoMovieTransform = invertCostumeArmour(frame);

@@ -1,4 +1,4 @@
-import { type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import { type AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedJoint,
@@ -40,7 +40,7 @@ export function prepareRangedShuffleToes(
     bone,
     blend: "replace",
     angles: risen.rotation.times.map(
-      (time: number): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+      (time: number): AutoMovieCoreMotionKeyCurve.IVectorKey => {
         const extension: number = Math.max(
           0,
           flat(time) - humanFootPitch(angled(time)),

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -33,9 +33,9 @@ describe("emitAnnularFitting", (): void => {
     for (const part of emitted(from, to)) {
       if (!wanted.has(part.id)) continue;
       assert.ok(part.transform !== null);
-      assert.ok(AutoMovieEngineVector3.distance(part.transform.translation, { x: 1, y: 0, z: 0.02 }) <= 1e-12, part.id);
-      const axis = AutoMovieEngineQuaternion.rotateVector(part.transform.rotation, { x: 0, y: 1, z: 0 });
-      assert.ok(AutoMovieEngineVector3.distance(axis, { x: 0, y: 0, z: 1 }) <= 1e-12, part.id);
+      assert.ok(AutoMovieCoreVector3.distance(part.transform.translation, { x: 1, y: 0, z: 0.02 }) <= 1e-12, part.id);
+      const axis = AutoMovieCoreQuaternion.rotateVector(part.transform.rotation, { x: 0, y: 1, z: 0 });
+      assert.ok(AutoMovieCoreVector3.distance(axis, { x: 0, y: 0, z: 1 }) <= 1e-12, part.id);
     }
   });
 
@@ -44,8 +44,8 @@ describe("emitAnnularFitting", (): void => {
     for (const part of emitted({ x: 0, y: -0.02, z: 0 }, { x: 0, y: 0.02, z: 0 })) {
       if (!wanted.has(part.id)) continue;
       assert.ok(part.transform !== null);
-      const axis = AutoMovieEngineQuaternion.rotateVector(part.transform.rotation, { x: 0, y: 1, z: 0 });
-      assert.ok(AutoMovieEngineVector3.distance(axis, { x: 0, y: 1, z: 0 }) <= 1e-12, part.id);
+      const axis = AutoMovieCoreQuaternion.rotateVector(part.transform.rotation, { x: 0, y: 1, z: 0 });
+      assert.ok(AutoMovieCoreVector3.distance(axis, { x: 0, y: 1, z: 0 }) <= 1e-12, part.id);
     }
   });
 });

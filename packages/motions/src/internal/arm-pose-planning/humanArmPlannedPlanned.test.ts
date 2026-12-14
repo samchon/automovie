@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmPlanned,
@@ -28,8 +28,8 @@ for (const side of ["left", "right"] as const)
       prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 0);
     const pose: IAutoMoviePose = prepareResolveHumanPosture(body)(standing).pose;
     const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(pose);
-    const wrist: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition;
-    const elbow: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition;
+    const wrist: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex[`${side}Hand`]]!.worldPosition;
+    const elbow: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex[`${side}LowerArm`]]!.worldPosition;
     const target: IAutoMovieHumanLimbGoal = {
       point: { x: wrist.x, y: wrist.y + 0.15, z: wrist.z + 0.2 },
       bend: { x: elbow.x + (side === "left" ? 0.1 : -0.1), y: elbow.y, z: elbow.z - 0.1 },
@@ -77,8 +77,8 @@ for (const side of ["left", "right"] as const)
     const place: ReturnType<typeof preparePosedHumanArmClearance> = preparePosedHumanArmClearance(side);
     for (const t of [1, 0, 1]) {
       const arm: IAutoMoviePose = place(pose, play(t));
-      const hand: IAutoMovieVector3 = body.poseResolution.resolveMap(arm)[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition;
-      const errorMm: number = 1000 * AutoMovieEngineVector3.distance(hand, t === 0 ? wrist : target.point);
+      const hand: IAutoMovieVector3 = body.poseResolution.resolveMap(arm)[AutoMovieCoreBoneIndex[`${side}Hand`]]!.worldPosition;
+      const errorMm: number = 1000 * AutoMovieCoreVector3.distance(hand, t === 0 ? wrist : target.point);
       assert.ok(errorMm <= HUMAN_ARM_TRAJECTORY_TOLERANCE);
     }
     assert.equal(projections, 1);

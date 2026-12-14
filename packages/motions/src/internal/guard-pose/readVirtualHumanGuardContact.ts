@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieMotionFrameTarget,
@@ -55,13 +55,13 @@ export function readVirtualHumanGuardContact(
             context.body,
             leg ? `${side}Leg` : `${side}Arm`,
           )(context.entry.posture, origin).root;
-          const apart: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          const apart: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
             root,
             origin,
           );
-          const along: number = AutoMovieEngineVector3.dot(apart, line);
+          const along: number = AutoMovieCoreVector3.dot(apart, line);
           const off: number =
-            AutoMovieEngineVector3.dot(apart, apart) - along * along;
+            AutoMovieCoreVector3.dot(apart, apart) - along * along;
           return along + Math.sqrt(Math.max(0, length * length - off));
         }),
       );
@@ -69,14 +69,14 @@ export function readVirtualHumanGuardContact(
   return {
     type: "world",
     transform: {
-      position: AutoMovieEngineVector3.add(
+      position: AutoMovieCoreVector3.add(
         origin,
-        AutoMovieEngineVector3.scale(line, range),
+        AutoMovieCoreVector3.scale(line, range),
       ),
       // The frame's +Y, a surface's outward normal, faces back down the line
       // at the striker, so a strike drives into it along the line.
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
-        AutoMovieEngineVector3.cross({ x: 0, y: 1, z: 0 }, AutoMovieEngineVector3.scale(line, -1)),
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle(
+        AutoMovieCoreVector3.cross({ x: 0, y: 1, z: 0 }, AutoMovieCoreVector3.scale(line, -1)),
       )(90),
     },
   };

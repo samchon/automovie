@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 
 import { carriedGoal } from "./carriedGoal";
 
 describe("prepare-climb-stairs-carry/carriedGoal", () => {
-  const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+  const turn = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
   const carry = {
     point: (p: { x: number; y: number; z: number }) => ({ x: p.x + 1, y: p.y + 2, z: p.z + 3 }),
     turn,

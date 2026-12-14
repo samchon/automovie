@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionOscillator,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionOscillator,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -59,7 +59,7 @@ export function prepareTether(
   const anchor: IAutoMovieVector3 = pivot.value.position;
   const level: number = anchor.y - length;
   const initial: number = level - entry.root.y;
-  if (Math.hypot(anchor.x - entry.root.x, anchor.z - entry.root.z) > AutoMovieEngineFilmTolerance.REFINEMENT ||
+  if (Math.hypot(anchor.x - entry.root.x, anchor.z - entry.root.z) > AutoMovieCoreFilmTolerance.REFINEMENT ||
       anchor.y < entry.root.y || initial > 0)
     return withContactWarnings(refuseHumanMotion({
       kind: "reach", axis: "anchor", value: props.anchor,
@@ -72,7 +72,7 @@ export function prepareTether(
       reason: "the prepared cord accepts vertical motion only",
       fix: "use a vertical root velocity",
     }, context.offset + start, entry.root), entered, pivot);
-  if (velocity.y > 0 && velocity.y ** 2 / (2 * AutoMovieEngineGravity.STANDARD) > anchor.y - entry.root.y)
+  if (velocity.y > 0 && velocity.y ** 2 / (2 * AutoMovieCoreGravity.STANDARD) > anchor.y - entry.root.y)
     return withContactWarnings(refuseHumanMotion({
       kind: "reach", axis: "anchor", value: props.anchor,
       reason: "the rising virtual root crosses above the anchor",
@@ -80,7 +80,7 @@ export function prepareTether(
     }, context.offset + start, anchor), entered, pivot);
   const omegaSquared: number = stiffness / context.body.massModel.mass;
   const omega: number = Math.sqrt(omegaSquared);
-  const equilibrium: number = AutoMovieEngineGravity.STANDARD / omegaSquared;
+  const equilibrium: number = AutoMovieCoreGravity.STANDARD / omegaSquared;
   const decay: number = damping * omega;
   const frequency: number = omega / (2 * Math.PI);
   const damped: number = omega * Math.sqrt((1 - damping) * (1 + damping));
@@ -92,10 +92,10 @@ export function prepareTether(
   };
   const caught: IPrepareHumanFlightTetherState = {
     extension: 0,
-    speed: Math.sqrt(speed ** 2 - 2 * AutoMovieEngineGravity.STANDARD * initial),
+    speed: Math.sqrt(speed ** 2 - 2 * AutoMovieCoreGravity.STANDARD * initial),
   };
   const taut: number = speed < 0
-    ? (caught.speed - speed) / AutoMovieEngineGravity.STANDARD
+    ? (caught.speed - speed) / AutoMovieCoreGravity.STANDARD
     : initial === 0
       ? 0
       : (-2 * initial) / (caught.speed + speed);
@@ -124,11 +124,11 @@ export function prepareTether(
     }
     const limit = entry.root.y <= 0 || !Number.isFinite(through)
       ? 0
-      : AutoMovieEngineMath.bracketedRoot(
+      : AutoMovieCoreMath.bracketedRoot(
           height,
           0,
           through,
-          AutoMovieEngineFilmTolerance.REFINEMENT / Math.max(1, caught.speed),
+          AutoMovieCoreFilmTolerance.REFINEMENT / Math.max(1, caught.speed),
         );
     const rejected = refuseHumanMotion(
       {
@@ -150,8 +150,8 @@ export function prepareTether(
   return withContactWarnings({ ...pivot, value: prepared }, entered);
 
   function elastic(state: IPrepareHumanFlightTetherState): IPrepareHumanFlightTetherElastic {
-    const advance: ReturnType<typeof AutoMovieEngineMotionOscillator.prepareAdvance> =
-      AutoMovieEngineMotionOscillator.prepareAdvance({
+    const advance: ReturnType<typeof AutoMovieCoreMotionOscillator.prepareAdvance> =
+      AutoMovieCoreMotionOscillator.prepareAdvance({
         frequency,
         damping,
         state: {
@@ -164,7 +164,7 @@ export function prepareTether(
       return { extension: equilibrium + value.y, speed: rate.y };
     }
     const tension: number = state.extension + drag * state.speed;
-    const acceleration: number = AutoMovieEngineGravity.STANDARD - omegaSquared * tension;
+    const acceleration: number = AutoMovieCoreGravity.STANDARD - omegaSquared * tension;
     const lowest: number = crossing(state.speed, acceleration, -1);
     return { read, lowest, release };
 
@@ -176,7 +176,7 @@ export function prepareTether(
       const minimum: number = crossing(rate, derivative, 1);
       if (minimum === Infinity || force(minimum) >= 0) return Infinity;
       const lower: number = tension > 0 ? 0 : crossing(rate, derivative, -1);
-      return AutoMovieEngineMath.bracketedRoot(
+      return AutoMovieCoreMath.bracketedRoot(
         force,
         lower,
         minimum,
@@ -193,9 +193,9 @@ export function prepareTether(
   function recapture(leaving: IPrepareHumanFlightTetherState): number {
     // In free flight x + (c/k)v is a parabola starting at its zero.
     // The cord can pull again only on the extended side of its slack length.
-    const next: number = (-2 * (leaving.speed + drag * AutoMovieEngineGravity.STANDARD)) / AutoMovieEngineGravity.STANDARD;
-    if (leaving.extension + next * (leaving.speed + (AutoMovieEngineGravity.STANDARD / 2) * next) >= 0) return next;
-    return (Math.sqrt(Math.max(0, leaving.speed ** 2 - 2 * AutoMovieEngineGravity.STANDARD * leaving.extension)) - leaving.speed) / AutoMovieEngineGravity.STANDARD;
+    const next: number = (-2 * (leaving.speed + drag * AutoMovieCoreGravity.STANDARD)) / AutoMovieCoreGravity.STANDARD;
+    if (leaving.extension + next * (leaving.speed + (AutoMovieCoreGravity.STANDARD / 2) * next) >= 0) return next;
+    return (Math.sqrt(Math.max(0, leaving.speed ** 2 - 2 * AutoMovieCoreGravity.STANDARD * leaving.extension)) - leaving.speed) / AutoMovieCoreGravity.STANDARD;
   }
 
   function crossing(value: number, rate: number, direction: -1 | 1): number {

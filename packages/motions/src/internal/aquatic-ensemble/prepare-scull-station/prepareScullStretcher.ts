@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -23,16 +23,16 @@ export function prepareScullStretcher(
     point: IAutoMovieVector3,
     turn: IAutoMovieQuaternion,
   ): IPrepareScullStationScullStretcher => {
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       turn,
       PREPARE_SCULL_STATION_STRETCHER_TURN,
     );
     return {
       rotation,
       contact: { ...ball },
-      ankle: AutoMovieEngineVector3.subtract(
+      ankle: AutoMovieCoreVector3.subtract(
         point,
-        AutoMovieEngineQuaternion.rotateVector(rotation, ball),
+        AutoMovieCoreQuaternion.rotateVector(rotation, ball),
       ),
     };
   };

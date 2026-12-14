@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -21,9 +21,9 @@ export function prepareAligned(
     rotation: IAutoMovieQuaternion,
     world: IAutoMovieVector3,
   ): IAutoMovieRigidTransform => ({
-    position: AutoMovieEngineVector3.subtract(
+    position: AutoMovieCoreVector3.subtract(
       world,
-      AutoMovieEngineQuaternion.rotateVector(rotation, local),
+      AutoMovieCoreQuaternion.rotateVector(rotation, local),
     ),
     rotation,
   });

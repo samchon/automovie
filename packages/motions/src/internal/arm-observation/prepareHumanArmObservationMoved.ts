@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmPlanned,
@@ -59,7 +59,7 @@ export function prepareHumanArmObservationMoved(
       aim(posture, t, projection),
     );
     return {
-      error: AutoMovieEngineVector3.subtract(current.point, perceived.point),
+      error: AutoMovieCoreVector3.subtract(current.point, perceived.point),
       contact: current.contact,
       base: {
         pose,

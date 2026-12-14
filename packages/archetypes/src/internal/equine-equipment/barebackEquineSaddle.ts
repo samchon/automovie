@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -31,7 +31,7 @@ export function barebackEquineSaddle(
     id: "seat",
     kind: "seat",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         rig.back,
         rig.hitch.z + EQUINE_SADDLE_BAREBACK / 2,

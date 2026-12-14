@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineSolidBlend,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreSolidBlend,
+} from "@automovie/core";
 import type { IAutoMovieHumanEyeGlobe } from "@automovie/interface";
 
 import { humanEyeGlobeDerive } from "../eye-globe/humanEyeGlobeDerive";
@@ -20,14 +20,14 @@ import type { IHumanEyeGlobeSection } from "./IHumanEyeGlobeSection";
  *   ocular biometry (`humanEyeGlobeDimensions`: Bekerman 2014 CT diameters,
  *   Chen 2016 IOLMaster axial length/keratometry/ACD, Rufer 2005 white-to-white
  *   limbus radius), joined across the limbus over `params.limbalWidthMm` by an
- *   exact C2 quintic Hermite blend (`AutoMovieEngineSolidBlend.basis`) matching
+ *   exact C2 quintic Hermite blend (`AutoMovieCoreSolidBlend.basis`) matching
  *   position, first, and second radial derivatives of the corneal sphere and
  *   scleral ellipsoid.
  * - Pole-to-equator axial recession is quadratic in normalized radial fraction
  *   `(r / radial)^2`, whose polar derivative vanishes at both poles and the
  *   equator, guaranteeing C1 axial continuity across the full meridian.
  * - Anterior visible-cap advance uses a clamped C2 minimum-jerk smootherstep
- *   (`AutoMovieEngineMotionSampling.prepareMinimumJerk().share`) over `[0, params.capBlendMm]`,
+ *   (`AutoMovieCoreMotionSampling.prepareMinimumJerk().share`) over `[0, params.capBlendMm]`,
  *   advancing only the anterior hemisphere without perturbing the posterior
  *   orbit.
  *
@@ -63,7 +63,7 @@ export function humanEyeGlobeProfile(
     params.limbalWidthMm,
   );
   const visibleCap: (ratio: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+    AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
   const rawAngles: number[] = [
     ...Array.from(
       { length: 25 },
@@ -145,15 +145,15 @@ function globeAnterior(
   const jets: readonly number[] = [
     globe.cornealCentre + a,
     (-inner / a) * span,
-    -((cornealRadius * cornealRadius) / AutoMovieEngineMath.pow(a, 3)) * span * span,
-    -((scale * radial * radial) / AutoMovieEngineMath.pow(b, 3)) * span * span,
+    -((cornealRadius * cornealRadius) / AutoMovieCoreMath.pow(a, 3)) * span * span,
+    -((scale * radial * radial) / AutoMovieCoreMath.pow(b, 3)) * span * span,
     ((-scale * outer) / b) * span,
     scale * b,
   ];
   return (radius: number): number => {
     if (radius <= inner) return globe.cornealCentre + cornea(radius);
     if (radius >= outer) return scale * sclera(radius);
-    return AutoMovieEngineSolidBlend.basis((radius - inner) / span)[0]!.reduce(
+    return AutoMovieCoreSolidBlend.basis((radius - inner) / span)[0]!.reduce(
       (depth: number, weight: number, i: number): number =>
         depth + weight * jets[i]!,
       0,

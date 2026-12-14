@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -23,20 +23,20 @@ describe("requireHeldStrokeReach", () => {
       motionActionContext(body, {});
     const shoulder: IAutoMovieVector3 = prepareHumanTrunkResolve(body, [
       "rightUpperArm",
-    ])(context.entry.posture)[AutoMovieEngineBoneIndex.rightUpperArm]!
+    ])(context.entry.posture)[AutoMovieCoreBoneIndex.rightUpperArm]!
       .worldPosition;
     const armLimit: number = body.measure.upperArm + body.measure.forearm;
     const lever: IAutoMovieVector3 = { x: 0, y: 0, z: 0.25 };
 
     assert.ok(requireHeldStrokeReach(context, "right", [], { x: 99, y: 99, z: 99 }).success);
 
-    const insideTarget: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const insideTarget: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       shoulder,
       { x: 0, y: 0, z: armLimit * 0.8 + lever.z },
     );
     assert.ok(requireHeldStrokeReach(context, "right", [insideTarget], lever).success);
 
-    const beyondTarget: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const beyondTarget: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       shoulder,
       { x: 0, y: 0, z: armLimit + 0.05 + lever.z },
     );

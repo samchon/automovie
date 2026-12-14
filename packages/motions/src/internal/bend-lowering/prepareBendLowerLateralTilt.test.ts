@@ -1,15 +1,15 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareBendLowerLateralTilt } from "./prepareBendLowerLateralTilt";
 
 describe("prepareBendLowerLateralTilt", async () => {
   const body = await humanFixtureBody("m-average");
-  const hips = body.rest[AutoMovieEngineBoneIndex.hips]!;
-  const shoulder = body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!;
+  const hips = body.rest[AutoMovieCoreBoneIndex.hips]!;
+  const shoulder = body.rest[AutoMovieCoreBoneIndex.leftUpperArm]!;
   const lever: number = shoulder.y - hips.y;
   const upright = { root: { x: 1, y: 0, z: 1 }, yaw: 0, pitch: 0, roll: 0, joints: {}, limbs: {} };
   const tilt = prepareBendLowerLateralTilt(body, "left");

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineHandAnthropometry } from "@automovie/engine";
+import { AutoMovieCoreHandAnthropometry } from "@automovie/core";
 
 import { drinkwareFingerLoop } from "./drinkwareFingerLoop";
 
@@ -8,7 +8,7 @@ describe("drinkwareFingerLoop", (): void => {
   test("admits the index and middle fingers side by side at their middle joints", (): void => {
     for (const k of [0, 1] satisfies (0 | 1)[]) {
       const loop = drinkwareFingerLoop(k);
-      const fingers = [1, 2].map((digit: number) => AutoMovieEngineHandAnthropometry.JOINTS[k][digit]?.[1]);
+      const fingers = [1, 2].map((digit: number) => AutoMovieCoreHandAnthropometry.JOINTS[k][digit]?.[1]);
       let breadths: number = 0;
       for (const finger of fingers) {
         assert.ok(finger !== undefined);

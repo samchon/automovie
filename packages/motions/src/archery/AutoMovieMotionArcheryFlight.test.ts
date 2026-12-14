@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieEntity, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionArcheryFlight } from "./AutoMovieMotionArcheryFlight";
@@ -57,9 +57,9 @@ describe("AutoMovieMotionArcheryFlight", (): void => {
     assert.ok(nclose(flight.end, start + duration, 1e-12));
     assert.deepEqual(flight.instants, [{ label: "release", time: start }]);
 
-    const u0: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(velocity);
-    const tip0: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(origin, u0, length);
-    const g: IAutoMovieVector3 = AutoMovieEngineGravity.DOWN;
+    const u0: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(velocity);
+    const tip0: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(origin, u0, length);
+    const g: IAutoMovieVector3 = AutoMovieCoreGravity.DOWN;
 
     const times: readonly number[] = [2.0, 2.25, 2.75, 3.25, 3.49];
     const forwardSamples = times.map((t: number) => flight.at(t));
@@ -77,17 +77,17 @@ describe("AutoMovieMotionArcheryFlight", (): void => {
         y: velocity.y + g.y * tau,
         z: velocity.z + g.z * tau,
       };
-      const expectedU: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(expectedV);
-      const shaftDir: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const expectedU: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(expectedV);
+      const shaftDir: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         sample.transform.rotation,
         { x: 0, y: 1, z: 0 },
       );
       assert.ok(
-        AutoMovieEngineVector3.dot(shaftDir, expectedU) > 1 - 1e-9,
+        AutoMovieCoreVector3.dot(shaftDir, expectedU) > 1 - 1e-9,
         `shaft +Y aligns with live velocity tangent at t=${t}`,
       );
 
-      const actualTip: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      const actualTip: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
         sample.transform.position,
         shaftDir,
         length,
@@ -98,7 +98,7 @@ describe("AutoMovieMotionArcheryFlight", (): void => {
         z: tip0.z + velocity.z * tau + 0.5 * g.z * tau * tau,
       };
       assert.ok(
-        AutoMovieEngineVector3.distance(actualTip, expectedTip) < 1e-9,
+        AutoMovieCoreVector3.distance(actualTip, expectedTip) < 1e-9,
         `tip follows exact ballistic parabola at t=${t}`,
       );
     }
@@ -119,8 +119,8 @@ describe("AutoMovieMotionArcheryFlight", (): void => {
     const { velocity, time } = aimed.value!;
 
     // Place the arrow nock behind `origin` so the arrow tip starts at `origin`.
-    const u0: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(velocity);
-    const nockOrigin: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const u0: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(velocity);
+    const nockOrigin: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       origin,
       u0,
       -length,
@@ -153,7 +153,7 @@ describe("AutoMovieMotionArcheryFlight", (): void => {
     assert.equal(plan.hit.id, "bull");
     assert.ok(nclose(plan.hit.elapsed, time, 1e-6), "impact time matches ballistic solve");
     assert.ok(
-      AutoMovieEngineVector3.distance(plan.hit.point, targetPoint) < 1e-6,
+      AutoMovieCoreVector3.distance(plan.hit.point, targetPoint) < 1e-6,
       "tip strikes bullseye centre",
     );
     assert.deepEqual(
@@ -167,18 +167,18 @@ describe("AutoMovieMotionArcheryFlight", (): void => {
     assert.deepEqual(stuckAtImpact.angularVelocity, { x: 0, y: 0, z: 0 });
     assert.deepEqual(stuckLater.transform, stuckAtImpact.transform);
 
-    const stuckAxis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const stuckAxis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       stuckAtImpact.transform.rotation,
       { x: 0, y: 1, z: 0 },
     );
-    const stuckTip: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const stuckTip: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       stuckAtImpact.transform.position,
       stuckAxis,
       length,
     );
-    const penetration: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(stuckTip, plan.hit.point),
-      AutoMovieEngineVector3.normalize(plan.hit.velocity),
+    const penetration: number = AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(stuckTip, plan.hit.point),
+      AutoMovieCoreVector3.normalize(plan.hit.velocity),
     );
     assert.ok(nclose(penetration, embed, 1e-9), "arrow tip embeds by exact embed depth");
   });
@@ -217,18 +217,18 @@ describe("AutoMovieMotionArcheryFlight", (): void => {
     });
     assert.equal(mountAim.success, true);
     const { velocity, time } = mountAim.value!;
-    const relativeSpeed: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(velocity, carrierVelocity),
+    const relativeSpeed: number = AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(velocity, carrierVelocity),
     );
     assert.ok(nclose(relativeSpeed, 48, 1e-4), "bow-relative launch speed matches 48 m/s");
-    const g = AutoMovieEngineGravity.DOWN;
+    const g = AutoMovieCoreGravity.DOWN;
     const landed: IAutoMovieVector3 = {
       x: releaseTip.x + velocity.x * time + 0.5 * g.x * time * time,
       y: releaseTip.y + velocity.y * time + 0.5 * g.y * time * time,
       z: releaseTip.z + velocity.z * time + 0.5 * g.z * time * time,
     };
     assert.ok(
-      AutoMovieEngineVector3.distance(landed, target) < 1e-4,
+      AutoMovieCoreVector3.distance(landed, target) < 1e-4,
       "solved moving-mount arrow hits stationary target",
     );
   });

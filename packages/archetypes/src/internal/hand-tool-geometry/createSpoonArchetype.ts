@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -40,8 +40,8 @@ export function createSpoonArchetype(
   builder.rod(
     "bowl",
     HAND_TOOL_DRAW_BOWL,
-    AutoMovieEngineVector3.create(0, centre, -0.001),
-    AutoMovieEngineVector3.create(0, centre, 0.001),
+    AutoMovieCoreVector3.create(0, centre, -0.001),
+    AutoMovieCoreVector3.create(0, centre, 0.001),
     { color: "#b9bcc0", surface: "steel" },
   );
   builder.affordance({
@@ -49,9 +49,9 @@ export function createSpoonArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, centre, 0.001),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, centre, 0.001),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

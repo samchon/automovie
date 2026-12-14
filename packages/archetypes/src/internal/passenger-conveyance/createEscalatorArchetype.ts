@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -137,12 +137,12 @@ export function createEscalatorArchetype(
   // Fixed landings before each comb and the step band's coarse top surface.
   builder.box(
     "lowerLanding",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       width + 2 * ESCALATOR_RAIL_OFFSET,
       ESCALATOR_PLATE,
       ESCALATOR_LANDING,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       -ESCALATOR_PLATE / 2,
       -ESCALATOR_LANDING / 2,
@@ -151,12 +151,12 @@ export function createEscalatorArchetype(
   );
   builder.box(
     "upperLanding",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       width + 2 * ESCALATOR_RAIL_OFFSET,
       ESCALATOR_PLATE,
       ESCALATOR_LANDING,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       rise - ESCALATOR_PLATE / 2,
       top.z + ESCALATOR_LANDING / 2,
@@ -174,19 +174,19 @@ export function createEscalatorArchetype(
     const from: IAutoMovieVector3 = ends[index]!;
     const to: IAutoMovieVector3 = ends[index + 1]!;
     const id: string = `${name}Steps`;
-    const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
+    const span: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(to, from);
     const slope: number =
-      Math.atan2(span.y, span.z) / AutoMovieEngineQuaternion.DEG2RAD;
+      Math.atan2(span.y, span.z) / AutoMovieCoreQuaternion.DEG2RAD;
     builder.box(
       id,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         width,
         ESCALATOR_PLATE,
-        AutoMovieEngineVector3.length(span),
+        AutoMovieCoreVector3.length(span),
       ),
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.add(from, to),
+      AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.add(from, to),
           0.5,
         ),
         {
@@ -197,7 +197,7 @@ export function createEscalatorArchetype(
       ),
       {
         color: "#4b5058",
-        rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+        rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
           x: 1,
           y: 0,
           z: 0,
@@ -226,7 +226,7 @@ export function createEscalatorArchetype(
     id: "lowerLanding",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, -ESCALATOR_LANDING / 2),
+      AutoMovieCoreVector3.create(0, 0, -ESCALATOR_LANDING / 2),
     ),
     extent: null,
     width,
@@ -236,7 +236,7 @@ export function createEscalatorArchetype(
     id: "upperLanding",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, rise, top.z + ESCALATOR_LANDING / 2),
+      AutoMovieCoreVector3.create(0, rise, top.z + ESCALATOR_LANDING / 2),
     ),
     extent: null,
     width,
@@ -249,13 +249,13 @@ export function createEscalatorArchetype(
       symmetry: "round",
       grip: "power",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           side * (width / 2 + ESCALATOR_RAIL_OFFSET),
           handrail,
           profile.flat / 2,
         ),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       length: profile.flat,

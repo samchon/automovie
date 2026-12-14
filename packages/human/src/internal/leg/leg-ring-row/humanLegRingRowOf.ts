@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineMatrix3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreMatrix3 } from "@automovie/core";
 import type {
   IAutoMovieHumanChordArc,
   IAutoMovieHumanLegRingRow,
@@ -80,11 +80,11 @@ function quadratic(
   y: readonly number[],
 ): [number, number, number] {
   const s: number[] = [0, 1, 2, 3, 4].map((k: number): number =>
-    x.reduce((sum: number, v: number): number => sum + AutoMovieEngineMath.pow(v, k), 0),
+    x.reduce((sum: number, v: number): number => sum + AutoMovieCoreMath.pow(v, k), 0),
   );
   const t: number[] = [0, 1, 2].map((k: number): number =>
     x.reduce(
-      (sum: number, v: number, i: number): number => sum + AutoMovieEngineMath.pow(v, k) * y[i]!,
+      (sum: number, v: number, i: number): number => sum + AutoMovieCoreMath.pow(v, k) * y[i]!,
       0,
     ),
   );
@@ -93,10 +93,10 @@ function quadratic(
     [s[1]!, s[2]!, s[3]!],
     [s[2]!, s[3]!, s[4]!],
   ];
-  const d: number = AutoMovieEngineMatrix3.determinantOfRows(m);
+  const d: number = AutoMovieCoreMatrix3.determinantOfRows(m);
   function solve(k: number): number {
     return (
-      AutoMovieEngineMatrix3.determinantOfRows(
+      AutoMovieCoreMatrix3.determinantOfRows(
         m.map((row: number[], i: number): number[] =>
           row.map((v: number, j: number): number => (j === k ? t[i]! : v)),
         ),

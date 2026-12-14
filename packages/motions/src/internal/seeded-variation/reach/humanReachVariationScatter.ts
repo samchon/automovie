@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -31,14 +31,14 @@ export function humanReachVariationScatter(
     channel: string;
   },
 ): IAutoMovieResult<IHumanReachVariationScattered, IAutoMovieMotionError, null> {
-  const move: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const move: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     props.to,
     props.from,
   );
-  const distance: number = AutoMovieEngineVector3.length(move);
+  const distance: number = AutoMovieCoreVector3.length(move);
   if (distance < HUMAN_REACH_VARIATION_LEAST)
     return { success: true, value: HUMAN_REACH_VARIATION_NONE };
-  const direction: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const direction: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     move,
     1 / distance,
   );
@@ -67,7 +67,7 @@ export function humanReachVariationScatter(
     : {
         ...drawn,
         value: {
-          offset: AutoMovieEngineVector3.scale(
+          offset: AutoMovieCoreVector3.scale(
             direction,
             drawn.value.offset[0]!,
           ),

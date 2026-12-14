@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -73,8 +73,8 @@ export function createVaultingPoleArchetype(
   )
     n *= 2;
   const link: number = top / n;
-  const deepest: number = AutoMovieEngineMath.pinnedElasticaCurvature(
-    AutoMovieEngineMath.preparePinnedElasticaParameter()(VAULTING_POLE_BREAK),
+  const deepest: number = AutoMovieCoreMath.pinnedElasticaCurvature(
+    AutoMovieCoreMath.preparePinnedElasticaParameter()(VAULTING_POLE_BREAK),
     top,
   );
   function at(k: number): number {
@@ -84,8 +84,8 @@ export function createVaultingPoleArchetype(
     builder.rod(
       `link${k}`,
       radius,
-      AutoMovieEngineVector3.create(0, at(k), 0),
-      AutoMovieEngineVector3.create(0, k === n - 1 ? length : at(k + 1), 0),
+      AutoMovieCoreVector3.create(0, at(k), 0),
+      AutoMovieCoreVector3.create(0, k === n - 1 ? length : at(k + 1), 0),
       { color: "#d8c23a" },
     );
   function hinge(k: number): AutoMovieArchetypeVaultingPole.Bend {
@@ -101,9 +101,9 @@ export function createVaultingPoleArchetype(
       parts: [`link${k - 1}`],
       ...(k < n - 1 ? { rides: hinge(k + 1) } : {}),
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, at(k), 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, at(k), 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
     });
   // The hinge that carries a point of the pole: the one at the top of the
@@ -127,9 +127,9 @@ export function createVaultingPoleArchetype(
     direction: "along",
     ...rides(0),
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -151,9 +151,9 @@ export function createVaultingPoleArchetype(
       symmetry: "round",
       ...rides(middle),
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, middle, 0),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, middle, 0),
+        AutoMovieCoreVector3.create(0, 0, -1),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: id === "shaft" ? "two-hand" : "power",

@@ -1,4 +1,4 @@
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 import type { IAutoMovieRandom } from "@automovie/interface";
 
 /**
@@ -18,8 +18,8 @@ export function stream(
   index: number,
   name: string,
 ): IAutoMovieRandom {
-  return AutoMovieEngineRandom.createRandom(
-    AutoMovieEngineRandom.deriveSeed(
+  return AutoMovieCoreRandom.createRandom(
+    AutoMovieCoreRandom.deriveSeed(
       seed,
       "ensemble",
       ensemble,

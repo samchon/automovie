@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { UP } from "../world-axes/UP";
@@ -27,20 +27,20 @@ export function prepareClearanceEquineHeadTrajectory(
   radii: IEquineHeadTrajectoryRadii,
   obstacles: readonly IEquineHeadTrajectoryPreparedObstacle[],
 ): (turnAt: EquineHeadTrajectoryTurnReader) => IEquineHeadTrajectoryClearance {
-  const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     bars.head,
     UP,
   );
-  const nose: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const nose: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     bars.poll,
     along,
     bars.muzzle - radii.head,
   );
-  const neckOffset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const neckOffset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     bars.poll,
     bars.root,
   );
-  const muzzleOffset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const muzzleOffset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     nose,
     bars.poll,
   );
@@ -51,13 +51,13 @@ export function prepareClearanceEquineHeadTrajectory(
     for (let k: number = 0; k <= EQUINE_HEAD_TRAJECTORY_CHECKS; k++) {
       const share: number = k / EQUINE_HEAD_TRAJECTORY_CHECKS;
       const turn: IEquineHeadReachTurn = turnAt(share);
-      const poll: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const poll: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         bars.root,
-        AutoMovieEngineQuaternion.rotateVector(turn.neck, neckOffset),
+        AutoMovieCoreQuaternion.rotateVector(turn.neck, neckOffset),
       );
-      const tip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const tip: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         poll,
-        AutoMovieEngineQuaternion.rotateVector(turn.head, muzzleOffset),
+        AutoMovieCoreQuaternion.rotateVector(turn.head, muzzleOffset),
       );
       const allowance: number =
         k === EQUINE_HEAD_TRAJECTORY_CHECKS ? EQUINE_HEAD_TRAJECTORY_TOUCH : 0;

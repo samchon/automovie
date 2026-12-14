@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -85,7 +85,7 @@ export function prepareCrossingClearance(
       shapes: fixture.prop.shapes.map(
         (shape: IAutoMoviePhysicalShape): IFixtureShape => ({
           shape,
-          bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(
+          bounds: AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(
             pose,
           ),
         }),
@@ -107,14 +107,14 @@ export function prepareCrossingClearance(
       (segment: IAutoMovieMotionHumanColliders.ISegment): IShape[] =>
         segment.shapes.map(
           (shape: IAutoMoviePhysicalShape): IShape => ({
-            bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
+            bounds: AutoMovieCorePhysics.preparePhysicalShapeBounds(shape),
             pairs: fixtures.flatMap(
               (fixture: IFixture, place: number): IPair[] =>
                 fixture.shapes.map(
                   (barrier: IFixtureShape): IPair => ({
                     place,
                     barrier,
-                    gap: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+                    gap: AutoMovieCorePhysics.preparePhysicalShapePairDistance(
                       shape,
                       barrier.shape,
                     ),

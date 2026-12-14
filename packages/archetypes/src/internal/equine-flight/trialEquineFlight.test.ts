@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -45,7 +45,7 @@ describe("trialEquineFlight", (): void => {
       (): IQuadrupedStridePlanStride => canter,
       canter,
     ));
-    const centre = AutoMovieEngineVector3.create(0, 1.1, 0);
+    const centre = AutoMovieCoreVector3.create(0, 1.1, 0);
     const seen: number[] = [];
     const trial = trialEquineFlight(
       strides,

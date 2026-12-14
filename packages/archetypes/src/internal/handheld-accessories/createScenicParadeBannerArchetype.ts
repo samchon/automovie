@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -49,8 +49,8 @@ export function createScenicParadeBannerArchetype(
   const panelCenter: number = poleHeight - panelHeight / 2;
   builder.box(
     "panel",
-    AutoMovieEngineVector3.create(width, panelHeight, depth),
-    AutoMovieEngineVector3.create(0, panelCenter, 0),
+    AutoMovieCoreVector3.create(width, panelHeight, depth),
+    AutoMovieCoreVector3.create(0, panelCenter, 0),
     { color: "#885149" },
   );
   for (const [pole, grip, x] of [
@@ -60,16 +60,16 @@ export function createScenicParadeBannerArchetype(
     builder.rod(
       pole,
       poleDiameter / 2,
-      AutoMovieEngineVector3.create(x, 0, 0),
-      AutoMovieEngineVector3.create(x, poleHeight, 0),
+      AutoMovieCoreVector3.create(x, 0, 0),
+      AutoMovieCoreVector3.create(x, poleHeight, 0),
     );
     builder.affordance({
       id: grip,
       kind: "handle",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(x, panelBottom / 2, 0),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(x, panelBottom / 2, 0),
+        AutoMovieCoreVector3.create(0, 0, -1),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",
@@ -83,9 +83,9 @@ export function createScenicParadeBannerArchetype(
     id: "face",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, panelCenter, depth / 2),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, panelCenter, depth / 2),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width,

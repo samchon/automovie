@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -39,11 +39,11 @@ export function prepareArm(
   const ear: IAutoMovieHumanoidSurfaces.IFrame = left
     ? regions.earLeft
     : regions.earRight;
-  const jawBone: number = AutoMovieEngineBoneIndex[jaw.bone];
-  const earBone: number = AutoMovieEngineBoneIndex[ear.bone];
+  const jawBone: number = AutoMovieCoreBoneIndex[jaw.bone];
+  const earBone: number = AutoMovieCoreBoneIndex[ear.bone];
   const shoulderBone: number = left
-    ? AutoMovieEngineBoneIndex.leftUpperArm
-    : AutoMovieEngineBoneIndex.rightUpperArm;
+    ? AutoMovieCoreBoneIndex.leftUpperArm
+    : AutoMovieCoreBoneIndex.rightUpperArm;
   const fist: IFist = prepareHumanGuardFist({
     forearmRadius,
     forearm,
@@ -56,13 +56,13 @@ export function prepareArm(
   const drop: IAutoMovieVector3 = { x: 0, y: -0.8 * upperArm, z: 0 };
   const ahead: number = 0.5 * upperArm;
   const jawAt: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
     jaw,
   );
   const earAt: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
     ear,
   );
   return (
@@ -79,11 +79,11 @@ export function prepareArm(
     });
     return glove(
       knuckles,
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         shoulder,
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           drop,
-          AutoMovieEngineVector3.scale(forward, ahead),
+          AutoMovieCoreVector3.scale(forward, ahead),
         ),
       ),
     );

@@ -1,4 +1,4 @@
-import "@automovie/engine";
+import "@automovie/core";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeStick } from "../../sport/AutoMovieArchetypeStick";

@@ -3,11 +3,11 @@ import {
   AutoMovieArchetypeDrinkware,
 } from "@automovie/archetypes";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetWorld,
@@ -94,7 +94,7 @@ export function* householdActionCases(
           type: "world",
           transform: {
             position: { x: -0.15, y: counter + 0.05, z: 0.4 },
-            rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(180),
+            rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(180),
           },
         };
         return {
@@ -257,7 +257,7 @@ export function* householdActionCases(
     },
   ];
   const region = who.body.surfaces.regions.mouth;
-  let mouthAt: ReturnType<typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace> | undefined;
+  let mouthAt: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace> | undefined;
   for (const { row, prop: create, handle, decisive, plan } of rows) {
     const name: string = `household-${row}${suffix}`;
     if (only !== undefined && !only(name)) continue;
@@ -296,25 +296,25 @@ export function* householdActionCases(
       verdicts.push(
         everydayVerdicts.within(
           `prop at its pose at ${decisive}`,
-          AutoMovieEngineVector3.distance(frameOf(time).position, check.pose.position),
+          AutoMovieCoreVector3.distance(frameOf(time).position, check.pose.position),
           0.01,
           "mm",
         ),
       );
     else if (check?.kind === "mouth") {
-      mouthAt ??= AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(region);
+      mouthAt ??= AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(region);
       const frame: IAutoMovieRigidTransform = frameOf(time);
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         frame.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, check.point),
+        AutoMovieCoreQuaternion.rotateVector(frame.rotation, check.point),
       );
       const lips: IAutoMovieVector3 = mouthAt(
-        performance.bones("a")(time)[AutoMovieEngineBoneIndex[region.bone]]!,
+        performance.bones("a")(time)[AutoMovieCoreBoneIndex[region.bone]]!,
       ).point;
       verdicts.push(
         everydayVerdicts.within(
           `prop at the mouth at ${decisive}`,
-          AutoMovieEngineVector3.distance(point, lips),
+          AutoMovieCoreVector3.distance(point, lips),
           0.01,
           "mm",
         ),
@@ -367,12 +367,12 @@ type IHouseholdCheck =
   | { kind: "pose"; pose: IAutoMovieRigidTransform }
   | { kind: "mouth"; point: IAutoMovieVector3 };
 
-const IDENTITY: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+const IDENTITY: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
 
 /*
  * A long prop laid level, its +Y ahead: a quarter turn about x.
  */
-const LAID: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+const LAID: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
   90,
 );
 
@@ -382,7 +382,7 @@ const LAID: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ 
  * turn about x, which takes its +Y up (the frame's -Z) and its -Z to the
  * frame's -Y.
  */
-const UPRIGHT_AT_MOUTH: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+const UPRIGHT_AT_MOUTH: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
   -90,
 );
 
@@ -411,14 +411,14 @@ function site(prop: IAutoMovieMotionHumanProp, id: string): IAutoMovieVector3 {
  * prop upright and its top tipped `tip` degrees toward the face.
  */
 function atMouth(point: IAutoMovieVector3, tip: number): IAutoMovieRigidTransform {
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-tip),
+  const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-tip),
     UPRIGHT_AT_MOUTH,
   );
   return {
-    position: AutoMovieEngineVector3.subtract(
+    position: AutoMovieCoreVector3.subtract(
       { x: 0, y: ON_LIPS, z: 0 },
-      AutoMovieEngineQuaternion.rotateVector(rotation, point),
+      AutoMovieCoreQuaternion.rotateVector(rotation, point),
     ),
     rotation,
   };
@@ -432,7 +432,7 @@ function lowered(point: IAutoMovieVector3): IAutoMovieRigidTransform {
   const pose: IAutoMovieRigidTransform = atMouth(point, 0);
   return {
     ...pose,
-    position: AutoMovieEngineVector3.add(pose.position, {
+    position: AutoMovieCoreVector3.add(pose.position, {
       x: 0,
       y: 0.15,
       z: 0.25,
@@ -459,11 +459,11 @@ function world(position: IAutoMovieVector3): IAutoMovieMotionFrameTargetWorld {
  */
 function compose(frame: IAutoMovieRigidTransform, pose: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
   return {
-    position: AutoMovieEngineVector3.add(
+    position: AutoMovieCoreVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, pose.position),
+      AutoMovieCoreQuaternion.rotateVector(frame.rotation, pose.position),
     ),
-    rotation: AutoMovieEngineQuaternion.multiply(frame.rotation, pose.rotation),
+    rotation: AutoMovieCoreQuaternion.multiply(frame.rotation, pose.rotation),
   };
 }
 

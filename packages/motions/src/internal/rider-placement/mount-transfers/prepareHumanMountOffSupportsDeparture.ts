@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineStationHermite,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreStationHermite,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { HumanMountOffSupportsOffset } from "./HumanMountOffSupportsOffset";
@@ -18,22 +18,22 @@ export function prepareHumanMountOffSupportsDeparture(
   span: number,
 ): HumanMountOffSupportsOffset | undefined {
   const speed: number =
-    AutoMovieEngineVector3.length(rate.spin) /
-    AutoMovieEngineQuaternion.DEG2RAD;
+    AutoMovieCoreVector3.length(rate.spin) /
+    AutoMovieCoreQuaternion.DEG2RAD;
   if (
     span <= 0 ||
-    (AutoMovieEngineVector3.dot(rate.velocity, rate.velocity) === 0 &&
+    (AutoMovieCoreVector3.dot(rate.velocity, rate.velocity) === 0 &&
       speed === 0)
   )
     return undefined;
-  const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-    AutoMovieEngineQuaternion.prepareAxisAngle(rate.spin);
-  const weights = AutoMovieEngineStationHermite.prepareWeights(span, 0, true);
+  const turn: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
+    AutoMovieCoreQuaternion.prepareAxisAngle(rate.spin);
+  const weights = AutoMovieCoreStationHermite.prepareWeights(span, 0, true);
   return (t: number): IAutoMovieRigidTransform => {
     const u: number = Math.min(1, Math.max(0, t / span));
     const weight: number = weights(u)[1]!;
     return {
-      position: AutoMovieEngineVector3.scale(rate.velocity, weight),
+      position: AutoMovieCoreVector3.scale(rate.velocity, weight),
       rotation: turn(speed * weight),
     };
   };

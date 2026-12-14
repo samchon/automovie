@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEnginePhysics, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCorePhysics, AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanSheath, IAutoMoviePhysicalSegment, IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanFixture } from "../../test/engine/fixtures/IHumanFixture";
 import { humanFixture } from "../../test/human/fixtures/humanFixture";
@@ -54,7 +54,7 @@ describe("handling sheath hang", () => {
         stored,
         hang,
       );
-      const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const turned: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         frame.rotation,
         hang.mouth,
       );
@@ -84,12 +84,12 @@ describe("handling sheath hang", () => {
         ...hips.shapes.flatMap((shape: IAutoMoviePhysicalShape): number[] =>
           corners(shape).map((local: IAutoMovieVector3): number => {
             const inShape: IAutoMovieVector3 =
-              AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.rotateVector(
                 shape.transform.rotation,
                 local,
               );
             const inBone: IAutoMovieVector3 =
-              AutoMovieEngineQuaternion.rotateVector(hips.neutral.rotation, {
+              AutoMovieCoreQuaternion.rotateVector(hips.neutral.rotation, {
                 x: shape.transform.position.x + inShape.x,
                 y: shape.transform.position.y + inShape.y,
                 z: shape.transform.position.z + inShape.z,
@@ -121,6 +121,6 @@ describe("handling sheath hang", () => {
       throw new Error(
         `The hips carry a ${shape.kind}, which this test reads not`,
       );
-    return AutoMovieEnginePhysics.physicalShapeCore(shape);
+    return AutoMovieCorePhysics.physicalShapeCore(shape);
   }
 });

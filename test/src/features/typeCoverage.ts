@@ -1,5 +1,5 @@
 import * as archetypes from "@automovie/archetypes";
-import * as engine from "@automovie/engine";
+import * as engine from "@automovie/core";
 import * as evidence from "@automovie/evidence";
 import * as gallery from "@automovie/gallery";
 import * as galleryChecks from "@automovie/gallery/checks";

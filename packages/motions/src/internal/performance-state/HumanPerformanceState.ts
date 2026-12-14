@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineSchedule,
-} from "@automovie/engine";
+  AutoMovieCoreSchedule,
+} from "@automovie/core";
 import type {
   IAutoMovieCheckLegality,
   IAutoMovieComposition,
@@ -460,7 +460,7 @@ export class HumanPerformanceState implements IHumanPerformanceState {
     const violations: IAutoMovieCheckLegality.IViolation[] =
       input.rules === undefined
         ? []
-        : AutoMovieEngineSchedule.checkLegality(this.schedule, input.rules);
+        : AutoMovieCoreSchedule.checkLegality(this.schedule, input.rules);
     if (violations.length !== 0)
       recordHumanRefusal(this,
         createHumanMotionAbort({

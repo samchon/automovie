@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -53,7 +53,7 @@ export function createLaceUpShoeArchetype(
   const xScale = width / 0.115;
   const zScale = length / 0.29;
   function position(x: number, y: number, z: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.create(x * xScale, y, z * zScale);
+    return AutoMovieCoreVector3.create(x * xScale, y, z * zScale);
   }
   function shoeBox(
     id: string,
@@ -137,8 +137,8 @@ export function createLaceUpShoeArchetype(
       const outer = 0.045 * xScale;
       builder.box(
         `${prefix}-tab`,
-        AutoMovieEngineVector3.create(outer - inner, 0.003, 0.010),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(outer - inner, 0.003, 0.010),
+        AutoMovieCoreVector3.create(
           direction * (inner + outer) / 2,
           y,
           centre.z,
@@ -147,7 +147,7 @@ export function createLaceUpShoeArchetype(
       );
       function ringPoint(index: number): IAutoMovieVector3 {
         const angle = (2 * Math.PI * index) / segments;
-        return AutoMovieEngineVector3.create(
+        return AutoMovieCoreVector3.create(
           centre.x + ringRadius * Math.cos(angle),
           y,
           centre.z + ringRadius * Math.sin(angle),

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineLoftRelief,
-  AutoMovieEngineSplineCurve,
-} from "@automovie/engine";
+  AutoMovieCoreLoftRelief,
+  AutoMovieCoreSplineCurve,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanTrunkSection,
@@ -27,7 +27,7 @@ export function humanTrunkPathsAcrossFront(
     HUMAN_TRUNK_GUIDES_KNOT.anteriorAxillary,
   );
   function at(t: number): AutoMovieVector3Tuple {
-    const p: [number, number, number, number] = AutoMovieEngineSplineCurve.evaluate(
+    const p: [number, number, number, number] = AutoMovieCoreSplineCurve.evaluate(
       controls,
       HUMAN_TRUNK_QUADRANT_ORDER,
       t,
@@ -35,7 +35,7 @@ export function humanTrunkPathsAcrossFront(
     let x: number = p[0];
     let z: number = p[1];
     for (const r of reliefs) {
-      const d: number = AutoMovieEngineLoftRelief.height(r, s.y, t)[0];
+      const d: number = AutoMovieCoreLoftRelief.height(r, s.y, t)[0];
       x += d * r.axis[0];
       z += d * r.axis[2];
     }

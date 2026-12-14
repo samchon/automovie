@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanStrikingAim,
   IAutoMovieSuperposeMinimumJerk,
@@ -64,7 +64,7 @@ export function track(
         (timing.impact - t) / timing.step,
       );
       previous = current;
-      return AutoMovieEngineVector3.add(projected, offset);
+      return AutoMovieCoreVector3.add(projected, offset);
     },
   );
   const planned: IAutoMovieVector3 = predictions[0]!;
@@ -76,7 +76,7 @@ export function track(
     .map((time: number, i: number): IAutoMovieSuperposeMinimumJerk.IUnit => {
       const start: number = time + timing.delay;
       return {
-        displacement: AutoMovieEngineVector3.subtract(
+        displacement: AutoMovieCoreVector3.subtract(
           predictions[i + 1]!,
           predictions[i]!,
         ),
@@ -86,7 +86,7 @@ export function track(
     });
   // The corrections that have started by a time, whose starts ascend.
   const started: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       units.length,
       (index: number): number => units[index]!.start,
     );

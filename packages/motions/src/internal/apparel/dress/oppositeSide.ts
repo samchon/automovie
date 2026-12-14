@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -44,7 +44,7 @@ export function oppositeSide(
     return target.success
       ? {
           ...target,
-          value: AutoMovieEngineVector3.distance(origin, target.value.position),
+          value: AutoMovieCoreVector3.distance(origin, target.value.position),
         }
       : target;
   }

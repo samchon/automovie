@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -15,7 +15,7 @@ export function alongEquineStanceSupport(
   motion: AutoMovieArchetypeFrame.IMotion,
   vector: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(
+  return AutoMovieCoreQuaternion.rotateVector(
     headingEquineStanceSupport(motion),
     vector,
   );

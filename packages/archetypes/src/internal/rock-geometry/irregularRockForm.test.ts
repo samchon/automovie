@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEnginePhysicalHullFaces } from "@automovie/engine";
+import { AutoMovieCorePhysicalHullFaces } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { irregularRockForm } from "./irregularRockForm";
@@ -25,7 +25,7 @@ describe("Irregular rock form", (): void => {
     for (const a of cell.points)
       for (const b of cell.points)
         assert.ok(Math.hypot(a.x - b.x, a.z - b.z) <= DIAMETER + TOLERANCE);
-    const hull = AutoMovieEnginePhysicalHullFaces.build(cell.points);
+    const hull = AutoMovieCorePhysicalHullFaces.build(cell.points);
     const base = hull.faces.find((face) => Math.abs(face.offset) <= TOLERANCE && face.normal.y < -0.99);
     assert.ok(base && base.loop.length >= 3);
     for (const point of base.loop) near(point.y, 0);
@@ -38,7 +38,7 @@ describe("Irregular rock form", (): void => {
     near(side.x, cell.centroid.x);
     near(side.y, highest / 2);
     assert.ok(side.z > cell.centroid.z);
-    const hull = AutoMovieEnginePhysicalHullFaces.build(cell.points);
+    const hull = AutoMovieCorePhysicalHullFaces.build(cell.points);
     const maxDistance: number = Math.max(...hull.faces.map(({ normal, offset }): number =>
       normal.x * side.x + normal.y * side.y + normal.z * side.z - offset,
     ));

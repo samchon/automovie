@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -73,38 +73,38 @@ export function planHangBraced(
       stance.holds.rightHand,
     ],
   );
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.mean(
+  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.mean(
     hands.map((h: IHangBracedHold): IAutoMovieVector3 => h.point),
   );
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.mean(
+  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.mean(
     hands.map((h: IHangBracedHold): IAutoMovieVector3 => h.normal),
   );
   const out: IAutoMovieVector3 =
     Math.hypot(normal.x, normal.z) >= Math.abs(normal.y)
       ? level(normal)
-      : level(AutoMovieEngineVector3.subtract(entry.root, centre));
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      : level(AutoMovieCoreVector3.subtract(entry.root, centre));
+  const along: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     { x: centre.x, y: 0, z: centre.z },
-    AutoMovieEngineVector3.scale(out, back.value * leg),
+    AutoMovieCoreVector3.scale(out, back.value * leg),
   );
   // The level axis a left thumb points along in an overhand grip: toward the
   // climber's right, square to the grip plane.
-  const medial: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+  const medial: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
     { x: 0, y: 1, z: 0 },
     out,
   );
   const yaw: number = (Math.atan2(-out.x, -out.z) * 180) / Math.PI;
   const facing: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw);
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw);
   const heading: number = humanFootHeading(facing);
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
 
   // Where a limb is at a second: its stance index, and its progress when it
   // moves into that stance.
   const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       stances.length,
       (index: number): number => stances[index]!.time,
     );
@@ -173,9 +173,9 @@ export function planHangBraced(
         return {
           placement: {
             ...placement,
-            ankle: AutoMovieEngineVector3.add(
+            ankle: AutoMovieCoreVector3.add(
               placement.ankle,
-              AutoMovieEngineVector3.scale(out, clear * Math.sin(Math.PI * u)),
+              AutoMovieCoreVector3.scale(out, clear * Math.sin(Math.PI * u)),
             ),
           },
           planted: false,
@@ -220,14 +220,14 @@ export function planHangBraced(
       (hold: IHangBracedHold): ReturnType<ReturnType<typeof gripOn>> =>
         gripOn(
           hold.normal,
-          AutoMovieEngineVector3.dot(hold.along, medial) >= 0
+          AutoMovieCoreVector3.dot(hold.along, medial) >= 0
             ? hold.along
-            : AutoMovieEngineVector3.scale(hold.along, -1),
+            : AutoMovieCoreVector3.scale(hold.along, -1),
         )(side),
     );
     const moves: readonly ((u: number) => IAutoMovieVector3)[] = holds.map(
       (hold: IHangBracedHold, i: number) =>
-        AutoMovieEngineVector3.prepareLerp(
+        AutoMovieCoreVector3.prepareLerp(
           i === 0 ? entered : holds[i - 1]!.point,
           hold.point,
         ),
@@ -238,9 +238,9 @@ export function planHangBraced(
         posture,
         u >= 1
           ? holds[index]!.point
-          : AutoMovieEngineVector3.add(
+          : AutoMovieCoreVector3.add(
               moves[index]!(u),
-              AutoMovieEngineVector3.scale(out, clear * Math.sin(Math.PI * u)),
+              AutoMovieCoreVector3.scale(out, clear * Math.sin(Math.PI * u)),
             ),
       );
     };
@@ -248,12 +248,12 @@ export function planHangBraced(
   const leftHand: ReturnType<typeof prepareHand> = prepareHand(
     "left",
     stances.map((s: IHangBracedStance) => s.holds.leftHand),
-    shown[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
+    shown[AutoMovieCoreBoneIndex.leftHand]!.worldPosition,
   );
   const rightHand: ReturnType<typeof prepareHand> = prepareHand(
     "right",
     stances.map((s: IHangBracedStance) => s.holds.rightHand),
-    shown[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+    shown[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
   );
   const reach: number = stances[0]!.time;
   const settle: (t: number) => number =
@@ -272,7 +272,7 @@ export function planHangBraced(
       (left.placement.ankle.y + right.placement.ankle.y) / 2 -
       body.measure.ankleHeight;
     const target: IAutoMovieVector3 = { ...along, y: rise };
-    const root: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    const root: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
       entry.root,
       target,
     )(s);

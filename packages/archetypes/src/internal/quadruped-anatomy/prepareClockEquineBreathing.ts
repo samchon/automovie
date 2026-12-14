@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 
 import type { AutoMovieArchetypeEquineBreathing } from "../../animals/AutoMovieArchetypeEquineBreathing";
 import { EQUINE_BREATHING_REST_DEPTH } from "./EQUINE_BREATHING_REST_DEPTH";
@@ -19,8 +19,8 @@ import type { IEquineBreathingRecovery } from "./IEquineBreathingRecovery";
 export function prepareClockEquineBreathing(
   efforts: readonly AutoMovieArchetypeEquineBreathing.IEffort[],
 ): (t: number) => AutoMovieArchetypeEquineBreathing.IBreath {
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   let completed: number = 0;
   const recoveries: readonly IEquineBreathingRecovery[] = efforts.map(
     (effort): IEquineBreathingRecovery => {
@@ -39,7 +39,7 @@ export function prepareClockEquineBreathing(
     },
   );
   const started: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       recoveries.length,
       (index: number): number => recoveries[index]!.start,
     );

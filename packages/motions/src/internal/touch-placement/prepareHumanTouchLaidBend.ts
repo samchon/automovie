@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -73,7 +73,7 @@ export function prepareHumanTouchLaidBend(
     facing?: IAutoMovieVector3,
     lean?: number,
   ): IAutoMovieVector3 => {
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
       place.normal,
     );
     const [faced, lying]: [IAutoMovieVector3, IAutoMovieVector3] = lie(

@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieMatrix3Tuple,
   IAutoMovieHumanSegmentFrame,
@@ -17,7 +17,7 @@ export function humanSegmentFrameInverse(
     humanSegmentFrameMatrix(frame),
   );
   return humanSegmentFrameColumns(
-    AutoMovieEngineSolidVector.scale(
+    AutoMovieCoreSolidVector.scale(
       humanSegmentFrameMultiplyVector(m, frame.origin),
       -1,
     ),

@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCoreMath,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -63,7 +63,7 @@ export function prepare(
   const anchor: IAutoMovieVector3 = pivot.value.position;
   const landing: IAutoMovieRigidTransform = arrival.value;
   const reach: number = Math.hypot(anchor.x - hips.x, anchor.z - hips.z);
-  if (anchor.y <= hips.y || reach <= AutoMovieEngineFilmTolerance.REFINEMENT)
+  if (anchor.y <= hips.y || reach <= AutoMovieCoreFilmTolerance.REFINEMENT)
     return withContactWarnings(refuseHumanMotion({
       kind: "reach",
       axis: "anchor",
@@ -81,7 +81,7 @@ export function prepare(
     direction,
     hips,
   );
-  const yaw: number = AutoMovieEngineMath.degrees(
+  const yaw: number = AutoMovieCoreMath.degrees(
     Math.atan2(direction.x, direction.z),
   );
   const standing: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
@@ -90,14 +90,14 @@ export function prepare(
   );
   const standingHips: IAutoMovieVector3 = hipsOf(standing);
   const stood: number = standingHips.y;
-  const g: number = AutoMovieEngineGravity.STANDARD;
+  const g: number = AutoMovieCoreGravity.STANDARD;
   const step: number = trajectory.half / 96;
   const speedBound: number = (Math.PI / 2) * Math.sqrt(
-    g * AutoMovieEngineVector3.distance(anchor, hips),
+    g * AutoMovieCoreVector3.distance(anchor, hips),
   );
   const resolution: number = Math.min(
     step / 32,
-    AutoMovieEngineFilmTolerance.REFINEMENT / (32 * speedBound),
+    AutoMovieCoreFilmTolerance.REFINEMENT / (32 * speedBound),
   );
   let best: IPrepareHumanFlightSwingRelease | undefined;
   const samples: IPrepareHumanFlightSwingRelease[] = Array.from(
@@ -113,8 +113,8 @@ export function prepare(
       sample.miss > samples[i + 1]!.miss ||
       sample.miss === Infinity
     ) continue;
-    const minimum: ReturnType<typeof AutoMovieEngineMath.bracketedMinimum> =
-      AutoMovieEngineMath.bracketedMinimum(
+    const minimum: ReturnType<typeof AutoMovieCoreMath.bracketedMinimum> =
+      AutoMovieCoreMath.bracketedMinimum(
         (time: number): number => releaseAt(time).miss,
         samples[i - 1]!.time,
         samples[i + 1]!.time,
@@ -123,7 +123,7 @@ export function prepare(
     const refined: IPrepareHumanFlightSwingRelease = releaseAt(minimum.at);
     if (refined.miss < (best?.miss ?? Infinity)) best = refined;
   }
-  if (best === undefined || best.miss > AutoMovieEngineFilmTolerance.SITE) {
+  if (best === undefined || best.miss > AutoMovieCoreFilmTolerance.SITE) {
     const refused = refuseHumanMotion(
       {
         kind: "reach",
@@ -178,7 +178,7 @@ export function prepare(
 
   function hipsOf(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
     const bones: IAutoMovieResolvedBones = readHips(assemble(posture).pose);
-    return bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    return bones[AutoMovieCoreBoneIndex.hips]!.worldPosition;
   }
 
   function releaseAt(time: number): IPrepareHumanFlightSwingRelease {

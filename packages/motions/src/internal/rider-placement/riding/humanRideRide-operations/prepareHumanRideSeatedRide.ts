@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidCarrierSample,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidCarrierSample,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -193,8 +193,8 @@ export function prepareHumanRideSeatedRide(
   }
 
     // The hands: the points they hold, the lean that brings them in reach and the fingers closed on the support (`HumanRideHands`).
-  const playback: ReturnType<typeof AutoMovieEngineRigidCarrierSample.playback> =
-    AutoMovieEngineRigidCarrierSample.playback(support.prop);
+  const playback: ReturnType<typeof AutoMovieCoreRigidCarrierSample.playback> =
+    AutoMovieCoreRigidCarrierSample.playback(support.prop);
   const hands: ReturnType<typeof HumanRideHands> =
     HumanRideHands(
       context,
@@ -286,7 +286,7 @@ export function prepareHumanRideSeatedRide(
     });
 
     // How far a part of the support has left the place the support alone would have carried it to from where it was when the ride began.
-  const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const turned: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     origin.rotation,
   );
   const prepareStrayed = (
@@ -295,9 +295,9 @@ export function prepareHumanRideSeatedRide(
     ): ((
       film: number,
       now: IAutoMovieRigidTransform,
-      sample?: AutoMovieEngineRigidCarrierSample.IRead,
+      sample?: AutoMovieCoreRigidCarrierSample.IRead,
     ) => IAutoMovieVector3) => {
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       began,
       origin.position,
     );
@@ -306,19 +306,19 @@ export function prepareHumanRideSeatedRide(
     return (
         film: number,
         now: IAutoMovieRigidTransform,
-        sample?: AutoMovieEngineRigidCarrierSample.IRead,
+        sample?: AutoMovieCoreRigidCarrierSample.IRead,
       ): IAutoMovieVector3 => {
       const moved: IAutoMovieVector3 | undefined =
           sample?.point(id).translation ??
           at?.(film, support.state?.(film) ?? {})?.point;
       return moved === undefined
         ? { x: 0, y: 0, z: 0 }
-        : AutoMovieEngineVector3.subtract(
+        : AutoMovieCoreVector3.subtract(
             moved,
-            AutoMovieEngineVector3.add(
+            AutoMovieCoreVector3.add(
               now.position,
-              AutoMovieEngineQuaternion.rotateVector(
-                AutoMovieEngineQuaternion.multiply(now.rotation, turned),
+              AutoMovieCoreQuaternion.rotateVector(
+                AutoMovieCoreQuaternion.multiply(now.rotation, turned),
                 offset,
               ),
             ),
@@ -361,8 +361,8 @@ export function prepareHumanRideSeatedRide(
     "right",
     elbowClearance.right,
   );
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+      AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const carrying: ReturnType<typeof prepareCarryHumanPosture> =
       prepareCarryHumanPosture(origin);
   const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(
@@ -384,7 +384,7 @@ export function prepareHumanRideSeatedRide(
     ): ((t: number) => T) => (t: number): T => {
       const film: number = context.offset + Math.min(duration, Math.max(0, t));
       const now: IAutoMovieRigidTransform = support.frame(film);
-      const sample: AutoMovieEngineRigidCarrierSample.IRead | undefined =
+      const sample: AutoMovieCoreRigidCarrierSample.IRead | undefined =
         playback?.sample(film);
       const taken: number = share(Math.min(1, t / HUMAN_RIDE_TAKE));
       const grips: ReturnType<IHumanRideHandsHands["gripsAt"]> = gripsAt(
@@ -407,8 +407,8 @@ export function prepareHumanRideSeatedRide(
       // The pelvis keeps its place on the seat, so it tips with a support that leans or pitches; the heading stays the unwrapped one the carry gives.
       const tipped: Pick<IAutoMovieMotionHumanPosture, RideWrittenTipped> =
         humanPostureHeadingAngles(
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.multiply(now.rotation, turned),
+          AutoMovieCoreQuaternion.multiply(
+            AutoMovieCoreQuaternion.multiply(now.rotation, turned),
             humanPostureHeading(leant),
           ),
         );
@@ -416,7 +416,7 @@ export function prepareHumanRideSeatedRide(
       // Rising, the seat lifts off the saddle along the mount's own up and comes back once a stride; the feet stay on their rests.
       const lift: number = posting.lift(t);
 
-      const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         now.rotation,
         {
           x: 0,
@@ -436,7 +436,7 @@ export function prepareHumanRideSeatedRide(
         if (goal === undefined) continue;
         leg.write(limbs, {
           ...goal,
-          point: AutoMovieEngineVector3.add(goal.point, strayed(film, now)),
+          point: AutoMovieCoreVector3.add(goal.point, strayed(film, now)),
         });
       }
       for (const foot of retained) {
@@ -523,9 +523,9 @@ export function prepareHumanRideSeatedRide(
             {
               ...goal,
               contact: goal.contact ?? ball,
-              bend: AutoMovieEngineVector3.add(
+              bend: AutoMovieCoreVector3.add(
                 hip,
-                AutoMovieEngineQuaternion.rotateVector(
+                AutoMovieCoreQuaternion.rotateVector(
                   humanPostureHeading(out),
                   {
                     x: 0,
@@ -589,15 +589,15 @@ export function prepareHumanRideSeatedRide(
             context.offset + Math.min(duration, Math.max(0, t));
           const now: IAutoMovieRigidTransform = support.frame(film);
           const back: IAutoMovieQuaternion =
-            AutoMovieEngineQuaternion.inverse(
-              AutoMovieEngineQuaternion.multiply(now.rotation, turned),
+            AutoMovieCoreQuaternion.inverse(
+              AutoMovieCoreQuaternion.multiply(now.rotation, turned),
             );
-          const seat: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          const seat: IAutoMovieVector3 = AutoMovieCoreVector3.add(
             saddleStrayed === undefined
               ? { x: 0, y: 0, z: 0 }
               : saddleStrayed(film, now),
-            AutoMovieEngineVector3.scale(
-              AutoMovieEngineQuaternion.rotateVector(now.rotation, {
+            AutoMovieCoreVector3.scale(
+              AutoMovieCoreQuaternion.rotateVector(now.rotation, {
                 x: 0,
                 y: 1,
                 z: 0,
@@ -610,11 +610,11 @@ export function prepareHumanRideSeatedRide(
               turn(
                 {
                   ...goal,
-                  point: AutoMovieEngineVector3.add(
+                  point: AutoMovieCoreVector3.add(
                     goal.point,
-                    AutoMovieEngineQuaternion.rotateVector(
+                    AutoMovieCoreQuaternion.rotateVector(
                       back,
-                      AutoMovieEngineVector3.subtract(strayed(film, now), seat),
+                      AutoMovieCoreVector3.subtract(strayed(film, now), seat),
                     ),
                   ),
                 },

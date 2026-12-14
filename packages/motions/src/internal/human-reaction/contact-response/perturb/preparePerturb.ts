@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -124,11 +124,11 @@ export function preparePerturb(
       : humanSupportCarryEntry(context, frame);
   const model: IAutoMovieResolveCenterOfMass.IModel = body.massModel;
   const length: number =
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+    AutoMovieCoreKinematics.resolveAutoMovieCenterOfMassPendulum(
       body.measure.hipHeight,
     );
   const w0: number =
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(length);
+    AutoMovieCoreKinematics.resolveAutoMovieCenterOfMassFrequency(length);
 
   // The impulses within one pendulum time constant before the start.
   const impulses: IAutoMovieMotionHumanImpulse[] = (
@@ -141,7 +141,7 @@ export function preparePerturb(
     (
       sum: IAutoMovieVector3,
       f: IAutoMovieMotionHumanImpulse,
-    ): IAutoMovieVector3 => AutoMovieEngineVector3.add(sum, f.impulse),
+    ): IAutoMovieVector3 => AutoMovieCoreVector3.add(sum, f.impulse),
     { x: 0, y: 0, z: 0 },
   );
   // In the accelerating bearing frame the body feels the inertial load
@@ -151,9 +151,9 @@ export function preparePerturb(
   const impulse: IAutoMovieVector3 =
     frame === undefined
       ? applied
-      : AutoMovieEngineVector3.add(
+      : AutoMovieCoreVector3.add(
           applied,
-          AutoMovieEngineVector3.scale(frame.acceleration, -model.mass / w0),
+          AutoMovieCoreVector3.scale(frame.acceleration, -model.mass / w0),
         );
   // Prepare both sides' fixed socket demand without observing planted
   // state before the original pose admission and centre measurement. Each
@@ -169,7 +169,7 @@ export function preparePerturb(
     requestedBones,
   )(entry.pose);
   const centre: IAutoMovieVector3 =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model)(
+    AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(model)(
       bones,
     );
   const planted: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
@@ -225,7 +225,7 @@ export function preparePerturb(
   // The side the impulse comes from: a point behind the push.
   const from: IAutoMovieMotionTarget = {
     kind: "point",
-    at: AutoMovieEngineVector3.subtract(entry.posture.root, push),
+    at: AutoMovieCoreVector3.subtract(entry.posture.root, push),
     frame: "world",
   };
   // Past the absorb, the stagger's own admission decides whether its

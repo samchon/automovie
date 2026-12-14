@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -111,16 +111,16 @@ export function prepareHumanTraceSwipe(
     root: null,
     joints: digits,
   });
-  const wrist: IAutoMovieResolvedBone = posed[AutoMovieEngineBoneIndex[hand]]!;
+  const wrist: IAutoMovieResolvedBone = posed[AutoMovieCoreBoneIndex[hand]]!;
   const surface: IAutoMovieMotionHumanHand.IFrame = pad.read(posed);
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     wrist.worldRotation,
   );
-  const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const offset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     inverse,
-    AutoMovieEngineVector3.subtract(surface.point, wrist.worldPosition),
+    AutoMovieCoreVector3.subtract(surface.point, wrist.worldPosition),
   );
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     inverse,
     surface.normal,
   );

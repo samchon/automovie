@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
@@ -36,7 +36,7 @@ export function prepareRelativeReferenceFrame(
     return withContactWarnings(
       {
         ...relative,
-        value: AutoMovieEngineRigidTransform.prepareRelative(relative.value)(
+        value: AutoMovieCoreRigidTransform.prepareRelative(relative.value)(
           of.value,
         ),
       },

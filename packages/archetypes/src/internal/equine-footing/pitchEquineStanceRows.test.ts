@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
@@ -76,7 +76,7 @@ function phases(
 
 /** The trunk's forward direction's rise, the sine of its nose-up pitch. */
 function rise(trunk: AutoMovieArchetypeFrame.IMotion): number {
-  return AutoMovieEngineQuaternion.rotateVector(trunk.rotation, {
+  return AutoMovieCoreQuaternion.rotateVector(trunk.rotation, {
     x: 0,
     y: 0,
     z: 1,

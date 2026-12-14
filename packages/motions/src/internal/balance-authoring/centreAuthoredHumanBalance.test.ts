@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 
 import type { IAuthoredHumanBalanceRead } from "./IAuthoredHumanBalanceRead";
 import { centreAuthoredHumanBalance } from "./centreAuthoredHumanBalance";
@@ -17,7 +17,7 @@ const reading = {
 
 test("pendulums at the root of gravity over the centre's height above the hull's mean floor", () => {
   const centred = centreAuthoredHumanBalance(reading, undefined);
-  assert.ok(nclose(centred.omega, Math.sqrt(AutoMovieEngineGravity.STANDARD), 1e-12));
+  assert.ok(nclose(centred.omega, Math.sqrt(AutoMovieCoreGravity.STANDARD), 1e-12));
   assert.deepEqual(centred.extrapolated, reading.placed.centre);
 });
 

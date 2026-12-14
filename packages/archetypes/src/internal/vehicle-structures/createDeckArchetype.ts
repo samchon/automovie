@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -96,8 +96,8 @@ export function createDeckArchetype(
   });
   builder.box(
     "plate",
-    AutoMovieEngineVector3.create(beam, DECK_PLATE, length),
-    AutoMovieEngineVector3.create(0, -DECK_PLATE / 2, 0),
+    AutoMovieCoreVector3.create(beam, DECK_PLATE, length),
+    AutoMovieCoreVector3.create(0, -DECK_PLATE / 2, 0),
     { color: DECK_PAINT, surface: "steel" },
   );
   const inside: number = beam / 2 - d.breadth / 2;
@@ -110,15 +110,15 @@ export function createDeckArchetype(
     for (let k: number = 0; k <= bays; k++)
       builder.box(
         `stanchion-${side}-${k}`,
-        AutoMovieEngineVector3.create(d.breadth, post, d.thickness),
-        AutoMovieEngineVector3.create(x, post / 2, -length / 2 + k * bay),
+        AutoMovieCoreVector3.create(d.breadth, post, d.thickness),
+        AutoMovieCoreVector3.create(x, post / 2, -length / 2 + k * bay),
         { color: DECK_RAIL_PAINT, surface: "steel" },
       );
     builder.rod(
       `toprail-${side}`,
       d.toprail / 2,
-      AutoMovieEngineVector3.create(x, post, -length / 2),
-      AutoMovieEngineVector3.create(x, post, length / 2),
+      AutoMovieCoreVector3.create(x, post, -length / 2),
+      AutoMovieCoreVector3.create(x, post, length / 2),
       { color: DECK_RAIL_PAINT, surface: "steel" },
     );
     for (let k: number = 0; k < rails; k++) {
@@ -126,8 +126,8 @@ export function createDeckArchetype(
       builder.rod(
         `rail-${side}-${k + 1}`,
         d.rail / 2,
-        AutoMovieEngineVector3.create(x, y, -length / 2),
-        AutoMovieEngineVector3.create(x, y, length / 2),
+        AutoMovieCoreVector3.create(x, y, -length / 2),
+        AutoMovieCoreVector3.create(x, y, length / 2),
         { color: DECK_RAIL_PAINT, surface: "steel" },
       );
     }
@@ -136,9 +136,9 @@ export function createDeckArchetype(
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(x, post, 0),
+        AutoMovieCoreVector3.create(x, post, 0),
         UP,
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "power",

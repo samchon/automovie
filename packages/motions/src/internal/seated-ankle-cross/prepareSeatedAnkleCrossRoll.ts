@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEntryState,
@@ -57,9 +57,9 @@ export function prepareSeatedAnkleCrossRoll(
     resolved.pose,
   );
   for (const side of ["left", "right"] as const)
-    if (AutoMovieEngineVector3.distance(
-      bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition,
+    if (AutoMovieCoreVector3.distance(
+      bones[AutoMovieCoreBoneIndex[`${side}Foot`]]!.worldPosition,
       entry.feet[side].ankle,
-    ) > AutoMovieEngineFilmTolerance.REFINEMENT) return undefined;
+    ) > AutoMovieCoreFilmTolerance.REFINEMENT) return undefined;
   return { settled: { ...entry, posture: settled, pose: resolved.pose }, read };
 }

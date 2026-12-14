@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineAir,
-  AutoMovieEngineGravity,
-  AutoMovieEnginePhysicalProjectile,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAir,
+  AutoMovieCoreGravity,
+  AutoMovieCorePhysicalProjectile,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieBallisticSolution,
   IAutoMovieMotionError,
@@ -75,9 +75,9 @@ export function prepareLaunchPropProjectile(
     const centre: IAutoMovieVector3 =
       sphere === undefined
         ? origin
-        : AutoMovieEngineVector3.add(
+        : AutoMovieCoreVector3.add(
             origin,
-            AutoMovieEngineQuaternion.rotateVector(rotation, sphere.centre),
+            AutoMovieCoreQuaternion.rotateVector(rotation, sphere.centre),
           );
     const velocity: ReturnType<typeof releaseVelocity> = releaseVelocity(
       aim,
@@ -89,7 +89,7 @@ export function prepareLaunchPropProjectile(
     const projectile: IAutoMovieProjectile = {
       origin: centre,
       velocity: velocity.value,
-      gravity: AutoMovieEngineGravity.DOWN,
+      gravity: AutoMovieCoreGravity.DOWN,
       ...(drag === undefined ? {} : { drag }),
       attitude:
         launch.attitude === undefined
@@ -104,7 +104,7 @@ export function prepareLaunchPropProjectile(
         ? projectile
         : {
             ...projectile,
-            flight: AutoMovieEnginePhysicalProjectile.dragFlight(projectile),
+            flight: AutoMovieCorePhysicalProjectile.dragFlight(projectile),
           },
     };
   }
@@ -120,22 +120,22 @@ function releaseVelocity(
 ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
   if (aim === undefined) return { success: true, value: velocity };
   if ("duration" in aim)
-    return { success: true, value: AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(aim.point, origin),
+    return { success: true, value: AutoMovieCoreVector3.subtract(
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.subtract(aim.point, origin),
         1 / aim.duration,
       ),
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineGravity.DOWN,
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreGravity.DOWN,
         aim.duration / 2,
       ),
     ) };
   if (aim.type === "angle") return aimHumanCustodyAngle(origin, aim, filmTime);
   const solution: IAutoMovieBallisticSolution | null =
-    AutoMovieEngineAir.prepareSolveBallisticLaunch(
+    AutoMovieCoreAir.prepareSolveBallisticLaunch(
       origin,
       aim.speed,
-      AutoMovieEngineGravity.DOWN,
+      AutoMovieCoreGravity.DOWN,
       aim.arc === "high" ? "high" : "direct",
     )(aim.point);
   if (solution === null)

@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanDigitLine,
@@ -69,8 +69,8 @@ export function humanHandDigitBonesOnBones(
   );
   const formEnd: number =
     d.cap +
-    AutoMovieEngineSolidVector.norm(
-      AutoMovieEngineSolidVector.sub(
+    AutoMovieCoreSolidVector.norm(
+      AutoMovieCoreSolidVector.sub(
         d.pole,
         humanHandDigitLawLinePoint(d, d.cap),
       ),
@@ -168,7 +168,7 @@ export function humanHandDigitBonesOnBones(
     const c: AutoMovieVector3Tuple = line.at(s);
     const t: AutoMovieVector3Tuple = line.tangent(Math.min(cap, s));
     const b: AutoMovieVector3Tuple = humanHandVectorAcross(across_, t);
-    const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(b, t);
+    const n: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(b, t);
     const count: number = d.angles.length;
     const knots: [number, number][] = sectionKnots(
       shape(Math.min(cap, s)),
@@ -213,12 +213,12 @@ export function humanHandDigitBonesOnBones(
   // (`AutoMovieHumanDigitSection`), the ring's -n.
   const plate: IOnBonesPlate = humanDigitProfileNail(profile);
   const plateTangent: AutoMovieVector3Tuple = line.tangent(plate.root);
-  const plateNormal: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+  const plateNormal: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
     humanHandVectorAcross(across_, plateTangent),
     plateTangent,
   );
   const plateLength: number =
-    AutoMovieEngineSolidVector.norm(plateNormal) || 1;
+    AutoMovieCoreSolidVector.norm(plateNormal) || 1;
   const dorsal: AutoMovieVector3Tuple = [
     -plateNormal[0] / plateLength,
     -plateNormal[1] / plateLength,

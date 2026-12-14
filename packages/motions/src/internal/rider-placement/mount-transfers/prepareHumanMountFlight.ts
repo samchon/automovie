@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -58,8 +58,8 @@ export function prepareHumanMountFlight(
     right: startOf("right"),
   };
   function departure(side: AutoMovieHumanSide): number {
-    return AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
+    return AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(
         starts[side].ankle,
         hips(props.frameAt(props.flight[side][0]))[side],
       ),
@@ -69,8 +69,8 @@ export function prepareHumanMountFlight(
     left: departure("left"),
     right: departure("right"),
   };
-  const { share: shareOf }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share: shareOf }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   function prepareSide(
     side: AutoMovieHumanSide,
   ): (t: number, pelvis?: IHumanMountOnFrameFrame) => IHumanMountFlightFlown {
@@ -84,7 +84,7 @@ export function prepareHumanMountFlight(
     const rolling: IHumanMountPushRoll | undefined = side === push
       ? roll
       : undefined;
-    const landingPole: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const landingPole: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       places[side].foot.bend,
       hips(props.frameAt(arrives))[side],
     );
@@ -98,7 +98,7 @@ export function prepareHumanMountFlight(
       t,
     )): IHumanMountFlightFlown => {
       const share: number = shareOf((t - leaves) / length);
-      const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const facing: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         humanFrameTurn(pelvis.yaw),
         FORWARD,
       );
@@ -114,15 +114,15 @@ export function prepareHumanMountFlight(
       // keeps the rest's own distance from the hip, which its place admitted
       // within the sitting band (`HumanMountPlace`): the cap never moves the
       // ball off the rest it bears on.
-      const fromHip: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const fromHip: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         trajectory.ankle,
         hip,
       );
-      const span: number = AutoMovieEngineVector3.length(fromHip);
+      const span: number = AutoMovieCoreVector3.length(fromHip);
       const short: number = Math.max(
         standingReach,
         places[side].tread
-          ? AutoMovieEngineVector3.distance(places[side].foot.ankle, hip)
+          ? AutoMovieCoreVector3.distance(places[side].foot.ankle, hip)
           : 0,
       );
       const reach: number = short + Math.max(0, away - short) * (1 - share);
@@ -131,9 +131,9 @@ export function prepareHumanMountFlight(
           ? trajectory
           : {
               ...trajectory,
-              ankle: AutoMovieEngineVector3.add(
+              ankle: AutoMovieCoreVector3.add(
                 hip,
-                AutoMovieEngineVector3.scale(fromHip, reach / span),
+                AutoMovieCoreVector3.scale(fromHip, reach / span),
               ),
             };
       // The knee bends toward its pole, turning from where an unturned hip
@@ -151,7 +151,7 @@ export function prepareHumanMountFlight(
         rolling !== undefined && laid.rotation !== undefined
           ? {
               ...laid,
-              rotation: AutoMovieEngineQuaternion.prepareSlerp(
+              rotation: AutoMovieCoreQuaternion.prepareSlerp(
                 rolling.goal.rotation ?? laid.rotation,
                 laid.rotation,
               )(share),

@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineSwingTwistRange,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreSwingTwistRange,
+} from "@automovie/core";
 import type {
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
@@ -58,22 +58,22 @@ export function prepareHumanFreeCurve(
   // leaves the knots unprepared, so every phase takes the ordinary cold fit.
   const tolerance: number =
     duration > 0
-      ? AutoMovieEngineMotionSampling.samplePoseVelocityTolerance(
+      ? AutoMovieCoreMotionSampling.samplePoseVelocityTolerance(
           1e-3,
           duration,
         )
       : Infinity;
-  const radians: number = (AutoMovieEngineRomTolerance * Math.PI) / 180;
+  const radians: number = (AutoMovieCoreRomTolerance * Math.PI) / 180;
   const legality: (((joint: IAutoMovieJointPose) => number) | undefined)[] = [];
   for (const bone of body.skeleton.bones) {
     const constraint: IAutoMovieJointConstraint | null =
-      AutoMovieEngineKinematics.getConstraint(
+      AutoMovieCoreKinematics.getConstraint(
         bone.bone,
         bone.constraint ?? null,
       );
     const frame: IAutoMovieJointRotationFrame | undefined =
-      AutoMovieEngineSwingTwistRange.of(bone.bone, body.skeleton);
-    legality[AutoMovieEngineBoneIndex[bone.bone]] = AutoMovieEngineKinematics.prepareJointRomOvershoot(
+      AutoMovieCoreSwingTwistRange.of(bone.bone, body.skeleton);
+    legality[AutoMovieCoreBoneIndex[bone.bone]] = AutoMovieCoreKinematics.prepareJointRomOvershoot(
         bone.bone,
         constraint,
         constraint === null ||
@@ -81,7 +81,7 @@ export function prepareHumanFreeCurve(
           constraint.swingTwist === null ||
           frame === undefined
           ? undefined
-          : AutoMovieEngineSwingTwistRange.prepare(
+          : AutoMovieCoreSwingTwistRange.prepare(
               bone.bone,
               frame,
               constraint,
@@ -92,7 +92,7 @@ export function prepareHumanFreeCurve(
     { body, at, tolerance, radians, legality },
   );
   const prepared: IPrepared | undefined =
-    tolerance > 0 && tolerance < AutoMovieEngineHingedArmSwivel.STEP
+    tolerance > 0 && tolerance < AutoMovieCoreHingedArmSwivel.STEP
       ? prepareKnots(at, cold, observe, correct)
       : undefined;
 

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeManoeuvre } from "../../core/AutoMovieArchetypeManoeuvre";
@@ -20,7 +20,7 @@ export function facingManoeuvreArchetype(
 ): AutoMovieArchetypeManoeuvre.IWindow[] {
   function inside(seconds: number): boolean {
     const state: AutoMovieArchetypeTrajectory.IState = plan.at(seconds);
-    const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const ahead: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       state.placement.rotation,
       { x: 0, y: 0, z: 1 },
     );

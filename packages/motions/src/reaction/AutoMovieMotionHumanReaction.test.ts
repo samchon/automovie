@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { AutoMovieArchetypeSword } from "@automovie/archetypes";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { describe, test } from "vitest";
@@ -568,8 +568,8 @@ describe("combat guard preservation across reactions", () => {
     const readBalance = AutoMovieMotionHumanEvaluator.prepareRead(body, balanced);
     for (const t of [0, 0.25, balanced.end]) {
       const bones = display(readBalance(t, [], undefined, guardPosture)).bones;
-      const handY: number = bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y;
-      const shoulderY: number = bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.y;
+      const handY: number = bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition.y;
+      const shoulderY: number = bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition.y;
       assert.ok(
         handY > shoulderY + 0.1,
         `balanceRecovery at t=${t.toFixed(2)} s kept guard hand raised (${handY.toFixed(3)} m vs shoulder ${shoulderY.toFixed(3)} m)`,
@@ -599,8 +599,8 @@ describe("combat guard preservation across reactions", () => {
     const readAbsorb = AutoMovieMotionHumanEvaluator.prepareRead(body, absorbed);
     for (const t of [0, absorbed.end * 0.5, absorbed.end]) {
       const bones = display(readAbsorb(t, [], undefined, guardPosture)).bones;
-      const handY: number = bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y;
-      const shoulderY: number = bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.y;
+      const handY: number = bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition.y;
+      const shoulderY: number = bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition.y;
       assert.ok(
         handY > shoulderY + 0.1,
         `perturb absorb at t=${t.toFixed(2)} s kept guard hand raised (${handY.toFixed(3)} m vs shoulder ${shoulderY.toFixed(3)} m)`,

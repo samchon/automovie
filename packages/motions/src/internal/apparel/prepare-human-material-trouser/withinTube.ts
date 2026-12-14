@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ITrouserTube } from "./ITrouserTube";
@@ -22,5 +22,5 @@ export function withinTube(corners: readonly IAutoMovieVector3[], tube: ITrouser
       }
     }
   }
-  return radius + AutoMovieEngineFilmTolerance.SITE <= tube.radius;
+  return radius + AutoMovieCoreFilmTolerance.SITE <= tube.radius;
 }

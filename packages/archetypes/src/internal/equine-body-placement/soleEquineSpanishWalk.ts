@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
@@ -29,8 +29,8 @@ export function soleEquineSpanishWalk(
     placement,
     endEquineBar(part),
   );
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(bottom, top),
+  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(bottom, top),
   );
   return (
     Math.min(top.y, bottom.y) - radiusEquineBar(part) * Math.hypot(axis.x, axis.z)

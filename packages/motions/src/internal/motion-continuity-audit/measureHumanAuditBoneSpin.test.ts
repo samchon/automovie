@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanAuditMotion } from "@automovie/interface";
 
 import { resolvedBones } from "../test/motions/resolvedBones";
@@ -14,7 +14,7 @@ const RATE: number = 90;
 /** The snap, degrees. */
 const SNAP: number = 20;
 
-const aroundY = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+const aroundY = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 
 /** A 2 s head turning about y by an angle in degrees, counting its reads. */
 function turning(angle: (t: number) => number): {
@@ -62,7 +62,7 @@ describe("measureHumanAuditBoneSpin", () => {
       bones: (subject) => {
         const read = steady.bones(subject);
         return (t) => {
-          const head = read(t)[AutoMovieEngineBoneIndex.head]!;
+          const head = read(t)[AutoMovieCoreBoneIndex.head]!;
           const q = head.worldRotation;
           return resolvedBones(
             [["head", head.worldPosition]],

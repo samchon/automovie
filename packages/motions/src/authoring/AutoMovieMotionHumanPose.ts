@@ -501,7 +501,7 @@ export namespace AutoMovieMotionHumanPose {
    * default) or in the world. The position and the attitude's heading and tips
    * (yaw, pitch, roll, each the short way round, so attitudes stay within one
    * chart: pitch within a quarter turn) move through the keys at their
-   * instants on prepared key curves (`AutoMovieEngineMotionKeyCurve`): at rest
+   * instants on prepared key curves (`AutoMovieCoreMotionKeyCurve`): at rest
    * at the first and the last key unless a key declares a `velocity`, through
    * the others on their neighbours' slopes, every segment monotone. A key's
    * `velocity` (metres per second in the keys' frame, with `after` where a
@@ -516,7 +516,7 @@ export namespace AutoMovieMotionHumanPose {
    *
    * The part is one root track, the place and the whole-body rotation, from
    * the first key's instant to the last's; the rotation turns the short way
-   * between keys (`AutoMovieEngineMotionKeyCurve.prepareRotation`). It reports
+   * between keys (`AutoMovieCoreMotionKeyCurve.prepareRotation`). It reports
    * no defaults and emits no events.
    *
    * @param context The occurrence's context; its entry posture is the `entry`

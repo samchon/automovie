@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -39,27 +39,27 @@ export function loweringEquineCampOut<Id extends string, D extends string>(
   heading: IAutoMovieQuaternion,
 ): number {
   const chain: readonly IAutoMovieVector3[] = body.chains[limb];
-  const terminal: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const terminal: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     chain[4]!,
     chain[3]!,
   );
   const hip: IAutoMovieVector3 = pointEquineBodyPose(start.trunk, chain[0]!);
-  const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const ankle: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     start.anchors[limb],
     terminal,
   );
   const inverse: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.inverse(heading);
+    AutoMovieCoreQuaternion.inverse(heading);
   function local(point: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(
+    return AutoMovieCoreQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(point, shoulders),
+      AutoMovieCoreVector3.subtract(point, shoulders),
     );
   }
   const h: IAutoMovieVector3 = local(hip);
-  const a: IAutoMovieVector3 = local(AutoMovieEngineVector3.add(ankle, offset));
+  const a: IAutoMovieVector3 = local(AutoMovieCoreVector3.add(ankle, offset));
   const wanted: number =
-    AutoMovieEngineVector3.distance(hip, ankle) - EQUINE_CAMP_OUT_ROOM;
+    AutoMovieCoreVector3.distance(hip, ankle) - EQUINE_CAMP_OUT_ROOM;
   const across: number = h.x - a.x;
   const r: number = Math.sqrt(Math.max(0, wanted * wanted - across * across));
   const rho: number = Math.hypot(h.y, h.z);

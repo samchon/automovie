@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -35,8 +35,8 @@ export function measureHumanReachEffectorExtent(
     if (!entry.success) return entry;
     return {
       ...entry,
-      value: AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
+      value: AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(
           entry.value,
           handAtEntry(context, props.side).position,
         ),
@@ -44,7 +44,7 @@ export function measureHumanReachEffectorExtent(
     };
   }
   if (arm)
-    return { success: true, value: AutoMovieEngineVector3.length(
+    return { success: true, value: AutoMovieCoreVector3.length(
       humanHandPrepareOffset(
         context.body,
         props.side,
@@ -56,7 +56,7 @@ export function measureHumanReachEffectorExtent(
     effector?.type === "foot" ? (effector.point ?? "sole") : "sole";
   return {
     success: true,
-    value: AutoMovieEngineVector3.length(
+    value: AutoMovieCoreVector3.length(
       context.body.surfaces.sockets[socketName(point, props.side)].point,
     ),
   };

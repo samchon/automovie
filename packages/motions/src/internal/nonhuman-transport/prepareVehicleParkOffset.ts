@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 
 import type { IVehiclePark } from "./IVehiclePark";
 import type { IPark } from "./prepareVehicleParkOffset-operations/IPark";
@@ -21,13 +21,13 @@ export function prepareVehicleParkOffset(
     return { ...park, before, after: offset, span: park.end - park.start };
   });
   const entered: (angle: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       prepared.length,
       (index: number): number => prepared[index]!.start,
     );
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (angle: number): number => {
     const park: IPark | undefined = prepared[entered(angle) - 1];
     if (park === undefined) return 0;

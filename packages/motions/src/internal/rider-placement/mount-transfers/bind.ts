@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
@@ -143,8 +143,8 @@ export function bind(
     rotation: surface.frame.rotation,
   };
   const local: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareRelative(named)(ORIGIN);
-  const onDeck: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> = AutoMovieEngineRigidTransform.prepareCompose(
+    AutoMovieCoreRigidTransform.prepareRelative(named)(ORIGIN);
+  const onDeck: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose> = AutoMovieCoreRigidTransform.prepareCompose(
     local,
   );
   const halfWidth: number = surface.width / 2;
@@ -158,7 +158,7 @@ export function bind(
 
   let world: IAutoMovieRigidTransform;
   if (snapshot !== undefined)
-    world = AutoMovieEngineRigidTransform.prepareCompose(snapshot.frame)(named);
+    world = AutoMovieCoreRigidTransform.prepareCompose(snapshot.frame)(named);
   else {
     const site: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, IAutoMovieRigidTransform | null> =
       prepareSite!.call(prop, name)(context.offset);
@@ -176,14 +176,14 @@ export function bind(
     resolved,
   );
   const point: IAutoMovieVector3 =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
-      bones[AutoMovieEngineBoneIndex[socket.bone]]!,
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
+      bones[AutoMovieCoreBoneIndex[socket.bone]]!,
     );
   const basis: IAutoMovieRigidTransform = {
     position: point,
     rotation: world.rotation,
   };
-  const relative: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> = AutoMovieEngineRigidTransform.prepareRelative(
+  const relative: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> = AutoMovieCoreRigidTransform.prepareRelative(
     basis,
   );
   const pelvis: IPrepareMountSeatSolid[] = prepareHumanColliderPlacement(
@@ -219,9 +219,9 @@ export function bind(
       fix: "use a saddle with a larger clear bearing surface for this rider",
     }, context.offset, world.position), { warnings });
 
-  const target: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const target: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     world.position,
-    AutoMovieEngineQuaternion.rotateVector(world.rotation, admitted.point),
+    AutoMovieCoreQuaternion.rotateVector(world.rotation, admitted.point),
   );
   // The root writer names the rest-frame seat socket. Retain the actual posed
   // anatomical socket even when hips angles displace it from that reference.
@@ -235,9 +235,9 @@ export function bind(
     domain: admitted,
     affordances,
     shapes,
-    goal: AutoMovieEngineVector3.add(
+    goal: AutoMovieCoreVector3.add(
       target,
-      AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.subtract(
         seatedPrepareSocket(context.body)(posture),
         point,
       ),

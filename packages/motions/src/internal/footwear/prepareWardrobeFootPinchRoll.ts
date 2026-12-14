@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -44,79 +44,79 @@ export function prepareWardrobeFootPinchRoll(
 ) => IAutoMovieMotionHumanHand.IWrist {
   const shoulderOf: ReturnType<typeof preparePickUpPostureShoulder> =
     preparePickUpPostureShoulder(context, hand);
-  const normalLocal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normalLocal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     pinch.frame.rotation,
     { x: 0, y: 1, z: 0 },
   );
-  const floorClearance: number = AutoMovieEngineFilmTolerance.RIGID;
+  const floorClearance: number = AutoMovieCoreFilmTolerance.RIGID;
   return (
     shoe: IAutoMovieRigidTransform,
     support: IAutoMovieMotionHumanPosture,
     wrist: IAutoMovieMotionHumanHand.IWrist,
     groundY: number = shoe.position.y,
   ): IAutoMovieMotionHumanHand.IWrist => {
-    const pivot: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
+    const pivot: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(
       shoe,
     )(pinch.frame.translation);
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(shoe.rotation, normalLocal),
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreQuaternion.rotateVector(shoe.rotation, normalLocal),
     );
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       wrist.point,
       pivot,
     );
-    const radial: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const radial: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       offset,
       axis,
-      -AutoMovieEngineVector3.dot(offset, axis),
+      -AutoMovieCoreVector3.dot(offset, axis),
     );
-    const radius: number = AutoMovieEngineVector3.length(radial);
+    const radius: number = AutoMovieCoreVector3.length(radial);
     if (radius <= 1e-9) return wrist;
-    const toShoulder: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const toShoulder: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       shoulderOf(support),
       pivot,
     );
-    const target: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const target: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       toShoulder,
       axis,
-      -AutoMovieEngineVector3.dot(toShoulder, axis),
+      -AutoMovieCoreVector3.dot(toShoulder, axis),
     );
-    const targetLength: number = AutoMovieEngineVector3.length(target);
+    const targetLength: number = AutoMovieCoreVector3.length(target);
     if (targetLength <= 1e-9) return wrist;
-    const unitRadial: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const unitRadial: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       radial,
       1 / radius,
     );
-    const unitTarget: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const unitTarget: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       target,
       1 / targetLength,
     );
     const raw: number =
       (180 / Math.PI) *
       Math.atan2(
-        AutoMovieEngineVector3.dot(
+        AutoMovieCoreVector3.dot(
           axis,
-          AutoMovieEngineVector3.cross(unitRadial, unitTarget),
+          AutoMovieCoreVector3.cross(unitRadial, unitTarget),
         ),
-        AutoMovieEngineVector3.dot(unitRadial, unitTarget),
+        AutoMovieCoreVector3.dot(unitRadial, unitTarget),
       );
     const desired: number = Math.max(
       -PINCH_PIVOT_LIMIT,
       Math.min(PINCH_PIVOT_LIMIT, raw),
     );
-    if (Math.abs(desired) <= AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE)
+    if (Math.abs(desired) <= AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE)
       return wrist;
-    const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-      AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+    const turn: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
+      AutoMovieCoreQuaternion.prepareAxisAngle(axis);
     function turnedAt(degrees: number): IAutoMovieMotionHumanHand.IWrist {
       const spin: IAutoMovieQuaternion = turn(degrees);
       return {
-        point: AutoMovieEngineVector3.add(
+        point: AutoMovieCoreVector3.add(
           pivot,
-          AutoMovieEngineQuaternion.rotateVector(spin, offset),
+          AutoMovieCoreQuaternion.rotateVector(spin, offset),
         ),
-        rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(spin, wrist.rotation),
+        rotation: AutoMovieCoreQuaternion.normalize(
+          AutoMovieCoreQuaternion.multiply(spin, wrist.rotation),
         ),
       };
     }
@@ -127,11 +127,11 @@ export function prepareWardrobeFootPinchRoll(
     }
     if (clearsFloor(desired)) return turnedAt(desired);
     if (!clearsFloor(0)) return wrist;
-    const admitted: number = AutoMovieEngineMath.bracketedBisection(
+    const admitted: number = AutoMovieCoreMath.bracketedBisection(
       clearsFloor,
       0,
       desired,
-      AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+      AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
       "lower",
     );
     return admitted === 0 ? wrist : turnedAt(admitted);

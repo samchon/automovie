@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type { IAutoMovieMotionClock } from "@automovie/interface";
 
 import type {
@@ -32,13 +32,13 @@ export function prepareKneelClock<T extends IPrepareKneelClock>(
       clock.linear(phase.name, phases[index + 1]?.name ?? "end"),
   );
   const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       starts.length,
       (index: number): number => starts[index]!,
     );
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (t: number): IPrepareKneelClockResult<T> => {
     const index: number = Math.max(0, after(t) - 1);
     const linear: number = intervals[index]!(t);

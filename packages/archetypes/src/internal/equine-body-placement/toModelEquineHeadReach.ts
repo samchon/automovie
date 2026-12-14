@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import type { IEquineHeadReachBars } from "./IEquineHeadReachBars";
@@ -10,8 +10,8 @@ export function toModelEquineHeadReach(
   bars: IEquineHeadReachBars,
   rotation: IAutoMovieQuaternion,
 ): IAutoMovieQuaternion {
-  return AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.multiply(bars.body, rotation),
-    AutoMovieEngineQuaternion.inverse(bars.body),
+  return AutoMovieCoreQuaternion.multiply(
+    AutoMovieCoreQuaternion.multiply(bars.body, rotation),
+    AutoMovieCoreQuaternion.inverse(bars.body),
   );
 }

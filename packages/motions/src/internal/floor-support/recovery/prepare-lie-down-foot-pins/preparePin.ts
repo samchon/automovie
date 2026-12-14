@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -28,7 +28,7 @@ import type { Pin } from "./Pin";
 export function preparePin(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  constraint: Parameters<typeof AutoMovieEngineKinematics.getConstraint>[1],
+  constraint: Parameters<typeof AutoMovieCoreKinematics.getConstraint>[1],
   sockets: ReturnType<typeof prepareHumanFootSockets>,
   standing: readonly IAutoMovieMotionHumanFoot.ISocket[],
   landing: readonly IAutoMovieMotionHumanFoot.ISocket[],
@@ -45,21 +45,21 @@ export function preparePin(
     ): IPinned => ({
       toes: undefined,
       goal: {
-        point: AutoMovieEngineVector3.add(
+        point: AutoMovieCoreVector3.add(
           point,
-          AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.subtract(
             ankle.worldPosition,
             sockets(bones)[k]!.point,
           ),
         ),
         rotation: ankle.worldRotation,
-        bend: AutoMovieEngineVector3.add(knee.worldPosition, root),
+        bend: AutoMovieCoreVector3.add(knee.worldPosition, root),
         planted: true,
       },
     });
   // The toe hinge's available extension, degrees, when its skin bears.
   const extension: number =
-    AutoMovieEngineKinematics.getConstraint(`${side}Toes`, constraint)?.flexion
+    AutoMovieCoreKinematics.getConstraint(`${side}Toes`, constraint)?.flexion
       ?.max ?? 0;
   const offset: (toes: number) => IAutoMovieVector3 = prepareHumanFootOffset(
     body,
@@ -82,15 +82,15 @@ export function preparePin(
     return {
       toes: [toes, 0, 0],
       goal: {
-        point: AutoMovieEngineVector3.subtract(
+        point: AutoMovieCoreVector3.subtract(
           point,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             ankle.worldRotation,
             offset(toes),
           ),
         ),
         rotation: ankle.worldRotation,
-        bend: AutoMovieEngineVector3.add(knee.worldPosition, root),
+        bend: AutoMovieCoreVector3.add(knee.worldPosition, root),
         planted: true,
       },
     };

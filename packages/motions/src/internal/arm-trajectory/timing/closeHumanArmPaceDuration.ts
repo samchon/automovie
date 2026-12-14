@@ -1,8 +1,8 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 /**
  * Round the measured continuous duration outward in seconds.
  */
 export function closeHumanArmPaceDuration(required: number): number {
-  return AutoMovieEngineMath.adjacentFloat64(required, true);
+  return AutoMovieCoreMath.adjacentFloat64(required, true);
 }

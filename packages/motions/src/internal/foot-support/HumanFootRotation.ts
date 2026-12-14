@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { HUMAN_FOOT_ROTATION_HEADING } from "./HUMAN_FOOT_ROTATION_HEADING";
@@ -19,9 +19,9 @@ export function HumanFootRotation(
   pitch: number,
   roll: number = 0,
 ): IAutoMovieQuaternion {
-  return AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.multiply(
+  return AutoMovieCoreQuaternion.normalize(
+    AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreQuaternion.multiply(
         HUMAN_FOOT_ROTATION_HEADING(heading),
         HUMAN_FOOT_ROTATION_ROLL(roll),
       ),

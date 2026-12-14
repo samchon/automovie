@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionFrame,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionFrame,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -31,7 +31,7 @@ export function prepareHumanSlotFrame(
     site: props.site,
   };
   const site: IAutoMovieRigidTransform =
-    AutoMovieEngineMotionFrame.prepareTransform(
+    AutoMovieCoreMotionFrame.prepareTransform(
       prepareHumanFrameScope(context)(),
       target,
     )(target)(context.offset);
@@ -52,17 +52,17 @@ export function prepareHumanSlotFrame(
     };
   }
   // The site's +Y, flattened: the side the hand arrives from.
-  const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const out: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     site.rotation,
     { x: 0, y: 1, z: 0 },
   );
   const flat: IAutoMovieVector3 = { x: out.x, y: 0, z: out.z };
-  const length: number = AutoMovieEngineVector3.length(flat);
+  const length: number = AutoMovieCoreVector3.length(flat);
   // A site facing straight up or down has no side: approach along world +Z.
   const away: IAutoMovieVector3 =
     length === 0
       ? { x: 0, y: 0, z: 1 }
-      : AutoMovieEngineVector3.scale(flat, 1 / length);
+      : AutoMovieCoreVector3.scale(flat, 1 / length);
   const reach: number =
     context.body.measure.forearm + context.body.measure.hand;
   const floor: number =

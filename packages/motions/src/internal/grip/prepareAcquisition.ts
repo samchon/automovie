@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -37,7 +37,7 @@ export function prepareAcquisition<Instant extends string>(
 ): (part: IAutoMovieMotionHumanPreparedPart) => IAutoMovieResult<IGrasp | undefined, IAutoMovieMotionError, null> {
   const { body } = context;
   const hand = `${props.side}Hand` as const;
-  const index = AutoMovieEngineBoneIndex[hand];
+  const index = AutoMovieCoreBoneIndex[hand];
   const read = body.poseResolution.prepareBones([hand]);
   const assemble = prepareAssembleHumanPosture(body);
   const close = prepareCloseHumanGrip(body, props.side, grasp.kind);
@@ -47,8 +47,8 @@ export function prepareAcquisition<Instant extends string>(
       closed,
     );
   if (!target.success) return (): typeof target => target;
-  const local: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
-    AutoMovieEngineRigidTransform.prepareRelative(target.value);
+  const local: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
+    AutoMovieCoreRigidTransform.prepareRelative(target.value);
   const rest = readGripSocket(body, props.side);
   const colliders = grasp.colliders ?? [];
   const material = grasp.fixedWrist === true
@@ -108,10 +108,10 @@ export function prepareAcquisition<Instant extends string>(
     } else {
       const fingers = close(wrist, colliders);
       const touches = (digit: IAutoMovieMotionHumanGrip.Digit): boolean =>
-        (fingers.gaps[digit] ?? Infinity) <= AutoMovieEngineFilmTolerance.SITE;
+        (fingers.gaps[digit] ?? Infinity) <= AutoMovieCoreFilmTolerance.SITE;
       if (
         digits.some((digit) =>
-          (fingers.gaps[digit] ?? -Infinity) < -AutoMovieEngineFilmTolerance.RIGID,
+          (fingers.gaps[digit] ?? -Infinity) < -AutoMovieCoreFilmTolerance.RIGID,
         )
       )
         return { success: true, value: undefined, warnings };

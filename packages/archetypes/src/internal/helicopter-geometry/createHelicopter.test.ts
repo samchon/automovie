@@ -1,4 +1,4 @@
-import { AutoMovieEngineEntity, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreEntity, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieEntity,
@@ -48,14 +48,14 @@ test("takes the R44 II's certified dimensions and spans each rotor's disc to its
 });
 
 test("is an entity whose rotors turn continuously, the main one about the body's +Y", (): void => {
-  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(requireArchetypeFixture(createHelicopter({})));
+  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(requireArchetypeFixture(createHelicopter({})));
   for (const id of ["mainRotor", "tailRotor"]) {
     const link: IAutoMovieArticulatedRig.IBone<string> = entity.rig.bones.find(
       ({ bone }) => bone === id,
     )!;
     assert.deepEqual([link.parent, link.joint.type], ["root", "continuous"]);
   }
-  const prepared = AutoMovieEngineEntity.prepare(entity);
+  const prepared = AutoMovieCoreEntity.prepare(entity);
   const rest = prepared.pose({ root: ROOT, links: {}, travels: {} }).links;
   const turned = prepared.pose({
     root: ROOT,
@@ -63,14 +63,14 @@ test("is an entity whose rotors turn continuously, the main one about the body's
     travels: { mainRotor: 90, tailRotor: 90 },
   }).links;
   // A quarter turn swings the main blades from across the body to along it.
-  const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const across: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     turned.mainRotor!.rotation,
     { x: 1, y: 0, z: 0 },
   );
   assert.ok(Math.abs(Math.abs(across.z) - 1) <= 1e-9, `${across.z}`);
   assert.deepEqual(turned.mainRotor!.position, rest.mainRotor!.position);
   // The tail rotor's axis stays the body's +X.
-  const spin: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const spin: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     turned.tailRotor!.rotation,
     { x: 0, y: 1, z: 0 },
   );

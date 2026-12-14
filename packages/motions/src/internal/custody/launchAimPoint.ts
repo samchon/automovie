@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionPropLaunch,
@@ -17,9 +17,9 @@ export function launchAimPoint(
 ): IAutoMovieVector3 {
   return sphere !== undefined &&
     (kind === "target" || kind === "angle" || kind === "speed")
-    ? AutoMovieEngineVector3.add(
+    ? AutoMovieCoreVector3.add(
         frame.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre),
+        AutoMovieCoreQuaternion.rotateVector(frame.rotation, sphere.centre),
       )
     : frame.position;
 }

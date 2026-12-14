@@ -1,12 +1,12 @@
 import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import type { Endpoint } from "./Endpoint";
 import { prepareCarried } from "./prepareCarried";
 
-const yaw = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+const yaw = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 const carrierFrame = { position: { x: 1, y: 0.5, z: 0 }, rotation: yaw(30) };
 const shape = { origin: { x: 1, y: 0.8, z: 1 }, rotation: yaw(45) } as Endpoint;
 const carrier = { propFrame: carrierFrame } as Endpoint;

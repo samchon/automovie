@@ -2,7 +2,7 @@ import type { IAutoMovieCrowdAgent } from "./IAutoMovieCrowdAgent";
 
 /**
  * Plan-time floor steering inputs and retained trajectory readers.
- * AutoMovieEngineMotionCrowd.steer admits positive agent radii and desired
+ * AutoMovieCoreMotionCrowd.steer admits positive agent radii and desired
  * speeds and nonempty goals; integrateMotionTrajectory admits the interval and
  * step for a nonempty crowd. Other geometry and law ranges remain caller
  * obligations.
@@ -28,7 +28,7 @@ export namespace IAutoMovieSteerCrowd {
 
     /**
      * The integrator's step, seconds;
-     * AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep() when
+     * AutoMovieCoreMotionTrajectory.integrateMotionTrajectoryStep() when
      * absent.
      */
     step?: number;

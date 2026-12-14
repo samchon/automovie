@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
@@ -113,7 +113,7 @@ export function bearingCompress<Instant extends string>(
   let inward: IAutoMovieVector3;
   if (own !== undefined && props.site.type === "site") {
     point = { ...own.point };
-    inward = AutoMovieEngineVector3.scale(own.normal, -1);
+    inward = AutoMovieCoreVector3.scale(own.normal, -1);
   } else {
     const pressed: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
       AutoMovieMotionHumanFrame.prepareAt(context, { target: props.site })(
@@ -127,11 +127,11 @@ export function bearingCompress<Instant extends string>(
     if (!carried.success) return withContactWarnings(carried, { warnings }, pressed);
     warnings.push(...(pressed.warnings ?? []), ...(carried.warnings ?? []));
     const local: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareRelative(carried.value)(
+      AutoMovieCoreRigidTransform.prepareRelative(carried.value)(
         pressed.value,
       );
     point = local.position;
-    inward = AutoMovieEngineQuaternion.rotateVector(local.rotation, {
+    inward = AutoMovieCoreQuaternion.rotateVector(local.rotation, {
       x: 0,
       y: -1,
       z: 0,

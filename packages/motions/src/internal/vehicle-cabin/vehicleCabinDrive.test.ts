@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreQuaternion, AutoMovieCoreRigidTransform, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanProp, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieMotionHumanVehicleCabin } from "../../carrier/AutoMovieMotionHumanVehicleCabin";
 import { AutoMovieMotionHumanPosture } from "../../index";
@@ -166,7 +166,7 @@ describe("carrier vehicle cabin plan", () => {
       function wrist(t: number): IAutoMovieVector3 {
         return rightHand.map(
           display(read(t)),
-        )[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+        )[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
       }
       const early: IAutoMovieVector3 = wrist(1);
       const late: IAutoMovieVector3 = wrist(2.25);
@@ -174,7 +174,7 @@ describe("carrier vehicle cabin plan", () => {
         vclose(
           late,
           { ...early, z: early.z + 0.1 },
-          AutoMovieEngineFilmTolerance.SLIP,
+          AutoMovieCoreFilmTolerance.SLIP,
         ),
       );
       assert.ok(vclose(wrist(1), early, 1e-10));
@@ -212,7 +212,7 @@ describe("carrier vehicle cabin plan", () => {
       travel: 20,
       frame: { ...bar.frame, translation: pivot },
     };
-    const rotate = AutoMovieEngineQuaternion.prepareAxisAngle({
+    const rotate = AutoMovieCoreQuaternion.prepareAxisAngle({
       x: 0,
       y: 1,
       z: 0,
@@ -222,10 +222,10 @@ describe("carrier vehicle cabin plan", () => {
       affordances: [bar, hinge],
       articulate: (state): IAutoMovieMotionHumanProp.IPosed => {
         const rotation = rotate(state.hinge ?? 0);
-        const turn = AutoMovieEngineRigidTransform.prepareCompose({
-          position: AutoMovieEngineVector3.subtract(
+        const turn = AutoMovieCoreRigidTransform.prepareCompose({
+          position: AutoMovieCoreVector3.subtract(
             pivot,
-            AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
+            AutoMovieCoreQuaternion.rotateVector(rotation, pivot),
           ),
           rotation,
         });

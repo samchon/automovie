@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanStrikingHeld,
@@ -35,11 +35,11 @@ export function humanSwordLandingFrame(
   props: IHumanSwordLandingProps,
 ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
   const { tool, back, target, reach, travel, posture }: IHumanSwordLandingProps = props;
-  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(target, reach),
+  const toward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(target, reach),
   );
   const turning: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(travel);
+    AutoMovieCoreQuaternion.prepareAxisAngle(travel);
   const strain: ReturnType<typeof prepareStrikingRollStrain> =
     prepareStrikingRollStrain(context, tool);
   const leaning = (
@@ -49,11 +49,11 @@ export function humanSwordLandingFrame(
     prepareStrikingHeldHand(
       tool,
       back,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         turning(turn),
-        AutoMovieEngineVector3.subtract(
+        AutoMovieCoreVector3.subtract(
           toward,
-          AutoMovieEngineVector3.scale(travel, lean),
+          AutoMovieCoreVector3.scale(travel, lean),
         ),
       ),
       travel,
@@ -90,17 +90,17 @@ export function humanSwordLandingFrame(
       turn,
     );
     if (roll === 0 && tilt === 0) return frame;
-    const run: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const run: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       frame.rotation,
       tool.axis,
     );
-    const aside: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.cross(run, travel),
+    const aside: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.cross(run, travel),
     );
-    const leant: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.prepareAxisAngle(run)(around),
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.prepareAxisAngle(aside)(tilt),
+    const leant: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.prepareAxisAngle(run)(around),
+      AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.prepareAxisAngle(aside)(tilt),
         run,
       ),
     );
@@ -108,8 +108,8 @@ export function humanSwordLandingFrame(
       tool,
       back,
       leant,
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.prepareAxisAngle(leant)(roll),
+      AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.prepareAxisAngle(leant)(roll),
         travel,
       ),
     )(target);
@@ -193,12 +193,12 @@ export function humanSwordLandingFrame(
       ],
       posture,
     });
-  const chosenAxis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const chosenAxis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     chosen.rotation,
     tool.axis,
   );
   const withinCone: boolean =
-    AutoMovieEngineVector3.dot(chosenAxis, toward) >=
+    AutoMovieCoreVector3.dot(chosenAxis, toward) >=
     Math.cos((props.cone * Math.PI) / 180) - 1e-6;
   if (
     tool.rolls ||

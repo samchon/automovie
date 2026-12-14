@@ -11,7 +11,7 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 
 import {
   AutoMovieMotionHumanAuthoring,
@@ -137,7 +137,7 @@ describe("cut phase", () => {
 
     const bones: ReturnType<typeof take.bones> = take.bones("actor");
     function foot(time: number): IAutoMovieVector3 {
-      return bones(time)[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
+      return bones(time)[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition;
     }
     const margin: number = 0.1;
     const anchored: IAutoMovieVector3 = foot(cut - margin);

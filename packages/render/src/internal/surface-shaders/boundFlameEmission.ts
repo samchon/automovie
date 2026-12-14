@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFlame,
-  AutoMovieEngineRenderNode,
-} from "@automovie/engine";
+  AutoMovieCoreFlame,
+  AutoMovieCoreRenderNode,
+} from "@automovie/core";
 import type {
   IAutoMovieClip,
   IAutoMovieFlameCue,
@@ -42,9 +42,9 @@ export function boundFlameEmission(
   );
   if (light === undefined)
     throw new Error(
-      `Flame "${AutoMovieEngineRenderNode.autoMovieFlameNodeName(cue.node, cue.id)}" names light binding "${cue.light}", which drives no staged light`,
+      `Flame "${AutoMovieCoreRenderNode.autoMovieFlameNodeName(cue.node, cue.id)}" names light binding "${cue.light}", which drives no staged light`,
     );
-  const mean: number = AutoMovieEngineFlame.compileAutoMovieFlameFlicker(
+  const mean: number = AutoMovieCoreFlame.compileAutoMovieFlameFlicker(
     cue,
     props.shot.duration,
   ).mean;

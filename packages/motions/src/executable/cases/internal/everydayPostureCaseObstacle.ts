@@ -1,4 +1,4 @@
-import { AutoMovieEngineTransform } from "@automovie/engine";
+import { AutoMovieCoreTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieQuaternion,
@@ -28,7 +28,7 @@ export function everydayPostureCaseObstacle(
       {
         id: "edge",
         kind: "ledge",
-        frame: AutoMovieEngineTransform.of(
+        frame: AutoMovieCoreTransform.of(
           { x: 0, y: box.height, z: box.depth },
           identity,
         ),
@@ -37,7 +37,7 @@ export function everydayPostureCaseObstacle(
       {
         id: "top",
         kind: "surface",
-        frame: AutoMovieEngineTransform.of(
+        frame: AutoMovieCoreTransform.of(
           { x: 0, y: box.height, z: box.depth / 2 },
           identity,
         ),

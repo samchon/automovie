@@ -2,10 +2,10 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionError,
@@ -35,9 +35,9 @@ test("places a live elbow on its wrist circle under translation and reflection",
   const shift: IAutoMovieVector3 = { x: 0.4, y: -0.2, z: 0.56 };
   const translated: IAutoMovieVector3 = accepted(solve({
     posture: { ...posture, root: shift },
-    point: AutoMovieEngineVector3.add(point, shift),
+    point: AutoMovieCoreVector3.add(point, shift),
   }));
-  assert.ok(vclose(translated, AutoMovieEngineVector3.add(elbow, shift), 1e-6));
+  assert.ok(vclose(translated, AutoMovieCoreVector3.add(elbow, shift), 1e-6));
 
   const right = prepareHumanBendSolveAt({ body, side: "right" }, preparePreset)(
     { posture },
@@ -66,9 +66,9 @@ test("moves elbow height toward the correct level objective while keeping both s
 test("refuses geometric reach beyond elbow flexion at sampling or eager key preparation", async (): Promise<void> => {
   const fixture = await bendFixture();
   const { body, posture, shoulder, upper, forearm } = fixture;
-  const flexion = AutoMovieEngineKinematics.getConstraint(
+  const flexion = AutoMovieCoreKinematics.getConstraint(
     "leftLowerArm",
-    body.bones[AutoMovieEngineBoneIndex.leftLowerArm]!.constraint,
+    body.bones[AutoMovieCoreBoneIndex.leftLowerArm]!.constraint,
   )!.flexion!.max + 1;
   // The law of cosines gives a wrist inside the limb span but past its ROM.
   const distance: number = Math.sqrt(
@@ -132,7 +132,7 @@ test("fits translated and mirrored key postures eagerly and replays only exact s
         posture: { ...posture, root: shift },
         get point(): IAutoMovieVector3 {
           ++wristReads;
-          return AutoMovieEngineVector3.add(point, shift);
+          return AutoMovieCoreVector3.add(point, shift);
         },
       },
     ],
@@ -149,7 +149,7 @@ test("fits translated and mirrored key postures eagerly and replays only exact s
   for (const time of [0.75, 0.25, 0.25, 0.75, 0.25]) {
     const expected: IAutoMovieVector3 = time === 0.25
       ? reference
-      : AutoMovieEngineVector3.add(reference, shift);
+      : AutoMovieCoreVector3.add(reference, shift);
     assert.ok(vclose(read(time)!, expected, 1e-6));
   }
   assert.equal(read(0.5), undefined);
@@ -219,10 +219,10 @@ interface IBendFixture {
 async function bendFixture(): Promise<IBendFixture> {
   const body = await humanFixtureBody("m-average");
   const shoulder: IAutoMovieVector3 =
-    body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!;
+    body.rest[AutoMovieCoreBoneIndex.leftUpperArm]!;
   const elbow: IAutoMovieVector3 =
-    body.rest[AutoMovieEngineBoneIndex.leftLowerArm]!;
-  const wrist: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftHand]!;
+    body.rest[AutoMovieCoreBoneIndex.leftLowerArm]!;
+  const wrist: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.leftHand]!;
   return {
     body,
     posture: {
@@ -235,8 +235,8 @@ async function bendFixture(): Promise<IBendFixture> {
     },
     shoulder,
     point: { x: shoulder.x + 0.2, y: shoulder.y - 0.3, z: shoulder.z + 0.25 },
-    upper: AutoMovieEngineVector3.distance(shoulder, elbow),
-    forearm: AutoMovieEngineVector3.distance(elbow, wrist),
+    upper: AutoMovieCoreVector3.distance(shoulder, elbow),
+    forearm: AutoMovieCoreVector3.distance(elbow, wrist),
   };
 }
 
@@ -246,8 +246,8 @@ function assertOnWristCircle(
   wrist: IAutoMovieVector3,
   elbow: IAutoMovieVector3,
 ): void {
-  assert.ok(nclose(AutoMovieEngineVector3.distance(fixture.shoulder, elbow), fixture.upper, 1e-6));
-  assert.ok(nclose(AutoMovieEngineVector3.distance(elbow, wrist), fixture.forearm, 1e-6));
+  assert.ok(nclose(AutoMovieCoreVector3.distance(fixture.shoulder, elbow), fixture.upper, 1e-6));
+  assert.ok(nclose(AutoMovieCoreVector3.distance(elbow, wrist), fixture.forearm, 1e-6));
 }
 
 /** Require a complete bend solution before checking its geometry. */

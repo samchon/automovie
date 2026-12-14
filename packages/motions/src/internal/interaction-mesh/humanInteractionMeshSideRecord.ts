@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieTetrahedralizedMesh,
   IAutoMovieVector3,
@@ -25,35 +25,35 @@ export function humanInteractionMeshSideRecord(
   accuracy: number,
 ): IHumanInteractionMeshSideSide[] {
   const joggle: number =
-    AutoMovieEngineMath.DELAUNAY_JOGGLE * Number.EPSILON * extent;
+    AutoMovieCoreMath.DELAUNAY_JOGGLE * Number.EPSILON * extent;
   const flat: number = 3 * (2 * Math.sqrt(3) * joggle) * (2 * extent) ** 2;
   return mesh.tetrahedra
     .filter(
       (t: readonly [number, number, number, number]): boolean =>
-        AutoMovieEngineMath.delaunayVolume(reference, t) > flat,
+        AutoMovieCoreMath.delaunayVolume(reference, t) > flat,
     )
     .map((corners: IHumanInteractionMeshSideSide["corners"]): IHumanInteractionMeshSideSide => {
       const [a, b, c, d] = corners;
-      const e1: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const e1: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         reference[b]!,
         reference[a]!,
       );
-      const e2: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const e2: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         reference[c]!,
         reference[a]!,
       );
-      const e3: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const e3: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         reference[d]!,
         reference[a]!,
       );
-      const bc: IAutoMovieVector3 = AutoMovieEngineVector3.cross(e1, e2);
-      const bd: IAutoMovieVector3 = AutoMovieEngineVector3.cross(e1, e3);
-      const cd: IAutoMovieVector3 = AutoMovieEngineVector3.cross(e2, e3);
+      const bc: IAutoMovieVector3 = AutoMovieCoreVector3.cross(e1, e2);
+      const bd: IAutoMovieVector3 = AutoMovieCoreVector3.cross(e1, e3);
+      const cd: IAutoMovieVector3 = AutoMovieCoreVector3.cross(e2, e3);
       const area: number = Math.max(
-        AutoMovieEngineVector3.length(bc),
-        AutoMovieEngineVector3.length(bd),
-        AutoMovieEngineVector3.length(cd),
-        AutoMovieEngineVector3.length(AutoMovieEngineVector3.add(AutoMovieEngineVector3.subtract(cd, bd), bc)),
+        AutoMovieCoreVector3.length(bc),
+        AutoMovieCoreVector3.length(bd),
+        AutoMovieCoreVector3.length(cd),
+        AutoMovieCoreVector3.length(AutoMovieCoreVector3.add(AutoMovieCoreVector3.subtract(cd, bd), bc)),
       );
       // The activation distance is physical, even for a very thin
       // reference element. Using the element's thin original altitude as

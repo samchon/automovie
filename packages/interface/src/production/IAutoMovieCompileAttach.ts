@@ -27,7 +27,7 @@ export namespace IAutoMovieCompileAttach {
    *
    * The parent's scale is not applied, which matches the renderer for the
    * unit-scale actors staging places. Pass the same `jointAxes` the renderer
-   * poses the parent with (`AutoMovieEngineHumanoidJointAxes`). Also pass the
+   * poses the parent with (`AutoMovieCoreHumanoidJointAxes`). Also pass the
    * same `restFrames` when parent clips are authored in clinical space.
    * Otherwise the child follows a bone where the renderer does not draw it. A
    * parent with no motion holds its rest pose.
@@ -37,7 +37,7 @@ export namespace IAutoMovieCompileAttach {
    * 1 keys, including both ends of [start, start + duration]. Read alone
    * through `sampleClip`, it clamps to the child's first frame before `start`.
    * Playback reads it through
-   * `AutoMovieEngineSequence.prepareSampleClipSequence`, where it writes
+   * `AutoMovieCoreSequence.prepareSampleClipSequence`, where it writes
    * nothing before `start` and holds its last frame after the coupling ends.
    * The clip id is `attach:<child>`; a caller baking several couplings of one
    * child suffixes repeats. Throws a `RangeError` for nonpositive duration or
@@ -94,7 +94,7 @@ export namespace IAutoMovieCompileAttach {
 
     /**
      * Clinical-axis remap for the parent's FK, such as
-     * `AutoMovieEngineHumanoidJointAxes`.
+     * `AutoMovieCoreHumanoidJointAxes`.
      */
     jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
 

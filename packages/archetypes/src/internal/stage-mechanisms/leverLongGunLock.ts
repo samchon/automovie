@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -19,7 +19,7 @@ export function leverLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDraw
   const steel: IArchetypeBuilderTypesOptions = { color: "#2c2f33" };
   const pull: number = d.lengthOfPull!;
   const breech: number = d.length! - d.barrel!;
-  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     -LONG_GUN_LOCK_ESTIMATES.lever.drop,
     pull + LONG_GUN_LOCK_ESTIMATES.lever.ahead,
@@ -28,14 +28,14 @@ export function leverLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDraw
     "lever",
     LONG_GUN_LOCK_ESTIMATES.lever.radius,
     pivot,
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       -LONG_GUN_LOCK_ESTIMATES.lever.depth,
       pivot.z - LONG_GUN_LOCK_ESTIMATES.lever.loop,
     ),
     steel,
   );
-  const hammer: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const hammer: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     LONG_GUN_LOCK_ESTIMATES.lever.rise,
     breech - LONG_GUN_LOCK_ESTIMATES.lever.back,
@@ -44,7 +44,7 @@ export function leverLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDraw
     "hammer",
     LONG_GUN_LOCK_ESTIMATES.lever.radius,
     hammer,
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       LONG_GUN_LOCK_ESTIMATES.lever.spur,
       hammer.z + LONG_GUN_LOCK_ESTIMATES.lever.lean,
@@ -56,8 +56,8 @@ export function leverLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDraw
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
       pivot,
-      AutoMovieEngineVector3.create(-1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
     ),
     extent: null,
     travel: LONG_GUN_LOCK_ESTIMATES.lever.swing,
@@ -68,8 +68,8 @@ export function leverLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDraw
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
       hammer,
-      AutoMovieEngineVector3.create(-1, 0, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     travel: LONG_GUN_LOCK_ESTIMATES.lever.hammer,

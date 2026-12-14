@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
 import { createHighChairArchetype } from "./createHighChairArchetype";
@@ -28,8 +28,8 @@ test("frames the seat at the middle of its front edge, up +Y and facing +Z", ():
     assert.ok(seatHeight !== undefined && seatDepth !== undefined);
     const seat = chair.affordance("seat");
     near(seat.frame.translation, { x: 0, y: seatHeight, z: seatDepth / 2 }, "seat front");
-    near(AutoMovieEngineQuaternion.rotateVector(seat.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 1, z: 0 }, "up");
-    near(AutoMovieEngineQuaternion.rotateVector(seat.frame.rotation, { x: 0, y: 0, z: 1 }), { x: 0, y: 0, z: 1 }, "facing");
+    near(AutoMovieCoreQuaternion.rotateVector(seat.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 1, z: 0 }, "up");
+    near(AutoMovieCoreQuaternion.rotateVector(seat.frame.rotation, { x: 0, y: 0, z: 1 }), { x: 0, y: 0, z: 1 }, "facing");
   }
 });
 
@@ -56,7 +56,7 @@ test("splays the four legs to the full footprint, each leg's outer side at its e
   for (const leg of legs) {
     assert.ok(leg.transform && leg.geometry.type === "primitive" && leg.geometry.shape.type === "capsule", leg.id);
     const { radius, height } = leg.geometry.shape;
-    const along = AutoMovieEngineQuaternion.rotateVector(leg.transform.rotation, { x: 0, y: 1, z: 0 });
+    const along = AutoMovieCoreQuaternion.rotateVector(leg.transform.rotation, { x: 0, y: 1, z: 0 });
     // The capsule's lower end, half its span below its middle along its axis.
     const end: IAutoMovieVector3 = {
       x: leg.transform.translation.x - (along.x * height) / 2,

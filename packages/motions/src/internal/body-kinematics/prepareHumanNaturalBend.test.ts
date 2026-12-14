@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineHingedArmSwivel,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreHingedArmSwivel,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -16,19 +16,19 @@ describe("prepareHumanNaturalBend", async () => {
   const context = motionActionContext(body, {});
   const bones = preparePoseBones(body)(context.entry.pose);
   const head: IAutoMovieVector3 =
-    bones[AutoMovieEngineBoneIndex.head]!.worldPosition;
+    bones[AutoMovieCoreBoneIndex.head]!.worldPosition;
 
   for (const side of ["left", "right"] as const)
     test(`places the ${side} elbow at the natural pole off the shoulder-wrist midpoint`, () => {
       const shoulder: IAutoMovieVector3 =
-        bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
+        bones[AutoMovieCoreBoneIndex[`${side}UpperArm`]]!.worldPosition;
       const wrist: IAutoMovieVector3 = {
         x: shoulder.x + (side === "left" ? 0.2 : -0.2),
         y: shoulder.y - 0.3,
         z: shoulder.z + 0.35,
       };
       const pole: IAutoMovieVector3 | null =
-        AutoMovieEngineHingedArmSwivel.natural(shoulder, wrist, head);
+        AutoMovieCoreHingedArmSwivel.natural(shoulder, wrist, head);
       assert.ok(pole !== null);
       const elbow: IAutoMovieVector3 | null = prepareHumanNaturalBend(
         context,
@@ -45,10 +45,10 @@ describe("prepareHumanNaturalBend", async () => {
 
   test("gives no elbow where the swivel has no natural pole", () => {
     const shoulder: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition;
     assert.equal(
       prepareHumanNaturalBend(context, "left")(shoulder),
-      AutoMovieEngineHingedArmSwivel.natural(shoulder, shoulder, head),
+      AutoMovieCoreHingedArmSwivel.natural(shoulder, shoulder, head),
     );
   });
 });

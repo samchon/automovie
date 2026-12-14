@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -19,8 +19,8 @@ export function prepareHeld(
   const left: boolean = side === "left";
   const hand: AutoMovieHumanoidBone = left ? "leftHand" : "rightHand";
   const elbow: AutoMovieHumanoidBone = left ? "leftLowerArm" : "rightLowerArm";
-  const handIndex: number = AutoMovieEngineBoneIndex[hand];
-  const elbowIndex: number = AutoMovieEngineBoneIndex[elbow];
+  const handIndex: number = AutoMovieCoreBoneIndex[hand];
+  const elbowIndex: number = AutoMovieCoreBoneIndex[elbow];
   const posed: (
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieResolvedBones = prepareHumanPostureBones(context.body, [

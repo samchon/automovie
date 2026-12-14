@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanDrinkingArm,
@@ -37,14 +37,14 @@ export function prepareDrinkingShoulder(
 ) => IAutoMovieMotionHumanDrinkingArm.IMeasuredResult {
   const left: boolean = side === "left";
   const upperArm: number = left
-    ? AutoMovieEngineBoneIndex.leftUpperArm
-    : AutoMovieEngineBoneIndex.rightUpperArm;
+    ? AutoMovieCoreBoneIndex.leftUpperArm
+    : AutoMovieCoreBoneIndex.rightUpperArm;
   const lowerArm: number = left
-    ? AutoMovieEngineBoneIndex.leftLowerArm
-    : AutoMovieEngineBoneIndex.rightLowerArm;
+    ? AutoMovieCoreBoneIndex.leftLowerArm
+    : AutoMovieCoreBoneIndex.rightLowerArm;
   const upperLeg: number = left
-    ? AutoMovieEngineBoneIndex.leftUpperLeg
-    : AutoMovieEngineBoneIndex.rightUpperLeg;
+    ? AutoMovieCoreBoneIndex.leftUpperLeg
+    : AutoMovieCoreBoneIndex.rightUpperLeg;
   return (
     bones: readonly (
       | Pick<IAutoMovieResolvedBone, "worldPosition">
@@ -53,11 +53,11 @@ export function prepareDrinkingShoulder(
     yaw: number,
   ): IAutoMovieMotionHumanDrinkingArm.IMeasuredResult => {
     const shoulder: IAutoMovieVector3 = bones[upperArm]!.worldPosition;
-    const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const arm: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       bones[lowerArm]!.worldPosition,
       shoulder,
     );
-    const hip: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const hip: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       bones[upperLeg]!.worldPosition,
       shoulder,
     );

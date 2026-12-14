@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
@@ -23,43 +23,43 @@ export const BOW_WEIGHTS: Readonly<
   horseBow: {
     lb15: {
       draw:
-        15 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
+        15 * AutoMovieArchetypeUnits.POUND * AutoMovieCoreGravity.STANDARD,
     },
     lb20: {
       draw:
-        20 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
+        20 * AutoMovieArchetypeUnits.POUND * AutoMovieCoreGravity.STANDARD,
     },
     lb25: {
       draw:
-        25 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
+        25 * AutoMovieArchetypeUnits.POUND * AutoMovieCoreGravity.STANDARD,
     },
     lb30: {
       draw:
-        30 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
+        30 * AutoMovieArchetypeUnits.POUND * AutoMovieCoreGravity.STANDARD,
     },
     lb35: {
       draw:
-        35 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
+        35 * AutoMovieArchetypeUnits.POUND * AutoMovieCoreGravity.STANDARD,
     },
     lb40: {
       draw:
-        40 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
+        40 * AutoMovieArchetypeUnits.POUND * AutoMovieCoreGravity.STANDARD,
     },
     lb45: {
       draw:
-        45 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
+        45 * AutoMovieArchetypeUnits.POUND * AutoMovieCoreGravity.STANDARD,
     },
     lb50: {
       draw:
-        50 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
+        50 * AutoMovieArchetypeUnits.POUND * AutoMovieCoreGravity.STANDARD,
     },
     lb55: {
       draw:
-        55 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
+        55 * AutoMovieArchetypeUnits.POUND * AutoMovieCoreGravity.STANDARD,
     },
     lb60: {
       draw:
-        60 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
+        60 * AutoMovieArchetypeUnits.POUND * AutoMovieCoreGravity.STANDARD,
     },
   },
 };

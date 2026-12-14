@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootWebLine,
@@ -19,20 +19,20 @@ export function humanFootFanPlane(
   const s: number = Math.sin(phi);
 
   // The turn about the lateral axis, then the yaw about the vertical.
-  const lateral: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
-    AutoMovieEngineSolidVector.scale(line.lateral, c),
-    AutoMovieEngineSolidVector.scale(line.back, s),
+  const lateral: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+    AutoMovieCoreSolidVector.scale(line.lateral, c),
+    AutoMovieCoreSolidVector.scale(line.back, s),
   );
-  const back: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
-    AutoMovieEngineSolidVector.scale(line.back, c),
-    AutoMovieEngineSolidVector.scale(line.lateral, s),
+  const back: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+    AutoMovieCoreSolidVector.scale(line.back, c),
+    AutoMovieCoreSolidVector.scale(line.lateral, s),
   );
 
   return {
     origin: line.origin,
-    u: AutoMovieEngineSolidVector.add(
+    u: AutoMovieCoreSolidVector.add(
       [0, Math.cos(theta), 0],
-      AutoMovieEngineSolidVector.scale(back, -Math.sin(theta)),
+      AutoMovieCoreSolidVector.scale(back, -Math.sin(theta)),
     ),
     v: lateral,
   };
@@ -55,7 +55,7 @@ function angles(
   const turned: number =
     station <= line.square - w
       ? 0
-      : 2 * w * (AutoMovieEngineMath.pow(x, 6) - 3 * AutoMovieEngineMath.pow(x, 5) + 2.5 * AutoMovieEngineMath.pow(x, 4)) +
+      : 2 * w * (AutoMovieCoreMath.pow(x, 6) - 3 * AutoMovieCoreMath.pow(x, 5) + 2.5 * AutoMovieCoreMath.pow(x, 4)) +
         Math.max(0, station - line.square - w);
   const yawed: number = station - turned;
 

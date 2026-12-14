@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineEnvelope,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreEnvelope,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmLaw,
@@ -26,9 +26,9 @@ export function humanHandHeelPrepareHeel(
   const prior: IAutoMovieHumanArmPrior.IHandPrior =
     HUMAN_ARM_PRIOR_PRIOR.hand;
   const smooth: (ratio: number) => number =
-    AutoMovieEngineEnvelope.prepareSmooth();
+    AutoMovieCoreEnvelope.prepareSmooth();
   const smoother: (ratio: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+    AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
   const span: number = prior.branch - prior.crease;
   const phase: number = humanHandFormOmega();
   return (a: number): Pick<IAutoMovieHumanArmLaw.ISection, "anchor" | "point"> => {

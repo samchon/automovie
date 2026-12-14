@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieBone,
   IAutoMovieHumanSegmentFrame,
@@ -59,8 +59,8 @@ test("hip abduction carries the knee outward through seated flexion", (): void =
     ),
   );
   const resolve: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolvePose
-  > = AutoMovieEngineKinematics.prepareResolvePose(
+    typeof AutoMovieCoreKinematics.prepareResolvePose
+  > = AutoMovieCoreKinematics.prepareResolvePose(
     rig.skeleton,
     rig.jointAxes,
     rig.restFrames,

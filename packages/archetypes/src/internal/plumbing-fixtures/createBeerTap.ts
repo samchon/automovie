@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBeerTap } from "../../architecture/AutoMovieArchetypeBeerTap";
@@ -68,8 +68,8 @@ export function createBeerTap(
   builder.rod(
     "base",
     TOWER.base / 2,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, ESTIMATES.plate, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, ESTIMATES.plate, 0),
     {
       color: chrome,
     },
@@ -77,8 +77,8 @@ export function createBeerTap(
   builder.rod(
     "column",
     TOWER.column / 2,
-    AutoMovieEngineVector3.create(0, ESTIMATES.plate, 0),
-    AutoMovieEngineVector3.create(0, middle, 0),
+    AutoMovieCoreVector3.create(0, ESTIMATES.plate, 0),
+    AutoMovieCoreVector3.create(0, middle, 0),
     {
       color: chrome,
     },
@@ -86,8 +86,8 @@ export function createBeerTap(
   builder.rod(
     "head",
     TOWER.head / 2,
-    AutoMovieEngineVector3.create(-half, middle, 0),
-    AutoMovieEngineVector3.create(half, middle, 0),
+    AutoMovieCoreVector3.create(-half, middle, 0),
+    AutoMovieCoreVector3.create(half, middle, 0),
     {
       color: chrome,
     },
@@ -104,15 +104,15 @@ export function createBeerTap(
     builder.rod(
       `${side}-body`,
       ESTIMATES.body / 2,
-      AutoMovieEngineVector3.create(x, middle, face),
-      AutoMovieEngineVector3.create(x, middle, face + FAUCET.length),
+      AutoMovieCoreVector3.create(x, middle, face),
+      AutoMovieCoreVector3.create(x, middle, face + FAUCET.length),
       { color: chrome },
     );
     builder.rod(
       `${side}-spout`,
       ESTIMATES.body / 2,
-      AutoMovieEngineVector3.create(x, tip, spout),
-      AutoMovieEngineVector3.create(x, middle, spout),
+      AutoMovieCoreVector3.create(x, tip, spout),
+      AutoMovieCoreVector3.create(x, middle, spout),
       {
         color: chrome,
       },
@@ -120,8 +120,8 @@ export function createBeerTap(
     builder.rod(
       `${side}-stud`,
       ESTIMATES.stud / 2,
-      AutoMovieEngineVector3.create(x, middle, spout),
-      AutoMovieEngineVector3.create(x, top, spout),
+      AutoMovieCoreVector3.create(x, middle, spout),
+      AutoMovieCoreVector3.create(x, top, spout),
       {
         color: chrome,
       },
@@ -130,9 +130,9 @@ export function createBeerTap(
       id: side === "left" ? "leftSpout" : "rightSpout",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(x, tip, spout),
-        AutoMovieEngineVector3.create(0, -1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(x, tip, spout),
+        AutoMovieCoreVector3.create(0, -1, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
     });
@@ -141,9 +141,9 @@ export function createBeerTap(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(x, top, spout),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(x, top, spout),
+        AutoMovieCoreVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",

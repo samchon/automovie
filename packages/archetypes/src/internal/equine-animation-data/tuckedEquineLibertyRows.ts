@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
@@ -57,8 +57,8 @@ export function tuckedEquineLibertyRows<Id extends string, D extends string>(
     const up: number =
       (lengths[1]! ** 2 - lengths[0]! ** 2 + rise * rise) / (2 * rise);
     const ahead: number = Math.sqrt(Math.max(0, lengths[1]! ** 2 - up * up));
-    return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.addScaled({ ...hip, y: height }, forward, ahead),
+    return AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.addScaled({ ...hip, y: height }, forward, ahead),
       { x: 0, y: up, z: 0 },
     );
   }
@@ -68,22 +68,22 @@ export function tuckedEquineLibertyRows<Id extends string, D extends string>(
     floor + Math.max(radiusEquineBar(bars[2]!), radiusEquineBar(bars[3]!));
   let height: number = level;
   for (let pass: number = 0; pass < EQUINE_LIBERTY_CONSTANTS_SETTLE; pass++) {
-    const slope: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract({ ...hip, y: height }, stifleAt(height)),
+    const slope: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract({ ...hip, y: height }, stifleAt(height)),
     );
     height = Math.max(level, floor + dropEquineLibertyRows(bars[1]!, slope));
   }
   const hock: IAutoMovieVector3 = { ...hip, y: height };
   const stifle: IAutoMovieVector3 = stifleAt(height);
   const wanted: readonly IAutoMovieVector3[] = [
-    AutoMovieEngineVector3.subtract(stifle, hip),
-    AutoMovieEngineVector3.subtract(hock, stifle),
+    AutoMovieCoreVector3.subtract(stifle, hip),
+    AutoMovieCoreVector3.subtract(hock, stifle),
     forward,
     forward,
   ];
 
   // In the trunk's frame each bar's sagittal angle from straight down, positive forward; a turn swings the distal end back.
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     trunk.rotation,
   );
   function angle(v: IAutoMovieVector3): number {
@@ -98,10 +98,10 @@ export function tuckedEquineLibertyRows<Id extends string, D extends string>(
   let applied: number = 0;
   for (let k: number = 0; k < 4; k++) {
     const from: number = angle(
-      AutoMovieEngineVector3.subtract(chain[k + 1]!, chain[k]!),
+      AutoMovieCoreVector3.subtract(chain[k + 1]!, chain[k]!),
     );
     const to: number = angle(
-      AutoMovieEngineQuaternion.rotateVector(inverse, wanted[k]!),
+      AutoMovieCoreQuaternion.rotateVector(inverse, wanted[k]!),
     );
     const turn: number = ((from - to) * 180) / Math.PI - applied;
     turns.push(turn);

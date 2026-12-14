@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
@@ -55,9 +55,9 @@ export function footPlant<Instant extends string>(
   if (!opened.success) return opened;
   const opening: IAutoMovieRigidTransform = opened.value;
   const placed: IAutoMovieMotionHumanFoot.IPlacement = {
-    ankle: AutoMovieEngineVector3.subtract(
+    ankle: AutoMovieCoreVector3.subtract(
       opening.position,
-      AutoMovieEngineQuaternion.rotateVector(opening.rotation, offset),
+      AutoMovieCoreQuaternion.rotateVector(opening.rotation, offset),
     ),
     rotation: opening.rotation,
   };
@@ -73,13 +73,13 @@ export function footPlant<Instant extends string>(
   // A live goal is the same goal read in the target's frame at `from`: the
   // ankle at minus the bearing offset, the foot turned as the frame.
   const local: (world: IAutoMovieVector3) => IAutoMovieVector3 =
-    AutoMovieEngineRigidTransform.prepareLocalPoint(opening);
+    AutoMovieCoreRigidTransform.prepareLocalPoint(opening);
   const held: IHumanLimbKey["goal"] = live
     ? {
         ...goal,
         point: local(goal.point),
         bend: local(goal.bend),
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       }
     : { ...goal, rotation: placed.rotation };
   const closed: IAutoMovieResult<IAutoMovieRigidTransform | undefined, IAutoMovieMotionError, null> =

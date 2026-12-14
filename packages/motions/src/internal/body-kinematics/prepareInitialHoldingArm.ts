@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineBoneNames,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineSwingTwistBasis,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreBoneNames,
+  AutoMovieCorePhysics,
+  AutoMovieCoreSwingTwistBasis,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -38,7 +38,7 @@ import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
  * flexed by `elbow` and its forearm ahead: the stance's relaxed upper arm
  * (`stand.relaxed`), abducted as far as the forearm and the hand need to stand
  * clear of the rest of the body by their exact convex distance
- * (`AutoMovieEnginePhysics.prepareShapePairContact`), and no further. The relaxed
+ * (`AutoMovieCorePhysics.prepareShapePairContact`), and no further. The relaxed
  * abduction clears a hanging arm's digits; flexed ahead, the forearm lies
  * across the waist instead (an m-average forearm 14.2 mm past its reference
  * in the spine), which the colliders' corner probes read as clear.
@@ -66,8 +66,8 @@ export function prepareInitialHoldingArm(
     ? body.relaxed.leftUpperArm
     : body.relaxed.rightUpperArm) ?? [0, 0, 0];
   const shoulder: number = left
-    ? AutoMovieEngineBoneIndex.leftUpperArm
-    : AutoMovieEngineBoneIndex.rightUpperArm;
+    ? AutoMovieCoreBoneIndex.leftUpperArm
+    : AutoMovieCoreBoneIndex.rightUpperArm;
   const standing: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
     { x: 0, y: 0, z: 0 },
     0,
@@ -88,7 +88,7 @@ export function prepareInitialHoldingArm(
     `^${side}(Shoulder$|UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)`,
   );
   const parts: readonly ("ahead" | "arm" | "rest")[] =
-    AutoMovieEngineBoneNames.map(
+    AutoMovieCoreBoneNames.map(
       (bone: AutoMovieHumanoidBone): "ahead" | "arm" | "rest" =>
         bone === lower || bone === hand
           ? "ahead"
@@ -103,7 +103,7 @@ export function prepareInitialHoldingArm(
   const partOf = (
     segment: IAutoMovieMotionHumanColliders.ISegment,
   ): "ahead" | "arm" | "rest" =>
-    parts[AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone]]!;
+    parts[AutoMovieCoreBoneIndex[segment.bone as AutoMovieHumanoidBone]]!;
   const pairs: readonly IPair[] = segments.flatMap(
     (a: IAutoMovieMotionHumanColliders.ISegment, first: number): IPair[] =>
       partOf(a) !== "ahead"
@@ -118,7 +118,7 @@ export function prepareInitialHoldingArm(
                         (sb: IAutoMovieMotionHumanColliders.ISegment["shapes"][number]): IPair => ({
                           first,
                           second,
-                          contact: AutoMovieEnginePhysics.prepareShapePairContact(
+                          contact: AutoMovieCorePhysics.prepareShapePairContact(
                             sa,
                             sb,
                           ),
@@ -131,10 +131,10 @@ export function prepareInitialHoldingArm(
   // sagittal plane. A support point gives the exact distance to that plane.
   const grip: ReturnType<typeof bindHumanGripFrame> | undefined =
     paired === undefined ? undefined : bindHumanGripFrame(body, paired);
-  const supports: readonly ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSupport>[] =
+  const supports: readonly ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeSupport>[] =
     paired?.shapes.map(
-      (shape: IAutoMoviePhysicalShape): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSupport> =>
-        AutoMovieEnginePhysics.preparePhysicalShapeSupport(shape),
+      (shape: IAutoMoviePhysicalShape): ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeSupport> =>
+        AutoMovieCorePhysics.preparePhysicalShapeSupport(shape),
     ) ?? [];
   function reading(abduction: number): IReading {
     const bones: IAutoMovieResolvedBones = poseOf(
@@ -161,7 +161,7 @@ export function prepareInitialHoldingArm(
       if (least === undefined || contact.distance < least.distance)
         least = contact;
     }
-    const hips: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    const hips: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.hips]!.worldPosition;
     const pivot: IAutoMovieVector3 = bones[shoulder]!.worldPosition;
     if (paired !== undefined && grip !== undefined) {
       const frame: IAutoMovieRigidTransform = placeHumanHeldProp(
@@ -196,23 +196,23 @@ export function prepareInitialHoldingArm(
     if (read.contact.distance >= 0 || step === STEPS) break;
     // The shoulder's front-to-back axis turned so that it carries the hanging
     // arm outward, away from the body's midline.
-    const outward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+    const outward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
       x: read.shoulder.x - read.hips.x,
       y: 0,
       z: read.shoulder.z - read.hips.z,
     });
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(DOWN, outward);
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.cross(DOWN, outward);
     // The distance the abduction gains a radian: the forearm's nearest point
     // moves against the normal that runs from it into the body.
-    const rate: number = -AutoMovieEngineVector3.dot(
+    const rate: number = -AutoMovieCoreVector3.dot(
       read.contact.normal,
-      AutoMovieEngineVector3.cross(
+      AutoMovieCoreVector3.cross(
         axis,
-        AutoMovieEngineVector3.subtract(read.contact.pointA, read.shoulder),
+        AutoMovieCoreVector3.subtract(read.contact.pointA, read.shoulder),
       ),
     );
     if (rate <= 0) break;
-    abduction += ((CLEAR - read.contact.distance) / rate) * AutoMovieEngineSwingTwistBasis.DEG;
+    abduction += ((CLEAR - read.contact.distance) / rate) * AutoMovieCoreSwingTwistBasis.DEG;
   }
   return [relaxed[0], abduction, relaxed[2]];
 }

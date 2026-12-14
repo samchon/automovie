@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHandPalm,
@@ -20,22 +20,22 @@ export function humanHandPalmContourCoordinates(
   for (let i: number = 1; i < planes.length; ++i)
     stations.push(
       stations[i - 1]! +
-        Math.hypot(...AutoMovieEngineSolidVector.sub(planes[i]!.origin, planes[i - 1]!.origin)),
+        Math.hypot(...AutoMovieCoreSolidVector.sub(planes[i]!.origin, planes[i - 1]!.origin)),
     );
   return {
     stations,
     worldCollar,
     into(i: number, point: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
       const p: IHumanHandPalmPhysicalPlane = planes[i]!;
-      const relative: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(point, p.origin);
-      if (Math.abs(AutoMovieEngineSolidVector.dot(relative, p.normal)) > 1e-6)
+      const relative: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(point, p.origin);
+      if (Math.abs(AutoMovieCoreSolidVector.dot(relative, p.normal)) > 1e-6)
         throw new Error(
           `original contour leaves its plane at row ${rows[i]!.station}`,
         );
       return [
-        AutoMovieEngineSolidVector.dot(relative, p.u),
+        AutoMovieCoreSolidVector.dot(relative, p.u),
         stations[i]!,
-        AutoMovieEngineSolidVector.dot(relative, p.v),
+        AutoMovieCoreSolidVector.dot(relative, p.v),
       ];
     },
     out([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
@@ -47,7 +47,7 @@ export function humanHandPalmContourCoordinates(
           "ordinary strip produced a vertex away from its original section planes",
         );
       const p: IHumanHandPalmPhysicalPlane = planes[i]!;
-      return AutoMovieEngineSolidVector.add(p.origin, AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(p.u, x), AutoMovieEngineSolidVector.scale(p.v, z)));
+      return AutoMovieCoreSolidVector.add(p.origin, AutoMovieCoreSolidVector.add(AutoMovieCoreSolidVector.scale(p.u, x), AutoMovieCoreSolidVector.scale(p.v, z)));
     },
   };
 }
@@ -59,7 +59,7 @@ function physicalPlane(
   row: IAutoMovieHumanHandPalm.IFixedSection,
 ): IHumanHandPalmPhysicalPlane {
   const u: AutoMovieVector3Tuple = humanHandPalmWorld(row.u);
-  const v: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+  const v: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
     humanHandPalmWorld(row.v),
     -1,
   );
@@ -67,6 +67,6 @@ function physicalPlane(
     origin: humanHandPalmWorld(row.originMm),
     u,
     v,
-    normal: AutoMovieEngineSolidVector.cross(v, u),
+    normal: AutoMovieCoreSolidVector.cross(v, u),
   };
 }

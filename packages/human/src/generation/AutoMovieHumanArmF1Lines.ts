@@ -40,7 +40,7 @@ import type { IHumanContourSleeveParams } from "../internal/limbs/contour-sleeve
  *
  * Each station gives the four outline values from the segment axis (lateral,
  * medial, anterior, posterior, mm) and each quarter's conic shoulder
- * (`AutoMovieEngineViewSection`'s `rho`, named by its two guides). A shoulder of 0 is
+ * (`AutoMovieCoreViewSection`'s `rho`, named by its two guides). A shoulder of 0 is
  * a quarter whose boundary lies on its chord (her flat dorsal-ulnar palm);
  * shoulders are held inside [0.02, 0.98], the conic's open interval, which
  * keeps the quarter within 0.5 mm of her chord. A station's `along` is

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -68,7 +68,7 @@ export function prepareHumanGripClearance(
     skeleton: body.skeleton.id,
     root: null,
     joints: [],
-  })[AutoMovieEngineBoneIndex[wrist]]!;
+  })[AutoMovieCoreBoneIndex[wrist]]!;
   const groups: readonly IGroup[] =
     pressed === undefined
       ? [{ phalanges: prepareHumanGripPhalanges(body, names), by: 0 }]
@@ -105,15 +105,15 @@ export function prepareHumanGripClearance(
           (
             phalanx: IAutoMovieCurlChainUntilContact.ICollider,
           ): ReturnType<
-            typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance
+            typeof AutoMovieCorePhysics.preparePhysicalShapePairDistance
           >[] =>
             colliders.map(
               ({
                 shape,
               }: IAutoMovieCurlChainUntilContact.ICollider): ReturnType<
-                typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance
+                typeof AutoMovieCorePhysics.preparePhysicalShapePairDistance
               > =>
-                AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+                AutoMovieCorePhysics.preparePhysicalShapePairDistance(
                   phalanx.shape,
                   shape,
                 ),
@@ -122,23 +122,23 @@ export function prepareHumanGripClearance(
       }),
     );
     return (joints, hand, stop = -Infinity): number => {
-      const carry: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const carry: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         rest.worldRotation,
-        AutoMovieEngineQuaternion.inverse(hand.rotation),
+        AutoMovieCoreQuaternion.inverse(hand.rotation),
       );
       const frames: readonly IAutoMovieRigidTransform[] = colliders.map(
         ({
           frame,
         }: IAutoMovieCurlChainUntilContact.ICollider): IAutoMovieRigidTransform => ({
-          position: AutoMovieEngineVector3.add(
+          position: AutoMovieCoreVector3.add(
             rest.worldPosition,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               carry,
-              AutoMovieEngineVector3.subtract(frame.position, hand.point),
+              AutoMovieCoreVector3.subtract(frame.position, hand.point),
             ),
           ),
-          rotation: AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(carry, frame.rotation),
+          rotation: AutoMovieCoreQuaternion.normalize(
+            AutoMovieCoreQuaternion.multiply(carry, frame.rotation),
           ),
         }),
       );

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineSkinning } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreSkinning } from "@automovie/core";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieSkinJoint,
@@ -66,8 +66,8 @@ export function solveHumanVisemeTongues(input: {
       skeleton: { id: "tongue", bones: [], helpers: rig.helpers },
       tongueMotions: rig.motions,
     });
-  const locals: ReturnType<typeof AutoMovieEngineSkinning.prepareHelperLocals> =
-    AutoMovieEngineSkinning.prepareHelperLocals(rig.helpers);
+  const locals: ReturnType<typeof AutoMovieCoreSkinning.prepareHelperLocals> =
+    AutoMovieCoreSkinning.prepareHelperLocals(rig.helpers);
 
   // Each joint's world frame under a jaw frame and the helpers' poses.
   function place(
@@ -237,7 +237,7 @@ function solveSignedControls(
         (v: number, i: number): number => (v - residual[i]!) / STEP,
       ));
     }
-  for (let mask: number = 0; mask < AutoMovieEngineMath.pow(2, n); ++mask) {
+  for (let mask: number = 0; mask < AutoMovieCoreMath.pow(2, n); ++mask) {
     const sign: number[] = Array.from(
       { length: n }, (_: unknown, k: number): number => mask & (1 << k) ? -1 : 1,
     );

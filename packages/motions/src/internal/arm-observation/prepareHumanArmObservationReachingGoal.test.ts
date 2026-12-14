@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmClearance,
@@ -23,8 +23,8 @@ describe("prepareHumanArmObservationReachingGoal", () => {
     const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
       entry.pose,
     );
-    const restWrist = bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
-    const restElbow = bones[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition;
+    const restWrist = bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
+    const restElbow = bones[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition;
     const bend = { x: restElbow.x - 0.1, y: restElbow.y, z: restElbow.z - 0.1 };
     const restArm: IAutoMovieMotionHumanArmClearance.IArm = {
       upper: [0, 0, 0],

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanFrame,
@@ -35,7 +35,7 @@ export function prepareHumanTouchFormTangent(
       : (frame: IAutoMovieMotionHumanFrame): IAutoMovieVector3 =>
           prepareHumanFramePoint(frame)(outward);
   return (normal: IAutoMovieVector3, yaw: number): IAutoMovieVector3 => {
-    const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(normal);
+    const n: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(normal);
     const frame: IAutoMovieMotionHumanFrame = {
       origin: { x: 0, y: 0, z: 0 },
       yaw,
@@ -43,8 +43,8 @@ export function prepareHumanTouchFormTangent(
     // The two candidates are perpendicular, so when the first lies within
     // 0.3 of the normal the second lies almost fully across it.
     const first: IAutoMovieVector3 = across(candidate(frame), n);
-    return AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.length(first) > 0.3
+    return AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.length(first) > 0.3
         ? first
         : across(prepareHumanFramePoint(frame)({ x: 0, y: 0, z: 1 }), n),
     );

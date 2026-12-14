@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
@@ -18,19 +18,19 @@ export function prepareSeatedLeapCarriage(
   entry: IAutoMovieMotionHumanPosture,
   initial: IAutoMovieRigidTransform,
 ): (frame: IAutoMovieRigidTransform) => IAutoMovieMotionHumanPosture {
-  const relative: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(initial)(
+  const relative: IAutoMovieVector3 = AutoMovieCoreRigidTransform.prepareLocalPoint(initial)(
     entry.root,
   );
-  const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.inverse(initial.rotation),
+  const heading: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+    AutoMovieCoreQuaternion.inverse(initial.rotation),
     humanPostureHeading(entry),
   );
   return (frame: IAutoMovieRigidTransform): IAutoMovieMotionHumanPosture => ({
     ...entry,
-    ...humanPostureHeadingAngles(AutoMovieEngineQuaternion.multiply(frame.rotation, heading)),
-    root: AutoMovieEngineVector3.add(
+    ...humanPostureHeadingAngles(AutoMovieCoreQuaternion.multiply(frame.rotation, heading)),
+    root: AutoMovieCoreVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, relative),
+      AutoMovieCoreQuaternion.rotateVector(frame.rotation, relative),
     ),
   });
 }

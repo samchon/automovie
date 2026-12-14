@@ -1,4 +1,4 @@
-import { AutoMovieEngineTypography } from "@automovie/engine";
+import { AutoMovieCoreTypography } from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieFont,
@@ -13,7 +13,7 @@ import * as THREE from "three";
  * Flat glyph geometry of one text layer on a surface face, in the surface's
  * reading frame.
  *
- * `AutoMovieEngineTypography.buildTextGeometry` lays the text out in the layer's box, in metres
+ * `AutoMovieCoreTypography.buildTextGeometry` lays the text out in the layer's box, in metres
  * with the box's bottom-left corner as origin, `+x` to the reader's right and
  * `+y` up, and triangulates the glyphs counter-clockwise seen from `+z`. The em
  * size is the layer's `size` times the face's depth. Each glyph point `(x, y)`
@@ -33,8 +33,8 @@ export function createSurfaceGraphicText(
   font: IAutoMovieFont,
   path: string,
 ): IAutoMovieResult<THREE.BufferGeometry, IAutoMovieConstraintError | IAutoMovieGeometryError, THREE.BufferGeometry | null> {
-  const prepared: ReturnType<typeof AutoMovieEngineTypography.prepareTextGeometry> =
-    AutoMovieEngineTypography.prepareTextGeometry({
+  const prepared: ReturnType<typeof AutoMovieCoreTypography.prepareTextGeometry> =
+    AutoMovieCoreTypography.prepareTextGeometry({
       font,
       text: layer.text,
       size: layer.size * faceDepth,

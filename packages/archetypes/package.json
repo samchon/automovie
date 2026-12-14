@@ -92,7 +92,7 @@
     }
   },
   "dependencies": {
-    "@automovie/engine": "workspace:^",
+    "@automovie/core": "workspace:^",
     "@automovie/interface": "workspace:^"
   },
   "devDependencies": {

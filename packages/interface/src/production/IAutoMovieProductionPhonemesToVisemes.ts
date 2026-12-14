@@ -5,7 +5,7 @@ export namespace IAutoMovieProductionPhonemesToVisemes {
   /**
    * A line's phoneme chunks on its model-native sample clock.
    *
-   * Engine's `AutoMovieEngineSound.phonemesToVisemes` gives each phoneme of a
+   * Engine's `AutoMovieCoreSound.phonemesToVisemes` gives each phoneme of a
    * chunk an equal share of the chunk's interval, in order, and maps it through
    * the fixed IPA table. It refuses a chunk whose interval is not increasing,
    * and a symbol outside the table, naming the chunk and the symbol. Chunk

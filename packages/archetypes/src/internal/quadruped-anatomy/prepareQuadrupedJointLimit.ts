@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieJointAxes,
@@ -71,18 +71,18 @@ export function prepareQuadrupedJointLimit(
   equid: boolean,
 ): { axes: IAutoMovieJointAxes; limit: IAutoMovieJointLimitRotation } {
   const twist: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(frame.rotation),
+  const lateral: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(frame.rotation),
     EQUINE_LATERAL,
   );
-  const flexion: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+  const flexion: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
     x: lateral.x,
     y: 0,
     z: lateral.z,
   });
   const axes: IAutoMovieJointAxes = {
     flexion,
-    abduction: AutoMovieEngineVector3.cross(flexion, twist),
+    abduction: AutoMovieCoreVector3.cross(flexion, twist),
     twist,
   };
   const sources: readonly IQuadrupedJointSource[] | null =
@@ -90,16 +90,16 @@ export function prepareQuadrupedJointLimit(
   if (sources === null) return { axes, limit: { type: "free" } };
 
   // The bar's own direction, and its clinical axes in the model at rest.
-  const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     frame.rotation,
     twist,
   );
   const world: Readonly<Record<Axis, IAutoMovieVector3>> = {
-    flexion: AutoMovieEngineQuaternion.rotateVector(
+    flexion: AutoMovieCoreQuaternion.rotateVector(
       frame.rotation,
       axes.flexion,
     ),
-    abduction: AutoMovieEngineQuaternion.rotateVector(
+    abduction: AutoMovieCoreQuaternion.rotateVector(
       frame.rotation,
       axes.abduction,
     ),
@@ -115,17 +115,17 @@ export function prepareQuadrupedJointLimit(
     let sign: number = 1;
     if (typeof source.axis === "string") axis = source.axis;
     else {
-      const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      const direction: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
         model(source.axis),
       );
       axis = (["flexion", "abduction", "twist"] as const).reduce(
         (best: Axis, each: Axis): Axis =>
-          Math.abs(AutoMovieEngineVector3.dot(direction, basis[each])) >
-          Math.abs(AutoMovieEngineVector3.dot(direction, basis[best]))
+          Math.abs(AutoMovieCoreVector3.dot(direction, basis[each])) >
+          Math.abs(AutoMovieCoreVector3.dot(direction, basis[best]))
             ? each
             : best,
       );
-      sign = Math.sign(AutoMovieEngineVector3.dot(direction, basis[axis]));
+      sign = Math.sign(AutoMovieCoreVector3.dot(direction, basis[axis]));
     }
     if (ranges[axis] !== undefined)
       throw new RangeError(`Two sources bound the quadruped ${bone}'s ${axis}`);
@@ -149,12 +149,12 @@ export function prepareQuadrupedJointLimit(
   if (included !== null && parent !== null) {
     // The included angle on the joint's back, from the parent's bar up to this bar down, turning through the back of the limb.
     const toward = (v: IAutoMovieVector3): number =>
-      (Math.atan2(-v.z, AutoMovieEngineVector3.dot(v, UP)) * 180) / Math.PI;
+      (Math.atan2(-v.z, AutoMovieCoreVector3.dot(v, UP)) * 180) / Math.PI;
     const back: number =
       (((toward(along) -
         toward(
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineQuaternion.rotateVector(parent.rotation, twist),
+          AutoMovieCoreVector3.scale(
+            AutoMovieCoreQuaternion.rotateVector(parent.rotation, twist),
             -1,
           ),
         )) %
@@ -213,7 +213,7 @@ export function prepareQuadrupedJointLimit(
     segment: IAutoMovieVector3,
     rest: IAutoMovieTransform,
   ): number {
-    const parentAlong: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const parentAlong: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       rest.rotation,
       twist,
     );
@@ -250,21 +250,21 @@ export function prepareQuadrupedJointLimit(
   function clinical(
     direction: IAutoMovieVector3,
   ): Readonly<Record<Axis, IAutoMovieVector3>> {
-    const length: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    const length: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
       direction,
     );
-    const square: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
+    const square: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(
         EQUINE_LATERAL,
-        AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.scale(
           length,
-          AutoMovieEngineVector3.dot(EQUINE_LATERAL, length),
+          AutoMovieCoreVector3.dot(EQUINE_LATERAL, length),
         ),
       ),
     );
     return {
       flexion: square,
-      abduction: AutoMovieEngineVector3.cross(square, length),
+      abduction: AutoMovieCoreVector3.cross(square, length),
       twist: length,
     };
   }

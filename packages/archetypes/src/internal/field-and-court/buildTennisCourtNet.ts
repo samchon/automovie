@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { buildTennisNet } from "../racquet-geometry/buildTennisNet";
@@ -32,8 +32,8 @@ export function buildTennisCourtNet(builder: TennisNetBuilder, d: TennisNetDrawn
   ] as const) {
     builder.box(
       id,
-      AutoMovieEngineVector3.create(bar, tall, bar),
-      AutoMovieEngineVector3.create(sign * x, tall / 2, 0),
+      AutoMovieCoreVector3.create(bar, tall, bar),
+      AutoMovieCoreVector3.create(sign * x, tall / 2, 0),
       {
         color: "#2e5d3a",
       },
@@ -41,15 +41,15 @@ export function buildTennisCourtNet(builder: TennisNetBuilder, d: TennisNetDrawn
     builder.rod(
       `cord-${id === "post-left" ? "left" : "right"}`,
       TENNIS_NET_CORD / 2,
-      AutoMovieEngineVector3.create(sign * x, post, 0),
-      AutoMovieEngineVector3.create(0, centre, 0),
+      AutoMovieCoreVector3.create(sign * x, post, 0),
+      AutoMovieCoreVector3.create(0, centre, 0),
       { color: "#f7f7f7" },
     );
     // These original solid panels retain ball collision and mass behind the open lattice.
     builder.box(
       `net-${id === "post-left" ? "left" : "right"}`,
-      AutoMovieEngineVector3.create(x, centre, TENNIS_NET_THICKNESS),
-      AutoMovieEngineVector3.create((sign * x) / 2, centre / 2, 0),
+      AutoMovieCoreVector3.create(x, centre, TENNIS_NET_THICKNESS),
+      AutoMovieCoreVector3.create((sign * x) / 2, centre / 2, 0),
       { color: "#1d1d1d", density: 0.05, opacity: 0 },
     );
   }
@@ -60,17 +60,17 @@ export function buildTennisCourtNet(builder: TennisNetBuilder, d: TennisNetDrawn
     TENNIS_NET_CORD,
     TENNIS_NET_STRAP,
   );
-  const origin: ReturnType<typeof AutoMovieEngineVector3.create> =
-    AutoMovieEngineVector3.create(0, 0, 0);
+  const origin: ReturnType<typeof AutoMovieCoreVector3.create> =
+    AutoMovieCoreVector3.create(0, 0, 0);
   builder.visualMesh("net-twine", net.twine, origin, { color: "#1d1d1d" });
   builder.visualMesh("net-tape", net.tape, origin, { color: "#f7f7f7" });
   builder.affordance({
     id: "top",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, centre, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, centre, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     length: TENNIS_NET_STRAP,

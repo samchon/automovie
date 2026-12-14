@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMovieQuaternion,
@@ -21,12 +21,12 @@ export interface IJoint {
 
   /** Its rotation admitted to the joint's own set. */
   project: ReturnType<
-    typeof AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation
+    typeof AutoMovieCorePhysics.prepareProjectPhysicalJointRotation
   >;
 
   /** Its rotation from the parent frame to the child frame, in a pose record. */
   relative: ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalJointRelativeRotation
+    typeof AutoMovieCorePhysics.preparePhysicalJointRelativeRotation
   >;
 
   /** Its record on its own free axes; none for one read otherwise. */

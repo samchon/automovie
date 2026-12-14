@@ -28,9 +28,9 @@ const ENTRIES: readonly {
     entry: "packages/interface/src/index.ts",
   },
   {
-    specifier: "@automovie/engine",
+    specifier: "@automovie/core",
     file: "engine.mjs",
-    entry: "packages/engine/src/index.ts",
+    entry: "packages/core/src/index.ts",
   },
   {
     specifier: "@automovie/ingest",

@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector as Vector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector as Vector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieMeshMorphTarget,

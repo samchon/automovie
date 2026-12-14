@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanClimbStairs,
@@ -203,7 +203,7 @@ export function* stairsCases(
                     const lo: number = Math.min(past.z, current.z);
                     const hi: number = Math.max(past.z, current.z);
                     if (line < lo || line > hi || lo === hi) continue;
-                    const root = AutoMovieEngineMath.bracketedRootSearch(
+                    const root = AutoMovieCoreMath.bracketedRootSearch(
                       (seconds: number): number => read(seconds).z - line,
                       before,
                       t,

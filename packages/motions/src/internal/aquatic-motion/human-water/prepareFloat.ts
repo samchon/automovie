@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionHydrodynamics,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionHydrodynamics,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
@@ -21,9 +21,9 @@ export function prepareFloat(
   body: IAutoMovieMotionHumanBody,
   water: IAutoMovieMotionHumanWater,
 ): (bones: IAutoMovieResolvedBones) => IFloatResult {
-  const weight: number = body.profile.mass * AutoMovieEngineGravity.STANDARD;
+  const weight: number = body.profile.mass * AutoMovieCoreGravity.STANDARD;
   const surface: number = water.surface;
-  const density: number = water.density ?? AutoMovieEngineMotionHydrodynamics.WATER;
+  const density: number = water.density ?? AutoMovieCoreMotionHydrodynamics.WATER;
   const segments: readonly ISegment[] = prepareSegments(body, {
     surface: 0,
     density,
@@ -63,7 +63,7 @@ export function prepareFloat(
         reason: `the fully submerged profile cannot displace its ${body.profile.mass} kg at this density`,
         fix: "use a buoyant profile or a medium that can support it",
       });
-    const value: number = AutoMovieEngineMath.bracketedBisection(
+    const value: number = AutoMovieCoreMath.bracketedBisection(
       supportsWeight,
       low,
       high,

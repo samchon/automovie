@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVehicle,
@@ -53,7 +53,7 @@ export function vehicleDoubleScullArchetype(
     }
     const dip = hull.affordance(`bow${side}Dip`);
     const blade = hull.affordance(`bow${side}BladeTip`);
-    const outboard: number = AutoMovieEngineVector3.distance(
+    const outboard: number = AutoMovieCoreVector3.distance(
       blade.frame.translation,
       dip.frame.translation,
     );

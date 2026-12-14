@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -99,11 +99,11 @@ test(
     const rotation: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
       type: "rotation",
       keys: [
-        { type: "stop", time: 0, value: AutoMovieEngineQuaternion.identity() },
+        { type: "stop", time: 0, value: AutoMovieCoreQuaternion.identity() },
         {
           type: "stop",
           time: 1,
-          value: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+          value: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
             90,
           ),
         },

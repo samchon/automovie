@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -69,7 +69,7 @@ test("faces the rammer head down at the origin and the sponge and tip up at the 
   for (const id of ["face", "rammer"] satisfies ("face" | "rammer")[]) {
     const end: IAutoMovieAffordance = model.affordance(id);
     near(end.frame.translation, { x: 0, y: 0, z: 0 });
-    near(AutoMovieEngineQuaternion.rotateVector(end.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 });
+    near(AutoMovieCoreQuaternion.rotateVector(end.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 });
     assert.equal(end.direction, "normal");
   }
   for (const [id, direction] of [
@@ -78,7 +78,7 @@ test("faces the rammer head down at the origin and the sponge and tip up at the 
   ] satisfies ["sponge" | "tip", "normal" | "along"][]) {
     const end: IAutoMovieAffordance = model.affordance(id);
     near(end.frame.translation, { x: 0, y: R.length, z: 0 });
-    near(AutoMovieEngineQuaternion.rotateVector(end.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 1, z: 0 });
+    near(AutoMovieCoreQuaternion.rotateVector(end.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 1, z: 0 });
     assert.equal(end.direction, direction);
   }
 });

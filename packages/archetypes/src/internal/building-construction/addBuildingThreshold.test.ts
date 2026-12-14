@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { addBuildingThreshold } from "./addBuildingThreshold";
@@ -64,7 +64,7 @@ test("lays a walkable floor strip through the wall and a two-way passage between
 
 test("turns the strip with the wall frame", (): void => {
   const target: IBuildingAssembly = assembly();
-  const turn = AutoMovieEngineQuaternion.prepareAxisAngle(AutoMovieEngineVector3.create(0, 1, 0))(90);
+  const turn = AutoMovieCoreQuaternion.prepareAxisAngle(AutoMovieCoreVector3.create(0, 1, 0))(90);
   addBuildingThreshold(target, "door", "ground", "hall", null, buildingFrame({ x: 0, y: 0, z: 0 }, turn), 0.2, 1, 0, 2, undefined);
   // Local (x, z) turns a quarter about +Y to (z, -x).
   near(target.environment.surfaces[0]?.surface.polygon[0], -0.1, 0, 0.5);

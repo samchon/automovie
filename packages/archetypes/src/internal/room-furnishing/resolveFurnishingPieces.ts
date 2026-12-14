@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieFurnishingWall,
   IAutoMovieArchetypeError,
@@ -141,7 +141,7 @@ export function resolveFurnishingPieces(
         y: 0,
         z: target.bounds.max.z + place.distance + piece.bounds.max.z,
       };
-      const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const turned: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         target.rotation,
         local,
       );

@@ -1,4 +1,4 @@
-import { AutoMovieEngineViewJointedPath } from "@automovie/engine";
+import { AutoMovieCoreViewJointedPath } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
@@ -31,7 +31,7 @@ import { humanConicPosePath } from "./humanConicPosePath";
  */
 export function humanConicPoseTwist(reference: IAutoMovieHumanConicLoft.IFamily, posed: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves" | "up">, carried: (run: number, direction: AutoMovieVector3Tuple) => AutoMovieVector3Tuple, stiff: (run: number) => boolean = (): boolean => false): IAutoMovieHumanConicLoft.IRoll | undefined {
   // A posed path the engine does not admit has no chart to read; the family is refused with the engine's own rule when it is lofted.
-  if (!AutoMovieEngineViewJointedPath.prepare(posed.centres, posed.halves).success)
+  if (!AutoMovieCoreViewJointedPath.prepare(posed.centres, posed.halves).success)
     return undefined;
   const [from, to]: IAutoMovieHumanConicPose.IPath[] = [
     humanConicPosePath(reference.centres, reference.halves),

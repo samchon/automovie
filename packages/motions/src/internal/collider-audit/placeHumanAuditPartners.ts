@@ -1,4 +1,4 @@
-import { AutoMovieEngineBroadPhase } from "@automovie/engine";
+import { AutoMovieCoreBroadPhase } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditPartner,
@@ -59,8 +59,8 @@ export function placeHumanAuditPartners(
     },
   );
   const found: Map<number, IHumanAuditPartnerCandidate> = new Map();
-  const sweep: ReturnType<typeof AutoMovieEngineBroadPhase.prepareSweep> =
-    AutoMovieEngineBroadPhase.prepareSweep(people.length);
+  const sweep: ReturnType<typeof AutoMovieCoreBroadPhase.prepareSweep> =
+    AutoMovieCoreBroadPhase.prepareSweep(people.length);
   const bounds: Float64Array = new Float64Array(people.length * 6);
   const now: IEnteringFrame[] = new Array<IEnteringFrame>(people.length);
   const kept: Uint8Array = new Uint8Array(people.length);

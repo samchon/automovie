@@ -1,0 +1,126 @@
+import type { AutoMovieCoreXpbdArticulation } from "../../physics/AutoMovieCoreXpbdArticulation";
+import type { AutoMovieCoreXpbdSupportRows } from "../../physics/AutoMovieCoreXpbdSupportRows";
+import type { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import { prepareCollectXpbdSupportRows } from "../xpbd-support/prepareCollectXpbdSupportRows";
+import { readXpbdSupportImpulse } from "../xpbd-support/readXpbdSupportImpulse";
+import { readXpbdSupportVelocity } from "../xpbd-support/readXpbdSupportVelocity";
+import { solveXpbdSupportComplementarity } from "../xpbd-support/solveXpbdSupportComplementarity";
+import { xpbdSupportRegularization } from "../xpbd-support/xpbdSupportRegularization";
+import { combineXpbdArticulationContactResponse } from "./combineXpbdArticulationContactResponse";
+import { keepSolveXpbdArticulationContacts } from "./keepSolveXpbdArticulationContacts";
+import { prepareSolveXpbdArticulationTask } from "./prepareSolveXpbdArticulationTask";
+import { prepareXpbdArticulationPropagation } from "./prepareXpbdArticulationPropagation";
+
+/*
+ * The pressed supports of an articulation held inside its motors' solve, by
+ * impulse-based articulated contact (Mirtich 1996, "Impulse-based Dynamic
+ * Simulation of Rigid Body Systems", chapter 6).
+ *
+ * The rows are the supports' (`AutoMovieCoreXpbdSupportRows`): a normal row per
+ * touching point and two tangential rows per patch. A unit test impulse along
+ * every row, propagated through the tree's factor with the motors' damping in
+ * it, gives the rows' coupling matrix `K`. A tree with a root task solves the
+ * rows and its support chains' joint impulses by the whole-body cascade
+ * (`solveXpbdSupportCascade`); any other tree, or one whose cascade has no
+ * feasible point, solves `K lambda = -u`, `u` being the motors' velocity change
+ * at the rows, as a complementarity problem
+ * (`solveXpbdSupportComplementarity`), so the motors move the tree as it is
+ * held at its supports instead of as if it floated. Coplanar points make that
+ * system rank-deficient, so its diagonal carries a Tikhonov term of `sqrt(eps)`
+ * times itself, the float64 scale at which it changes no well-posed solution.
+ */
+
+/**
+ * The motors' response with the tree held at its pressed supports.
+ * @param h The substep, seconds.
+ * @returns The combined response, with the impulses to record, of a tree, its
+ * factor for this substep, the motors' response as if the tree floated, the
+ * step's contacts, the root's momentum task, when the supports should meet
+ * one, and the tree's active sets from the previous substep, for the task's
+ * cascade; `base` itself, recording nothing, when no support takes part or
+ * the rows are singular.
+ */
+export function prepareSolveXpbdArticulationContacts(
+  h: number,
+): (
+  tree: AutoMovieCoreXpbdArticulation.ITree,
+  factored: AutoMovieCoreXpbdArticulation.IFactor,
+  base: AutoMovieCoreXpbdArticulation.IResponse,
+  patches: AutoMovieCoreXpbdWorld.IPatches,
+  task?: AutoMovieCoreXpbdWorld.IRootTask,
+  warm?: AutoMovieCoreXpbdSupportRows.IWarm,
+) => AutoMovieCoreXpbdArticulation.IHeld {
+  const collect: ReturnType<
+    typeof prepareCollectXpbdSupportRows
+  > = prepareCollectXpbdSupportRows(h);
+  const collectTask: ReturnType<
+    typeof prepareCollectXpbdSupportRows
+  > = prepareCollectXpbdSupportRows(h, true);
+  const solveTask: ReturnType<
+    typeof prepareSolveXpbdArticulationTask
+  > = prepareSolveXpbdArticulationTask(h);
+  return (tree, factored, base, patches, task, warm) => {
+    const supports: AutoMovieCoreXpbdArticulation.ISet =
+      (task === undefined ? collect : collectTask)(tree, patches);
+    if (supports.rows.length === 0) return { response: base, records: [] };
+    // Without a feasible cascade this substep, the supports hold the motors'
+    // own response, as for a tree without a root task. The task holds only
+    // the supports it keeps: a released body's patches are left to the
+    // contact passes. Its patches carry their torsional rows, so the ground's
+    // moment about the vertical is the task's too.
+    const kept = task === undefined
+      ? undefined
+      : keepSolveXpbdArticulationContacts(tree, supports, task.released, true);
+    if (kept?.rows.length === 0) return { response: base, records: [] };
+    const propagate = prepareXpbdArticulationPropagation(tree, factored, false);
+    if (task !== undefined) {
+      const tasked: AutoMovieCoreXpbdArticulation.IHeld | null =
+        solveTask(
+          tree,
+          factored,
+          base,
+          kept!,
+          task,
+          warm ?? { first: [], second: [] },
+          propagate,
+        );
+      if (tasked !== null) return tasked;
+    }
+    const set: AutoMovieCoreXpbdArticulation.ISet =
+      task === undefined
+        ? supports
+        : keepSolveXpbdArticulationContacts(tree, supports, undefined, false);
+    const responses: AutoMovieCoreXpbdArticulation.IResponse[] = set.rows.map(
+      (
+        row: AutoMovieCoreXpbdArticulation.IRow,
+      ): AutoMovieCoreXpbdArticulation.IResponse =>
+        propagate({
+          state: row.state,
+          impulse: readXpbdSupportImpulse(row),
+        }),
+    );
+    const k: number[][] = set.rows.map(
+      (row: AutoMovieCoreXpbdArticulation.IRow, r: number): number[] =>
+        responses.map(
+          (
+            response: AutoMovieCoreXpbdArticulation.IResponse,
+            s: number,
+          ): number => {
+            const value: number = readXpbdSupportVelocity(row, response);
+            return r === s ? value * (1 + xpbdSupportRegularization) : value;
+          },
+        ),
+    );
+    const u: number[] = set.rows.map(
+      (row: AutoMovieCoreXpbdArticulation.IRow): number =>
+        readXpbdSupportVelocity(row, base),
+    );
+    const lambda: number[] | null = solveXpbdSupportComplementarity({
+      k,
+      u,
+      set,
+    });
+    if (lambda === null) return { response: base, records: [] };
+    return combineXpbdArticulationContactResponse(base, responses, lambda, set);
+  };
+}

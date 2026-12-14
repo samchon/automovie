@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { BEARING } from "./BEARING";
@@ -9,16 +9,16 @@ import { holds } from "./holds";
 
 const SURFACE: ISurface = {
   origin: { x: 1, y: 0.5, z: 1 },
-  rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30),
+  rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30),
   width: 0.8,
   depth: 1.6,
 };
 
 /** A local surface point placed in the world. */
 function world(point: IAutoMovieVector3): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
+  return AutoMovieCoreVector3.add(
     SURFACE.origin,
-    AutoMovieEngineQuaternion.rotateVector(SURFACE.rotation, point),
+    AutoMovieCoreQuaternion.rotateVector(SURFACE.rotation, point),
   );
 }
 

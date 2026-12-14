@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -97,15 +97,15 @@ export function fitAuthoredHumanPose(
   const ahead: IAutoMovieVector3 | undefined =
     centreFrame === undefined
       ? undefined
-      : AutoMovieEngineVector3.normalize({
-          ...AutoMovieEngineQuaternion.rotateVector(centreFrame.rotation, {
+      : AutoMovieCoreVector3.normalize({
+          ...AutoMovieCoreQuaternion.rotateVector(centreFrame.rotation, {
             x: 0,
             y: 0,
             z: 1,
           }),
           y: 0,
         });
-  if (ahead !== undefined && AutoMovieEngineVector3.length(ahead) === 0)
+  if (ahead !== undefined && AutoMovieCoreVector3.length(ahead) === 0)
     errors.push(toHumanMotionError({
       kind: "parameter",
       axis: "centre.of",
@@ -133,7 +133,7 @@ export function fitAuthoredHumanPose(
         ? {}
         : {
             centre: {
-              point: AutoMovieEngineVector3.addScaled(
+              point: AutoMovieCoreVector3.addScaled(
                 centreFrame.position,
                 ahead,
                 -behind,

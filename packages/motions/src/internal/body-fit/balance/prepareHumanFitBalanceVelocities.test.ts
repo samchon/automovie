@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanJacobian,
@@ -16,7 +16,7 @@ describe("prepareHumanFitBalanceVelocities", async () => {
   // Each segment's bone at its own deterministic place, unrotated.
   const bones: IAutoMovieResolvedBone[] = [];
   segments.forEach((s, i: number): void => {
-    bones[AutoMovieEngineBoneIndex[s.bone]] = {
+    bones[AutoMovieCoreBoneIndex[s.bone]] = {
       bone: s.bone,
       localRotation: { x: 0, y: 0, z: 0, w: 1 },
       worldPosition: { x: 0.01 * i, y: 0.05 * i, z: -0.02 * i },

@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 
 /**
  * A projectile's first contact: seconds since launch and a world-metre contact
- * point, and, from `AutoMovieEnginePhysicalProjectile.firstContact`, the struck
+ * point, and, from `AutoMovieCorePhysicalProjectile.firstContact`, the struck
  * surface's outward normal and the collider met. It is not a unitless segment
  * parameter.
  */

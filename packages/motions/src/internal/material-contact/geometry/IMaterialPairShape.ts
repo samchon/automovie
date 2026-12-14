@@ -1,13 +1,13 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 
 /**
  * A shape's prepared readers.
  */
 export interface IMaterialPairShape {
   support: ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapeSupport
+    typeof AutoMovieCorePhysics.preparePhysicalShapeSupport
   >;
   nearest: ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest
+    typeof AutoMovieCorePhysics.preparePhysicalShapeNearest
   >;
 }

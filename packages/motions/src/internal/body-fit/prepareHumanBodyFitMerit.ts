@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBodyFitTypes,
@@ -194,7 +194,7 @@ export function prepareHumanBodyFitMerit(
     const off: IAutoMovieVector3 | undefined =
       centre === undefined
         ? undefined
-        : AutoMovieEngineVector3.subtract(r.centre!, centre.point);
+        : AutoMovieCoreVector3.subtract(r.centre!, centre.point);
     const floor: number[] = r.heights.map((h: number): number => -h);
     for (const c of lowest) floor[c] = Math.abs(r.heights[c]!);
     return {
@@ -209,7 +209,7 @@ export function prepareHumanBodyFitMerit(
         centre === undefined
           ? []
           : centre.axes.map((axis: IAutoMovieVector3): number =>
-              AutoMovieEngineVector3.dot(off!, axis),
+              AutoMovieCoreVector3.dot(off!, axis),
             ),
       pairs: gaps.map((gap: IHumanFitPairsGap): number => -gap.distance),
     };

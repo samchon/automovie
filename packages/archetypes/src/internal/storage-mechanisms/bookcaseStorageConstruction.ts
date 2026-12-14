@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { STORAGE_CONSTRUCTION_ESTIMATES } from "./STORAGE_CONSTRUCTION_ESTIMATES";
@@ -32,30 +32,30 @@ export function bookcaseStorageConstruction(builder: StorageConstructionBuilder,
   ] as const)
     builder.box(
       id,
-      AutoMovieEngineVector3.create(t, height, depth),
-      AutoMovieEngineVector3.create(x, height / 2, 0),
+      AutoMovieCoreVector3.create(t, height, depth),
+      AutoMovieCoreVector3.create(x, height / 2, 0),
       {
         color: LAMINATE,
       },
     );
   builder.box(
     "back",
-    AutoMovieEngineVector3.create(inner, height, t),
-    AutoMovieEngineVector3.create(0, height / 2, -depth / 2 + t / 2),
+    AutoMovieCoreVector3.create(inner, height, t),
+    AutoMovieCoreVector3.create(0, height / 2, -depth / 2 + t / 2),
     { color: LAMINATE },
   );
   builder.box(
     "plinth",
-    AutoMovieEngineVector3.create(inner, plinth, shelfDepth),
-    AutoMovieEngineVector3.create(0, plinth / 2, z),
+    AutoMovieCoreVector3.create(inner, plinth, shelfDepth),
+    AutoMovieCoreVector3.create(0, plinth / 2, z),
     {
       color: LAMINATE,
     },
   );
   builder.box(
     "roof",
-    AutoMovieEngineVector3.create(inner, t, shelfDepth),
-    AutoMovieEngineVector3.create(0, height - t / 2, z),
+    AutoMovieCoreVector3.create(inner, t, shelfDepth),
+    AutoMovieCoreVector3.create(0, height - t / 2, z),
     {
       color: LAMINATE,
     },
@@ -64,8 +64,8 @@ export function bookcaseStorageConstruction(builder: StorageConstructionBuilder,
     const y: number = (height * k) / (STORAGE_CONSTRUCTION_SHELVES + 1);
     builder.box(
       `shelf-${k}`,
-      AutoMovieEngineVector3.create(inner, t, shelfDepth),
-      AutoMovieEngineVector3.create(0, y - t / 2, z),
+      AutoMovieCoreVector3.create(inner, t, shelfDepth),
+      AutoMovieCoreVector3.create(0, y - t / 2, z),
       {
         color: LAMINATE,
       },
@@ -74,7 +74,7 @@ export function bookcaseStorageConstruction(builder: StorageConstructionBuilder,
       id: `shelf${k}`,
       kind: "stack-top",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, y, z),
+        AutoMovieCoreVector3.create(0, y, z),
       ),
       extent: rectangleStorageConstruction(inner, shelfDepth),
     });

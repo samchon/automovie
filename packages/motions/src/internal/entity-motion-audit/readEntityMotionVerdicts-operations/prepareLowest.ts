@@ -1,8 +1,8 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMoviePhysicalShape,
@@ -24,28 +24,28 @@ export function prepareLowest(
 ): Lowest {
   const transform: IAutoMovieModelPart["transform"] | undefined = part?.transform;
   if (transform === null || transform === undefined) return (): null => null;
-  const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const unturn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     rest.rotation,
   );
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     shape.transform.position,
     rest.position,
   );
   const rotation: IAutoMovieQuaternion = { ...shape.transform.rotation };
-  const boundsAt = AutoMovieEnginePhysics.preparePhysicalShapeBoundsFromFrame(
+  const boundsAt = AutoMovieCorePhysics.preparePhysicalShapeBoundsFromFrame(
     shape,
   );
   return (world: IAutoMovieRigidTransform): IAutoMovieVector3 => {
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       world.rotation,
       unturn,
     );
     const bounds: ReturnType<typeof boundsAt> = boundsAt(
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         world.position,
-        AutoMovieEngineQuaternion.rotateVector(turn, offset),
+        AutoMovieCoreQuaternion.rotateVector(turn, offset),
       ),
-      AutoMovieEngineQuaternion.multiply(turn, rotation),
+      AutoMovieCoreQuaternion.multiply(turn, rotation),
     );
     return {
       x: (bounds.min.x + bounds.max.x) / 2,

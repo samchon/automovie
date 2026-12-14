@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { ASTRIDE } from "../tree-climb-route-forms/ASTRIDE";
 import type { IBranch } from "../tree-limbs/IBranch";
@@ -24,8 +24,8 @@ export function sit(
   index: number,
 ): IStance[] {
   const branch: IBranch = tree.branches[index]!;
-  const seatOut: number = AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(branch.seat, branch.root),
+  const seatOut: number = AutoMovieCoreVector3.dot(
+    AutoMovieCoreVector3.subtract(branch.seat, branch.root),
     branch.direction,
   );
   const hands: IHold[] = standing.holds.filter(

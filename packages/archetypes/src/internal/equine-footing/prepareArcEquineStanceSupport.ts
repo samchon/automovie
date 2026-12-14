@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /*
@@ -19,7 +19,7 @@ export function prepareArcEquineStanceSupport(
   lift: number,
 ): (share: number) => IAutoMovieVector3 {
   const between: (share: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(from, to);
+    AutoMovieCoreVector3.prepareLerp(from, to);
   return (share: number): IAutoMovieVector3 => {
     const point: IAutoMovieVector3 = between(share);
     return { ...point, y: point.y + lift * Math.sin(Math.PI * share) };

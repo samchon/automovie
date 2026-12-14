@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieVector3,
@@ -33,30 +33,30 @@ export function prepareRayHumanBehindHead(
     outward: IAutoMovieVector3,
     across: IAutoMovieVector3,
   ): ((cosine: number, sine: number) => IHumanBehindHeadRay) => {
-    const lateral: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    const lateral: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
       squareHumanFrameVector(
-        AutoMovieEngineVector3.scale(across, sign),
+        AutoMovieCoreVector3.scale(across, sign),
         outward,
       ),
     );
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       back,
       outward,
       -radius,
     );
     return (cosine: number, sine: number): IHumanBehindHeadRay => {
-      const away: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-        AutoMovieEngineVector3.scale(outward, cosine),
+      const away: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
+        AutoMovieCoreVector3.scale(outward, cosine),
         lateral,
         sine,
       );
       return {
-        from: AutoMovieEngineVector3.addScaled(
+        from: AutoMovieCoreVector3.addScaled(
           centre,
           away,
           HUMAN_BEHIND_HEAD_OUTSIDE,
         ),
-        direction: AutoMovieEngineVector3.scale(away, -1),
+        direction: AutoMovieCoreVector3.scale(away, -1),
       };
     };
   };

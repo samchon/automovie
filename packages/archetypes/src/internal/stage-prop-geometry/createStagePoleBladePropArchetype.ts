@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -39,7 +39,7 @@ export function createStagePoleBladePropArchetype(
         kind: "surface",
         direction: "along",
         frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(
             ((tip[1] + tip[2]) / 2) * height,
             height,
             0,
@@ -69,9 +69,9 @@ export function createStagePoleBladePropArchetype(
         kind: "bar",
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(0, shaftTop / 2, 0),
-          AutoMovieEngineVector3.create(0, 0, -1),
-          AutoMovieEngineVector3.create(0, 1, 0),
+          AutoMovieCoreVector3.create(0, shaftTop / 2, 0),
+          AutoMovieCoreVector3.create(0, 0, -1),
+          AutoMovieCoreVector3.create(0, 1, 0),
         ),
         extent: null,
         grip: "two-hand",
@@ -87,9 +87,9 @@ export function createStagePoleBladePropArchetype(
           kind: "handle",
           symmetry: "round",
           frame: AutoMovieArchetypeFrame.facing(
-            AutoMovieEngineVector3.create(0, shaftTop * fraction, 0),
-            AutoMovieEngineVector3.create(0, 0, -1),
-            AutoMovieEngineVector3.create(0, 1, 0),
+            AutoMovieCoreVector3.create(0, shaftTop * fraction, 0),
+            AutoMovieCoreVector3.create(0, 0, -1),
+            AutoMovieCoreVector3.create(0, 1, 0),
           ),
           extent: null,
           grip: "power",

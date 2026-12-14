@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionClock,
@@ -197,7 +197,7 @@ export function plan(
         t: number,
       ): IAutoMovieMotionHumanPosture => ({
         ...posture,
-        root: AutoMovieEngineVector3.add(posture.root, offset(t)),
+        root: AutoMovieCoreVector3.add(posture.root, offset(t)),
       }),
     };
   }
@@ -206,7 +206,7 @@ export function plan(
     by: IAutoMovieVector3,
   ): (t: number) => IAutoMovieMotionHumanFoot.IPlacement {
     const out: IAutoMovieMotionHumanFoot.IPlacement = {
-      ankle: AutoMovieEngineVector3.add(stance[side].ankle, by),
+      ankle: AutoMovieCoreVector3.add(stance[side].ankle, by),
       rotation: stance[side].rotation,
     };
     const clearance: number = 0.03 * m.stature;
@@ -276,8 +276,8 @@ export function plan(
   ];
 
   if (p.kind === "horseStance" || p.kind === "chokuZuki") {
-    const apart: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(stance.left.ankle, stance.right.ankle),
+    const apart: number = AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(stance.left.ankle, stance.right.ankle),
       leftward,
     );
     const out: number = Math.max(
@@ -292,11 +292,11 @@ export function plan(
     primitives.push(
       stepped(
         "left",
-        prepareLead("left", AutoMovieEngineVector3.scale(leftward, out)),
+        prepareLead("left", AutoMovieCoreVector3.scale(leftward, out)),
       ),
       root((t: number): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(leftward, (out / 2) * into(t)),
+        AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.scale(leftward, (out / 2) * into(t)),
           {
             x: 0,
             y: -sink * into(t),
@@ -324,9 +324,9 @@ export function plan(
         ? weight * into(t) + 0.1 * shift(t)
         : weight * into(t);
     const arc: (t: number) => IAutoMovieMotionHumanFoot.IPlacement =
-      prepareLead(stepping, AutoMovieEngineVector3.scale(forward, stride));
-    const across: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
-      AutoMovieEngineVector3.prepareLerp(
+      prepareLead(stepping, AutoMovieCoreVector3.scale(forward, stride));
+    const across: ReturnType<typeof AutoMovieCoreVector3.prepareLerp> =
+      AutoMovieCoreVector3.prepareLerp(
         stance[stepping].ankle,
         arc(span.ready).ankle,
       );
@@ -406,7 +406,7 @@ export function plan(
               ],
               tolerance: {
                 kind: "absolute",
-                absolute: AutoMovieEngineRomTolerance,
+                absolute: AutoMovieCoreRomTolerance,
               },
               step: HUMAN_ARM_TRAJECTORY_STEP,
             });
@@ -535,8 +535,8 @@ export function plan(
         end,
         transform: handEffectorFrame(
           aim,
-          AutoMovieEngineVector3.scale(up, -1),
-          AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.scale(up, -1),
+          AutoMovieCoreVector3.subtract(
             aim,
             frame.point({ x: 0, y: 0, z: 0 }),
           ),

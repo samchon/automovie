@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineSkinning } from "@automovie/engine";
+import { AutoMovieCoreKinematics, AutoMovieCoreSkinning } from "@automovie/core";
 import type {
   AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
@@ -73,10 +73,10 @@ export function prepareHumanLidTargets(
   const { rig, positions } = input;
   const vertexCount: number = positions.length / 3;
   const helpers: readonly IAutoMovieHelperBone[] = rig.helpers;
-  const add: ReturnType<typeof AutoMovieEngineKinematics.prepareAddJointMotions> =
-    AutoMovieEngineKinematics.prepareAddJointMotions(input.skeleton, rig.expressionJoints);
-  const locals: ReturnType<typeof AutoMovieEngineSkinning.prepareHelperLocals> =
-    AutoMovieEngineSkinning.prepareHelperLocals(helpers);
+  const add: ReturnType<typeof AutoMovieCoreKinematics.prepareAddJointMotions> =
+    AutoMovieCoreKinematics.prepareAddJointMotions(input.skeleton, rig.expressionJoints);
+  const locals: ReturnType<typeof AutoMovieCoreSkinning.prepareHelperLocals> =
+    AutoMovieCoreSkinning.prepareHelperLocals(helpers);
   const slotOf: Map<AutoMovieSkinJoint, number> = new Map(
     input.palette.map((j: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [j, i]),
   );
@@ -151,7 +151,7 @@ export function prepareHumanLidTargets(
       (helper: IAutoMovieHelperBone): boolean => helper.bone === side.lower,
     );
     const driven: IAutoMovieMeshMorphTarget[] = [];
-    const read: ReturnType<typeof AutoMovieEngineSkinning.prepareMorphTargetWeights>[] = [];
+    const read: ReturnType<typeof AutoMovieCoreSkinning.prepareMorphTargetWeights>[] = [];
     const expressions: Map<string, IAutoMovieMeshMorphTarget> = new Map();
     function accumulate(
       active: Map<number, IHumanLidShift>,
@@ -304,7 +304,7 @@ export function prepareHumanLidTargets(
       for (const v of moved) shift.fill(0, 3 * v, 3 * v + 3);
       targets.push(target);
       driven.push(target);
-      read.push(AutoMovieEngineSkinning.prepareMorphTargetWeights([target]));
+      read.push(AutoMovieCoreSkinning.prepareMorphTargetWeights([target]));
     }
 
 

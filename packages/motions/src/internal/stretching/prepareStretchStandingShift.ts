@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -28,14 +28,14 @@ export function prepareStretchStandingShift(
 ): IAutoMovieMotionHumanExerciseKey.IKey {
   const away: AutoMovieHumanSide = side === "right" ? "left" : "right";
   function middle(foot: AutoMovieHumanSide): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.mean(
+    return AutoMovieCoreVector3.mean(
       AutoMovieMotionHumanFoot.prepareSockets(context, { side: foot })()
         .filter((socket: IAutoMovieMotionHumanFoot.ISocket): boolean => socket.socket !== "toe")
         .map((socket: IAutoMovieMotionHumanFoot.ISocket): IAutoMovieVector3 => socket.point),
     );
   }
   const under: IAutoMovieVector3 = middle(side);
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     under,
     middle(away),
   );
@@ -44,15 +44,15 @@ export function prepareStretchStandingShift(
       posture: context.entry.posture,
     },
   ).centre;
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     under,
     centre,
   );
   const distance: number = Math.max(
     0,
-    AutoMovieEngineVector3.dot(
+    AutoMovieCoreVector3.dot(
       { x: offset.x, y: 0, z: offset.z },
-      AutoMovieEngineVector3.normalize({ x: across.x, y: 0, z: across.z }),
+      AutoMovieCoreVector3.normalize({ x: across.x, y: 0, z: across.z }),
     ),
   );
   const { thigh, shank } = context.body.measure;

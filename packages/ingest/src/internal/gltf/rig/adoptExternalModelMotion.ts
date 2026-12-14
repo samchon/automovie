@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineSha256DigestPattern,
-  AutoMovieEngineText,
-} from "@automovie/engine";
+  AutoMovieCoreSha256DigestPattern,
+  AutoMovieCoreText,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -51,7 +51,7 @@ export function adoptExternalModelMotion(
     throw new Error(
       `External motion source byteLength ${props.source.byteLength} does not match inspected byteLength ${motion.byteLength}.`,
     );
-  if (AutoMovieEngineSha256DigestPattern.test(props.source.digest) === false)
+  if (AutoMovieCoreSha256DigestPattern.test(props.source.digest) === false)
     throw new Error(
       `External motion source digest "${props.source.digest}" must be a lowercase SHA-256 digest.`,
     );
@@ -205,7 +205,7 @@ function validateMotionBinding(
           left: IAutoMovieImportedNodeBoneMapping,
           right: IAutoMovieImportedNodeBoneMapping,
         ): number =>
-          AutoMovieEngineText.compareCodeUnits(left.node, right.node),
+          AutoMovieCoreText.compareCodeUnits(left.node, right.node),
       ),
   };
 }

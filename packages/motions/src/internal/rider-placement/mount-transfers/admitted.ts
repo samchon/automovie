@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBodyFitTypes,
@@ -27,16 +27,16 @@ export function admitted(
   if (witness === undefined) return undefined;
   const { side, frame, plate } = tread;
   const footBone = side === "left" ? "leftFoot" : "rightFoot";
-  const foot = bones[AutoMovieEngineBoneIndex[footBone]]!;
+  const foot = bones[AutoMovieCoreBoneIndex[footBone]]!;
   const knee =
     bones[
-      AutoMovieEngineBoneIndex[
+      AutoMovieCoreBoneIndex[
         side === "left" ? "leftLowerLeg" : "rightLowerLeg"
       ]
     ]!;
-  const local = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(frame.rotation),
-    AutoMovieEngineVector3.subtract(witness.pointB, frame.position),
+  const local = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(frame.rotation),
+    AutoMovieCoreVector3.subtract(witness.pointB, frame.position),
   );
   const { min, max } = plate.bounds;
   const top = {
@@ -44,13 +44,13 @@ export function admitted(
     y: max.y,
     z: Math.max(min.z, Math.min(max.z, local.z)),
   };
-  const bearing = AutoMovieEngineVector3.add(
+  const bearing = AutoMovieCoreVector3.add(
     frame.position,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, top),
+    AutoMovieCoreQuaternion.rotateVector(frame.rotation, top),
   );
   if (
-    AutoMovieEngineVector3.distance(witness.pointA, bearing) >
-    AutoMovieEngineFilmTolerance.SITE
+    AutoMovieCoreVector3.distance(witness.pointA, bearing) >
+    AutoMovieCoreFilmTolerance.SITE
   )
     return undefined;
   const seed = prepareReadHumanLimbSeed(
@@ -63,9 +63,9 @@ export function admitted(
       point: foot.worldPosition,
       rotation: foot.worldRotation,
       bend: knee.worldPosition,
-      contact: AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(foot.worldRotation),
-        AutoMovieEngineVector3.subtract(bearing, foot.worldPosition),
+      contact: AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(foot.worldRotation),
+        AutoMovieCoreVector3.subtract(bearing, foot.worldPosition),
       ),
       planted: true,
       ...(seed === null ? {} : { seed }),

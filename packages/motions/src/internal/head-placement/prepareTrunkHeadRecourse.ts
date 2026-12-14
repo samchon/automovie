@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -32,8 +32,8 @@ export function prepareTrunkHeadRecourse(
 ) => T {
   const lower = prepareHumanTrunkPoseSunk(body);
   const resolutions: Readonly<Record<"rise" | "lower", number>> = {
-    rise: AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
-    lower: AutoMovieEngineFilmTolerance.REFINEMENT,
+    rise: AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
+    lower: AutoMovieCoreFilmTolerance.REFINEMENT,
   };
   return <T>(
     posture: IAutoMovieMotionHumanPosture,
@@ -71,7 +71,7 @@ export function prepareTrunkHeadRecourse(
           return fit(lower(posture, amount, 0, 0));
         let raised: IAutoMovieMotionHumanPosture = {
           ...posture,
-          root: AutoMovieEngineVector3.add(posture.root, shift(amount)),
+          root: AutoMovieCoreVector3.add(posture.root, shift(amount)),
         };
         for (const leg of legs) raised = leg.write(raised, amount);
         return fit(raised);
@@ -81,7 +81,7 @@ export function prepareTrunkHeadRecourse(
       let high: number = limit;
       let admitted: T = end;
       if (endMiss > tolerance) {
-        const best = AutoMovieEngineMath.bracketedMinimum(
+        const best = AutoMovieCoreMath.bracketedMinimum(
           (amount: number): number => miss(at(amount)),
           0,
           limit,

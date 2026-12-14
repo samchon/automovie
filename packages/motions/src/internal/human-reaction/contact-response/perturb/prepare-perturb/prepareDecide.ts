@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieResolveBalanceOutcome,
@@ -16,8 +16,8 @@ export function prepareDecide(
 ): (first: number) => IAutoMovieResult<IAutoMovieResolveBalanceOutcome.IOutcome, IAutoMovieConstraintError, null> {
   const { centre, velocity, impulse, at, support, ...fixed } = inputs;
   const decide: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieBalanceOutcome
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieBalanceOutcome(fixed);
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieBalanceOutcome
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieBalanceOutcome(fixed);
   return (first: number) =>
     decide({
       centre,

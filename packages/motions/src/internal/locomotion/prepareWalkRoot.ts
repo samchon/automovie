@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineGravity,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreGravity,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { HUMAN_POSTURE_KNEE } from "../body-kinematics/HUMAN_POSTURE_KNEE";
@@ -28,9 +28,9 @@ export function prepareWalkRoot(
   props: IProps,
 ): IWalkRoot {
   const a: IAutoMovieVector3 =
-    props.body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
+    props.body.rest[AutoMovieCoreBoneIndex.leftFoot]!;
   const b: IAutoMovieVector3 =
-    props.body.rest[AutoMovieEngineBoneIndex.rightFoot]!;
+    props.body.rest[AutoMovieCoreBoneIndex.rightFoot]!;
   const rest: IAutoMovieVector3 = {
     x: (a.x + b.x) / 2,
     y: 0,
@@ -39,8 +39,8 @@ export function prepareWalkRoot(
   const l: number = props.body.measure.hipHeight;
   const T: number = props.period;
   const stride: number = 2 * T;
-  const { share, rate }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share, rate }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
 
   // Walking's pelvic excursions are stated at the reference hip and scale
   // with the body's own hip height, as dynamic similarity scales every
@@ -94,7 +94,7 @@ export function prepareWalkRoot(
     const speed: number = props.walkingSpeed;
     const fast: number = Math.hypot(
       speed,
-      Math.sqrt(4 * AutoMovieEngineGravity.STANDARD * bobScale * WALK_ROOT_BOB),
+      Math.sqrt(4 * AutoMovieCoreGravity.STANDARD * bobScale * WALK_ROOT_BOB),
     );
 
     // The swing advances two steps in its swing time. Differentiate its

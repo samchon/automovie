@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieSkinHelperBone,
@@ -34,7 +34,7 @@ import { castHumanSkinRay } from "./castHumanSkinRay";
 import { deriveHumanBodySegments } from "./deriveHumanBodySegments";
 import { isInsideHumanSkin } from "./isInsideHumanSkin";
 
-const Q = AutoMovieEngineQuaternion;
+const Q = AutoMovieCoreQuaternion;
 const SIDES = ["left", "right"] as const;
 const DEG: number = 180 / Math.PI;
 // The six roll helpers a skin's weight evaluator still names; their weight
@@ -119,7 +119,7 @@ export function deriveHumanBodyRig(props: {
   function jointOf(bone: AutoMovieHumanoidBone): AutoMovieVector3Tuple {
     return frame(bone).position;
   }
-  const decomposeHelper = AutoMovieEngineKinematics.prepareDecomposeJointRotation();
+  const decomposeHelper = AutoMovieCoreKinematics.prepareDecomposeJointRotation();
 
   const helpers: IAutoMovieHelperBone[] = [];
   const drivers: IAutoMovieHelperDriver[] = [];
@@ -250,7 +250,7 @@ export function deriveHumanBodyRig(props: {
       const source: AutoMovieHumanoidBone = seg.bone;
       const driver: IFrame = frame(source);
       const inverse: IAutoMovieQuaternion = inverseOf(driver);
-      const decompose = AutoMovieEngineKinematics.prepareDecomposeJointRotation(
+      const decompose = AutoMovieCoreKinematics.prepareDecomposeJointRotation(
         bones.get(source)?.axes ?? props.jointAxes[source],
         props.restFrames[source],
       );

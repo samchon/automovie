@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -13,27 +13,27 @@ export function onSpan(
   length: number,
   radius: number,
 ): IAutoMovieVector3 | null {
-  const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(center, root);
-  const d: number = AutoMovieEngineVector3.length(line);
+  const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(center, root);
+  const d: number = AutoMovieCoreVector3.length(line);
   if (d === 0 || d > radius + length || d < Math.abs(radius - length))
     return null;
-  const u: IAutoMovieVector3 = AutoMovieEngineVector3.scale(line, 1 / d);
+  const u: IAutoMovieVector3 = AutoMovieCoreVector3.scale(line, 1 / d);
   const along: number = (d * d + radius * radius - length * length) / (2 * d);
   const ring: number = Math.sqrt(Math.max(0, radius * radius - along * along));
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     root,
     u,
     along,
   );
-  const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const off: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     toward,
     centre,
   );
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     off,
-    AutoMovieEngineVector3.scale(u, AutoMovieEngineVector3.dot(off, u)),
+    AutoMovieCoreVector3.scale(u, AutoMovieCoreVector3.dot(off, u)),
   );
-  const size: number = AutoMovieEngineVector3.length(across);
+  const size: number = AutoMovieCoreVector3.length(across);
   if (size === 0) return null;
-  return AutoMovieEngineVector3.addScaled(centre, across, ring / size);
+  return AutoMovieCoreVector3.addScaled(centre, across, ring / size);
 }

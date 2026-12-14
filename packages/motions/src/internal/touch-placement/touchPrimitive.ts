@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanContactWindow,
@@ -47,8 +47,8 @@ export function touchPrimitive(
   if (!local.success) return { ...local, value: null };
   const form: IAutoMovieMotionHumanTouchForm.IForm =
     HUMAN_TOUCH_FORM_FORMS[props.kind];
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const weight = clock.envelope(["start", "ready"], ["relax", "end"]);
   const goal: ReturnType<typeof prepareTouchGoal> = prepareTouchGoal(
     props,

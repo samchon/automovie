@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -85,13 +85,13 @@ export function layQuadrupedBodyArchetype<Affordance extends string, D extends s
         generated[id].capDepth,
       ),
     );
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(from, to),
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(from, to),
       0.5,
     );
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreMath.rotationBetween(
       { x: 0, y: 1, z: 0 },
-      AutoMovieEngineVector3.subtract(to, from),
+      AutoMovieCoreVector3.subtract(to, from),
     );
     builder.convex(id, solid, centre, {
       color: coat,
@@ -114,7 +114,7 @@ export function layQuadrupedBodyArchetype<Affordance extends string, D extends s
   builder.ball(
     "withers",
     body.withers * h,
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       (1 - body.withers) * h,
       half - body.withers * h,
@@ -139,7 +139,7 @@ export function layQuadrupedBodyArchetype<Affordance extends string, D extends s
   );
   // The tail's caudal bars split its line from the dock into equal thirds, each a third of its share. Each is a capsule, so a curled joint stays closed and the tip ends round.
   const dock: IAutoMovieVector3 = rig.dock;
-  const tip: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const tip: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     dock.y - body.tail.drop * h,
     dock.z - body.tail.back * h,
@@ -147,7 +147,7 @@ export function layQuadrupedBodyArchetype<Affordance extends string, D extends s
   const caudal: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
     AutoMovieArchetypeQuadrupedBody.TAIL;
   const along: (ratio: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(dock, tip);
+    AutoMovieCoreVector3.prepareLerp(dock, tip);
   caudal.forEach((bone: AutoMovieArchetypeQuadrupedBody.Bone, k: number): void => {
     builder.rod(
       bone,

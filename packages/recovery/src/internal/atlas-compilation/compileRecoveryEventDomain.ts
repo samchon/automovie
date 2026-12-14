@@ -1,4 +1,4 @@
-import { AutoMovieEngineBernsteinAlgebra64 } from "@automovie/engine";
+import { AutoMovieCoreBernsteinAlgebra64 } from "@automovie/core";
 import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
@@ -125,7 +125,7 @@ export function compileRecoveryEventDomain(
     b: Readonly<AutoMovieVector3Tuple>,
     t: number,
   ): Readonly<AutoMovieVector3Tuple> {
-    return AutoMovieEngineBernsteinAlgebra64.value([[...a], [...b]], t);
+    return AutoMovieCoreBernsteinAlgebra64.value([[...a], [...b]], t);
   }
   const sidePieces: Map<
     IAutoMovieRecoveryEventCurveArc,

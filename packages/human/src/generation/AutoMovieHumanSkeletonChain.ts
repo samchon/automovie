@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineCurveMath64,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreCurveMath64,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftChain,
@@ -76,7 +76,7 @@ export namespace AutoMovieHumanSkeletonChain {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): number {
-    return AutoMovieEngineSolidVector.distance(a, b);
+    return AutoMovieCoreSolidVector.distance(a, b);
   }
 
   /** Linear interpolation a + (b - a) t. */
@@ -85,6 +85,6 @@ export namespace AutoMovieHumanSkeletonChain {
     b: AutoMovieVector3Tuple,
     t: number,
   ): AutoMovieVector3Tuple {
-    return AutoMovieEngineCurveMath64.mix(a, b, t);
+    return AutoMovieCoreCurveMath64.mix(a, b, t);
   }
 }

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanEvaluator,
   IAutoMovieMotionHumanPosture,
@@ -115,14 +115,14 @@ export function prepareLayPreparedRoot(
       beneath === undefined
         ? carry(inputs, read)
         : {
-            position: AutoMovieEngineVector3.add(posture.root, read.position),
-            rotation: AutoMovieEngineQuaternion.multiply(read.rotation, beneath),
+            position: AutoMovieCoreVector3.add(posture.root, read.position),
+            rotation: AutoMovieCoreQuaternion.multiply(read.rotation, beneath),
           };
     const whole: number = weight(t);
     const heading: Heading = humanPostureHeadingAngles(
       whole === 1
         ? placed.rotation
-        : AutoMovieEngineQuaternion.prepareSlerp(
+        : AutoMovieCoreQuaternion.prepareSlerp(
             beneath ?? humanPostureHeading(posture),
             placed.rotation,
           )(whole),
@@ -132,7 +132,7 @@ export function prepareLayPreparedRoot(
       root:
         whole === 1
           ? placed.position
-          : AutoMovieEngineVector3.prepareLerp(posture.root, placed.position)(
+          : AutoMovieCoreVector3.prepareLerp(posture.root, placed.position)(
               whole,
             ),
       yaw: heading.yaw,

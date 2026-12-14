@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineDefaultJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreDefaultJointAxes,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -32,7 +32,7 @@ import { HUMAN_JACOBIAN_ZERO } from "./HUMAN_JACOBIAN_ZERO";
  * Parameter body: The unchanged body described by its established rig snapshot.
  * Parameter variables: Requested variables, including duplicates, in output
  * order.
- * Parameter projection: Only AutoMovieEngineKinematics.prepareClampJointToSkeleton for this same unchanged
+ * Parameter projection: Only AutoMovieCoreKinematics.prepareClampJointToSkeleton for this same unchanged
  * skeleton and canonical axes; omitted, an angle variable prepares it here.
  * Returns: The bones each variable moves, in output order, and the reader of
  * fresh motions and the actual clamped joints used for angle variables, from
@@ -47,7 +47,7 @@ export function prepareReadHumanJacobian(
   const clamp =
     projection ??
     (variables.some((variable): boolean => variable.kind === "angle")
-      ? AutoMovieEngineKinematics.prepareClampJointToSkeleton(body.skeleton)
+      ? AutoMovieCoreKinematics.prepareClampJointToSkeleton(body.skeleton)
       : undefined);
   const joints: IJoint[] = [];
   const reads: (readonly [
@@ -78,16 +78,16 @@ export function prepareReadHumanJacobian(
         turning.moves,
         ({ posture, yawed, pitched }: IMoment) =>
           turning.read(
-            AutoMovieEngineVector3.scale(
+            AutoMovieCoreVector3.scale(
               axis === "yaw"
                 ? { x: 0, y: 1, z: 0 }
                 : axis === "pitch"
-                  ? AutoMovieEngineQuaternion.rotateVector(yawed, {
+                  ? AutoMovieCoreQuaternion.rotateVector(yawed, {
                       x: 1,
                       y: 0,
                       z: 0,
                     })
-                  : AutoMovieEngineQuaternion.rotateVector(pitched, {
+                  : AutoMovieCoreQuaternion.rotateVector(pitched, {
                       x: 0,
                       y: 0,
                       z: 1,
@@ -115,8 +115,8 @@ export function prepareReadHumanJacobian(
       turning.moves,
       ({ bones, prefixes }: IMoment) =>
         turning.read(
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreVector3.scale(
+            AutoMovieCoreQuaternion.rotateVector(
               prefixes[at]![depth]!,
               axis,
             ),
@@ -129,8 +129,8 @@ export function prepareReadHumanJacobian(
   const readers: IJointReader[] = joints.map((joint) =>
     prepareJointReader(joint, clamp!),
   );
-  const yaw = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-  const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({
+  const yaw = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const pitch = AutoMovieCoreQuaternion.prepareAxisAngle({
     x: 1,
     y: 0,
     z: 0,
@@ -142,7 +142,7 @@ export function prepareReadHumanJacobian(
       bones: readonly (IAutoMovieChainBone | undefined)[],
     ): IReading => {
       const yawed: IAutoMovieQuaternion = yaw(posture.yaw);
-      const pitched: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const pitched: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         yawed,
         pitch(posture.pitch),
       );
@@ -172,9 +172,9 @@ function prepareTurning(
       pivot: IAutoMovieVector3,
     ): IAutoMovieMotionHumanJacobian.IMotion => ({
       angular: axis,
-      linear: AutoMovieEngineVector3.cross(
+      linear: AutoMovieCoreVector3.cross(
         axis,
-        AutoMovieEngineVector3.scale(pivot, -1),
+        AutoMovieCoreVector3.scale(pivot, -1),
       ),
       moves,
     }),
@@ -188,21 +188,21 @@ function prepareJoint(
   body: IAutoMovieMotionHumanBody,
   bone: AutoMovieHumanoidBone,
 ): IJoint {
-  const index: number = AutoMovieEngineBoneIndex[bone];
+  const index: number = AutoMovieCoreBoneIndex[bone];
   const def: IAutoMovieBone = body.bones[index]!;
   const basis: IAutoMovieJointAxes =
-    AutoMovieEngineKinematics.normalizeJointAxes(
-      body.poseResolution.jointAxes[bone] ?? AutoMovieEngineDefaultJointAxes,
+    AutoMovieCoreKinematics.normalizeJointAxes(
+      body.poseResolution.jointAxes[bone] ?? AutoMovieCoreDefaultJointAxes,
       bone,
     );
   return {
     bone,
     index,
     parent:
-      def.parent === null ? null : AutoMovieEngineBoneIndex[def.parent],
+      def.parent === null ? null : AutoMovieCoreBoneIndex[def.parent],
     rest: def.rest.rotation,
     basis,
-    frame: AutoMovieEngineHumanoidRestFrame[bone],
+    frame: AutoMovieCoreHumanoidRestFrame[bone],
     order:
       basis.rotationOrder === "flexion-abduction-twist"
         ? ["flexion", "abduction", "twist"]
@@ -224,7 +224,7 @@ function prepareJointReader(
   const { bone, parent, rest, basis, frame }: IJoint = joint;
   const factors = joint.order.slice(0, joint.depth).map((name: Name) => ({
     name,
-    turn: AutoMovieEngineQuaternion.prepareAxisAngle(basis[name]),
+    turn: AutoMovieCoreQuaternion.prepareAxisAngle(basis[name]),
     neutral: frame?.[name]?.neutral ?? 0,
     sign: frame?.[name]?.sign ?? 1,
   }));
@@ -246,14 +246,14 @@ function prepareJointReader(
       bones: readonly (IAutoMovieChainBone | undefined)[],
     ): IAutoMovieQuaternion[] => {
       const prefix: IAutoMovieQuaternion[] = [
-        AutoMovieEngineQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(
           parent === null ? heading : bones[parent]!.worldRotation,
           rest,
         ),
       ];
       for (const { name, turn, neutral, sign } of factors)
         prefix.push(
-          AutoMovieEngineQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(
             prefix[prefix.length - 1]!,
             turn(((joint[name] ?? 0) - neutral) / sign),
           ),
@@ -389,7 +389,7 @@ function carriedBy(
   while (stack.length !== 0) {
     const at: AutoMovieHumanoidBone = stack.pop()!;
     out.push(at);
-    for (const child of body.topology.children[AutoMovieEngineBoneIndex[at]] ??
+    for (const child of body.topology.children[AutoMovieCoreBoneIndex[at]] ??
       [])
       stack.push(child.bone);
   }

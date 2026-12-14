@@ -1,11 +1,11 @@
-import { AutoMovieEngineMotionHop } from "@automovie/engine";
+import { AutoMovieCoreMotionHop } from "@automovie/core";
 
 import { hop as hopImplementation } from "../internal/nonhuman-locomotion/frog";
 
 /** Action templates for frogs. */
 export namespace AutoMovieMotionFrog {
   /** The hop's spring, body, ground point and repetition count. */
-  export type IHop = Omit<AutoMovieEngineMotionHop.IProps, "direction">;
+  export type IHop = Omit<AutoMovieCoreMotionHop.IProps, "direction">;
 
   /**
    * Stage repeated vertical hops at one ground point.
@@ -22,14 +22,14 @@ export namespace AutoMovieMotionFrog {
    *
    * @param props The effective spring, world support and hop settings.
    * @returns The prepared hop or the kernel's refusal and correction.
-   * @see {@link AutoMovieEngineMotionHop.prepare} for admission and sampling.
+   * @see {@link AutoMovieCoreMotionHop.prepare} for admission and sampling.
    * @see {@link https://doi.org/10.1016/0021-9290(89)90224-8 | Blickhan's spring-mass model}
    * @see {@link https://github.com/ethz-adrl/towr/blob/d6c6787aba07/towr/src/monoped_gait_generator.cc | TOWR's repeated stance and flight}
    * @see {@link https://doi.org/10.1002/jmor.20504 | Reilly et al. on takeoff and landing across frog species}
    */
   export function hop(
     props: IHop,
-  ): ReturnType<typeof AutoMovieEngineMotionHop.prepare> {
+  ): ReturnType<typeof AutoMovieCoreMotionHop.prepare> {
     return hopImplementation(props);
   }
 }

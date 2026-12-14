@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanToothPlacement,
@@ -30,12 +30,12 @@ export function humanToothCrownSections(
 ): IHumanToothCrownSections {
   const law: IHumanMouthCrownLaw = HUMAN_MOUTH_PRIOR_CROWN[tooth.crown.kind];
   const axis: AutoMovieVector3Tuple = [...tooth.axis] as AutoMovieVector3Tuple;
-  const v: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
-    AutoMovieEngineSolidVector.sub(
+  const v: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
+    AutoMovieCoreSolidVector.sub(
       tooth.out,
-      AutoMovieEngineSolidVector.scale(
+      AutoMovieCoreSolidVector.scale(
         axis,
-        AutoMovieEngineSolidVector.dot(tooth.out, axis),
+        AutoMovieCoreSolidVector.dot(tooth.out, axis),
       ),
     ),
   );
@@ -46,7 +46,7 @@ export function humanToothCrownSections(
   const rows: [number, number, number, number][] = humanToothCrownLawRows(law);
   return {
     axis,
-    u: AutoMovieEngineSolidVector.cross(axis, v),
+    u: AutoMovieCoreSolidVector.cross(axis, v),
     v,
     shoulder: law.shoulder,
     held: rows.map(

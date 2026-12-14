@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieVector3,
@@ -23,18 +23,18 @@ export function prepareHumanShapeFramingSphere(
 ): (pose: IAutoMovieMotionHumanColliders.IPlaced["pose"]) => IHumanBall {
   const local: IAutoMovieMotionHumanColliders.IBall =
     HumanColliderBound(shape);
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     shape.transform.position,
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       shape.transform.rotation,
       local.centre,
     ),
   );
   const radius: number = local.radius;
   return (pose: IAutoMovieMotionHumanColliders.IPlaced["pose"]): IHumanBall => ({
-    centre: AutoMovieEngineVector3.add(
+    centre: AutoMovieCoreVector3.add(
       pose.position,
-      AutoMovieEngineQuaternion.rotateVector(pose.rotation, centre),
+      AutoMovieCoreQuaternion.rotateVector(pose.rotation, centre),
     ),
     radius,
   });

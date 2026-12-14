@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -34,8 +34,8 @@ export function createScrewdriverArchetype(
   builder.rod(
     "shank",
     0.003,
-    AutoMovieEngineVector3.create(0, handle, 0),
-    AutoMovieEngineVector3.create(0, length, 0),
+    AutoMovieCoreVector3.create(0, handle, 0),
+    AutoMovieCoreVector3.create(0, length, 0),
     { color: "#b9bcc0", density: 11 },
   );
   builder.affordance({
@@ -43,7 +43,7 @@ export function createScrewdriverArchetype(
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, length, 0),
+      AutoMovieCoreVector3.create(0, length, 0),
     ),
     extent: null,
   });

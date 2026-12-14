@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
@@ -33,7 +33,7 @@ export function prepareHumanArmCarriedJacobian(
           ? placed.elbow
           : placed.wrist;
     const moved: ReturnType<typeof preparePointMotion> = preparePointMotion(
-      AutoMovieEngineVector3.subtract(p, origin),
+      AutoMovieCoreVector3.subtract(p, origin),
     );
     return jac.segments.map(
       (

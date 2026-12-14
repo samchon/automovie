@@ -14,7 +14,7 @@ const withNextra = nextra({});
  */
 const WORKSPACE_PACKAGES: string[] = [
   "@automovie/archetypes",
-  "@automovie/engine",
+  "@automovie/core",
   "@automovie/gallery",
   "@automovie/human",
   "@automovie/interface",
@@ -26,7 +26,7 @@ const WORKSPACE_PACKAGES: string[] = [
 /** Pre-bundled workspace modules emitted by `pnpm run build:prebundle`. */
 const PREBUNDLE_ALIASES: readonly [string, string][] = [
   ["@automovie/interface", "interface.mjs"],
-  ["@automovie/engine", "engine.mjs"],
+  ["@automovie/core", "engine.mjs"],
   ["@automovie/ingest", "ingest.mjs"],
   ["@automovie/human", "human.mjs"],
   ["@automovie/archetypes", "archetypes.mjs"],

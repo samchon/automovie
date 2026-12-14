@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieGeometryError,
@@ -55,8 +55,8 @@ export function createRacketArchetype(
   builder.rod(
     "handle",
     d.gripDiameter / 2,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, d.handleLength, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, d.handleLength, 0),
     {
       color: "#2c2f33",
     },
@@ -65,35 +65,35 @@ export function createRacketArchetype(
     builder.rod(
       "throat",
       thick / 2,
-      AutoMovieEngineVector3.create(0, d.handleLength, 0),
-      AutoMovieEngineVector3.create(0, base, 0),
+      AutoMovieCoreVector3.create(0, d.handleLength, 0),
+      AutoMovieCoreVector3.create(0, base, 0),
       {
         color: "#8a8d91",
         opacity: kind === "tennis" ? 0 : undefined,
       },
     );
-  const head: ReturnType<typeof AutoMovieEngineVector3.create> =
-    AutoMovieEngineVector3.create(0, base + d.headLength / 2, 0);
+  const head: ReturnType<typeof AutoMovieCoreVector3.create> =
+    AutoMovieCoreVector3.create(0, base + d.headLength / 2, 0);
   const material: IRacketMaterial = {
     color: RACKET_HEAD_COLORS[kind],
     density: 0.3,
   };
   if (kind === "padel") {
-    const contour: ReturnType<typeof AutoMovieEngineVector3.create>[] = [];
+    const contour: ReturnType<typeof AutoMovieCoreVector3.create>[] = [];
     for (let i: number = 0; i < RACKET_PADEL_RIM_SEGMENTS; ++i) {
       const angle: number = (2 * Math.PI * i) / RACKET_PADEL_RIM_SEGMENTS;
       const x: number = (Math.cos(angle) * d.headWidth) / 2;
       const y: number = (Math.sin(angle) * d.headLength) / 2;
       contour.push(
-        AutoMovieEngineVector3.create(x, y, -thick / 2),
-        AutoMovieEngineVector3.create(x, y, thick / 2),
+        AutoMovieCoreVector3.create(x, y, -thick / 2),
+        AutoMovieCoreVector3.create(x, y, thick / 2),
       );
     }
     builder.convex("head", contour, head, material);
   } else if (kind === "tennis") {
     builder.box(
       "head",
-      AutoMovieEngineVector3.create(d.headWidth, d.headLength, thick),
+      AutoMovieCoreVector3.create(d.headWidth, d.headLength, thick),
       head,
       {
         ...material,
@@ -134,7 +134,7 @@ export function createRacketArchetype(
   } else
     builder.box(
       "head",
-      AutoMovieEngineVector3.create(d.headWidth, d.headLength, thick),
+      AutoMovieCoreVector3.create(d.headWidth, d.headLength, thick),
       head,
       material,
     );
@@ -143,9 +143,9 @@ export function createRacketArchetype(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, d.handleLength / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, d.handleLength / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -157,9 +157,9 @@ export function createRacketArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, base + d.headLength / 2, thick / 2),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, base + d.headLength / 2, thick / 2),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width: d.headWidth,
@@ -170,9 +170,9 @@ export function createRacketArchetype(
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, base + d.headLength / 2, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, base + d.headLength / 2, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

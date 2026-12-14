@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionPropLaunch,
@@ -51,9 +51,9 @@ export function prepareCloses(
     prepareInspectCatchSphereHand(body, side);
   return (frame: IAutoMovieRigidTransform): boolean =>
     inspect(
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         frame.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre),
+        AutoMovieCoreQuaternion.rotateVector(frame.rotation, sphere.centre),
       ),
       sphere.radius,
       bones,

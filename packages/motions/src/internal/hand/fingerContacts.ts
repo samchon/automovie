@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -54,7 +54,7 @@ export function fingerContacts(
       note,
       side: contact.side ?? props.side ?? "right",
       point: frame.position,
-      normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+      normal: AutoMovieCoreQuaternion.rotateVector(frame.rotation, {
         x: 0,
         y: 1,
         z: 0,

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineViewAxis,
-  AutoMovieEngineViewSection,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreViewAxis,
+  AutoMovieCoreViewSection,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanHeadEyeOpening,
   IAutoMovieHumanHeadLayout,
@@ -73,7 +73,7 @@ export function humanHeadEyePartsOf(plan: IAutoMovieHumanHeadLayout): IAutoMovie
       }
       return {
         name: `globe.${side}`,
-        axis: AutoMovieEngineViewAxis.straight(centre, [0, 0, 1], [0, 1, 0]),
+        axis: AutoMovieCoreViewAxis.straight(centre, [0, 0, 1], [0, 1, 0]),
         stations,
         front: { positive: outline(r[2], 1), negative: outline(r[2], -1) },
         side: { positive: outline(r[1], 1), negative: outline(r[1], -1) },
@@ -84,7 +84,7 @@ export function humanHeadEyePartsOf(plan: IAutoMovieHumanHeadLayout): IAutoMovie
               (station: number): IAutoMovieViewPart.IKnot => ({
                 site: `globe.${side}.ellipse`,
                 station,
-                value: AutoMovieEngineViewSection.ELLIPSE,
+                value: AutoMovieCoreViewSection.ELLIPSE,
               }),
             ),
           },
@@ -283,7 +283,7 @@ function openings(
               (station: number): IAutoMovieViewPart.IKnot => ({
                 site: "fissure.cutter",
                 station,
-                value: AutoMovieEngineViewSection.ELLIPSE,
+                value: AutoMovieCoreViewSection.ELLIPSE,
               }),
             ),
           },
@@ -310,10 +310,10 @@ function openings(
  */
 function bernstein(p: ICubic, t: number): number {
   return (
-    AutoMovieEngineMath.pow(1 - t, 3) * p[0] +
+    AutoMovieCoreMath.pow(1 - t, 3) * p[0] +
     3 * (1 - t) ** 2 * t * p[1] +
     3 * (1 - t) * t * t * p[2] +
-    AutoMovieEngineMath.pow(t, 3) * p[3]
+    AutoMovieCoreMath.pow(t, 3) * p[3]
   );
 }
 

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 
 import type { IDescent } from "./IDescent";
 import { prepareVertical } from "./prepareVertical";
 
-const G: number = AutoMovieEngineGravity.STANDARD;
+const G: number = AutoMovieCoreGravity.STANDARD;
 
 test("falls from rest as -ln(cosh(sqrt(g k) t)) / k and lands after the drop", () => {
   for (const k of [0.002, 0.004, 0.3])

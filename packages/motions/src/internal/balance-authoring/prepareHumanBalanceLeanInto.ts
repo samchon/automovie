@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -95,7 +95,7 @@ export function prepareHumanBalanceLeanInto<Instant extends string>(
     if (!sampled.success) return withContactWarnings(sampled, { warnings });
     if (sampled !== first) warnings.push(...(sampled.warnings ?? []));
     const { beneath, shift }: typeof sampled.value = sampled.value;
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const delta: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       shift,
       weigh(key.time),
     );
@@ -106,7 +106,7 @@ export function prepareHumanBalanceLeanInto<Instant extends string>(
         ? tipped(beneath, delta)
         : {
             ...beneath,
-            root: AutoMovieEngineVector3.add(beneath.root, delta),
+            root: AutoMovieCoreVector3.add(beneath.root, delta),
           },
     });
   }

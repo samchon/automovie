@@ -1,4 +1,4 @@
-import { AutoMovieEngineIllinois } from "@automovie/engine";
+import { AutoMovieCoreIllinois } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -46,7 +46,7 @@ export function prepareHumanBalancePoise(
   const search: ReturnType<typeof readHumanValidation<IAutoMovieRootSearch>> = readHumanValidation(
     context,
     (): IAutoMovieRootSearch =>
-      AutoMovieEngineIllinois.search(
+      AutoMovieCoreIllinois.search(
         (ratio: number): number =>
           Object.is(ratio, 0)
             ? first.distance

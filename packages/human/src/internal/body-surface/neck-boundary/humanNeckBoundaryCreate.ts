@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineLoftSectionNative,
-  AutoMovieEngineViewOutline,
-  AutoMovieEngineViewOutlineRead,
-  AutoMovieEngineViewSection,
-} from "@automovie/engine";
+  AutoMovieCoreLoftSectionNative,
+  AutoMovieCoreViewOutline,
+  AutoMovieCoreViewOutlineRead,
+  AutoMovieCoreViewSection,
+} from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanHeadNeckCurves,
@@ -31,9 +31,9 @@ export function humanNeckBoundaryCreate(
   controls: IAutoMovieHumanHeadNeckCurves.IOutput,
   station: number,
 ): IAutoMovieResult<IAutoMovieHumanNeckBoundary.IOutput, IAutoMovieGeometryError, null> {
-  const radius = AutoMovieEngineViewOutline.create(controls.radius);
+  const radius = AutoMovieCoreViewOutline.create(controls.radius);
   if (!radius.success) return radius;
-  const centre = AutoMovieEngineViewOutline.create(controls.centre);
+  const centre = AutoMovieCoreViewOutline.create(controls.centre);
   if (!centre.success) return centre;
   const originAt = read(centre.value, station);
   if (!originAt.success) return originAt;
@@ -57,13 +57,13 @@ export function humanNeckBoundaryCreate(
         extent(controls.extents.right),
       ],
       shoulders: [
-        [AutoMovieEngineViewSection.ELLIPSE, 0, 0],
-        [AutoMovieEngineViewSection.ELLIPSE, 0, 0],
-        [AutoMovieEngineViewSection.ELLIPSE, 0, 0],
-        [AutoMovieEngineViewSection.ELLIPSE, 0, 0],
+        [AutoMovieCoreViewSection.ELLIPSE, 0, 0],
+        [AutoMovieCoreViewSection.ELLIPSE, 0, 0],
+        [AutoMovieCoreViewSection.ELLIPSE, 0, 0],
+        [AutoMovieCoreViewSection.ELLIPSE, 0, 0],
       ],
     };
-  const native = AutoMovieEngineLoftSectionNative.jet(inputs);
+  const native = AutoMovieCoreLoftSectionNative.jet(inputs);
   if (!native.success) return native;
   const admitted = native.value(0);
   if (!admitted.success) return admitted;
@@ -126,7 +126,7 @@ function read(
   outline: IAutoMovieViewOutline.IOutline,
   station: number,
 ): IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError, null> {
-  const outcome = AutoMovieEngineViewOutlineRead.at(outline, station);
+  const outcome = AutoMovieCoreViewOutlineRead.at(outline, station);
   if (!outcome.success) return outcome;
   if (outcome.value.stationJet === null)
     return humanResultFailure(

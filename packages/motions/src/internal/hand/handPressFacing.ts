@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieQuaternion,
@@ -15,20 +15,20 @@ import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 export function handPressFacing(
   props: IAutoMovieMotionHumanHand.IPressFacing,
 ): IAutoMovieQuaternion {
-  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const toward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     props.point,
     props.from,
   );
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const along: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     toward,
     props.normal,
-    -AutoMovieEngineVector3.dot(toward, props.normal),
+    -AutoMovieCoreVector3.dot(toward, props.normal),
   );
   return prepareRotation(props.side)({
     fingers:
-      AutoMovieEngineVector3.length(along) > 0
+      AutoMovieCoreVector3.length(along) > 0
         ? along
         : { x: 0, y: 0, z: 1 },
-    palm: AutoMovieEngineVector3.scale(props.normal, -1),
+    palm: AutoMovieCoreVector3.scale(props.normal, -1),
   });
 }

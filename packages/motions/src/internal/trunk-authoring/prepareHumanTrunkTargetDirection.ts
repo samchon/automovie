@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -29,7 +29,7 @@ export function prepareHumanTrunkTargetDirection(
     target.target,
   )().at;
   const rest: IAutoMovieVector3 =
-    context.body.rest[AutoMovieEngineBoneIndex.hips]!;
+    context.body.rest[AutoMovieCoreBoneIndex.hips]!;
   const sign: number = target.away === true ? -1 : 1;
   return (
     posture: IAutoMovieMotionHumanPosture,
@@ -37,12 +37,12 @@ export function prepareHumanTrunkTargetDirection(
   ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> => {
     const observed: ReturnType<typeof frame> = frame(t);
     if (!observed.success) return observed;
-    const value: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(
+    const value: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.subtract(
         observed.value.position,
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           posture.root,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             humanPostureHeading(posture),
             rest,
           ),

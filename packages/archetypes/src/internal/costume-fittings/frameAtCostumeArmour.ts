@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -18,6 +18,6 @@ export function frameAtCostumeArmour(
   return AutoMovieArchetypeFrame.facing(
     at,
     up,
-    AutoMovieEngineVector3.cross(up, COSTUME_ARMOUR_FORWARD),
+    AutoMovieCoreVector3.cross(up, COSTUME_ARMOUR_FORWARD),
   );
 }

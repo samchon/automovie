@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineSkinning,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreSkinning,
+} from "@automovie/core";
 import {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -49,7 +49,7 @@ import { readHelperSkinBone } from "./readHelperSkinBone";
  *
  * The skeleton's helpers first add the shares of the humanoid bones' angles
  * they follow, as an eyelid follows its eye, then take the local frames
- * `AutoMovieEngineSkinning.prepareHelperLocals` composes from the pose's
+ * `AutoMovieCoreSkinning.prepareHelperLocals` composes from the pose's
  * `helpers`, the same frames the engine skins with.
  *
  * Morph targets that `buildModel` recorded as pose-driven take the weights
@@ -72,8 +72,8 @@ export function prepareApplyPose(
   jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
 ): IAutoMovieRenderModelInstance["applyPose"] {
-  const topology = AutoMovieEngineKinematics.indexSkeletonTopology(skeleton);
-  const resolve = AutoMovieEngineKinematics.prepareResolvePose(
+  const topology = AutoMovieCoreKinematics.indexSkeletonTopology(skeleton);
+  const resolve = AutoMovieCoreKinematics.prepareResolvePose(
     skeleton,
     jointAxes,
     restFrames,
@@ -120,20 +120,20 @@ export function prepareApplyPose(
   // The drivers read and the twist helpers compose their sources' clinical
   // angles through the same axes and rest frames as the engine's skin.
   const follow: (pose: IAutoMoviePose) => IAutoMoviePose =
-    AutoMovieEngineKinematics.prepareResolveHelperFollow(
+    AutoMovieCoreKinematics.prepareResolveHelperFollow(
       skeleton,
       jointAxes,
       restFrames,
     );
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
-    AutoMovieEngineKinematics.skeletonJointAxes(skeleton, jointAxes);
+    AutoMovieCoreKinematics.skeletonJointAxes(skeleton, jointAxes);
   const helperLocals: (
     pose: Pick<IAutoMoviePose, "helpers">,
     posed?: readonly IAutoMovieResolvedBone[],
   ) => readonly Pick<
     IAutoMovieTransform,
     "translation" | "rotation" | "scale"
-  >[] = AutoMovieEngineSkinning.prepareHelperLocals(
+  >[] = AutoMovieCoreSkinning.prepareHelperLocals(
     skeleton.helpers ?? [],
     (skeleton.helpers ?? []).length === 0
       ? undefined
@@ -173,7 +173,7 @@ export function prepareApplyPose(
     morphs.push({
       mesh,
       indices: drivers.map((driver) => dictionary[driver.name]),
-      read: AutoMovieEngineSkinning.prepareMorphTargetWeights(drivers),
+      read: AutoMovieCoreSkinning.prepareMorphTargetWeights(drivers),
     });
   });
 
@@ -197,7 +197,7 @@ export function prepareApplyPose(
       const source = resolved[sourceIndex];
       if (source === undefined) continue;
       const local: IAutoMovieQuaternion =
-        AutoMovieEngineSkinning.resolveRollHelperRotation(
+        AutoMovieCoreSkinning.resolveRollHelperRotation(
           sourceRestLocal,
           source.localRotation,
           helper,

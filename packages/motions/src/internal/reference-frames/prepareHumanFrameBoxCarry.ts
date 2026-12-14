@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -37,8 +37,8 @@ export function prepareHumanFrameBoxCarry(
   const { gripLeft, gripRight } = body.surfaces.sockets;
   const posed: ReturnType<typeof prepareHumanPostureBones> =
     prepareHumanPostureBones(body, [gripLeft.bone, gripRight.bone, "chest"]);
-  const left: number = AutoMovieEngineBoneIndex[gripLeft.bone];
-  const right: number = AutoMovieEngineBoneIndex[gripRight.bone];
+  const left: number = AutoMovieCoreBoneIndex[gripLeft.bone];
+  const right: number = AutoMovieCoreBoneIndex[gripRight.bone];
   const omit: ReturnType<typeof prepareOmitHumanLimbs> =
     prepareOmitHumanLimbs(["leftArm", "rightArm"]);
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform => {
@@ -51,17 +51,17 @@ export function prepareHumanFrameBoxCarry(
     const r: IAutoMovieResolvedBone = bones[right]!;
     // Godot 8bcb7986, transform_3d.cpp, interpolates the origin independently.
     return {
-      position: AutoMovieEngineVector3.prepareLerp(
-        AutoMovieEngineVector3.add(
+      position: AutoMovieCoreVector3.prepareLerp(
+        AutoMovieCoreVector3.add(
           l.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(l.worldRotation, gripLeft.point),
+          AutoMovieCoreQuaternion.rotateVector(l.worldRotation, gripLeft.point),
         ),
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           r.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(r.worldRotation, gripRight.point),
+          AutoMovieCoreQuaternion.rotateVector(r.worldRotation, gripRight.point),
         ),
       )(0.5),
-      rotation: bones[AutoMovieEngineBoneIndex.chest]!.worldRotation,
+      rotation: bones[AutoMovieCoreBoneIndex.chest]!.worldRotation,
     };
   };
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -39,7 +39,7 @@ export function prepareWristAt(
       rotation:
         goal.frame === undefined
           ? goal.rotation
-          : AutoMovieEngineQuaternion.multiply(
+          : AutoMovieCoreQuaternion.multiply(
               goal.frame.rotation,
               goal.rotation,
             ),

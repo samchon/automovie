@@ -1,4 +1,4 @@
-import { AutoMovieEngineHumanoidSurfaceRegions } from "@automovie/engine";
+import { AutoMovieCoreHumanoidSurfaceRegions } from "@automovie/core";
 import type {
   IAutoMovieHumanBindBone,
   IAutoMovieVector3,
@@ -38,7 +38,7 @@ export function resolveHumanPolygonFaceAnchors(
   const offset: THREE.Vector3 = new THREE.Vector3();
   function front(site: "nose" | "mouth"): [number, number] | undefined {
     const d: IAutoMovieVector3 =
-      AutoMovieEngineHumanoidSurfaceRegions.TABLE[site]!.direction;
+      AutoMovieCoreHumanoidSurfaceRegions.TABLE[site]!.direction;
     // The engine directions are canonical. Reflect them into the drawing's
     // head frame, then use the same centred station on its actual triangles.
     const direction: THREE.Vector3 = new THREE.Vector3(

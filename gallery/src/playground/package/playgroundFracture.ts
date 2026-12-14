@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineRandom,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreRandom,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieError,
   IAutoMovieModelPart,
@@ -29,7 +29,7 @@ export function playgroundFracture(
 ): IPreparedFracture {
   const { geometry, release, floor, friction, velocities, variation } = law.params;
   const initial = playgroundEntityLaw.placement(object);
-  const entity = { ...AutoMovieEngineEntity.fromModel(model), id: object.subject };
+  const entity = { ...AutoMovieCoreEntity.fromModel(model), id: object.subject };
   const errors: IAutoMovieError[] = [];
   const warnings: IAutoMovieError[] = [];
   function context<Finding extends IAutoMovieError>(error: Finding): Finding {
@@ -92,9 +92,9 @@ export function playgroundFracture(
     });
     return preview(landed);
   }
-  const relative = AutoMovieEngineRigidTransform.prepareRelative(root);
-  const random = AutoMovieEngineRandom.createRandom(
-    AutoMovieEngineRandom.deriveSeed(seed, object.subject, law.name),
+  const relative = AutoMovieCoreRigidTransform.prepareRelative(root);
+  const random = AutoMovieCoreRandom.createRandom(
+    AutoMovieCoreRandom.deriveSeed(seed, object.subject, law.name),
   );
   const surface = {
     point: { x: root.position.x, y: floor, z: root.position.z },
@@ -161,7 +161,7 @@ export function playgroundFracture(
     const fragments: readonly AutoMovieMotionProp.IFracturePiecePlacement[] | null = landed.at(from);
     if (fragments === null || fragments.length === 0) return { plan: intact(intactFrame) };
     const parts: IAutoMovieModelPart[] = fragments.map(({ shard }) => displayPart(shard));
-    const relative = AutoMovieEngineRigidTransform.prepareRelative(initial);
+    const relative = AutoMovieCoreRigidTransform.prepareRelative(initial);
     return {
       fracture: { subject: object.subject, from, parts },
       plan: {

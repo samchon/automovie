@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -53,7 +53,7 @@ export function createInsect(
   builder.ball(
     "head",
     head,
-    AutoMovieEngineVector3.create(0, axis, length / 2 - head),
+    AutoMovieCoreVector3.create(0, axis, length / 2 - head),
     {
       color: DARK,
     },
@@ -63,7 +63,7 @@ export function createInsect(
   builder.ball(
     "thorax",
     thorax,
-    AutoMovieEngineVector3.create(0, axis, middle),
+    AutoMovieCoreVector3.create(0, axis, middle),
     {
       color: DARK,
     },
@@ -76,7 +76,7 @@ export function createInsect(
           { length: 8 },
           (_: unknown, j: number): IAutoMovieVector3 => {
             const angle: number = (j * Math.PI) / 4;
-            return AutoMovieEngineVector3.create(
+            return AutoMovieCoreVector3.create(
               radius * length * Math.cos(angle),
               axis + radius * length * Math.sin(angle),
               z * length,
@@ -92,17 +92,17 @@ export function createInsect(
   // on the ground; the elbowed antennae reach up and ahead from the head.
   for (const [side, x] of SIDES) {
     LEGS.forEach(([root, foot]: readonly [number, number], k: number): void => {
-      const hip: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      const hip: IAutoMovieVector3 = AutoMovieCoreVector3.create(
         x * HIP_OUT * length,
         axis - HIP_DOWN * length,
         middle + root * length,
       );
-      const toe: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      const toe: IAutoMovieVector3 = AutoMovieCoreVector3.create(
         x * FOOT_OUT * length,
         0,
         middle + foot * length,
       );
-      const knee: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      const knee: IAutoMovieVector3 = AutoMovieCoreVector3.create(
         x * KNEE_OUT * length,
         axis,
         (hip.z + toe.z) / 2,
@@ -117,12 +117,12 @@ export function createInsect(
     builder.rod(
       `${side}-antenna`,
       ANTENNA_RADIUS * length,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         x * ANTENNA_ROOT * length,
         axis + ANTENNA_ROOT * length,
         length / 2 - head / 2,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         x * ANTENNA_TIP[0] * length,
         axis + ANTENNA_TIP[1] * length,
         ANTENNA_TIP[2] * length,
@@ -181,9 +181,9 @@ export function createInsect(
       id: `${side}Wing`,
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(rootX, wingY, rootZ),
-        AutoMovieEngineVector3.create(0, x, 0),
-        AutoMovieEngineVector3.create(x, 0, 0),
+        AutoMovieCoreVector3.create(rootX, wingY, rootZ),
+        AutoMovieCoreVector3.create(0, x, 0),
+        AutoMovieCoreVector3.create(x, 0, 0),
       ),
       extent: null,
       travel: FOLD,
@@ -217,7 +217,7 @@ function plate(
 ): IAutoMovieVector3[] {
   return [0, -thickness].flatMap((down: number): IAutoMovieVector3[] =>
     outline.map(([span, ahead]: readonly [number, number]): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.create(rootX + out * span, y + down, rootZ + ahead),
+      AutoMovieCoreVector3.create(rootX + out * span, y + down, rootZ + ahead),
     ),
   );
 }

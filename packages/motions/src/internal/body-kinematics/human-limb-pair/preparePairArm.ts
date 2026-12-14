@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -34,8 +34,8 @@ export function preparePairArm(
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
   const mine: IPairBones = side === "left" ? LEFT : RIGHT;
   const theirs: IPairBones = side === "left" ? RIGHT : LEFT;
-  const elbow: number = AutoMovieEngineBoneIndex[mine.lower];
-  const wrist: number = AutoMovieEngineBoneIndex[mine.hand];
+  const elbow: number = AutoMovieCoreBoneIndex[mine.lower];
+  const wrist: number = AutoMovieCoreBoneIndex[mine.hand];
   const obstacles: ReturnType<typeof prepareHumanArmObstacles> =
     prepareHumanArmObstacles(body, [other]);
   const overshoot: ReturnType<typeof prepareHumanArmOvershoot> =
@@ -52,11 +52,11 @@ export function preparePairArm(
     read: (pose: IAutoMoviePose): IAutoMovieMotionHumanArmClearance.IArm => {
       const placed: (IAutoMovieJointPose | undefined)[] = [];
       for (const joint of pose.joints) {
-        const at: number = AutoMovieEngineBoneIndex[joint.bone];
+        const at: number = AutoMovieCoreBoneIndex[joint.bone];
         if (placed[at] === undefined) placed[at] = joint;
       }
       return {
-        upper: triple(placed[AutoMovieEngineBoneIndex[mine.upper]]),
+        upper: triple(placed[AutoMovieCoreBoneIndex[mine.upper]]),
         lower: triple(placed[elbow]),
         hand: triple(placed[wrist]),
       };

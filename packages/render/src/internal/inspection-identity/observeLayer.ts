@@ -1,4 +1,4 @@
-import { AutoMovieEngineCollision } from "@automovie/engine";
+import { AutoMovieCoreCollision } from "@automovie/core";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieSceneCollision,
@@ -93,7 +93,7 @@ export function observeLayer(
       layer.localSeconds,
     );
   const result: IAutoMovieSceneCollision.IResult =
-    AutoMovieEngineCollision.measureSceneCollision(
+    AutoMovieCoreCollision.measureSceneCollision(
       {
         parts: collected.parts,
         geometry: props.geometry,

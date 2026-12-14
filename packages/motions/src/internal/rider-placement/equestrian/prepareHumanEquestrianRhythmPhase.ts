@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 /**
  * Prepare the phase between adjacent touchdowns, at rest outside the track.
@@ -11,7 +11,7 @@ export function prepareHumanEquestrianRhythmPhase(
   const last: number = touchdowns.length - 1;
   if (last < 1) return (): number => 0;
   const segment: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareSegment(
+    AutoMovieCoreKeyframeSearch.prepareSegment(
       touchdowns.length,
       (index: number): number => touchdowns[index]!,
       "next",

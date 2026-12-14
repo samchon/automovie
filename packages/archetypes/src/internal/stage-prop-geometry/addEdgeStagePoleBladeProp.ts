@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -25,17 +25,17 @@ export function addEdgeStagePoleBladeProp(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         ((lower[2] + upper[2]) / 2) * height,
         ((lower[0] + upper[0]) / 2) * height,
         0,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         upper[0] - lower[0],
         lower[2] - upper[2],
         0,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         upper[2] - lower[2],
         upper[0] - lower[0],
         0,

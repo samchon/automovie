@@ -1,4 +1,4 @@
-import { AutoMovieEngineAnkleDorsiflexion } from "@automovie/engine";
+import { AutoMovieCoreAnkleDorsiflexion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditRange,
@@ -66,14 +66,14 @@ describe("measureHumanAuditUnloadedRange", () => {
     const lifted = measureHumanAuditUnloadedRange(planted(0.5), thirty, "a", 4);
     assert.equal(lifted.overshoot.where, "leftFoot flexion unloaded");
     assert.equal(lifted.overshoot.time, 0.5);
-    assert.ok(Math.abs(lifted.overshoot.value - (30 - AutoMovieEngineAnkleDorsiflexion.unloaded)) <= ROUNDING);
+    assert.ok(Math.abs(lifted.overshoot.value - (30 - AutoMovieCoreAnkleDorsiflexion.unloaded)) <= ROUNDING);
     assert.ok(Math.abs(lifted.share - 0.6) <= ROUNDING);
     assert.deepEqual(read, [0.5, 0.75, 1]);
   });
 
   test("reads a lifted foot at the unloaded limit as within it", () => {
     assert.deepEqual(
-      measureHumanAuditUnloadedRange(planted(0.5), posed(AutoMovieEngineAnkleDorsiflexion.unloaded).posed, "a", 4),
+      measureHumanAuditUnloadedRange(planted(0.5), posed(AutoMovieCoreAnkleDorsiflexion.unloaded).posed, "a", 4),
       NONE,
     );
   });

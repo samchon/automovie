@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 
 /*
  * The inchworm's reaches, solved on its body in its middle plane: a chain from
@@ -29,8 +29,8 @@ import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
  */
 /**
  * The resolution of the fold's flexion, degrees: the film's angle
- * refinement (`AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE`), which moves
+ * refinement (`AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE`), which moves
  * a thigh's front about 2 mm against the abdomen.
  */
 export const CRAWL_CHAIN_RESOLUTION: number =
-  AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE;
+  AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE;

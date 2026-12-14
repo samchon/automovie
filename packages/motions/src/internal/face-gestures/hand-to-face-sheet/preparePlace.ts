@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -50,8 +50,8 @@ export function preparePlace(
       })({ x: 0, y: rise, z: Math.sqrt(reach ** 2 - rise ** 2) });
       return {
         point,
-        normal: AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.subtract(point, eyes),
+        normal: AutoMovieCoreVector3.normalize(
+          AutoMovieCoreVector3.subtract(point, eyes),
         ),
       };
     };

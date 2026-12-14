@@ -1,13 +1,13 @@
 import {
-  AutoMovieEngineConstructionViews,
-  AutoMovieEngineIllinois,
-  AutoMovieEngineLoftSectionNative,
-  AutoMovieEngineLoftViewRead,
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineViewAxis,
-  AutoMovieEngineViewOutline,
-  AutoMovieEngineViewOutlineRead,
-} from "@automovie/engine";
+  AutoMovieCoreConstructionViews,
+  AutoMovieCoreIllinois,
+  AutoMovieCoreLoftSectionNative,
+  AutoMovieCoreLoftViewRead,
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreViewAxis,
+  AutoMovieCoreViewOutline,
+  AutoMovieCoreViewOutlineRead,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionView,
@@ -96,14 +96,14 @@ function legReader(
       "construction",
     );
   const centres: Vec3[] = view.axis.centres.map(
-    AutoMovieEngineConstructionViews.point,
+    AutoMovieCoreConstructionViews.point,
   );
-  const runsResult: ReturnType<typeof AutoMovieEngineViewAxis.runs> =
-    AutoMovieEngineViewAxis.runs(
+  const runsResult: ReturnType<typeof AutoMovieCoreViewAxis.runs> =
+    AutoMovieCoreViewAxis.runs(
       centres,
       view.axis.halves.map(
         (value: number): number =>
-          value * AutoMovieEngineConstructionViews.SCALE,
+          value * AutoMovieCoreConstructionViews.SCALE,
       ),
     );
   if (!runsResult.success) return runsResult;
@@ -169,7 +169,7 @@ function legReader(
       )
         continue;
       // A failed or empty reading has no residual and stops the root search.
-      const found: IAutoMovieRootSearch = AutoMovieEngineIllinois.search(
+      const found: IAutoMovieRootSearch = AutoMovieCoreIllinois.search(
         (x: number): number | null => {
           const at: IAutoMovieResult<Reading | null, IAutoMovieGeometryError, null> = evaluate(
             x,
@@ -259,9 +259,9 @@ function radial(
   function plane(station: number): number {
     const frame: ReturnType<IAutoMovieViewPart["axis"]["at"]> =
       field.part.axis.at(station);
-    return AutoMovieEngineSolidVector.dot(
-      AutoMovieEngineSolidVector.sub(point, frame.origin),
-      AutoMovieEngineViewAxis.normal(frame),
+    return AutoMovieCoreSolidVector.dot(
+      AutoMovieCoreSolidVector.sub(point, frame.origin),
+      AutoMovieCoreViewAxis.normal(frame),
     );
   }
   const a: number = plane(domain[0]);
@@ -275,7 +275,7 @@ function radial(
       "construction",
     );
   if (a * b > 0) return { success: true, value: null };
-  const station: number | null = AutoMovieEngineIllinois.root(
+  const station: number | null = AutoMovieCoreIllinois.root(
     plane,
     domain[0],
     domain[1],
@@ -292,12 +292,12 @@ function radial(
     );
   const frame: ReturnType<IAutoMovieViewPart["axis"]["at"]> =
     field.part.axis.at(station);
-  const delta: Vec3 = AutoMovieEngineSolidVector.sub(point, frame.origin);
-  const u: number = AutoMovieEngineSolidVector.dot(delta, frame.u);
-  const v: number = AutoMovieEngineSolidVector.dot(delta, frame.v);
+  const delta: Vec3 = AutoMovieCoreSolidVector.sub(point, frame.origin);
+  const u: number = AutoMovieCoreSolidVector.dot(delta, frame.u);
+  const v: number = AutoMovieCoreSolidVector.dot(delta, frame.v);
   const phase: number = Math.atan2(v, u);
-  const valuesResult: ReturnType<typeof AutoMovieEngineLoftViewRead.values> =
-    AutoMovieEngineLoftViewRead.values(field.source, station);
+  const valuesResult: ReturnType<typeof AutoMovieCoreLoftViewRead.values> =
+    AutoMovieCoreLoftViewRead.values(field.source, station);
   if (!valuesResult.success) return valuesResult;
   const values: typeof valuesResult.value = valuesResult.value;
   if (values.extents.every((value: number): boolean => value === 0))
@@ -306,8 +306,8 @@ function radial(
       value: { residual: Math.hypot(u, v), station, phase },
     };
   try {
-    const prepared: ReturnType<typeof AutoMovieEngineLoftSectionNative.point> =
-      AutoMovieEngineLoftSectionNative.point(values);
+    const prepared: ReturnType<typeof AutoMovieCoreLoftSectionNative.point> =
+      AutoMovieCoreLoftSectionNative.point(values);
     if (!prepared.success) return prepared;
     const sampled: ReturnType<typeof prepared.value> = prepared.value(phase);
     if (!sampled.success) return sampled;
@@ -345,11 +345,11 @@ function apBounds(
       domain[0],
       domain[1],
       ...outline.knots.map((k: IAutoMovieViewPart.IKnot): number => k.station),
-      ...AutoMovieEngineViewOutline.criticalStations(outline),
+      ...AutoMovieCoreViewOutline.criticalStations(outline),
     ].filter((s: number): boolean => s >= domain[0] && s <= domain[1]);
     for (const station of stations) {
-      const valueResult: ReturnType<typeof AutoMovieEngineViewOutlineRead.value> =
-        AutoMovieEngineViewOutlineRead.value(outline, station);
+      const valueResult: ReturnType<typeof AutoMovieCoreViewOutlineRead.value> =
+        AutoMovieCoreViewOutlineRead.value(outline, station);
       if (!valueResult.success) return valueResult;
       radius = Math.max(radius, Math.abs(valueResult.value));
     }

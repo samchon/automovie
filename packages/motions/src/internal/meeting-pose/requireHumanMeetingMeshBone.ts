@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -16,7 +16,7 @@ export function requireHumanMeetingMeshBone(
   axis: string,
   role: string,
 ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
-  if (key.bones[AutoMovieEngineBoneIndex[bone]] === undefined)
+  if (key.bones[AutoMovieCoreBoneIndex[bone]] === undefined)
     return refuseHumanMotion({
       kind: "parameter",
       axis,

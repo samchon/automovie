@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieModelPart,
@@ -29,7 +29,7 @@ export function readEntityMotionVerdicts<Link extends string>(
   const ground: (x: number, z: number) => number =
     props.ground ?? ((): number => 0);
   const prepared: IAutoMovieEntity.IPrepared<Link, string> =
-    AutoMovieEngineEntity.prepare(plan.entity);
+    AutoMovieCoreEntity.prepare(plan.entity);
   const start: number = props.start ?? plan.start;
   const end: number = props.end ?? plan.end;
   const rate: number = props.rate ?? 24;
@@ -104,13 +104,13 @@ export function readEntityMotionVerdicts<Link extends string>(
       );
       if (point === null) continue;
       const value: number = ground(point.x, point.z) - point.y;
-      if (value > AutoMovieEngineFilmTolerance.RIGID)
+      if (value > AutoMovieCoreFilmTolerance.RIGID)
         record({
           slot,
           check: "floor",
           where: id,
           value,
-          limit: AutoMovieEngineFilmTolerance.RIGID,
+          limit: AutoMovieCoreFilmTolerance.RIGID,
           time: t,
         });
     }
@@ -132,8 +132,8 @@ export function readEntityMotionVerdicts<Link extends string>(
       .slice(1)
       .map(
         (point: IAutoMovieVector3, i: number): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.subtract(point, points[i]!),
+          AutoMovieCoreVector3.scale(
+            AutoMovieCoreVector3.subtract(point, points[i]!),
             step / widths[i]!,
           ),
       );
@@ -144,26 +144,26 @@ export function readEntityMotionVerdicts<Link extends string>(
         i + 2 < frames.length ? moves[i + 1]! : here;
       const predicted: IAutoMovieVector3 =
         i >= 2 && i + 3 < frames.length
-          ? AutoMovieEngineVector3.scale(
-              AutoMovieEngineVector3.add(
-                AutoMovieEngineVector3.scale(
-                  AutoMovieEngineVector3.add(before, after),
+          ? AutoMovieCoreVector3.scale(
+              AutoMovieCoreVector3.add(
+                AutoMovieCoreVector3.scale(
+                  AutoMovieCoreVector3.add(before, after),
                   4,
                 ),
-                AutoMovieEngineVector3.scale(
-                  AutoMovieEngineVector3.add(moves[i - 2]!, moves[i + 2]!),
+                AutoMovieCoreVector3.scale(
+                  AutoMovieCoreVector3.add(moves[i - 2]!, moves[i + 2]!),
                   -1,
                 ),
               ),
               1 / 6,
             )
-          : AutoMovieEngineVector3.scale(
-              AutoMovieEngineVector3.add(before, after),
+          : AutoMovieCoreVector3.scale(
+              AutoMovieCoreVector3.add(before, after),
               1 / 2,
             );
       if (
-        (AutoMovieEngineVector3.distance(here, predicted) * widths[i]!) / step <=
-        AutoMovieEngineFilmTolerance.JUMP
+        (AutoMovieCoreVector3.distance(here, predicted) * widths[i]!) / step <=
+        AutoMovieCoreFilmTolerance.JUMP
       )
         continue;
       let low: number = times[i]!;
@@ -174,8 +174,8 @@ export function readEntityMotionVerdicts<Link extends string>(
         const middle: number = (low + high) / 2;
         const between: IAutoMovieVector3 = posed(middle).links[link].position;
         if (
-          AutoMovieEngineVector3.distance(first, between) >=
-          AutoMovieEngineVector3.distance(between, last)
+          AutoMovieCoreVector3.distance(first, between) >=
+          AutoMovieCoreVector3.distance(between, last)
         ) {
           high = middle;
           last = between;
@@ -184,14 +184,14 @@ export function readEntityMotionVerdicts<Link extends string>(
           first = between;
         }
       }
-      const value: number = AutoMovieEngineVector3.distance(first, last);
-      if (value > AutoMovieEngineFilmTolerance.JUMP)
+      const value: number = AutoMovieCoreVector3.distance(first, last);
+      if (value > AutoMovieCoreFilmTolerance.JUMP)
         record({
           slot: solids.length + l,
           check: "jump",
           where: link,
           value,
-          limit: AutoMovieEngineFilmTolerance.JUMP,
+          limit: AutoMovieCoreFilmTolerance.JUMP,
           time: low,
         });
     }
@@ -206,13 +206,13 @@ export function readEntityMotionVerdicts<Link extends string>(
     const incoming: number = (heights[i]! - heights[i - 1]!) / before;
     const outgoing: number = (heights[i + 1]! - heights[i]!) / after;
     const value: number = (2 * (incoming - outgoing)) / (before + after);
-    if (value > AutoMovieEngineGravity.STANDARD)
+    if (value > AutoMovieCoreGravity.STANDARD)
       record({
         slot: pull,
         check: "pull",
         where: "root",
         value,
-        limit: AutoMovieEngineGravity.STANDARD,
+        limit: AutoMovieCoreGravity.STANDARD,
         time: times[i]!,
       });
   }
@@ -246,23 +246,23 @@ export function readEntityMotionVerdicts<Link extends string>(
     for (const t of reads) {
       const point: IAutoMovieVector3 = t === touchdown ? landed : contact(t)!;
       const slip: number = Math.hypot(point.x - landed.x, point.z - landed.z);
-      if (slip > AutoMovieEngineFilmTolerance.SLIP)
+      if (slip > AutoMovieCoreFilmTolerance.SLIP)
         record({
           slot,
           check: "slip",
           where: effector,
           value: slip,
-          limit: AutoMovieEngineFilmTolerance.SLIP,
+          limit: AutoMovieCoreFilmTolerance.SLIP,
           time: t,
         });
       const lift: number = point.y - ground(point.x, point.z);
-      if (lift > AutoMovieEngineFilmTolerance.SLIP)
+      if (lift > AutoMovieCoreFilmTolerance.SLIP)
         record({
           slot: slot + 1,
           check: "lift",
           where: effector,
           value: lift,
-          limit: AutoMovieEngineFilmTolerance.SLIP,
+          limit: AutoMovieCoreFilmTolerance.SLIP,
           time: t,
         });
     }

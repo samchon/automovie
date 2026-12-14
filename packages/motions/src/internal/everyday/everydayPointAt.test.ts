@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -25,7 +25,7 @@ describe("everydayPointAt", (): void => {
     const entry: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
     const shoulder: IAutoMovieVector3 = body.poseResolution
       .prepareBones(["rightUpperArm"])
-      .map(entry.entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+      .map(entry.entry.pose)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
     const params: AutoMovieMotionHumanEveryday.IPointAt = {
       side: "right",
       target: {

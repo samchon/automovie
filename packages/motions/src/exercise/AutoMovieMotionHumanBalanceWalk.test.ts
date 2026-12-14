@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -104,13 +104,13 @@ describe("exercise balance walk plan", () => {
         [0, 0.75],
       ] as const) {
         const step: AutoMovieMotionHumanBalanceWalk.IFootfall = params.steps[i]!;
-        const mark: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        const mark: IAutoMovieVector3 = AutoMovieCoreVector3.add(
           on.frame.position,
           step.target.position,
         );
         assert.ok(nclose(requireMotionValue(take.time({ of: "crossing", event: `footfall${i + 1}` })), time) &&
-            vclose(ball(body, pose(1.75), step.side), mark, AutoMovieEngineFilmTolerance.SITE) &&
-            vclose(ball(body, pose(time), step.side), mark, AutoMovieEngineFilmTolerance.SITE), `${support} footprint ${i + 1} lands and holds`);
+            vclose(ball(body, pose(1.75), step.side), mark, AutoMovieCoreFilmTolerance.SITE) &&
+            vclose(ball(body, pose(time), step.side), mark, AutoMovieCoreFilmTolerance.SITE), `${support} footprint ${i + 1} lands and holds`);
       }
     }
   }
@@ -260,7 +260,7 @@ describe("exercise balance walk plan", () => {
     forward: number,
     dip: number,
   ): IAutoMovieRigidTransform {
-    const local: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const local: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       ball(body, pose, side),
       prop.frame.position,
     );
@@ -281,10 +281,10 @@ describe("exercise balance walk plan", () => {
     const bone: IAutoMovieResolvedBone =
       body.poseResolution.resolveMap(
         pose,
-      )[AutoMovieEngineBoneIndex[socket.bone]]!;
-    return AutoMovieEngineVector3.add(
+      )[AutoMovieCoreBoneIndex[socket.bone]]!;
+    return AutoMovieCoreVector3.add(
       bone.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, socket.point),
+      AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, socket.point),
     );
   }
 
@@ -293,7 +293,7 @@ describe("exercise balance walk plan", () => {
       subject,
       frame: {
         position: { x: 0.6, y: 0.18, z: 0.4 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
       points: {},
       fixed: true,

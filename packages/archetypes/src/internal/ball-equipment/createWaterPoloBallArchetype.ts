@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -40,7 +40,7 @@ export function createWaterPoloBallArchetype(
     draw,
   });
   const radius: number = d.circumference / (2 * Math.PI);
-  const center = AutoMovieEngineVector3.create(0, 0, 0);
+  const center = AutoMovieCoreVector3.create(0, 0, 0);
   builder.ball("ball", radius, center, { color: "#edc93b" });
   builder.affordance({
     id: "grip",
@@ -55,7 +55,7 @@ export function createWaterPoloBallArchetype(
     id: "top",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, radius, 0),
+      AutoMovieCoreVector3.create(0, radius, 0),
     ),
     extent: null,
   });

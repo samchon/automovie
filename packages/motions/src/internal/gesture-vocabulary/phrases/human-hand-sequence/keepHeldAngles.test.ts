@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 
 import type { Angles } from "./Angles";
 import type { IBoundContact } from "./IBoundContact";
@@ -16,8 +16,8 @@ const contact: IBoundContact = {
 
 function keyed(proximal: number, ring: number = 0): Angles {
   const angles: Angles = [];
-  angles[AutoMovieEngineBoneIndex.leftIndexProximal] = { x: proximal, y: 0, z: 0 };
-  angles[AutoMovieEngineBoneIndex.leftRingProximal] = { x: ring, y: 0, z: 0 };
+  angles[AutoMovieCoreBoneIndex.leftIndexProximal] = { x: proximal, y: 0, z: 0 };
+  angles[AutoMovieCoreBoneIndex.leftRingProximal] = { x: ring, y: 0, z: 0 };
   return angles;
 }
 

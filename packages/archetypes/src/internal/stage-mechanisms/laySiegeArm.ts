@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -37,8 +37,8 @@ export function laySiegeArm(
   floor(
     "base",
     boxSiegeClearance(
-      AutoMovieEngineVector3.create(0, SIEGE_ARM_ESTIMATES.beam / 2, 0),
-      AutoMovieEngineVector3.create(width, SIEGE_ARM_ESTIMATES.beam, long),
+      AutoMovieCoreVector3.create(0, SIEGE_ARM_ESTIMATES.beam / 2, 0),
+      AutoMovieCoreVector3.create(width, SIEGE_ARM_ESTIMATES.beam, long),
       0,
       0,
       0,
@@ -46,8 +46,8 @@ export function laySiegeArm(
   );
   builder.box(
     "base",
-    AutoMovieEngineVector3.create(width, SIEGE_ARM_ESTIMATES.beam, long),
-    AutoMovieEngineVector3.create(0, SIEGE_ARM_ESTIMATES.beam / 2, 0),
+    AutoMovieCoreVector3.create(width, SIEGE_ARM_ESTIMATES.beam, long),
+    AutoMovieCoreVector3.create(0, SIEGE_ARM_ESTIMATES.beam / 2, 0),
     wood,
   );
   for (const [side, sign] of [
@@ -57,8 +57,8 @@ export function laySiegeArm(
     floor(
       `post-${side}`,
       boxSiegeClearance(
-        AutoMovieEngineVector3.create((sign * width) / 2, axle / 2, 0),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create((sign * width) / 2, axle / 2, 0),
+        AutoMovieCoreVector3.create(
           SIEGE_ARM_ESTIMATES.post,
           axle,
           SIEGE_ARM_ESTIMATES.post,
@@ -70,20 +70,20 @@ export function laySiegeArm(
     );
     builder.box(
       `post-${side}`,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         SIEGE_ARM_ESTIMATES.post,
         axle,
         SIEGE_ARM_ESTIMATES.post,
       ),
-      AutoMovieEngineVector3.create((sign * width) / 2, axle / 2, 0),
+      AutoMovieCoreVector3.create((sign * width) / 2, axle / 2, 0),
       wood,
     );
   }
   floor(
     "arm",
     cylinderSiegeClearance(
-      AutoMovieEngineVector3.create(0, axle, -short),
-      AutoMovieEngineVector3.create(0, axle, long),
+      AutoMovieCoreVector3.create(0, axle, -short),
+      AutoMovieCoreVector3.create(0, axle, long),
       radius,
       axle,
       -d.cocked!,
@@ -93,11 +93,11 @@ export function laySiegeArm(
   builder.rod(
     "arm",
     radius,
-    AutoMovieEngineVector3.create(0, axle, -short),
-    AutoMovieEngineVector3.create(0, axle, long),
+    AutoMovieCoreVector3.create(0, axle, -short),
+    AutoMovieCoreVector3.create(0, axle, long),
     wood,
   );
-  const pin: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, axle, -short);
+  const pin: IAutoMovieVector3 = AutoMovieCoreVector3.create(0, axle, -short);
   if (counterweight) {
     floor(
       "counterweight",
@@ -111,12 +111,12 @@ export function laySiegeArm(
     );
     builder.box(
       "counterweight",
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         SIEGE_ARM_ESTIMATES.box,
         SIEGE_ARM_ESTIMATES.box,
         SIEGE_ARM_ESTIMATES.box,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         axle - SIEGE_ARM_ESTIMATES.box / 2,
         -short,
@@ -128,9 +128,9 @@ export function laySiegeArm(
     id: "arm",
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, axle, 0),
-      AutoMovieEngineVector3.create(-1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, axle, 0),
+      AutoMovieCoreVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     travel: d.reach!,
@@ -147,8 +147,8 @@ export function laySiegeArm(
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
         pin,
-        AutoMovieEngineVector3.create(-1, 0, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(-1, 0, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       travel: d.cocked!,
@@ -161,7 +161,7 @@ export function laySiegeArm(
     id: "pouch",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, axle + radius, long),
+      AutoMovieCoreVector3.create(0, axle + radius, long),
     ),
     extent: null,
     rides: "arm",
@@ -170,9 +170,9 @@ export function laySiegeArm(
     id: "pin",
     kind: "slider",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, SIEGE_ARM_ESTIMATES.beam, long),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, SIEGE_ARM_ESTIMATES.beam, long),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",
@@ -185,13 +185,13 @@ export function laySiegeArm(
     id: "winch",
     kind: "crank",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         width / 2 + SIEGE_ARM_ESTIMATES.post,
         SIEGE_ARM_ESTIMATES.winch,
         0,
       ),
-      AutoMovieEngineVector3.create(1, 0, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     radius: d.winchRadius!,
@@ -203,7 +203,7 @@ export function laySiegeArm(
     id: "frame",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, SIEGE_ARM_ESTIMATES.beam, 0),
+      AutoMovieCoreVector3.create(0, SIEGE_ARM_ESTIMATES.beam, 0),
     ),
     extent: null,
     width,

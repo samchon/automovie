@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
@@ -18,15 +18,15 @@ export function shapeFrame(
 ): IShapeFrame {
   return {
     shape,
-    centre: AutoMovieEngineVector3.add(
+    centre: AutoMovieCoreVector3.add(
       pose.position,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         pose.rotation,
         shape.transform.position,
       ),
     ),
-    inverse: AutoMovieEngineQuaternion.inverse(
-      AutoMovieEngineQuaternion.multiply(
+    inverse: AutoMovieCoreQuaternion.inverse(
+      AutoMovieCoreQuaternion.multiply(
         pose.rotation,
         shape.transform.rotation,
       ),

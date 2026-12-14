@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
@@ -56,7 +56,7 @@ export function crossingEquineLateral(
   );
   if (crossed.length === 0) return undefined;
   const holding: (t: number) => IEquineLateralSpan | undefined =
-    AutoMovieEngineKeyframeSearch.prepareFirstContaining(
+    AutoMovieCoreKeyframeSearch.prepareFirstContaining(
       spansOfEquineLateral(crossed),
     );
 

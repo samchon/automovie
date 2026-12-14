@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -44,8 +44,8 @@ export function prepareFitHumanLegSwivel(
   const restHip: IAutoMovieVector3 =
     body.rest[
       side === "left"
-        ? AutoMovieEngineBoneIndex.leftUpperLeg
-        : AutoMovieEngineBoneIndex.rightUpperLeg
+        ? AutoMovieCoreBoneIndex.leftUpperLeg
+        : AutoMovieCoreBoneIndex.rightUpperLeg
     ]!;
   const apply: ReturnType<typeof prepareSolveHumanLimbFit> =
     prepareSolveHumanLimbFit({
@@ -70,9 +70,9 @@ export function prepareFitHumanLegSwivel(
     const hips: IAutoMoviePose = {
       skeleton: body.skeleton.id,
       root: {
-        translation: AutoMovieEngineVector3.subtract(
+        translation: AutoMovieCoreVector3.subtract(
           hip,
-          AutoMovieEngineQuaternion.rotateVector(pelvis, restHip),
+          AutoMovieCoreQuaternion.rotateVector(pelvis, restHip),
         ),
         rotation: pelvis,
         scale: { x: 1, y: 1, z: 1 },

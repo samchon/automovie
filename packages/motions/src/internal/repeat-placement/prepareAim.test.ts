@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 
 
 import { prepareAim } from "./prepareAim";
@@ -27,9 +27,9 @@ describe("prepareAim", () => {
 
     assert.ok(vclose(aimed.point, { x: -0.2, y: 1.05, z: 0.25 }, 1e-12));
     const placed = carried(aimed);
-    const pointing = AutoMovieEngineQuaternion.rotateVector(placed.rotation, axis);
-    const toTarget = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(target, placed.position),
+    const pointing = AutoMovieCoreQuaternion.rotateVector(placed.rotation, axis);
+    const toTarget = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(target, placed.position),
     );
     assert.ok(vclose(pointing, toTarget, 1e-6));
 
@@ -43,9 +43,9 @@ describe("prepareAim", () => {
       },
       { x: 0.45, y: 1.35, z: 0.95 },
     );
-    const exactDir = AutoMovieEngineQuaternion.rotateVector(exact.rotation!, axis);
-    const wantedDir = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
+    const exactDir = AutoMovieCoreQuaternion.rotateVector(exact.rotation!, axis);
+    const wantedDir = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(
         { x: 0.45, y: 1.35, z: 0.95 },
         { x: -0.2, y: 1.05, z: 0.25 },
       ),

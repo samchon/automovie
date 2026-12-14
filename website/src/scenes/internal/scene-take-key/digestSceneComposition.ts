@@ -1,4 +1,4 @@
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 
 import type { IPlaygroundComposition } from "@automovie/gallery";
 
@@ -92,5 +92,5 @@ export function digestSceneComposition(
       }
     } else refuse(Object.prototype.toString.call(value));
   }
-  return AutoMovieEngineRandom.hashFnv1a64(walk(composition));
+  return AutoMovieCoreRandom.hashFnv1a64(walk(composition));
 }

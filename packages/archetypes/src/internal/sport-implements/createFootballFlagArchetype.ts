@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -32,12 +32,12 @@ export function createFootballFlagArchetype(
   });
   builder.box(
     "strip",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       FOOTBALL_FLAG_WIDTH,
       FOOTBALL_FLAG_LENGTH,
       FOOTBALL_FLAG_THICKNESS,
     ),
-    AutoMovieEngineVector3.create(0, -FOOTBALL_FLAG_LENGTH / 2, 0),
+    AutoMovieCoreVector3.create(0, -FOOTBALL_FLAG_LENGTH / 2, 0),
     { color: "#e8452c" },
   );
   for (const [id, y] of [
@@ -49,7 +49,7 @@ export function createFootballFlagArchetype(
       id,
       kind: id === "grip" ? "handle" : "socket",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, y, 0),
+        AutoMovieCoreVector3.create(0, y, 0),
       ),
       extent: null,
     });

@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootBody,
@@ -46,7 +46,7 @@ export function humanFootMalleolusOf(
   const outward: AutoMovieVector3Tuple =
     which === "lateral"
       ? frame.lateral
-      : AutoMovieEngineSolidVector.scale(frame.lateral, -1);
+      : AutoMovieCoreSolidVector.scale(frame.lateral, -1);
   return {
     name: `foot.${side}.malleolus.${which}`,
     stations: { start: place.stations[0], end: place.stations[1] },

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanOperateDrive,
@@ -38,14 +38,14 @@ export function prepare(
   place: IAutoMovieMotionHumanOperateState.IAtPlace,
   hinge: IAutoMovieMotionHumanOperateDrive.IHinge | undefined,
 ): (ratio: number) => IAutoMovieMotionHumanOperateState.IAtResult {
-  const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(place.normal);
+  const n: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(place.normal);
   switch (mechanism.kind) {
     case "button": {
       const press: number = -operateDriveAmount(mechanism);
       return (ratio: number): IAutoMovieMotionHumanOperateState.IAtResult => ({
-        point: AutoMovieEngineVector3.add(
+        point: AutoMovieCoreVector3.add(
           place.point,
-          AutoMovieEngineVector3.scale(n, press * ratio),
+          AutoMovieCoreVector3.scale(n, press * ratio),
         ),
         normal: n,
         roll: 0,
@@ -59,9 +59,9 @@ export function prepare(
       });
     case "slider":
       return (ratio: number): IAutoMovieMotionHumanOperateState.IAtResult => ({
-        point: AutoMovieEngineVector3.add(
+        point: AutoMovieCoreVector3.add(
           place.point,
-          AutoMovieEngineVector3.scale(n, mechanism.travel * ratio),
+          AutoMovieCoreVector3.scale(n, mechanism.travel * ratio),
         ),
         normal: n,
         roll: 0,
@@ -71,25 +71,25 @@ export function prepare(
       // from the line's foot level with the handle.
       const axis: IAutoMovieVector3 = hinge!.axis ?? { x: 0, y: 1, z: 0 };
       const foot: IAutoMovieVector3 = operateDriveFoot(hinge!, place.point);
-      const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const arm: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         place.point,
         foot,
       );
       const sign: number =
-        AutoMovieEngineVector3.dot(AutoMovieEngineVector3.cross(axis, arm), n) >= 0
+        AutoMovieCoreVector3.dot(AutoMovieCoreVector3.cross(axis, arm), n) >= 0
           ? 1
           : -1;
-      const turning: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-        AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+      const turning: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
+        AutoMovieCoreQuaternion.prepareAxisAngle(axis);
       const swing: number = sign * mechanism.swing;
       return (ratio: number): IAutoMovieMotionHumanOperateState.IAtResult => {
         const turn: ReturnType<typeof turning> = turning(swing * ratio);
         return {
-          point: AutoMovieEngineVector3.add(
+          point: AutoMovieCoreVector3.add(
             foot,
-            AutoMovieEngineQuaternion.rotateVector(turn, arm),
+            AutoMovieCoreQuaternion.rotateVector(turn, arm),
           ),
-          normal: AutoMovieEngineQuaternion.rotateVector(turn, n),
+          normal: AutoMovieCoreQuaternion.rotateVector(turn, n),
           roll: 0,
         };
       };
@@ -98,9 +98,9 @@ export function prepare(
       const depth: ReturnType<typeof operateInsertPrepareDepth> =
         operateInsertPrepareDepth(mechanism);
       return (ratio: number): IAutoMovieMotionHumanOperateState.IAtResult => ({
-        point: AutoMovieEngineVector3.add(
+        point: AutoMovieCoreVector3.add(
           place.point,
-          AutoMovieEngineVector3.scale(n, -depth(ratio)),
+          AutoMovieCoreVector3.scale(n, -depth(ratio)),
         ),
         normal: n,
         roll: 0,

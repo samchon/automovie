@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import { readHumanPostureRootFrame } from "./readHumanPostureRootFrame";
@@ -35,7 +35,7 @@ test("applies the whole-body turn after heading and around its own world pivot",
   const { position } = frame;
   // The +Y quarter-turn sends the offset (1, 0, 2) to (2, 0, -1).
   assert(Math.hypot(position.x - 3, position.y - 1, position.z) < 1e-12);
-  const forward = AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+  const forward = AutoMovieCoreQuaternion.rotateVector(frame.rotation, {
     x: 0,
     y: 0,
     z: 1,

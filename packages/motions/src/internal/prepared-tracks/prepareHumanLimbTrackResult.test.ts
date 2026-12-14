@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
@@ -49,9 +49,9 @@ function scene(): IScene {
     limbs: {},
   }).pose;
   const bones: IAutoMovieResolvedBones = preparePoseBones(body, ["leftHand", "leftLowerArm"])(pose);
-  const rest: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
-  const rotation: IAutoMovieQuaternion = bones[AutoMovieEngineBoneIndex.leftHand]!.worldRotation;
-  const elbow: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftLowerArm]!.worldPosition;
+  const rest: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.leftHand]!.worldPosition;
+  const rotation: IAutoMovieQuaternion = bones[AutoMovieCoreBoneIndex.leftHand]!.worldRotation;
+  const elbow: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.leftLowerArm]!.worldPosition;
   function goal(lift: number, reach: number): IHumanLimbKey["goal"] {
     return {
       point: { x: rest.x, y: rest.y + lift, z: rest.z + reach },
@@ -186,7 +186,7 @@ test("keeps finite swivel through an extended arm and leg between bent keys", ()
           limbs: {},
         }).pose;
         const placed: IAutoMovieResolvedBones = bones(pose);
-        const joint: IAutoMovieResolvedBone = placed[AutoMovieEngineBoneIndex[end]]!;
+        const joint: IAutoMovieResolvedBone = placed[AutoMovieCoreBoneIndex[end]]!;
         return {
           type: index === 1 ? "pass" : "stop",
           time: index / 2,
@@ -194,7 +194,7 @@ test("keeps finite swivel through an extended arm and leg between bent keys", ()
           goal: {
             point: joint.worldPosition,
             rotation: joint.worldRotation,
-            bend: placed[AutoMovieEngineBoneIndex[middle]]!.worldPosition,
+            bend: placed[AutoMovieCoreBoneIndex[middle]]!.worldPosition,
             reach: "exact",
           },
         };
@@ -271,7 +271,7 @@ test("refuses a goal no elbow lays the hand on by its cause, not a degenerate ch
   const { body, pose, goal, keys }: IScene = scene();
   // The wrist asked onto its own shoulder: no hinged arm folds that far.
   const shoulder: IAutoMovieVector3 = preparePoseBones(body, ["leftUpperArm"])(pose)[
-    AutoMovieEngineBoneIndex.leftUpperArm
+    AutoMovieCoreBoneIndex.leftUpperArm
   ]!.worldPosition;
   const error: IAutoMovieMotionError = refusal(keys({
     keys: [

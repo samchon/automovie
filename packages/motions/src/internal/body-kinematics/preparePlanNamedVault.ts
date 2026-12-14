@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -125,8 +125,8 @@ export function preparePlanNamedVault(
     const marks: number[] = [];
     const clearance: ReturnType<typeof prepareCrossingClearance> =
       prepareCrossingClearance(context, [ref.prop], {
-        allowance: AutoMovieEngineFilmTolerance.RIGID,
-        bearingAllowance: AutoMovieEngineFilmTolerance.RIGID,
+        allowance: AutoMovieCoreFilmTolerance.RIGID,
+        bearingAllowance: AutoMovieCoreFilmTolerance.RIGID,
         marks,
       });
     if (!clearance.success) return clearance;
@@ -150,8 +150,8 @@ export function preparePlanNamedVault(
     const params: IAutoMovieMotionHumanSupport.IParams = stepVaultSupport({
       hand,
       entry: {
-        left: fixed(bones[AutoMovieEngineBoneIndex.leftToes]!.worldPosition),
-        right: fixed(bones[AutoMovieEngineBoneIndex.rightToes]!.worldPosition),
+        left: fixed(bones[AutoMovieCoreBoneIndex.leftToes]!.worldPosition),
+        right: fixed(bones[AutoMovieCoreBoneIndex.rightToes]!.worldPosition),
       },
       palm: { kind: "prop", subject: ref.prop, point: palmId },
       step: { kind: "prop", subject: ref.prop, point: footId },

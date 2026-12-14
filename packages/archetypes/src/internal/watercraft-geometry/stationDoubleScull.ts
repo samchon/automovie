@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -30,12 +30,12 @@ export function stationDoubleScull(
   for (const side of [-1, 1])
     builder.box(
       `${id}-rail-${side}`,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0.023,
         0.035,
         DOUBLE_SCULL_SEAT.travel + DOUBLE_SCULL_SEAT.depth,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         side * 0.105,
         railY,
         at + DOUBLE_SCULL_SEAT.travel / 2,
@@ -44,12 +44,12 @@ export function stationDoubleScull(
     );
   builder.box(
     coaster,
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       DOUBLE_SCULL_SEAT.width,
       0.03,
       DOUBLE_SCULL_SEAT.depth,
     ),
-    AutoMovieEngineVector3.create(0, DOUBLE_SCULL_SEAT.y - 0.015, at),
+    AutoMovieCoreVector3.create(0, DOUBLE_SCULL_SEAT.y - 0.015, at),
     {
       color: DOUBLE_SCULL_CARBON,
     },
@@ -58,9 +58,9 @@ export function stationDoubleScull(
     id: slide,
     kind: "slider",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, railY, at),
+      AutoMovieCoreVector3.create(0, railY, at),
       UP,
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     travel: DOUBLE_SCULL_SEAT.travel,
@@ -70,9 +70,9 @@ export function stationDoubleScull(
     id: `${id}Seat`,
     kind: "seat",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, DOUBLE_SCULL_SEAT.y, front),
+      AutoMovieCoreVector3.create(0, DOUBLE_SCULL_SEAT.y, front),
       UP,
-      AutoMovieEngineVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(-1, 0, 0),
     ),
     extent: null,
     depth: DOUBLE_SCULL_SEAT.depth,
@@ -80,32 +80,32 @@ export function stationDoubleScull(
     rides: slide,
     workingSeat: true,
   });
-  const footRotation = AutoMovieEngineQuaternion.prepareAxisAngle(
-    AutoMovieEngineVector3.create(1, 0, 0),
+  const footRotation = AutoMovieCoreQuaternion.prepareAxisAngle(
+    AutoMovieCoreVector3.create(1, 0, 0),
 )(
     DOUBLE_SCULL_PLATE.tilt,
   );
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     footRotation,
     UP,
   );
-  const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     footRotation,
-    AutoMovieEngineVector3.create(0, 0, -1),
+    AutoMovieCoreVector3.create(0, 0, -1),
   );
   for (const [side, sign] of [
     ["Left", -1],
     ["Right", 1],
   ] as const) {
     const name: `${AutoMovieArchetypeDoubleScull.Station}${typeof side}` = `${id}${side}`;
-    const foot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const foot: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       sign * 0.067,
       -0.015,
       at - 0.47,
     );
     builder.box(
       `${name}-footplate`,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         DOUBLE_SCULL_PLATE.width,
         0.024,
         DOUBLE_SCULL_PLATE.depth,
@@ -120,9 +120,9 @@ export function stationDoubleScull(
       id: `${name}Foot`,
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           foot,
-          AutoMovieEngineVector3.scale(normal, 0.012),
+          AutoMovieCoreVector3.scale(normal, 0.012),
         ),
         normal,
         along,

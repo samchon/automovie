@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -38,10 +38,10 @@ function segment(z: number): IAutoMovieMotionHumanColliders.IPlaced {
 describe("prepareHumanLimbGoalWorld", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const pose: IAutoMoviePose = { skeleton: body.skeleton.id, root: null, joints: [] };
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+  const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
   function read(): IAutoMovieResolvedBones {
     const bones: (IAutoMovieResolvedBone | undefined)[] = [];
-    bones[AutoMovieEngineBoneIndex.chest] = {
+    bones[AutoMovieCoreBoneIndex.chest] = {
       bone: "chest",
       localRotation: turn,
       worldPosition: { x: 0, y: 1.3, z: 0 },

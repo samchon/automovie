@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { STRINGED_CONSTRUCTION_EBONY } from "./STRINGED_CONSTRUCTION_EBONY";
@@ -46,8 +46,8 @@ export function guitarStringedConstruction(builder: StringedConstructionBuilder,
   }
   builder.box(
     "body",
-    AutoMovieEngineVector3.create(bodyLength, top, bodyWidth),
-    AutoMovieEngineVector3.create(bodyCenterX, top / 2, 0),
+    AutoMovieCoreVector3.create(bodyLength, top, bodyWidth),
+    AutoMovieCoreVector3.create(bodyCenterX, top / 2, 0),
     { color: STRINGED_CONSTRUCTION_WOOD },
   );
   builder.affordance({
@@ -55,9 +55,9 @@ export function guitarStringedConstruction(builder: StringedConstructionBuilder,
     kind: "surface",
     materialPart: "body",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(bodyCenterX, top / 2, bodyWidth / 2),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(bodyCenterX, top / 2, bodyWidth / 2),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width: bodyLength,
@@ -68,9 +68,9 @@ export function guitarStringedConstruction(builder: StringedConstructionBuilder,
     kind: "hook",
     materialPart: "body",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(-bodyLength, top / 2, 0),
-      AutoMovieEngineVector3.create(-1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(-bodyLength, top / 2, 0),
+      AutoMovieCoreVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
   });
@@ -79,20 +79,20 @@ export function guitarStringedConstruction(builder: StringedConstructionBuilder,
     kind: "hook",
     materialPart: "body",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, top / 2, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, top / 2, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
   });
   builder.box(
     "neck",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       nutX,
       STRINGED_CONSTRUCTION_ESTIMATES.neck,
       boardWidth(nutX / 2),
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       nutX / 2,
       top - STRINGED_CONSTRUCTION_ESTIMATES.neck / 2,
       0,
@@ -101,12 +101,12 @@ export function guitarStringedConstruction(builder: StringedConstructionBuilder,
   );
   builder.box(
     "headstock",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       STRINGED_CONSTRUCTION_ESTIMATES.head,
       STRINGED_CONSTRUCTION_ESTIMATES.neck / 2,
       nutWidth * 1.6,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       nutX + STRINGED_CONSTRUCTION_ESTIMATES.head / 2,
       top - STRINGED_CONSTRUCTION_ESTIMATES.neck / 4,
       0,
@@ -120,9 +120,9 @@ export function guitarStringedConstruction(builder: StringedConstructionBuilder,
       kind: "bar",
       symmetry: "half",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(x, top, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(x, top, 0),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       length: boardWidth(x),
@@ -131,8 +131,8 @@ export function guitarStringedConstruction(builder: StringedConstructionBuilder,
   stringsStringedConstruction(
     builder,
     6,
-    AutoMovieEngineVector3.create(nutX, top, 0),
-    AutoMovieEngineVector3.create(saddleX, top, 0),
+    AutoMovieCoreVector3.create(nutX, top, 0),
+    AutoMovieCoreVector3.create(saddleX, top, 0),
     nutWidth,
     saddleWidth,
   );
@@ -141,9 +141,9 @@ export function guitarStringedConstruction(builder: StringedConstructionBuilder,
     kind: "bar",
     symmetry: "half",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(nutX / 2, top, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(nutX / 2, top, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",
@@ -153,7 +153,7 @@ export function guitarStringedConstruction(builder: StringedConstructionBuilder,
     id: "body",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(saddleX / 2, top, 0),
+      AutoMovieCoreVector3.create(saddleX / 2, top, 0),
     ),
     extent: null,
     width: -saddleX,

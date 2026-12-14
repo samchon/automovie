@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionFixture,
@@ -46,15 +46,15 @@ export function seesaw<Link extends string>(
     }),
   ];
   const rocking: ReturnType<
-    typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
-  > = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    typeof AutoMovieCoreKeyframeSearch.prepareFirstAfter
+  > = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
     rocks.length,
     (index: number): number => rocks[index]!.start,
   );
   const {
     share,
-  }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  }: ReturnType<typeof AutoMovieCoreMotionSampling.prepareMinimumJerk> =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   function angle(t: number): number {
     const phase: IRock | undefined = rocks[rocking(t) - 1];
     if (phase === undefined) return 0;

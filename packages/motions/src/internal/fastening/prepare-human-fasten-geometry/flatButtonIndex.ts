@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -44,20 +44,20 @@ export function flatButtonIndex(
   if (thumb.kind !== "surface" || index.kind !== "surface" || index.follows !== undefined ||
       index.rides !== slider.id || thumb.materialPart !== box.id || index.materialPart !== box.id)
     return fastenAffordance(axis, target, "both faces must name the same box and ride its slider", "bind both surfaces to the slider's box part", filmTime);
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     box.transform.rotation,
     UP,
   );
-  const plus: boolean = AutoMovieEngineVector3.dot(prepareHumanFastenGeometryOutward(thumb), normal) >= 0;
-  const anchor = AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor(box);
+  const plus: boolean = AutoMovieCoreVector3.dot(prepareHumanFastenGeometryOutward(thumb), normal) >= 0;
+  const anchor = AutoMovieCorePhysics.preparePhysicalShapeSurfaceAnchor(box);
   for (const [face, sign] of [
     [thumb, plus ? 1 : -1],
     [index, plus ? -1 : 1],
   ] as const) {
-    const out: IAutoMovieVector3 = AutoMovieEngineVector3.scale(normal, sign);
-    if (AutoMovieEngineVector3.dot(prepareHumanFastenGeometryOutward(face), out) < PREPARE_HUMAN_FASTEN_GEOMETRY_OPPOSITION ||
-        AutoMovieEngineVector3.distance(face.frame.translation, anchor(ORIGIN, out).point) >
-          AutoMovieEngineFilmTolerance.REFINEMENT)
+    const out: IAutoMovieVector3 = AutoMovieCoreVector3.scale(normal, sign);
+    if (AutoMovieCoreVector3.dot(prepareHumanFastenGeometryOutward(face), out) < PREPARE_HUMAN_FASTEN_GEOMETRY_OPPOSITION ||
+        AutoMovieCoreVector3.distance(face.frame.translation, anchor(ORIGIN, out).point) >
+          AutoMovieCoreFilmTolerance.REFINEMENT)
       return fastenAffordance(axis, face.id, "the sites must point out from the centres of the two broad faces", "place them on the box's opposite local Y faces", filmTime);
   }
   return found;

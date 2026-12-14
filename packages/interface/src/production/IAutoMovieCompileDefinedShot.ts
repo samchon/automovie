@@ -1,5 +1,5 @@
 import type { IAutoMovieDefinedShot } from "../authoring/IAutoMovieDefinedShot";
-import type { IAutoMovieEngineShotRuntime } from "./IAutoMovieEngineShotRuntime";
+import type { IAutoMovieCoreShotRuntime } from "./IAutoMovieCoreShotRuntime";
 
 /** Data and callback contracts shared by the CompileDefinedShot operations. */
 export namespace IAutoMovieCompileDefinedShot {
@@ -34,6 +34,6 @@ export namespace IAutoMovieCompileDefinedShot {
     context: Context;
 
     /** Host motion, rig, scene and continuity capabilities the phases read. */
-    runtime: IAutoMovieEngineShotRuntime;
+    runtime: IAutoMovieCoreShotRuntime;
   }
 }

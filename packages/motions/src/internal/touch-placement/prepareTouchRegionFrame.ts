@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanActionContext,
@@ -35,11 +35,11 @@ export function prepareTouchRegionFrame(
   const frame: IAutoMovieHumanoidSurfaces.IFrame =
     context.body.surfaces.regions[target.region];
   if (!isHumanTargetTrunk(frame.bone)) {
-    const bone: number = AutoMovieEngineBoneIndex[frame.bone];
+    const bone: number = AutoMovieCoreBoneIndex[frame.bone];
     const place: (
       bone: IAutoMovieResolvedBone,
     ) => IAutoMovieHumanoidSurfaces.IPlaceResult =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
         frame,
       );
     // The bones are read only here, so a region on the trunk never reads

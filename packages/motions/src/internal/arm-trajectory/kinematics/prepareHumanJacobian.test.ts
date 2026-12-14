@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -87,8 +87,8 @@ describe("prepareHumanJacobian", () => {
           angles[2] + (axis === 2 ? d : 0),
         ];
       }
-      return AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(
+      return AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.subtract(
           read(posed(bone, shift(H))),
           read(posed(bone, shift(-H))),
         ),
@@ -101,9 +101,9 @@ describe("prepareHumanJacobian", () => {
     const bent: IAutoMovieMotionHumanPosture = posed("leftLowerArm", elbowAngles);
     const shown: IAutoMovieResolvedBones = bones(bent);
     const elbow: IAutoMovieVector3 =
-      shown[AutoMovieEngineBoneIndex.leftLowerArm]!.worldPosition;
+      shown[AutoMovieCoreBoneIndex.leftLowerArm]!.worldPosition;
     const hand: IAutoMovieVector3 =
-      shown[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
+      shown[AutoMovieCoreBoneIndex.leftHand]!.worldPosition;
     const flex: IAutoMovieMotionHumanJacobian.IMotion = prepareHumanJacobian(
       body,
       [{ kind: "angle", bone: "leftLowerArm", axis: 0 }],
@@ -119,9 +119,9 @@ describe("prepareHumanJacobian", () => {
     assert.ok(vclose(turn.linear, { x: 0, y: 0, z: 0 }, DIFFERENCE) &&
         vclose(
           moved,
-          AutoMovieEngineVector3.cross(
+          AutoMovieCoreVector3.cross(
             turn.angular,
-            AutoMovieEngineVector3.subtract(hand, elbow),
+            AutoMovieCoreVector3.subtract(hand, elbow),
           ),
           DIFFERENCE,
         ) &&
@@ -129,7 +129,7 @@ describe("prepareHumanJacobian", () => {
           moved,
           difference(
             (p: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-              bones(p)[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
+              bones(p)[AutoMovieCoreBoneIndex.leftHand]!.worldPosition,
             "leftLowerArm",
             elbowAngles,
             0,
@@ -145,9 +145,9 @@ describe("prepareHumanJacobian", () => {
     );
     const hipShown: IAutoMovieResolvedBones = bones(hipped);
     function point(bone: IAutoMovieResolvedBone): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         bone.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, LOCAL),
+        AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, LOCAL),
       );
     }
     const motions: IAutoMovieMotionHumanJacobian.IMotion[] = prepareHumanJacobian(
@@ -159,7 +159,7 @@ describe("prepareHumanJacobian", () => {
       })),
     )(hipped, hipShown);
     const at: IAutoMovieVector3 = point(
-      hipShown[AutoMovieEngineBoneIndex.rightFoot]!,
+      hipShown[AutoMovieCoreBoneIndex.rightFoot]!,
     );
     assert.ok([0, 1, 2].every((axis: number): boolean =>
         vclose(
@@ -169,7 +169,7 @@ describe("prepareHumanJacobian", () => {
           ),
           difference(
             (p: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-              point(bones(p)[AutoMovieEngineBoneIndex.rightFoot]!),
+              point(bones(p)[AutoMovieCoreBoneIndex.rightFoot]!),
             "rightUpperLeg",
             hipAngles,
             axis,

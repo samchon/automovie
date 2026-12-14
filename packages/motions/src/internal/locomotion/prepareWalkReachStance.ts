@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineAnkleDorsiflexion,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAnkleDorsiflexion,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -121,7 +121,7 @@ export function prepareWalkReachStance(
     yaw: number,
     pivoted: number,
     rocker: number,
-    dorsal: number = AutoMovieEngineAnkleDorsiflexion.unloaded,
+    dorsal: number = AutoMovieCoreAnkleDorsiflexion.unloaded,
   ): ((hip: IAutoMovieVector3, solved?: number) => IWalkReachStance) => {
     const initial: IAutoMovieMotionHumanFoot.IPlacement = foot.placement;
     const direction: IHumanFootHeadingPitch =
@@ -132,9 +132,9 @@ export function prepareWalkReachStance(
     // solver resolves: a placement read back from a posed foot carries the
     // pose's rounding (a few millionths of a degree either way), and a flat
     // foot must not become a heel strike by its sign. Within the joints'
-    // resolution of flat (`AutoMovieEngineRomTolerance`) the foot stands on its ball.
+    // resolution of flat (`AutoMovieCoreRomTolerance`) the foot stands on its ball.
     const about: "heel" | "mtp" =
-      starting > AutoMovieEngineRomTolerance ? "heel" : "mtp";
+      starting > AutoMovieCoreRomTolerance ? "heel" : "mtp";
     const end: IWalkReachStanceEnd = about === "heel" ? heel : ballEnd;
     const pivot: IAutoMovieVector3 = end.point()(initial);
     const at: (degrees: number) => IAutoMovieMotionHumanFoot.IPlacement =
@@ -225,7 +225,7 @@ export function prepareWalkReachStance(
           );
           if (
             weight > 0 &&
-            AutoMovieEngineVector3.distance(ball!.flat, h) <= ball!.span
+            AutoMovieCoreVector3.distance(ball!.flat, h) <= ball!.span
           ) {
             const risen: number = ball!.rise(h, 0);
             if (risen < 0) {
@@ -288,15 +288,15 @@ export function prepareWalkReachStance(
       // The pivot turn: the foot turns about its toe pad by its pivot.
       if (pivots) {
         const local: IAutoMovieVector3 = toeOffset(toes);
-        const pad: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        const pad: IAutoMovieVector3 = AutoMovieCoreVector3.add(
           placement.ankle,
-          AutoMovieEngineQuaternion.rotateVector(placement.rotation, local),
+          AutoMovieCoreQuaternion.rotateVector(placement.rotation, local),
         );
         const turned: IAutoMovieQuaternion = turning!(pitch);
         placement = {
-          ankle: AutoMovieEngineVector3.subtract(
+          ankle: AutoMovieCoreVector3.subtract(
             pad,
-            AutoMovieEngineQuaternion.rotateVector(turned, local),
+            AutoMovieCoreQuaternion.rotateVector(turned, local),
           ),
           rotation: turned,
         };
@@ -306,17 +306,17 @@ export function prepareWalkReachStance(
       // the foot past the ankle's range, so the border nearer the hip stays on
       // the floor and the far one rises, as a foot set wide of the body bears
       // on its inner border.
-      const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.horizontal(
-          AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
+      const across: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.horizontal(
+          AutoMovieCoreQuaternion.rotateVector(placement.rotation, {
             x: 1,
             y: 0,
             z: 0,
           }),
         ),
       );
-      const aside: number = AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(placement.ankle, h),
+      const aside: number = AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(placement.ankle, h),
         across,
       );
       const down: number = h.y - placement.ankle.y;
@@ -339,8 +339,8 @@ export function prepareWalkReachStance(
           if (q.y > floor + HUMAN_FOOT_BEARING) continue;
           const out: number =
             -sign *
-            AutoMovieEngineVector3.dot(
-              AutoMovieEngineVector3.subtract(q, placement.ankle),
+            AutoMovieCoreVector3.dot(
+              AutoMovieCoreVector3.subtract(q, placement.ankle),
               across,
             );
           if (out > most) {
@@ -349,10 +349,10 @@ export function prepareWalkReachStance(
           }
         }
         const roll: IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.prepareAxisAngle(
-            AutoMovieEngineVector3.normalize(
-              AutoMovieEngineVector3.horizontal(
-                AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
+          AutoMovieCoreQuaternion.prepareAxisAngle(
+            AutoMovieCoreVector3.normalize(
+              AutoMovieCoreVector3.horizontal(
+                AutoMovieCoreQuaternion.rotateVector(placement.rotation, {
                   x: 0,
                   y: 0,
                   z: 1,
@@ -361,24 +361,24 @@ export function prepareWalkReachStance(
             ),
           )(sign * excess);
         placement = {
-          ankle: AutoMovieEngineVector3.add(
+          ankle: AutoMovieCoreVector3.add(
             edge,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               roll,
-              AutoMovieEngineVector3.subtract(placement.ankle, edge),
+              AutoMovieCoreVector3.subtract(placement.ankle, edge),
             ),
           ),
-          rotation: AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(roll, placement.rotation),
+          rotation: AutoMovieCoreQuaternion.normalize(
+            AutoMovieCoreQuaternion.multiply(roll, placement.rotation),
           ),
         };
 
         // A rolled foot bears on the border it rolled about, which stays on
         // the floor: that border, in the foot's frame, is its contact, so a
         // leg fit that holds the contact holds the foot where it bears.
-        bearing = AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(placement.rotation),
-          AutoMovieEngineVector3.subtract(edge, placement.ankle),
+        bearing = AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.inverse(placement.rotation),
+          AutoMovieCoreVector3.subtract(edge, placement.ankle),
         );
       }
       return {

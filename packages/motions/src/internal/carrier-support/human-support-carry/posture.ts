@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPosture,
@@ -32,8 +32,8 @@ export function posture(
           ...(goal.rotation === undefined
             ? {}
             : {
-                rotation: AutoMovieEngineQuaternion.normalize(
-                  AutoMovieEngineQuaternion.multiply(carry.turn, goal.rotation),
+                rotation: AutoMovieCoreQuaternion.normalize(
+                  AutoMovieCoreQuaternion.multiply(carry.turn, goal.rotation),
                 ),
               }),
         };

@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedPart,
@@ -65,9 +65,9 @@ export function withTurningProp(
           if (!placed.success) return withContactWarnings({
             ...placed, errors: [...(result.success ? [] : result.errors), ...placed.errors],
           }, result);
-          const local: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(before.frame(t))(result.value);
+          const local: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareRelative(before.frame(t))(result.value);
           return withContactWarnings({
-            ...result, value: AutoMovieEngineRigidTransform.prepareCompose(placed.value)(local),
+            ...result, value: AutoMovieCoreRigidTransform.prepareCompose(placed.value)(local),
           }, placed);
         };
       },
@@ -84,8 +84,8 @@ export function withTurningProp(
           if (!placed.success) return withContactWarnings({
             ...placed, errors: [...(result.success ? [] : result.errors), ...placed.errors],
           }, result);
-          const into: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> = AutoMovieEngineRigidTransform.prepareCompose(placed.value);
-          const out: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> = AutoMovieEngineRigidTransform.prepareRelative(before.frame(t));
+          const into: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose> = AutoMovieCoreRigidTransform.prepareCompose(placed.value);
+          const out: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> = AutoMovieCoreRigidTransform.prepareRelative(before.frame(t));
           return withContactWarnings({ ...result, value: result.value.map(
             (site: IAutoMovieRigidTransform): IAutoMovieRigidTransform => into(out(site)),
           ) }, placed);

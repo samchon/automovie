@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieMotionError, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanWalkGait, IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
@@ -12,7 +12,7 @@ import { travelGait } from "./travelGait";
 describe("prepare-step-locomotion/travelGait", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const context: ReturnType<typeof motionActionContext> = motionActionContext(body, {});
-  const gL: number = AutoMovieEngineGravity.STANDARD * body.measure.hipHeight;
+  const gL: number = AutoMovieCoreGravity.STANDARD * body.measure.hipHeight;
   const path: readonly IAutoMovieVector3[] = [{ x: 0, y: 0, z: 2 }];
 
   test("converts numeric walking speed into its exact Froude number v^2 / (g L)", (): void => {

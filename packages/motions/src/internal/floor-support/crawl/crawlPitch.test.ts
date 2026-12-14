@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
@@ -17,8 +17,8 @@ describe("crawlPitch", () => {
       const { pitch, bones } = crawlPitch(body, hips, shoulderY, template);
       assert.ok(pitch > 0 && pitch < CRAWL_MAX_TRUNK_PITCH, `${shoulderY}`);
       const shoulders: number =
-        (bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition.y +
-          bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.y) /
+        (bones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition.y +
+          bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition.y) /
         2;
       assert.ok(Math.abs(shoulders - shoulderY) <= 1e-4, `${shoulderY}: ${shoulders}`);
     }

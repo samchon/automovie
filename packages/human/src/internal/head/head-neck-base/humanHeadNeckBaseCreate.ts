@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineIllinois,
-  AutoMovieEngineMath,
-  AutoMovieEngineViewOutlineRead,
-} from "@automovie/engine";
+  AutoMovieCoreIllinois,
+  AutoMovieCoreMath,
+  AutoMovieCoreViewOutlineRead,
+} from "@automovie/core";
 import type {
   IAutoMovieCurveDomain,
   IAutoMovieGeometryError,
@@ -118,12 +118,12 @@ export function humanHeadNeckBaseCreate(
     selected === null && bracket === null && step <= 64;
     step++
   ) {
-    const fraction: number = AutoMovieEngineMath.pow(2, -step);
+    const fraction: number = AutoMovieCoreMath.pow(2, -step);
     const candidates: number[] = [
       domain.start + (start - domain.start) * fraction,
       domain.end !== Infinity
         ? domain.end - (domain.end - start) * fraction
-        : start * AutoMovieEngineMath.pow(2, step),
+        : start * AutoMovieCoreMath.pow(2, step),
     ];
     for (const candidate of candidates) {
       if (
@@ -157,7 +157,7 @@ export function humanHeadNeckBaseCreate(
   }
   if (selected === null && bracket !== null) {
     const refused: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError>[] = [];
-    const search = AutoMovieEngineIllinois.search(
+    const search = AutoMovieCoreIllinois.search(
       (radius: number): number | null => {
         const trial = at(radius);
         if (trial.success) return trial.value.measured.lengthMm - target;
@@ -249,26 +249,26 @@ function admissible(
   const front: number = input.base.suprasternaleHeight;
   const back: number = input.base.cervicaleHeight;
   const side: number = input.base.sideNeckPointHeight;
-  const backConstant = AutoMovieEngineViewOutlineRead.value(
+  const backConstant = AutoMovieCoreViewOutlineRead.value(
     family.constant,
     back,
   );
   if (!backConstant.success) return backConstant;
-  const frontConstant = AutoMovieEngineViewOutlineRead.value(
+  const frontConstant = AutoMovieCoreViewOutlineRead.value(
     family.constant,
     front,
   );
   if (!frontConstant.success) return frontConstant;
-  const backBasis = AutoMovieEngineViewOutlineRead.value(family.basis, back);
+  const backBasis = AutoMovieCoreViewOutlineRead.value(family.basis, back);
   if (!backBasis.success) return backBasis;
-  const frontBasis = AutoMovieEngineViewOutlineRead.value(family.basis, front);
+  const frontBasis = AutoMovieCoreViewOutlineRead.value(family.basis, front);
   if (!frontBasis.success) return frontBasis;
-  const sideConstant = AutoMovieEngineViewOutlineRead.value(
+  const sideConstant = AutoMovieCoreViewOutlineRead.value(
     family.constant,
     side,
   );
   if (!sideConstant.success) return sideConstant;
-  const sideBasis = AutoMovieEngineViewOutlineRead.value(family.basis, side);
+  const sideBasis = AutoMovieCoreViewOutlineRead.value(family.basis, side);
   if (!sideBasis.success) return sideBasis;
   const t0: number =
     0.75 *

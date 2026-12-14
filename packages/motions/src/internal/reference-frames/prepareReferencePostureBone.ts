@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -17,7 +17,7 @@ export function prepareReferencePostureBone(
   const posed: (
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieResolvedBones = prepareHumanPostureBones(body, [name]);
-  const index: number = AutoMovieEngineBoneIndex[name];
+  const index: number = AutoMovieCoreBoneIndex[name];
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBone =>
     posed(posture)[index]!;
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
@@ -40,7 +40,7 @@ export function prepareHumanArmSweepHalfStepCarry(
   )
     return (p: IAutoMovieVector3): IHumanRelativePlace => ({
       point: p,
-      turn: AutoMovieEngineQuaternion.identity(),
+      turn: AutoMovieCoreQuaternion.identity(),
     });
   return prepareRelativeHumanArmShape(now, next);
 }

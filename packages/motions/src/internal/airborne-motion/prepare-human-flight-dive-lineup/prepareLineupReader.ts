@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPosture,
@@ -36,7 +36,7 @@ export function prepareLineupReader(
   certify?: (hips: IAutoMovieVector3, time: number) => IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined,
 ): PrepareHumanFlightDiveLineupPlaceLineup {
   const { offset, release, takeoff, shape, hipsAt, entryTime, finalOffset }: IPrepareHumanFlightDiveLineupLineupFlight = flight;
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return prepareLineup;
 
   function prepareLineup(
@@ -55,7 +55,7 @@ export function prepareLineupReader(
     if (certification !== undefined) return certification;
     const lined: IAutoMovieMotionHumanPosture = {
       ...shape,
-      root: AutoMovieEngineVector3.add(hips, finalOffset),
+      root: AutoMovieCoreVector3.add(hips, finalOffset),
     };
     const stops: readonly IPrepareHumanFlightDiveLineupShapeKey[] = [
       { time: release, posture: takeoff },
@@ -90,7 +90,7 @@ export function prepareLineupReader(
       const b = following.value;
       aTurn ??= humanPostureHeading(a);
       const bTurn: IAutoMovieQuaternion = humanPostureHeading(b);
-      const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> = AutoMovieEngineQuaternion.prepareSlerp(
+      const turn: ReturnType<typeof AutoMovieCoreQuaternion.prepareSlerp> = AutoMovieCoreQuaternion.prepareSlerp(
         aTurn,
         bTurn,
       );
@@ -114,7 +114,7 @@ export function prepareLineupReader(
           };
           return {
             ...pose,
-            root: AutoMovieEngineVector3.subtract(
+            root: AutoMovieCoreVector3.subtract(
               hipsAt(t),
               hipOffset(pose, direction),
             ),
@@ -124,7 +124,7 @@ export function prepareLineupReader(
       // Minimum jerk has maximum normalized slope 15/8. A marker's speed
       // combines the ballistic hip translation and angular travel times its lever.
       if (clear !== undefined) {
-        const angular: number = (AutoMovieEngineQuaternion.angle(aTurn, bTurn) + prepareHumanFlightDiveLineupJointTravel(a, b)) * (15 / 8) * rate;
+        const angular: number = (AutoMovieCoreQuaternion.angle(aTurn, bTurn) + prepareHumanFlightDiveLineupJointTravel(a, b)) * (15 / 8) * rate;
         const collision = clear(span, first.time, angular);
         if (collision !== undefined) return decline(collision, first.time);
       }
@@ -150,7 +150,7 @@ export function prepareLineupReader(
     }
 
     function part(through: number, complete: boolean): IAutoMovieMotionHumanPreparedPart {
-      const firstAfter = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      const firstAfter = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
         spans.length,
         (i: number): number => spans[i]!.end,
       );

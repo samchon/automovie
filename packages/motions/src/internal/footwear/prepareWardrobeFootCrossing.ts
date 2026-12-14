@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCorePhysics,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -38,27 +38,27 @@ export function prepareWardrobeFootCrossing(
     obstacles.some((part) => part === bone),
   );
   const place = prepareHumanColliderPlacementPlace(segments, ({ shapes }) =>
-    shapes.map(AutoMovieEnginePhysics.preparePhysicalShapeBounds),
+    shapes.map(AutoMovieCorePhysics.preparePhysicalShapeBounds),
   );
   const resolve = prepareResolveHumanPosture(body, obstacles);
   const read = preparePoseBones(body, obstacles);
-  const index: number = AutoMovieEngineBoneIndex[thigh];
+  const index: number = AutoMovieCoreBoneIndex[thigh];
   return (posture): IWardrobeFootCrossing => {
     const bones: IAutoMovieResolvedBones = read(resolve(posture).pose);
-    const shoulderLine: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const shoulderLine: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       workingShoulder(posture),
       oppositeShoulder(posture),
     );
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
       ...shoulderLine,
       y: 0,
     });
-    const frame = AutoMovieEngineRigidTransform.prepareRelative({
+    const frame = AutoMovieCoreRigidTransform.prepareRelative({
       position: { x: 0, y: 0, z: 0 },
-      rotation: AutoMovieEngineMath.rotationBetween({ x: 1, y: 0, z: 0 }, axis),
+      rotation: AutoMovieCoreMath.rotationBetween({ x: 1, y: 0, z: 0 }, axis),
     });
     let top: number = bones[index]!.worldPosition.y;
-    let outside: number = AutoMovieEngineVector3.dot(
+    let outside: number = AutoMovieCoreVector3.dot(
       bones[index]!.worldPosition,
       axis,
     );

@@ -25,7 +25,7 @@ export namespace IAutoMoviePrepareChainFit {
      * Exact gate overshoot scorer for this bone's fixed domain under the
      * original canonical scoring frame; the optional rotation is the one the
      * angles were read from on that frame
-     * (`AutoMovieEngineKinematics.prepareJointRomScan`).
+     * (`AutoMovieCoreKinematics.prepareJointRomScan`).
      */
     overshoot(
       bone: AutoMovieHumanoidBone,
@@ -33,7 +33,7 @@ export namespace IAutoMoviePrepareChainFit {
 
     /**
      * The same scorer of a bone gated by swing and twist, read from the
-     * rotation alone (`AutoMovieEngineKinematics.prepareRotatedJointRomScan`);
+     * rotation alone (`AutoMovieCoreKinematics.prepareRotatedJointRomScan`);
      * null for a bone the gate does not hold.
      */
     rotatedOvershoot(

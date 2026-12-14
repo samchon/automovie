@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGroomingBrush } from "../../animals/AutoMovieArchetypeGroomingBrush";
@@ -46,14 +46,14 @@ export function createGroomingBrushArchetype(
   });
   builder.box(
     "bristles",
-    AutoMovieEngineVector3.create(width, bristle, length),
-    AutoMovieEngineVector3.create(0, bristle / 2, 0),
+    AutoMovieCoreVector3.create(width, bristle, length),
+    AutoMovieCoreVector3.create(0, bristle / 2, 0),
     { color: "#c9b48a" },
   );
   builder.box(
     "back",
-    AutoMovieEngineVector3.create(width, GROOMING_BRUSH_BACK, length),
-    AutoMovieEngineVector3.create(0, bristle + GROOMING_BRUSH_BACK / 2, 0),
+    AutoMovieCoreVector3.create(width, GROOMING_BRUSH_BACK, length),
+    AutoMovieCoreVector3.create(0, bristle + GROOMING_BRUSH_BACK / 2, 0),
     { color: "#7a4a2a" },
   );
   builder.affordance({
@@ -61,9 +61,9 @@ export function createGroomingBrushArchetype(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, bristle + GROOMING_BRUSH_BACK, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, bristle + GROOMING_BRUSH_BACK, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",
@@ -74,9 +74,9 @@ export function createGroomingBrushArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
   });

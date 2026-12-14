@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
@@ -63,7 +63,7 @@ export function stepAsideEquineStanceRows<Id extends string, D extends string>(
       trunk: loaded,
       anchors: {
         ...stepped.anchors,
-        [limb]: AutoMovieEngineVector3.add(stepped.anchors[limb], offset),
+        [limb]: AutoMovieCoreVector3.add(stepped.anchors[limb], offset),
       },
     };
     states.push(stepped);
@@ -96,9 +96,9 @@ export function stepAsideEquineStanceRows<Id extends string, D extends string>(
       ),
   );
   const timeOf: (travel: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerkTime();
-  const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    AutoMovieCoreMotionSampling.prepareMinimumJerkTime();
+  const { share: eased }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const events: IEquineStanceRowsEvent[] = order.flatMap(
     (
       limb: AutoMovieArchetypeQuadrupedBody.Limb,

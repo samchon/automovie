@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieAffordanceCoupling } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -40,33 +40,33 @@ export function createStageHandBowPropArchetype(
     const limb: number = Math.hypot(span, string);
     const floor: number = r * (1 - span / limb);
     const centre: number = floor + length / 2;
-    const low: ReturnType<typeof AutoMovieEngineVector3.create> =
-      AutoMovieEngineVector3.create(0, floor, string);
-    const high: ReturnType<typeof AutoMovieEngineVector3.create> =
-      AutoMovieEngineVector3.create(0, floor + length, string);
-    const grip: ReturnType<typeof AutoMovieEngineVector3.create> =
-      AutoMovieEngineVector3.create(0, centre, 0);
+    const low: ReturnType<typeof AutoMovieCoreVector3.create> =
+      AutoMovieCoreVector3.create(0, floor, string);
+    const high: ReturnType<typeof AutoMovieCoreVector3.create> =
+      AutoMovieCoreVector3.create(0, floor + length, string);
+    const grip: ReturnType<typeof AutoMovieCoreVector3.create> =
+      AutoMovieCoreVector3.create(0, centre, 0);
     const wood: IStageHandBowPropWood =
       kind === "longbow" ? { surface: "wood" } : {};
     if (fade > 0)
       builder.rod(
         "riser",
         r * 1.1,
-        AutoMovieEngineVector3.create(0, centre - fade, 0),
-        AutoMovieEngineVector3.create(0, centre + fade, 0),
+        AutoMovieCoreVector3.create(0, centre - fade, 0),
+        AutoMovieCoreVector3.create(0, centre + fade, 0),
         { color: "#8a5a2b" },
       );
     builder.rod(
       "lowerLimb",
       r,
       low,
-      AutoMovieEngineVector3.create(0, centre - fade, 0),
+      AutoMovieCoreVector3.create(0, centre - fade, 0),
       { color: "#a8743f", ...wood },
     );
     builder.rod(
       "upperLimb",
       r,
-      AutoMovieEngineVector3.create(0, centre + fade, 0),
+      AutoMovieCoreVector3.create(0, centre + fade, 0),
       high,
       { color: "#a8743f", ...wood },
     );
@@ -74,7 +74,7 @@ export function createStageHandBowPropArchetype(
     builder.ball(
       "nockingPoint",
       BOW_STRING,
-      AutoMovieEngineVector3.create(0, centre, string),
+      AutoMovieCoreVector3.create(0, centre, string),
       {
         color: "#c9a227",
       },
@@ -86,9 +86,9 @@ export function createStageHandBowPropArchetype(
       id: "string",
       kind: "slider",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, centre, string),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, centre, string),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       travel,
@@ -98,9 +98,9 @@ export function createStageHandBowPropArchetype(
       id: "nock",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, centre, string),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, centre, string),
+        AutoMovieCoreVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
       extent: null,
       rides: "string",
@@ -132,9 +132,9 @@ export function createStageHandBowPropArchetype(
         id,
         kind: "hinge",
         frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(0, centre + sign * fade, 0),
-          AutoMovieEngineVector3.create(sign, 0, 0),
-          AutoMovieEngineVector3.create(0, 0, 1),
+          AutoMovieCoreVector3.create(0, centre + sign * fade, 0),
+          AutoMovieCoreVector3.create(sign, 0, 0),
+          AutoMovieCoreVector3.create(0, 0, 1),
         ),
         extent: null,
         travel: table[table.length - 1]!.follower,
@@ -149,7 +149,7 @@ export function createStageHandBowPropArchetype(
     ] as const)
       builder.span(
         id,
-        { type: "part", part, at: AutoMovieEngineVector3.create(0, at, 0) },
+        { type: "part", part, at: AutoMovieCoreVector3.create(0, at, 0) },
         { type: "affordance", affordance: "nock" },
         BOW_STRING,
         { color: "#e8e1cf" },
@@ -160,8 +160,8 @@ export function createStageHandBowPropArchetype(
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
         grip,
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",
@@ -172,9 +172,9 @@ export function createStageHandBowPropArchetype(
       id: "rest",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(-r, centre - d.nockHeight!, 0),
-        AutoMovieEngineVector3.create(-1, 0, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(-r, centre - d.nockHeight!, 0),
+        AutoMovieCoreVector3.create(-1, 0, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       width: d.depth!,

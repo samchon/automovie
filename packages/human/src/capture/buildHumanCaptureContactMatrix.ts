@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineArkitChannels,
-  AutoMovieEngineFilmTolerance,
-} from "@automovie/engine";
+  AutoMovieCoreArkitChannels,
+  AutoMovieCoreFilmTolerance,
+} from "@automovie/core";
 import type {
   AutoMovieArkitChannel,
   AutoMovieViseme,
@@ -101,7 +101,7 @@ export function buildHumanCaptureContactMatrix(input: {
       const channels: IAutoMovieBlendshapeChannel[] = [];
       let visemes: IAutoMovieHumanVisemeWeights | undefined;
       for (const [name, weight] of Object.entries(pose.expression))
-        if (AutoMovieEngineArkitChannels.has(name as AutoMovieArkitChannel))
+        if (AutoMovieCoreArkitChannels.has(name as AutoMovieArkitChannel))
           channels.push({ channel: name as AutoMovieArkitChannel, weight });
         else if (name.startsWith("viseme_"))
           (visemes ??= {})[name.slice("viseme_".length) as AutoMovieViseme] = weight;
@@ -328,7 +328,7 @@ export function buildHumanCaptureContactMatrix(input: {
                       name: "depth",
                       value: verdict.pair.depth,
                       ...(verdict.declared === "press"
-                        ? { limit: AutoMovieEngineFilmTolerance.SELF }
+                        ? { limit: AutoMovieCoreFilmTolerance.SELF }
                         : {}),
                       unit: "m",
                     },

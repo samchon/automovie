@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineLoftSectionNative,
-  AutoMovieEngineLoftViewRead,
-  AutoMovieEngineLoftViewSource,
-} from "@automovie/engine";
+  AutoMovieCoreLoftSectionNative,
+  AutoMovieCoreLoftViewRead,
+  AutoMovieCoreLoftViewSource,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanTrunkConnection,
   IAutoMovieLoftViewSource,
@@ -21,16 +21,16 @@ export function humanTrunkConnectionCaptureOriginal(
   station: number,
 ): IAutoMovieHumanTrunkConnection.IConnection {
   const prepared: IAutoMovieLoftViewSource.IResult | null =
-    AutoMovieEngineLoftViewSource.create(part);
+    AutoMovieCoreLoftViewSource.create(part);
   if (prepared === null || !prepared.success)
     throw new Error(
       `Canonical neck needs its actual direct original: ${prepared === null ? "[]" : humanResultReason(prepared)}`,
     );
   const source: IAutoMovieLoftViewSource.ISource = prepared.value;
-  const inputsResult = AutoMovieEngineLoftViewRead.jets(source, station);
+  const inputsResult = AutoMovieCoreLoftViewRead.jets(source, station);
   if (!inputsResult.success) throw new Error(humanResultReason(inputsResult));
   const inputs = inputsResult.value;
-  humanCalibratedSection(AutoMovieEngineLoftSectionNative.jet(inputs))(0);
+  humanCalibratedSection(AutoMovieCoreLoftSectionNative.jet(inputs))(0);
   const frame: ReturnType<NonNullable<IAutoMovieViewPart["axis"]["jet"]>> =
     part.axis.jet?.(station) ?? null;
   if (

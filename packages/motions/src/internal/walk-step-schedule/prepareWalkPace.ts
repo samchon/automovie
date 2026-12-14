@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieMotionHumanWalkPace } from "@automovie/interface";
 
 import type { IWalkPace } from "./IWalkPace";
@@ -93,8 +93,8 @@ export function prepareWalkPace(
   const [low, high]: readonly [number, number] = grows
     ? [near, far]
     : [far, near];
-  const crossing: AutoMovieEngineMath.IBracketedCrossingResult =
-    AutoMovieEngineMath.bracketedCrossing({
+  const crossing: AutoMovieCoreMath.IBracketedCrossingResult =
+    AutoMovieCoreMath.bracketedCrossing({
       f: (step: number): number => excess(paceAt(props, step)),
       past: (residual: number): boolean => residual <= 0,
       low,
@@ -173,7 +173,7 @@ function paceAt(
       accel:
         upper > 0
           ? high
-          : AutoMovieEngineMath.bracketedCrossing({
+          : AutoMovieCoreMath.bracketedCrossing({
               f: over,
               past: (residual: number): boolean => residual <= 0,
               low: formula,
@@ -221,7 +221,7 @@ function paceAt(
     T =
       highReading <= 0
         ? high
-        : AutoMovieEngineMath.bracketedCrossing({
+        : AutoMovieCoreMath.bracketedCrossing({
             f: lengthened,
             past: (residual: number): boolean => residual > 0,
             low,

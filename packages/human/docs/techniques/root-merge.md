@@ -16,7 +16,7 @@ The two surfaces cross all round. Print the gap between the child and the parent
 
 Keep the dome's pole inside a child. A relief cannot cross a pole, so end its window before the tip and read its heights again on the closed wall.
 
-A child that lies along its parent crosses it in a curve that turns back in the child's own phase, where no phase has one crossing. Such a root is marched by the curve's arclength, as OpenCascade's walking intersection is (`IntWalk_PWalking`), with its rail leaning along the child's station lines. Where a chord does not fit, the join shrinks both chords about that place by one smooth factor, as a bevel's clamped overlap does (`AutoMovieEngineSolidJoinClamp`). The clamp is for the persons f1's numbers were not set on. On f1 the numbers fit as they stand.
+A child that lies along its parent crosses it in a curve that turns back in the child's own phase, where no phase has one crossing. Such a root is marched by the curve's arclength, as OpenCascade's walking intersection is (`IntWalk_PWalking`), with its rail leaning along the child's station lines. Where a chord does not fit, the join shrinks both chords about that place by one smooth factor, as a bevel's clamped overlap does (`AutoMovieCoreSolidJoinClamp`). The clamp is for the persons f1's numbers were not set on. On f1 the numbers fit as they stand.
 
 Keep each chord under half the gap to the neighbouring child and under the radius of the curve the rail turns on. The diagnostics `rails`, `simple rail` and `unfolded blend` each name the phase whose chord passes it.
 

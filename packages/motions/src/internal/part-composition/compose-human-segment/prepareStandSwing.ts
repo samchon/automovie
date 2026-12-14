@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -73,7 +73,7 @@ export function prepareStandSwing(
     side,
   );
   const floor: number = low(to, to.toes);
-  const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const lateral: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     foot.rotation,
     { x: 1, y: 0, z: 0 },
   );
@@ -87,8 +87,8 @@ export function prepareStandSwing(
     from,
     velocity: foot.velocity,
     rates: {
-      pitch: -AutoMovieEngineVector3.dot(foot.spin, lateral) * 180 / Math.PI,
-      toes: entry.velocity.joints[AutoMovieEngineBoneIndex[toes]]?.[0] ?? 0,
+      pitch: -AutoMovieCoreVector3.dot(foot.spin, lateral) * 180 / Math.PI,
+      toes: entry.velocity.joints[AutoMovieCoreBoneIndex[toes]]?.[0] ?? 0,
     },
     to,
     end: transition.duration,
@@ -126,7 +126,7 @@ export function prepareStandSwing(
       const clampedToes: number = clampToes(step.toes);
       const legBones: IAutoMovieResolvedBones = bones(pose);
       const hipPoint: IAutoMovieVector3 =
-        legBones[AutoMovieEngineBoneIndex[hip]]!.worldPosition;
+        legBones[AutoMovieCoreBoneIndex[hip]]!.worldPosition;
       const ranged: IAutoMovieMotionHumanFoot.IPlacement = range(
         step.placement,
         u,
@@ -150,7 +150,7 @@ export function prepareStandSwing(
       return {
         point: placement.ankle,
         rotation: placement.rotation,
-        bend: legBones[AutoMovieEngineBoneIndex[knee]]!.worldPosition,
+        bend: legBones[AutoMovieCoreBoneIndex[knee]]!.worldPosition,
         reference: reference(pose),
       };
     },

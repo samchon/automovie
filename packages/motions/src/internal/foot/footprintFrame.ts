@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -23,8 +23,8 @@ export function footprintFrame(
         rotation: heading,
       },
     },
-    relativeRotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
+    relativeRotation: AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(
         inverse,
         context.entry.feet[side].rotation,
       ),

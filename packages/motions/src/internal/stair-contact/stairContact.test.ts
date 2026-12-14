@@ -7,7 +7,7 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { climbStairsPrintsSchedule } from "./climbStairsPrintsSchedule";
 import { prepareClimbStairsFlightSurface } from "./prepareClimbStairsFlightSurface";
 
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IClimbStairsToesFrame,
 } from "./IClimbStairsToesFrame";
@@ -210,8 +210,8 @@ describe("stair climb solver", () => {
     test("passes the rocker's exact toe extension at every read second", async () => {
       const { surfaces } = await humanFixture("m-average");
       const rest: IAutoMovieVector3[] = [];
-      rest[AutoMovieEngineBoneIndex.leftFoot] = { x: 0.09, y: 0.08, z: 0 };
-      rest[AutoMovieEngineBoneIndex.leftToes] = { x: 0.09, y: 0.02, z: 0.13 };
+      rest[AutoMovieCoreBoneIndex.leftFoot] = { x: 0.09, y: 0.08, z: 0 };
+      rest[AutoMovieCoreBoneIndex.leftToes] = { x: 0.09, y: 0.02, z: 0.13 };
       const body: IHumanFootOffsetBody = { rest, surfaces };
 
       // 1. The placement.
@@ -292,10 +292,10 @@ describe("stair climb solver", () => {
       const left: IAutoMovieVector3 = { x: 0.125, y: 0, z: 0 };
       const right: IAutoMovieVector3 = { x: -0.125, y: 0, z: 0 };
       const rest: IAutoMovieVector3[] = [];
-      rest[AutoMovieEngineBoneIndex.leftFoot] = left;
-      rest[AutoMovieEngineBoneIndex.rightFoot] = right;
-      rest[AutoMovieEngineBoneIndex.leftToes] = { ...left, z: 0.125 };
-      rest[AutoMovieEngineBoneIndex.rightToes] = { ...right, z: 0.125 };
+      rest[AutoMovieCoreBoneIndex.leftFoot] = left;
+      rest[AutoMovieCoreBoneIndex.rightFoot] = right;
+      rest[AutoMovieCoreBoneIndex.leftToes] = { ...left, z: 0.125 };
+      rest[AutoMovieCoreBoneIndex.rightToes] = { ...right, z: 0.125 };
       const body: Parameters<typeof prepareClimbStairsFlightFlight>[0] = {
         surfaces,
         rest,

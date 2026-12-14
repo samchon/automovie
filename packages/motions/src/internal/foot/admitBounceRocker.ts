@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -50,25 +50,25 @@ export function admitBounceRocker(
           acceleration: zero,
         },
       ];
-  const world: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> | undefined =
+  const world: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose> | undefined =
     frame === undefined
       ? undefined
-      : AutoMovieEngineRigidTransform.prepareCompose(frame);
+      : AutoMovieCoreRigidTransform.prepareCompose(frame);
   for (const { goal: key } of rise) {
     const local: IAutoMovieRigidTransform = {
       position: key.goal.point,
       rotation: key.goal.rotation,
     };
     const target: IAutoMovieRigidTransform = world?.(local) ?? local;
-    const asked: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
-      AutoMovieEngineRigidTransform.preparePoint(target);
-    const shown: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
-      AutoMovieEngineRigidTransform.preparePoint(
+    const asked: ReturnType<typeof AutoMovieCoreRigidTransform.preparePoint> =
+      AutoMovieCoreRigidTransform.preparePoint(target);
+    const shown: ReturnType<typeof AutoMovieCoreRigidTransform.preparePoint> =
+      AutoMovieCoreRigidTransform.preparePoint(
         foot(lay(key.time, inputs, neutral)),
       );
     if (
-      AutoMovieEngineVector3.distance(shown(ball), asked(ball)) > AutoMovieEngineFilmTolerance.RIGID ||
-      AutoMovieEngineVector3.distance(shown(heel), asked(heel)) > AutoMovieEngineFilmTolerance.RIGID
+      AutoMovieCoreVector3.distance(shown(ball), asked(ball)) > AutoMovieCoreFilmTolerance.RIGID ||
+      AutoMovieCoreVector3.distance(shown(heel), asked(heel)) > AutoMovieCoreFilmTolerance.RIGID
     )
       return refuse();
   }

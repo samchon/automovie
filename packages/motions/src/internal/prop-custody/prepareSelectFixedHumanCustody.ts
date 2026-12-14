@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 
 import type { IHumanCustody } from "./IHumanCustody";
@@ -37,22 +37,22 @@ export function prepareSelectFixedHumanCustody(grips: readonly IAutoMovieMotionH
   }
   releases.sort((a, b): number => a.time - b.time || a.place - b.place);
   const firstOpening: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
       starts.length,
       (i): number => starts[i]!,
     );
   const firstFuture: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       starts.length,
       (i): number => starts[i]!,
     );
   const firstHolding: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
       lastEnds.length,
       (i): number => lastEnds[i]!,
     );
   const firstUnreleased: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
       releases.length,
       (i): number => releases[i]!.time,
     );

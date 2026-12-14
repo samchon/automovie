@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionAirborneRotation,
-  AutoMovieEngineMotionTrajectory,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMotionAirborneRotation,
+  AutoMovieCoreMotionTrajectory,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieIntegrateAirborneRotation,
   IAutoMovieMotionError,
@@ -73,30 +73,30 @@ export function prepareHumanForceExchangeThrown(
   // The swing's plane holds the vertical and the pull; its axis turns the
   // vertical toward the pull.
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(up, direction);
+  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.cross(up, direction);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const read: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   const shape: IAutoMovieResolvedBones = read(resolve(frozen).pose);
   const centre: IAutoMovieVector3 =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model)(
+    AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(model)(
       shape,
     );
-  const r: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(centre, point);
+  const r: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(centre, point);
   const radius: number = Math.hypot(
-    AutoMovieEngineVector3.dot(r, direction),
-    AutoMovieEngineVector3.dot(r, up),
+    AutoMovieCoreVector3.dot(r, direction),
+    AutoMovieCoreVector3.dot(r, up),
   );
   const start: number = Math.atan2(
-    AutoMovieEngineVector3.dot(r, direction),
-    AutoMovieEngineVector3.dot(r, up),
+    AutoMovieCoreVector3.dot(r, direction),
+    AutoMovieCoreVector3.dot(r, up),
   );
-  const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.scale(direction, Math.cos(start)),
-    AutoMovieEngineVector3.scale(up, -Math.sin(start)),
+  const tangent: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+    AutoMovieCoreVector3.scale(direction, Math.cos(start)),
+    AutoMovieCoreVector3.scale(up, -Math.sin(start)),
   );
   const tensor: number[][] =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumInertia(model)(
+    AutoMovieCoreKinematics.prepareResolveAutoMovieMomentumInertia(model)(
       shape,
     );
   const about: number = [0, 1, 2].reduce(
@@ -110,7 +110,7 @@ export function prepareHumanForceExchangeThrown(
     0,
   );
   const rate0: number =
-    (answered.speed * AutoMovieEngineVector3.dot(direction, tangent)) / radius;
+    (answered.speed * AutoMovieCoreVector3.dot(direction, tangent)) / radius;
   const swing: IHumanForceExchangeSwing | null = prepareHumanForceExchangeSwing({
     mass: model.mass,
     inertia: about,
@@ -128,7 +128,7 @@ export function prepareHumanForceExchangeThrown(
       axis: "outcome",
       value: "drawn",
       feasible: null,
-      reason: `the momentum the pull left does not carry the body over ${props.by}'s ${props.fulcrum}: at the break the centre stands ${(centre.y - point.y).toFixed(3)} m above the fulcrum and ${AutoMovieEngineVector3.dot(r, direction).toFixed(3)} m along the pull, ${((start * 180) / Math.PI).toFixed(1)} degrees from its vertical, turning at ${rate0.toFixed(3)} rad/s`,
+      reason: `the momentum the pull left does not carry the body over ${props.by}'s ${props.fulcrum}: at the break the centre stands ${(centre.y - point.y).toFixed(3)} m above the fulcrum and ${AutoMovieCoreVector3.dot(r, direction).toFixed(3)} m along the pull, ${((start * 180) / Math.PI).toFixed(1)} degrees from its vertical, turning at ${rate0.toFixed(3)} rad/s`,
       fix: "pull harder, or bring the fulcrum under the body's centre",
     }, context.offset + broken, point);
   const turnAt: (angle: number) => IAutoMovieQuaternion = prepareForceExchangeTurnAt(
@@ -137,18 +137,18 @@ export function prepareHumanForceExchangeThrown(
   );
   const state: IHumanForceExchangeSwingState = swing.sample(swing.release);
   const turned: IAutoMovieQuaternion = turnAt(state.angle);
-  const from: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const from: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     point,
-    AutoMovieEngineQuaternion.rotateVector(turned, r),
+    AutoMovieCoreQuaternion.rotateVector(turned, r),
   );
-  const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.cross(
+  const velocity: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    AutoMovieCoreVector3.cross(
       axis,
-      AutoMovieEngineQuaternion.rotateVector(turned, r),
+      AutoMovieCoreQuaternion.rotateVector(turned, r),
     ),
     state.rate,
   );
-  const g: number = AutoMovieEngineGravity.STANDARD;
+  const g: number = AutoMovieCoreGravity.STANDARD;
 
   // The flight lasts at most until the centre itself reaches the floor.
   const fall: number =
@@ -160,7 +160,7 @@ export function prepareHumanForceExchangeThrown(
   );
   const heading: IAutoMovieQuaternion = humanPostureHeading(frozen);
   const inverse: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.inverse(heading);
+    AutoMovieCoreQuaternion.inverse(heading);
   const local: IAutoMovieResolvedBones = read(
     resolve({
       ...frozen,
@@ -170,8 +170,8 @@ export function prepareHumanForceExchangeThrown(
       roll: 0,
     }).pose,
   );
-  const momentum: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineQuaternion.rotateVector(
+  const momentum: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    AutoMovieCoreQuaternion.rotateVector(
       turned,
       applyForceExchange(tensor, axis),
     ),
@@ -182,12 +182,12 @@ export function prepareHumanForceExchangeThrown(
   // resolved bone frames.
   const end: number = Math.max(
     fall,
-    AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep(),
+    AutoMovieCoreMotionTrajectory.integrateMotionTrajectoryStep(),
   );
   // A history the engine cannot hold fixed over the window is read once at its
   // start, the body being rigid.
   const fixed: IAutoMovieIntegrateAirborneRotation.IHistory | undefined =
-    AutoMovieEngineMotionAirborneRotation.prepareFixed(
+    AutoMovieCoreMotionAirborneRotation.prepareFixed(
       model,
       body.skeleton,
       local,
@@ -195,19 +195,19 @@ export function prepareHumanForceExchangeThrown(
     );
   const rigid: IAutoMovieIntegrateAirborneRotation.IInstant | undefined =
     fixed === undefined
-      ? AutoMovieEngineMotionAirborneRotation.prepareHistory(
+      ? AutoMovieCoreMotionAirborneRotation.prepareHistory(
           model,
           (): IAutoMovieResolvedBones => local,
         )(0)
       : undefined;
-  const rotation: ReturnType<typeof AutoMovieEngineMotionAirborneRotation.prepareIntegrate> =
-    AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
+  const rotation: ReturnType<typeof AutoMovieCoreMotionAirborneRotation.prepareIntegrate> =
+    AutoMovieCoreMotionAirborneRotation.prepareIntegrate({
       history:
         fixed ?? ((): IAutoMovieIntegrateAirborneRotation.IInstant => rigid!),
       start: 0,
       end,
-      q0: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(turned, heading),
+      q0: AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(turned, heading),
       ),
       momentum,
     });
@@ -222,7 +222,7 @@ export function prepareHumanForceExchangeThrown(
     (bone: IAutoMovieResolvedBone | undefined): IAutoMovieVector3[] =>
       bone === undefined
         ? []
-        : [AutoMovieEngineVector3.subtract(bone.worldPosition, centre)],
+        : [AutoMovieCoreVector3.subtract(bone.worldPosition, centre)],
   );
   const lowest: (flown: number) => number = prepareForceExchangeLowest(
     offsets,
@@ -235,7 +235,7 @@ export function prepareHumanForceExchangeThrown(
   for (
     let flown: number = 0;
     flown <= available;
-    flown += AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep()
+    flown += AutoMovieCoreMotionTrajectory.integrateMotionTrajectoryStep()
   )
     if (lowest(flown) <= 0) {
       shown = flown;
@@ -260,9 +260,9 @@ export function prepareHumanForceExchangeThrown(
       const c: IAutoMovieVector3 = path(flown);
       return {
         ...frozen,
-        root: AutoMovieEngineVector3.add(
+        root: AutoMovieCoreVector3.add(
           frozen.root,
-          AutoMovieEngineVector3.subtract(c, centre),
+          AutoMovieCoreVector3.subtract(c, centre),
         ),
         rotation: { about: c, turn: turnIn(flown) },
       };

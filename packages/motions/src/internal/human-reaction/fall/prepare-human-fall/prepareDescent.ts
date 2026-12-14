@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCoreMath,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieResult,
   IAutoMovieTrajectoryIntegrationError,
@@ -35,14 +35,14 @@ export function prepareDescent(
   // The flight can have an apex, but starts above this plane and crosses it
   // only once. Budget the crossing as distance divided by a speed bound.
   const fastest: number = Math.max(
-    AutoMovieEngineVector3.length(launch.velocity),
-    Math.sqrt(AutoMovieEngineGravity.STANDARD / k),
+    AutoMovieCoreVector3.length(launch.velocity),
+    Math.sqrt(AutoMovieCoreGravity.STANDARD / k),
   );
-  const end: number = AutoMovieEngineMath.bracketedRoot(
+  const end: number = AutoMovieCoreMath.bracketedRoot(
     (t: number): number => (at(t).position.y - launch.position.y) + drop,
     0,
     through,
-    AutoMovieEngineFilmTolerance.REFINEMENT / (10 * fastest),
+    AutoMovieCoreFilmTolerance.REFINEMENT / (10 * fastest),
   );
   return {
     success: true,

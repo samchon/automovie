@@ -1,4 +1,4 @@
-import { AutoMovieEngineViewLoft } from "@automovie/engine";
+import { AutoMovieCoreViewLoft } from "@automovie/core";
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieHumanMouthConstruction,
@@ -54,7 +54,7 @@ export function cutHumanMouth(
   if (trunk === undefined)
     throw new Error("mouth port requires the host's source");
   const surface: IAutoMovieSolidSurface | null =
-    AutoMovieEngineViewLoft.create(trunk).surface;
+    AutoMovieCoreViewLoft.create(trunk).surface;
   if (surface === null) throw new Error("mouth port requires the host's surface");
   const { inputs, valley } = readHumanMouthInputs(placed, surface, params);
   const mouth: IAutoMovieHumanMouthConstruction.IOutput = humanMouthCreate(
@@ -63,7 +63,7 @@ export function cutHumanMouth(
 
   const sac = humanOralSac(mouth.mouth, params);
   const sacSurface: IAutoMovieSolidSurface | null =
-    AutoMovieEngineViewLoft.create(sac.part).surface;
+    AutoMovieCoreViewLoft.create(sac.part).surface;
   if (sacSurface === null) throw new Error("mouth port requires the sac's surface");
   const rails: number[] = humanOralSacRails(
     sacSurface,

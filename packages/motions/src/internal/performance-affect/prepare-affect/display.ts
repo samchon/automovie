@@ -1,4 +1,4 @@
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanAffect,
@@ -44,8 +44,8 @@ export function display(
   const value: readonly IAutoMovieMotionHumanPreparedJoint[] = form.pulses({
     length,
     amplitude,
-    random: AutoMovieEngineRandom.createRandom(
-      AutoMovieEngineRandom.deriveSeed(
+    random: AutoMovieCoreRandom.createRandom(
+      AutoMovieCoreRandom.deriveSeed(
         "affect",
         shown.seed ?? `${shown.kind}@${start}`,
       ),

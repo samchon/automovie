@@ -1,4 +1,4 @@
-import type { IAutoMovieEngineMotionPlan } from "@automovie/engine";
+import type { IAutoMovieCoreMotionPlan } from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
@@ -18,10 +18,10 @@ import type {
  */
 export function bindEntityRootMotion<Link extends string>(
   entity: IAutoMovieEntity<Link>,
-  motion: IAutoMovieEngineMotionPlan,
+  motion: IAutoMovieCoreMotionPlan,
   travels: (t: number) => IAutoMovieMotionPose<Link>["travels"] = (): IAutoMovieMotionPose<Link>["travels"] => ({}),
 ): IAutoMovieResult.ISuccess<IAutoMovieMotionEntityPlan<Link>, never> {
-  const { start, end, at, instants }: IAutoMovieEngineMotionPlan = motion;
+  const { start, end, at, instants }: IAutoMovieCoreMotionPlan = motion;
   return {
     success: true,
     value: {

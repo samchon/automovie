@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -191,12 +191,12 @@ export function humanCarriedCouplingCoupleCouple(
     bearer,
   )(seated ? SEAT_ANCHOR : row.theirs);
   const anchored: IAutoMovieResolvedBone =
-    theirs[AutoMovieEngineBoneIndex[anchor]]!;
+    theirs[AutoMovieCoreBoneIndex[anchor]]!;
   const keyPosture: IAutoMovieMotionHumanPosture =
     prepareHumanCarriedCouplingPoseKey(row)(fit.legs);
   const keyHeading: IAutoMovieQuaternion = humanPostureHeading(keyPosture);
   const root: IAutoMovieVector3 = fit.place(ZERO);
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     anchored.worldRotation,
   );
   const local: (point: IAutoMovieVector3) => IAutoMovieVector3 = prepareLocal(
@@ -237,21 +237,21 @@ export function humanCarriedCouplingCoupleCouple(
       second.body,
     )(SEAT_ANCHOR);
     const at: IAutoMovieResolvedBone =
-      secondBones![AutoMovieEngineBoneIndex[bone]]!;
+      secondBones![AutoMovieCoreBoneIndex[bone]]!;
     secondFrame = {
       position: local(
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           placed.position,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             placed.rotation,
             at.worldPosition,
           ),
         ),
       ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
+      rotation: AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(
           inverse,
-          AutoMovieEngineQuaternion.multiply(placed.rotation, at.worldRotation),
+          AutoMovieCoreQuaternion.multiply(placed.rotation, at.worldRotation),
         ),
       ),
       anchor: bone,
@@ -263,16 +263,16 @@ export function humanCarriedCouplingCoupleCouple(
       seats: palms.map(
         (seat: IPalmSeat): ISeated => ({
           ...seat,
-          point: AutoMovieEngineVector3.add(
+          point: AutoMovieCoreVector3.add(
             placed.position,
-            AutoMovieEngineQuaternion.rotateVector(placed.rotation, seat.point),
+            AutoMovieCoreQuaternion.rotateVector(placed.rotation, seat.point),
           ),
         }),
       ),
     });
   } else if (second !== undefined) {
     const still: Bones = secondBones!;
-    const meet: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const meet: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       fit.place(
         prepareHumanCarriedCouplingPoseRegion(
           borne,
@@ -291,11 +291,11 @@ export function humanCarriedCouplingCoupleCouple(
     const own: AutoMovieHumanoidBone = prepareHumanCarriedCouplingPoseAnchor(
       second.body,
     )(second.keyed.row.theirs);
-    const bone: IAutoMovieResolvedBone = still[AutoMovieEngineBoneIndex[own]]!;
+    const bone: IAutoMovieResolvedBone = still[AutoMovieCoreBoneIndex[own]]!;
     secondFrame = {
-      position: local(AutoMovieEngineVector3.add(bone.worldPosition, shift)),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(inverse, bone.worldRotation),
+      position: local(AutoMovieCoreVector3.add(bone.worldPosition, shift)),
+      rotation: AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(inverse, bone.worldRotation),
       ),
       anchor: own,
     };
@@ -358,7 +358,7 @@ export function humanCarriedCouplingCoupleCouple(
   }
   const model: IAutoMovieResolveCenterOfMass.IModel = borne.massModel;
   const centre: IAutoMovieVector3 = fit.place(
-    AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model)(
+    AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(model)(
       mine,
     ),
   );
@@ -448,10 +448,10 @@ export function humanCarriedCouplingCoupleCouple(
     anchor,
     key: {
       position: local(root),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
+      rotation: AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(
           inverse,
-          AutoMovieEngineQuaternion.multiply(fit.turn, keyHeading),
+          AutoMovieCoreQuaternion.multiply(fit.turn, keyHeading),
         ),
       ),
       legs: fit.legs,

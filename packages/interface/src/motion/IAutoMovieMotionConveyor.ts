@@ -10,7 +10,7 @@ import type { IAutoMovieMotionConveyorTangent } from "./IAutoMovieMotionConveyor
  * path by one band travel, such as escalator treads, moving walkway pallets,
  * a handrail, a chain lift, a ski lift or a tank track.
  *
- * `AutoMovieEngineMotionConveyor.prepare` reads them. Every point of the band
+ * `AutoMovieCoreMotionConveyor.prepare` reads them. Every point of the band
  * is at loop station `(station + travel(t)) mod length`, so all links move
  * together and the band never drifts from its path.
  */

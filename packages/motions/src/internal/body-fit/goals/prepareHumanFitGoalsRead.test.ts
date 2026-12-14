@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreKinematics } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFitGoals, IAutoMovieResolvedBone } from "@automovie/interface";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { prepareHumanFitGoalsRead } from "./prepareHumanFitGoalsRead";
@@ -9,7 +9,7 @@ describe("prepareHumanFitGoalsRead", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const bones: IAutoMovieResolvedBone[] = [];
   body.massModel.segments.forEach((s, i: number): void => {
-    bones[AutoMovieEngineBoneIndex[s.bone]] = {
+    bones[AutoMovieCoreBoneIndex[s.bone]] = {
       bone: s.bone,
       localRotation: { x: 0, y: 0, z: 0, w: 1 },
       worldPosition: { x: 0.01 * i, y: 0.04 * i, z: 0 },
@@ -32,6 +32,6 @@ describe("prepareHumanFitGoalsRead", async () => {
   test("reads the body's centre of mass when a centre goal asks", () => {
     const reading = prepareHumanFitGoalsRead(body, [], { point: { x: 0, y: 1, z: 0 } })(bones);
     assert.deepEqual(reading.angles, []);
-    assert.deepEqual(reading.centre, AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(body.massModel)(bones));
+    assert.deepEqual(reading.centre, AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(body.massModel)(bones));
   });
 });

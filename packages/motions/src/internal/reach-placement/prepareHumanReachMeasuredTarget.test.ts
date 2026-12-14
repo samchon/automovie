@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineMotionFrame } from "@automovie/engine";
+import { AutoMovieCoreMotionFrame } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -96,7 +96,7 @@ test("a reach retains a delayed support's warnings and refuses its missing veloc
   const entry: IAutoMovieMotionHumanActionContext = motionActionContext(
     await humanFixtureBody("m-average"), {}, { offset: 2 },
   );
-  const step: number = AutoMovieEngineMotionFrame.STEP;
+  const step: number = AutoMovieCoreMotionFrame.STEP;
   const error: IAutoMovieMotionError = toHumanMotionError({
     kind: "affordance", axis: "platform.travel", value: "rail",
     reason: "the carrier left its rail", fix: "end the reach before the rail ends",

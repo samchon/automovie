@@ -12,10 +12,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 
 import {
   AutoMovieMotionHumanAuthoring,
@@ -59,7 +59,7 @@ describe("guard hold", () => {
     const position = (
       shown: IAutoMovieResolvedBones,
       bone: (typeof wrists)[number] | (typeof elbows)[number],
-    ): IAutoMovieVector3 => shown[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+    ): IAutoMovieVector3 => shown[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
 
     function clock(
       context: IAutoMovieMotionHumanActionContext<object>,
@@ -228,8 +228,8 @@ describe("guard take", () => {
     function ankles(shown: IAutoMovieMotionHumanPosture): readonly [IAutoMovieVector3, IAutoMovieVector3] {
       const bones = feet.map(display(shown));
       return [
-        bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
-        bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
+        bones[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition,
+        bones[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition,
       ];
     }
 
@@ -240,7 +240,7 @@ describe("guard take", () => {
     };
     const stood = posture(set);
     const [left, right] = ankles(stood);
-    const apart = AutoMovieEngineVector3.subtract(left, right);
+    const apart = AutoMovieCoreVector3.subtract(left, right);
     // Closed-form placements in binary64: 1e-9 m.
     assert.ok(nclose(apart.z, 2 * drawn("guard.stance.length") * body.measure.shoulderHalfWidth, 1e-9) &&
         nclose(apart.x, 2 * body.measure.hipHalfWidth, 1e-9), "the lead ankle stands the stance's length ahead and two hip half-widths across");
@@ -252,8 +252,8 @@ describe("guard take", () => {
         nclose(returned.root.y, stood.root.y, 1e-9), "the held root dips at half a bounce and is back after a whole one");
     assert.ok([dipped, returned].every((shown): boolean => {
         const [a, b] = ankles(shown);
-        return vclose(a, left, AutoMovieEngineFilmTolerance.SLIP) &&
-          vclose(b, right, AutoMovieEngineFilmTolerance.SLIP);
+        return vclose(a, left, AutoMovieCoreFilmTolerance.SLIP) &&
+          vclose(b, right, AutoMovieCoreFilmTolerance.SLIP);
       }), "the planted ankles stay in place while the root bounces");
     const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanGuard.take(
       context, { phases, start: "set", end: "start" },

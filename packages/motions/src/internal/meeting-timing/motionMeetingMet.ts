@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionCoupling,
   IAutoMovieMotionError,
@@ -81,7 +81,7 @@ export function motionMeetingMet(
       z: r.posture.root.z,
     }),
   );
-  const origin: IAutoMovieVector3 = AutoMovieEngineVector3.mean(floors);
+  const origin: IAutoMovieVector3 = AutoMovieCoreVector3.mean(floors);
 
   // From the first role toward the others: the second role of two, and
   // the middle of the rest when more meet, so no later role's place alone
@@ -89,14 +89,14 @@ export function motionMeetingMet(
   const across: IAutoMovieVector3 =
     ordered.length < 2
       ? { x: 0, y: 0, z: 0 }
-      : AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.mean(floors.slice(1)),
+      : AutoMovieCoreVector3.subtract(
+          AutoMovieCoreVector3.mean(floors.slice(1)),
           floors[0]!,
         );
   const frame: IAutoMovieMotionHumanFrame = {
     origin,
     yaw:
-      AutoMovieEngineVector3.length(across) < 1e-9
+      AutoMovieCoreVector3.length(across) < 1e-9
         ? ordered[0]!.posture.yaw
         : (Math.atan2(across.x, across.z) * 180) / Math.PI,
   };
@@ -131,7 +131,7 @@ export function motionMeetingMet(
   else {
     world = {};
     for (const [name, place] of Object.entries(kind.contacts))
-      world[name] = AutoMovieEngineVector3.mean(
+      world[name] = AutoMovieCoreVector3.mean(
         ordered.map(
           (r: IAutoMovieMotionMeetingRole): IAutoMovieVector3 =>
             prepareHumanTargetFallback(r.body, place)(r.posture).point,

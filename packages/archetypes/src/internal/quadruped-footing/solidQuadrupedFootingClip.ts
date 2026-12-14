@@ -1,8 +1,8 @@
 import {
-  AutoMovieEnginePhysicalHullFaces,
-  AutoMovieEngineQuaternion,
-  type AutoMovieEnginePhysicsFaceContactTypes,
-} from "@automovie/engine";
+  AutoMovieCorePhysicalHullFaces,
+  AutoMovieCoreQuaternion,
+  type AutoMovieCorePhysicsFaceContactTypes,
+} from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieRigidTransform,
@@ -19,10 +19,10 @@ import { skinnedArchetypePart } from "../model-assembly/skinnedArchetypePart";
 export function solidQuadrupedFootingClip(
   part: IAutoMovieModelPart,
   cells: AutoMovieArchetypeConvexCell.Table | undefined,
-): AutoMovieEnginePhysicsFaceContactTypes.Shape | undefined {
+): AutoMovieCorePhysicsFaceContactTypes.Shape | undefined {
   const transform: IAutoMovieRigidTransform = {
     position: { x: 0, y: 0, z: 0 },
-    rotation: AutoMovieEngineQuaternion.identity(),
+    rotation: AutoMovieCoreQuaternion.identity(),
   };
   const base = { id: part.id, material: "footing", transform };
   // A part skin's joint parts are its solids.
@@ -38,7 +38,7 @@ export function solidQuadrupedFootingClip(
       ...base,
       kind: "hull",
       points,
-      hull: AutoMovieEnginePhysicalHullFaces.build(points),
+      hull: AutoMovieCorePhysicalHullFaces.build(points),
     };
   }
   const primitive = part.geometry.shape;

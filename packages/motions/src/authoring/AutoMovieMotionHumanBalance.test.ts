@@ -15,10 +15,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineGravity,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreGravity,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 
 import {
   AutoMovieMotionHumanAuthoring,
@@ -153,7 +153,7 @@ describe("balance", () => {
       {},
     );
     const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const g: number = AutoMovieEngineGravity.STANDARD;
+    const g: number = AutoMovieCoreGravity.STANDARD;
     const weight: number = body.massModel.mass * g;
 
     // 1: the support polygon.
@@ -167,7 +167,7 @@ describe("balance", () => {
       const c: IAutoMovieVector3 = hull[(i + 2) % hull.length]!;
       return (b.x - a.x) * (c.z - b.z) - (b.z - a.z) * (c.x - b.x);
     });
-    const ankles: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(context.entry.feet.left.ankle, context.entry.feet.right.ankle)(
+    const ankles: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(context.entry.feet.left.ankle, context.entry.feet.right.ankle)(
       0.5,
     );
     const lowest: number = Math.min(...hull.map((p) => p.y));
@@ -325,9 +325,9 @@ describe("balance", () => {
     const feet = body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
     const feetAt = (t: number) => {
       const placed = feet.map(display(base(t)));
-      return AutoMovieEngineVector3.prepareLerp(
-        placed[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
-        placed[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
+      return AutoMovieCoreVector3.prepareLerp(
+        placed[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition,
+        placed[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition,
       )(0.5);
     };
     const hand: IAutoMovieVector3 = { x: 0, y: 1.0, z: 0.4 };
@@ -338,13 +338,13 @@ describe("balance", () => {
       at: world(hand),
     });
     const mid: IAutoMovieVector3 = feetAt(middle);
-    const tau: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-      AutoMovieEngineVector3.subtract(hand, mid),
+    const tau: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
+      AutoMovieCoreVector3.subtract(hand, mid),
       push,
     );
     assert.ok(vclose(
         pushed(middle).root,
-        AutoMovieEngineVector3.add(base(middle).root, {
+        AutoMovieCoreVector3.add(base(middle).root, {
           x: tau.z / weight,
           y: 0,
           z: -tau.x / weight,
@@ -365,10 +365,10 @@ describe("balance", () => {
     const each: IAutoMovieVector3 = { x: 0, y: -(share * weight) / 2, z: 0 };
     const moment: IAutoMovieVector3 = hands.reduce(
       (sum: IAutoMovieVector3, at: IAutoMovieVector3) =>
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           sum,
-          AutoMovieEngineVector3.cross(
-            AutoMovieEngineVector3.subtract(at, mid),
+          AutoMovieCoreVector3.cross(
+            AutoMovieCoreVector3.subtract(at, mid),
             each,
           ),
         ),
@@ -376,7 +376,7 @@ describe("balance", () => {
     );
     assert.ok(vclose(
         carried(middle).root,
-        AutoMovieEngineVector3.add(base(middle).root, {
+        AutoMovieCoreVector3.add(base(middle).root, {
           x: moment.z / weight,
           y: 0,
           z: -moment.x / weight,
@@ -409,8 +409,8 @@ describe("balance", () => {
       newtons: ahead,
       at: world(hand),
     });
-    const aheadTau: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-      AutoMovieEngineVector3.subtract(hand, mid),
+    const aheadTau: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
+      AutoMovieCoreVector3.subtract(hand, mid),
       ahead,
     );
     const plain: IAutoMovieMotionHumanPosture = base(middle);

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -43,7 +43,7 @@ export function admitCustodyRest(
   release: number,
 ): IAutoMovieResult<true, IAutoMovieMotionError, null> {
   const limit: number =
-    props.attitude ?? AutoMovieEngineFilmTolerance.SITE_ATTITUDE;
+    props.attitude ?? AutoMovieCoreFilmTolerance.SITE_ATTITUDE;
   const hand: ReturnType<typeof prepareFrameHumanBone> =
     prepareFrameHumanBone(context.body, `${props.side}Hand`);
   const site: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(
@@ -57,7 +57,7 @@ export function admitCustodyRest(
   )(0);
   if (!site.success) return site;
   const offset: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareRelative(
+    AutoMovieCoreRigidTransform.prepareRelative(
       hand(context.body.poseResolution.read(context.entry.pose)),
     )(site.value);
   const read: ReturnType<typeof prepareHumanBeneathObservation> =
@@ -89,14 +89,14 @@ export function admitCustodyRest(
       ? bearing
       : released!.value!;
     const achieved: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareCompose(
+      AutoMovieCoreRigidTransform.prepareCompose(
         hand(context.body.poseResolution.read(pose(posture).pose)),
       )(offset);
-    const distance: number = AutoMovieEngineVector3.distance(
+    const distance: number = AutoMovieCoreVector3.distance(
       achieved.position,
       goal.position,
     );
-    if (distance > AutoMovieEngineFilmTolerance.SITE)
+    if (distance > AutoMovieCoreFilmTolerance.SITE)
       errors.push(toHumanMotionError({
         kind: "reach",
         performer: context.subject,
@@ -105,14 +105,14 @@ export function admitCustodyRest(
         feasible: {
           kind: "range",
           minimum: 0,
-          maximum: AutoMovieEngineFilmTolerance.SITE,
+          maximum: AutoMovieCoreFilmTolerance.SITE,
           unit: "m",
         },
         reason: `the fitted bearing site misses the support at ${time} s`,
         fix: "move the support within reach or use a grip that can seat the prop",
       }, context.offset + time, achieved.position));
     const degrees: number =
-      (AutoMovieEngineQuaternion.angle(achieved.rotation, goal.rotation) * 180) /
+      (AutoMovieCoreQuaternion.angle(achieved.rotation, goal.rotation) * 180) /
       Math.PI;
     if (degrees > limit)
       errors.push(toHumanMotionError({

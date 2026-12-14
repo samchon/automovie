@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { AutoMovieEngineImplicitSkinning } from "@automovie/engine";
+import { AutoMovieCoreImplicitSkinning } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanPreparedSkin,
@@ -39,7 +39,7 @@ test("reading a mouth part does not project the whole body", (): void => {
   let workspaces: number = 0;
   const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(
     prepared,
-    (): AutoMovieEngineImplicitSkinning.IMeshPlacement => {
+    (): AutoMovieCoreImplicitSkinning.IMeshPlacement => {
       ++workspaces;
       return {
         project(): void { ++calls; },
@@ -142,8 +142,8 @@ test("contact follows the expressed surface through speech and restore", (): voi
     ],
   };
   const skin: IAutoMovieHumanPreparedSkin = restoreHumanSkin({ ...base, bodyMesh });
-  const project: AutoMovieEngineImplicitSkinning.IProjectContact =
-    AutoMovieEngineImplicitSkinning.prepareContact({
+  const project: AutoMovieCoreImplicitSkinning.IProjectContact =
+    AutoMovieCoreImplicitSkinning.prepareContact({
       ...contact,
       carriers: contact.carriers.map((name: AutoMovieHumanoidBone): number =>
         skin.restBones.findIndex((bone: IAutoMovieResolvedBone): boolean => bone.bone === name)),
@@ -178,7 +178,7 @@ test("contact follows the expressed surface through speech and restore", (): voi
   function check(): void {
     assert.ok(raw.restore(drawn.snapshot()).success);
     const expected: Float64Array = raw.positions().slice();
-    const { vertices, shifts }: AutoMovieEngineImplicitSkinning.IProjection =
+    const { vertices, shifts }: AutoMovieCoreImplicitSkinning.IProjection =
       project(raw.resolvedBones(), expected);
     assert.ok(vertices.length > 0, "the thighs must touch");
     vertices.forEach((v: number, i: number): void => {

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
@@ -67,14 +67,14 @@ export function thread(
   if (!collarAt.success) return withContactWarnings(collarAt, wear);
   const socket: IAutoMovieRigidTransform = wardrobeAffordanceFrame(wear.value);
   const model: IAutoMovieRigidTransform = held
-    ? AutoMovieEngineRigidTransform.prepareParent(socket)(collarAt.value)
+    ? AutoMovieCoreRigidTransform.prepareParent(socket)(collarAt.value)
     : reader.frame(context.offset - 1e-6);
   const mounted: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareCompose(model)(socket);
+    AutoMovieCoreRigidTransform.prepareCompose(model)(socket);
   if (!held) {
     const mountedSleeve = requireWardrobeSleeveMount(
       params.prop,
-      AutoMovieEngineVector3.distance(
+      AutoMovieCoreVector3.distance(
         mounted.position,
         collarAt.value.position,
       ),

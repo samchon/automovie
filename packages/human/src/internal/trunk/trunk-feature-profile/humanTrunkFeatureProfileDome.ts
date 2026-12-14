@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 /**
  * A dome's unit profile: `(1 - rho^2)^3 (1 + a rho^2)`, which meets the
@@ -20,5 +20,5 @@ export function humanTrunkFeatureProfileDome(rho: number, aspect: number): numbe
   const x: number = rho * rho;
   const a: number = 3 - 1 / (1 + aspect * aspect);
 
-  return AutoMovieEngineMath.pow(1 - x, 3) * (1 + a * x);
+  return AutoMovieCoreMath.pow(1 - x, 3) * (1 + a * x);
 }

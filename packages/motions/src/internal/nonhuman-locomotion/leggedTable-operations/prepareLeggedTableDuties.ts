@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   IAutoMovieGaitTable,
 } from "@automovie/interface";
@@ -59,7 +59,7 @@ export function prepareLeggedTableDuties<Gait extends string, Effector extends s
   // The first row pair whose upper row a speed does not pass; the last pair
   // when it passes them all.
   const pairAt: (at: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
       points.length - 2,
       (index: number): number => points[index + 1]!.speed,
     );

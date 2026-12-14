@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-} from "@automovie/engine";
+  AutoMovieCoreHumanoidJointAxes,
+  AutoMovieCoreHumanoidRestFrame,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieFitChainToTargetProps,
@@ -35,7 +35,7 @@ export function prepareHumanLimbRequest(
     bend: goal.bend,
     ...(goal.rotation === undefined ? {} : { effectorRotation: goal.rotation }),
     topology: body.topology,
-    jointAxes: AutoMovieEngineHumanoidJointAxes,
-    restFrames: AutoMovieEngineHumanoidRestFrame,
+    jointAxes: AutoMovieCoreHumanoidJointAxes,
+    restFrames: AutoMovieCoreHumanoidRestFrame,
   });
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -44,7 +44,7 @@ export function prepareHumanFloorRest(
       : [...colliding, pivot],
   );
   const index: number | undefined =
-    pivot === undefined ? undefined : AutoMovieEngineBoneIndex[pivot];
+    pivot === undefined ? undefined : AutoMovieCoreBoneIndex[pivot];
   const minimum: (bones: IAutoMovieResolvedBones) => number =
     prepareLowestHumanColliders(body);
   const resolve = prepareResolveHumanPosture(body);

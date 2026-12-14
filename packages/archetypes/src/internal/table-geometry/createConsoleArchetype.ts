@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -71,12 +71,12 @@ export function createConsoleArchetype(
   const grey: string = "#5a5f66";
   builder.box(
     "surface",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       width,
       CONSOLE_DATA_CONSOLE.thickness,
       CONSOLE_DATA_CONSOLE.surface,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       d.height - CONSOLE_DATA_CONSOLE.thickness / 2,
       front,
@@ -89,12 +89,12 @@ export function createConsoleArchetype(
   ] as const)
     builder.box(
       id,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         panel,
         under,
         CONSOLE_DATA_CONSOLE.surface,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         sign * (width / 2 - panel / 2),
         under / 2,
         front,
@@ -103,8 +103,8 @@ export function createConsoleArchetype(
     );
   builder.box(
     "equipment",
-    AutoMovieEngineVector3.create(width, d.height, rear),
-    AutoMovieEngineVector3.create(0, d.height / 2, rear / 2),
+    AutoMovieCoreVector3.create(width, d.height, rear),
+    AutoMovieCoreVector3.create(0, d.height / 2, rear / 2),
     {
       color: grey,
     },
@@ -113,7 +113,7 @@ export function createConsoleArchetype(
     id: "surface",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.height, front),
+      AutoMovieCoreVector3.create(0, d.height, front),
     ),
     extent: null,
     width: width,
@@ -123,9 +123,9 @@ export function createConsoleArchetype(
     id: "edge",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, d.height, CONSOLE_DATA_CONSOLE.depth),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, d.height, CONSOLE_DATA_CONSOLE.depth),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     length: width,

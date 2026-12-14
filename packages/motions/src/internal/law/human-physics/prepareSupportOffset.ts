@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBalance,
   IAutoMovieVector3,
@@ -15,7 +15,7 @@ export function prepareSupportOffset(): (
   direction: IAutoMovieVector3,
 ) => HumanPhysicsSupportOffset {
   const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
-    AutoMovieEngineMath.prepareConvexHull2D();
+    AutoMovieCoreMath.prepareConvexHull2D();
   return (
     support: IAutoMovieMotionHumanBalance.ISupport,
     direction: IAutoMovieVector3,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
@@ -99,8 +99,8 @@ export function prepareStandPart(
     free.length === 0 ? undefined : prepareHumanArmSwing(context.body, free);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(context.body);
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const keys: readonly IKey[] = SHARES.map((ratio: number): IKey => {
     const written: IAutoMovieMotionHumanPosture = pose(share(ratio), {
       x: 0,
@@ -130,7 +130,7 @@ export function prepareStandPart(
     if (foot.type === "planted" && bearing.kind === "ground") {
       // Publish the fixed bearing point without changing the sole outline
       // read by the support solver while the foot rocks flat.
-      const at: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(
+      const at: IAutoMovieVector3 = AutoMovieCoreRigidTransform.prepareLocalPoint(
         prepareHumanGroundFrame(bearing),
       )(foot.pivot.point);
       bearing = { ...bearing, point: { x: at.x, y: 0, z: at.z } };

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
 import { describe, test } from "vitest";
-import { AutoMovieEngineConstruction, AutoMovieEngineViewLoft } from "@automovie/engine";
+import { AutoMovieCoreConstruction, AutoMovieCoreViewLoft } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionRealization,
@@ -46,7 +46,7 @@ const REALIZED: Map<IAutoMovieViewPart, IAutoMovieConstructionRealization.IReali
 function realize(part: IAutoMovieViewPart): IAutoMovieConstructionRealization.IRealization {
   const found: IAutoMovieConstructionRealization.IRealization | undefined = REALIZED.get(part);
   if (found !== undefined) return found;
-  const real: IAutoMovieConstructionRealization.IRealization = AutoMovieEngineConstruction.realize(
+  const real: IAutoMovieConstructionRealization.IRealization = AutoMovieCoreConstruction.realize(
     { name: part.name, root: { type: "source", name: part.name, source: part.name } },
     { chord: CHORD_MM / 1000, sources: new Map([[part.name, part]]) },
   );
@@ -112,7 +112,7 @@ describe("humanMouthParts", (): void => {
 
   test("narrows the tongue's dorsum and margins ever faster into its tip, with no rim round it", (): void => {
     const part: IAutoMovieViewPart = parts.at(-1)!;
-    const surface: IAutoMovieSolidSurface = AutoMovieEngineViewLoft.create(part).surface!;
+    const surface: IAutoMovieSolidSurface = AutoMovieCoreViewLoft.create(part).surface!;
     const first: number = part.stations[0]!;
     const length: number = part.stations.at(-1)! - first;
     // The section's top and half width at a share of the length, by its outline's samples.

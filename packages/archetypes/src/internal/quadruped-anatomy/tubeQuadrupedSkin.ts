@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IQuadrupedSkinMesh } from "./IQuadrupedSkinMesh";
@@ -55,7 +55,7 @@ export function tubeQuadrupedSkin(
   const opening: readonly number[] =
     tube.start > 0 ? sequence[0]! : ring(0, 0, 0);
   const startPole: number = vertex(
-    AutoMovieEngineVector3.addScaled(
+    AutoMovieCoreVector3.addScaled(
       stations[0]!.centre,
       frames[0]!.tangent,
       -tube.start,
@@ -67,7 +67,7 @@ export function tubeQuadrupedSkin(
   const closing: readonly number[] =
     tube.end > 0 ? sequence[sequence.length - 1]! : ring(last, 0, 0);
   const endPole: number = vertex(
-    AutoMovieEngineVector3.addScaled(
+    AutoMovieCoreVector3.addScaled(
       stations[last]!.centre,
       frames[last]!.tangent,
       tube.end,
@@ -85,48 +85,48 @@ export function tubeQuadrupedSkin(
     const { centre, normal }: IQuadrupedSkinStation = stations[i]!;
     const incoming: IAutoMovieVector3 | undefined =
       i > 0
-        ? AutoMovieEngineVector3.normalize(
-            AutoMovieEngineVector3.subtract(centre, stations[i - 1]!.centre),
+        ? AutoMovieCoreVector3.normalize(
+            AutoMovieCoreVector3.subtract(centre, stations[i - 1]!.centre),
           )
         : undefined;
     const outgoing: IAutoMovieVector3 | undefined =
       i < last
-        ? AutoMovieEngineVector3.normalize(
-            AutoMovieEngineVector3.subtract(stations[i + 1]!.centre, centre),
+        ? AutoMovieCoreVector3.normalize(
+            AutoMovieCoreVector3.subtract(stations[i + 1]!.centre, centre),
           )
         : undefined;
     // An end section lies square to its one run.
     const sum: IAutoMovieVector3 | undefined =
       incoming !== undefined && outgoing !== undefined
-        ? AutoMovieEngineVector3.add(incoming, outgoing)
+        ? AutoMovieCoreVector3.add(incoming, outgoing)
         : (incoming ?? outgoing);
-    if (sum === undefined || AutoMovieEngineVector3.length(sum) < 1e-9)
+    if (sum === undefined || AutoMovieCoreVector3.length(sum) < 1e-9)
       throw new RangeError("A skin tube's axis cannot turn straight back");
-    const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    const tangent: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
       normal ?? sum,
     );
     const across: IAutoMovieVector3 = square(tangent);
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    const along: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
       tangent,
       across,
     );
     if (normal !== undefined || incoming === undefined || outgoing === undefined)
       return { tangent, across, along, bend: undefined, stretch: 0 };
-    const turn: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const turn: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       outgoing,
       incoming,
     );
-    const size: number = AutoMovieEngineVector3.length(turn);
+    const size: number = AutoMovieCoreVector3.length(turn);
     return size < 1e-12
       ? { tangent, across, along, bend: undefined, stretch: 0 }
       : {
           tangent,
           across,
           along,
-          bend: AutoMovieEngineVector3.scale(turn, 1 / size),
+          bend: AutoMovieCoreVector3.scale(turn, 1 / size),
           // The bisecting plane cuts each run's surface farther out across
           // the bend by the secant of half the turn.
-          stretch: 1 / AutoMovieEngineVector3.dot(incoming, tangent) - 1,
+          stretch: 1 / AutoMovieCoreVector3.dot(incoming, tangent) - 1,
         };
   }
 
@@ -139,30 +139,30 @@ export function tubeQuadrupedSkin(
     const at: IFrame = frames[i]!;
     const latitude: number = (k * Math.PI) / (2 * QUADRUPED_BARREL_LATITUDES);
     const shrink: number = Math.cos(latitude);
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       station.centre,
       at.tangent,
       depth * Math.sin(latitude),
     );
     return Array.from({ length: sides }, (_: unknown, j: number): number => {
       const angle: number = (2 * Math.PI * j) / sides;
-      let offset: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(
+      let offset: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.scale(
           at.across,
           station.across * shrink * Math.cos(angle),
         ),
-        AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.scale(
           at.along,
           station.along * shrink * Math.sin(angle),
         ),
       );
       if (at.bend !== undefined)
-        offset = AutoMovieEngineVector3.addScaled(
+        offset = AutoMovieCoreVector3.addScaled(
           offset,
           at.bend,
-          at.stretch * AutoMovieEngineVector3.dot(offset, at.bend),
+          at.stretch * AutoMovieCoreVector3.dot(offset, at.bend),
         );
-      return vertex(AutoMovieEngineVector3.add(centre, offset), station);
+      return vertex(AutoMovieCoreVector3.add(centre, offset), station);
     });
   }
 
@@ -216,13 +216,13 @@ function square(tangent: IAutoMovieVector3): IAutoMovieVector3 {
     { x: 1, y: 0, z: 0 },
     { x: 0, y: 0, z: 1 },
   ]) {
-    const rest: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const rest: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       axis,
       tangent,
-      -AutoMovieEngineVector3.dot(axis, tangent),
+      -AutoMovieCoreVector3.dot(axis, tangent),
     );
-    if (AutoMovieEngineVector3.length(rest) > 0.1)
-      return AutoMovieEngineVector3.normalize(rest);
+    if (AutoMovieCoreVector3.length(rest) > 0.1)
+      return AutoMovieCoreVector3.normalize(rest);
   }
   throw new RangeError("A skin tube's axis has no square lateral direction");
 }

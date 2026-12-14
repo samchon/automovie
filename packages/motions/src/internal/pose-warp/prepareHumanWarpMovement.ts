@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionWarp,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionWarp,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionWarp,
   IAutoMovieVector3,
@@ -19,7 +19,7 @@ import type { IPrepareHumanWarpMovementMoved as IMoved } from "./IPrepareHumanWa
  */
 export function prepareHumanWarpMovement(props: IMoved): IHumanWarpMovementReader {
   const { mode, opening, landing, skew, start, end } = props;
-  const share: (t: number) => number = AutoMovieEngineMotionWarp.prepareShare(
+  const share: (t: number) => number = AutoMovieCoreMotionWarp.prepareShare(
     start,
     end,
   );
@@ -29,7 +29,7 @@ export function prepareHumanWarpMovement(props: IMoved): IHumanWarpMovementReade
       translation: IAutoMovieVector3,
       t: number,
     ): IAutoMovieVector3 =>
-      AutoMovieEngineMotionWarp.prepareApply({ translation, yaw: 0 })(
+      AutoMovieCoreMotionWarp.prepareApply({ translation, yaw: 0 })(
         now,
         skew(t),
       );
@@ -39,7 +39,7 @@ export function prepareHumanWarpMovement(props: IMoved): IHumanWarpMovementReade
       translation: IAutoMovieVector3,
       t: number,
     ): IAutoMovieVector3 =>
-      AutoMovieEngineMotionWarp.prepareApply({ translation, yaw: 0 })(
+      AutoMovieCoreMotionWarp.prepareApply({ translation, yaw: 0 })(
         now,
         share(t),
       );
@@ -49,23 +49,23 @@ export function prepareHumanWarpMovement(props: IMoved): IHumanWarpMovementReade
     t: number,
   ): IAutoMovieVector3 => {
     if (t >= end)
-      return AutoMovieEngineMotionWarp.prepareApply({ translation, yaw: 0 })(
+      return AutoMovieCoreMotionWarp.prepareApply({ translation, yaw: 0 })(
         now,
         share(t),
       );
     if (t <= start) return now;
-    const scale: IAutoMovieMotionWarp.IScale = AutoMovieEngineMotionWarp.scale(
+    const scale: IAutoMovieMotionWarp.IScale = AutoMovieCoreMotionWarp.scale(
       opening,
       landing,
-      AutoMovieEngineVector3.add(landing, translation),
+      AutoMovieCoreVector3.add(landing, translation),
     );
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       {
         x: opening.x + scale.factors.x * (now.x - opening.x),
         y: opening.y + scale.factors.y * (now.y - opening.y),
         z: opening.z + scale.factors.z * (now.z - opening.z),
       },
-      AutoMovieEngineVector3.scale(scale.rest, share(t)),
+      AutoMovieCoreVector3.scale(scale.rest, share(t)),
     );
   };
 }

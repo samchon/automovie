@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanArmClearance, IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 import { prepareAdmittedHumanArmTrajectory } from "./prepareAdmittedHumanArmTrajectory";
 import type { IAdmittedHumanArmTrajectory } from "./IAdmittedHumanArmTrajectory";
@@ -43,9 +43,9 @@ describe("readmitHumanArmTrajectory", () => {
       wrist,
       hand,
     }: Pick<IAutoMovieMotionHumanArmGeometry.IPlaced, "wrist" | "hand">) =>
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         wrist,
-        AutoMovieEngineQuaternion.rotateVector(hand, contact),
+        AutoMovieCoreQuaternion.rotateVector(hand, contact),
       );
     const poses = [
       [75, 87, 100, 92, 75].map(pose),
@@ -54,13 +54,13 @@ describe("readmitHumanArmTrajectory", () => {
     const placed = poses.map((path, a) =>
       path.map((q) => frame[a]!(arms[a]!.encode(q))),
     );
-    const middle = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(placed[0]![2]!.wrist, placed[1]![2]!.wrist),
+    const middle = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(placed[0]![2]!.wrist, placed[1]![2]!.wrist),
       0.5,
     );
     const head = (t: number) => ({ ...middle, z: middle.z + 0.1 * (t - 0.8) });
     const shape = armTrajectoryReading.sphere(radius);
-    const rotation = AutoMovieEngineQuaternion.identity();
+    const rotation = AutoMovieCoreQuaternion.identity();
     const sites = placed.map((path, a) =>
       path.map((at, k): IHumanArmTrajectoryModelSite | undefined => {
         if (!hold.includes(k)) return undefined;
@@ -75,9 +75,9 @@ describe("readmitHumanArmTrajectory", () => {
           on: {
             arm: 0,
             owner: "hand",
-            point: AutoMovieEngineQuaternion.rotateVector(
-              AutoMovieEngineQuaternion.inverse(carrier.hand),
-              AutoMovieEngineVector3.subtract(point, carrier.wrist),
+            point: AutoMovieCoreQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.inverse(carrier.hand),
+              AutoMovieCoreVector3.subtract(point, carrier.wrist),
             ),
           },
         };
@@ -114,7 +114,7 @@ describe("readmitHumanArmTrajectory", () => {
     );
     assert.deepStrictEqual([refused.admitted, refused.refused, refused.read.evaluation?.worst.at], [false, "site", 2], "the lagging hand fails the middle site's admission");
     const miss = (a: number, k: number, laid: IAdmittedHumanArmTrajectory) =>
-      AutoMovieEngineVector3.distance(
+      AutoMovieCoreVector3.distance(
         pad(frame[a]!(arms[a]!.encode(laid.trajectories[a]!(clock[k]!)))),
         pad(placed[a]![k]!),
       );

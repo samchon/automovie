@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -20,7 +20,7 @@ export function computeDistalReach(
   const distal: Float64Array = new Float64Array(body.bones.length);
 
   function shapeRadius(shape: IAutoMoviePhysicalShape): number {
-    const shift: number = AutoMovieEngineVector3.length(
+    const shift: number = AutoMovieCoreVector3.length(
       shape.transform.position,
     );
     switch (shape.kind) {
@@ -29,11 +29,11 @@ export function computeDistalReach(
       case "capsule":
         return shift + shape.halfLength + shape.radius;
       case "box":
-        return shift + AutoMovieEngineVector3.length(shape.halfExtents);
+        return shift + AutoMovieCoreVector3.length(shape.halfExtents);
       case "hull": {
         let farthest: number = 0;
         for (const point of shape.points)
-          farthest = Math.max(farthest, AutoMovieEngineVector3.length(point));
+          farthest = Math.max(farthest, AutoMovieCoreVector3.length(point));
         return shift + farthest;
       }
     }
@@ -41,9 +41,9 @@ export function computeDistalReach(
 
   for (const segment of body.colliders.segments) {
     const boneIndex: number =
-      AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone];
+      AutoMovieCoreBoneIndex[segment.bone as AutoMovieHumanoidBone];
     if (boneIndex === undefined) continue;
-    let localReach: number = AutoMovieEngineVector3.length(segment.offset);
+    let localReach: number = AutoMovieCoreVector3.length(segment.offset);
     let maxShape: number = 0;
     for (const shape of segment.shapes)
       maxShape = Math.max(maxShape, shapeRadius(shape));
@@ -54,8 +54,8 @@ export function computeDistalReach(
       if (dist > distal[cursor]!) distal[cursor] = dist;
       const bone: IAutoMovieBone | undefined = body.bones[cursor];
       if (bone === undefined || bone.parent === null) break;
-      dist += AutoMovieEngineVector3.length(bone.rest.translation);
-      cursor = AutoMovieEngineBoneIndex[bone.parent];
+      dist += AutoMovieCoreVector3.length(bone.rest.translation);
+      cursor = AutoMovieCoreBoneIndex[bone.parent];
     }
   }
   const margin: number = 1 + 4 * Number.EPSILON;

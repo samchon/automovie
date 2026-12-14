@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -53,9 +53,9 @@ export function prepareHeldTextWrist(
     context.body,
     `${typing}LowerArm`,
   );
-  const inHand: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
-    AutoMovieEngineRigidTransform.prepareCompose(
-      AutoMovieEngineRigidTransform.prepareCompose(carrier.transform)(screen),
+  const inHand: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose> =
+    AutoMovieCoreRigidTransform.prepareCompose(
+      AutoMovieCoreRigidTransform.prepareCompose(carrier.transform)(screen),
     );
   const keys: IHumanLimbKey[] = [];
   const warnings: IAutoMovieMotionError[] = [...(attached.warnings ?? [])];
@@ -79,7 +79,7 @@ export function prepareHeldTextWrist(
       const resting: ReturnType<typeof rest.at> = rest.at(before, time);
       if (!resting.success) return withContactWarnings(resting, { warnings });
       warnings.push(...(resting.warnings ?? []));
-      goal = AutoMovieEngineRigidTransform.prepareRelative(frame)(resting.value);
+      goal = AutoMovieCoreRigidTransform.prepareRelative(frame)(resting.value);
     }
     const pose: IAutoMoviePose = display(posture);
     keys.push({
@@ -90,7 +90,7 @@ export function prepareHeldTextWrist(
       goal: {
         point: goal.position,
         rotation: goal.rotation,
-        bend: AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(
+        bend: AutoMovieCoreRigidTransform.prepareLocalPoint(frame)(
           elbow(posture).position,
         ),
       },

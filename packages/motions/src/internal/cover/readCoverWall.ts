@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -46,19 +46,19 @@ export function readCoverWall(
     );
   const world: IAutoMovieRigidTransform = reader.frame(context.offset);
   function flat(v: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.normalize({ x: v.x, y: 0, z: v.z });
+    return AutoMovieCoreVector3.normalize({ x: v.x, y: 0, z: v.z });
   }
   const value: ICoverFace = {
     center: { ...world.position, y: 0 },
     normal: flat(
-      AutoMovieEngineQuaternion.rotateVector(world.rotation, {
+      AutoMovieCoreQuaternion.rotateVector(world.rotation, {
         x: 0,
         y: 0,
         z: 1,
       }),
     ),
     axis: flat(
-      AutoMovieEngineQuaternion.rotateVector(world.rotation, {
+      AutoMovieCoreQuaternion.rotateVector(world.rotation, {
         x: 1,
         y: 0,
         z: 0,

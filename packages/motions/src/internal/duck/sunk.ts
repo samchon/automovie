@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -41,14 +41,14 @@ export function sunk(
   const root: IAutoMovieMotionHumanPreparedTrack = prepareHumanRootTrack({
     ...window,
     position: keys.map(
-      (key: IKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+      (key: IKey): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
         type: "stop",
         time: key.time,
         value: key.posture.root,
       }),
     ),
     rotation: keys.map(
-      (key: IKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+      (key: IKey): AutoMovieCoreMotionKeyCurve.IRotationKey => ({
         type: "stop",
         time: key.time,
         value: humanPostureHeading(key.posture),
@@ -64,11 +64,11 @@ export function sunk(
     const knee: AutoMovieHumanoidBone = left ? "leftLowerLeg" : "rightLowerLeg";
     const ankle: AutoMovieHumanoidBone = left ? "leftFoot" : "rightFoot";
     const lower: number = left
-      ? AutoMovieEngineBoneIndex.leftLowerLeg
-      : AutoMovieEngineBoneIndex.rightLowerLeg;
+      ? AutoMovieCoreBoneIndex.leftLowerLeg
+      : AutoMovieCoreBoneIndex.rightLowerLeg;
     const end: number = left
-      ? AutoMovieEngineBoneIndex.leftFoot
-      : AutoMovieEngineBoneIndex.rightFoot;
+      ? AutoMovieCoreBoneIndex.leftFoot
+      : AutoMovieCoreBoneIndex.rightFoot;
     const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
       context.body,
       [knee, ankle],

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -44,15 +44,15 @@ export function prepareHumanChainWrite(
   const links: readonly ILink[] = chain.bones.map(
     (bone: AutoMovieHumanoidBone): ILink => {
       const record: IAutoMovieBone =
-        body.bones[AutoMovieEngineBoneIndex[bone]]!;
+        body.bones[AutoMovieCoreBoneIndex[bone]]!;
       return {
         bone,
-        decompose: AutoMovieEngineKinematics.prepareDecomposeJointRotation(
+        decompose: AutoMovieCoreKinematics.prepareDecomposeJointRotation(
           axesOf(bone),
-          AutoMovieEngineHumanoidRestFrame[bone],
+          AutoMovieCoreHumanoidRestFrame[bone],
           {
             bone,
-            constraint: AutoMovieEngineKinematics.getConstraint(
+            constraint: AutoMovieCoreKinematics.getConstraint(
               bone,
               record.constraint,
             ),
@@ -88,7 +88,7 @@ export function prepareHumanChainWrite(
     }
     links.forEach(({ bone, decompose }: ILink, i: number): void => {
       const angles: IAutoMovieResolvedJointAngles =
-        decompose(AutoMovieEngineQuaternion.normalize(rotations[i]!));
+        decompose(AutoMovieCoreQuaternion.normalize(rotations[i]!));
       joints[bone] = [angles.flexion, angles.abduction, angles.twist];
     });
     return { ...posture, joints, limbs: goals };
@@ -101,7 +101,7 @@ export function prepareHumanChainWrite(
  */
 interface ILink {
   bone: AutoMovieHumanoidBone;
-  decompose: ReturnType<typeof AutoMovieEngineKinematics.prepareDecomposeJointRotation>;
+  decompose: ReturnType<typeof AutoMovieCoreKinematics.prepareDecomposeJointRotation>;
 }
 
 /**

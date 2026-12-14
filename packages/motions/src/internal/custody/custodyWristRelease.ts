@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -58,21 +58,21 @@ export function custodyWristRelease(
     const bones: IAutoMovieResolvedBones = context.body.poseResolution
       .prepareBones([shoulder, hand])
       .map(context.entry.pose);
-    const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({
+    const heading: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({
       x: 0,
       y: 1,
       z: 0,
     })(context.entry.posture.yaw);
-    const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      bones[AutoMovieEngineBoneIndex[shoulder]]!.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(heading, local),
+    const wrist: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      bones[AutoMovieCoreBoneIndex[shoulder]]!.worldPosition,
+      AutoMovieCoreQuaternion.rotateVector(heading, local),
     );
     release = translatedGrip(
       held.value,
-      bones[AutoMovieEngineBoneIndex[hand]]!.worldPosition,
+      bones[AutoMovieCoreBoneIndex[hand]]!.worldPosition,
       wrist,
     );
-    forward = AutoMovieEngineQuaternion.rotateVector(heading, { x: 0, y: 0, z: 1 });
+    forward = AutoMovieCoreQuaternion.rotateVector(heading, { x: 0, y: 0, z: 1 });
   } else {
     const shown: typeof context.entry.posture = posture!.value;
     const shoulderFrame: ReturnType<IHumanFrameReader["at"]> = prepareHumanFrame(context, {
@@ -101,7 +101,7 @@ export function custodyWristRelease(
     ...(warnings.length === 0 ? {} : { warnings }),
     value: {
       release,
-      centre: AutoMovieEngineRigidTransform.preparePoint(release)(point),
+      centre: AutoMovieCoreRigidTransform.preparePoint(release)(point),
       forward,
     },
   };

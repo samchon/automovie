@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -54,7 +54,7 @@ export function admitEdge(
       reason:
         biting === undefined || free === undefined
           ? `${board.prop.subject} has no ${edge} and ${other}`
-          : `at ${t.toFixed(3)} s the board's ${edge} is ${AutoMovieEngineVector3.distance(
+          : `at ${t.toFixed(3)} s the board's ${edge} is ${AutoMovieCoreVector3.distance(
               biting.position,
               { ...biting.position, y: snow },
             ).toFixed(

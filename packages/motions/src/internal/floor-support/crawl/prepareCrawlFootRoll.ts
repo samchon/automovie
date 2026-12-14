@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanFoot,
@@ -62,7 +62,7 @@ export function prepareCrawlFootRoll(
   // tucked heading is the body's yaw as written, so the turn is taken the
   // short way round: a body facing 270 degrees would otherwise spin its
   // foot almost a whole turn as it rolls.
-  const turn: number = AutoMovieEngineMath.wrapDegrees(heading - from);
+  const turn: number = AutoMovieCoreMath.wrapDegrees(heading - from);
 
   // The toes' tip bears throughout: while the toes lie flat the heel's
   // pitch about the toes' joint leaves the tip where it stood, and once
@@ -80,9 +80,9 @@ export function prepareCrawlFootRoll(
       -q,
     );
     const placement: IAutoMovieMotionHumanFoot.IPlacement = {
-      ankle: AutoMovieEngineVector3.subtract(
+      ankle: AutoMovieCoreVector3.subtract(
         tip,
-        AutoMovieEngineQuaternion.rotateVector(rotation, offset(toes)),
+        AutoMovieCoreQuaternion.rotateVector(rotation, offset(toes)),
       ),
       rotation,
     };

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -30,22 +30,22 @@ export function prepareReadHumanDigitNearBody(
 ): (
   bones: IAutoMovieResolvedBones,
   placed: readonly IHumanDigitColliderPlacement[],
-) => AutoMovieEnginePhysics.SegmentDistance[] {
-  const wrist: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+) => AutoMovieCorePhysics.SegmentDistance[] {
+  const wrist: number = AutoMovieCoreBoneIndex[`${side}Hand`];
   const measure: number = body.measure.hand;
   return (
     bones: IAutoMovieResolvedBones,
     placed: readonly IHumanDigitColliderPlacement[],
-  ): AutoMovieEnginePhysics.SegmentDistance[] => {
+  ): AutoMovieCorePhysics.SegmentDistance[] => {
     const hand: IAutoMovieVector3 = bones[wrist]!.worldPosition;
-    const near: AutoMovieEnginePhysics.SegmentDistance[] = [];
+    const near: AutoMovieCorePhysics.SegmentDistance[] = [];
     for (const { pose, prepared } of placed) {
       if (!prepared[side]) continue;
       for (const { sphere, distance } of prepared.shapes) {
         const ball: IHumanBall = sphere(pose);
         if (
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(ball.centre, hand),
+          AutoMovieCoreVector3.length(
+            AutoMovieCoreVector3.subtract(ball.centre, hand),
           ) < ball.radius + measure
         )
           near.push(distance(pose));

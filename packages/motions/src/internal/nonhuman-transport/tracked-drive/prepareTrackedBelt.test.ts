@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionConveyor } from "@automovie/engine";
+import { AutoMovieCoreMotionConveyor } from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieJoint,
@@ -43,7 +43,7 @@ function belt(count: number): {
     { x: 1, y: 0, z: 1 },
     { x: 1, y: 0, z: -1 },
   ];
-  const prepared = AutoMovieEngineMotionConveyor.prepare({
+  const prepared = AutoMovieCoreMotionConveyor.prepare({
     path,
     orientation: { type: "tangent", axis: { x: 1, y: 0, z: 0 } },
     travel: (displacement: number): number => displacement,

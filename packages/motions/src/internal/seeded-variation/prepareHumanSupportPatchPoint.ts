@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
@@ -23,8 +23,8 @@ export function prepareHumanSupportPatchPoint(
     body,
     contact,
   );
-  const index: number = AutoMovieEngineBoneIndex[surface.bone];
-  const place = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+  const index: number = AutoMovieCoreBoneIndex[surface.bone];
+  const place = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
     surface,
   );
   return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 =>

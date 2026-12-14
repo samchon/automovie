@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -27,16 +27,16 @@ export function prepareHumanColliderMinima(
     const index: number = count++;
     for (const bone of group) {
       const indices: number[] =
-        membership[AutoMovieEngineBoneIndex[bone]] ?? [];
+        membership[AutoMovieCoreBoneIndex[bone]] ?? [];
       indices.push(index);
-      membership[AutoMovieEngineBoneIndex[bone]] = indices;
+      membership[AutoMovieCoreBoneIndex[bone]] = indices;
     }
   }
   const selected: IAutoMovieMotionHumanColliders.ISegment[] =
     body.colliders.segments.filter(
       (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
         membership[
-          AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone]
+          AutoMovieCoreBoneIndex[segment.bone as AutoMovieHumanoidBone]
         ] !== undefined,
     );
   return prepareHumanColliderPlacementMinima(selected, { count, membership });

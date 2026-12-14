@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -70,8 +70,8 @@ export function prepareHumanArmMoveMove(
         : {
             ...target,
             point: bowed(posture, origin(posture), target.point, s),
-            rotation: AutoMovieEngineQuaternion.prepareSlerp(
-              AutoMovieEngineQuaternion.multiply(
+            rotation: AutoMovieCoreQuaternion.prepareSlerp(
+              AutoMovieCoreQuaternion.multiply(
                 humanFrameTurn(posture.yaw),
                 resting,
               ),
@@ -133,14 +133,14 @@ function prepareBowed(
     to: IAutoMovieVector3,
     ratio: number,
   ): IAutoMovieVector3 => {
-    const straight: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    const straight: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
       from,
       to,
     )(ratio);
-    const path: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
-    const length: number = AutoMovieEngineVector3.length(path);
+    const path: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(to, from);
+    const length: number = AutoMovieCoreVector3.length(path);
     if (curvature === 0 || length < 1e-9) return straight;
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const along: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       path,
       1 / length,
     );
@@ -152,13 +152,13 @@ function prepareBowed(
       along,
     );
     const direction: IAutoMovieVector3 =
-      AutoMovieEngineVector3.length(outward) > 0.1
+      AutoMovieCoreVector3.length(outward) > 0.1
         ? outward
         : across({ x: 0, y: 1, z: 0 }, along);
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       straight,
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.normalize(direction),
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.normalize(direction),
         curvature * length * Math.sin(Math.PI * ratio),
       ),
     );
@@ -172,11 +172,11 @@ function across(
   axis: IAutoMovieVector3,
   along: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.subtract(
+  return AutoMovieCoreVector3.subtract(
     axis,
-    AutoMovieEngineVector3.scale(
+    AutoMovieCoreVector3.scale(
       along,
-      AutoMovieEngineVector3.dot(axis, along),
+      AutoMovieCoreVector3.dot(axis, along),
     ),
   );
 }

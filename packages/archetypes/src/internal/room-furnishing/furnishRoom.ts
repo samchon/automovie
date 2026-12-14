@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineText,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreText,
+} from "@automovie/core";
 import type {
   AutoMovieFurnishingWall,
   IAutoMovieArchetypeError,
@@ -111,7 +111,7 @@ export function furnishRoom(
         node: `${context.id}/${role}`,
         wall: `${context.id}/walls/${wall}`,
         point: AutoMovieArchetypeFrame.point(context.frame, point),
-        normal: AutoMovieEngineQuaternion.rotateVector(
+        normal: AutoMovieCoreQuaternion.rotateVector(
           context.frame.rotation,
           normal,
         ),
@@ -168,7 +168,7 @@ function planRoom(id: string, params: IFurnishRoomParams): IAutoMovieResult<IFur
         feasible: {
           kind: "alternatives",
           values: [...Object.keys(pieces), ...gridRoleNames()].sort(
-            AutoMovieEngineText.compareCodeUnits,
+            AutoMovieCoreText.compareCodeUnits,
           ),
         },
         reason: "the role names no furnished prop",

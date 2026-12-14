@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineLoftRelief,
-  AutoMovieEngineNaturalSpline,
-  AutoMovieEnginePlanarHull,
-  AutoMovieEnginePolarSector,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreLoftRelief,
+  AutoMovieCoreNaturalSpline,
+  AutoMovieCorePlanarHull,
+  AutoMovieCorePolarSector,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmAxis,
@@ -41,13 +41,13 @@ export function humanArmTubePrepare(
   ): (theta: number) => [number, number, number] {
     const own: IAutoMovieHumanArmTube.IShape = shape(s);
     return (theta: number): [number, number, number] => {
-      const r: [number, number, number] = AutoMovieEnginePolarSector.radius(
+      const r: [number, number, number] = AutoMovieCorePolarSector.radius(
         own.guides,
         own.fullness,
         theta,
       );
       for (const relief of reliefs) {
-        const j: number[] = AutoMovieEngineLoftRelief.jet(relief, s, theta);
+        const j: number[] = AutoMovieCoreLoftRelief.jet(relief, s, theta);
         r[0] += j[0]!;
         r[1] += j[2]!;
         r[2] += j[5]!;
@@ -58,7 +58,7 @@ export function humanArmTubePrepare(
 
   // The hull perimeter of the normalised section times a scale: a taut tape
   // lies on the hull, and the hull is linear in the scale.
-  const perimeter = AutoMovieEnginePlanarHull.preparePerimeter(0, 1);
+  const perimeter = AutoMovieCorePlanarHull.preparePerimeter(0, 1);
   function hullOf(s: number, k: number): number {
     const radius = prepareUnitRadius(s);
     return perimeter(
@@ -87,7 +87,7 @@ export function humanArmTubePrepare(
     const k: number = h[0];
     const f: AutoMovieVector3Tuple = unit([1 - k * h[0], -k * h[1], -k * h[2]]);
 
-    return [f, AutoMovieEngineSolidVector.cross(h, f)];
+    return [f, AutoMovieCoreSolidVector.cross(h, f)];
   }
 
   return (
@@ -97,9 +97,9 @@ export function humanArmTubePrepare(
       (s: number, index: number): number => target(s) / unitHulls[index]!,
     );
     const spline: IAutoMovieNaturalCubicSpline =
-      AutoMovieEngineNaturalSpline.create(xs, ks);
+      AutoMovieCoreNaturalSpline.create(xs, ks);
     function scale(s: number): number {
-      return AutoMovieEngineNaturalSpline.evaluate(
+      return AutoMovieCoreNaturalSpline.evaluate(
         spline,
         Math.min(to, Math.max(from, s)),
       );

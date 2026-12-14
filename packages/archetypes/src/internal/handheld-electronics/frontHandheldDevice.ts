@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
@@ -14,8 +14,8 @@ export function frontHandheldDevice(
   depth: number,
 ): ReturnType<typeof AutoMovieArchetypeFrame.facing> {
   return AutoMovieArchetypeFrame.facing(
-    AutoMovieEngineVector3.create(0, y, depth / 2),
-    AutoMovieEngineVector3.create(0, 0, 1),
-    AutoMovieEngineVector3.create(1, 0, 0),
+    AutoMovieCoreVector3.create(0, y, depth / 2),
+    AutoMovieCoreVector3.create(0, 0, 1),
+    AutoMovieCoreVector3.create(1, 0, 0),
   );
 }

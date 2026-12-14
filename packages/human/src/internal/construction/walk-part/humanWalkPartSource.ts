@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineConstructionViews,
-  AutoMovieEngineViewAxis,
-} from "@automovie/engine";
+  AutoMovieCoreConstructionViews,
+  AutoMovieCoreViewAxis,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -61,7 +61,7 @@ export function humanWalkPartSource(
   const positions: ReturnType<typeof AutoMovieHumanConstructionView.point>[] =
     raw.map(humanConstructionViewPoint);
   const centres: AutoMovieVector3Tuple[] = positions.map(
-    AutoMovieEngineConstructionViews.point,
+    AutoMovieCoreConstructionViews.point,
   );
   const metreHalves: number[] = [
     ...input.joints.map((j: { half: number }): number => j.half),
@@ -81,7 +81,7 @@ export function humanWalkPartSource(
   const halves: number[] = metreHalves.map(
     (half: number): number => half * 1000,
   );
-  const runsResult = AutoMovieEngineViewAxis.runs(centres, halves);
+  const runsResult = AutoMovieCoreViewAxis.runs(centres, halves);
   if (!runsResult.success) return humanResultContext(runsResult, producer);
   const runs: typeof runsResult.value = runsResult.value;
 
@@ -147,7 +147,7 @@ export function humanWalkPartSource(
 
 /**
  * Station adapter: the station of the point a share along a bone, on the
- * engine's jointed path (`AutoMovieEngineViewAxis.runs`). On the bone's straight
+ * engine's jointed path (`AutoMovieCoreViewAxis.runs`). On the bone's straight
  * run it is the run's own station; inside a turn, where the path cuts the
  * corner and no station lies on the bone's line, it is read linearly in the
  * distance along the bones between the turn's two run ends, so the stations

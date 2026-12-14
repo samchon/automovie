@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineEnvelope,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreEnvelope,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanLegAxis,
@@ -23,7 +23,7 @@ export function humanLegLawPreparePoints(
 ): (s: number, frame: IAutoMovieHumanLegAxis.IFrame | null) => AutoMovieVector3Tuple[] {
   const bare = humanLegLawPrepareBare(family);
   const smooth: (ratio: number) => number =
-    AutoMovieEngineEnvelope.prepareSmooth();
+    AutoMovieCoreEnvelope.prepareSmooth();
   return (s, frame): AutoMovieVector3Tuple[] =>
     readPoints(family, bare, smooth, s, frame);
 }
@@ -45,12 +45,12 @@ function readPoints(
     n: [0, 1, 0],
   };
   const centre: AutoMovieVector3Tuple = [b.centre[0], s, b.centre[1]];
-  const cx: number = AutoMovieEngineSolidVector.dot(
-    AutoMovieEngineSolidVector.sub(centre, f.origin),
+  const cx: number = AutoMovieCoreSolidVector.dot(
+    AutoMovieCoreSolidVector.sub(centre, f.origin),
     f.u,
   );
-  const cz: number = AutoMovieEngineSolidVector.dot(
-    AutoMovieEngineSolidVector.sub(centre, f.origin),
+  const cz: number = AutoMovieCoreSolidVector.dot(
+    AutoMovieCoreSolidVector.sub(centre, f.origin),
     f.v,
   );
   return HUMAN_LEG_SAMPLING_PHASES.map(

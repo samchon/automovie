@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineEntity, AutoMovieEngineFilmTolerance, AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
+import { AutoMovieCoreEntity, AutoMovieCoreFilmTolerance, AutoMovieCoreMotionTrajectoryPlanner } from "@automovie/core";
 import type { IAutoMovieArticulatedRig, IAutoMovieEntity, IAutoMovieJointSpherical, IAutoMovieMotionTrajectory, IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieMotionBird } from "../../../entity/AutoMovieMotionBird";
 import { walk as birdWalk } from "./walk";
@@ -76,17 +76,17 @@ describe("entity bird walk", () => {
       "rightFoot",
     ]);
     const placed: IAutoMovieEntity.IPrepared<Link> =
-      AutoMovieEngineEntity.prepare(entity);
+      AutoMovieCoreEntity.prepare(entity);
     const foot = (t: number, sole: Foot): IAutoMovieVector3 =>
       placed.pose(plan.pose(t)).effectors[sole]!.position;
     const left: IAutoMovieVector3 = foot(1.25, "leftFoot");
     const right: IAutoMovieVector3 = foot(1.75, "rightFoot");
     predicate(
       "grounded soles remain at fixed world contacts across shuffled reads",
-      nclose(left.y, 0, AutoMovieEngineFilmTolerance.RIGID) &&
-        nclose(right.y, 0, AutoMovieEngineFilmTolerance.RIGID) &&
-        vclose(foot(1.375, "leftFoot"), left, AutoMovieEngineFilmTolerance.SLIP) &&
-        vclose(foot(1.875, "rightFoot"), right, AutoMovieEngineFilmTolerance.SLIP) &&
+      nclose(left.y, 0, AutoMovieCoreFilmTolerance.RIGID) &&
+        nclose(right.y, 0, AutoMovieCoreFilmTolerance.RIGID) &&
+        vclose(foot(1.375, "leftFoot"), left, AutoMovieCoreFilmTolerance.SLIP) &&
+        vclose(foot(1.875, "rightFoot"), right, AutoMovieCoreFilmTolerance.SLIP) &&
         vclose(foot(1.25, "leftFoot"), left),
     );
 
@@ -101,8 +101,8 @@ describe("entity bird walk", () => {
 
   function walkingCourse(speed: number): IAutoMovieMotionTrajectory.IPlan {
     const result: ReturnType<
-      typeof AutoMovieEngineMotionTrajectoryPlanner.plan
-    > = AutoMovieEngineMotionTrajectoryPlanner.plan({
+      typeof AutoMovieCoreMotionTrajectoryPlanner.plan
+    > = AutoMovieCoreMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [{ kind: "straight", length: 1 }],
       cruise: speed,

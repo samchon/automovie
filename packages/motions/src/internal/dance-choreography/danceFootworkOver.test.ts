@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -12,7 +12,7 @@ describe("danceFootworkOver", () => {
   test("centres hips horizontally over the ankles, subtracts crouch, and drops further across a wide split", async () => {
     const body = await humanFixtureBody("m-average");
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
-    const identity = AutoMovieEngineQuaternion.identity();
+    const identity = AutoMovieCoreQuaternion.identity();
 
     function foot(at: (t: number) => IAutoMovieVector3): IDanceFootworkFoot {
       return {

@@ -1,4 +1,4 @@
-import { AutoMovieEngineAffordanceArticulation } from "@automovie/engine";
+import { AutoMovieCoreAffordanceArticulation } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -188,7 +188,7 @@ function resolveLeaderDrive(
   const state: Readonly<Record<string, number>> =
     binding.value.state?.(context.offset) ?? {};
   const leaderBase: number =
-    AutoMovieEngineAffordanceArticulation.travel(affordances, state, leader.id) ??
+    AutoMovieCoreAffordanceArticulation.travel(affordances, state, leader.id) ??
     0;
   let leaderEnd: number = leaderBase + stringTravel / ratio;
   if (

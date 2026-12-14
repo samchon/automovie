@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
@@ -63,8 +63,8 @@ export function layEquineSaddleTree(
   function points(station: IEquineSaddleTreeSection): IAutoMovieVector3[] {
     return [-station.half, station.half].flatMap(
       (x: number): IAutoMovieVector3[] => [
-        AutoMovieEngineVector3.create(x, station.bottom, station.z),
-        AutoMovieEngineVector3.create(x, station.top, station.z),
+        AutoMovieCoreVector3.create(x, station.bottom, station.z),
+        AutoMovieCoreVector3.create(x, station.top, station.z),
       ],
     );
   }
@@ -74,8 +74,8 @@ export function layEquineSaddleTree(
 
   builder.box(
     "saddle",
-    AutoMovieEngineVector3.create(width, top - bottom, panFront - panBack),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(width, top - bottom, panFront - panBack),
+    AutoMovieCoreVector3.create(
       0,
       (top + bottom) / 2,
       (panFront + panBack) / 2,
@@ -86,7 +86,7 @@ export function layEquineSaddleTree(
     id: "seat",
     kind: "seat",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, top, panFront),
+      AutoMovieCoreVector3.create(0, top, panFront),
     ),
     extent: null,
     depth: panFront - panBack,
@@ -120,7 +120,7 @@ export function layEquineSaddleTree(
     ["pommel", front],
     ["cantle", rear],
   ] as const) {
-    const grip: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const grip: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       0,
       top + EQUINE_SADDLE_TREE_STOCK.gripRise,
       z,
@@ -169,8 +169,8 @@ export function layEquineSaddleTree(
             axis +
             (depth * depth * (1 - (bearing * x) / (flank * flank))) / vertical;
           return [
-            AutoMovieEngineVector3.create(side * x, under, z),
-            AutoMovieEngineVector3.create(side * x, bottom, z),
+            AutoMovieCoreVector3.create(side * x, under, z),
+            AutoMovieCoreVector3.create(side * x, bottom, z),
           ];
         });
       }

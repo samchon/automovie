@@ -1,10 +1,10 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 /**
  * The least offset that clears, bisected between one that does not and one
  * that does; none where the two do not stand so.
  *
- * Delegates the bracketed bisection to `AutoMovieEngineMath.bracketedBisection`
+ * Delegates the bracketed bisection to `AutoMovieCoreMath.bracketedBisection`
  * (SciPy `scipy/optimize/Zeros/bisect.c:bisect`, BSD-3-Clause).
  */
 export function bisectCatchSphereHandOffset(
@@ -13,7 +13,7 @@ export function bisectCatchSphereHandOffset(
   beyond: number,
 ): number | undefined {
   if (signed(within) >= 0 || signed(beyond) < 0) return undefined;
-  return AutoMovieEngineMath.bracketedBisection(
+  return AutoMovieCoreMath.bracketedBisection(
     (offset: number): boolean => signed(offset) < 0,
     within,
     beyond,

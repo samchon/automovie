@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
@@ -31,10 +31,10 @@ export function prepareHumanFootSockets(
         ];
       return {
         socket,
-        place: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+        place: AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
           frame,
         ),
-        index: AutoMovieEngineBoneIndex[frame.bone],
+        index: AutoMovieCoreBoneIndex[frame.bone],
       };
     },
   );

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -23,8 +23,8 @@ export function slingThrowers(builder: ThrowersBuilder, d: SlingThrowersDrawn): 
   const wool: IThrowersSlingWool = { color: "#a08a6a" };
   builder.box(
     "pouch",
-    AutoMovieEngineVector3.create(d.pouchWidth, r * 2, pouch),
-    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(d.pouchWidth, r * 2, pouch),
+    AutoMovieCoreVector3.create(0, 0, 0),
     wool,
   );
   for (const [side, sign] of [
@@ -34,17 +34,17 @@ export function slingThrowers(builder: ThrowersBuilder, d: SlingThrowersDrawn): 
     builder.rod(
       `cord-${side}`,
       r,
-      AutoMovieEngineVector3.create(0, 0, (sign * pouch) / 2),
-      AutoMovieEngineVector3.create(0, hand, 0),
+      AutoMovieCoreVector3.create(0, 0, (sign * pouch) / 2),
+      AutoMovieCoreVector3.create(0, hand, 0),
       wool,
     );
   // The finger loop and the release knot where the cords meet the hand, side by side across it.
-  const loop: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const loop: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     THROWERS_ESTIMATES.loop / 2,
     hand,
     0,
   );
-  const knot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const knot: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     -THROWERS_ESTIMATES.knot / 2,
     hand,
     0,
@@ -57,8 +57,8 @@ export function slingThrowers(builder: ThrowersBuilder, d: SlingThrowersDrawn): 
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
       loop,
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "hook",
@@ -71,8 +71,8 @@ export function slingThrowers(builder: ThrowersBuilder, d: SlingThrowersDrawn): 
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
       knot,
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "lateral",
@@ -83,7 +83,7 @@ export function slingThrowers(builder: ThrowersBuilder, d: SlingThrowersDrawn): 
     id: "pouch",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, r, 0),
+      AutoMovieCoreVector3.create(0, r, 0),
     ),
     extent: null,
   });

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionCrowd,
-  type IAutoMovieEngineMotionPlan,
-} from "@automovie/engine";
+  AutoMovieCoreMotionCrowd,
+  type IAutoMovieCoreMotionPlan,
+} from "@automovie/core";
 
 import { birds as birdsImplementation } from "../internal/nonhuman-propulsion/flock-motion/birds";
 import { plan as planImplementation } from "../internal/nonhuman-propulsion/flock-motion/plan";
@@ -11,20 +11,20 @@ import { swarm as swarmImplementation } from "../internal/nonhuman-propulsion/fl
 /** Three-dimensional group actions with one world frame plan per animal. */
 export namespace AutoMovieMotionFlock {
   /** The group and its collective steering measurements, or a flock refusal. */
-  export type IResult = ReturnType<typeof AutoMovieEngineMotionCrowd.flock>;
+  export type IResult = ReturnType<typeof AutoMovieCoreMotionCrowd.flock>;
 
   /** A flock following a guide along a prepared course. */
   export interface IBirds extends Omit<
-    AutoMovieEngineMotionCrowd.IFlock,
+    AutoMovieCoreMotionCrowd.IFlock,
     "goal" | "start" | "end"
   > {
     /** The guide's world frame and the film interval the flock flies. */
-    guide: IAutoMovieEngineMotionPlan;
+    guide: IAutoMovieCoreMotionPlan;
   }
 
   /** A school confined between two horizontal water depths. */
   export interface ISchool extends Omit<
-    AutoMovieEngineMotionCrowd.IFlock,
+    AutoMovieCoreMotionCrowd.IFlock,
     "floor" | "ceiling"
   > {
     /** Lowest permitted world height, in metres. Place the fish at or above it. */
@@ -35,7 +35,7 @@ export namespace AutoMovieMotionFlock {
   }
 
   /** A swarm steered by repulsion and attraction, with no alignment zone. */
-  export type ISwarm = Omit<AutoMovieEngineMotionCrowd.IFlock, "orientation">;
+  export type ISwarm = Omit<AutoMovieCoreMotionCrowd.IFlock, "orientation">;
 
   /**
    * Stage a flock, school or swarm for the specified film interval.
@@ -43,7 +43,7 @@ export namespace AutoMovieMotionFlock {
    * Bind each animal to the corresponding plan in input order. The zone radii
    * select its group behaviour and the seed fixes heading variation.
    */
-  export function plan(props: AutoMovieEngineMotionCrowd.IFlock): IResult {
+  export function plan(props: AutoMovieCoreMotionCrowd.IFlock): IResult {
     return planImplementation(props);
   }
 

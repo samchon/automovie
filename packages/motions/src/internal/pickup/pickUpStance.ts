@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -124,7 +124,7 @@ export function pickUpStance(
     const raised: IAutoMovieVector3 = { ...point, y: point.y + lift };
     return carried === undefined
       ? raised
-      : AutoMovieEngineVector3.add(raised, carried);
+      : AutoMovieCoreVector3.add(raised, carried);
   }
   const raise: IPickUpLiftRaise | null = pickUpLiftRaise(
     context,

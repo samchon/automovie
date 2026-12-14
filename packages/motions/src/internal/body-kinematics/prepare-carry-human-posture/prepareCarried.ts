@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanCarryHumanPosture,
   IAutoMovieQuaternion,
@@ -21,7 +21,7 @@ export function prepareCarried(
   frame: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
   turn: IAutoMovieQuaternion,
 ) => IAutoMovieVector3 {
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     point,
     origin.position,
   );
@@ -29,8 +29,8 @@ export function prepareCarried(
     frame: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
     turn: IAutoMovieQuaternion,
   ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(turn, offset),
+      AutoMovieCoreQuaternion.rotateVector(turn, offset),
     );
 }

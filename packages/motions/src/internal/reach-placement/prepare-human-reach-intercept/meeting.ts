@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanIntercept,
@@ -22,8 +22,8 @@ export function meeting(
     side: met.arm.side,
     velocity:
       after > before
-        ? AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.subtract(
+        ? AutoMovieCoreVector3.scale(
+            AutoMovieCoreVector3.subtract(
               after === met.time ? met.point : flight.point(after),
               before === met.time ? met.point : flight.point(before),
             ),

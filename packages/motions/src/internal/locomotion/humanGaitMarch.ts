@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGait,
@@ -68,7 +68,7 @@ export const humanGaitMarch: IHumanStyledGait<IAutoMovieMotionHumanGait.IMarch> 
       const speed: number = (step * cadence) / 60;
       const gait: IAutoMovieMotionHumanWalkGait = {
         ...walkWalking(
-          (speed * speed) / (AutoMovieEngineGravity.STANDARD * l),
+          (speed * speed) / (AutoMovieCoreGravity.STANDARD * l),
         ),
         step: (): number => step / l,
         arms: HUMAN_GAIT_MARCH.arms,

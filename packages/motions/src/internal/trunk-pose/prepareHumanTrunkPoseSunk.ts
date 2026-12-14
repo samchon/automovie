@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -38,7 +38,7 @@ export function prepareHumanTrunkPoseSunk(
   inclination: number,
   back: number,
 ) => IAutoMovieMotionHumanPosture {
-  const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  const hips: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.hips]!;
   const incline: ReturnType<typeof prepareHumanTrunkPoseIncline> =
     prepareHumanTrunkPoseIncline();
   const limit: ReturnType<typeof prepareHumanTrunkPosePelvisLimit> =
@@ -51,10 +51,10 @@ export function prepareHumanTrunkPoseSunk(
   ): IAutoMovieMotionHumanPosture => {
     // The hips where the posture's own heading puts them, then lowered and
     // moved back along the yaw.
-    const goal: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(
+    const goal: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.add(
         posture.root,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           humanPostureHeading(posture),
           hips,
         ),
@@ -64,7 +64,7 @@ export function prepareHumanTrunkPoseSunk(
         yaw: posture.yaw,
       })({ x: 0, y: -depth, z: -back }),
     );
-    const levelled: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const levelled: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       goal,
       prepareHumanFramePoint({
         origin: { x: 0, y: 0, z: 0 },
@@ -90,9 +90,9 @@ export function prepareHumanTrunkPoseSunk(
     };
     return {
       ...tipped,
-      root: AutoMovieEngineVector3.subtract(
+      root: AutoMovieCoreVector3.subtract(
         goal,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           humanPostureHeading(tipped),
           hips,
         ),

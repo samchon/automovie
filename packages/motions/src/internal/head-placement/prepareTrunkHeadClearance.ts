@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCorePhysics,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -57,8 +57,8 @@ export function prepareTrunkHeadClearance(
   const bones = preparePoseBones(context.body, ["head"]);
   const authored = prepareAuthoredHumanTrunkPose(context.body);
   const pointOn: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
     region,
   );
   const readPartner: ITrunkHeadClearance["read"] =
@@ -69,7 +69,7 @@ export function prepareTrunkHeadClearance(
     theirs.map((other) =>
       own.shapes.flatMap((a: IAutoMoviePhysicalShape) =>
         other.shapes.map((b: IAutoMoviePhysicalShape): ShapeContact =>
-          AutoMovieEnginePhysics.prepareShapePairContact(a, b),
+          AutoMovieCorePhysics.prepareShapePairContact(a, b),
         ),
       ),
     ),
@@ -106,8 +106,8 @@ export function prepareTrunkHeadClearance(
         }
         // Keep the exact point as the primary task. The signed collider gap,
         // rather than facing alone, determines whether the heads can touch.
-        const fit: ReturnType<typeof AutoMovieEngineKinematics.prepareFitDigitDescent> =
-          AutoMovieEngineKinematics.prepareFitDigitDescent(start.length, {
+        const fit: ReturnType<typeof AutoMovieCoreKinematics.prepareFitDigitDescent> =
+          AutoMovieCoreKinematics.prepareFitDigitDescent(start.length, {
             project: (values: readonly number[]): number[] =>
               joints.flatMap((bone: AutoMovieHumanoidBone, i: number): number[] => {
                 const angles: IAutoMovieJointPose = context.body.projection.values(
@@ -117,15 +117,15 @@ export function prepareTrunkHeadClearance(
               }),
             read: (values: readonly number[]): ReturnType<IAutoMovieFitDigitDescent.IProps["read"]> => {
               const skeleton: IAutoMovieResolvedBones = posed(placeJoints(values));
-              const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-                pointOn(skeleton[AutoMovieEngineBoneIndex.head]!), target,
+              const off: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+                pointOn(skeleton[AutoMovieCoreBoneIndex.head]!), target,
               );
               return {
                 primary: [off.x, off.y, off.z],
                 secondary: [Math.max(0, separation - distance(skeleton))],
               };
             },
-            step: AutoMovieEngineRomTolerance,
+            step: AutoMovieCoreRomTolerance,
             tolerance: () => tolerance,
           });
         return placeJoints(fit(start));
@@ -135,7 +135,7 @@ export function prepareTrunkHeadClearance(
   return {
     read: readPartner,
     frame: (shown: IAutoMovieResolvedBones): IAutoMovieRigidTransform =>
-      surfaced(shown[AutoMovieEngineBoneIndex.head]!),
+      surfaced(shown[AutoMovieCoreBoneIndex.head]!),
     compare,
   };
 }

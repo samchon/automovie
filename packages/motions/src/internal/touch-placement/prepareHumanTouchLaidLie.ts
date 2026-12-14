@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -57,14 +57,14 @@ export function prepareHumanTouchLaidLie(
       // its along axis lies on the world's up as nearly as that allows.
       const way: IAutoMovieVector3 = wayOf(posture, point, from);
       const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-      const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         up,
-        AutoMovieEngineVector3.scale(way, AutoMovieEngineVector3.dot(up, way)),
+        AutoMovieCoreVector3.scale(way, AutoMovieCoreVector3.dot(up, way)),
       );
       return [
-        AutoMovieEngineVector3.scale(way, -1),
-        AutoMovieEngineVector3.length(across) > 1e-6
-          ? AutoMovieEngineVector3.normalize(across)
+        AutoMovieCoreVector3.scale(way, -1),
+        AutoMovieCoreVector3.length(across) > 1e-6
+          ? AutoMovieCoreVector3.normalize(across)
           : travel,
       ];
     };
@@ -74,17 +74,17 @@ export function prepareHumanTouchLaidLie(
       // A flat effector lies along the touched limb, square to the normal,
       // where the segment does not curve away under it.
     const axis: IAutoMovieVector3 = facing ?? travel;
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       axis,
-      AutoMovieEngineVector3.scale(
+      AutoMovieCoreVector3.scale(
         normal,
-        AutoMovieEngineVector3.dot(axis, normal),
+        AutoMovieCoreVector3.dot(axis, normal),
       ),
     );
     return [
       normal,
-      AutoMovieEngineVector3.length(across) > 1e-6
-        ? AutoMovieEngineVector3.normalize(across)
+      AutoMovieCoreVector3.length(across) > 1e-6
+        ? AutoMovieCoreVector3.normalize(across)
         : travel,
     ];
   };
@@ -104,8 +104,8 @@ export function prepareHumanTouchLaidLie(
       lean,
     );
     return [
-      AutoMovieEngineQuaternion.rotateVector(turn, faced),
-      AutoMovieEngineQuaternion.rotateVector(turn, { x: 0, y: 1, z: 0 }),
+      AutoMovieCoreQuaternion.rotateVector(turn, faced),
+      AutoMovieCoreQuaternion.rotateVector(turn, { x: 0, y: 1, z: 0 }),
     ];
   };
 }

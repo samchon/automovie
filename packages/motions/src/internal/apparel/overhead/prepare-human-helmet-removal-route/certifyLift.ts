@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  type AutoMovieCorePhysicsGjkTypes,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShape,
@@ -24,29 +24,29 @@ export function certifyLift(
 ): ReturnType<typeof refuse> | undefined {
   // The engine's convex cast uses both endpoints of the solid's support hull.
   // Minimum-jerk timing only changes how fast the shell follows that chord.
-  const floor: number = -AutoMovieEngineFilmTolerance.RIGID;
-  const distance: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
-    AutoMovieEnginePhysics.preparePhysicalShapeGjk(floor);
-  const separates: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
-    AutoMovieEnginePhysics.preparePhysicalShapeGjk(0);
-  const body: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[] =
+  const floor: number = -AutoMovieCoreFilmTolerance.RIGID;
+  const distance: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeGjk> =
+    AutoMovieCorePhysics.preparePhysicalShapeGjk(floor);
+  const separates: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeGjk> =
+    AutoMovieCorePhysics.preparePhysicalShapeGjk(0);
+  const body: readonly AutoMovieCorePhysicsGjkTypes.ISolid[] =
     colliders.flatMap(({ pose, shapes }) =>
-      shapes.map((shape): AutoMovieEnginePhysicsGjkTypes.ISolid =>
-        AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(pose),
+      shapes.map((shape): AutoMovieCorePhysicsGjkTypes.ISolid =>
+        AutoMovieCorePhysics.preparePhysicalShapeGjkSolid(shape)(pose),
       ),
     );
   for (const shape of shapes) {
-    const place: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid> =
-      AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape);
-    const swept: AutoMovieEnginePhysicsGjkTypes.ISolid =
-      AutoMovieEnginePhysics.physicalShapeGjkCast(
+    const place: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeGjkSolid> =
+      AutoMovieCorePhysics.preparePhysicalShapeGjkSolid(shape);
+    const swept: AutoMovieCorePhysicsGjkTypes.ISolid =
+      AutoMovieCorePhysics.physicalShapeGjkCast(
         place(seated),
         place(raised),
         0,
       );
-    let witness: AutoMovieEnginePhysicsGjkTypes.ISolid | undefined;
+    let witness: AutoMovieCorePhysicsGjkTypes.ISolid | undefined;
     for (const obstacle of body) {
-      const bound: AutoMovieEnginePhysicsGjkTypes.IBound = distance(
+      const bound: AutoMovieCorePhysicsGjkTypes.IBound = distance(
         swept,
         obstacle,
       );

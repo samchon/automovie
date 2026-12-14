@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionOrbit } from "@automovie/engine";
+import { AutoMovieCoreMotionOrbit } from "@automovie/core";
 
 import type { AutoMovieMotionSpacecraft } from "../../../entity/AutoMovieMotionSpacecraft";
 import { bindSpacecraftCourse } from "./bindSpacecraftCourse";
@@ -6,11 +6,11 @@ import { bindSpacecraftCourse } from "./bindSpacecraftCourse";
 /**
  * Stage a craft coasting in a central-body orbit.
  *
- * @see AutoMovieEngineMotionOrbit.prepare
+ * @see AutoMovieCoreMotionOrbit.prepare
  */
 export function orbit<Link extends string>(props: AutoMovieMotionSpacecraft.IOrbit<Link>): AutoMovieMotionSpacecraft.IResult<Link> {
-  const course: ReturnType<typeof AutoMovieEngineMotionOrbit.prepare> =
-    AutoMovieEngineMotionOrbit.prepare(props.course);
+  const course: ReturnType<typeof AutoMovieCoreMotionOrbit.prepare> =
+    AutoMovieCoreMotionOrbit.prepare(props.course);
   return bindSpacecraftCourse(props.entity, course, {
     filmTime: props.course.epoch,
   });

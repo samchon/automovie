@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarried,
@@ -51,7 +51,7 @@ export function prepareReadHumanCarriedCouplingSeat(
     const shift: IAutoMovieVector3 = humanCarriedCouplingSeatMean(
       seats.map(
         ({ hand, at }: IHumanCarriedCouplingSeatSeat): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.subtract(
             (hand === "left" ? reach.left : reach.right)(elbow),
             prepareHumanCarriedCouplingPoseRegion(borne, at)(mine),
           ),
@@ -63,7 +63,7 @@ export function prepareReadHumanCarriedCouplingSeat(
         legs: row.legs,
         turn: IDENTITY,
         place: (point: IAutoMovieVector3): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(point, shift),
+          AutoMovieCoreVector3.add(point, shift),
       },
       mine,
       theirs,

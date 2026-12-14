@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 /**
  * The elliptic bump over a plane: `(1 - u^2 - v^2)^3`, zero outside the unit
@@ -10,5 +10,5 @@ import { AutoMovieEngineMath } from "@automovie/engine";
  */
 export function humanHandWindowEllipse(u: number, v: number): number {
   const q: number = 1 - u * u - v * v;
-  return q <= 0 ? 0 : AutoMovieEngineMath.pow(q, 3);
+  return q <= 0 ? 0 : AutoMovieCoreMath.pow(q, 3);
 }

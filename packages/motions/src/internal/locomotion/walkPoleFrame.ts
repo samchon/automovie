@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -60,7 +60,7 @@ export function walkPoleFrame(
       humanHandFrameBones(context.body, side, "grip"),
     )(context.entry.pose);
     const bone: IAutoMovieResolvedBone =
-      entered[AutoMovieEngineBoneIndex[wrist]]!;
+      entered[AutoMovieCoreBoneIndex[wrist]]!;
     // The forearm's way in the hand at the wrist's neutral: the arm at
     // clinical zero.
     const hung: IAutoMovieResolvedBones = prepareResolveHumanTrunk(
@@ -68,32 +68,32 @@ export function walkPoleFrame(
       [lower, wrist],
     )(context.entry.posture, { ...context.entry.posture.joints, ...straight });
     const hand: IAutoMovieResolvedBone =
-      hung[AutoMovieEngineBoneIndex[wrist]]!;
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      hung[AutoMovieCoreBoneIndex[wrist]]!;
+    const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       held.frame.rotation,
     );
     hands.push({
       side,
       held: held.frame,
-      socket: AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(bone.worldRotation),
-        AutoMovieEngineVector3.subtract(
+      socket: AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(bone.worldRotation),
+        AutoMovieCoreVector3.subtract(
           humanHandPrepareFrame(context.body, side, "grip")(entered).point,
           bone.worldPosition,
         ),
       ),
-      proximal: AutoMovieEngineVector3.normalize(
-        AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(hand.worldRotation),
-          AutoMovieEngineVector3.subtract(
-            hung[AutoMovieEngineBoneIndex[lower]]!.worldPosition,
+      proximal: AutoMovieCoreVector3.normalize(
+        AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.inverse(hand.worldRotation),
+          AutoMovieCoreVector3.subtract(
+            hung[AutoMovieCoreBoneIndex[lower]]!.worldPosition,
             hand.worldPosition,
           ),
         ),
       ),
-      grip: AutoMovieEngineQuaternion.rotateVector(
+      grip: AutoMovieCoreQuaternion.rotateVector(
         inverse,
-        AutoMovieEngineVector3.scale(held.frame.position, -1),
+        AutoMovieCoreVector3.scale(held.frame.position, -1),
       ),
     });
   }
@@ -102,23 +102,23 @@ export function walkPoleFrame(
   const tip: IAutoMovieVector3 = at;
   hands.sort(
     (a: IWalkPoleFrameHand, b: IWalkPoleFrameHand): number =>
-      AutoMovieEngineVector3.distance(b.grip, tip) -
-      AutoMovieEngineVector3.distance(a.grip, tip),
+      AutoMovieCoreVector3.distance(b.grip, tip) -
+      AutoMovieCoreVector3.distance(a.grip, tip),
   );
   const carrying: IWalkPoleFrameHand = hands[0]!;
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(tip, carrying.grip),
+  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(tip, carrying.grip),
   );
   const value: IWalkPoleFramePole = {
     prop,
     hands,
     end: tip,
     axis,
-    length: AutoMovieEngineVector3.distance(tip, carrying.grip),
+    length: AutoMovieCoreVector3.distance(tip, carrying.grip),
     fulcrum:
       hands.length > 1
-        ? AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.subtract(hands[1]!.grip, carrying.grip),
+        ? AutoMovieCoreVector3.dot(
+            AutoMovieCoreVector3.subtract(hands[1]!.grip, carrying.grip),
             axis,
           )
         : 0,

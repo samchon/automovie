@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
@@ -26,7 +26,7 @@ export function humanMinimalArcRotation(
 ): AutoMovieMatrix3Tuple {
   const a: AutoMovieVector3Tuple = humanSegmentFrameUnit(from);
   const b: AutoMovieVector3Tuple = humanSegmentFrameUnit(to);
-  const dot: number = AutoMovieEngineSolidVector.dot(a, b);
+  const dot: number = AutoMovieCoreSolidVector.dot(a, b);
   if (1 + dot <= 1e-12) {
     const pick: AutoMovieVector3Tuple =
       Math.abs(a[0]) <= Math.abs(a[1]) && Math.abs(a[0]) <= Math.abs(a[2])
@@ -35,10 +35,10 @@ export function humanMinimalArcRotation(
           ? [0, 1, 0]
           : [0, 0, 1];
     const axis: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-      AutoMovieEngineSolidVector.cross(a, pick),
+      AutoMovieCoreSolidVector.cross(a, pick),
     );
     function halfTurn(e: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-      const proj: number = 2 * AutoMovieEngineSolidVector.dot(axis, e);
+      const proj: number = 2 * AutoMovieCoreSolidVector.dot(axis, e);
       return [
         proj * axis[0] - e[0],
         proj * axis[1] - e[1],
@@ -51,15 +51,15 @@ export function humanMinimalArcRotation(
     });
   }
 
-  const c: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(a, b);
+  const c: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(a, b);
   const k: number = 1 / (1 + dot);
   function column(e: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.add(
-      AutoMovieEngineSolidVector.add(e, AutoMovieEngineSolidVector.cross(c, e)),
-      AutoMovieEngineSolidVector.scale(
-        AutoMovieEngineSolidVector.cross(
+    return AutoMovieCoreSolidVector.add(
+      AutoMovieCoreSolidVector.add(e, AutoMovieCoreSolidVector.cross(c, e)),
+      AutoMovieCoreSolidVector.scale(
+        AutoMovieCoreSolidVector.cross(
           c,
-          AutoMovieEngineSolidVector.cross(c, e),
+          AutoMovieCoreSolidVector.cross(c, e),
         ),
         k,
       ),

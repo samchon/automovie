@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieRigidTransform,
@@ -12,12 +12,12 @@ import { displaceHumanHold } from "./displaceHumanHold";
 
 const KEPT: IAutoMovieRigidTransform = {
   position: { x: 0.02, y: -0.05, z: 0.1 },
-  rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30),
+  rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30),
 };
 
 const MOVED: IAutoMovieRigidTransform = {
   position: { x: 0.3, y: 1.1, z: -0.4 },
-  rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(-50),
+  rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(-50),
 };
 
 function close(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
@@ -55,7 +55,7 @@ describe("displaceHumanHold", () => {
     };
     const shown = displaceHumanHold(grip, KEPT, 1.25, hand);
     assert.deepEqual(calls, [[1.25, hand, reader]]);
-    const point = AutoMovieEngineRigidTransform.preparePoint(shown);
+    const point = AutoMovieCoreRigidTransform.preparePoint(shown);
     for (const local of [
       { x: 0, y: 0, z: 0 },
       { x: 0.1, y: -0.2, z: 0.05 },
@@ -63,8 +63,8 @@ describe("displaceHumanHold", () => {
     ])
       close(
         point(local),
-        AutoMovieEngineRigidTransform.preparePoint(MOVED)(
-          AutoMovieEngineRigidTransform.preparePoint(KEPT)(local),
+        AutoMovieCoreRigidTransform.preparePoint(MOVED)(
+          AutoMovieCoreRigidTransform.preparePoint(KEPT)(local),
         ),
       );
   });

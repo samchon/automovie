@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePlanarRegion,
-  AutoMovieEngineVector3 as vector,
-} from "@automovie/engine";
+  AutoMovieCorePlanarRegion,
+  AutoMovieCoreVector3 as vector,
+} from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieMotionError,
@@ -32,7 +32,7 @@ export function capGloveStallEntrance(
       return { x: vector.dot(q, x), y: vector.dot(q, y) };
     },
   );
-  const prepared: ReturnType<typeof AutoMovieEnginePlanarRegion.triangulate> = AutoMovieEnginePlanarRegion.triangulate(
+  const prepared: ReturnType<typeof AutoMovieCorePlanarRegion.triangulate> = AutoMovieCorePlanarRegion.triangulate(
     { outer: ring },
     "glove stall",
   );

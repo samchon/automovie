@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieResult, IAutoMovieAffordance, IAutoMovieBody, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 import { createTransitBusArchetype } from "./createTransitBusArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieEngineModelValidation } from "@automovie/engine";
+import { AutoMovieCoreModelValidation } from "@automovie/core";
 import { vclose } from "@automovie/config";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
@@ -248,7 +248,7 @@ describe("createTransitBusArchetype passenger routes", (): void => {
       for (const travel of [0, 0.225, 0.45]) {
         const posed = requireArchetypeFixture(bus.articulate(door === "front" ? { frontDoor: travel } : { rearDoor: travel }));
         const label: string = `${door} at ${travel}`;
-        assert.ok(AutoMovieEngineModelValidation.validateModel({ model: posed }).success, label);
+        assert.ok(AutoMovieCoreModelValidation.validateModel({ model: posed }).success, label);
         near(box(posed, `${door}Door-panel`).z - box(posed, `${door}Door-panel`).depth / 2, z + travel, `${label} leader`);
         near(box(posed, `${door}DoorFollower-panel`).z + box(posed, `${door}DoorFollower-panel`).depth / 2, z - travel, `${label} follower`);
         near(box(posed, `${other}Door-panel`).z - box(posed, `${other}Door-panel`).depth / 2, parked, `${label} parked leader`);
@@ -275,7 +275,7 @@ describe("createTransitBusArchetype passenger routes", (): void => {
       near(width, bus.affordance("aisle").width!, "aisle");
       near(bus.affordance("seat").frame.translation.x, box(bus, "street-0.98-cushion--1").x, "seat on the street cushion");
       const opened = requireArchetypeFixture(bus.articulate({ frontDoor: 0.45, rearDoor: 0.45 }));
-      assert.ok(AutoMovieEngineModelValidation.validateModel({ model: opened }).success);
+      assert.ok(AutoMovieCoreModelValidation.validateModel({ model: opened }).success);
       near(aisleClearance(opened), width, "opened clearance");
       for (const door of DOORS)
         for (const contact of ["Doorway", "Threshold", "GrabRail"] as const)

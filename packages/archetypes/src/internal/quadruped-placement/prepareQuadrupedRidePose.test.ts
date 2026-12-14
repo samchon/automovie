@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeCamel } from "../../animals/AutoMovieArchetypeCamel";
 import { AutoMovieArchetypeDeer } from "../../animals/AutoMovieArchetypeDeer";
@@ -38,13 +38,13 @@ describe("prepareQuadrupedRidePose", (): void => {
     const fastSeat = sample.frame("seat");
     assert.ok(fastSeat !== undefined);
     assert.ok(
-      AutoMovieEngineVector3.distance(
+      AutoMovieCoreVector3.distance(
         fastSeat.translation,
         posed.affordance("seat").frame.translation,
       ) <= 1e-9,
     );
     const quarters = sample.quarters();
-    assert.ok(AutoMovieEngineVector3.length(quarters.translation) <= 1e-6);
+    assert.ok(AutoMovieCoreVector3.length(quarters.translation) <= 1e-6);
   });
 
   test("returns undefined from frame() for unknown contact ids and preserves the neutral model", (): void => {

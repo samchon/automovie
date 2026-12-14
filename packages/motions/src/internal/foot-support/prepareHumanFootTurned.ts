@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
 
 import { YAW } from "./YAW";
@@ -17,8 +17,8 @@ export function prepareHumanFootTurned(
       ? foot
       : {
           ankle: foot.ankle,
-          rotation: AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(YAW(degrees), foot.rotation),
+          rotation: AutoMovieCoreQuaternion.normalize(
+            AutoMovieCoreQuaternion.multiply(YAW(degrees), foot.rotation),
           ),
         };
 }

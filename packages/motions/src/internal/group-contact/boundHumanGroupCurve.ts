@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineMotionBound,
-} from "@automovie/engine";
+  AutoMovieCoreMotionBound,
+} from "@automovie/core";
 
 import type { IHumanGroupTranslationCell as ITranslationCell } from "./IHumanGroupTranslationCell";
 import { upperFloat64 as upper } from "./upperFloat64";
@@ -20,7 +20,7 @@ export function boundHumanGroupCurve(
     for (let p: number = Math.max(values.length, other.length) - 1; p > 0; --p) {
       const own: number = values[p] ?? 0;
       const opposite: number = other[p] ?? 0;
-      const next: number | undefined = AutoMovieEngineMotionBound.chainSpeed(
+      const next: number | undefined = AutoMovieCoreMotionBound.chainSpeed(
         0,
         [p, rate],
         [upper(Math.abs(own - opposite)), extent],
@@ -28,7 +28,7 @@ export function boundHumanGroupCurve(
       if (next === undefined) return undefined;
       rate = next;
     }
-    const next: number | undefined = AutoMovieEngineMotionBound.chainSpeed(
+    const next: number | undefined = AutoMovieCoreMotionBound.chainSpeed(
       total,
       [1],
       [rate],

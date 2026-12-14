@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -19,5 +19,5 @@ export function prepareTravel(
   const foot: (degrees: number) => IAutoMovieMotionHumanFoot.IPlacement =
     prepareHumanRiseFoot(body, side, flat);
   return (degrees: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.subtract(foot(degrees).ankle, flat.ankle);
+    AutoMovieCoreVector3.subtract(foot(degrees).ankle, flat.ankle);
 }

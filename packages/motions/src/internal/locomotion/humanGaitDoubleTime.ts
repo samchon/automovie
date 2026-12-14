@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGait,
@@ -36,7 +36,7 @@ export const humanGaitDoubleTime: IHumanStyledGait<IAutoMovieMotionHumanGait.IPa
       const speed: number = (step * HUMAN_GAIT_DOUBLE.cadence) / 60;
       const gait: IAutoMovieMotionHumanWalkGait = {
         ...RUN_GAITS.jog,
-        froude: (speed * speed) / (AutoMovieEngineGravity.STANDARD * l),
+        froude: (speed * speed) / (AutoMovieCoreGravity.STANDARD * l),
         step: (): number => step / l,
         unevenness: HUMAN_GAIT_MARCH.unevenness,
         called: true,

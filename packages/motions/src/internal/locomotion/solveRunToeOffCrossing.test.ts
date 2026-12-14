@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreMath } from "@automovie/core";
 
 
 import type { IRunToeOffCrossing } from "./IRunToeOffCrossing";
@@ -97,16 +97,16 @@ test("lets a bisection return the literal search's push", () => {
       ++measured;
       return reach(degrees) > contact;
     }
-    for (const tolerance of [AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE, 1e-13]) {
+    for (const tolerance of [AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE, 1e-13]) {
       measured = 0;
-      const literal: number = AutoMovieEngineMath.bracketedBisection(
+      const literal: number = AutoMovieCoreMath.bracketedBisection(
         (degrees: number): boolean => reach(degrees) > contact,
         0,
         90,
         tolerance,
         "lower",
       );
-      const banded: number = AutoMovieEngineMath.bracketedBisection(
+      const banded: number = AutoMovieCoreMath.bracketedBisection(
         longer,
         0,
         90,
@@ -114,7 +114,7 @@ test("lets a bisection return the literal search's push", () => {
         "lower",
       );
       assert.equal(banded, literal, `push ${push} at ${tolerance}`);
-      if (tolerance === AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE)
+      if (tolerance === AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE)
         assert.equal(measured, 0, `reach reads for push ${push}`);
     }
   }

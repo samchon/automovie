@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -45,12 +45,12 @@ export function createJumpPitArchetype(
   // The board: its far edge the take-off line at the origin.
   builder.box(
     "board",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       d.boardLength,
       AutoMovieArchetypeJumpPit.BOARD_DEPTH,
       d.boardWidth,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       -AutoMovieArchetypeJumpPit.BOARD_DEPTH / 2,
       -d.boardWidth / 2,
@@ -61,7 +61,7 @@ export function createJumpPitArchetype(
     id: "board",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, -d.boardWidth / 2),
+      AutoMovieCoreVector3.create(0, 0, -d.boardWidth / 2),
     ),
     extent: null,
     width: d.boardLength,
@@ -73,12 +73,12 @@ export function createJumpPitArchetype(
   const centre: number = d.gap + length / 2;
   builder.box(
     "sand",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       d.width,
       AutoMovieArchetypeJumpPit.SAND_DEPTH,
       length,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       -AutoMovieArchetypeJumpPit.SAND_DEPTH / 2,
       centre,
@@ -89,7 +89,7 @@ export function createJumpPitArchetype(
     id: "sand",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, centre),
+      AutoMovieCoreVector3.create(0, 0, centre),
     ),
     extent: null,
     width: d.width,

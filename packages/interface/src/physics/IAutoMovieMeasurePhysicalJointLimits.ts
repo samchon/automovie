@@ -9,7 +9,7 @@ export namespace IAutoMovieMeasurePhysicalJointLimits {
    *
    * The mutable array contains x, y and z in that order; angles and nonnegative
    * violations are radians in the declared joint frames.
-   * AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits computes these
+   * AutoMovieCorePhysics.prepareMeasurePhysicalJointLimits computes these
    * from displayed parent and child poses; the caller independently chooses
    * acceptable numerical tolerance. Free coordinates use wrapped twist
    * projection and distance to the nearest limit; omitted axes are locked and

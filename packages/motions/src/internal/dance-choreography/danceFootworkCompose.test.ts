@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanDanceTrajectory } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -12,7 +12,7 @@ describe("danceFootworkCompose", () => {
   test("merges bilateral foot contacts, partner hand holds, clock instants and three body/leg primitives", async () => {
     const body = await humanFixtureBody("m-average");
     const entry = motionActionContext(body, {}).entry.posture;
-    const identity = AutoMovieEngineQuaternion.identity();
+    const identity = AutoMovieCoreQuaternion.identity();
     const trajectory: IAutoMovieMotionHumanDanceTrajectory = {
       end: 2,
       instants: [{ name: "beat1", time: 0.5 }, { name: "beat2", time: 1.5 }],

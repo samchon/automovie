@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineMatrix3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreMatrix3 } from "@automovie/core";
 import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraMapBudget,
@@ -42,7 +42,7 @@ export function triangulateRecoverySceneTrack(
       charts[observation.viewIndex];
     if (!pose || !chart)
       return { point: null, reasons: ["unregistered-point-observation"] };
-    const ray: [number, number, number] = AutoMovieEngineMatrix3.apply(
+    const ray: [number, number, number] = AutoMovieCoreMatrix3.apply(
       chart.inverse,
       [...observation.pixel, 1],
     );
@@ -59,7 +59,7 @@ export function triangulateRecoverySceneTrack(
   }
   let factors: IAutoMovieSingularDecomposition;
   try {
-    factors = AutoMovieEngineMath.decomposeSingularMatrix(rows, {
+    factors = AutoMovieCoreMath.decomposeSingularMatrix(rows, {
       maxEntries: budget.maxLinearEntries,
       maxSweeps: budget.maxSingularSweeps,
       orthogonalityTolerance: 1e-12,

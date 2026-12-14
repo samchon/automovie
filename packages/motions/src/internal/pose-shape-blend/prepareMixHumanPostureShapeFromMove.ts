@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 export function prepareMixHumanPostureShapeFromMove(
@@ -6,8 +6,8 @@ export function prepareMixHumanPostureShapeFromMove(
   b: IAutoMovieVector3,
   weight: number,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
+  return AutoMovieCoreVector3.add(
     a,
-    AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(b, a), weight),
+    AutoMovieCoreVector3.scale(AutoMovieCoreVector3.subtract(b, a), weight),
   );
 }

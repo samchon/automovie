@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -58,7 +58,7 @@ export function prepareLaid(
     normal: IAutoMovieVector3,
     slid: boolean,
   ): IAutoMovieVector3 => {
-    const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(normal, -1);
+    const inward: IAutoMovieVector3 = AutoMovieCoreVector3.scale(normal, -1);
     // The prepared skin hit is the region point's; a slid palm casts its own.
     const skin: IAutoMovieVector3 =
       prepared === undefined || slid
@@ -68,6 +68,6 @@ export function prepareLaid(
       prepared === undefined
         ? reachOf(flat({ ...posture, limbs: {} }, 1))(rotation, inward)
         : prepared.reach(rotation, inward);
-    return AutoMovieEngineVector3.addScaled(skin, normal, depth + sagitta);
+    return AutoMovieCoreVector3.addScaled(skin, normal, depth + sagitta);
   };
 }

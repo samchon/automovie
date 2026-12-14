@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -38,7 +38,7 @@ describe("prepareHumanLimbAt", async () => {
   };
   const pose: IAutoMoviePose = prepareResolveHumanPosture(body)(standing).pose;
   function hand(of: IAutoMoviePose, side: "leftHand" | "rightHand"): IAutoMovieVector3 {
-    return body.poseResolution.resolveMap(of)[AutoMovieEngineBoneIndex[side]]!.worldPosition;
+    return body.poseResolution.resolveMap(of)[AutoMovieCoreBoneIndex[side]]!.worldPosition;
   }
   const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(pose);
   for (const [limb, side, lower] of [
@@ -46,8 +46,8 @@ describe("prepareHumanLimbAt", async () => {
     ["rightArm", "rightHand", "rightLowerArm"],
   ] as const)
     test(`${limb}: posed at its fit's seed, the hand lands on the goal`, () => {
-      const rest: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[side]]!.worldPosition;
-      const elbow: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[lower]]!.worldPosition;
+      const rest: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex[side]]!.worldPosition;
+      const elbow: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex[lower]]!.worldPosition;
       const out: number = limb === "leftArm" ? 0.1 : -0.1;
       const goal: IAutoMovieHumanLimbGoal = {
         point: { x: rest.x, y: rest.y + 0.15, z: rest.z + 0.2 },

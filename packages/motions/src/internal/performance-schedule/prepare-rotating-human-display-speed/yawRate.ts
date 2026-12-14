@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionBound,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionBound,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionInterval,
@@ -48,26 +48,26 @@ export function yawRate(
   // The displayed yaw is a1*s + a2*s² + a3*s³ from the cell's origin.
   // Bound |yaw'| over the closed cell by the absolute derivative terms,
   // rounding the elapsed span, products and sums upward.
-  const seconds: number = AutoMovieEngineMath.adjacentFloat64(span, true);
-  const cubic: number | undefined = AutoMovieEngineMotionBound.chainSpeed(
+  const seconds: number = AutoMovieCoreMath.adjacentFloat64(span, true);
+  const cubic: number | undefined = AutoMovieCoreMotionBound.chainSpeed(
     0,
     [3],
     [Math.abs(coefficients[stride + 3]!)],
   );
   if (cubic === undefined) return undefined;
-  const tail: number | undefined = AutoMovieEngineMotionBound.chainSpeed(
+  const tail: number | undefined = AutoMovieCoreMotionBound.chainSpeed(
     0,
     [2, cubic],
     [Math.abs(coefficients[stride + 2]!), seconds],
   );
   if (tail === undefined) return undefined;
-  const rate: number | undefined = AutoMovieEngineMotionBound.chainSpeed(
+  const rate: number | undefined = AutoMovieCoreMotionBound.chainSpeed(
     Math.abs(coefficients[stride + 1]!),
     [tail],
     [seconds],
   );
   if (rate === undefined || rate === 0) return undefined;
-  const angle: number | undefined = AutoMovieEngineMotionBound.chainSpeed(
+  const angle: number | undefined = AutoMovieCoreMotionBound.chainSpeed(
     0,
     [rate],
     [seconds],

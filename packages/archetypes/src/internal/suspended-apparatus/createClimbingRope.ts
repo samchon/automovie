@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -59,8 +59,8 @@ export function createClimbingRope(
   builder.rod(
     "rope",
     d.diameter / 2,
-    AutoMovieEngineVector3.create(0, d.anchor - length, 0),
-    AutoMovieEngineVector3.create(0, d.anchor, 0),
+    AutoMovieCoreVector3.create(0, d.anchor - length, 0),
+    AutoMovieCoreVector3.create(0, d.anchor, 0),
     { color: "#c9a96e" },
   );
   builder.affordance({
@@ -68,9 +68,9 @@ export function createClimbingRope(
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, d.anchor - length / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, d.anchor - length / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     length,

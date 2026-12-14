@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -40,7 +40,7 @@ export function createRhythmicBallArchetype(
     draw,
   });
   const radius: number = values.diameter / 2;
-  const centre = AutoMovieEngineVector3.create(0, radius, 0);
+  const centre = AutoMovieCoreVector3.create(0, radius, 0);
   builder.ball("ball", radius, centre, { color: "#e84d71" });
   builder.affordance({
     id: "grip",
@@ -55,8 +55,8 @@ export function createRhythmicBallArchetype(
     kind: "surface",
     extent: null,
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, -1, 0),
     ),
   });
   return { success: true, value: builder.build(values.mass) };

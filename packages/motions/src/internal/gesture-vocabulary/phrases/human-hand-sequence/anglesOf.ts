@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieJointPose } from "@automovie/interface";
 
 import type { Angles } from "./Angles";
@@ -8,6 +8,6 @@ import { jointVector } from "./jointVector";
 export function anglesOf(joints: readonly IAutoMovieJointPose[]): Angles {
   const angles: Angles = [];
   for (const joint of joints)
-    angles[AutoMovieEngineBoneIndex[joint.bone]] = jointVector(joint);
+    angles[AutoMovieCoreBoneIndex[joint.bone]] = jointVector(joint);
   return angles;
 }

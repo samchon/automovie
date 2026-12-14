@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRandom,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRandom,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanConversation,
   IAutoMovieMotionHumanGaze,
@@ -140,8 +140,8 @@ export function everydayConversationCases(
       const bones = performance.bones("a");
       // The head's forward yaw, degrees, positive toward the performer's left.
       function yaw(t: number): number {
-        const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          bones(t)[AutoMovieEngineBoneIndex.head]!.worldRotation,
+        const ahead: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+          bones(t)[AutoMovieCoreBoneIndex.head]!.worldRotation,
           { x: 0, y: 0, z: 1 },
         );
         return (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI;
@@ -216,7 +216,7 @@ function looks(
  * A participant's seeded stream.
  */
 function random(seed: string) {
-  return AutoMovieEngineRandom.createRandom(
-    AutoMovieEngineRandom.deriveSeed(seed),
+  return AutoMovieCoreRandom.createRandom(
+    AutoMovieCoreRandom.deriveSeed(seed),
   );
 }

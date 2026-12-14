@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -18,8 +18,8 @@ export function prepareHumanMaterialContactWorld(
   const origin: IAutoMovieVector3 = face.frame.position;
   const turn: IAutoMovieQuaternion = face.frame.rotation;
   return (point: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       origin,
-      AutoMovieEngineQuaternion.rotateVector(turn, point),
+      AutoMovieCoreQuaternion.rotateVector(turn, point),
     );
 }

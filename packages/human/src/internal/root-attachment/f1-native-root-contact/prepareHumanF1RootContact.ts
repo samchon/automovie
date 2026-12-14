@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineLoftViewFullSource,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreLoftViewFullSource,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPointSeed,
@@ -39,10 +39,10 @@ export function prepareHumanF1RootContact(
       };
   }
   const source: IAutoMovieLoftViewFullSource.IReader = humanCalibratedValue(
-    AutoMovieEngineLoftViewFullSource.create(current),
+    AutoMovieCoreLoftViewFullSource.create(current),
   );
   const oldSource: IAutoMovieLoftViewFullSource.IReader = humanCalibratedValue(
-    AutoMovieEngineLoftViewFullSource.create(before),
+    AutoMovieCoreLoftViewFullSource.create(before),
   );
   if (host.name !== hostFace)
     throw new Error("named contact host source identity mismatch");
@@ -63,7 +63,7 @@ function derived(
   if (old.from < 0 || old.to > 1 || old.to <= old.from)
     throw new Error("cutter seed window must be ordered");
   const hostSource: IAutoMovieLoftViewFullSource.IReader = humanCalibratedValue(
-    AutoMovieEngineLoftViewFullSource.create(host),
+    AutoMovieCoreLoftViewFullSource.create(host),
   );
   const span: number = source.domain[1] - source.domain[0];
   const found: AutoMovieHumanNativeRadialContact.IResult = humanNativeRadialContactSeed(
@@ -100,7 +100,7 @@ function derived(
           actual: [found.part, old.phase],
           target: found.target,
           point: found.point,
-          residual: AutoMovieEngineSolidVector.sub(found.point, found.target),
+          residual: AutoMovieCoreSolidVector.sub(found.point, found.target),
           sourceClock: null,
         },
         {
@@ -108,7 +108,7 @@ function derived(
           actual: [found.part, old.phase],
           target: original,
           point: found.point,
-          residual: AutoMovieEngineSolidVector.sub(found.point, original),
+          residual: AutoMovieCoreSolidVector.sub(found.point, original),
           sourceClock: null,
         },
       ],

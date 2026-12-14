@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieQuaternion,
@@ -31,8 +31,8 @@ describe("prepareHumanBendStrainLeast", async (): Promise<void> => {
     const forearm: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
     for (const hand of [
       { x: 0, y: 0, z: 0, w: 1 },
-      AutoMovieEngineQuaternion.normalize({ x: 0.3, y: -0.2, z: 0.4, w: 0.8 }),
-      AutoMovieEngineQuaternion.normalize({ x: 0.99, y: 0, z: 0, w: 0.1 }),
+      AutoMovieCoreQuaternion.normalize({ x: 0.3, y: -0.2, z: 0.4, w: 0.8 }),
+      AutoMovieCoreQuaternion.normalize({ x: 0.99, y: 0, z: 0, w: 0.1 }),
     ]) {
       const least = prepareHumanBendStrainLeast(chain, neutral)(hand)!;
       const full = prepareHumanBendStrain(chain, body, "right", neutral, lowerAxes)(hand);

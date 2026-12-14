@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineAir,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAir,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
@@ -77,42 +77,42 @@ export function prepareBaseFreeCoast<Instant extends string>(
   const angular: IAutoMovieVector3 =
     props.spin === undefined
       ? { x: 0, y: 0, z: 0 }
-      : AutoMovieEngineQuaternion.rotateVector(
+      : AutoMovieCoreQuaternion.rotateVector(
           attitude,
-          AutoMovieEngineVector3.scale(props.spin, (2 * Math.PI) / end),
+          AutoMovieCoreVector3.scale(props.spin, (2 * Math.PI) / end),
         );
-  const rate: number = AutoMovieEngineVector3.length(angular);
+  const rate: number = AutoMovieCoreVector3.length(angular);
   const turn: ((degrees: number) => IAutoMovieQuaternion) | undefined =
     rate === 0
       ? undefined
-      : AutoMovieEngineQuaternion.prepareAxisAngle(
-          AutoMovieEngineVector3.scale(angular, 1 / rate),
+      : AutoMovieCoreQuaternion.prepareAxisAngle(
+          AutoMovieCoreVector3.scale(angular, 1 / rate),
         );
   const centre: IAutoMovieVector3 =
     turn === undefined
       ? pose.root
-      : AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+      : AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
           body.massModel,
         )(
           preparePoseBones(body)(
             prepareResolveHumanPosture(body)(pose).pose,
           ),
         );
-  const lever: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const lever: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     centre,
     pose.root,
   );
-  const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const velocity: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     entry.velocity.linear,
-    AutoMovieEngineVector3.cross(angular, lever),
+    AutoMovieCoreVector3.cross(angular, lever),
   );
-  const at: ReturnType<typeof AutoMovieEngineAir.prepareProjectile> =
-    AutoMovieEngineAir.prepareProjectile({
+  const at: ReturnType<typeof AutoMovieCoreAir.prepareProjectile> =
+    AutoMovieCoreAir.prepareProjectile({
       origin: centre,
       velocity,
       gravity: { x: 0, y: 0, z: 0 },
     });
-  const degreesPerSecond: number = rate / AutoMovieEngineQuaternion.DEG2RAD;
+  const degreesPerSecond: number = rate / AutoMovieCoreQuaternion.DEG2RAD;
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan({
     end,
     events: [],
@@ -126,7 +126,7 @@ export function prepareBaseFreeCoast<Instant extends string>(
       const rotation: IAutoMovieQuaternion = turn(degreesPerSecond * t);
       return {
         ...pose,
-        root: AutoMovieEngineVector3.subtract(position, lever),
+        root: AutoMovieCoreVector3.subtract(position, lever),
         rotation: { about: position, turn: rotation },
       };
     },

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
@@ -100,7 +100,7 @@ export function prepareResolveArchetypeSpanParts(
             y: midpoint(from.y, to.y),
             z: midpoint(from.z, to.z),
           },
-          rotation: AutoMovieEngineMath.rotationBetween(
+          rotation: AutoMovieCoreMath.rotationBetween(
             { x: 0, y: 1, z: 0 },
             {
               x: (to.x - from.x) / state.length,

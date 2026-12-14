@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -46,9 +46,9 @@ export function prepareEnteredDescent(
     ({ part, kind }): boolean =>
       kind === "plant" && (part === "leftFoot" || part === "rightFoot"),
   );
-  const linear: number = AutoMovieEngineVector3.length(entry.velocity.linear);
-  const angular: number = AutoMovieEngineVector3.length(entry.velocity.angular);
-  const attitude: number = (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180;
+  const linear: number = AutoMovieCoreVector3.length(entry.velocity.linear);
+  const angular: number = AutoMovieCoreVector3.length(entry.velocity.angular);
+  const attitude: number = (AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180;
   if (
     entry.supports.length !== 3 ||
     entry.supports.some(({ support }): boolean =>
@@ -57,7 +57,7 @@ export function prepareEnteredDescent(
     knee?.kind !== "bear" ||
     knee.load !== undefined ||
     knee.material?.bone !== knee.part ||
-    Math.abs(knee.material.clearance) > AutoMovieEngineFilmTolerance.SITE ||
+    Math.abs(knee.material.clearance) > AutoMovieCoreFilmTolerance.SITE ||
     !entry.feet.left.planted ||
     !entry.feet.right.planted ||
     feet.length !== 2 ||
@@ -67,7 +67,7 @@ export function prepareEnteredDescent(
     ) ||
     entry.holds.left !== undefined ||
     entry.holds.right !== undefined ||
-    linear * end > AutoMovieEngineFilmTolerance.REFINEMENT ||
+    linear * end > AutoMovieCoreFilmTolerance.REFINEMENT ||
     angular * end > attitude
   )
     return unavailable(context,
@@ -75,9 +75,9 @@ export function prepareEnteredDescent(
     );
 
   const yaw: number = entry.posture.yaw;
-  const ankleOffset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const ankleOffset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     humanFrameTurn(yaw),
-    body.rest[AutoMovieEngineBoneIndex[`${front}Foot`]]!,
+    body.rest[AutoMovieCoreBoneIndex[`${front}Foot`]]!,
   );
   const ankle: IAutoMovieVector3 = entry.feet[front].ankle;
   const standing: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
@@ -119,7 +119,7 @@ export function prepareEnteredDescent(
   };
 
   function foot(side: AutoMovieHumanSide): IAutoMovieMotionHumanEntryState.IFoot {
-    const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+    const bone: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
     return {
       ...entry.feet[side],
       ankle: bone.worldPosition,

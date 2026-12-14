@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysicalProjectile } from "@automovie/engine";
+import { AutoMovieCorePhysicalProjectile } from "@automovie/core";
 import type {
   IAutoMovieMotionProp,
   IAutoMovieResult,
@@ -23,7 +23,7 @@ export function prepareFractureFloor(
     });
   return {
     success: true,
-    value: AutoMovieEnginePhysicalProjectile.planeCollider(
+    value: AutoMovieCorePhysicalProjectile.planeCollider(
       "floor",
       { x: 0, y: support, z: 0 },
       { x: 0, y: 1, z: 0 },

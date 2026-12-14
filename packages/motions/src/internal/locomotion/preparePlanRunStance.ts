@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
@@ -40,11 +40,11 @@ export function preparePlanRunStance(
   body: IAutoMovieMotionHumanBody,
 ): (props: IRunStancePlanProps) => IRunStanceStance {
   const hip: IAutoMovieVector3 =
-    body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!;
+    body.rest[AutoMovieCoreBoneIndex.leftUpperLeg]!;
   const knee: IAutoMovieVector3 =
-    body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!;
+    body.rest[AutoMovieCoreBoneIndex.leftLowerLeg]!;
   const ankle: IAutoMovieVector3 =
-    body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
+    body.rest[AutoMovieCoreBoneIndex.leftFoot]!;
   const thigh: number = pointDistance(hip, knee);
   const shank: number = pointDistance(knee, ankle);
   const thighSquared: number = thigh * thigh;
@@ -117,7 +117,7 @@ export function preparePlanRunStance(
       y: above,
       z: ankle.z - props.lead,
     };
-    const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(flat, mtp);
+    const ball: IAutoMovieVector3 = AutoMovieCoreVector3.add(flat, mtp);
     const rocker: (
     hip: IAutoMovieVector3,
     pitch: number,
@@ -151,11 +151,11 @@ export function preparePlanRunStance(
   // the bob's amplitude by `1 / (1 + end)` of itself and its mean by as much
   // as itself, once the amplitude rests at zero, so it is sought to the
   // film's refinement over the larger.
-    const middle: number = AutoMovieEngineMath.bracketedBisection(
+    const middle: number = AutoMovieCoreMath.bracketedBisection(
       bent,
       above + bracket,
       above + thigh + shank,
-      AutoMovieEngineFilmTolerance.REFINEMENT * Math.min(1, 1 + end),
+      AutoMovieCoreFilmTolerance.REFINEMENT * Math.min(1, 1 + end),
     );
     const amplitude: number = Math.max(0, (landing - middle) / (1 + end));
     const mean: number = middle + amplitude - hip.y;
@@ -192,11 +192,11 @@ export function preparePlanRunStance(
           ? degrees < crossing.root
           : reach(degrees) > contact;
       }
-      return AutoMovieEngineMath.bracketedBisection(
+      return AutoMovieCoreMath.bracketedBisection(
         longer,
         low,
         high,
-        AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+        AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
         "lower",
       );
     }

@@ -1,4 +1,4 @@
-import "@automovie/engine";
+import "@automovie/core";
 
 import type { IStorageConstructionDrawersEntry } from "./IStorageConstructionDrawersEntry";
 import { STORAGE_CONSTRUCTION_STEEL } from "./STORAGE_CONSTRUCTION_STEEL";

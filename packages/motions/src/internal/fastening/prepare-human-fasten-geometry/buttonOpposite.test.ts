@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMoviePhysicalShape,
@@ -14,7 +14,7 @@ import { buttonOpposite } from "./buttonOpposite";
 import { readMotionFinding } from "../../test/motions/readMotionFinding";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 
-const FILM: number = AutoMovieEngineFilmTolerance.RIGID;
+const FILM: number = AutoMovieCoreFilmTolerance.RIGID;
 const RADIUS: number = 0.004;
 const HALF: number = Math.SQRT1_2;
 // The aperture's +Y, its hand side, turned onto world +X.

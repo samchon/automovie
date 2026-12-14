@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -49,21 +49,21 @@ export function courtRacketWrist(
     "chest",
   ])(context.entry.pose);
   const entryHand: IAutoMovieResolvedBone =
-    bones[AutoMovieEngineBoneIndex[hand]]!;
+    bones[AutoMovieCoreBoneIndex[hand]]!;
   const entryChest: IAutoMovieResolvedBone =
-    bones[AutoMovieEngineBoneIndex.chest]!;
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    bones[AutoMovieCoreBoneIndex.chest]!;
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     entryChest.worldRotation,
   );
-  const inChest: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const inChest: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     inverse,
-    AutoMovieEngineVector3.subtract(
+    AutoMovieCoreVector3.subtract(
       entryHand.worldPosition,
       entryChest.worldPosition,
     ),
   );
   const wristRotation: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.multiply(inverse, entryHand.worldRotation);
+    AutoMovieCoreQuaternion.multiply(inverse, entryHand.worldRotation);
   const chest: readonly "chest"[] = ["chest"];
   const impact: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
     prepareStrikingHeldHand(
@@ -71,7 +71,7 @@ export function courtRacketWrist(
       0,
       axis,
       face,
-    )(AutoMovieEngineVector3.create(0, 0, 0));
+    )(AutoMovieCoreVector3.create(0, 0, 0));
   const fit: ReturnType<typeof prepareStrikingHeldGoal> =
     prepareStrikingHeldGoal(context, tool, 0);
   const grip: IAutoMovieVector3 = humanHandPrepareOffset(
@@ -81,13 +81,13 @@ export function courtRacketWrist(
   )().point;
   const trunk: ReturnType<typeof prepareResolveHumanTrunk> =
     prepareResolveHumanTrunk(context.body, chest);
-  const approach: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
-    AutoMovieEngineQuaternion.prepareSlerp(
+  const approach: ReturnType<typeof AutoMovieCoreQuaternion.prepareSlerp> =
+    AutoMovieCoreQuaternion.prepareSlerp(
       entryHand.worldRotation,
       impact.rotation,
     );
   return {
-    faceOffset: AutoMovieEngineVector3.scale(fit(impact, bend).point, -1),
+    faceOffset: AutoMovieCoreVector3.scale(fit(impact, bend).point, -1),
     goal: (
       posture: IAutoMovieMotionHumanPosture,
       wrist: IAutoMovieVector3,
@@ -98,31 +98,31 @@ export function courtRacketWrist(
       let point: IAutoMovieVector3 = wrist;
       if (recovery > 0) {
         const current: IAutoMovieResolvedBone =
-          trunk(posture)[AutoMovieEngineBoneIndex.chest]!;
-        const from: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+          trunk(posture)[AutoMovieCoreBoneIndex.chest]!;
+        const from: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
           current.worldRotation,
           wristRotation,
         );
-        point = AutoMovieEngineVector3.prepareLerp(
+        point = AutoMovieCoreVector3.prepareLerp(
           wrist,
-          AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.add(
             current.worldPosition,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               current.worldRotation,
               inChest,
             ),
           ),
         )(recovery);
-        rotation = AutoMovieEngineQuaternion.prepareSlerp(
+        rotation = AutoMovieCoreQuaternion.prepareSlerp(
           from,
           impact.rotation,
         )(alignment);
       } else rotation = approach(alignment);
       return fit(
         {
-          point: AutoMovieEngineVector3.add(
+          point: AutoMovieCoreVector3.add(
             point,
-            AutoMovieEngineQuaternion.rotateVector(rotation, grip),
+            AutoMovieCoreQuaternion.rotateVector(rotation, grip),
           ),
           rotation,
         },

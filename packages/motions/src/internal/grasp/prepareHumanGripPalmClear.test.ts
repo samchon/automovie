@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieMotionHumanGrasp,
@@ -51,12 +51,12 @@ describe("prepareHumanGripPalmClear", () => {
   };
   const nominal = prepareHumanGraspHand(body, "left")(target);
   const palm = body.colliders.segments.find(({ bone }) => bone === "leftHand")!;
-  const materialGap = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+  const materialGap = AutoMovieCorePhysics.preparePhysicalShapePairDistance(
     palm.shapes[0]!,
     leftWall,
   );
   function palmFrame(wrist: typeof nominal): IAutoMovieRigidTransform {
-    return AutoMovieEngineRigidTransform.prepareCompose({
+    return AutoMovieCoreRigidTransform.prepareCompose({
       position: wrist.point,
       rotation: wrist.rotation,
     })({ position: palm.offset, rotation: palm.rotation });
@@ -67,7 +67,7 @@ describe("prepareHumanGripPalmClear", () => {
     const corrected: typeof nominal = requireMotionValue(read(nominal));
     const gaps = (wrist: typeof nominal): number[] =>
       target.colliders.map(({ shape }) =>
-        AutoMovieEnginePhysics.preparePhysicalShapePairDistance(palm.shapes[0]!, shape)(
+        AutoMovieCorePhysics.preparePhysicalShapePairDistance(palm.shapes[0]!, shape)(
           palmFrame(wrist),
           identity,
         ),
@@ -76,15 +76,15 @@ describe("prepareHumanGripPalmClear", () => {
     // The palm starts inside the wall, ends outside every part and rests on
     // one of their surfaces, its rotation kept.
     assert.ok(materialGap(palmFrame(nominal), identity) < -0.005);
-    assert.ok(gaps(corrected).every((gap) => gap > -AutoMovieEngineFilmTolerance.RIGID - 1e-9));
+    assert.ok(gaps(corrected).every((gap) => gap > -AutoMovieCoreFilmTolerance.RIGID - 1e-9));
     assert.ok(Math.abs(Math.min(...gaps(corrected))) < 1e-6);
     assert.equal(corrected.rotation, nominal.rotation);
     // Sliding the palm out along the wall's outward normal past its outer face
     // clears it too, so the least translation is no longer than that slide.
     const outward = { x: 1, y: 0, z: 0 };
     const slide: number =
-      AutoMovieEnginePhysics.preparePhysicalShapeSpan(leftWall)(identity, outward)[1] -
-      AutoMovieEnginePhysics.preparePhysicalShapeSpan(palm.shapes[0]!)(palmFrame(nominal), outward)[0];
+      AutoMovieCorePhysics.preparePhysicalShapeSpan(leftWall)(identity, outward)[1] -
+      AutoMovieCorePhysics.preparePhysicalShapeSpan(palm.shapes[0]!)(palmFrame(nominal), outward)[0];
     const move: number = Math.hypot(
       corrected.point.x - nominal.point.x,
       corrected.point.y - nominal.point.y,
@@ -110,7 +110,7 @@ describe("prepareHumanGripPalmClear", () => {
     // hypotenuse (closed form, since the normals are orthogonal).
     const frame = palmFrame(nominal);
     const along = (local: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineRigidTransform.preparePoint(frame)(local);
+      AutoMovieCoreRigidTransform.preparePoint(frame)(local);
     const plate = (id: string, at: IAutoMovieVector3, half: IAutoMovieVector3): IAutoMoviePhysicalShape => ({
       kind: "box",
       id,
@@ -123,7 +123,7 @@ describe("prepareHumanGripPalmClear", () => {
       plate("b", along({ x: 0, y: 0.03, z: 0 }), { x: 0.2, y: 0.01, z: 0.2 }),
     ];
     const pairs = shapes.map((shape) =>
-      AutoMovieEnginePhysics.prepareShapePairContact(palm.shapes[0]!, shape),
+      AutoMovieCorePhysics.prepareShapePairContact(palm.shapes[0]!, shape),
     );
     const depths = pairs.map((pair) => -pair(frame, identity).distance);
     assert.ok(depths.every((depth) => depth > 0.002));
@@ -142,7 +142,7 @@ describe("prepareHumanGripPalmClear", () => {
   });
 
   it("refuses a palm correction whose digits cannot pinch the material", () => {
-    const position = AutoMovieEngineRigidTransform.preparePoint(
+    const position = AutoMovieCoreRigidTransform.preparePoint(
       palmFrame(nominal),
     )({ x: 0.015, y: 0, z: 0 });
     const obstruction: IAutoMoviePhysicalShape = {

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanApertureEdge,
@@ -132,10 +132,10 @@ const HANDLE: number = 0.5;
 function cubic(c: IControls, t: number): number[] {
   return c[0].map(
     (value: number, a: number): number =>
-      AutoMovieEngineMath.pow(1 - t, 3) * value +
+      AutoMovieCoreMath.pow(1 - t, 3) * value +
       3 * (1 - t) ** 2 * t * c[1][a]! +
       3 * (1 - t) * t * t * c[2][a]! +
-      AutoMovieEngineMath.pow(t, 3) * c[3][a]!,
+      AutoMovieCoreMath.pow(t, 3) * c[3][a]!,
   );
 }
 

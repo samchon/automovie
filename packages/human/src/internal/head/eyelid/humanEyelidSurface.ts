@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanEyelid,
@@ -18,14 +18,14 @@ export function humanEyelidSurface(
   globe: IAutoMovieHumanEyelid.IGlobe,
   p: Readonly<AutoMovieVector3Tuple>,
 ): number | null {
-  const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+  const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
     p,
     globe.centre,
   );
   return humanEyeGlobeAnterior(
     Math.hypot(
-      AutoMovieEngineSolidVector.dot(d, globe.lateral),
-      AutoMovieEngineSolidVector.dot(d, globe.up),
+      AutoMovieCoreSolidVector.dot(d, globe.lateral),
+      AutoMovieCoreSolidVector.dot(d, globe.up),
     ),
   );
 }

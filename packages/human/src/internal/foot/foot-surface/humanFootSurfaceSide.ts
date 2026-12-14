@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieVector3Tuple,
@@ -75,8 +75,8 @@ export function humanFootSurfaceSide(
   if (!axis.success) return axis;
   const forward: AutoMovieVector3Tuple = axis.value;
   function along(point: AutoMovieVector3Tuple): number {
-    return AutoMovieEngineSolidVector.dot(
-      AutoMovieEngineSolidVector.sub(point, ankle),
+    return AutoMovieCoreSolidVector.dot(
+      AutoMovieCoreSolidVector.sub(point, ankle),
       forward,
     );
   }
@@ -147,11 +147,11 @@ export function humanFootSurfaceSide(
       front,
       (point: AutoMovieVector3Tuple): number => {
         if (point[1] > centre[1]) return Infinity;
-        const v: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+        const v: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
           point,
           centre,
         );
-        return AutoMovieEngineSolidVector.dot(v, v);
+        return AutoMovieCoreSolidVector.dot(v, v);
       },
     );
     if (!chosen.success || chosen.value.result.point[1] <= centre[1]) return chosen;
@@ -258,14 +258,14 @@ export function humanFootSurfaceSide(
     },
   };
   const rear: ReturnType<typeof unit> = unit(
-    AutoMovieEngineSolidVector.sub(
+    AutoMovieCoreSolidVector.sub(
       hindPaths.at(-1)!.centre,
       hindPaths[0]!.centre,
     ),
   );
   if (!rear.success) return rear;
   const toe: ReturnType<typeof unit> = unit(
-    AutoMovieEngineSolidVector.sub(
+    AutoMovieCoreSolidVector.sub(
       frontPaths.at(-1)!.centre,
       frontPaths[0]!.centre,
     ),

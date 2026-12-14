@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHingedArmSwivel,
@@ -48,19 +48,19 @@ export function preparePlacementSwivel(
     body.chains[limb]!;
   const { effector, lower }: IAutoMoviePrepareChainConstants.IConstants["chain"] =
     constants.chain;
-  const { DEG2RAD, inverse, multiply } = AutoMovieEngineQuaternion;
+  const { DEG2RAD, inverse, multiply } = AutoMovieCoreQuaternion;
   const roots: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareImmobileAxisSwivels
+    typeof AutoMovieCoreKinematics.prepareImmobileAxisSwivels
   > =
-    AutoMovieEngineKinematics.prepareImmobileAxisSwivels({
+    AutoMovieCoreKinematics.prepareImmobileAxisSwivels({
       basis: constants.rig.basis(effector, "decomposeJointRotation axes"),
-      frame: AutoMovieEngineHumanoidRestFrame[effector],
+      frame: AutoMovieCoreHumanoidRestFrame[effector],
       constraint: constants.rig.domain(effector).constraint,
     });
   const geometry: ReturnType<typeof preparePreparedLimbGeometry> =
     preparePreparedLimbGeometry(body, constants);
-  const unturned: ReturnType<typeof AutoMovieEngineHingedArmSwivel.prepare> =
-    AutoMovieEngineHingedArmSwivel.prepare({
+  const unturned: ReturnType<typeof AutoMovieCoreHingedArmSwivel.prepare> =
+    AutoMovieCoreHingedArmSwivel.prepare({
       midOffset: constants.lowerOffset,
       midRest: constants.lowerRotation,
       endOffset: constants.effectorOffset,
@@ -85,7 +85,7 @@ export function preparePlacementSwivel(
       finest: HUMAN_ARM_TRAJECTORY_STEP,
       tolerance: {
         kind: "absolute",
-        absolute: AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * DEG2RAD,
+        absolute: AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * DEG2RAD,
       },
       evaluate: (t: number): readonly number[] => {
         const preferredAngle: number = preferred(t);
@@ -96,8 +96,8 @@ export function preparePlacementSwivel(
           position(t),
           turn,
         );
-        const read: ReturnType<typeof AutoMovieEngineHingedArmSwivel.prepare> =
-          turn === 0 ? unturned : AutoMovieEngineHingedArmSwivel.prepare(chain);
+        const read: ReturnType<typeof AutoMovieCoreHingedArmSwivel.prepare> =
+          turn === 0 ? unturned : AutoMovieCoreHingedArmSwivel.prepare(chain);
         const target: IAutoMovieHingedArmSwivel.IPreparedTarget = read(
           chain.upper,
         ).target(chain.target, chain.range);
@@ -130,7 +130,7 @@ export function preparePlacementSwivel(
         );
         let closest: number | undefined;
         for (const candidate of candidates ?? []) {
-          const delta: number = AutoMovieEngineMath.wrapDegrees(candidate - near);
+          const delta: number = AutoMovieCoreMath.wrapDegrees(candidate - near);
           if (closest === undefined || Math.abs(delta) < Math.abs(closest))
             closest = delta;
         }

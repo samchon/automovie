@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
@@ -35,7 +35,7 @@ export function layerEquineSpanishWalkArchetype<
   const limbs: readonly IEquineSpanishWalkLimb[] =
     prepareLandingsEquineSpanishWalk(ride);
   const lift: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(EQUINE_LATERAL);
+    AutoMovieCoreQuaternion.prepareAxisAngle(EQUINE_LATERAL);
   function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
     const base: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(t);
     const archetype: AutoMovieArchetypeRide.ISample<Id, D>["archetype"] =
@@ -76,11 +76,11 @@ export function layerEquineSpanishWalkArchetype<
       const cannon: IAutoMovieModelPart = model[places[2]!]!;
       const carpus: IAutoMovieVector3 = startEquineBar(cannon);
       const straighten: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.prepareSlerp(
-          AutoMovieEngineQuaternion.identity(),
-          AutoMovieEngineMath.rotationBetween(
-            AutoMovieEngineVector3.subtract(endEquineBar(cannon), carpus),
-            AutoMovieEngineVector3.subtract(
+        AutoMovieCoreQuaternion.prepareSlerp(
+          AutoMovieCoreQuaternion.identity(),
+          AutoMovieCoreMath.rotationBetween(
+            AutoMovieCoreVector3.subtract(endEquineBar(cannon), carpus),
+            AutoMovieCoreVector3.subtract(
               endEquineBar(forearm),
               startEquineBar(forearm),
             ),
@@ -92,9 +92,9 @@ export function layerEquineSpanishWalkArchetype<
           transform: AutoMovieArchetypeFrame.move(
             {
               rotation: straighten,
-              translation: AutoMovieEngineVector3.subtract(
+              translation: AutoMovieCoreVector3.subtract(
                 carpus,
-                AutoMovieEngineQuaternion.rotateVector(straighten, carpus),
+                AutoMovieCoreQuaternion.rotateVector(straighten, carpus),
               ),
             },
             parts[index]!.transform!,
@@ -108,9 +108,9 @@ export function layerEquineSpanishWalkArchetype<
           transform: AutoMovieArchetypeFrame.move(
             {
               rotation: turn,
-              translation: AutoMovieEngineVector3.subtract(
+              translation: AutoMovieCoreVector3.subtract(
                 shoulder,
-                AutoMovieEngineQuaternion.rotateVector(turn, shoulder),
+                AutoMovieCoreQuaternion.rotateVector(turn, shoulder),
               ),
             },
             frame,

@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, throwsError } from "@automovie/config";
 import {
-  AutoMovieEngineGeometry,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMaterial,
-  AutoMovieEngineSkinning,
-} from "@automovie/engine";
+  AutoMovieCoreGeometry,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMaterial,
+  AutoMovieCoreSkinning,
+} from "@automovie/core";
 import {
   AutoMovieHumanoidBone,
   type IAutoMovieMaterial,
@@ -459,12 +459,12 @@ describe("procedural skinned surfaces", (): void => {
         z: before[3 * index + 2]!,
       };
       same =
-        AutoMovieEngineMaterial.sampleProceduralSurface({
+        AutoMovieCoreMaterial.sampleProceduralSurface({
           type: "object",
           surface,
           point,
         }).value ===
-        AutoMovieEngineMaterial.sampleProceduralSurface({
+        AutoMovieCoreMaterial.sampleProceduralSurface({
           type: "object",
           surface,
           point: rest,
@@ -537,7 +537,7 @@ describe("skinned wear", (): void => {
     if (source.type !== "mesh") throw new Error("Expected a mesh part");
     const record: IAutoMovieMesh = source.mesh;
     const expected: IAutoMovieMeasureFeatureEdges.IResult =
-      AutoMovieEngineGeometry.measureFeatureEdges({
+      AutoMovieCoreGeometry.measureFeatureEdges({
         positions: new Float32Array(record.positions),
         indices: record.indices!,
         reach: 0.02,
@@ -640,10 +640,10 @@ describe("skinned morph regions", (): void => {
     const pose: IAutoMoviePose = { skeleton: "tube-rig", root: null, joints: [{ bone: "spine", flexion: 50, abduction: null, twist: null }] };
     prepareApplyPose(built, model.skeleton!)(pose);
     built.object.updateMatrixWorld(true);
-    const resolve = AutoMovieEngineKinematics.prepareResolvePose(model.skeleton!);
-    const skinInto = AutoMovieEngineSkinning.prepareSkinMeshInto(mesh, resolve({ skeleton: "tube-rig", root: null, joints: [] }));
+    const resolve = AutoMovieCoreKinematics.prepareResolvePose(model.skeleton!);
+    const skinInto = AutoMovieCoreSkinning.prepareSkinMeshInto(mesh, resolve({ skeleton: "tube-rig", root: null, joints: [] }));
     const expected: Float64Array = new Float64Array(mesh.positions.length);
-    skinInto(resolve(pose), expected, AutoMovieEngineSkinning.prepareMorphTargetWeights(mesh.targets!)(pose));
+    skinInto(resolve(pose), expected, AutoMovieCoreSkinning.prepareMorphTargetWeights(mesh.targets!)(pose));
     const sourceOf: Map<string, number> = new Map();
     for (let v: number = 0; v < mesh.positions.length / 3; ++v)
       sourceOf.set(mesh.positions.slice(3 * v, 3 * v + 3).map((x: number): string => Math.fround(x).toFixed(5)).join(), v);

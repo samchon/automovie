@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -92,15 +92,15 @@ export function planSitOnLap(
   const entry: ReturnType<typeof admitLapSupport> = admitted(0);
   if (!entry.success) return entry;
   const start: ILap = entry.value;
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     start.frame.rotation,
     { x: 0, y: 0, z: 1 },
   );
   const thigh: number = context.body.measure.thigh;
   const seat: IAutoMovieMotionHumanSeated.ISeat = {
-    at: AutoMovieEngineVector3.add(
+    at: AutoMovieCoreVector3.add(
       start.frame.position,
-      AutoMovieEngineVector3.scale(forward, thigh - SIT_ON_LAP_CLEARANCE),
+      AutoMovieCoreVector3.scale(forward, thigh - SIT_ON_LAP_CLEARANCE),
     ),
     yaw: (Math.atan2(forward.x, forward.z) * 180) / Math.PI,
     depth: thigh + SIT_ON_LAP_CLEARANCE,

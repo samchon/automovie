@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -8,12 +8,12 @@ export function square(
   direction: IAutoMovieVector3,
   axis: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(
+  return AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(
       direction,
-      AutoMovieEngineVector3.scale(
+      AutoMovieCoreVector3.scale(
         axis,
-        AutoMovieEngineVector3.dot(direction, axis),
+        AutoMovieCoreVector3.dot(direction, axis),
       ),
     ),
   );

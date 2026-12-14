@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineViewCurves,
-  AutoMovieEngineViewOutlineRead,
-} from "@automovie/engine";
+  AutoMovieCoreViewCurves,
+  AutoMovieCoreViewOutlineRead,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanEar,
   IAutoMovieHumanHeadEarFrame,
@@ -35,7 +35,7 @@ export function humanHeadEarFrameOf(
   top?: number,
 ): IAutoMovieHumanHeadEarFrame.IFrame {
   const source: IAutoMovieViewCurves.IResult =
-    AutoMovieEngineViewCurves.create(mass);
+    AutoMovieCoreViewCurves.create(mass);
   const outline: IAutoMovieViewOutline.IOutline | null =
     source.curves.find(
       (curve: IAutoMovieViewCurves.ICurve): boolean =>
@@ -46,7 +46,7 @@ export function humanHeadEarFrameOf(
       `Ear orientation needs the actual original head side guide: ${source.diagnostics.map((d: { detail: string }): string => d.detail).join("; ")}`,
     );
   const reading =
-    AutoMovieEngineViewOutlineRead.at(outline, plan.landmarks.tragion[1]);
+    AutoMovieCoreViewOutlineRead.at(outline, plan.landmarks.tragion[1]);
   if (!reading.success || reading.value.stationJet === null)
     throw new Error(
       "Ear orientation needs a side-guide derivative at tragion",

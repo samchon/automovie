@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -204,8 +204,8 @@ export function prepareLadderDescent(
     resolve(opening).pose,
   );
   for (const limb of ORDER) {
-    const index: number = AutoMovieEngineBoneIndex[limb];
-    if (AutoMovieEngineVector3.distance(shown[index]!.worldPosition, opened[index]!.worldPosition) > AutoMovieEngineFilmTolerance.JUMP) {
+    const index: number = AutoMovieCoreBoneIndex[limb];
+    if (AutoMovieCoreVector3.distance(shown[index]!.worldPosition, opened[index]!.worldPosition) > AutoMovieCoreFilmTolerance.JUMP) {
       const mismatch: ReturnType<typeof refuse> = refuse(
         "base",
         limb,
@@ -285,10 +285,10 @@ export function prepareLadderDescent(
       return refuse("base", limb, "the displayed limb must already bear on the selected ladder", context.offset);
     const site: string | undefined = support.affordance ?? support.point?.split("@")[0];
     const datum: IAutoMovieVector3 = hand
-      ? AutoMovieEngineVector3.add(
-          shown[AutoMovieEngineBoneIndex[limb]]!.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(
-            shown[AutoMovieEngineBoneIndex[limb]]!.worldRotation,
+      ? AutoMovieCoreVector3.add(
+          shown[AutoMovieCoreBoneIndex[limb]]!.worldPosition,
+          AutoMovieCoreQuaternion.rotateVector(
+            shown[AutoMovieCoreBoneIndex[limb]]!.worldRotation,
             prepareOffset(body, side, "grip", "relaxed")().point,
           ),
         )
@@ -307,13 +307,13 @@ export function prepareLadderDescent(
     const rung: IAutoMovieMotionHumanLadder.IRung = rungs[level - 1]!;
     const origin: IAutoMovieVector3 = rail?.center ?? (hand
       ? rung.center
-      : AutoMovieEngineVector3.add(rung.center, rung.crown));
+      : AutoMovieCoreVector3.add(rung.center, rung.crown));
     const axis: IAutoMovieVector3 = rail?.axis ?? rung.axis;
-    const along: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(datum, origin),
+    const along: number = AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(datum, origin),
       axis,
     );
-    const on: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const on: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       origin,
       axis,
       along,
@@ -321,7 +321,7 @@ export function prepareLadderDescent(
     const radius: number = rail === undefined ? rung.radius :
       (prop.prop.affordances?.find((item: IAutoMovieAffordance): boolean => item.id === rail.id)?.aperture ?? 2 * rung.radius) / 2;
     if (Math.abs(along) > (rail?.half ?? rung.width / 2) ||
-      AutoMovieEngineVector3.distance(datum, on) > radius + AutoMovieEngineFilmTolerance.SITE)
+      AutoMovieCoreVector3.distance(datum, on) > radius + AutoMovieCoreFilmTolerance.SITE)
       return refuse("base", limb, "the displayed contact does not meet the entered bar material", context.offset);
     return { success: true, value: { level, point: on, support } };
   }
@@ -347,36 +347,36 @@ export function prepareLadderDescent(
     warnings.push(...(checked.warnings ?? []));
     const material: IAutoMovieRigidTransform = checked.value;
     const upper: IAutoMovieMotionHumanLadder.IRung = rungs[entered.level - 1]!;
-    const lane: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(entered.point, upper.center),
+    const lane: number = AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(entered.point, upper.center),
       upper.axis,
     );
     const next: IAutoMovieVector3 = rail === undefined
-      ? AutoMovieEngineVector3.addScaled(
+      ? AutoMovieCoreVector3.addScaled(
           hand
             ? rung.center
-            : AutoMovieEngineVector3.add(rung.center, rung.crown),
+            : AutoMovieCoreVector3.add(rung.center, rung.crown),
           rung.axis,
           lane,
         )
-      : AutoMovieEngineVector3.addScaled(
+      : AutoMovieCoreVector3.addScaled(
           entered.point,
           rail.axis,
           (rung.center.y - upper.center.y) / rail.axis.y,
         );
     if (rail === undefined ? Math.abs(lane) > rung.width / 2
-      : Math.abs(AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(next, rail.center), rail.axis)) > rail.half)
+      : Math.abs(AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(next, rail.center), rail.axis)) > rail.half)
       return refuse("route.rungs", rung.id, "a lower rung or rail has no material at the entered grip lane", context.offset + time);
     return {
       success: true,
       value: {
         point: down === 0 ? entered.point : next,
-        normal: AutoMovieEngineQuaternion.rotateVector(material.rotation, {
+        normal: AutoMovieCoreQuaternion.rotateVector(material.rotation, {
           x: 0,
           y: 1,
           z: 0,
         }),
-        along: AutoMovieEngineQuaternion.rotateVector(material.rotation, {
+        along: AutoMovieCoreQuaternion.rotateVector(material.rotation, {
           x: 1,
           y: 0,
           z: 0,

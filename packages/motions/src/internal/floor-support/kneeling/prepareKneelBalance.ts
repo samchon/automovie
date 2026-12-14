@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { prepareHumanTrajectorySolver } from "../../balance-authoring/trajectory/prepareHumanTrajectorySolver";
@@ -46,7 +46,7 @@ export function prepareKneelBalance(props: IFixed): IKneelBalance {
   function soleAlong(side: AutoMovieHumanSide, foot: IKneelFootKey): number {
     const point: ReturnType<ReturnType<typeof prepareHumanFootPoint>> =
       prepareHumanFootPoint(body, side, "sole")(foot.toes);
-    return AutoMovieEngineVector3.dot(
+    return AutoMovieCoreVector3.dot(
       point(
         prepareHumanFootPivotPlacement(body, side, {
           type: "socket",
@@ -56,7 +56,7 @@ export function prepareKneelBalance(props: IFixed): IKneelBalance {
       forward,
     );
   }
-  const stood: number = AutoMovieEngineVector3.dot(
+  const stood: number = AutoMovieCoreVector3.dot(
     balanceCentre(standing),
     forward,
   );

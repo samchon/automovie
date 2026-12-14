@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
 import type { HumanArmTrajectoryBox } from "./HumanArmTrajectoryBox";
@@ -7,7 +7,7 @@ import type { HumanArmTrajectoryBox } from "./HumanArmTrajectoryBox";
 export function humanArmTrajectoryShapeBox(
   shape: IAutoMovieMotionHumanArmGeometry.IShape,
 ): HumanArmTrajectoryBox {
-  return AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape.shape)(
+  return AutoMovieCorePhysics.preparePhysicalShapeBounds(shape.shape)(
     shape.pose,
   );
 }

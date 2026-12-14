@@ -1,4 +1,4 @@
-import { AutoMovieEnginePopulationRuntime } from "@automovie/engine";
+import { AutoMovieCorePopulationRuntime } from "@automovie/core";
 import type {
   IAutoMovieFormationMotion,
   IAutoMovieModel,
@@ -18,8 +18,8 @@ export function createFormationShadowInputs(
   cyclic: boolean = true,
 ): Parameters<typeof AutoMovieRenderFormation.buildInstancedFormation>[0] {
   const formation: ReturnType<
-    typeof AutoMovieEnginePopulationRuntime.materializeCompiledFormation
-  > = AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
+    typeof AutoMovieCorePopulationRuntime.materializeCompiledFormation
+  > = AutoMovieCorePopulationRuntime.materializeCompiledFormation({
     formation: {
       id: "shadow-unit",
       model: "box",

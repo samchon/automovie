@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -28,18 +28,18 @@ export function scullDoubleScull(
   const gripLength: number = 0.115;
   const bladeEnd: number = length - inboard;
   // The swivel stands its side's height of work above the seat, the left one higher.
-  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     sign * 0.795,
     DOUBLE_SCULL_SEAT.y + (sign < 0 ? DOUBLE_SCULL_WORK.high : DOUBLE_SCULL_WORK.low),
     z,
   );
   function at(distance: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       pivot,
-      AutoMovieEngineVector3.create(sign * distance, 0, 0),
+      AutoMovieCoreVector3.create(sign * distance, 0, 0),
     );
   }
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.create(sign, 0, 0);
+  const along: IAutoMovieVector3 = AutoMovieCoreVector3.create(sign, 0, 0);
   const up: IAutoMovieVector3 = UP;
   const turn: AutoMovieArchetypeDoubleScull.Affordance = `${name}Sweep`;
   const dip: AutoMovieArchetypeDoubleScull.Affordance = `${name}Dip`;
@@ -49,7 +49,7 @@ export function scullDoubleScull(
   builder.rod(
     `${name}-rigger`,
     0.016,
-    AutoMovieEngineVector3.create(sign * 0.17, DOUBLE_SCULL_RIM, z + 0.24),
+    AutoMovieCoreVector3.create(sign * 0.17, DOUBLE_SCULL_RIM, z + 0.24),
     pivot,
     {
       color: DOUBLE_SCULL_CARBON,
@@ -69,7 +69,7 @@ export function scullDoubleScull(
   );
   builder.box(
     blade,
-    AutoMovieEngineVector3.create(bladeLength, 0.22, 0.012),
+    AutoMovieCoreVector3.create(bladeLength, 0.22, 0.012),
     at(bladeEnd - bladeLength / 2),
     {
       color: DOUBLE_SCULL_DECK,
@@ -80,8 +80,8 @@ export function scullDoubleScull(
     kind: "wheel",
     frame: AutoMovieArchetypeFrame.facing(
       pivot,
-      AutoMovieEngineVector3.create(0, -sign, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, -sign, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     travel: 60,
@@ -91,7 +91,7 @@ export function scullDoubleScull(
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
       pivot,
-      AutoMovieEngineVector3.create(0, 0, sign),
+      AutoMovieCoreVector3.create(0, 0, sign),
       along,
     ),
     extent: null,
@@ -107,7 +107,7 @@ export function scullDoubleScull(
     frame: AutoMovieArchetypeFrame.facing(
       at(-inboard + gripLength / 2),
       up,
-      AutoMovieEngineVector3.scale(along, -1),
+      AutoMovieCoreVector3.scale(along, -1),
     ),
     extent: null,
     grip: "power",
@@ -121,7 +121,7 @@ export function scullDoubleScull(
     frame: AutoMovieArchetypeFrame.facing(
       at(bladeEnd),
       along,
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     width: 0.012,

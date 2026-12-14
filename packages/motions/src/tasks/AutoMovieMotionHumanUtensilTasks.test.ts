@@ -5,12 +5,12 @@ import { describe, test } from "vitest";
 import { AutoMovieArchetypeWheelService } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionEvent,
@@ -132,18 +132,18 @@ describe("tasks utensil template plan", () => {
     const entry = motionActionContext(body, {}, { posture }).entry;
     const elbow: IAutoMovieResolvedBone = body.poseResolution
       .prepareBones(["rightLowerArm"])
-      .map(entry.pose)[AutoMovieEngineBoneIndex.rightLowerArm]!;
+      .map(entry.pose)[AutoMovieCoreBoneIndex.rightLowerArm]!;
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-    const axis: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
+    const axis: IAutoMovieQuaternion = AutoMovieCoreMath.rotationBetween(
       up,
-      AutoMovieEngineVector3.subtract(rightFrame.position, elbow.worldPosition),
+      AutoMovieCoreVector3.subtract(rightFrame.position, elbow.worldPosition),
     );
-    const driveInHand: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(rightFrame.rotation),
+    const driveInHand: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreQuaternion.inverse(rightFrame.rotation),
       axis,
     );
     const turn: (degrees: number) => IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle(up);
+      AutoMovieCoreQuaternion.prepareAxisAngle(up);
     const joint: IAutoMovieAffordance = testAffordance("turn", "crank", ZERO, ORIGIN.rotation, { travel: 180 });
     const drive: IAutoMovieAffordance = testAffordance("drive", "socket", ZERO, turn(-45), { rides: "turn" });
     const fastener: IAutoMovieMotionHumanProp = {
@@ -220,7 +220,7 @@ describe("tasks utensil template plan", () => {
       "jack",
       jack,
       {
-        at: AutoMovieEngineVector3.subtract(rightFrame.position, jack.affordance("handle").frame.translation),
+        at: AutoMovieCoreVector3.subtract(rightFrame.position, jack.affordance("handle").frame.translation),
         yaw: 0,
         fixed: true,
       },
@@ -251,7 +251,7 @@ describe("tasks utensil template plan", () => {
     const entry = motionActionContext(body, {}, { posture }).entry;
     const left: IAutoMovieVector3 =
       AutoMovieMotionHumanHandFrame.prepareOfPose(body, "left", "grip")(entry.pose).point;
-    const local: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(rightFrame)(left);
+    const local: IAutoMovieVector3 = AutoMovieCoreRigidTransform.prepareLocalPoint(rightFrame)(left);
     const mount: IAutoMovieAffordance = testAffordance("mount", "socket", ZERO);
     const handleLength: number = 0.12;
     const handleRadius: number = 0.0175;
@@ -273,7 +273,7 @@ describe("tasks utensil template plan", () => {
         halfLength: handleLength / 2 - handleRadius,
         transform: {
           position: local,
-          rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-90),
+          rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-90),
         },
       }],
     };
@@ -563,7 +563,7 @@ describe("tasks utensil template plan", () => {
     };
     const turned: IAutoMovieRigidTransform = {
       position: ZERO,
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
         4,
       ),
     };
@@ -596,7 +596,7 @@ describe("tasks utensil template plan", () => {
       via: turned,
       turned: {
         ...turned,
-        rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+        rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
           8,
         ),
       },
@@ -729,7 +729,7 @@ describe("tasks utensil template plan", () => {
           halfLength: 0.42,
           transform: {
             position: ZERO,
-            rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+            rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
               90,
             ),
           },
@@ -751,7 +751,7 @@ describe("tasks utensil template plan", () => {
       return testAffordance(
         id,
         "bar",
-        AutoMovieEngineRigidTransform.preparePoint(frames[side])(staged.goal.contact!),
+        AutoMovieCoreRigidTransform.preparePoint(frames[side])(staged.goal.contact!),
         undefined,
         { aperture: 0.036, symmetry: "round" },
       );
@@ -894,13 +894,13 @@ describe("tasks utensil template plan", () => {
       .map(entry.pose);
     /** Read the staged wrist frame. */
     function wrist(side: AutoMovieHumanSide): IAutoMovieRigidTransform {
-      const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+      const bone: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[`${side}Hand`]]!;
       return { position: bone.worldPosition, rotation: bone.worldRotation };
     }
     const leftFrame: IAutoMovieRigidTransform = wrist("left");
     const rightFrame: IAutoMovieRigidTransform = wrist("right");
     const local: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-      AutoMovieEngineRigidTransform.prepareLocalPoint(rightFrame);
+      AutoMovieCoreRigidTransform.prepareLocalPoint(rightFrame);
     const thumb: IAutoMovieVector3 = local(
       AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "thumbPad")(entry.pose).point,
     );

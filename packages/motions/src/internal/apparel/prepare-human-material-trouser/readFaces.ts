@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -24,7 +24,7 @@ export function readFaces(
   met: readonly boolean[],
   positions: readonly number[],
 ): (IObservedFace | undefined)[] {
-  const vector: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
+  const vector: typeof AutoMovieCoreVector3 = AutoMovieCoreVector3;
   return indices.map((face, index): IObservedFace | undefined => {
     if (!met[index]) return undefined;
     const points: IAutoMovieVector3[] = face.map((i) => vertex(positions, i));
@@ -36,10 +36,10 @@ export function readFaces(
     if (vector.length(normal) === 0) return { points };
     const depth: IAutoMovieVector3 = vector.scale(
       vector.normalize(normal),
-      AutoMovieEngineFilmTolerance.REFINEMENT / 2,
+      AutoMovieCoreFilmTolerance.REFINEMENT / 2,
     );
     const centre: IAutoMovieVector3 = vector.mean(points);
-    const geometry: ShapeContact = AutoMovieEnginePhysics.prepareShapeContact({
+    const geometry: ShapeContact = AutoMovieCorePhysics.prepareShapeContact({
       id: `cloth-face-${index}`,
       material: "cloth",
       kind: "hull",

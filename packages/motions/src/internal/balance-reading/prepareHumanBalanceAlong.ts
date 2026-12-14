@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IEdge } from "./IEdge";
@@ -18,7 +18,7 @@ export function prepareHumanBalanceAlong(
   direction: IAutoMovieVector3,
 ): (point: IAutoMovieVector3) => number {
   const hull: IAutoMovieVector3[] =
-    AutoMovieEngineMath.prepareConvexHull2D()(points);
+    AutoMovieCoreMath.prepareConvexHull2D()(points);
   const d: number = Math.hypot(direction.x, direction.z);
   const dx: number = direction.x / d;
   const dz: number = direction.z / d;
@@ -31,7 +31,7 @@ export function prepareHumanBalanceAlong(
     })
     .filter((edge: IEdge): boolean => Math.abs(edge.denominator) >= 1e-12);
   const inside: (point: IAutoMovieVector3) => boolean =
-    AutoMovieEngineMath.preparePointInHull(hull);
+    AutoMovieCoreMath.preparePointInHull(hull);
   return (point: IAutoMovieVector3): number => {
     let exit: number = -Infinity;
     for (const { a, ex, ez, denominator } of edges) {

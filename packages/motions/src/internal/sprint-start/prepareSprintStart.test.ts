@@ -2,11 +2,11 @@ import { readMotionFinding } from "../test/motions/readMotionFinding";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -53,8 +53,8 @@ test.each([
     const display: ReturnType<typeof motionActionContext.prepareDisplay> =
       motionActionContext.prepareDisplay(body);
     const centre: ReturnType<
-      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
-    > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+      typeof AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace
+    > = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
       body.massModel,
     );
     // At the origin facing +Z the line is one foot length ahead.
@@ -64,7 +64,7 @@ test.each([
       ).bones;
       const distance: number = body.measure.footLength - centre(bones).z;
       assert.ok(
-        Math.abs(distance - expected) <= AutoMovieEngineFilmTolerance.REFINEMENT,
+        Math.abs(distance - expected) <= AutoMovieCoreFilmTolerance.REFINEMENT,
         `${name} at ${time} s: ${distance} m behind the line, expected ${expected} m`,
       );
     }
@@ -133,24 +133,24 @@ test("lowers the hands to the line without swinging the arms out", async () => {
     const bones: IAutoMovieResolvedBones = display(
       read(t, [], undefined, context.entry.posture),
     ).bones;
-    const at = (bone: keyof typeof AutoMovieEngineBoneIndex): IAutoMovieVector3 =>
-      bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+    const at = (bone: keyof typeof AutoMovieCoreBoneIndex): IAutoMovieVector3 =>
+      bones[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
     return sides.flatMap((side: AutoMovieHumanSide): number[] => {
       const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
       const shoulder: IAutoMovieVector3 = at(`${side}UpperArm`);
-      const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         shoulder,
         at(`${other}UpperArm`),
       );
-      const out: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+      const out: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
         x: across.x,
         y: 0,
         z: across.z,
       });
       return [at(`${side}LowerArm`), at(`${side}Hand`)].map(
         (point: IAutoMovieVector3): number =>
-          AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.subtract(point, shoulder),
+          AutoMovieCoreVector3.dot(
+            AutoMovieCoreVector3.subtract(point, shoulder),
             out,
           ),
       );
@@ -165,7 +165,7 @@ test("lowers the hands to the line without swinging the arms out", async () => {
       assert.ok(
         offset <=
           Math.max(standing[index]!, crouched[index]!) +
-            AutoMovieEngineFilmTolerance.SITE,
+            AutoMovieCoreFilmTolerance.SITE,
         `point ${index} at ${t} s is ${offset} m out of its shoulder; standing ${standing[index]} m, set ${crouched[index]} m`,
       ),
     );

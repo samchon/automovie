@@ -30,8 +30,8 @@ import {
   nclose,
 } from "@automovie/config";
 import {
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import {
   resolve as humanSkillResolve,
 } from "../internal/striking-timing/human-skill/resolve";
@@ -772,15 +772,15 @@ describe("variation profile", () => {
       {},
     );
     const { measure, skeleton, surfaces } = other.body;
-    const head: IAutoMovieResolvedBone = AutoMovieEngineKinematics.prepareResolvePose(
+    const head: IAutoMovieResolvedBone = AutoMovieCoreKinematics.prepareResolvePose(
       skeleton,
     )({ skeleton: skeleton.id, root: null, joints: [] }).find(
       (bone: IAutoMovieResolvedBone): boolean => bone.bone === "head",
     )!;
-    const crownY: number = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    const crownY: number = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       surfaces.regions.crown,
     )(head).y;
-    const chinY: number = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    const chinY: number = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       surfaces.regions.chin,
     )(head).y;
     const profile: IAutoMovieMotionHumanVariationProfiled =

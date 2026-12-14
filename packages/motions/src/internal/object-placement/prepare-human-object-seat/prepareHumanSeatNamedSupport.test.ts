@@ -1,7 +1,7 @@
 import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareHumanSeatNamedSupport } from "./prepareHumanSeatNamedSupport";
@@ -41,7 +41,7 @@ describe("prepareHumanSeatNamedSupport", () => {
     assert.ok(bound.success && bound.value !== null);
     assert.equal(bound.value.id, "gripLeft");
 
-    const turn90 = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+    const turn90 = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
     const world = bound.value.frame({ position: { x: 10, y: 0, z: 5 }, rotation: turn90 });
     // +90 deg yaw rotates (0.3, 1.0, 0.4) -> (0.4, 1.0, -0.3) + (10, 0, 5) = (10.4, 1.0, 4.7).
     assert.ok(vclose(world.position, { x: 10.4, y: 1.0, z: 4.7 }, 1e-12));

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 
 /**
  * A path through key coordinates (`prepareViaPoints`): its coordinates at a
@@ -6,5 +6,5 @@ import { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
  */
 export interface IViaPoints {
   at: (t: number) => readonly number[];
-  readonly curves: readonly AutoMovieEngineMotionKeyCurve.IPrepared[];
+  readonly curves: readonly AutoMovieCoreMotionKeyCurve.IPrepared[];
 }

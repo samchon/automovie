@@ -1,4 +1,4 @@
-import "@automovie/engine";
+import "@automovie/core";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";

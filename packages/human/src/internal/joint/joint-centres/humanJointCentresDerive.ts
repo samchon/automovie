@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import { AutoMovieCoreLoftChain } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanBodyCalibration,
@@ -87,8 +87,8 @@ export function humanJointCentresDerive(
     let least: number = Infinity;
     const findings: IAutoMovieGeometryError[] = [];
     for (const layer of c.layers) {
-      const placed: ReturnType<typeof AutoMovieEngineLoftChain.placement> =
-        AutoMovieEngineLoftChain.placement(c, layer.y);
+      const placed: ReturnType<typeof AutoMovieCoreLoftChain.placement> =
+        AutoMovieCoreLoftChain.placement(c, layer.y);
       if (placed.warnings !== undefined) findings.push(...placed.warnings);
       if (!placed.success) return { ...placed, warnings: findings };
       const a: [number, number, number] = placed.value.axis;

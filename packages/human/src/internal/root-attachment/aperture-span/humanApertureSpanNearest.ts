@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftPoint } from "@automovie/engine";
+import { AutoMovieCoreLoftPoint } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
@@ -18,8 +18,8 @@ export function humanApertureSpanNearest(
   cost: (x: readonly number[]) => number,
   guess: number,
 ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
-  const section: ReturnType<typeof AutoMovieEngineLoftPoint.sampler> =
-    AutoMovieEngineLoftPoint.sampler(chain, s);
+  const section: ReturnType<typeof AutoMovieCoreLoftPoint.sampler> =
+    AutoMovieCoreLoftPoint.sampler(chain, s);
   if (!section.success) return section;
   const at: typeof section.value = section.value;
   const warnings: IAutoMovieGeometryError[] = [...(section.warnings ?? [])];

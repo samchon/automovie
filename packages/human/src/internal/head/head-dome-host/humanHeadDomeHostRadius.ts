@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineLoftSectionNative,
-  AutoMovieEngineLoftViewRead,
-  AutoMovieEngineMath,
-} from "@automovie/engine";
+  AutoMovieCoreLoftSectionNative,
+  AutoMovieCoreLoftViewRead,
+  AutoMovieCoreMath,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanHeadDomeHost,
   IAutoMovieLoftSectionFrame,
@@ -28,7 +28,7 @@ import { humanResultReason } from "../../result/humanResultReason";
  * @evidence contracts/performance.md#bound-retention-and-release-resources Native query geometry and local vectors are transient; only the radius escapes while the source/frame remain borrowed from IHost.
  */
 export function humanHeadDomeHostRadius(host: IAutoMovieHumanHeadDomeHost.IHost): number {
-  const inputsResult = AutoMovieEngineLoftViewRead.values(
+  const inputsResult = AutoMovieCoreLoftViewRead.values(
     host.source,
     host.station,
   );
@@ -44,14 +44,14 @@ export function humanHeadDomeHostRadius(host: IAutoMovieHumanHeadDomeHost.IHost)
         0,
       ),
   ) as [number, number];
-  const read: IAutoMovieLoftSectionPhase = humanCalibratedSection(AutoMovieEngineLoftSectionNative.phase(inputs))(
+  const read: IAutoMovieLoftSectionPhase = humanCalibratedSection(AutoMovieCoreLoftSectionNative.phase(inputs))(
     Math.atan2(local[1], local[0]),
   );
   const speed: number = Math.hypot(...read.t);
   const turn: number = Math.abs(
     read.t[0] * read.tt[1] - read.t[1] * read.tt[0],
   );
-  const radius: number = AutoMovieEngineMath.pow(speed, 3) / turn;
+  const radius: number = AutoMovieCoreMath.pow(speed, 3) / turn;
   if (radius <= 0 || Math.abs(radius) === Infinity)
     throw new Error(
       `Dome parent ${host.part.name} has no positive transverse curvature`,

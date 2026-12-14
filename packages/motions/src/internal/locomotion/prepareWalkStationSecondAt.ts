@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import type { IPrepareWalkStationStretch as IStretch } from "./IPrepareWalkStationStretch";
 
@@ -9,7 +9,7 @@ export function prepareWalkStationSecondAt(
   way: readonly IStretch[],
 ): (length: number) => number {
   const reached: (length: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
       way.length - 1,
       (index: number): number => way[index]!.to,
     );

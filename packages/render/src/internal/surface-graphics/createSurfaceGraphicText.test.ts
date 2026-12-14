@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineTypography } from "@automovie/engine";
+import { AutoMovieCoreTypography } from "@automovie/core";
 import type { IAutoMovieFont, IAutoMovieFontSegment, IAutoMovieSurfaceGraphicLayerText, IAutoMovieTessellation } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -46,7 +46,7 @@ describe("createSurfaceGraphicText", (): void => {
       createSurfaceGraphicText(2, 1, layer, font, "$input.layer");
     assert.ok(prepared.success);
     const geometry: THREE.BufferGeometry = prepared.value;
-    const laid: IAutoMovieTessellation = AutoMovieEngineTypography.buildTextGeometry({ font, text: "I", size: 0.25, box: { width: 1, height: 0.5 } });
+    const laid: IAutoMovieTessellation = AutoMovieCoreTypography.buildTextGeometry({ font, text: "I", size: 0.25, box: { width: 1, height: 0.5 } });
     // left (0.25 - 0.5)·2 = -0.5; bottom (0.25 + 0.5 - 0.5)·1 = 0.25.
     const expected: number[] = [];
     for (let i: number = 0; i < laid.positions.length; i += 3) expected.push(-0.5 + laid.positions[i], 0, 0.25 - laid.positions[i + 1]);

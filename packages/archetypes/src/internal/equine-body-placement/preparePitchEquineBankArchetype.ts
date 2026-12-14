@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
 import type { IEquineBankPitchSpan } from "./IEquineBankPitchSpan";
@@ -12,7 +12,7 @@ export function preparePitchEquineBankArchetype(
   windows: readonly AutoMovieArchetypeEquineBank.IWindow[],
 ): (t: number) => number {
   const holding: (t: number) => IEquineBankPitchSpan | undefined =
-    AutoMovieEngineKeyframeSearch.prepareFirstContaining(
+    AutoMovieCoreKeyframeSearch.prepareFirstContaining(
       windows.map(
         (window: AutoMovieArchetypeEquineBank.IWindow): IEquineBankPitchSpan => ({
           start: window.from,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysicalHullFaces,
-  AutoMovieEngineRandom,
-} from "@automovie/engine";
+  AutoMovieCorePhysicalHullFaces,
+  AutoMovieCoreRandom,
+} from "@automovie/core";
 import type {
   IAutoMoviePhysicalHullFaces,
   IAutoMovieVector3,
@@ -37,7 +37,7 @@ export function irregularRockForm(
   diameter: number,
 ): IIrregularRockFormResult {
   const noise: (x: number, y: number, z: number) => number =
-    AutoMovieEngineRandom.createFractalNoise3(seed, OCTAVES, ROUGHNESS);
+    AutoMovieCoreRandom.createFractalNoise3(seed, OCTAVES, ROUGHNESS);
   const golden: number = Math.PI * (3 - Math.sqrt(5));
   const radius: number = diameter / 2;
   const raw: IAutoMovieVector3[] = [];
@@ -100,7 +100,7 @@ export function irregularRockForm(
   // The cell keeps only the hull's corners: a collider admits no point
   // inside its hull.
   const hull: IAutoMoviePhysicalHullFaces.IHull =
-    AutoMovieEnginePhysicalHullFaces.build(points);
+    AutoMovieCorePhysicalHullFaces.build(points);
   const cell: AutoMovieArchetypeConvexCell.ICell =
     AutoMovieArchetypeConvexCell.of(hull.vertices);
   const top: IAutoMovieVector3 = hull.vertices.reduce(

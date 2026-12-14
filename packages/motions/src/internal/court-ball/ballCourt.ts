@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -142,8 +142,8 @@ export function ballCourt(
   const origin: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
     AutoMovieMotionHumanFrame.prepareAt(context, { target: chest })(0);
   if (!origin.success) return withContactWarnings(origin, clock, admitted, left, right);
-  const shoulders: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    AutoMovieEngineVector3.prepareLerp(left.value.position, right.value.position)(
+  const shoulders: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+    AutoMovieCoreVector3.prepareLerp(left.value.position, right.value.position)(
       0.5,
     ),
     origin.value.position,
@@ -160,9 +160,9 @@ export function ballCourt(
       of: chest,
       axes: "world",
       transform: {
-        position: AutoMovieEngineVector3.add(
+        position: AutoMovieCoreVector3.add(
           shoulders,
-          AutoMovieEngineQuaternion.rotateVector(heading, local),
+          AutoMovieCoreQuaternion.rotateVector(heading, local),
         ),
         rotation,
       },
@@ -194,10 +194,10 @@ export function ballCourt(
       follow,
     );
     return one
-      ? AutoMovieEngineVector3.add(
+      ? AutoMovieCoreVector3.add(
           offset,
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.normalize(facing),
+          AutoMovieCoreVector3.scale(
+            AutoMovieCoreVector3.normalize(facing),
             radius,
           ),
         )
@@ -214,9 +214,9 @@ export function ballCourt(
       effector: { type: "hand", side },
       target: key(
         offset,
-        AutoMovieEngineQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(
           heading,
-          facingUp(AutoMovieEngineVector3.normalize(facing)),
+          facingUp(AutoMovieCoreVector3.normalize(facing)),
         ),
       ),
       track: "live",

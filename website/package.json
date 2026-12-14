@@ -38,7 +38,7 @@
   "homepage": "https://automovie.dev/",
   "dependencies": {
     "@automovie/archetypes": "workspace:^",
-    "@automovie/engine": "workspace:^",
+    "@automovie/core": "workspace:^",
     "@automovie/gallery": "workspace:^",
     "@automovie/human": "workspace:^",
     "@automovie/interface": "workspace:^",

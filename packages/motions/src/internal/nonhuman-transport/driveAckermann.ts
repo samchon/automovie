@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionVehicle,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreMotionVehicle,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionPose,
   IAutoMovieMotionSuspension,
@@ -61,7 +61,7 @@ export function driveAckermann<Link extends string>(
     : undefined;
   if (slides && "success" in slides) return slides;
   const yaw =
-    slides && AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    slides && AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const wheels: IPreparedVehicleWheels<Link> = prepareVehicleWheels(
     props.entity,
     vehicle.wheels,
@@ -106,8 +106,8 @@ export function driveAckermann<Link extends string>(
       ? undefined
       : prepareLoad(vehicle);
   const bicycle: ReturnType<
-    typeof AutoMovieEngineMotionVehicle.prepareAckermann
-  > = AutoMovieEngineMotionVehicle.prepareAckermann({
+    typeof AutoMovieCoreMotionVehicle.prepareAckermann
+  > = AutoMovieCoreMotionVehicle.prepareAckermann({
     wheelbase: vehicle.wheelbase,
     track: vehicle.track,
     rear: vehicle.rear,
@@ -155,7 +155,7 @@ export function driveAckermann<Link extends string>(
       position: placement.translation,
       rotation:
         slide && slide.angle !== 0 && yaw
-          ? AutoMovieEngineQuaternion.multiply(
+          ? AutoMovieCoreQuaternion.multiply(
               placement.rotation,
               yaw(slide.angle),
             )
@@ -164,7 +164,7 @@ export function driveAckermann<Link extends string>(
     const offset: IAutoMovieTransform | undefined = sprung?.sample(t).offset;
     return offset === undefined
       ? base
-      : AutoMovieEngineRigidTransform.prepareCompose(base)({
+      : AutoMovieCoreRigidTransform.prepareCompose(base)({
           position: offset.translation,
           rotation: offset.rotation,
         });

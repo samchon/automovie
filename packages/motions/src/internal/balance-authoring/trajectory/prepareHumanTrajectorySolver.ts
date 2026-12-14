@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTrajectory,
@@ -25,13 +25,13 @@ export function prepareHumanTrajectorySolver(
   mass: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 =
     prepareHumanBalanceCentre(body),
 ): IHumanTrajectorySolver {
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw),
+  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw),
     { x: 0, y: 0, z: 1 },
   );
   const omega: number =
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+    AutoMovieCoreKinematics.resolveAutoMovieCenterOfMassFrequency(
+      AutoMovieCoreKinematics.resolveAutoMovieCenterOfMassPendulum(
         body.measure.hipHeight,
       ),
     );
@@ -43,7 +43,7 @@ export function prepareHumanTrajectorySolver(
       t,
     );
     return (along: number): number =>
-      AutoMovieEngineVector3.dot(mass(posture(along)), forward);
+      AutoMovieCoreVector3.dot(mass(posture(along)), forward);
   }
 
   function fit(
@@ -125,7 +125,7 @@ export function prepareHumanTrajectorySolver(
       wanted,
     );
     const residual: number = Math.abs(centre(along) - wanted);
-    return residual <= AutoMovieEngineFilmTolerance.REFINEMENT
+    return residual <= AutoMovieCoreFilmTolerance.REFINEMENT
       ? along
       : prepare(props)(props.end);
   }

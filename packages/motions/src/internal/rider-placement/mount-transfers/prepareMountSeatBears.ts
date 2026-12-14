@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPrepareMountSeatInput } from "./IPrepareMountSeatInput";
@@ -22,8 +22,8 @@ export function prepareMountSeatBears(
 ): boolean {
   const { deck, pelvis } = input;
   const support: ReturnType<
-    ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>
-  > = AutoMovieEnginePhysics.preparePhysicalShapeBounds(deck.shape)(deck.pose);
+    ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeBounds>
+  > = AutoMovieCorePhysics.preparePhysicalShapeBounds(deck.shape)(deck.pose);
   return prepareBearsPatch(
     deck,
     pelvis,

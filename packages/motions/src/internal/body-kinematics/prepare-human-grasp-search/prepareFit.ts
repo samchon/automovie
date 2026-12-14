@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -47,9 +47,9 @@ export function prepareFit(
     lowerBone,
     handBone,
   ];
-  const upperPlace: number = AutoMovieEngineBoneIndex[upperBone];
-  const lowerPlace: number = AutoMovieEngineBoneIndex[lowerBone];
-  const handPlace: number = AutoMovieEngineBoneIndex[handBone];
+  const upperPlace: number = AutoMovieCoreBoneIndex[upperBone];
+  const lowerPlace: number = AutoMovieCoreBoneIndex[lowerBone];
+  const handPlace: number = AutoMovieCoreBoneIndex[handBone];
   const readArm: IHumanPoseBones = preparePoseBones(body, chain);
   const readBody: IHumanPoseBones = preparePoseBones(body);
   const resolveChain: ReturnType<typeof prepareResolveHumanPosture> =
@@ -135,8 +135,8 @@ export function prepareFit(
           180) *
           lever +
         1000 *
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.length(
+            AutoMovieCoreVector3.subtract(
               hand.worldPosition,
               key.wrist.point,
             ),

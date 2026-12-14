@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieTransform,
@@ -64,19 +64,19 @@ export function createCloth(
     builder.rod(
       "staff",
       radius,
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, staffLength, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, staffLength, 0),
       { color: STAFF },
     );
     // The hoist runs down the staff's side from its top, and the fly out along +X; the panel's +X is up the hoist, so its +Z is out along the fly.
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       radius + d.length / 2,
       staffLength - d.width / 2,
       0,
     );
     builder.box(
       "panel",
-      AutoMovieEngineVector3.create(d.length, d.width, d.thickness),
+      AutoMovieCoreVector3.create(d.length, d.width, d.thickness),
       centre,
       { color: FLAG },
     );
@@ -86,8 +86,8 @@ export function createCloth(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, clear / 2, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, clear / 2, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
         UP,
       ),
       extent: null,
@@ -100,7 +100,7 @@ export function createCloth(
       model: "flag",
       panel: AutoMovieArchetypeFrame.facing(
         centre,
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, 0, 1),
         UP,
       ),
       width: d.width,
@@ -108,8 +108,8 @@ export function createCloth(
       thickness: d.thickness,
       arealMass: d.arealMass,
       hoist: {
-        from: AutoMovieEngineVector3.create(radius, staffLength, 0),
-        to: AutoMovieEngineVector3.create(radius, clear, 0),
+        from: AutoMovieCoreVector3.create(radius, staffLength, 0),
+        to: AutoMovieCoreVector3.create(radius, clear, 0),
       },
     });
     const mass =
@@ -118,14 +118,14 @@ export function createCloth(
     return { success: true, value: builder.build(mass) };
   }
 
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     d.thickness / 2,
     0,
   );
   builder.box(
     "panel",
-    AutoMovieEngineVector3.create(d.width, d.thickness, d.length),
+    AutoMovieCoreVector3.create(d.width, d.thickness, d.length),
     centre,
     { color: params.model === "towel" ? TOWEL : SHEET },
   );
@@ -136,13 +136,13 @@ export function createCloth(
       kind: "handle",
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           (x * d.width) / 2,
           d.thickness,
           (z * d.length) / 2,
         ),
         UP,
-        AutoMovieEngineVector3.create(x, 0, 0),
+        AutoMovieCoreVector3.create(x, 0, 0),
       ),
       extent: null,
       grip: "precision",
@@ -151,7 +151,7 @@ export function createCloth(
   const panel: IAutoMovieTransform = AutoMovieArchetypeFrame.facing(
     centre,
     UP,
-    AutoMovieEngineVector3.create(1, 0, 0),
+    AutoMovieCoreVector3.create(1, 0, 0),
   );
   builder.publish({
     kind: "cloth",

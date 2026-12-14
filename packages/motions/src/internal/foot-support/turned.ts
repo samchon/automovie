@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanSupportCarry,
   IAutoMovieQuaternion,
@@ -13,5 +13,5 @@ export function turned(
 ): IAutoMovieQuaternion {
   return carry === undefined
     ? rotation
-    : AutoMovieEngineQuaternion.multiply(carry.turn, rotation);
+    : AutoMovieCoreQuaternion.multiply(carry.turn, rotation);
 }

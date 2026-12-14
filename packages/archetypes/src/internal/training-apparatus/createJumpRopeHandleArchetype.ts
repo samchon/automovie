@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -52,12 +52,12 @@ export function createJumpRopeHandleArchetype(
       name: `skipping rope handle ${handle.name}`,
       draw,
     });
-  const tip: ReturnType<typeof AutoMovieEngineVector3.create> =
-    AutoMovieEngineVector3.create(0, 0, length / 2);
+  const tip: ReturnType<typeof AutoMovieCoreVector3.create> =
+    AutoMovieCoreVector3.create(0, 0, length / 2);
   builder.rod(
     "barrel",
     gripDiameter / 2,
-    AutoMovieEngineVector3.create(0, 0, -length / 2),
+    AutoMovieCoreVector3.create(0, 0, -length / 2),
     tip,
     {
       color: "#2c2f33",
@@ -68,9 +68,9 @@ export function createJumpRopeHandleArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",
@@ -82,8 +82,8 @@ export function createJumpRopeHandleArchetype(
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
       tip,
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

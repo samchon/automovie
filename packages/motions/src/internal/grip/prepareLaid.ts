@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionError,
@@ -63,7 +63,7 @@ export function prepareLaid(
           ? { type: "root", entity: prop }
           : { type: "site", entity: prop, site: place.via },
     });
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     grasp.hand!,
   );
   return (t: number): IAutoMovieResult<ILaid, IAutoMovieMotionError, null> => {
@@ -75,9 +75,9 @@ export function prepareLaid(
       freedom: {
         type: "slab",
         // The laid site's +Y, into the surface, in the closed hand's frame.
-        normal: AutoMovieEngineQuaternion.rotateVector(
+        normal: AutoMovieCoreQuaternion.rotateVector(
           inverse,
-          AutoMovieEngineQuaternion.rotateVector(site.value.rotation, UP),
+          AutoMovieCoreQuaternion.rotateVector(site.value.rotation, UP),
         ),
       },
     },

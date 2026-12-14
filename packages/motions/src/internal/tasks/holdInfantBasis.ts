@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -25,12 +25,12 @@ export function holdInfantBasis(
     forward: { x: 0, y: 0, z: 1 },
   })({
     normal: line,
-    forward: AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
+    forward: AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(
         face,
-        AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.scale(
           line,
-          AutoMovieEngineVector3.dot(face, line),
+          AutoMovieCoreVector3.dot(face, line),
         ),
       ),
     ),

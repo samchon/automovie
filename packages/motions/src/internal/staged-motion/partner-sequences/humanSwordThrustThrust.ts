@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionClock,
@@ -77,7 +77,7 @@ export const humanSwordThrustThrust: IStagedBladeLaw<IAutoMovieMotionHumanSword.
           context,
           s.tool,
           0,
-          AutoMovieEngineVector3.subtract(a.target, a.reach),
+          AutoMovieCoreVector3.subtract(a.target, a.reach),
           HUMAN_SWORD_CONE,
         )(a.target, a.posture);
       const checked: ReturnType<ReturnType<typeof prepareReachableStrikingRoll>> | undefined =
@@ -95,8 +95,8 @@ export const humanSwordThrustThrust: IStagedBladeLaw<IAutoMovieMotionHumanSword.
         // to the target: where the hand stands before the shoulder with
         // the tool on that line, behind it when negative.
         const room: number =
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(a.target, a.reach),
+          AutoMovieCoreVector3.length(
+            AutoMovieCoreVector3.subtract(a.target, a.reach),
           ) - s.tool.length;
         if (checked.errors.length !== 1 || room >= HUMAN_SWORD_THRUST_NEAR * s.arm)
           return withContactWarnings(checked, measured);
@@ -120,7 +120,7 @@ export const humanSwordThrustThrust: IStagedBladeLaw<IAutoMovieMotionHumanSword.
       // out from the trunk by `CHAMBER` so it never lies inside it, and the
       // forearm square to it toward the target, the point already on the
       // line to the target.
-      const hilt: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const hilt: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         s.shoulder,
         s.world(
           {
@@ -144,8 +144,8 @@ export const humanSwordThrustThrust: IStagedBladeLaw<IAutoMovieMotionHumanSword.
         s.tool.side === "left" ? "leftUpperArm" : "rightUpperArm";
       const upperIndex: number =
         s.tool.side === "left"
-          ? AutoMovieEngineBoneIndex.leftUpperArm
-          : AutoMovieEngineBoneIndex.rightUpperArm;
+          ? AutoMovieCoreBoneIndex.leftUpperArm
+          : AutoMovieCoreBoneIndex.rightUpperArm;
       const readUpper = preparePoseBones(context.body, [upper]);
       const resolve: ReturnType<typeof prepareResolveHumanPosture> =
         prepareResolveHumanPosture(context.body);
@@ -156,11 +156,11 @@ export const humanSwordThrustThrust: IStagedBladeLaw<IAutoMovieMotionHumanSword.
       const travel: IAutoMovieVector3 =
         a.advance === "none"
           ? { x: 0, y: 0, z: 0 }
-          : AutoMovieEngineVector3.subtract(
+          : AutoMovieCoreVector3.subtract(
               shoulderOf(a.posture),
               shoulderOf(context.entry.posture),
             );
-      const carried: number = AutoMovieEngineVector3.length(travel);
+      const carried: number = AutoMovieCoreVector3.length(travel);
 
       // The chamber is the landing drawn back along the stroke's line
       // (`chamberDepth`), the
@@ -173,8 +173,8 @@ export const humanSwordThrustThrust: IStagedBladeLaw<IAutoMovieMotionHumanSword.
       // the basins within a frame. The hand draws back, from where it
       // lands as the entry's shoulder stands, as deep along the line as the
       // hilt's chamber by the side lies.
-      const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(a.target, a.reach),
+      const line: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.subtract(a.target, a.reach),
       );
       const miss: ReturnType<typeof prepareStrikingReachMiss> =
         prepareStrikingReachMiss(context, s.tool, 0);
@@ -184,7 +184,7 @@ export const humanSwordThrustThrust: IStagedBladeLaw<IAutoMovieMotionHumanSword.
       function lay(
         landed: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
       ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
-        const reached: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const reached: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
           landed.point,
           travel,
         );
@@ -197,9 +197,9 @@ export const humanSwordThrustThrust: IStagedBladeLaw<IAutoMovieMotionHumanSword.
           depth: number,
         ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
           return {
-            point: AutoMovieEngineVector3.subtract(
+            point: AutoMovieCoreVector3.subtract(
               reached,
-              AutoMovieEngineVector3.scale(line, depth),
+              AutoMovieCoreVector3.scale(line, depth),
             ),
             rotation: landed.rotation,
           };
@@ -244,8 +244,8 @@ export const humanSwordThrustThrust: IStagedBladeLaw<IAutoMovieMotionHumanSword.
         );
         const timed: ReturnType<typeof humanSwordTimingTimed> = humanSwordTimingTimed(
           context,
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.length(
+            AutoMovieCoreVector3.subtract(
               a.target,
               prepareStrikingHeldPoint(s.tool)(drawn),
             ),
@@ -270,9 +270,9 @@ export const humanSwordThrustThrust: IStagedBladeLaw<IAutoMovieMotionHumanSword.
         if (!followed.success) return withContactWarnings(followed, timed);
         const follow: IHumanSwordFollowFollower = followed.value;
         const drawing: (ratio: number) => IAutoMovieVector3 =
-          AutoMovieEngineVector3.prepareLerp(drawn.point, landed.point);
+          AutoMovieCoreVector3.prepareLerp(drawn.point, landed.point);
         const turning: (ratio: number) => IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.prepareSlerp(
+          AutoMovieCoreQuaternion.prepareSlerp(
             drawn.rotation,
             landed.rotation,
           );
@@ -360,19 +360,19 @@ function chamberDepth(
 ): number {
   const depth: number = Math.max(
     0,
-    AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(reached, hilt),
+    AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(reached, hilt),
       line,
     ),
   );
-  const radius: number = AutoMovieEngineVector3.distance(hilt, shoulder);
-  const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const radius: number = AutoMovieCoreVector3.distance(hilt, shoulder);
+  const from: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     reached,
     shoulder,
   );
-  const along: number = AutoMovieEngineVector3.dot(from, line);
+  const along: number = AutoMovieCoreVector3.dot(from, line);
   const beyond: number =
-    AutoMovieEngineVector3.dot(from, from) - radius * radius;
+    AutoMovieCoreVector3.dot(from, from) - radius * radius;
   if (beyond <= 0) return 0;
   const discriminant: number = along * along - beyond;
   return discriminant < 0

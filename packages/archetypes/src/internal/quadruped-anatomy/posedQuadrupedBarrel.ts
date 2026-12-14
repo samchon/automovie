@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
@@ -32,7 +32,7 @@ export function posedQuadrupedBarrel(animal: IQuadrupedBarrelAnimal, id: Quadrup
     throw new RangeError(`The quadruped has no transformed ${id}`);
   const frame: IAutoMovieTransform = part.transform;
   const half: number = (barrel.length * frame.scale.y) / 2;
-  const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const offset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     frame.rotation,
     { x: 0, y: half, z: 0 },
   );

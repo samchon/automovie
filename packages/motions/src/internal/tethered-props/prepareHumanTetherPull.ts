@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPerformanceHold,
   IAutoMovieMotionHumanPerformanceState,
@@ -60,13 +60,13 @@ export function prepareHumanTetherPull(
         line.fromFrame(t, own, visited),
       );
       const far: IAutoMovieVector3 = line.far(placed);
-      if (AutoMovieEngineVector3.distance(near, far) <= length) continue;
+      if (AutoMovieCoreVector3.distance(near, far) <= length) continue;
       const moved: IAutoMovieVector3 = humanTetherReach(near, far, length);
       placed = {
         ...placed,
-        position: AutoMovieEngineVector3.add(
+        position: AutoMovieCoreVector3.add(
           placed.position,
-          AutoMovieEngineVector3.subtract(moved, far),
+          AutoMovieCoreVector3.subtract(moved, far),
         ),
       };
     }

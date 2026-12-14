@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -40,8 +40,8 @@ export function createStageCasingArchetype(
   builder.rod(
     "rim",
     STAGE_CASING.rim / 2,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, rim, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, rim, 0),
     {
       color: "#b8913a",
     },
@@ -49,8 +49,8 @@ export function createStageCasingArchetype(
   builder.rod(
     "body",
     STAGE_CASING.base / 2,
-    AutoMovieEngineVector3.create(0, rim, 0),
-    AutoMovieEngineVector3.create(0, body, 0),
+    AutoMovieCoreVector3.create(0, rim, 0),
+    AutoMovieCoreVector3.create(0, body, 0),
     {
       color: "#c9a24a",
     },
@@ -58,8 +58,8 @@ export function createStageCasingArchetype(
   builder.rod(
     "neck",
     STAGE_CASING.neck / 2,
-    AutoMovieEngineVector3.create(0, body, 0),
-    AutoMovieEngineVector3.create(0, STAGE_CASING.length, 0),
+    AutoMovieCoreVector3.create(0, body, 0),
+    AutoMovieCoreVector3.create(0, STAGE_CASING.length, 0),
     {
       color: "#c9a24a",
     },
@@ -69,9 +69,9 @@ export function createStageCasingArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, body / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, body / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "precision",
@@ -82,7 +82,7 @@ export function createStageCasingArchetype(
     id: "mouth",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, STAGE_CASING.length, 0),
+      AutoMovieCoreVector3.create(0, STAGE_CASING.length, 0),
     ),
     extent: null,
   });

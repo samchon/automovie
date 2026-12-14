@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieQuaternion,
@@ -14,7 +14,7 @@ export function prepareCatchBall(
 ): (
   centre: IAutoMovieVector3,
 ) => IAutoMovieMotionHumanColliders.IExternal {
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+  const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
   const shapes: IAutoMovieMotionHumanColliders.IExternal["shapes"] = [
     {
       kind: "sphere",

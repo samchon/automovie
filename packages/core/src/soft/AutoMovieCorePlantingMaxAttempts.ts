@@ -1,0 +1,4 @@
+import { PLANTING_MAX_ATTEMPTS } from "../internal/planting-limits/PLANTING_MAX_ATTEMPTS";
+
+/** Seeded placement attempts one member may cost. */
+export const AutoMovieCorePlantingMaxAttempts: number = PLANTING_MAX_ATTEMPTS;

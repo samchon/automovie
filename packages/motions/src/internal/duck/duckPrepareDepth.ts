@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
@@ -42,7 +42,7 @@ export function duckPrepareDepth(
     if (full >= props.margin) {
       // The share at which the crown moves the contact tolerance.
       const resolution: number = CONTACT / Math.max(full - upright, CONTACT);
-      const share: number = AutoMovieEngineMath.bracketedBisection(
+      const share: number = AutoMovieCoreMath.bracketedBisection(
         (s: number): boolean => clearance(bowed(s))(edge) < props.margin,
         0,
         1,
@@ -53,7 +53,7 @@ export function duckPrepareDepth(
     const drop: number = props.margin - full;
     if (drop > deepest) {
       // The edge's height along its up; it passes once raised by the excess.
-      const height: number = AutoMovieEngineVector3.dot(
+      const height: number = AutoMovieCoreVector3.dot(
         edge.position,
         above(edge),
       );

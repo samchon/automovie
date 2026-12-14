@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -50,14 +50,14 @@ test.each(["f-small", "m-tall"] as const)(
       prepareHumanMaterialContactFloor(body, [...body.colliders.bones]);
     const height: number = entryFloor(body, entry.entry);
     const departure: ReturnType<typeof floor> = floor(flight.read(0.25), height);
-    assert.ok(departure !== undefined && departure.clearance >= -AutoMovieEngineFilmTolerance.RIGID,
+    assert.ok(departure !== undefined && departure.clearance >= -AutoMovieCoreFilmTolerance.RIGID,
       `the foot leaves the plane with ${departure?.clearance} m clearance`);
     const arrival: ReturnType<typeof floor> = floor(flight.read(flight.end), height);
     assert.ok(arrival !== undefined && arrival.bone === "hips");
-    assert.ok(Math.abs(arrival.clearance) <= AutoMovieEngineFilmTolerance.SITE);
+    assert.ok(Math.abs(arrival.clearance) <= AutoMovieCoreFilmTolerance.SITE);
     for (let frame: number = 1; 0.25 + frame / 24 < flight.end; frame++) {
       const point: ReturnType<typeof floor> = floor(flight.read(0.25 + frame / 24), height);
-      assert.ok(point !== undefined && point.clearance >= -AutoMovieEngineFilmTolerance.RIGID);
+      assert.ok(point !== undefined && point.clearance >= -AutoMovieCoreFilmTolerance.RIGID);
     }
     const replay: ReturnType<typeof floor> = floor(flight.read(flight.end), height);
     assert.equal(replay?.bone, arrival.bone);
@@ -110,7 +110,7 @@ test("lifts a trailing running leg clear on hip-first and back-landing flights",
   }, "play"));
   const hipArrival: ReturnType<typeof floor> = floor(hipTurn.read(hipTurn.end), height);
   assert.ok(hipArrival !== undefined && hipArrival.bone === "hips");
-  assert.ok(Math.abs(hipArrival.clearance) <= AutoMovieEngineFilmTolerance.SITE);
+  assert.ok(Math.abs(hipArrival.clearance) <= AutoMovieCoreFilmTolerance.SITE);
 
   const archTurn: IFlightRotationTurn = requireMotionValue(prepareHumanFlightRotation(launched, {
     release: 0.14,
@@ -128,5 +128,5 @@ test("lifts a trailing running leg clear on hip-first and back-landing flights",
     ["hips", "spine", "chest", "upperChest"].includes(archArrival.bone),
     `expected back bone on arch landing, got ${archArrival?.bone}`,
   );
-  assert.ok(archArrival.clearance <= 0 && Math.abs(archArrival.clearance) <= AutoMovieEngineFilmTolerance.SITE);
+  assert.ok(archArrival.clearance <= 0 && Math.abs(archArrival.clearance) <= AutoMovieCoreFilmTolerance.SITE);
 });

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -58,13 +58,13 @@ export function prepareStuntFallRest(
   return (posture, surface, normal): IAutoMovieMotionHumanPosture => {
     const bones: IAutoMovieResolvedBones = frames(posture);
     const hips: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex.hips]!.worldPosition;
     if (normal === undefined)
       return placeStuntFallOnto(posture, surface, hips, lowestY(bones)[0]!);
     const x: number = surface.x - hips.x;
     const z: number = surface.z - hips.z;
     const y: number =
-      (AutoMovieEngineVector3.dot(surface, normal) -
+      (AutoMovieCoreVector3.dot(surface, normal) -
         supportAlong(places(bones), normal) -
         x * normal.x -
         z * normal.z) /

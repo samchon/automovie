@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -41,10 +41,10 @@ export function prepareHumanThreadRoll(
         const actual: IAutoMovieVector3 = read(
           put(entry.posture, { position, rotation }),
         ).position;
-        miss = Math.max(miss, AutoMovieEngineVector3.distance(actual, position));
+        miss = Math.max(miss, AutoMovieCoreVector3.distance(actual, position));
         if (miss >= least) break;
       }
-      if (miss <= AutoMovieEngineFilmTolerance.SITE) return { success: true, value: rotation };
+      if (miss <= AutoMovieCoreFilmTolerance.SITE) return { success: true, value: rotation };
       least = Math.min(least, miss);
     }
     return refuseHumanMotion(wardrobeFinding(

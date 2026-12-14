@@ -1,19 +1,19 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieResolvedBone, IAutoMovieResolvedBones } from "@automovie/interface";
 
 import type { IHumanFitTargetsReading } from "./IHumanFitTargetsReading";
 import { prepareHumanFitTargetsFrame } from "./prepareHumanFitTargetsFrame";
 
-const ID = AutoMovieEngineQuaternion.identity();
+const ID = AutoMovieCoreQuaternion.identity();
 
 describe("prepareHumanFitTargetsFrame", () => {
   test("passes through unanchored world readings and expresses points in fixed or bone-anchored frames", () => {
-    const quarterY = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+    const quarterY = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
     const bones: (IAutoMovieResolvedBone | undefined)[] = [];
-    bones[AutoMovieEngineBoneIndex.chest] = {
+    bones[AutoMovieCoreBoneIndex.chest] = {
       bone: "chest",
       worldPosition: { x: 1, y: 1, z: 0 },
       worldRotation: quarterY,

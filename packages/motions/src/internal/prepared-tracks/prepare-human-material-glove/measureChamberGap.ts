@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 
 import type { IBodyEnvelope } from "./IBodyEnvelope";
 import type { IGloveGap } from "./IGloveGap";
@@ -17,7 +17,7 @@ export function measureChamberGap(
       ...occupied.map((bounds): number => bounds.depth),
     );
     for (const [face, box] of faces.entries()) {
-      if (box.near >= depth + AutoMovieEngineFilmTolerance.SITE) continue;
+      if (box.near >= depth + AutoMovieCoreFilmTolerance.SITE) continue;
       for (const [shape, bounds] of occupied.entries()) {
         const gap: number = Math.max(
           box.minX - bounds.maxX,
@@ -27,7 +27,7 @@ export function measureChamberGap(
           box.near - bounds.depth,
           bounds.near - box.depth,
         );
-        if (gap < AutoMovieEngineFilmTolerance.SITE && (worst === undefined || gap < worst.gap))
+        if (gap < AutoMovieCoreFilmTolerance.SITE && (worst === undefined || gap < worst.gap))
           worst = { gap, face, shape, time: offset + time };
       }
     }

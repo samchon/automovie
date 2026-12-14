@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -35,12 +35,12 @@ export function createBanknoteArchetype(
   });
   builder.box(
     "note",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       BANKNOTE.length,
       BANKNOTE.thickness,
       BANKNOTE.width,
     ),
-    AutoMovieEngineVector3.create(0, BANKNOTE.thickness / 2, 0),
+    AutoMovieCoreVector3.create(0, BANKNOTE.thickness / 2, 0),
     { color: "#7f9b72" },
   );
   contactsTabletopStack(builder, BANKNOTE.thickness, BANKNOTE.thickness);

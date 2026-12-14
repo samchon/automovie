@@ -1,4 +1,4 @@
-import { AutoMovieEngineHumanoidRestFrame } from "@automovie/engine";
+import { AutoMovieCoreHumanoidRestFrame } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -49,8 +49,8 @@ export function prepareHumanBendSearchStrainOf(
     chain.axes[chain.prepared.chain.lower];
   if (lowerAxes === undefined) return null;
   const upperAxes: IAutoMovieJointAxes | undefined = chain.axes[upperBone];
-  const upperRest: (typeof AutoMovieEngineHumanoidRestFrame)[AutoMovieHumanoidBone] =
-    AutoMovieEngineHumanoidRestFrame[upperBone];
+  const upperRest: (typeof AutoMovieCoreHumanoidRestFrame)[AutoMovieHumanoidBone] =
+    AutoMovieCoreHumanoidRestFrame[upperBone];
   const strain: ReturnType<typeof prepareHumanBendStrain> =
     prepareHumanBendStrain(chain, body, side, neutral, lowerAxes);
   const decompose: ReturnType<typeof prepareUpper> = prepareUpper(

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -62,15 +62,15 @@ export function prepareSupportAssist(
   }
   const last: number = keys.length - 1;
   const segments: readonly ReturnType<
-    typeof AutoMovieEngineVector3.prepareLerp
+    typeof AutoMovieCoreVector3.prepareLerp
   >[] = keys
     .slice(0, last)
     .map(
       (
         key: IAutoMovieVector3,
         index: number,
-      ): ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =>
-        AutoMovieEngineVector3.prepareLerp(key, keys[index + 1]!),
+      ): ReturnType<typeof AutoMovieCoreVector3.prepareLerp> =>
+        AutoMovieCoreVector3.prepareLerp(key, keys[index + 1]!),
     );
   const read: NonNullable<OptionalGripReader> = (
     contact: IAutoMovieMotionHumanSupport.IContact,

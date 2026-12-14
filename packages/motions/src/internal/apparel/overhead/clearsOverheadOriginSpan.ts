@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -21,11 +21,11 @@ export function clearsOverheadOriginSpan(
   onRefusal?: (ratio: number, measured: number) => void,
 ): boolean {
   const position: (u: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(from.position, to.position);
+    AutoMovieCoreVector3.prepareLerp(from.position, to.position);
   const rotation: (u: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareSlerp(from.rotation, to.rotation);
-  const travel: number = AutoMovieEngineVector3.distance(from.position, to.position) +
-    sweep.radius(ZERO) * AutoMovieEngineQuaternion.angle(from.rotation, to.rotation);
+    AutoMovieCoreQuaternion.prepareSlerp(from.rotation, to.rotation);
+  const travel: number = AutoMovieCoreVector3.distance(from.position, to.position) +
+    sweep.radius(ZERO) * AutoMovieCoreQuaternion.angle(from.rotation, to.rotation);
   return clearsOverheadSweep(
     (u: number): number =>
       sweep.gap({ position: position(u), rotation: rotation(u) }),

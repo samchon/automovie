@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -31,7 +31,7 @@ export function placeGraspUse(
 ): IAutoMovieVector3 {
   function joint(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
     return (
-      bones[AutoMovieEngineBoneIndex[bone]]?.worldPosition ?? {
+      bones[AutoMovieCoreBoneIndex[bone]]?.worldPosition ?? {
         x: 0,
         y: 0,
         z: 0,
@@ -41,11 +41,11 @@ export function placeGraspUse(
   const shoulder: IAutoMovieVector3 = joint(`${side}UpperArm`);
   const elbow: IAutoMovieVector3 = joint(`${side}LowerArm`);
   const arm: number =
-    AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(elbow, shoulder),
+    AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(elbow, shoulder),
     ) +
-    AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(joint(`${side}Hand`), elbow),
+    AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(joint(`${side}Hand`), elbow),
     );
   const heading: number = (yaw * Math.PI) / 180;
   return {

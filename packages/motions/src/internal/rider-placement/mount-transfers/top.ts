@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -24,10 +24,10 @@ export function top(
   // projections. The named plane gains no clearance or physical thickness.
   const roundoff: number =
     MOUNT_FRAME_ROUNDOFF *
-    Math.max(1, depth, halfWidth, AutoMovieEngineVector3.length(pose.position));
+    Math.max(1, depth, halfWidth, AutoMovieCoreVector3.length(pose.position));
   if (
-    AutoMovieEngineVector3.distance(
-      AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreVector3.distance(
+      AutoMovieCoreQuaternion.rotateVector(
         pose.rotation,
         UP,
       ),
@@ -38,9 +38,9 @@ export function top(
   const half: IAutoMovieVector3 = shape.halfExtents;
   for (const x of [-half.x, half.x])
     for (const z of [-half.z, half.z]) {
-      const corner: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const corner: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         pose.position,
-        AutoMovieEngineQuaternion.rotateVector(pose.rotation, {
+        AutoMovieCoreQuaternion.rotateVector(pose.rotation, {
           x,
           y: half.y,
           z,

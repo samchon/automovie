@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineGeometry,
-  AutoMovieEngineMotionBound,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3 as vector,
-} from "@automovie/engine";
+  AutoMovieCoreGeometry,
+  AutoMovieCoreMotionBound,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3 as vector,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieGeometryError,
@@ -69,7 +69,7 @@ export function prepareHumanGloveStalls({
     const point: IAutoMovieVector3 | undefined = points.length === 0
       ? undefined
       : vector.mean(points);
-    const patch: ReturnType<typeof AutoMovieEngineGeometry.selectTriangleRegion> = AutoMovieEngineGeometry.selectTriangleRegion(
+    const patch: ReturnType<typeof AutoMovieCoreGeometry.selectTriangleRegion> = AutoMovieCoreGeometry.selectTriangleRegion(
       { indices, boundary: seam },
     );
     warnings.push(...locate(patch.warnings ?? [], digit, clear, point));
@@ -164,16 +164,16 @@ export function prepareHumanGloveStalls({
       const frames: IAutoMovieRigidTransform[] = place(final);
       for (const stall of pockets) {
         const cavity: IAutoMovieMesh = mesh(clearPositions, [...stall.surface, ...stall.cap]);
-        const separates = AutoMovieEngineGeometry.createMeshSeparationQuery(cavity);
+        const separates = AutoMovieCoreGeometry.createMeshSeparationQuery(cavity);
         if (!separates.success) return locate(separates.errors, stall.digit, time, palm);
-        const winding: ReturnType<typeof AutoMovieEngineGeometry.createMeshWindingQuery> = AutoMovieEngineGeometry.createMeshWindingQuery(cavity);
+        const winding: ReturnType<typeof AutoMovieCoreGeometry.createMeshWindingQuery> = AutoMovieCoreGeometry.createMeshWindingQuery(cavity);
         for (const probe of stall.solids) {
-          const placed = AutoMovieEngineRigidTransform.preparePoint(
-            AutoMovieEngineRigidTransform.prepareCompose(frames[probe.slot]!)(probe.local),
+          const placed = AutoMovieCoreRigidTransform.preparePoint(
+            AutoMovieCoreRigidTransform.prepareCompose(frames[probe.slot]!)(probe.local),
           );
           const centre = placed(vector.mean(probe.corners));
           if (winding(vector.toTuple(centre)).inside) {
-            const gapAt: ReturnType<NonNullable<ReturnType<typeof AutoMovieEngineGeometry.createMeshSeparationQuery>["value"]>["separated"]> = separates.value.separated(probe.corners.map(placed), { clearance: gap, budget });
+            const gapAt: ReturnType<NonNullable<ReturnType<typeof AutoMovieCoreGeometry.createMeshSeparationQuery>["value"]>["separated"]> = separates.value.separated(probe.corners.map(placed), { clearance: gap, budget });
             if (!gapAt.success) return locate(gapAt.errors, stall.digit, time, centre);
             if (gapAt.value.certified) continue;
           }
@@ -190,7 +190,7 @@ export function prepareHumanGloveStalls({
           travellers.set(bone, prepareTravelHumanBone(body, tracks, [], bone));
       const budget: IAutoMovieMeshQueryBudget = { remaining: Number.MAX_SAFE_INTEGER };
       const vertexCount: number = clearance.length;
-      const prepareCloth = AutoMovieEngineGeometry.prepareMeshSeparationQuery(
+      const prepareCloth = AutoMovieCoreGeometry.prepareMeshSeparationQuery(
         vertexCount,
         indices,
       );
@@ -201,7 +201,7 @@ export function prepareHumanGloveStalls({
       const bindCloth: NonNullable<typeof prepareCloth.value> = prepareCloth.value;
       const prepareCaps = new Map<
         AutoMovieHumanoidBone,
-        ReturnType<typeof AutoMovieEngineGeometry.prepareMeshSeparationQuery>
+        ReturnType<typeof AutoMovieCoreGeometry.prepareMeshSeparationQuery>
       >();
       let stationary: ReturnType<typeof prepareSurfaces> | undefined;
       for (let index: number = 1; index < samples.length; ++index) {
@@ -231,8 +231,8 @@ export function prepareHumanGloveStalls({
           const vertices: readonly IAutoMovieVector3[][] = probes.map(
             (probe): IAutoMovieVector3[] =>
               probe.corners.map(
-                AutoMovieEngineRigidTransform.preparePoint(
-                  AutoMovieEngineRigidTransform.prepareCompose(frames[probe.slot]!)(
+                AutoMovieCoreRigidTransform.preparePoint(
+                  AutoMovieCoreRigidTransform.prepareCompose(frames[probe.slot]!)(
                     probe.local,
                   ),
                 ),
@@ -251,19 +251,19 @@ export function prepareHumanGloveStalls({
                   move = travellers.get(probe.bone)!({ posture, start, end });
                   travel.set(probe.bone, move);
                 }
-                const clearance: number | undefined = AutoMovieEngineMotionBound.chainSpeed(
+                const clearance: number | undefined = AutoMovieCoreMotionBound.chainSpeed(
                   gap, [1, 1, move.turn], [drift, move.place, probe.lever],
                 );
                 if (clearance !== undefined) {
                   const options = { clearance, budget };
-                  const separated: ReturnType<NonNullable<ReturnType<typeof AutoMovieEngineGeometry.createMeshSeparationQuery>["value"]>["separated"]> = surfaces.cloth.value.separated(vertices[i]!, options);
+                  const separated: ReturnType<NonNullable<ReturnType<typeof AutoMovieCoreGeometry.createMeshSeparationQuery>["value"]>["separated"]> = surfaces.cloth.value.separated(vertices[i]!, options);
                   if (!separated.success)
                     return locate(separated.errors, start, start, vector.mean(vertices[i]!));
                   if (separated.value.certified) {
                     const entrance: ReturnType<typeof surfaces.entrance> | undefined = start < clear ? undefined : surfaces.entrance(probe.bone);
                     if (entrance?.success === false)
                       return locate(entrance.errors, start, start, vector.mean(vertices[i]!));
-                    const cleared: ReturnType<NonNullable<ReturnType<typeof AutoMovieEngineGeometry.createMeshSeparationQuery>["value"]>["separated"]> | undefined = entrance?.value.separated(vertices[i]!, options);
+                    const cleared: ReturnType<NonNullable<ReturnType<typeof AutoMovieCoreGeometry.createMeshSeparationQuery>["value"]>["separated"]> | undefined = entrance?.value.separated(vertices[i]!, options);
                     if (cleared?.success === false)
                       return locate(cleared.errors, start, start, vector.mean(vertices[i]!));
                     if (cleared === undefined || cleared.value.certified) continue;
@@ -292,11 +292,11 @@ export function prepareHumanGloveStalls({
 
       /** Bind moving positions while retaining each surface's index order. */
       function prepareSurfaces(positions: number[]): {
-        cloth: ReturnType<typeof AutoMovieEngineGeometry.createMeshSeparationQuery>;
-        entrance: (bone: AutoMovieHumanoidBone) => ReturnType<typeof AutoMovieEngineGeometry.createMeshSeparationQuery> | undefined;
+        cloth: ReturnType<typeof AutoMovieCoreGeometry.createMeshSeparationQuery>;
+        entrance: (bone: AutoMovieHumanoidBone) => ReturnType<typeof AutoMovieCoreGeometry.createMeshSeparationQuery> | undefined;
       } {
         const cloth: ReturnType<typeof bindCloth> = bindCloth(positions);
-        const caps: Map<AutoMovieHumanoidBone, ReturnType<typeof AutoMovieEngineGeometry.createMeshSeparationQuery>> = new Map<AutoMovieHumanoidBone, ReturnType<typeof AutoMovieEngineGeometry.createMeshSeparationQuery>>();
+        const caps: Map<AutoMovieHumanoidBone, ReturnType<typeof AutoMovieCoreGeometry.createMeshSeparationQuery>> = new Map<AutoMovieHumanoidBone, ReturnType<typeof AutoMovieCoreGeometry.createMeshSeparationQuery>>();
         return {
           cloth,
           entrance(bone) {
@@ -306,11 +306,11 @@ export function prepareHumanGloveStalls({
             if (existing !== undefined) return existing;
             let prepare = prepareCaps.get(bone);
             if (prepare === undefined) {
-              prepare = AutoMovieEngineGeometry.prepareMeshSeparationQuery(vertexCount, cap);
+              prepare = AutoMovieCoreGeometry.prepareMeshSeparationQuery(vertexCount, cap);
               prepareCaps.set(bone, prepare);
             }
             if (!prepare.success) return prepare;
-            const query: ReturnType<typeof AutoMovieEngineGeometry.createMeshSeparationQuery> = prepare.value(positions);
+            const query: ReturnType<typeof AutoMovieCoreGeometry.createMeshSeparationQuery> = prepare.value(positions);
             caps.set(bone, query);
             return query;
           },

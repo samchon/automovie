@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieMotionHumanSegment,
@@ -135,7 +135,7 @@ export function prepareMeasured(
               const frame: IAutoMovieResolveContactEvents.IWeaponFrame =
                 swept.carried(t);
               const distance: number =
-                AutoMovieEngineMath.segmentSegmentDistance(
+                AutoMovieCoreMath.segmentSegmentDistance(
                   a,
                   b,
                   frame.position,

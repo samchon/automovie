@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -36,28 +36,28 @@ export function prepareHumanTrunkPoseHingeNearest(
     goal: IAutoMovieVector3,
   ): number => {
     const hip: IHumanTrunkPoseAxis = axisOf(posture);
-    const s: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const s: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       carried,
       hip.point,
     );
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       s,
-      AutoMovieEngineVector3.scale(
+      AutoMovieCoreVector3.scale(
         hip.axis,
-        AutoMovieEngineVector3.dot(s, hip.axis),
+        AutoMovieCoreVector3.dot(s, hip.axis),
       ),
     );
-    const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const d: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       goal,
       hip.point,
     );
     const centre: number =
       (Math.atan2(
-        AutoMovieEngineVector3.dot(
+        AutoMovieCoreVector3.dot(
           d,
-          AutoMovieEngineVector3.cross(hip.axis, across),
+          AutoMovieCoreVector3.cross(hip.axis, across),
         ),
-        AutoMovieEngineVector3.dot(d, across),
+        AutoMovieCoreVector3.dot(d, across),
       ) *
         180) /
       Math.PI;

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGeometry,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGeometry,
+} from "@automovie/core";
 import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
 
 import type { IHumanContactBucket } from "./IHumanContactBucket";
@@ -21,7 +21,7 @@ export function buildHumanContactBuckets(
   indices: Int32Array,
   faces: Int32Array,
 ): IAutoMovieMeshQueryHierarchy<IHumanContactBucket> {
-  const cellWidth: number = AutoMovieEngineFilmTolerance.SELF / 2;
+  const cellWidth: number = AutoMovieCoreFilmTolerance.SELF / 2;
   const buckets: Map<string, IHumanContactBucket> = new Map();
   const low: number[] = [];
   const high: number[] = [];
@@ -53,5 +53,5 @@ export function buildHumanContactBuckets(
   for (const bucket of buckets.values())
     for (let axis: number = 0; axis < 3; ++axis)
       bucket.centre[axis] = (bucket.low[axis]! + bucket.high[axis]!) / 2;
-  return AutoMovieEngineGeometry.buildMeshQueryHierarchy([...buckets.values()]);
+  return AutoMovieCoreGeometry.buildMeshQueryHierarchy([...buckets.values()]);
 }

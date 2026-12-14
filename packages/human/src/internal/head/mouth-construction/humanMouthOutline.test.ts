@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineViewOutline, AutoMovieEngineViewOutlineRead } from "@automovie/engine";
+import { AutoMovieCoreViewOutline, AutoMovieCoreViewOutlineRead } from "@automovie/core";
 import type { IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
 
 import { humanMouthOutline } from "./humanMouthOutline";
@@ -22,14 +22,14 @@ const RUN: [number, number] = [2, 7];
 
 /** The prepared outline. */
 function prepare(outline: IAutoMovieViewPart.IOutline): IAutoMovieViewOutline.IOutline {
-  const prepared: IAutoMovieViewOutline.IResult = AutoMovieEngineViewOutline.create(outline);
+  const prepared: IAutoMovieViewOutline.IResult = AutoMovieCoreViewOutline.create(outline);
   assert.ok(prepared.success, "the outline is admitted");
   return prepared.value;
 }
 
 /** The outline's value at a station. */
 function read(outline: IAutoMovieViewOutline.IOutline, station: number): number {
-  const value = AutoMovieEngineViewOutlineRead.value(outline, station);
+  const value = AutoMovieCoreViewOutlineRead.value(outline, station);
   assert.ok(value.success, `reads at ${station}`);
   return value.value;
 }

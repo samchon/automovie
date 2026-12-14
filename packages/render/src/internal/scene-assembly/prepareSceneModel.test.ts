@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { Vector3 } from "three";
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineSkinning,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreSkinning,
+} from "@automovie/core";
 import type {
   IAutoMovieMesh,
   IAutoMovieModel,
@@ -112,9 +112,9 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
     b.model.object.updateMatrixWorld(true);
 
     // Verify CPU/GPU parity on both independent instances simultaneously.
-    const resolve = AutoMovieEngineKinematics.prepareResolvePose(skeleton);
+    const resolve = AutoMovieCoreKinematics.prepareResolvePose(skeleton);
     const rest = resolve({ skeleton: skeleton.id, root: null, joints: [] });
-    const skinInto = AutoMovieEngineSkinning.prepareSkinMeshInto(mesh, rest);
+    const skinInto = AutoMovieCoreSkinning.prepareSkinMeshInto(mesh, rest);
     const outA = new Float64Array(mesh.positions.length);
     const outB = new Float64Array(mesh.positions.length);
     skinInto(resolve(poseA), outA);

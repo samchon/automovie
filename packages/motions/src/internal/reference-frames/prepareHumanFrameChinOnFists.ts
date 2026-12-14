@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -36,13 +36,13 @@ export function prepareHumanFrameChinOnFists(
   const breadth: number = context.body.measure.handBreadth;
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform => {
     const chin: IAutoMovieRigidTransform = site(posture);
-    const heading: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const heading: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       readHumanPostureRootFrame(posture).rotation,
       { x: 0, y: 0, z: 1 },
     );
     const y: IAutoMovieVector3 = upper
-      ? AutoMovieEngineVector3.normalize(
-          AutoMovieEngineQuaternion.rotateVector(chin.rotation, {
+      ? AutoMovieCoreVector3.normalize(
+          AutoMovieCoreQuaternion.rotateVector(chin.rotation, {
             x: 0,
             y: 1,
             z: 0,
@@ -51,11 +51,11 @@ export function prepareHumanFrameChinOnFists(
       : down;
     const position: IAutoMovieVector3 = upper
       ? chin.position
-      : AutoMovieEngineVector3.addScaled(chin.position, down, breadth);
+      : AutoMovieCoreVector3.addScaled(chin.position, down, breadth);
     return frameHumanSurface(
       position,
       y,
-      AutoMovieEngineVector3.normalize(squareHumanFrameVector(heading, y)),
+      AutoMovieCoreVector3.normalize(squareHumanFrameVector(heading, y)),
     );
   };
 }

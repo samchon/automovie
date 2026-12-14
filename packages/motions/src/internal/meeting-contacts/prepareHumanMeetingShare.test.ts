@@ -1,5 +1,5 @@
 import { nclose, vclose } from "@automovie/config";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -177,9 +177,9 @@ test("both high-five palms face each other with fingers pointing up after a turn
   for (const [role, x] of [["initiator", 1], ["responder", -1]] as const) {
     const { rotation } = shared.frames[role]!;
     const normal: IAutoMovieVector3 =
-      AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+      AutoMovieCoreQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
     const fingers: IAutoMovieVector3 =
-      AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
+      AutoMovieCoreQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
     assert.ok(vclose(normal, { x, y: 0, z: 0 }, 1e-12));
     assert.ok(vclose(fingers, { x: 0, y: 1, z: 0 }, 1e-12), role);
   }
@@ -202,9 +202,9 @@ test("the glass stays upright and its lip faces the other glass across the table
   for (const [role, x] of [["initiator", 1], ["responder", -1]] as const) {
     const { rotation }: typeof shared.frames[string] = shared.frames[role]!;
     const up: IAutoMovieVector3 =
-      AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+      AutoMovieCoreQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
     const lip: IAutoMovieVector3 =
-      AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
+      AutoMovieCoreQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
     assert.ok(vclose(up, { x: 0, y: 1, z: 0 }, 1e-12), role);
     assert.ok(vclose(lip, { x, y: 0, z: 0 }, 1e-12), role);
   }

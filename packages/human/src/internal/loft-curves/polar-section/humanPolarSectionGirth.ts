@@ -1,4 +1,4 @@
-import { AutoMovieEnginePlanarHull } from "@automovie/engine";
+import { AutoMovieCorePlanarHull } from "@automovie/core";
 
 /**
  * Perimeter of the convex hull of a radial function about the origin: what
@@ -13,5 +13,5 @@ export function humanPolarSectionGirth(radii: readonly number[]): number {
       return [r * Math.cos(t), r * Math.sin(t)];
     },
   );
-  return AutoMovieEnginePlanarHull.preparePerimeter(0, 1)(points);
+  return AutoMovieCorePlanarHull.preparePerimeter(0, 1)(points);
 }

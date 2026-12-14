@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanObstacle,
   IAutoMovieQuaternion,
@@ -16,10 +16,10 @@ export function prepareFrame(
   if (motion === undefined)
     return (): IAutoMovieRigidTransform => ({
       position: { x: 0, y: 0, z: 0 },
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
     });
   const turn: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   return (t: number): IAutoMovieRigidTransform => {
     const placed: IAutoMovieMotionHumanObstacle.IMotionResult = motion(t);
 

@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 
 import type { IDescent } from "./IDescent";
 import type { IState } from "./IState";
@@ -9,8 +9,8 @@ export function prepareVertical(launch: IState, k: number, drop: number): IDesce
   // For s = √(gk)t and r = w0 / vt, exp(k drop) = cosh(s) + r sinh(s).
   // Taking exp(s) as the unknown makes the plane crossing a quadratic.
   // https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/flight-equations-with-drag/
-  const terminal: number = Math.sqrt(AutoMovieEngineGravity.STANDARD / k);
-  const frequency: number = AutoMovieEngineGravity.STANDARD / terminal;
+  const terminal: number = Math.sqrt(AutoMovieCoreGravity.STANDARD / k);
+  const frequency: number = AutoMovieCoreGravity.STANDARD / terminal;
   const initial: number = -launch.velocity.y / terminal;
   const r: number = Math.max(0, initial);
   const angle: number = Math.atan(Math.max(0, -initial));

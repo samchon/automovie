@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -78,7 +78,7 @@ export function humanArmCarryCarried(
   const left: boolean = props.side === "left";
   const limb: "leftArm" | "rightArm" = left ? "leftArm" : "rightArm";
   const handBone: "leftHand" | "rightHand" = left ? "leftHand" : "rightHand";
-  const handPlace: number = AutoMovieEngineBoneIndex[handBone];
+  const handPlace: number = AutoMovieCoreBoneIndex[handBone];
   const requested: readonly AutoMovieHumanoidBone[] = [handBone];
   const span: IAutoMovieMotionHumanArmPlanned.ISpan | undefined = props.span;
   const sides: readonly AutoMovieHumanSide[] = [props.side];

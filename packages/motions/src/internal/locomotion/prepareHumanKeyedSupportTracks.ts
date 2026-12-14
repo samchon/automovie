@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -20,8 +20,8 @@ import type { IPrepareHumanKeyedSupportKey as IKey } from "./IPrepareHumanKeyedS
 export function prepareHumanKeyedSupportTracks(keys: readonly IKey[], end: number): IAutoMovieResult<IAutoMovieMotionHumanPreparedTrack[], IAutoMovieMotionError, null> {
   // A flight prescribes the root velocity on the adjoining support.
   // Admit it before encoding so the caller can locate a refused rate.
-  const position: AutoMovieEngineMotionKeyCurve.IVectorKey[] = keys.filter((key: IKey): boolean => key.aloft !== true).map(
-    ({ time, type, root, flown }: IKey): AutoMovieEngineMotionKeyCurve.IVectorKey =>
+  const position: AutoMovieCoreMotionKeyCurve.IVectorKey[] = keys.filter((key: IKey): boolean => key.aloft !== true).map(
+    ({ time, type, root, flown }: IKey): AutoMovieCoreMotionKeyCurve.IVectorKey =>
       flown !== undefined
         ? {
             time,
@@ -47,14 +47,14 @@ export function prepareHumanKeyedSupportTracks(keys: readonly IKey[], end: numbe
       start: 0, end,
       position,
       rotation: posed.map(
-        ({ time, type, root }: IKey): AutoMovieEngineMotionKeyCurve.IRotationKey =>
+        ({ time, type, root }: IKey): AutoMovieCoreMotionKeyCurve.IRotationKey =>
           ({ time, type, value: root.rotation }),
       ),
     }, read.value),
     ...[...bones].map((bone: AutoMovieHumanoidBone) =>
       prepareHumanJointTrack({
         bone, start: 0, end, blend: "replace",
-        angles: posed.map(({ time, type, posture }: IKey): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+        angles: posed.map(({ time, type, posture }: IKey): AutoMovieCoreMotionKeyCurve.IVectorKey => {
           const [x, y, z] = posture.joints[bone] ?? [0, 0, 0];
           return { time, type, value: { x, y, z } };
         }),

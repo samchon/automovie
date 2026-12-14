@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSecondary,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSecondary,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -23,14 +23,14 @@ import { prepareReadHumanChainTip } from "./prepareReadHumanChainTip";
 export function prepareHumanFollowChain(
   body: IAutoMovieMotionHumanBody,
   props: IHumanFollow,
-  observeAnchor: AutoMovieEngineMotionSecondary.IObservedProps<IAutoMovieMotionError>["observeAnchor"],
+  observeAnchor: AutoMovieCoreMotionSecondary.IObservedProps<IAutoMovieMotionError>["observeAnchor"],
   opening: IAutoMovieSkeletonPoseResolution.IReading,
   opened: IAutoMovieRigidTransform,
   links: readonly IAutoMovieRigidTransform[],
-): AutoMovieEngineMotionSecondary.IObservedResult<IAutoMovieMotionError> {
+): AutoMovieCoreMotionSecondary.IObservedResult<IAutoMovieMotionError> {
   const local: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-    AutoMovieEngineRigidTransform.prepareLocalPoint(opened);
-  return AutoMovieEngineMotionSecondary.prepareObserved({
+    AutoMovieCoreRigidTransform.prepareLocalPoint(opened);
+  return AutoMovieCoreMotionSecondary.prepareObserved({
     root: local(links[0]!.position),
     joints: props.chain.map(
       (

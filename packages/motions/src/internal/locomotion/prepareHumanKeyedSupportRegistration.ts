@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
@@ -39,10 +39,10 @@ export function prepareHumanKeyedSupportRegistration(
     const bones: IAutoMovieResolvedBones = frames(resolve(seed).pose);
     const points: IAutoMovieVector3[] = goals.map(
       ({ contact }: IGoal): IAutoMovieVector3 => {
-        const bone = bones[AutoMovieEngineBoneIndex[contact.frame.bone]]!;
-        return AutoMovieEngineVector3.add(
+        const bone = bones[AutoMovieCoreBoneIndex[contact.frame.bone]]!;
+        return AutoMovieCoreVector3.add(
           bone.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             bone.worldRotation,
             contact.frame.point,
           ),
@@ -54,11 +54,11 @@ export function prepareHumanKeyedSupportRegistration(
     );
     return {
       ...seed,
-      root: AutoMovieEngineVector3.add(
+      root: AutoMovieCoreVector3.add(
         seed.root,
-        AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.mean(targets),
-          AutoMovieEngineVector3.mean(points),
+        AutoMovieCoreVector3.subtract(
+          AutoMovieCoreVector3.mean(targets),
+          AutoMovieCoreVector3.mean(points),
         ),
       ),
     };

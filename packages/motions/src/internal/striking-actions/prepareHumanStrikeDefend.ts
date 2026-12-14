@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
@@ -380,11 +380,11 @@ export function prepareHumanStrikeDefend(
         // goal.
         limbs.push(`${attacked}Leg`);
         const out: number = (DEFEND_FORM.checkOut * Math.PI) / 180;
-        const kneePosition = AutoMovieEngineVector3.add(
+        const kneePosition = AutoMovieCoreVector3.add(
           context.body.rest[
             attacked === "left"
-              ? AutoMovieEngineBoneIndex.leftUpperLeg
-              : AutoMovieEngineBoneIndex.rightUpperLeg
+              ? AutoMovieCoreBoneIndex.leftUpperLeg
+              : AutoMovieCoreBoneIndex.rightUpperLeg
           ]!,
           {
             x: (attacked === "left" ? 1 : -1) * Math.sin(out) * m.thigh,

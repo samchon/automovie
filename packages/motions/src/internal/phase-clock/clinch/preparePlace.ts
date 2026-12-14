@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieHumanoidSurfaces,
@@ -30,12 +30,12 @@ export function preparePlace(
 ) => IAutoMovieMotionHumanClinch.IPlaceResult {
   const frame: IAutoMovieHumanoidSurfaces.IFrame =
     body.surfaces.regions[region];
-  const index: number = AutoMovieEngineBoneIndex[frame.bone];
+  const index: number = AutoMovieCoreBoneIndex[frame.bone];
   const shift: number = across * body.measure.shoulderHalfWidth;
   const place: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal
   > =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
       frame,
     );
   return (
@@ -43,16 +43,16 @@ export function preparePlace(
   ): IAutoMovieMotionHumanClinch.IPlaceResult => {
     const placed: ReturnType<typeof place> = place(bones[index]!);
     if (across === 0) return placed;
-    const left: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
-        bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
-        bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+    const left: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(
+        bones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition,
+        bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition,
       ),
     );
     return {
-      point: AutoMovieEngineVector3.add(
+      point: AutoMovieCoreVector3.add(
         placed.point,
-        AutoMovieEngineVector3.scale(left, shift),
+        AutoMovieCoreVector3.scale(left, shift),
       ),
       normal: placed.normal,
     };

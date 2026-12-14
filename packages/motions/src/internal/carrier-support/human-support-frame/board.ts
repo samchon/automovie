@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanContactWindow,
@@ -32,7 +32,7 @@ export function board(
     humanSupportFrameEntered(context);
   if (current.kind === "prop" && current.subject === prop)
     return { success: true, value: undefined };
-  const moving: number = AutoMovieEngineVector3.length(velocity);
+  const moving: number = AutoMovieCoreVector3.length(velocity);
   if (moving > speed)
     return humanValidationFailure(context, [{
       kind: "base",

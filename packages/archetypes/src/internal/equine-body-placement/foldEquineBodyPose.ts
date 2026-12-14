@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -23,14 +23,14 @@ export function foldEquineBodyPose(
   turns.forEach((degrees: number, k: number): void => {
     if (degrees === 0) return;
     const rotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle(EQUINE_LATERAL)(degrees);
+      AutoMovieCoreQuaternion.prepareAxisAngle(EQUINE_LATERAL)(degrees);
     const joint: IAutoMovieVector3 = points[k]!;
     for (let j: number = k + 1; j < points.length; j++)
-      points[j] = AutoMovieEngineVector3.add(
+      points[j] = AutoMovieCoreVector3.add(
         joint,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           rotation,
-          AutoMovieEngineVector3.subtract(points[j]!, joint),
+          AutoMovieCoreVector3.subtract(points[j]!, joint),
         ),
       );
   });

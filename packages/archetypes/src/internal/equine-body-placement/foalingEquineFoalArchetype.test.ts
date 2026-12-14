@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeEquineFoal } from "../../animals/AutoMovieArchetypeEquineFoal";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -100,6 +100,6 @@ describe("foalingEquineFoalArchetype", (): void => {
     const halt = ride.at(ride.duration).placement;
     const behind = AutoMovieArchetypeFrame.point(halt, { x: 0, y: 0, z: -1.5 });
     for (const t of [0, timing.delivery, born.duration])
-      assert.ok(AutoMovieEngineVector3.distance(born.at(t).placement.translation, behind) <= 1e-12, `t = ${t}`);
+      assert.ok(AutoMovieCoreVector3.distance(born.at(t).placement.translation, behind) <= 1e-12, `t = ${t}`);
   });
 });

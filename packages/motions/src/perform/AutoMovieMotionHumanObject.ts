@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
+import { AutoMovieCoreRigidCarrierSample } from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieMotionError,
@@ -136,7 +136,7 @@ export namespace AutoMovieMotionHumanObject {
     model: IAutoMovieMotionHumanObject.IModel,
     placement: IAutoMovieMotionHumanObject.IPlacement,
     motion?: (t: number) => IAutoMovieMotionHumanObject.IPlacement,
-    contact?: AutoMovieEngineRigidCarrierSample.Point,
+    contact?: AutoMovieCoreRigidCarrierSample.Point,
     tracks?: readonly IAutoMovieMotionHumanProp.ITrack[],
     modelAt?: (
       t: number,
@@ -410,7 +410,7 @@ export namespace AutoMovieMotionHumanObject {
    *
    * Modeled on Godot `Geometry2D::is_point_in_polygon`
    * (`core/math/geometry_2d.h` at 7c97c297793ce4711679491d34693a5719a79ebe), as
-   * `AutoMovieEnginePlanarGeometry.pointInPolygon` holds it.
+   * `AutoMovieCorePlanarGeometry.pointInPolygon` holds it.
    *
    * @param context The occurrence's context.
    * @param props The surface, the frame whose origin is read, and the second,

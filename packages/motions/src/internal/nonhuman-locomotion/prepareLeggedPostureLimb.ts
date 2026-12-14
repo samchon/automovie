@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionChain,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionChain,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieEntity,
@@ -94,7 +94,7 @@ export function prepareLeggedPostureLimb<
       advances,
       point,
       chain.slice(1).reduce(
-        (sum, { rest }): number => sum + AutoMovieEngineVector3.length(rest.position),
+        (sum, { rest }): number => sum + AutoMovieCoreVector3.length(rest.position),
         0,
       ),
       chain,
@@ -113,15 +113,15 @@ export function prepareLeggedPostureLimb<
     entity.links?.(demand) ??
     ((pose: IAutoMovieMotionPose<Link>) => entity.pose(pose).links);
   const tip: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineVector3.subtract(
+    position: AutoMovieCoreVector3.subtract(
       plant.position,
-      AutoMovieEngineQuaternion.rotateVector(plant.rotation, point),
+      AutoMovieCoreQuaternion.rotateVector(plant.rotation, point),
     ),
     rotation: plant.rotation,
   };
   try {
-    const reach: ReturnType<typeof AutoMovieEngineMotionChain.prepareReach> =
-      AutoMovieEngineMotionChain.prepareReach({
+    const reach: ReturnType<typeof AutoMovieCoreMotionChain.prepareReach> =
+      AutoMovieCoreMotionChain.prepareReach({
         chain,
         point,
         solver: LEGGED_POSE_SOLVER,
@@ -173,13 +173,13 @@ export function prepareLeggedPostureLimb<
         return placedLinks({ ...key.pose, links: placed });
       }
       function missOf(actual: IAutoMovieRigidTransform): number {
-        const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        const contact: IAutoMovieVector3 = AutoMovieCoreVector3.add(
           actual.position,
-          AutoMovieEngineQuaternion.rotateVector(actual.rotation, point),
+          AutoMovieCoreQuaternion.rotateVector(actual.rotation, point),
         );
-        return AutoMovieEngineVector3.distance(contact, plant.position);
+        return AutoMovieCoreVector3.distance(contact, plant.position);
       }
-      const { RIGID, SITE_ATTITUDE } = AutoMovieEngineFilmTolerance;
+      const { RIGID, SITE_ATTITUDE } = AutoMovieCoreFilmTolerance;
       let measured: Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>> = measure(
         rotations,
       );

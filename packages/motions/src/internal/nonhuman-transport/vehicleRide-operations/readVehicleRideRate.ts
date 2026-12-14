@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionTrajectory,
@@ -16,7 +16,7 @@ export function readVehicleRideRate(
   state: IAutoMovieMotionTrajectory.IState,
 ): IAutoMovieMotionFrameSample | null {
   if (state.grade !== 0) return null;
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     state.placement.rotation,
     VEHICLE_FORWARD,
   );

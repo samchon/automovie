@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -111,17 +111,17 @@ export function pour(
     { target: { type: "root", entity: p.source } },
   )(0);
   if (!body.success) return withContactWarnings(body, received, timed, spout);
-  const outward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const outward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     lip.position,
     body.value.position,
   );
   const radial: IAutoMovieVector3 = { x: outward.x, y: 0, z: outward.z };
   if (
-    AutoMovieEngineVector3.dot(
-      AutoMovieEngineQuaternion.rotateVector(lip.rotation, UP),
+    AutoMovieCoreVector3.dot(
+      AutoMovieCoreQuaternion.rotateVector(lip.rotation, UP),
       UP,
     ) < UPRIGHT ||
-    AutoMovieEngineVector3.length(radial) < 0.005
+    AutoMovieCoreVector3.length(radial) < 0.005
   )
     return withContactWarnings(vessel(
       context.offset, "source",
@@ -334,14 +334,14 @@ function recipient(
       target: { type: "site", entity: subject, site: "mouth" },
     })(0);
   if (!opening.success) return opening;
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     edge.frame.translation,
     mouth.frame.translation,
   );
   const radius: number = Math.hypot(across.x, across.z);
   if (
-    AutoMovieEngineVector3.dot(
-      AutoMovieEngineQuaternion.rotateVector(opening.value.rotation, UP),
+    AutoMovieCoreVector3.dot(
+      AutoMovieCoreQuaternion.rotateVector(opening.value.rotation, UP),
       UP,
     ) < UPRIGHT ||
     Math.abs(across.y) > 0.005 ||

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionError,
@@ -75,7 +75,7 @@ export function operateCorrection(
       ? posture
       : {
           ...posture,
-          root: AutoMovieEngineVector3.addScaled(
+          root: AutoMovieCoreVector3.addScaled(
             posture.root,
             direction,
             shift * weight,
@@ -96,7 +96,7 @@ export function operateCorrection(
       exact,
       {
         root: HUMAN_BALANCE_TOLERANCE,
-        angle: AutoMovieEngineRomTolerance,
+        angle: AutoMovieCoreRomTolerance,
         step: HUMAN_ARM_TRAJECTORY_STEP,
       },
     );

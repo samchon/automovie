@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineValidation,
-  AutoMovieEngineViolationCollector,
-} from "@automovie/engine";
+  AutoMovieCoreValidation,
+  AutoMovieCoreViolationCollector,
+} from "@automovie/core";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieTransform,
@@ -12,8 +12,8 @@ export function environmentFrameError(
   frame: IAutoMovieTransform,
   path: string,
 ): string | undefined {
-  const collector: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
-  AutoMovieEngineValidation.validateTransformScalars({
+  const collector: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();
+  AutoMovieCoreValidation.validateTransformScalars({
     transform: frame,
     path,
     label: "environment frame",

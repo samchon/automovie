@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ISeatedAnkleCrossShape } from "../ISeatedAnkleCrossShape";
@@ -24,7 +24,7 @@ describe("upperSurface", () => {
       slot: 0,
       pose,
       shape,
-      bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(pose),
+      bounds: AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(pose),
     };
   };
 

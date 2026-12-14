@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -23,7 +23,7 @@ export function prepareHumanBalanceMargin(
   ) => IHumanBalanceReadingPlaced = prepareHumanBalanceReadingPlacement(body);
   return (posture: IAutoMovieMotionHumanPosture): number => {
     const placed: IHumanBalanceReadingPlaced = place(posture);
-    return AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
+    return AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassMargin(
       placed.base,
     )(placed.centre);
   };

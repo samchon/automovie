@@ -45,7 +45,7 @@ export async function test_integration_motion_take_save_open_branch(): Promise<v
     const repo: string = repositoryRoot();
     const modules: string = path.join(folder, "node_modules");
     const motionPackage: string = path.join(modules, "@automovie", "motions");
-    const enginePackage: string = path.join(modules, "@automovie", "engine");
+    const corePackage: string = path.join(modules, "@automovie", "core");
     const esbuildPackage: string = path.join(modules, "esbuild");
     const authoring: string = path.join(folder, "authoring");
     const performer: Omit<IAutoMovieMotionHumanPerformer, "body"> = {
@@ -59,7 +59,7 @@ export async function test_integration_motion_take_save_open_branch(): Promise<v
       '  const bindings = [{ id: "fixture:stand", version: "1", value: template }];',
     ];
     await Promise.all(
-      [motionPackage, enginePackage, esbuildPackage, authoring].map(
+      [motionPackage, corePackage, esbuildPackage, authoring].map(
         (directory) => fs.mkdir(directory, { recursive: true }),
       ),
     );
@@ -82,8 +82,8 @@ export async function test_integration_motion_take_save_open_branch(): Promise<v
         '{"name":"@automovie/motions","version":"0.0.0","main":"index.cjs"}',
       ),
       fs.writeFile(
-        path.join(enginePackage, "package.json"),
-        '{"name":"@automovie/engine","version":"0.0.0"}',
+        path.join(corePackage, "package.json"),
+        '{"name":"@automovie/core","version":"0.0.0"}',
       ),
       fs.writeFile(
         path.join(esbuildPackage, "index.cjs"),

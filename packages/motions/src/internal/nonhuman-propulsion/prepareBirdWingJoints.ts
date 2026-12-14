@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineTransform,
-  type AutoMovieEngineMotionWing,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreTransform,
+  type AutoMovieCoreMotionWing,
+} from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieEntity,
@@ -36,10 +36,10 @@ export function prepareBirdWingJoints<Link extends string>(
 ): IAutoMovieResult<WingTravels<Link>, AutoMovieMotionBird.IJointError, null> {
   try {
     const { translation: position, rotation } =
-      AutoMovieEngineTransform.identity();
+      AutoMovieCoreTransform.identity();
     // Admission checks every site and effector. At rest the wing binding
     // needs scalar constraints alone, without world frames or contacts.
-    const prepared = AutoMovieEngineEntity.prepare(entity);
+    const prepared = AutoMovieCoreEntity.prepare(entity);
     const rest: IAutoMovieMotionPose<Link> = {
       root: { position, rotation },
       links: {},
@@ -180,7 +180,7 @@ export function prepareBirdWingJoints<Link extends string>(
   return {
     success: true,
     value: (
-      state: AutoMovieEngineMotionWing.IState,
+      state: AutoMovieCoreMotionWing.IState,
     ): IAutoMovieMotionPose<Link>["travels"] => {
       const travels: Partial<Record<Link, number>> = {};
       for (const { link, channel, scale } of drives)

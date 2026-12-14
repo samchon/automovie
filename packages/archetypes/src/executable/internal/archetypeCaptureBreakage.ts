@@ -1,4 +1,4 @@
-import { AutoMovieEngineAir, AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreAir, AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieProjectileState,
   IAutoMovieTransform,
@@ -89,10 +89,10 @@ function captureBreakage<Id extends string, Dimension extends string>(
       ): IArchetypeCaptureBreakageFragment => ({
         id: piece.id,
         archetype: piece.archetype,
-        flight: AutoMovieEngineAir.prepareProjectile({
+        flight: AutoMovieCoreAir.prepareProjectile({
           origin: { ...placement.translation },
           velocity: { ...piece.velocity },
-          gravity: { x: 0, y: -AutoMovieEngineGravity.STANDARD, z: 0 },
+          gravity: { x: 0, y: -AutoMovieCoreGravity.STANDARD, z: 0 },
         }),
       }),
     );

@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -27,7 +27,7 @@ export function admitLeanTrajectoryArchetype(
   const errors: IAutoMovieArchetypeError[] = [];
   for (const bend of planned.bends) {
     const least: number =
-      (bend.speed * bend.speed) / (AutoMovieEngineGravity.STANDARD * tangent);
+      (bend.speed * bend.speed) / (AutoMovieCoreGravity.STANDARD * tangent);
     if (bend.radius >= least) continue;
 
     // At the cruising speed the turn is what an author widens; at a mark or a timed sample, the speed is what they lower.
@@ -52,7 +52,7 @@ export function admitLeanTrajectoryArchetype(
         kind: "range",
         minimum: 0,
         maximum: Math.sqrt(
-          AutoMovieEngineGravity.STANDARD * tangent * bend.radius,
+          AutoMovieCoreGravity.STANDARD * tangent * bend.radius,
         ),
         unit: "m/s",
       },

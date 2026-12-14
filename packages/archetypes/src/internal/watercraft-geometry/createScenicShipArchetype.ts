@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -99,12 +99,12 @@ export function createScenicShipArchetype(
       for (const [z, width] of [aft, fore])
         for (const side of [-1, 1])
           points.push(
-            AutoMovieEngineVector3.create(
+            AutoMovieCoreVector3.create(
               side * width * lowerWidth,
               lowerY,
               z,
             ),
-            AutoMovieEngineVector3.create(
+            AutoMovieCoreVector3.create(
               side * width * upperWidth,
               upperY,
               z,
@@ -125,22 +125,22 @@ export function createScenicShipArchetype(
       ])[] = byGap
         ? [
             [
-              AutoMovieEngineVector3.create(aft[1], railY, aft[0]),
-              AutoMovieEngineVector3.create(
+              AutoMovieCoreVector3.create(aft[1], railY, aft[0]),
+              AutoMovieCoreVector3.create(
                 halfBeam,
                 railY,
                 -SCENIC_SHIP_PASSAGE.gap / 2,
               ),
             ],
             [
-              AutoMovieEngineVector3.create(halfBeam, railY, SCENIC_SHIP_PASSAGE.gap / 2),
-              AutoMovieEngineVector3.create(fore[1], railY, fore[0]),
+              AutoMovieCoreVector3.create(halfBeam, railY, SCENIC_SHIP_PASSAGE.gap / 2),
+              AutoMovieCoreVector3.create(fore[1], railY, fore[0]),
             ],
           ]
         : [
             [
-              AutoMovieEngineVector3.create(side * aft[1], railY, aft[0]),
-              AutoMovieEngineVector3.create(side * fore[1], railY, fore[0]),
+              AutoMovieCoreVector3.create(side * aft[1], railY, aft[0]),
+              AutoMovieCoreVector3.create(side * fore[1], railY, fore[0]),
             ],
           ];
       for (const [run, [from, to]] of runs.entries()) {
@@ -151,7 +151,7 @@ export function createScenicShipArchetype(
         builder.rod(
           `post-${key}-aft`,
           SCENIC_SHIP_PASSAGE.radius,
-          AutoMovieEngineVector3.create(from.x, deckY, from.z),
+          AutoMovieCoreVector3.create(from.x, deckY, from.z),
           from,
           { color: "#beac8d" },
         );
@@ -159,7 +159,7 @@ export function createScenicShipArchetype(
           builder.rod(
             `post-${key}-fore`,
             SCENIC_SHIP_PASSAGE.radius,
-            AutoMovieEngineVector3.create(to.x, deckY, to.z),
+            AutoMovieCoreVector3.create(to.x, deckY, to.z),
             to,
             { color: "#beac8d" },
           );
@@ -173,7 +173,7 @@ export function createScenicShipArchetype(
     id: "deck",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(walkwayX, deckY, 0),
+      AutoMovieCoreVector3.create(walkwayX, deckY, 0),
     ),
     extent: null,
     width: SCENIC_SHIP_PASSAGE.width,
@@ -183,9 +183,9 @@ export function createScenicShipArchetype(
     id: "boarding",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(walkwayX, deckY, 0),
+      AutoMovieCoreVector3.create(walkwayX, deckY, 0),
       UP,
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     width: SCENIC_SHIP_PASSAGE.gap - 2 * SCENIC_SHIP_PASSAGE.radius,
@@ -203,7 +203,7 @@ export function createScenicShipArchetype(
       id,
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, deckY, z),
+        AutoMovieCoreVector3.create(0, deckY, z),
       ),
       extent: null,
       width: id === "helm" ? 0.85 : d.beam * 0.38,
@@ -228,12 +228,12 @@ export function createScenicShipArchetype(
         const z: number = fraction * d.length;
         builder.box(
           `bench-${id}`,
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(
             SCENIC_SHIP_BENCH.width,
             SCENIC_SHIP_BENCH.thickness,
             SCENIC_SHIP_BENCH.depth,
           ),
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(
             x,
             seatY - SCENIC_SHIP_BENCH.thickness / 2,
             z,
@@ -242,12 +242,12 @@ export function createScenicShipArchetype(
         );
         builder.box(
           `bench-support-${id}`,
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(
             SCENIC_SHIP_BENCH.width * 0.55,
             SCENIC_SHIP_BENCH.height - SCENIC_SHIP_BENCH.thickness,
             SCENIC_SHIP_BENCH.depth * 0.5,
           ),
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(
             x,
             deckY + (SCENIC_SHIP_BENCH.height - SCENIC_SHIP_BENCH.thickness) / 2,
             z,
@@ -258,13 +258,13 @@ export function createScenicShipArchetype(
           id,
           kind: "seat",
           frame: AutoMovieArchetypeFrame.facing(
-            AutoMovieEngineVector3.create(
+            AutoMovieCoreVector3.create(
               x,
               seatY,
               z - SCENIC_SHIP_BENCH.depth / 2,
             ),
             UP,
-            AutoMovieEngineVector3.create(0, 0, -1),
+            AutoMovieCoreVector3.create(0, 0, -1),
           ),
           extent: null,
           width: SCENIC_SHIP_BENCH.width,
@@ -277,25 +277,25 @@ export function createScenicShipArchetype(
         builder.rod(
           `oar-${id}`,
           0.025,
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(
             side * halfBeam,
             deckY + SCENIC_SHIP_PASSAGE.rail * 0.5,
             z,
           ),
-          AutoMovieEngineVector3.create(bladeX, bladeY, z - 0.25),
+          AutoMovieCoreVector3.create(bladeX, bladeY, z - 0.25),
           { color: "#ad7d4e" },
         );
         builder.box(
           `blade-${id}`,
-          AutoMovieEngineVector3.create(0.38, 0.07, 0.17),
-          AutoMovieEngineVector3.create(bladeX, bladeY, z - 0.25),
+          AutoMovieCoreVector3.create(0.38, 0.07, 0.17),
+          AutoMovieCoreVector3.create(bladeX, bladeY, z - 0.25),
           { color: "#ad7d4e" },
         );
         builder.rod(
           `oar-stanchion-${id}`,
           SCENIC_SHIP_PASSAGE.radius,
-          AutoMovieEngineVector3.create(side * halfBeam, deckY, z),
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(side * halfBeam, deckY, z),
+          AutoMovieCoreVector3.create(
             side * halfBeam,
             deckY + SCENIC_SHIP_PASSAGE.rail,
             z,
@@ -314,8 +314,8 @@ export function createScenicShipArchetype(
       builder.rod(
         `mast-${index}`,
         0.12,
-        AutoMovieEngineVector3.create(0, deckY, z),
-        AutoMovieEngineVector3.create(0, deckY + height, z),
+        AutoMovieCoreVector3.create(0, deckY, z),
+        AutoMovieCoreVector3.create(0, deckY + height, z),
         { color: "#604331" },
       );
       for (const tier of [0, 1]) {
@@ -324,20 +324,20 @@ export function createScenicShipArchetype(
         builder.rod(
           `yard-${index}-${tier}`,
           0.055,
-          AutoMovieEngineVector3.create(-width / 2, y, z),
-          AutoMovieEngineVector3.create(width / 2, y, z),
+          AutoMovieCoreVector3.create(-width / 2, y, z),
+          AutoMovieCoreVector3.create(width / 2, y, z),
           { color: "#604331" },
         );
         const sail: IAutoMovieVector3[] = [];
         for (const side of [-1, 1])
           for (const thickness of [-0.035, 0.035])
             sail.push(
-              AutoMovieEngineVector3.create(
+              AutoMovieCoreVector3.create(
                 (side * width) / 2,
                 y,
                 z + thickness,
               ),
-              AutoMovieEngineVector3.create(
+              AutoMovieCoreVector3.create(
                 side * width * 0.43,
                 y - height * 0.24,
                 z + 0.38 + thickness,
@@ -356,20 +356,20 @@ export function createScenicShipArchetype(
     const houseBack: number = helmZ - houseLength / 2;
     builder.box(
       "wheelhouse-roof",
-      AutoMovieEngineVector3.create(houseWidth, 0.14, houseLength),
-      AutoMovieEngineVector3.create(0, roofY, helmZ),
+      AutoMovieCoreVector3.create(houseWidth, 0.14, houseLength),
+      AutoMovieCoreVector3.create(0, roofY, helmZ),
       { color: "#d8dadd" },
     );
     builder.box(
       "wheelhouse-front",
-      AutoMovieEngineVector3.create(houseWidth, 1.05, 0.12),
-      AutoMovieEngineVector3.create(0, deckY + 0.525, houseFront - 0.06),
+      AutoMovieCoreVector3.create(houseWidth, 1.05, 0.12),
+      AutoMovieCoreVector3.create(0, deckY + 0.525, houseFront - 0.06),
       { color: "#d8dadd" },
     );
     builder.box(
       "wheelhouse-window",
-      AutoMovieEngineVector3.create(houseWidth, roofY - deckY - 1.05, 0.065),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(houseWidth, roofY - deckY - 1.05, 0.065),
+      AutoMovieCoreVector3.create(
         0,
         (roofY + deckY + 1.05) / 2,
         houseFront - 0.045,
@@ -380,8 +380,8 @@ export function createScenicShipArchetype(
       const x: number = side * (houseWidth / 2 - 0.06);
       builder.box(
         `wheelhouse-side-${side}`,
-        AutoMovieEngineVector3.create(0.12, 1.05, houseLength),
-        AutoMovieEngineVector3.create(x, deckY + 0.525, helmZ),
+        AutoMovieCoreVector3.create(0.12, 1.05, houseLength),
+        AutoMovieCoreVector3.create(x, deckY + 0.525, helmZ),
         { color: "#d8dadd" },
       );
       for (const [end, z] of [
@@ -390,8 +390,8 @@ export function createScenicShipArchetype(
       ] as const)
         builder.box(
           `wheelhouse-pillar-${side}-${end}`,
-          AutoMovieEngineVector3.create(0.12, roofY - deckY - 1.05, 0.12),
-          AutoMovieEngineVector3.create(x, (roofY + deckY + 1.05) / 2, z),
+          AutoMovieCoreVector3.create(0.12, roofY - deckY - 1.05, 0.12),
+          AutoMovieCoreVector3.create(x, (roofY + deckY + 1.05) / 2, z),
           { color: "#d8dadd" },
         );
     }
@@ -400,8 +400,8 @@ export function createScenicShipArchetype(
   // A plain pedestal gives the performer a screen-facing direction marker.
   builder.box(
     "helm-pedestal",
-    AutoMovieEngineVector3.create(0.36, 0.9, 0.24),
-    AutoMovieEngineVector3.create(0, deckY + 0.45, helmZ + 0.6),
+    AutoMovieCoreVector3.create(0.36, 0.9, 0.24),
+    AutoMovieCoreVector3.create(0, deckY + 0.45, helmZ + 0.6),
     { color: "#695442" },
   );
   return { success: true, value: builder.build(d.mass) };

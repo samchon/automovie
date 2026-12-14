@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanGrasp,
@@ -59,14 +59,14 @@ export function meetingClaspCandidates(
     normal: surface.normal,
     forward: humanMeetingClaspForward(surface.normal, side),
   });
-  const about: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-    AutoMovieEngineQuaternion.prepareAxisAngle(surface.normal);
+  const about: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
+    AutoMovieCoreQuaternion.prepareAxisAngle(surface.normal);
   const wristAt: ReturnType<typeof preparePlaceHumanHandSurface> =
     preparePlaceHumanHandSurface(palm.point);
   const bones: ReturnType<typeof humanClaspClearanceBones> =
     humanClaspClearanceBones(side);
-  const shoulder: IAutoMovieVector3 = role.bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
-  const elbow: number = AutoMovieEngineBoneIndex[`${side}LowerArm`];
+  const shoulder: IAutoMovieVector3 = role.bones[AutoMovieCoreBoneIndex[`${side}UpperArm`]]!.worldPosition;
+  const elbow: number = AutoMovieCoreBoneIndex[`${side}LowerArm`];
   const read: ReturnType<typeof preparePoseBones> = preparePoseBones(
     body,
     bones,
@@ -84,7 +84,7 @@ export function meetingClaspCandidates(
       (angle: number): IAutoMovieMotionHumanHand.IWrist =>
         wristAt(
           surface.point,
-          AutoMovieEngineQuaternion.multiply(about(angle), facing),
+          AutoMovieCoreQuaternion.multiply(about(angle), facing),
         ),
       [0],
       (wrist: IAutoMovieMotionHumanHand.IWrist): IAutoMovieMotionHumanGrasp.IKey[] =>
@@ -102,15 +102,15 @@ export function meetingClaspCandidates(
     );
     if (reach.miss > HUMAN_CLASP_REACHED) continue;
     const placed = read(reach.pose);
-    const upper: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const upper: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       placed[elbow]!.worldPosition,
       shoulder,
     );
     fits.push({
       reach,
-      palm: AutoMovieEngineVector3.add(
+      palm: AutoMovieCoreVector3.add(
         reach.shown.point,
-        AutoMovieEngineQuaternion.rotateVector(reach.shown.rotation, palm.point),
+        AutoMovieCoreQuaternion.rotateVector(reach.shown.rotation, palm.point),
       ),
       elevation: Math.atan2(Math.hypot(upper.x, upper.z), -upper.y) * 180 / Math.PI,
       segments: place(placed),

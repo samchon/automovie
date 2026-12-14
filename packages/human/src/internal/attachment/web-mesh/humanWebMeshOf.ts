@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineEnvelope,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreEnvelope,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConstructionPath,
@@ -35,7 +35,7 @@ export function humanWebMeshOf(
   const { levelOf, lip, prepareChart, plainAt } = surface;
 
   // Vertices: the lips and crest of every web, shared by its two children.
-  const smooth = AutoMovieEngineEnvelope.prepareSmooth();
+  const smooth = AutoMovieCoreEnvelope.prepareSmooth();
   function vertex(
     p: Vec3,
     coordinates: [number, number, number] = [Infinity, Infinity, Infinity],
@@ -144,10 +144,10 @@ export function humanWebMeshOf(
           const p: Vec3 =
             b === null
               ? a
-              : AutoMovieEngineSolidVector.add(
+              : AutoMovieCoreSolidVector.add(
                   a,
-                  AutoMovieEngineSolidVector.scale(
-                    AutoMovieEngineSolidVector.sub(b, a),
+                  AutoMovieCoreSolidVector.scale(
+                    AutoMovieCoreSolidVector.sub(b, a),
                     w,
                   ),
                 );

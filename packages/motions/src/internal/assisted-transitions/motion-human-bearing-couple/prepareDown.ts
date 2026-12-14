@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -46,12 +46,12 @@ export function prepareDown(
     bearer.root(context.offset + at.end);
   const enteredRoot: IAutoMovieMotionHumanActionContext.IRoot =
     bearer.root(context.offset);
-  const unyaw: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const unyaw: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     humanFrameTurn(bearerRoot.yaw),
   );
-  const below: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const below: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     unyaw,
-    AutoMovieEngineVector3.subtract(
+    AutoMovieCoreVector3.subtract(
       turnHumanPosture(leaving).position,
       bearerRoot.position,
     ),
@@ -99,8 +99,8 @@ export function prepareDown(
           z: below.z,
         },
         ...humanPostureHeadingAngles(
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.inverse(
+          AutoMovieCoreQuaternion.multiply(
+            AutoMovieCoreQuaternion.inverse(
               humanFrameTurn(enteredRoot.yaw),
             ),
             turnHumanPosture(entry).rotation,

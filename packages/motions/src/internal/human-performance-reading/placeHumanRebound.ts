@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanProp,
@@ -29,18 +29,18 @@ export function placeHumanRebound(
   const receiver: IAutoMovieRigidTransform =
     prepareHumanPerformanceHand(self, subject, aim.side)(to);
   const returned: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareCompose(receiver)(aim.grip);
+    AutoMovieCoreRigidTransform.prepareCompose(receiver)(aim.grip);
   const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = launch.sphere;
   const origin: IAutoMovieVector3 = sphere === undefined
     ? shown.position
-    : AutoMovieEngineRigidTransform.preparePoint(shown)(sphere.centre);
+    : AutoMovieCoreRigidTransform.preparePoint(shown)(sphere.centre);
   const destination: IAutoMovieVector3 = sphere === undefined
     ? returned.position
-    : AutoMovieEngineRigidTransform.preparePoint(returned)(sphere.centre);
+    : AutoMovieCoreRigidTransform.preparePoint(returned)(sphere.centre);
   const velocity: IAutoMovieVector3 | undefined = prepareHumanCustodyRebound(
     aim.floor,
     aim.restitution,
-    AutoMovieEngineGravity.STANDARD,
+    AutoMovieCoreGravity.STANDARD,
     sphere === undefined
       ? undefined
       : prepareHumanCustodyReboundBall(prop.body, sphere)(sphere.radius),

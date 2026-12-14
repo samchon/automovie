@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -16,6 +16,6 @@ export function wardrobeTransferDuration(
   b: IAutoMovieRigidTransform,
 ): number {
   return humanTimingTransport(
-    AutoMovieEngineVector3.distance(a.position, b.position),
+    AutoMovieCoreVector3.distance(a.position, b.position),
   );
 }

@@ -14,11 +14,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionHydrodynamics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionHydrodynamics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 
 import {
   AutoMovieMotionHumanAuthoring,
@@ -52,7 +52,7 @@ describe("perform human water immersed", () => {
   test("Pin the buoyant trim and travel of an immersed body at yaw 90", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const volumes: readonly number[] = body.profile.segments.map(
-      AutoMovieEngineMotionHydrodynamics.volume,
+      AutoMovieCoreMotionHydrodynamics.volume,
     );
     const volume: number = volumes.reduce(
       (sum: number, v: number): number => sum + v,
@@ -78,9 +78,9 @@ describe("perform human water immersed", () => {
     for (const [index, segment] of body.massModel.segments.entries()) {
       const volume: number = volumes[index]!;
       if (volume === 0) continue;
-      const bone = bones[AutoMovieEngineBoneIndex[segment.bone]]!;
+      const bone = bones[AutoMovieCoreBoneIndex[segment.bone]]!;
       const centre: number = bone.worldPosition.y +
-        AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, segment.point).y;
+        AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, segment.point).y;
       const radius: number = Math.cbrt((3 * volume) / (4 * Math.PI));
       const cap: number = Math.min(
         2 * radius,
@@ -170,10 +170,10 @@ describe("perform human water immersed", () => {
 
     function hipAt(read: ReturnType<typeof prepareRead>, t: number): IAutoMovieVector3 {
       const bones: IAutoMovieResolvedBones = hips.map(display(read(t, [])));
-      return AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(
-          bones[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition,
-          bones[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition,
+      return AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.add(
+          bones[AutoMovieCoreBoneIndex.leftUpperLeg]!.worldPosition,
+          bones[AutoMovieCoreBoneIndex.rightUpperLeg]!.worldPosition,
         ),
         0.5,
       );
@@ -256,8 +256,8 @@ describe("perform human water", () => {
     height: number,
     footHeight: number = -1,
   ): (x?: number) => IAutoMovieResolvedBones {
-    const handSlot: number = AutoMovieEngineBoneIndex.leftHand;
-    const footSlot: number = AutoMovieEngineBoneIndex.leftFoot;
+    const handSlot: number = AutoMovieCoreBoneIndex.leftHand;
+    const footSlot: number = AutoMovieCoreBoneIndex.leftFoot;
     const foot: IAutoMovieResolvedBone = {
       bone: "leftFoot",
       localRotation: IDENTITY,

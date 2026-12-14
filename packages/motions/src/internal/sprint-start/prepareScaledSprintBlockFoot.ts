@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -24,8 +24,8 @@ export function prepareScaledSprintBlockFoot(
   const x: number =
     body.rest[
       side === "left"
-        ? AutoMovieEngineBoneIndex.leftUpperLeg
-        : AutoMovieEngineBoneIndex.rightUpperLeg
+        ? AutoMovieCoreBoneIndex.leftUpperLeg
+        : AutoMovieCoreBoneIndex.rightUpperLeg
     ]!.x;
   const line: number = body.measure.footLength;
   return (behind: number): IAutoMovieMotionHumanFoot.IPlacement =>

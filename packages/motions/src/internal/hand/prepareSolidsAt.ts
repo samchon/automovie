@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieGripKind,
   AutoMovieHumanSide,
@@ -51,7 +51,7 @@ export function prepareSolidsAt(
       prepareHumanPostureBones(context.body);
     const place: ReturnType<typeof prepareHumanColliderPlacement> =
       prepareHumanColliderPlacement(context.body);
-    const index: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+    const index: number = AutoMovieCoreBoneIndex[`${side}Hand`];
     const bones: IAutoMovieResolvedBones = pose(beneath.value);
     const wrist: IAutoMovieResolvedBone = bones[index]!;
     return {

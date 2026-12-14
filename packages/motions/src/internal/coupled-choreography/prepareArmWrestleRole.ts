@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieErrorRange,
@@ -156,23 +156,23 @@ export function prepareArmWrestleRole(
   );
   const bones = read(own);
   const previous = read(context.entry.pose);
-  const ownElbow = bones[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition;
-  const otherElbow = rivalBones[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition;
+  const ownElbow = bones[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition;
+  const otherElbow = rivalBones[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition;
   const loser = role === "loser" ? ownElbow : otherElbow;
   const winner = role === "winner" ? ownElbow : otherElbow;
-  const axis = AutoMovieEngineVector3.subtract(winner, loser);
-  const rotate = AutoMovieEngineQuaternion.prepareAxisAngle(axis);
-  const wrist = bones[AutoMovieEngineBoneIndex.rightHand]!;
-  const enteredWrist = previous[AutoMovieEngineBoneIndex.rightHand]!;
-  const fromElbow = previous[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition;
+  const axis = AutoMovieCoreVector3.subtract(winner, loser);
+  const rotate = AutoMovieCoreQuaternion.prepareAxisAngle(axis);
+  const wrist = bones[AutoMovieCoreBoneIndex.rightHand]!;
+  const enteredWrist = previous[AutoMovieCoreBoneIndex.rightHand]!;
+  const fromElbow = previous[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition;
   const pitch = matched.pitch[role];
   const lean = prepareHumanTrunkPosePivot(context.body);
-  const elbowTo = AutoMovieEngineVector3.prepareLerp(fromElbow, ownElbow);
-  const handTo = AutoMovieEngineQuaternion.prepareSlerp(
+  const elbowTo = AutoMovieCoreVector3.prepareLerp(fromElbow, ownElbow);
+  const handTo = AutoMovieCoreQuaternion.prepareSlerp(
     enteredWrist.worldRotation,
     wrist.worldRotation,
   );
-  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const rivalGrip = prepareHumanCollidersPlaced(partnerBody, partnerHand)(rivalBones)
     .flatMap(({ pose, shapes }) => shapes.map((shape) => ({ shape, frame: pose })));
   const relaxed = HumanHandShape("right", "relaxed");
@@ -204,7 +204,7 @@ export function prepareArmWrestleRole(
   const atPin = phases.time("pin");
   const release = phases.time("relax");
   const end = phases.end;
-  const handed = AutoMovieEngineVector3.subtract(wrist.worldPosition, ownElbow);
+  const handed = AutoMovieCoreVector3.subtract(wrist.worldPosition, ownElbow);
   const bearing = matched.bearings[role];
   const startPoint = enteredWrist.worldPosition;
   const finish = turnHand(pin);
@@ -213,18 +213,18 @@ export function prepareArmWrestleRole(
     ...startPoint,
     y: Math.max(startPoint.y, wrist.worldPosition.y),
   };
-  const rise = AutoMovieEngineVector3.prepareLerp(startPoint, up);
-  const approachGrip = AutoMovieEngineVector3.prepareLerp(
+  const rise = AutoMovieCoreVector3.prepareLerp(startPoint, up);
+  const approachGrip = AutoMovieCoreVector3.prepareLerp(
     up,
     wrist.worldPosition,
   );
-  const withdrawGrip = AutoMovieEngineVector3.prepareLerp(finish.point, up);
-  const lower = AutoMovieEngineVector3.prepareLerp(up, startPoint);
-  const handBack = AutoMovieEngineQuaternion.prepareSlerp(
+  const withdrawGrip = AutoMovieCoreVector3.prepareLerp(finish.point, up);
+  const lower = AutoMovieCoreVector3.prepareLerp(up, startPoint);
+  const handBack = AutoMovieCoreQuaternion.prepareSlerp(
     finish.rotation,
     enteredWrist.worldRotation,
   );
-  const inverse = AutoMovieEngineMotionSampling.prepareMinimumJerkTime();
+  const inverse = AutoMovieCoreMotionSampling.prepareMinimumJerkTime();
   const keys = [
     atSet,
     go,
@@ -245,11 +245,11 @@ export function prepareArmWrestleRole(
   function turnHand(angle: number): IAutoMovieMotionHumanHand.IWrist {
     const spin = rotate(angle);
     return {
-      point: AutoMovieEngineVector3.add(
+      point: AutoMovieCoreVector3.add(
         ownElbow,
-        AutoMovieEngineQuaternion.rotateVector(spin, handed),
+        AutoMovieCoreQuaternion.rotateVector(spin, handed),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(spin, wrist.worldRotation),
+      rotation: AutoMovieCoreQuaternion.multiply(spin, wrist.worldRotation),
     };
   }
 
@@ -298,20 +298,20 @@ export function prepareArmWrestleRole(
     filmTime: number,
   ): IAutoMovieMotionError[] {
     const findings: IAutoMovieMotionError[] = [];
-    const reached = bones[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition;
-    const hand = bones[AutoMovieEngineBoneIndex.rightHand]!;
+    const reached = bones[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition;
+    const hand = bones[AutoMovieCoreBoneIndex.rightHand]!;
     const wristGoal = turnHand(angleAt(time));
     const measured = bearing.read(bones);
-    if (AutoMovieEngineVector3.distance(reached, ownElbow) > AutoMovieEngineFilmTolerance.SITE ||
-        measured === undefined || measured.clearance > AutoMovieEngineFilmTolerance.SITE ||
-        measured.clearance < -AutoMovieEngineFilmTolerance.RIGID)
+    if (AutoMovieCoreVector3.distance(reached, ownElbow) > AutoMovieCoreFilmTolerance.SITE ||
+        measured === undefined || measured.clearance > AutoMovieCoreFilmTolerance.SITE ||
+        measured.clearance < -AutoMovieCoreFilmTolerance.RIGID)
       findings.push(finding({
         kind: "reach", axis: "pin", value: pin,
         reason: "the asked turn moves the displayed elbow off its planted table support",
         fix: "reduce the pin angle or bring the seated arms nearer the support faces",
       }, filmTime, reached));
-    if (AutoMovieEngineVector3.distance(hand.worldPosition, wristGoal.point) > AutoMovieEngineFilmTolerance.SITE ||
-        AutoMovieEngineQuaternion.angle(hand.worldRotation, wristGoal.rotation) * 180 / Math.PI > AutoMovieEngineFilmTolerance.SITE_ATTITUDE)
+    if (AutoMovieCoreVector3.distance(hand.worldPosition, wristGoal.point) > AutoMovieCoreFilmTolerance.SITE ||
+        AutoMovieCoreQuaternion.angle(hand.worldRotation, wristGoal.rotation) * 180 / Math.PI > AutoMovieCoreFilmTolerance.SITE_ATTITUDE)
       findings.push(finding({
         kind: "reach", axis: "clasp", value: partner,
         reason: "the displayed hand does not follow the paired clasp through its turn",

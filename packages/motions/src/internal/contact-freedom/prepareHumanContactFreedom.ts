@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionContactFreedomSlab,
@@ -46,15 +46,15 @@ export function prepareHumanContactFreedom(
     ): IAutoMovieMotionContactFreedomSlab {
       return {
         type: "slab",
-        normal: AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(hand),
+        normal: AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.inverse(hand),
           world,
         ),
         ...spin,
       };
     }
     if (of.type === "world") {
-      const world: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const world: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         of.transform.rotation,
         normal,
       );
@@ -73,7 +73,7 @@ export function prepareHumanContactFreedom(
       return {
         ...placed,
         value: inHand(
-          AutoMovieEngineQuaternion.rotateVector(placed.value.rotation, normal),
+          AutoMovieCoreQuaternion.rotateVector(placed.value.rotation, normal),
           hand,
         ),
       };

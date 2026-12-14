@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionCycle,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreMotionCycle,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieMotionEntityPlan,
@@ -39,8 +39,8 @@ export function prepareVehicleOars<Link extends string>(
   const catchRatio: (angle: number) => number = prepareSlip(oars.slip.catch);
   const finishRatio: (angle: number) => number = prepareSlip(oars.slip.finish);
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const liftGroups: readonly IAutoMovieVehicle.IOarLift<Link>[] = oars.touch === undefined
     ? oars.lift
     : [{ links: oars.lift, working: 0, touch: oars.touch, clear: oars.clear }];
@@ -131,7 +131,7 @@ export function prepareVehicleOars<Link extends string>(
       }
       return travels;
     },
-    cycle: AutoMovieEngineMotionCycle.prepareFromTurns({
+    cycle: AutoMovieCoreMotionCycle.prepareFromTurns({
       name: "stroke",
       turns: (t: number): number => trajectory.at(t).distance / oars.stroke,
       period: (t: number): number => {

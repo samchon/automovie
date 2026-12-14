@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieMeshCriticalVertex,
@@ -40,7 +40,7 @@ export function observeRecoverySourceTerminals(
   if (high === Number.MAX_VALUE)
     return refuseRecoveryAdmission("$input.heights", high, "A source maximum with a larger representable bound.",
       "Source maximum has no larger half-space bound", "Work in the registered millimetre frame within the available range.");
-  const upper: number = AutoMovieEngineMath.adjacentFloat64(high, true);
+  const upper: number = AutoMovieCoreMath.adjacentFloat64(high, true);
   const events: IAutoMovieMeshCriticalVertex[] = findRecoveryCriticalVertices(
     prepared.mesh,
     input.axis,

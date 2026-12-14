@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 
 /**
  * A weight's stop keys through its points; a point at or before the one
@@ -6,8 +6,8 @@ import { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
  */
 export function weightKeys(
   points: readonly { time: number; value: number }[],
-): AutoMovieEngineMotionKeyCurve.IKey[] {
-  const keys: AutoMovieEngineMotionKeyCurve.IKey[] = [];
+): AutoMovieCoreMotionKeyCurve.IKey[] {
+  const keys: AutoMovieCoreMotionKeyCurve.IKey[] = [];
   for (const { time, value } of points) {
     if (keys.length !== 0 && time <= keys[keys.length - 1]!.time) keys.pop();
     keys.push({ type: "stop", time, value });

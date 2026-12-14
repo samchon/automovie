@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
@@ -37,7 +37,7 @@ export function placeRideFeetAdmit(
     const socket: IAutoMovieHumanoidSurfaces.IFrame = context.body.surfaces.sockets[
       foot.side === "left" ? "ballLeft" : "ballRight"
     ];
-    return { foot, socket, bone: AutoMovieEngineBoneIndex[socket.bone] };
+    return { foot, socket, bone: AutoMovieCoreBoneIndex[socket.bone] };
   });
   // Each foot has its own side and so its own socket bone: none repeats.
   const bones: IHumanPoseBones = preparePoseBones(
@@ -53,14 +53,14 @@ export function placeRideFeetAdmit(
     const filmT: number = context.offset + t;
     for (const { foot, socket, bone: index } of supports) {
       const bone: IAutoMovieResolvedBone = placed[index]!;
-      const shown: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const shown: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         bone.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           bone.worldRotation,
           socket.point,
         ),
       );
-      const gap: number = AutoMovieEngineVector3.distance(
+      const gap: number = AutoMovieCoreVector3.distance(
         shown,
         foot.at(filmT).point,
       );

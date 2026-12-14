@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -12,8 +12,8 @@ export function worldPoint(
   frame: IAutoMovieRigidTransform,
   local: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
+  return AutoMovieCoreVector3.add(
     frame.position,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, local),
+    AutoMovieCoreQuaternion.rotateVector(frame.rotation, local),
   );
 }

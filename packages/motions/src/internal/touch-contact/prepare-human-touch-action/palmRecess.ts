@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -24,7 +24,7 @@ export function palmRecess(
 ): number {
   const palm: IAutoMovieMotionHumanHand.IFrame =
     prepareOffset(body, side, "palm", "flat")();
-  const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const inward: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     palm.normal,
     -1,
   );
@@ -36,10 +36,10 @@ export function palmRecess(
       rotation: segment.rotation,
     };
     for (const shape of segment.shapes) {
-      const distance: ReturnType<ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance>> =
-        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(pose);
+      const distance: ReturnType<ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance>> =
+        AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(pose);
       const signed: (back: number) => number = (back: number): number => {
-        const point: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+        const point: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
           palm.point,
           palm.normal,
           -back,
@@ -51,29 +51,29 @@ export function palmRecess(
       // -palm.normal, then minimize the 1D convex signed distance over [0, far]
       // to obtain a guaranteed interior bracket regardless of wrist-origin offset.
       const dorsal: IAutoMovieVector3 =
-        AutoMovieEnginePhysics.preparePhysicalShapeSupport(shape)(pose, inward);
-      const far: number = AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(palm.point, dorsal),
+        AutoMovieCorePhysics.preparePhysicalShapeSupport(shape)(pose, inward);
+      const far: number = AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(palm.point, dorsal),
         palm.normal,
       );
       if (far <= 0) continue;
-      const deepest: ReturnType<typeof AutoMovieEngineMath.bracketedMinimum> =
-        AutoMovieEngineMath.bracketedMinimum(
+      const deepest: ReturnType<typeof AutoMovieCoreMath.bracketedMinimum> =
+        AutoMovieCoreMath.bracketedMinimum(
           signed,
           0,
           far,
-          AutoMovieEngineFilmTolerance.REFINEMENT,
+          AutoMovieCoreFilmTolerance.REFINEMENT,
         );
       if (deepest.value > 0) continue;
-      const back: number = AutoMovieEngineMath.bracketedBisection(
+      const back: number = AutoMovieCoreMath.bracketedBisection(
         (t: number): boolean => signed(t) > 0,
         0,
         deepest.at,
-        AutoMovieEngineFilmTolerance.REFINEMENT,
+        AutoMovieCoreFilmTolerance.REFINEMENT,
       );
       const seated: number = back + Math.min(
         Math.max(0, deepest.at - back),
-        2 * AutoMovieEngineFilmTolerance.REFINEMENT,
+        2 * AutoMovieCoreFilmTolerance.REFINEMENT,
       );
       if (recess === undefined || seated < recess) recess = seated;
     }

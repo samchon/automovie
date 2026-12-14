@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
@@ -76,7 +76,7 @@ export function dress(
           of: { type: "site", site: `temple${Other}` },
           transform: {
             position: { x: 0, y: 0, z: 0 },
-            rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+            rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
               x: 0,
               y: 1,
               z: 0,

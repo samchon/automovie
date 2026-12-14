@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEnginePhysicalRotationVector,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCorePhysicalRotationVector,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { prepareRelateHumanRotation } from "../../action-preparation/prepareRelateHumanRotation";
@@ -49,7 +49,7 @@ export function bake(
         // A toe rolls off within a frame. Fit the sole down to the same
         // interval that distinguishes a stance from a pivot.
         finest: WALK_WINDOWS_STEP / duration,
-        tolerance: { kind: "absolute", absolute: AutoMovieEngineFilmTolerance.REFINEMENT },
+        tolerance: { kind: "absolute", absolute: AutoMovieCoreFilmTolerance.REFINEMENT },
         evaluate: (u: number): readonly number[] => {
           const { ankle, rotation, toes }: IWalkFootEnd =
             u === 0 ? first : span.read!(u);
@@ -102,9 +102,9 @@ export function bake(
       );
       function at(value: readonly number[]): readonly number[] {
         return quaternion(
-          AutoMovieEngineQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(
             origin,
-            AutoMovieEnginePhysicalRotationVector.exp({
+            AutoMovieCorePhysicalRotationVector.exp({
               x: value[3]! / lever,
               y: value[4]! / lever,
               z: value[5]! / lever,
@@ -130,7 +130,7 @@ export function bake(
       const carry: ((time: number) => number) | undefined =
         endpoint === undefined
           ? undefined
-          : AutoMovieEngineMotionSampling.prepareCarriedRate(length);
+          : AutoMovieCoreMotionSampling.prepareCarriedRate(length);
       // Converting the whole span's rotation vector to this cell's own
       // origin is nonlinear when the foot turns as it swings. Put back the
       // exact local pitch rate at toe-off after that conversion.
@@ -192,7 +192,7 @@ function prepareRateBias(
 ): ((u: number) => readonly number[]) | undefined {
   const rate: IWalkFootRate | undefined = firstRate ?? lastRate;
   if (rate === undefined) return undefined;
-  const carry: (t: number) => number = AutoMovieEngineMotionSampling.prepareCarriedRate(
+  const carry: (t: number) => number = AutoMovieCoreMotionSampling.prepareCarriedRate(
     duration,
   );
   // Only one endpoint of a rocker or swing has a carried rate.

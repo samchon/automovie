@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieQuaternion,
@@ -30,7 +30,7 @@ export function prepareAlignHumanHandSurface(
 ) => IAutoMovieQuaternion {
   const own: IAutoMovieQuaternion | undefined = projected(rest);
   const inverse: IAutoMovieQuaternion | undefined =
-    own === undefined ? undefined : AutoMovieEngineQuaternion.inverse(own);
+    own === undefined ? undefined : AutoMovieCoreQuaternion.inverse(own);
   return (
     world: Pick<IAutoMovieMotionHumanHand.IFrame, HumanHandAxis>,
   ): IAutoMovieQuaternion => {

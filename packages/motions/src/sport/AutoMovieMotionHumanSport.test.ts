@@ -7,10 +7,10 @@ import {
   AutoMovieArchetypeTable,
 } from "@automovie/archetypes";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -276,7 +276,7 @@ describe("AutoMovieMotionHumanSport", () => {
     const [shape] = model.shapes();
     if (shape?.kind !== "sphere") throw new Error("Expected a football sphere");
     const foot: IAutoMovieVector3 =
-      performer.rest[AutoMovieEngineBoneIndex.rightFoot]!;
+      performer.rest[AutoMovieCoreBoneIndex.rightFoot]!;
     const toe: number =
       foot.z + prepareHumanFootOffset(performer, "right", "toe")().z;
     const centre: IAutoMovieVector3 = {
@@ -287,7 +287,7 @@ describe("AutoMovieMotionHumanSport", () => {
     const ball: IAutoMovieMotionHumanProp = {
       subject: "ball",
       frame: {
-        position: AutoMovieEngineVector3.subtract(
+        position: AutoMovieCoreVector3.subtract(
           centre,
           shape.transform.position,
         ),
@@ -385,12 +385,12 @@ describe("AutoMovieMotionHumanSport", () => {
     const [shape] = model.shapes();
     if (shape?.kind !== "sphere") throw new Error("Expected a football sphere");
     const head: IAutoMovieVector3 =
-      performer.rest[AutoMovieEngineBoneIndex.head]!;
+      performer.rest[AutoMovieCoreBoneIndex.head]!;
     const centre: IAutoMovieVector3 = { x: head.x, y: head.y, z: head.z + 0.25 };
     const ball: IAutoMovieMotionHumanProp = {
       subject: "ball",
       frame: {
-        position: AutoMovieEngineVector3.subtract(centre, shape.transform.position),
+        position: AutoMovieCoreVector3.subtract(centre, shape.transform.position),
         rotation: { x: 0, y: 0, z: 0, w: 1 },
       },
       points: {},
@@ -479,7 +479,7 @@ describe("AutoMovieMotionHumanSport", () => {
     const ball: IAutoMovieMotionHumanProp = {
       subject: "ball",
       frame: {
-        position: AutoMovieEngineVector3.subtract(centre, shape.transform.position),
+        position: AutoMovieCoreVector3.subtract(centre, shape.transform.position),
         rotation: identity,
       },
       points: {},
@@ -688,7 +688,7 @@ describe("AutoMovieMotionHumanSport", () => {
           ),
         ).bones;
         return bones.map(
-          (bone) => shown[AutoMovieEngineBoneIndex[bone]]!.worldPosition,
+          (bone) => shown[AutoMovieCoreBoneIndex[bone]]!.worldPosition,
         );
       };
     }
@@ -696,19 +696,19 @@ describe("AutoMovieMotionHumanSport", () => {
     const half = start({ intensity: 0.5 });
     bones.forEach((bone, i: number): void => {
       assert.ok(
-        AutoMovieEngineVector3.distance(half("set")[i]!, full("set")[i]!) < 1e-9,
+        AutoMovieCoreVector3.distance(half("set")[i]!, full("set")[i]!) < 1e-9,
         `${bone} keeps its set place`,
       );
       const travel = (of: typeof full): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.subtract(of("exit")[i]!, of("set")[i]!);
-      const halved: number = AutoMovieEngineVector3.distance(
+        AutoMovieCoreVector3.subtract(of("exit")[i]!, of("set")[i]!);
+      const halved: number = AutoMovieCoreVector3.distance(
         travel(half),
-        AutoMovieEngineVector3.scale(travel(full), 0.5),
+        AutoMovieCoreVector3.scale(travel(full), 0.5),
       );
       assert.ok(
-        AutoMovieEngineVector3.length(travel(full)) > 0.1 &&
-          halved <= AutoMovieEngineFilmTolerance.SITE,
-        `${bone} travels ${AutoMovieEngineVector3.length(travel(half))} m at half intensity, ${AutoMovieEngineVector3.length(travel(full))} m at full; off by ${halved} m`,
+        AutoMovieCoreVector3.length(travel(full)) > 0.1 &&
+          halved <= AutoMovieCoreFilmTolerance.SITE,
+        `${bone} travels ${AutoMovieCoreVector3.length(travel(half))} m at half intensity, ${AutoMovieCoreVector3.length(travel(full))} m at full; off by ${halved} m`,
       );
     });
   });
@@ -844,8 +844,8 @@ describe("relay pass", async () => {
           type: "offset",
           of: { type: "root" },
           transform: {
-            position: AutoMovieEngineVector3.add(
-              body.rest[AutoMovieEngineBoneIndex.hips]!,
+            position: AutoMovieCoreVector3.add(
+              body.rest[AutoMovieCoreBoneIndex.hips]!,
               PALM,
             ),
             rotation: { x: 0, y: Math.SQRT1_2, z: -Math.SQRT1_2, w: 0 },
@@ -954,8 +954,8 @@ describe("relay pass", async () => {
     const before = unoverlaid.bones("runner")(time);
     const after = passing.bones("runner")(time);
     for (const bone of ["hips", "spine", "leftHand", "leftFoot", "rightFoot"] as const)
-      assert.deepEqual(after[AutoMovieEngineBoneIndex[bone]], before[AutoMovieEngineBoneIndex[bone]], bone);
-    assert.notDeepEqual(after[AutoMovieEngineBoneIndex.rightHand], before[AutoMovieEngineBoneIndex.rightHand]);
+      assert.deepEqual(after[AutoMovieCoreBoneIndex[bone]], before[AutoMovieCoreBoneIndex[bone]], bone);
+    assert.notDeepEqual(after[AutoMovieCoreBoneIndex.rightHand], before[AutoMovieCoreBoneIndex.rightHand]);
   });
 });
 

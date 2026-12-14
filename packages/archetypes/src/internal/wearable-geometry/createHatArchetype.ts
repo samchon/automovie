@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -30,8 +30,8 @@ export function createHatArchetype(
   builder.rod(
     "brim",
     d.width / 2,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, WORN_PROP_DRAW_THIN, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, WORN_PROP_DRAW_THIN, 0),
     {
       color: "#3a3d42",
     },
@@ -39,8 +39,8 @@ export function createHatArchetype(
   builder.rod(
     "crown",
     d.depth / 2,
-    AutoMovieEngineVector3.create(0, WORN_PROP_DRAW_THIN, 0),
-    AutoMovieEngineVector3.create(0, d.height, 0),
+    AutoMovieCoreVector3.create(0, WORN_PROP_DRAW_THIN, 0),
+    AutoMovieCoreVector3.create(0, d.height, 0),
     {
       color: "#3a3d42",
     },
@@ -50,13 +50,13 @@ export function createHatArchetype(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         -(d.width / 2 - 0.02),
         WORN_PROP_DRAW_THIN / 2,
         0,
       ),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "precision",
@@ -68,9 +68,9 @@ export function createHatArchetype(
     id: "wear",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, d.height - WORN_PROP_DRAW_THIN, 0),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, d.height - WORN_PROP_DRAW_THIN, 0),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
   });

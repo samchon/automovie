@@ -3,9 +3,9 @@ import { test } from "vitest";
 
 import { AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanChestTrap,
@@ -41,14 +41,14 @@ test("hands an incoming ball off at the chest trap cue while the feet stay plant
     entry,
     { target: { type: "site", site: "sternum" } },
   )(0));
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     sternum.rotation,
     { x: 0, y: 1, z: 0 },
   );
   const model = requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create({ kind: "football" }));
   const [shape] = model.shapes();
   if (shape?.kind !== "sphere") throw new Error("Expected a football sphere");
-  const target: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const target: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     sternum.position,
     normal,
     shape.radius,
@@ -56,7 +56,7 @@ test("hands an incoming ball off at the chest trap cue while the feet stay plant
   const ball = AutoMovieMotionHumanObject.prop(
     "ball",
     model,
-    { at: AutoMovieEngineVector3.subtract(target, shape.transform.position), yaw: 0 },
+    { at: AutoMovieCoreVector3.subtract(target, shape.transform.position), yaw: 0 },
   );
   const p: IAutoMovieMotionHumanChestTrap = {
     ball: ball.subject,
@@ -68,12 +68,12 @@ test("hands an incoming ball off at the chest trap cue while the feet stay plant
   const incoming: IAutoMovieMotionPropLaunch = {
     prop: ball.subject,
     time: 0,
-    point: AutoMovieEngineVector3.addScaled(ball.frame.position, normal, p.impact),
-    velocity: AutoMovieEngineVector3.scale(normal, -1),
+    point: AutoMovieCoreVector3.addScaled(ball.frame.position, normal, p.impact),
+    velocity: AutoMovieCoreVector3.scale(normal, -1),
   };
   const frame = (time: number): IAutoMovieRigidTransform => ({
     ...ball.frame,
-    position: AutoMovieEngineVector3.addScaled(incoming.point, incoming.velocity, time),
+    position: AutoMovieCoreVector3.addScaled(incoming.point, incoming.velocity, time),
   });
   const receiving: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanChestTrap> = {
     ...context,

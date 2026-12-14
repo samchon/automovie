@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 import type { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
@@ -9,7 +9,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 
 function carrier(kind: AutoMovieArchetypeHolster.Kind, params: Omit<AutoMovieArchetypeHolster.IParams, "kind">, seed: number = 1) {
   return requireArchetypeFixture(buildStageCarrierConstruction(kind, params, seed, (builder, _d, slots): void => {
-    for (let k: number = 0; k <= slots; k++) builder.ball(`cell${k}`, 0.01, AutoMovieEngineVector3.create(0, 0.01 + 0.02 * k, 0));
+    for (let k: number = 0; k <= slots; k++) builder.ball(`cell${k}`, 0.01, AutoMovieCoreVector3.create(0, 0.01 + 0.02 * k, 0));
   }));
 }
 

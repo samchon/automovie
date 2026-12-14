@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionCoupling,
@@ -61,8 +61,8 @@ export function prepareHumanCarriedCouplingPosePosture(
         surface: frame === undefined
           ? undefined
           : {
-              index: AutoMovieEngineBoneIndex[frame.bone],
-              read: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+              index: AutoMovieCoreBoneIndex[frame.bone],
+              read: AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
                 frame,
               ),
             },
@@ -87,11 +87,11 @@ export function prepareHumanCarriedCouplingPosePosture(
       keyPose.joints,
     ),
   };
-  const keyTurn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+  const keyTurn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     key.rotation,
-    AutoMovieEngineQuaternion.inverse(humanPostureHeading(keyed)),
+    AutoMovieCoreQuaternion.inverse(humanPostureHeading(keyed)),
   );
-  const index: number = AutoMovieEngineBoneIndex[anchor];
+  const index: number = AutoMovieCoreBoneIndex[anchor];
   const carriedBySecond: boolean = carrier === SECOND;
   return (
     bearer: IAutoMovieMotionHumanCarriedCouplingPose.IBearer,
@@ -113,15 +113,15 @@ export function prepareHumanCarriedCouplingPosePosture(
 
     // The borne root frame: the anchor's displayed frame composed with the
     // key frame.
-    const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const root: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       anchored.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         anchored.worldRotation,
         key.position,
       ),
     );
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(anchored.worldRotation, keyTurn),
+    const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(anchored.worldRotation, keyTurn),
     );
     const placed: IAutoMovieMotionHumanPosture = {
       ...keyed,
@@ -131,7 +131,7 @@ export function prepareHumanCarriedCouplingPosePosture(
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
     if (grips.length !== 0) {
       const back: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.inverse(turn);
+        AutoMovieCoreQuaternion.inverse(turn);
       for (const { role, onSecond, surface, left, palm } of grips) {
         const holder: IAutoMovieMotionHumanCarriedCouplingPose.IBearer = given(
           onSecond ? second : bearer,
@@ -141,14 +141,14 @@ export function prepareHumanCarriedCouplingPosePosture(
         const at: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
           read(holder.bones[index]!);
         const goal: IAutoMovieHumanLimbGoal = palm(placed, {
-          point: AutoMovieEngineVector3.add(
+          point: AutoMovieCoreVector3.add(
             root,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               back,
-              AutoMovieEngineVector3.subtract(at.point, root),
+              AutoMovieCoreVector3.subtract(at.point, root),
             ),
           ),
-          normal: AutoMovieEngineQuaternion.rotateVector(back, at.normal),
+          normal: AutoMovieCoreQuaternion.rotateVector(back, at.normal),
         });
         if (left) limbs.leftArm = goal;
         else limbs.rightArm = goal;

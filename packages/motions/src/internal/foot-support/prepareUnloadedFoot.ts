@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -52,8 +52,8 @@ export function prepareUnloadedFoot(
     if (excess <= 0) return goal;
     return {
       ...goal,
-      rotation: AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.prepareAxisAngle(bent.axis)(excess),
+      rotation: AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.prepareAxisAngle(bent.axis)(excess),
         goal.rotation,
       ),
     };

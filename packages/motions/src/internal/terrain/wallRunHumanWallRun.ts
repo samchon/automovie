@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -133,13 +133,13 @@ export function wallRunHumanWallRun(
   }
   // The point of the face in front of a foot at a height, a sole off it.
   function before(side: AutoMovieHumanSide, height: number): IAutoMovieVector3 {
-    const along: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(toe(side), wall.center),
+    const along: number = AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(toe(side), wall.center),
       wall.axis,
     );
-    return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.addScaled(wall.center, wall.axis, along),
-      { ...AutoMovieEngineVector3.scale(wall.normal, sole), y: height },
+    return AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.addScaled(wall.center, wall.axis, along),
+      { ...AutoMovieCoreVector3.scale(wall.normal, sole), y: height },
     );
   }
   function floor(side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.IHold {
@@ -162,7 +162,7 @@ export function wallRunHumanWallRun(
     effector: { type: "foot", side: trail },
     target: {
       type: "surface",
-      under: AutoMovieEngineVector3.addScaled(
+      under: AutoMovieCoreVector3.addScaled(
         before(trail, 0),
         wall.normal,
         stepIn,
@@ -230,8 +230,8 @@ export function wallRunHumanWallRun(
     // the feet as they enter, whichever way the face's axis runs: a hand sent
     // to the other side crosses the forearms.
     const leftward: number =
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(leftToe, rightToe),
+      AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(leftToe, rightToe),
         wall.axis,
       ) >= 0
         ? 1
@@ -240,7 +240,7 @@ export function wallRunHumanWallRun(
       return {
         effector: { type: "hand", side },
         target: wall.at(
-          AutoMovieEngineVector3.addScaled(
+          AutoMovieCoreVector3.addScaled(
             top,
             wall.axis,
             (side === "left" ? 1 : -1) * leftward * measure.shoulderHalfWidth,

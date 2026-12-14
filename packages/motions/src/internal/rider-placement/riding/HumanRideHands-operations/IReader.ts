@@ -1,4 +1,4 @@
-import type { AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
+import type { AutoMovieCoreRigidCarrierSample } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanMountRider,
   IAutoMovieRigidTransform,
@@ -14,7 +14,7 @@ export interface IReader {
   at: (
     film: number,
     frame: IAutoMovieRigidTransform,
-    sample?: AutoMovieEngineRigidCarrierSample.IRead,
+    sample?: AutoMovieCoreRigidCarrierSample.IRead,
   ) => IHumanRideHandsMaterialGrip;
   across: NonNullable<IAutoMovieMotionHumanMountRider.IHoldGrip["across"]> | undefined;
   cross: number | undefined;

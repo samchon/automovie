@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -149,7 +149,7 @@ export function prepareGripDrive<Instant extends string>(
                         : ORIGIN.position,
                   rotation:
                     props.mechanism.type === "turn"
-                      ? AutoMovieEngineQuaternion.prepareAxisAngle(UP)(amount)
+                      ? AutoMovieCoreQuaternion.prepareAxisAngle(UP)(amount)
                       : ORIGIN.rotation,
                 },
               },

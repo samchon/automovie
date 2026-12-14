@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+} from "@automovie/core";
 import type {
   IAutoMovieClosestSegmentPoints,
   IAutoMovieResolvedBones,
@@ -18,15 +18,15 @@ import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
 export function prepareHumanFitPairGap(
   pair: IHumanFitPairsPair,
 ): (bones: IAutoMovieResolvedBones) => IHumanFitPairsGap {
-  const aBone: number = AutoMovieEngineBoneIndex[pair.a.bone];
-  const aEnd: number = AutoMovieEngineBoneIndex[pair.a.end];
-  const bBone: number = AutoMovieEngineBoneIndex[pair.b.bone];
-  const bEnd: number = AutoMovieEngineBoneIndex[pair.b.end];
+  const aBone: number = AutoMovieCoreBoneIndex[pair.a.bone];
+  const aEnd: number = AutoMovieCoreBoneIndex[pair.a.end];
+  const bBone: number = AutoMovieCoreBoneIndex[pair.b.bone];
+  const bEnd: number = AutoMovieCoreBoneIndex[pair.b.end];
   const aRadius: number = pair.a.radius;
   const bRadius: number = pair.b.radius;
   return (bones: IAutoMovieResolvedBones): IHumanFitPairsGap => {
     const w: IAutoMovieClosestSegmentPoints =
-      AutoMovieEngineMath.closestPointsBetweenSegments(
+      AutoMovieCoreMath.closestPointsBetweenSegments(
         bones[aBone]!.worldPosition,
         bones[aEnd]!.worldPosition,
         bones[bBone]!.worldPosition,

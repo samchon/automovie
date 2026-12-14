@@ -1,8 +1,8 @@
-import { AutoMovieEnginePlanarHull } from "@automovie/engine";
+import { AutoMovieCorePlanarHull } from "@automovie/core";
 
 /**
  * The corners of floor points' hull.
  */
 export const vertices: ReturnType<
-  typeof AutoMovieEnginePlanarHull.prepareVertices<"x", "z">
-> = AutoMovieEnginePlanarHull.prepareVertices("x", "z");
+  typeof AutoMovieCorePlanarHull.prepareVertices<"x", "z">
+> = AutoMovieCorePlanarHull.prepareVertices("x", "z");

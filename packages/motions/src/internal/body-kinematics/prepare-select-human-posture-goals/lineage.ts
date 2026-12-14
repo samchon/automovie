@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -12,7 +12,7 @@ export function lineage(
   bone: AutoMovieHumanoidBone,
 ): AutoMovieHumanoidBone[] {
   const parent: AutoMovieHumanoidBone | null | undefined =
-    body.bones[AutoMovieEngineBoneIndex[bone]]?.parent;
+    body.bones[AutoMovieCoreBoneIndex[bone]]?.parent;
   return parent === undefined || parent === null
     ? [bone]
     : [bone, ...lineage(body, parent)];

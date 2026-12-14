@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -31,25 +31,25 @@ export function prepareHumanPlacedCarryFrom(
   const trunk: ReturnType<typeof prepareResolveHumanTrunk> =
     prepareResolveHumanTrunk(body, HUMAN_BONES_CHEST);
   const from: IAutoMovieResolvedBone =
-    trunk(standing)[AutoMovieEngineBoneIndex.chest]!;
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    trunk(standing)[AutoMovieCoreBoneIndex.chest]!;
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     from.worldRotation,
   );
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): ((point: IAutoMovieVector3) => IAutoMovieVector3) => {
     const to: IAutoMovieResolvedBone =
-      trunk(posture)[AutoMovieEngineBoneIndex.chest]!;
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      trunk(posture)[AutoMovieCoreBoneIndex.chest]!;
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       to.worldRotation,
       inverse,
     );
     return (point: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         to.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           rotation,
-          AutoMovieEngineVector3.subtract(point, from.worldPosition),
+          AutoMovieCoreVector3.subtract(point, from.worldPosition),
         ),
       );
   };

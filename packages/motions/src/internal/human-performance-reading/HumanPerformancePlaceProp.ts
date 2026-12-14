@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneNames } from "@automovie/engine";
+import { AutoMovieCoreBoneNames } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -84,7 +84,7 @@ export function HumanPerformancePlaceProp(
   const entered: (() => IAutoMovieResolvedBones)[] = [];
   const demands: ((t: number) => IAutoMovieResolvedBones)[] = [];
   function bones(index: number, t: number): IAutoMovieResolvedBones {
-    const read = (demands[index] ??= laid!([AutoMovieEngineBoneNames[index]!]));
+    const read = (demands[index] ??= laid!([AutoMovieCoreBoneNames[index]!]));
     return read(t);
   }
   return (subject: string): IHumanPerformancePropMaterialReader &
@@ -107,7 +107,7 @@ export function HumanPerformancePlaceProp(
     const held: boolean = entry.holds.left === subject || entry.holds.right === subject;
     function before(index: number): IAutoMovieResolvedBones {
       const read: () => IAutoMovieResolvedBones =
-        entered[index] ??= prepareEntered([AutoMovieEngineBoneNames[index]!]);
+        entered[index] ??= prepareEntered([AutoMovieCoreBoneNames[index]!]);
       return read();
     }
     const frame: (t: number) => IAutoMovieRigidTransform = (

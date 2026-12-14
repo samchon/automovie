@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKeyframeSearch,
-  type AutoMovieEnginePlanarSupport,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKeyframeSearch,
+  type AutoMovieCorePlanarSupport,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -46,7 +46,7 @@ export function prepareProjectedQuadrupedRestPath(
   let previous: ISupportKnot = begin;
   // This floor only limits further subdivision. It never admits a refused
   // pose. A transfer unresolved at this spatial resolution is refused.
-  const smallest: number = AutoMovieEngineFilmTolerance.REFINEMENT / model.reach;
+  const smallest: number = AutoMovieCoreFilmTolerance.REFINEMENT / model.reach;
   const probes: readonly number[] = [0.25, 0.5, 0.75];
   for (const ratio of events) {
     const where: IQuadrupedRestPathPlacement = place(ratio);
@@ -62,7 +62,7 @@ export function prepareProjectedQuadrupedRestPath(
   }
   const finished = refine(previous, end);
   if (!finished.success) return { ...finished, warnings };
-  const segment: ReturnType<typeof AutoMovieEngineKeyframeSearch.prepareSegment> = AutoMovieEngineKeyframeSearch.prepareSegment(
+  const segment: ReturnType<typeof AutoMovieCoreKeyframeSearch.prepareSegment> = AutoMovieCoreKeyframeSearch.prepareSegment(
     keys.length,
     (index: number): number => keys[index]!.ratio,
     "next",
@@ -192,7 +192,7 @@ export function prepareProjectedQuadrupedRestPath(
     const fourth: number = to.goal.directions.fourth - from.goal.directions.fourth;
     return (where: IQuadrupedRestPathPlacement): IQuadrupedRestSupportPreference => {
       const share: number = span === 0 ? 0 : (where[clock] - start) / span;
-      const directions: AutoMovieEnginePlanarSupport.IPreferredDistal = {
+      const directions: AutoMovieCorePlanarSupport.IPreferredDistal = {
         third: from.goal.directions.third + third * share,
         fourth: from.goal.directions.fourth + fourth * share,
       };

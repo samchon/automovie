@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -36,8 +36,8 @@ export function prepareWardrobeGripRoll(
   );
   const {
     share,
-  }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  }: ReturnType<typeof AutoMovieCoreMotionSampling.prepareMinimumJerk> =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (
     posture: IAutoMovieMotionHumanPosture,
     desired: IAutoMovieRigidTransform,
@@ -46,12 +46,12 @@ export function prepareWardrobeGripRoll(
   ): IAutoMovieRigidTransform => {
     if (ratio <= 0) return ORIGIN;
     const turn: IAutoMovieRigidTransform["rotation"] =
-      AutoMovieEngineRigidTransform.prepareRelative(
+      AutoMovieCoreRigidTransform.prepareRelative(
         displayed ?? shown(posture),
       )(desired).rotation;
     return {
       ...ORIGIN,
-      rotation: AutoMovieEngineQuaternion.prepareSlerp(
+      rotation: AutoMovieCoreQuaternion.prepareSlerp(
         ORIGIN.rotation,
         turn,
       )(share(ratio)),

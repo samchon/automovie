@@ -1,4 +1,4 @@
-import type { AutoMovieEnginePhysics } from "@automovie/engine";
+import type { AutoMovieCorePhysics } from "@automovie/core";
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
 import type { prepareCandidates } from "./prepareCandidates";
@@ -7,6 +7,6 @@ export interface IShape {
   index: number;
   sphere: boolean;
   transform: IAutoMoviePhysicalShape["transform"];
-  bounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBoundsFromFrame>;
+  bounds: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeBoundsFromFrame>;
   candidates: ReturnType<typeof prepareCandidates> | undefined;
 }

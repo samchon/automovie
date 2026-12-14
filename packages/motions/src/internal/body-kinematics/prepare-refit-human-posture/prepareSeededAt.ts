@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKinematics } from "@automovie/engine";
+import type { AutoMovieCoreMotionKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -42,11 +42,11 @@ export function prepareSeededAt(
     goal: IAutoMovieHumanLimbGoal,
     seed: NonNullable<IAutoMovieHumanLimbGoal["seed"]>,
   ): IAutoMovieSeededChainFit | null => {
-    let source: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace | undefined;
+    let source: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace | undefined;
     const place: ReturnType<typeof at> = at(
       pose,
       goal,
-      (workspace: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace): void => {
+      (workspace: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace): void => {
         source = workspace;
       },
     );

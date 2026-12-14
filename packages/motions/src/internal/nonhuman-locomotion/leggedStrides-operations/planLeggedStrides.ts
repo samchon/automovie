@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionCycle,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionCycle,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionCycle,
   IAutoMovieMotionLegged,
@@ -45,7 +45,7 @@ export function planLeggedStrides<Gait extends string, Effector extends string>(
   // starts passed over by the strict bound, as Godot's Animation::_find does
   // (scene/resources/animation.cpp).
   const cuesBy: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       cueStarts.length,
       (index: number): number => cueStarts[index]!,
     );
@@ -77,7 +77,7 @@ export function planLeggedStrides<Gait extends string, Effector extends string>(
     const duties: ReturnType<typeof prepareLeggedTableDuties> =
       prepareLeggedTableDuties(reading, gait);
     if (!duties.success) return duties;
-    const prepared = AutoMovieEngineMotionCycle.prepareFromDistance({
+    const prepared = AutoMovieCoreMotionCycle.prepareFromDistance({
       name: gait,
       profile,
       strides: readLeggedTableStrides(reading, gait),
@@ -106,8 +106,8 @@ export function planLeggedStrides<Gait extends string, Effector extends string>(
     });
   }
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
 
   // The departures after the trajectory's pauses, where a stride ends and the
   // next starts from a square stand.
@@ -120,7 +120,7 @@ export function planLeggedStrides<Gait extends string, Effector extends string>(
         instant.time,
     );
   const departuresBy: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       departures.length,
       (index: number): number => departures[index]!,
     );

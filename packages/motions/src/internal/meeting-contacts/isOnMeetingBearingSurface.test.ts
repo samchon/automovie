@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineFilmTolerance, AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance, AutoMovieCorePhysics } from "@automovie/core";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 
@@ -8,7 +8,7 @@ import { isOnMeetingBearingSurface } from "./isOnMeetingBearingSurface";
 
 describe("isOnMeetingBearingSurface", () => {
   /** A 0.4 × 0.2 × 0.4 m box; its top face lies 0.1 m above its centre. */
-  const query = AutoMovieEnginePhysics.prepareShapeContact({
+  const query = AutoMovieCorePhysics.prepareShapeContact({
     kind: "box",
     id: "table",
     material: "wood",
@@ -21,12 +21,12 @@ describe("isOnMeetingBearingSurface", () => {
 
   test("accepts a point on the face whose outward normal it is given", () => {
     assert.equal(isOnMeetingBearingSurface(query, pose, top(0), UP), true);
-    assert.equal(isOnMeetingBearingSurface(query, pose, top(0.5 * AutoMovieEngineFilmTolerance.SITE), UP), true);
-    assert.equal(isOnMeetingBearingSurface(query, pose, top(-0.5 * AutoMovieEngineFilmTolerance.SITE), UP), true);
+    assert.equal(isOnMeetingBearingSurface(query, pose, top(0.5 * AutoMovieCoreFilmTolerance.SITE), UP), true);
+    assert.equal(isOnMeetingBearingSurface(query, pose, top(-0.5 * AutoMovieCoreFilmTolerance.SITE), UP), true);
   });
 
   test("rejects a point beyond the site tolerance off the face", () => {
-    assert.equal(isOnMeetingBearingSurface(query, pose, top(2 * AutoMovieEngineFilmTolerance.SITE), UP), false);
+    assert.equal(isOnMeetingBearingSurface(query, pose, top(2 * AutoMovieCoreFilmTolerance.SITE), UP), false);
   });
 
   test("rejects a face whose normal opposes or is square to the given outward", () => {

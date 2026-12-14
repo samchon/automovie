@@ -1,10 +1,10 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieLoftRelief } from "@automovie/interface";
 
 /**
  * Evaluate a uniform cubic B-spline relief height at `(station, phase)` using
  * the exact Cox–de Boor uniform cubic weights and boundary support of
- * `@automovie/engine`.
+ * `@automovie/core`.
  *
  * Basis: `Derived` (exact uniform cubic B-spline tensor evaluation).
  */
@@ -44,10 +44,10 @@ function cubicBasis(x: number, count: number): [number, number[]] {
   return [
     i,
     [
-      AutoMovieEngineMath.pow(1 - f, 3) / 6,
-      (3 * AutoMovieEngineMath.pow(f, 3) - 6 * f ** 2 + 4) / 6,
-      (-3 * AutoMovieEngineMath.pow(f, 3) + 3 * f ** 2 + 3 * f + 1) / 6,
-      AutoMovieEngineMath.pow(f, 3) / 6,
+      AutoMovieCoreMath.pow(1 - f, 3) / 6,
+      (3 * AutoMovieCoreMath.pow(f, 3) - 6 * f ** 2 + 4) / 6,
+      (-3 * AutoMovieCoreMath.pow(f, 3) + 3 * f ** 2 + 3 * f + 1) / 6,
+      AutoMovieCoreMath.pow(f, 3) / 6,
     ],
   ];
 }

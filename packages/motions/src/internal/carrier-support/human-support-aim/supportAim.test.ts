@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineDefaultHumanoidRom, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreDefaultHumanoidRom, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieMotionHumanSupportAim,
@@ -34,11 +34,11 @@ const AIM: IAutoMovieMotionHumanSupportAim.IAim = {
 /** The support's frame at the act's start. */
 const STILL: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
-  rotation: AutoMovieEngineQuaternion.identity(),
+  rotation: AutoMovieCoreQuaternion.identity(),
 };
 
 /** A turn about world up. */
-const yawRotation = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+const yawRotation = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 
 /** The carry of a support that moved from `STILL` to `to`. */
 function carried(to: IAutoMovieRigidTransform): IAutoMovieMotionHumanSupportCarry.ICarry {
@@ -46,8 +46,8 @@ function carried(to: IAutoMovieRigidTransform): IAutoMovieMotionHumanSupportCarr
 }
 
 /** The chest's and the spine's axial ranges. */
-const CHEST: IAutoMovieAngleRange = AutoMovieEngineDefaultHumanoidRom.chest!.twist!;
-const SPINE: IAutoMovieAngleRange = AutoMovieEngineDefaultHumanoidRom.spine!.twist!;
+const CHEST: IAutoMovieAngleRange = AutoMovieCoreDefaultHumanoidRom.chest!.twist!;
+const SPINE: IAutoMovieAngleRange = AutoMovieCoreDefaultHumanoidRom.spine!.twist!;
 
 describe("prepareCorrection", () => {
   const correction = prepareCorrection(AIM);

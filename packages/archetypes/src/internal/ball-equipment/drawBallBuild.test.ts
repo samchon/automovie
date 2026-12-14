@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeBall } from "../../sport/AutoMovieArchetypeBall";
 import { drawBallBuild } from "./drawBallBuild";
@@ -9,7 +9,7 @@ import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefuse
 
 function built(kind: AutoMovieArchetypeBall.Kind, params: Omit<AutoMovieArchetypeBall.IParams, "kind">, seed: number) {
   const { builder, d } = requireArchetypeFixture(drawBallBuild<AutoMovieArchetypeBall.Affordance>(kind, params, seed, "rubber", "soft"));
-  builder.ball("ball", 0.05, AutoMovieEngineVector3.create(0, 0.05, 0));
+  builder.ball("ball", 0.05, AutoMovieCoreVector3.create(0, 0.05, 0));
   return { archetype: builder.build(1), d };
 }
 

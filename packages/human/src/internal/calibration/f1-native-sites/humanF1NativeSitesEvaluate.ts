@@ -1,12 +1,12 @@
 import {
-  AutoMovieEngineConstructionPortCurve,
-  AutoMovieEngineLoftRelief,
-  AutoMovieEngineLoftViewFullSource,
-  AutoMovieEngineLoftViewRead,
-  AutoMovieEngineLoftViewSource,
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineViewChain,
-} from "@automovie/engine";
+  AutoMovieCoreConstructionPortCurve,
+  AutoMovieCoreLoftRelief,
+  AutoMovieCoreLoftViewFullSource,
+  AutoMovieCoreLoftViewRead,
+  AutoMovieCoreLoftViewSource,
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreViewChain,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
@@ -65,14 +65,14 @@ export function humanF1NativeSitesEvaluate(input: AutoMovieHumanF1NativeSites.II
     ...trunkAxis.at(0).origin,
   ] as AutoMovieVector3Tuple;
   const tangent: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    AutoMovieEngineSolidVector.sub(
+    AutoMovieCoreSolidVector.sub(
       [...trunkAxis.at(trunkLength).origin] as AutoMovieVector3Tuple,
       foot0,
     ),
   );
   function trunkStation(p: AutoMovieVector3Tuple): number {
-    return AutoMovieEngineSolidVector.dot(
-      AutoMovieEngineSolidVector.sub(p, foot0),
+    return AutoMovieCoreSolidVector.dot(
+      AutoMovieCoreSolidVector.sub(p, foot0),
       tangent,
     );
   }
@@ -102,15 +102,15 @@ export function humanF1NativeSitesEvaluate(input: AutoMovieHumanF1NativeSites.II
   // ISO 8559-1 5.3.13 hip level, the buttocks' greatest posterior projection: the largest bare posterior reach of the trunk's side
   // outline from its first knot up to midway between the hip centres' midpoint and suprasternale (above it the back's kyphosis and
   // scapulae project farther, outside the pelvis). The bare wall excludes the `trunk.low` net, as the calipers it locates do.
-  const trunkSource: ReturnType<typeof AutoMovieEngineLoftViewSource.create> = AutoMovieEngineLoftViewSource.create(
+  const trunkSource: ReturnType<typeof AutoMovieCoreLoftViewSource.create> = AutoMovieCoreLoftViewSource.create(
     humanConicLoftSource(trunk),
   );
   if (trunkSource === null || !trunkSource.success) throw new Error("native sites need the trunk's bare source");
   const bare = trunkSource.value;
   // Null where the bare source has no section at the station.
   function posterior(s: number): number | null {
-    const values: ReturnType<typeof AutoMovieEngineLoftViewRead.values> =
-      AutoMovieEngineLoftViewRead.values(bare, s);
+    const values: ReturnType<typeof AutoMovieCoreLoftViewRead.values> =
+      AutoMovieCoreLoftViewRead.values(bare, s);
     return !values.success ? null : values.value.extents[2]!;
   }
   const hip: number = humanPathRunsExtreme(
@@ -128,10 +128,10 @@ export function humanF1NativeSitesEvaluate(input: AutoMovieHumanF1NativeSites.II
     (relief: IAutoMovieLoftRelief): boolean => relief.name === "trunk.navel",
   );
   if (navel === undefined) throw new Error("native sites need the trunk's navel net");
-  const median: number = navel.phases.start + AutoMovieEngineLoftRelief.width(navel) / 2;
+  const median: number = navel.phases.start + AutoMovieCoreLoftRelief.width(navel) / 2;
   const omphalion: number = humanPathRunsExtreme(
     (s: number): number =>
-      Math.abs(AutoMovieEngineLoftRelief.height(navel, s, median)[0]),
+      Math.abs(AutoMovieCoreLoftRelief.height(navel, s, median)[0]),
     navel.stations.start,
     navel.stations.end,
     HUMAN_F1_PIT_SAMPLE_STEP_MM,
@@ -142,13 +142,13 @@ export function humanF1NativeSitesEvaluate(input: AutoMovieHumanF1NativeSites.II
   const loop: IAutoMovieConstructionPortLoop | undefined = input.roots.breast[0];
   if (loop?.shape === undefined) throw new Error("native sites need the mammary loop's column controls");
   const underbust: number = Math.min(
-    ...AutoMovieEngineConstructionPortCurve.chart(loop, loop.shape.length).addresses.map(([s]: [number, number]): number => s),
+    ...AutoMovieCoreConstructionPortCurve.chart(loop, loop.shape.length).addresses.map(([s]: [number, number]): number => s),
   );
 
   // ISO 8559-1 5.3.4 bust point level, the bust's most anterior point (on the bare breast, not in a bra): the breast source's
   // farthest-forward point over 65 stations by 128 phases, on the trunk path.
   const breastReader: IAutoMovieLoftViewFullSource.IReader = humanCalibratedValue(
-    AutoMovieEngineLoftViewFullSource.create(humanConicLoftSource(breast)),
+    AutoMovieCoreLoftViewFullSource.create(humanConicLoftSource(breast)),
   );
   let apex: AutoMovieVector3Tuple | null = null;
   for (let i: number = 0; i <= 64; ++i) {
@@ -178,7 +178,7 @@ export function humanF1NativeSitesEvaluate(input: AutoMovieHumanF1NativeSites.II
       let first: [number, number] | null = null;
       for (let j: number = 0; j < HUMAN_F1_SITE_GIRTH_PHASES; ++j) {
         const phi: number = (2 * Math.PI * j) / HUMAN_F1_SITE_GIRTH_PHASES;
-        const r: number = AutoMovieEngineViewChain.radius(section, phi);
+        const r: number = AutoMovieCoreViewChain.radius(section, phi);
         const q: [number, number] = [r * Math.cos(phi), r * Math.sin(phi)];
         if (previous !== null) total += Math.hypot(q[0] - previous[0], q[1] - previous[1]);
         first ??= q;

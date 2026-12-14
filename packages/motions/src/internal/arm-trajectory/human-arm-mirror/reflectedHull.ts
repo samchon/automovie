@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysicalHullFaces } from "@automovie/engine";
+import { AutoMovieCorePhysicalHullFaces } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IReflectedHullResult as IHumanArmMirrorReflectedHullResult } from "./IReflectedHullResult";
@@ -16,6 +16,6 @@ export function reflectedHull(
     ? { points }
     : {
         points,
-        hull: AutoMovieEnginePhysicalHullFaces.mirrorHull(points, shape.hull),
+        hull: AutoMovieCorePhysicalHullFaces.mirrorHull(points, shape.hull),
       };
 }

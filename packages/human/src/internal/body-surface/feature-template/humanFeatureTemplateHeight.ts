@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineNaturalSpline } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreNaturalSpline } from "@automovie/core";
 
 import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
 import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
@@ -30,7 +30,7 @@ export function humanFeatureTemplateHeight(template: AutoMovieHumanFeatureTempla
   const b: number = half(template, y);
   if (template.through !== undefined) return template.height * profile(template, Math.abs(y) / b) * reach(template, x);
   const n: number = template.squareness ?? 2;
-  const r: number = AutoMovieEngineMath.pow(AutoMovieEngineMath.pow(Math.abs(x / template.extent.along), n) + AutoMovieEngineMath.pow(Math.abs(y / b), n), 1 / n);
+  const r: number = AutoMovieCoreMath.pow(AutoMovieCoreMath.pow(Math.abs(x / template.extent.along), n) + AutoMovieCoreMath.pow(Math.abs(y / b), n), 1 / n);
   return template.height * profile(template, r);
 }
 
@@ -56,8 +56,8 @@ function sized(template: AutoMovieHumanFeatureTemplate.ITemplate, x: number): IS
   const arcs: number[] = centre.knots.map((u: number): number => centre.arc(u));
   const varying: AutoMovieHumanFeatureTemplate.IVarying = template.varying!;
   function at(values: readonly number[]): number {
-    return AutoMovieEngineNaturalSpline.evaluate(
-      AutoMovieEngineNaturalSpline.create(arcs, [...values]),
+    return AutoMovieCoreNaturalSpline.evaluate(
+      AutoMovieCoreNaturalSpline.create(arcs, [...values]),
       Math.min(centre.length, Math.max(0, x + centre.length / 2)),
     );
   }
@@ -86,7 +86,7 @@ function half(template: AutoMovieHumanFeatureTemplate.ITemplate, y: number): num
  */
 function profile(template: AutoMovieHumanFeatureTemplate.ITemplate, r: number): number {
   if (r >= 1) return 0;
-  if (template.flat === undefined) return AutoMovieEngineMath.pow(1 - r * r, 3);
+  if (template.flat === undefined) return AutoMovieCoreMath.pow(1 - r * r, 3);
   if (r <= template.flat) return 1;
   return 1 - readHumanQuinticShare((r - template.flat) / (1 - template.flat));
 }

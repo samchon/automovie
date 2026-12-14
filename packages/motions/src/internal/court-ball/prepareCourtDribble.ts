@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -135,8 +135,8 @@ export function prepareCourtDribble(
   const bounce: number = period - contact;
   // The palm's place from the pelvis along the root frame: the rig origin's
   // frame, its origin moved to where the pelvis stands over it at rest.
-  const place: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    context.body.rest[AutoMovieEngineBoneIndex.hips]!,
+  const place: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+    context.body.rest[AutoMovieCoreBoneIndex.hips]!,
     params.palm,
   );
 

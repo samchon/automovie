@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -75,12 +75,12 @@ export function createTransitBusArchetype(
 
   builder.box(
     "deck",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       2 * (TRANSIT_BUS_HALF_WIDTH - TRANSIT_BUS_WELL_WIDTH),
       TRANSIT_BUS_DECK_DEPTH,
       2 * TRANSIT_BUS_END,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       TRANSIT_BUS_FLOOR - TRANSIT_BUS_DECK_DEPTH / 2,
       0,
@@ -108,22 +108,22 @@ export function createTransitBusArchetype(
   );
   builder.box(
     "roof",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       2 * TRANSIT_BUS_HALF_WIDTH,
       0.27,
       2 * TRANSIT_BUS_END,
     ),
-    AutoMovieEngineVector3.create(0, TRANSIT_BUS_CEILING + 0.135, 0),
+    AutoMovieCoreVector3.create(0, TRANSIT_BUS_CEILING + 0.135, 0),
     TRANSIT_BUS_BODY,
   );
   builder.box(
     "air-conditioning",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       1.65,
       TRANSIT_BUS_ROOF - TRANSIT_BUS_CEILING - 0.27,
       2.6,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       (TRANSIT_BUS_ROOF + TRANSIT_BUS_CEILING + 0.27) / 2,
       -1.65,
@@ -134,18 +134,18 @@ export function createTransitBusArchetype(
     const z: number = end * (TRANSIT_BUS_END - 0.035);
     builder.box(
       "end-lower-" + end,
-      AutoMovieEngineVector3.create(2 * TRANSIT_BUS_HALF_WIDTH, 1.02, 0.07),
-      AutoMovieEngineVector3.create(0, TRANSIT_BUS_FLOOR + 0.51, z),
+      AutoMovieCoreVector3.create(2 * TRANSIT_BUS_HALF_WIDTH, 1.02, 0.07),
+      AutoMovieCoreVector3.create(0, TRANSIT_BUS_FLOOR + 0.51, z),
       TRANSIT_BUS_BODY,
     );
     builder.box(
       "end-window-" + end,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         2 * TRANSIT_BUS_HALF_WIDTH,
         TRANSIT_BUS_CEILING - TRANSIT_BUS_FLOOR - 1.02,
         0.07,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         (TRANSIT_BUS_CEILING + TRANSIT_BUS_FLOOR + 1.02) / 2,
         z,
@@ -154,12 +154,12 @@ export function createTransitBusArchetype(
     );
     builder.box(
       "bumper-" + end,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         2 * TRANSIT_BUS_HALF_WIDTH,
         0.25,
         TRANSIT_BUS_BUMPER,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         TRANSIT_BUS_FLOOR + 0.1,
         end * (TRANSIT_BUS_END + TRANSIT_BUS_BUMPER / 2),
@@ -169,8 +169,8 @@ export function createTransitBusArchetype(
     for (const side of [-1, 1] as const)
       builder.box(
         "lamp-" + end + "-" + side,
-        AutoMovieEngineVector3.create(0.32, 0.15, 0.035),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(0.32, 0.15, 0.035),
+        AutoMovieCoreVector3.create(
           side * (TRANSIT_BUS_HALF_WIDTH - 0.33),
           TRANSIT_BUS_FLOOR + 0.37,
           end * TRANSIT_BUS_END,
@@ -204,12 +204,12 @@ export function createTransitBusArchetype(
   );
   builder.box(
     "curb-header",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       TRANSIT_BUS_WALL,
       TRANSIT_BUS_CEILING - TRANSIT_BUS_FLOOR - TRANSIT_BUS_DOOR_HEIGHT,
       2 * TRANSIT_BUS_END,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       -TRANSIT_BUS_HALF_WIDTH + TRANSIT_BUS_WALL / 2,
       (TRANSIT_BUS_CEILING + TRANSIT_BUS_FLOOR + TRANSIT_BUS_DOOR_HEIGHT) / 2,
       0,
@@ -222,12 +222,12 @@ export function createTransitBusArchetype(
       builder.rod(
         "tyre-" + axle + "-" + side,
         TRANSIT_BUS_RADIUS,
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           side * (TRANSIT_BUS_HALF_WIDTH - TRANSIT_BUS_TYRE_WIDTH - 0.03),
           TRANSIT_BUS_RADIUS,
           z,
         ),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           side * (TRANSIT_BUS_HALF_WIDTH - 0.03),
           TRANSIT_BUS_RADIUS,
           z,
@@ -237,12 +237,12 @@ export function createTransitBusArchetype(
       builder.rod(
         "hub-" + axle + "-" + side,
         0.21,
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           side * (TRANSIT_BUS_HALF_WIDTH - 0.04),
           TRANSIT_BUS_RADIUS,
           z,
         ),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           side * (TRANSIT_BUS_HALF_WIDTH - 0.012),
           TRANSIT_BUS_RADIUS,
           z,
@@ -270,7 +270,7 @@ export function createTransitBusArchetype(
     id: "aisle",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, TRANSIT_BUS_FLOOR, 0),
+      AutoMovieCoreVector3.create(0, TRANSIT_BUS_FLOOR, 0),
     ),
     extent: null,
     width: aisleWidth,

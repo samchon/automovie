@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -59,7 +59,7 @@ export function prepareAuthoredHumanTrunkLean<Instant extends string>(
       ? props.angle
       : (Math.atan2(
           props.angle.newtons * props.angle.share,
-          context.body.massModel.mass * AutoMovieEngineGravity.STANDARD,
+          context.body.massModel.mass * AutoMovieCoreGravity.STANDARD,
         ) *
           180) /
         Math.PI;

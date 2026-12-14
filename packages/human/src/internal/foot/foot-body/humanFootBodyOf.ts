@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -56,22 +56,22 @@ export function humanFootBodyOf(
   ): IAutoMovieResult<IAutoMovieHumanFootBody.ISection, IAutoMovieGeometryError, null> {
     const frame: IAutoMovieLoftSectionFrame = humanFootFanPlane(line, station);
     function local(p: AutoMovieVector3Tuple): Vec2 {
-      const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+      const r: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
         p,
         line.origin,
       );
 
       return [
-        AutoMovieEngineSolidVector.dot(r, frame.v),
-        AutoMovieEngineSolidVector.dot(r, frame.u),
+        AutoMovieCoreSolidVector.dot(r, frame.v),
+        AutoMovieCoreSolidVector.dot(r, frame.u),
       ];
     }
     function world(q: Vec2): AutoMovieVector3Tuple {
-      return AutoMovieEngineSolidVector.add(
+      return AutoMovieCoreSolidVector.add(
         line.origin,
-        AutoMovieEngineSolidVector.add(
-          AutoMovieEngineSolidVector.scale(frame.v, q[0]),
-          AutoMovieEngineSolidVector.scale(frame.u, q[1]),
+        AutoMovieCoreSolidVector.add(
+          AutoMovieCoreSolidVector.scale(frame.v, q[0]),
+          AutoMovieCoreSolidVector.scale(frame.u, q[1]),
         ),
       );
     }
@@ -193,7 +193,7 @@ export function humanFootBodyOf(
     ...Array.from(
       { length: YAW_LAYERS },
       (_: unknown, i: number): number =>
-        line.square * AutoMovieEngineMath.pow(i / YAW_LAYERS, YAW_GRADE),
+        line.square * AutoMovieCoreMath.pow(i / YAW_LAYERS, YAW_GRADE),
     ),
     ...Array.from(
       { length: TURN_LAYERS },

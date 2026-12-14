@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPreparedTrack,
@@ -27,7 +27,7 @@ export function prepareTravelHumanPart(
   );
   const reach: number =
     body.tangle.parts[part]!.extent +
-    AutoMovieEngineVector3.length(body.colliders.segments[part]!.offset);
+    AutoMovieCoreVector3.length(body.colliders.segments[part]!.offset);
   return (span: IHumanTravelSpan): number => {
     const travel: IHumanTravel = bone(span);
     return travel.place + travel.turn * reach;

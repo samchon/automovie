@@ -1,4 +1,4 @@
-import { AutoMovieEngineConstruction } from "@automovie/engine";
+import { AutoMovieCoreConstruction } from "@automovie/core";
 import type {
   IAutoMovieConstructionDiagnostic,
   IAutoMovieConstructionNode,
@@ -34,7 +34,7 @@ export function prepareHumanMouthParts(
     return { name, type: "source", source: name };
   }
   function realize(name: string, root: IAutoMovieConstructionNode): IAutoMovieConstructionRealization.IRealization {
-    return AutoMovieEngineConstruction.realize({ name, root }, { chord, sources });
+    return AutoMovieCoreConstruction.realize({ name, root }, { chord, sources });
   }
   const arches: Partial<Record<"upper" | "lower", [IHumanMouthPiece, IHumanMouthPiece]>> = {};
   function arch(jaw: "upper" | "lower"): [IHumanMouthPiece, IHumanMouthPiece] {

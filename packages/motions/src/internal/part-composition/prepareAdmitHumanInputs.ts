@@ -1,4 +1,4 @@
-import { AutoMovieEngineCanonicalJson } from "@automovie/engine";
+import { AutoMovieCoreCanonicalJson } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPreparedInput,
@@ -27,8 +27,8 @@ export function prepareAdmitHumanInputs(
       else if (
         (other.delay ?? 0) !== (input.delay ?? 0) ||
         (other.target !== input.target &&
-          AutoMovieEngineCanonicalJson.canonicalize(other.target) !==
-            AutoMovieEngineCanonicalJson.canonicalize(input.target))
+          AutoMovieCoreCanonicalJson.canonicalize(other.target) !==
+            AutoMovieCoreCanonicalJson.canonicalize(input.target))
       )
         return toHumanMotionError({
           kind: "parameter",

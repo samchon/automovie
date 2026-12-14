@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 
 import type { IHumanSelfContactDeclaration } from "./IHumanSelfContactDeclaration";
 import type { IHumanSelfContactPair } from "./IHumanSelfContactPair";
@@ -8,7 +8,7 @@ import type { IHumanSelfContactVerdict } from "./IHumanSelfContactVerdict";
  * Judge one pose's measured region pairs against its declared contacts.
  *
  * A crossing is a defect unless a `press` declaration admits it within
- * `AutoMovieEngineFilmTolerance.SELF`; a `touch` declaration admits contact
+ * `AutoMovieCoreFilmTolerance.SELF`; a `touch` declaration admits contact
  * but no crossing. Declared pairs that never met close the list as `apart`.
  */
 export function judgeHumanSelfContact(
@@ -41,7 +41,7 @@ export function judgeHumanSelfContact(
               ? "contact"
               : "declared"
             : kind === "press" &&
-                pair.depth <= AutoMovieEngineFilmTolerance.SELF
+                pair.depth <= AutoMovieCoreFilmTolerance.SELF
               ? "declared"
               : "defect",
       };

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
@@ -71,8 +71,8 @@ export function supportPlan(
   trajectory: ISupportTrajectoryTrajectory | undefined,
 ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null> {
   const body: IAutoMovieMotionHumanBody = context.body;
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   // Each floor foot holds one sole socket through its window, which the
   // window declares and every interval of it turns the foot about.
   const socket: PrepareSupportHeldFramesSocket =
@@ -399,8 +399,8 @@ export function supportPlan(
   }
   const transfers: readonly Transfer[] = spans.map(prepareTransfer);
   const segment: ReturnType<
-    typeof AutoMovieEngineKeyframeSearch.prepareSegment
-  > = AutoMovieEngineKeyframeSearch.prepareSegment(
+    typeof AutoMovieCoreKeyframeSearch.prepareSegment
+  > = AutoMovieCoreKeyframeSearch.prepareSegment(
     keys.length,
     (index: number): number => keys[index]!.time,
     "next",

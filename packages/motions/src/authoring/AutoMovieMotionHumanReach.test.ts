@@ -6,19 +6,19 @@ import {
 } from "@automovie/archetypes";
 import { nclose, qclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineComposition,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysicalHullFaces,
-  AutoMovieEnginePhysics,
-  AutoMovieEnginePlanarGeometry,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreComposition,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCorePhysicalHullFaces,
+  AutoMovieCorePhysics,
+  AutoMovieCorePlanarGeometry,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -237,10 +237,10 @@ describe("reach ankle cross", () => {
       return body.colliders.segments.flatMap((segment) => {
         const name = names.find((bone) => bone === segment.bone);
         if (name === undefined) return [];
-        const slot = AutoMovieEngineBoneIndex[name];
+        const slot = AutoMovieCoreBoneIndex[name];
         function place(bones: IAutoMovieResolvedBones): IAutoMovieRigidTransform {
           const { worldPosition, worldRotation } = bones[slot]!;
-          return AutoMovieEngineRigidTransform.prepareCompose({
+          return AutoMovieCoreRigidTransform.prepareCompose({
             position: worldPosition,
             rotation: worldRotation,
           })({ position: segment.offset, rotation: segment.rotation });
@@ -255,7 +255,7 @@ describe("reach ankle cross", () => {
     const ankle = segmentsFor("rightLowerLeg", "rightFoot");
     const distances = thigh.flatMap((fixed) =>
       ankle.map((moving) => {
-        const distance = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+        const distance = AutoMovieCorePhysics.preparePhysicalShapePairDistance(
           fixed.shape,
           moving.shape,
         );
@@ -291,7 +291,7 @@ describe("reach ankle cross", () => {
       {},
       {
         posture: read(
-          AutoMovieEngineMath.adjacentFloat64(seated.end, false),
+          AutoMovieCoreMath.adjacentFloat64(seated.end, false),
           [],
           undefined,
           entry.entry.posture,
@@ -340,43 +340,43 @@ describe("reach ankle cross", () => {
     const contact: number = phases.time("contact");
     const release: number = phases.time("release");
     const initial = at(0);
-    const station = initial[AutoMovieEngineBoneIndex.leftLowerLeg]!.worldPosition;
-    const right: number = AutoMovieEngineBoneIndex.rightFoot;
-    const left: number = AutoMovieEngineBoneIndex.leftFoot;
+    const station = initial[AutoMovieCoreBoneIndex.leftLowerLeg]!.worldPosition;
+    const right: number = AutoMovieCoreBoneIndex.rightFoot;
+    const left: number = AutoMovieCoreBoneIndex.leftFoot;
     const rest = context.entry.feet;
     const landed = at(contact);
     const crossed: IAutoMovieVector3 = landed[right]!.worldPosition;
     assert.ok(Math.hypot(crossed.x - station.x, crossed.z - station.z) <=
-        AutoMovieEngineFilmTolerance.SELF &&
+        AutoMovieCoreFilmTolerance.SELF &&
         crossed.y > station.y, "the raised ankle reaches above the named thigh station");
     const gap = prepareThighGap(body);
     const distance = gap(landed);
-    assert.ok(distance >= 0 && distance <= AutoMovieEngineFilmTolerance.REFINEMENT, "the raised ankle bears within a millimetre without penetrating the thigh");
+    assert.ok(distance >= 0 && distance <= AutoMovieCoreFilmTolerance.REFINEMENT, "the raised ankle bears within a millimetre without penetrating the thigh");
     assert.ok(vclose(at((contact + release) / 2)[right]!.worldPosition, crossed, 1e-9), "the ankle rests on the thigh between the two events");
     const seatSocket = body.surfaces.sockets.seat;
     const seatPoint =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
         seatSocket,
       );
-    const seatBone = AutoMovieEngineBoneIndex[seatSocket.bone];
+    const seatBone = AutoMovieCoreBoneIndex[seatSocket.bone];
     const initialSeat = seatPoint(initial[seatBone]!);
     for (const time of [release, contact / 2, contact, phases.end]) {
       const bones = at(time);
       assert.ok(vclose(
           bones[left]!.worldPosition,
           rest.left.ankle,
-          AutoMovieEngineFilmTolerance.REFINEMENT,
+          AutoMovieCoreFilmTolerance.REFINEMENT,
         ), `the carrying foot stays planted at ${time} s`);
       assert.ok(vclose(
           seatPoint(bones[seatBone]!),
           initialSeat,
-          AutoMovieEngineFilmTolerance.REFINEMENT,
+          AutoMovieCoreFilmTolerance.REFINEMENT,
         ), `the displayed seat socket stays on its support at ${time} s`);
     }
     assert.ok(vclose(
         at(phases.end)[right]!.worldPosition,
         rest.right.ankle,
-        AutoMovieEngineFilmTolerance.REFINEMENT,
+        AutoMovieCoreFilmTolerance.REFINEMENT,
       ), "the returning ankle lands at its entry plant");
     assert.ok(motion.contacts.some(
         ({ kind, support }) =>
@@ -449,7 +449,7 @@ describe("reach closed collar", () => {
       height,
       frame: {
         translation: { x: 0, y: 0, z: height / 2 },
-        rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+        rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
           -90,
         ),
         scale: { x: 1, y: 1, z: 1 },
@@ -464,7 +464,7 @@ describe("reach closed collar", () => {
         halfLength: 0.05,
         transform: {
           position: hold.frame.translation,
-          rotation: AutoMovieEngineMath.rotationBetween(
+          rotation: AutoMovieCoreMath.rotationBetween(
             { x: 0, y: 1, z: 0 },
             AutoMovieArchetypeFrame.axis(hold.frame, "x"),
           ),
@@ -541,16 +541,16 @@ describe("reach closed collar", () => {
       body,
       {},
     );
-    const neck: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    const neck: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
       at(rest, "nape").position, at(rest, "throat").position,
     )(0.5);
-    const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(at(rest, "crown").position, neck),
+    const up: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(at(rest, "crown").position, neck),
     );
     const rotation: IAutoMovieRigidTransform["rotation"] =
-      AutoMovieEngineMath.rotationBetween({ x: 0, y: 1, z: 0 }, up);
+      AutoMovieCoreMath.rotationBetween({ x: 0, y: 1, z: 0 }, up);
     const collar: IAutoMovieMotionHumanProp = fixture({
-      position: AutoMovieEngineVector3.addScaled(
+      position: AutoMovieCoreVector3.addScaled(
         at(rest, "crown").position,
         up,
         0.066,
@@ -666,7 +666,7 @@ describe("reach closed collar", () => {
         ? neck
         : t === 1
           ? crownKey
-          : AutoMovieEngineVector3.prepareLerp(crownKey, neck)(0.5);
+          : AutoMovieCoreVector3.prepareLerp(crownKey, neck)(0.5);
       assert.ok(vclose(position, expected, 1e-9));
       const posture: IAutoMovieMotionHumanPosture = read(
         t,
@@ -676,14 +676,14 @@ describe("reach closed collar", () => {
       );
       const wrist = bones.map(
         display(posture),
-      )[AutoMovieEngineBoneIndex.rightHand]!;
-      const pad: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
-        AutoMovieEngineRigidTransform.bone(wrist),
+      )[AutoMovieCoreBoneIndex.rightHand]!;
+      const pad: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(
+        AutoMovieCoreRigidTransform.bone(wrist),
       )(grip.goal.contact!);
-      const mark: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(frame)(
+      const mark: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(frame)(
         hold.frame.translation,
       );
-      assert.ok(vclose(pad, mark, AutoMovieEngineFilmTolerance.SITE));
+      assert.ok(vclose(pad, mark, AutoMovieCoreFilmTolerance.SITE));
     }
     const tooNarrow: IAutoMovieMotionHumanProp = {
       ...collar,
@@ -759,7 +759,7 @@ describe("reach elbow", () => {
     ]);
     const shoulder = demand.map(
       context.entry.pose,
-    )[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+    )[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
     const phases: NonNullable<ReturnType<typeof AutoMovieMotionHumanPhases.of<never>>["value"]> = requireMotionValue(AutoMovieMotionHumanPhases.of(context, {
       approach: 1,
       hold: 0.5,
@@ -767,7 +767,7 @@ describe("reach elbow", () => {
     }));
     const base = AutoMovieMotionHumanBase.entered(context, { phases });
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
-    const rotation = AutoMovieEngineQuaternion.identity();
+    const rotation = AutoMovieCoreQuaternion.identity();
     function atContact(elbow?: IAutoMovieMotionHumanReach.IElbow) {
       const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanReach.arm(context, {
         phases,
@@ -805,9 +805,9 @@ describe("reach elbow", () => {
         ),
       );
       return {
-        elbow: bones[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition,
-        wrist: bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
-        shoulder: bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+        elbow: bones[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition,
+        wrist: bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
+        shoulder: bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition,
       };
     }
     assert.ok(vclose(atContact().elbow, atContact({ type: "strain" }).elbow, 1e-9), "the default and least-strain elbow coincide");
@@ -872,7 +872,7 @@ describe("reach leg fold", () => {
     ]);
     const hip: IAutoMovieVector3 = demand.map(
       context.entry.pose,
-    )[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition;
+    )[AutoMovieCoreBoneIndex.rightUpperLeg]!.worldPosition;
     const phases: NonNullable<ReturnType<typeof AutoMovieMotionHumanPhases.of<never>>["value"]> = requireMotionValue(AutoMovieMotionHumanPhases.of(context, {
       approach: 1,
       hold: 0.5,
@@ -910,18 +910,18 @@ describe("reach leg fold", () => {
       read(phases.time("contact"), [], undefined, context.entry.posture);
     const bones: IAutoMovieResolvedBones = demand.map(display(raised));
     const shown: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.rightLowerLeg]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex.rightLowerLeg]!.worldPosition;
     const ankle: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
-    const limit: number = AutoMovieEngineFilmTolerance.SITE;
-    const gap: number = AutoMovieEngineVector3.distance(shown, knee);
+      bones[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition;
+    const limit: number = AutoMovieCoreFilmTolerance.SITE;
+    const gap: number = AutoMovieCoreVector3.distance(shown, knee);
     assert.ok(
       gap <= limit,
       `the knee stands on its goal (gap ${gap} m, limit ${limit} m): ${JSON.stringify({
         hip, knee, shown, ankle, shank: body.measure.shank, goal: raised.limbs.rightLeg,
       })}`,
     );
-    const hung: number = AutoMovieEngineVector3.distance(ankle, {
+    const hung: number = AutoMovieCoreVector3.distance(ankle, {
       ...knee,
       y: knee.y - body.measure.shank,
     });
@@ -1048,7 +1048,7 @@ describe("reach face", () => {
               tangentGap(body, sample, surface, act.region),
               palmGap(body, sample, surface, act.region),
             );
-        assert.ok(error <= AutoMovieEngineFilmTolerance.SELF, `${act.contact} reaches the site's skin at ${seconds} s (${error} m)`);
+        assert.ok(error <= AutoMovieCoreFilmTolerance.SELF, `${act.contact} reaches the site's skin at ${seconds} s (${error} m)`);
       }
       if (act.contact === "cover")
         assert.ok(!qclose(
@@ -1082,8 +1082,8 @@ describe("reach face", () => {
           palmGap(body, second, surface, act.region),
         );
         assert.ok(a.x * b.x < 0 &&
-            Math.min(Math.abs(a.x), Math.abs(b.x)) > AutoMovieEngineFilmTolerance.SITE &&
-            lift <= AutoMovieEngineFilmTolerance.SELF, `the two halves wipe opposite sides without lifting off the tangent plane (${lift} m)`);
+            Math.min(Math.abs(a.x), Math.abs(b.x)) > AutoMovieCoreFilmTolerance.SITE &&
+            lift <= AutoMovieCoreFilmTolerance.SELF, `the two halves wipe opposite sides without lifting off the tangent plane (${lift} m)`);
       }
       const wrist = `${act.side}Hand` as const;
       shown(0);
@@ -1112,9 +1112,9 @@ describe("reach face", () => {
       y: 0,
       z: Math.cos(graspAngle),
     };
-    const cupRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.prepareAxisAngle(UP)(-20),
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
+    const cupRotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreQuaternion.prepareAxisAngle(UP)(-20),
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
     );
     const grip: IAutoMovieVector3 = body.surfaces.sockets.gripRight.point;
     const rimCentre: IAutoMovieVector3 = {
@@ -1123,9 +1123,9 @@ describe("reach face", () => {
       z: grip.z + 0.4 * body.measure.hand,
     };
     const cup: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineVector3.subtract(
+      position: AutoMovieCoreVector3.subtract(
         rimCentre,
-        AutoMovieEngineVector3.scale(cupAxis, rimHeight),
+        AutoMovieCoreVector3.scale(cupAxis, rimHeight),
       ),
       rotation: cupRotation,
     };
@@ -1153,7 +1153,7 @@ describe("reach face", () => {
         region: "earRight",
         site: "screen",
         point: screen,
-        normal: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+        normal: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
           180,
         ),
         carried: phone,
@@ -1203,18 +1203,18 @@ describe("reach face", () => {
         const at: IAutoMovieVector3 = site(body, bones, fixture.region);
         // Transform the target into the prop frame with the fixed entry grip.
         // The minimum distance to a circle is hypot(radial error, axial error).
-        const inHand: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(wrist.worldRotation),
-          AutoMovieEngineVector3.subtract(at, wrist.worldPosition),
+        const inHand: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.inverse(wrist.worldRotation),
+          AutoMovieCoreVector3.subtract(at, wrist.worldPosition),
         );
-        const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(fixture.carried.rotation),
-          AutoMovieEngineVector3.subtract(inHand, fixture.carried.position),
+        const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.inverse(fixture.carried.rotation),
+          AutoMovieCoreVector3.subtract(inHand, fixture.carried.position),
         );
         const distance: number = fixture.contact === "drink"
           ? Math.hypot(Math.hypot(local.x, local.z) - radius, local.y - rimHeight)
-          : AutoMovieEngineVector3.distance(local, screen);
-        assert.ok(distance <= AutoMovieEngineFilmTolerance.SITE, `${fixture.contact} material contact at ${t} s`);
+          : AutoMovieCoreVector3.distance(local, screen);
+        assert.ok(distance <= AutoMovieCoreFilmTolerance.SITE, `${fixture.contact} material contact at ${t} s`);
         if (t === ARRIVE)
           assert.ok(vclose(wrist.worldPosition, bone(arrival, "rightHand").worldPosition) &&
               qclose(wrist.worldRotation, bone(arrival, "rightHand").worldRotation), `${fixture.contact} wrist replays`);
@@ -1330,9 +1330,9 @@ describe("reach face", () => {
 
   function bone(
     bones: IAutoMovieResolvedBones,
-    name: keyof typeof AutoMovieEngineBoneIndex,
+    name: keyof typeof AutoMovieCoreBoneIndex,
   ): IAutoMovieResolvedBone {
-    return bones[AutoMovieEngineBoneIndex[name]]!;
+    return bones[AutoMovieCoreBoneIndex[name]]!;
   }
 
   function site(
@@ -1342,9 +1342,9 @@ describe("reach face", () => {
   ): IAutoMovieVector3 {
     const frame = body.surfaces.regions[region];
     const at: IAutoMovieResolvedBone = bone(bones, frame.bone);
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       at.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(at.worldRotation, frame.point),
+      AutoMovieCoreQuaternion.rotateVector(at.worldRotation, frame.point),
     );
   }
 
@@ -1354,7 +1354,7 @@ describe("reach face", () => {
     hand: AutoMovieHumanoidRegion,
     face: AutoMovieHumanoidRegion,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.subtract(
+    return AutoMovieCoreVector3.subtract(
       site(body, bones, hand),
       site(body, bones, face),
     );
@@ -1366,7 +1366,7 @@ describe("reach face", () => {
     hand: AutoMovieHumanoidRegion,
     face: AutoMovieHumanoidRegion,
   ): number {
-    return AutoMovieEngineVector3.length(relativeSite(body, bones, hand, face));
+    return AutoMovieCoreVector3.length(relativeSite(body, bones, hand, face));
   }
 
   /** Compare the nominal effector and the target only along the face tangent. */
@@ -1376,7 +1376,7 @@ describe("reach face", () => {
     hand: AutoMovieHumanoidRegion,
     face: AutoMovieHumanoidRegion,
   ): number {
-    return AutoMovieEngineVector3.length(tangentOffset(body, bones, hand, face));
+    return AutoMovieCoreVector3.length(tangentOffset(body, bones, hand, face));
   }
 
   /** Read the physical palm at the effector's projection on the target plane. */
@@ -1388,11 +1388,11 @@ describe("reach face", () => {
   ): number {
     const name = body.surfaces.regions[hand].bone;
     const wrist: IAutoMovieResolvedBone = bone(bones, name);
-    const place = AutoMovieEngineRigidTransform.prepareCompose({
+    const place = AutoMovieCoreRigidTransform.prepareCompose({
       position: wrist.worldPosition,
       rotation: wrist.worldRotation,
     });
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       site(body, bones, face),
       tangentOffset(body, bones, hand, face),
     );
@@ -1406,7 +1406,7 @@ describe("reach face", () => {
       for (const shape of segment.shapes)
         distance = Math.min(
           distance,
-          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(pose)(point, point),
+          AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(pose)(point, point),
         );
     }
     return Math.abs(distance);
@@ -1420,16 +1420,16 @@ describe("reach face", () => {
     face: AutoMovieHumanoidRegion,
   ): IAutoMovieVector3 {
     const frame = body.surfaces.regions[face];
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreQuaternion.rotateVector(
         bone(bones, frame.bone).worldRotation,
         frame.normal,
       ),
     );
     const gap: IAutoMovieVector3 = relativeSite(body, bones, hand, face);
-    return AutoMovieEngineVector3.subtract(
+    return AutoMovieCoreVector3.subtract(
       gap,
-      AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(gap, axis)),
+      AutoMovieCoreVector3.scale(axis, AutoMovieCoreVector3.dot(gap, axis)),
     );
   }
 
@@ -1457,7 +1457,7 @@ describe("reach face", () => {
  * An arm's `keep` holds its whole trajectory out of a kept partner: the
  * planner lays the partner's segments on every goal it plans and keeps the
  * arm the kept clearance out of them, past them by no more than the skin its
- * trajectory admits (`AutoMovieEngineFilmTolerance.SELF`).
+ * trajectory admits (`AutoMovieCoreFilmTolerance.SELF`).
  *
  * A right hand reaches a point half a metre ahead of the shoulder and a hand
  * span below it, while a second standing performer stands 0.3 m to the right
@@ -1505,19 +1505,19 @@ describe("reach keep", () => {
    */
   const PROBE: number = 0.005;
 
-  test("An arm's `keep` holds its whole trajectory out of a kept partner: the planner lays the partner's segments on every goal it plans and keeps the arm the kept clearance out of them, past them by no more than the skin its trajectory admits (`AutoMovieEngineFilmTolerance.SELF`)", async () => {
+  test("An arm's `keep` holds its whole trajectory out of a kept partner: the planner lays the partner's segments on every goal it plans and keeps the arm the kept clearance out of them, past them by no more than the skin its trajectory admits (`AutoMovieCoreFilmTolerance.SELF`)", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const stand = prepareStandPosture(body);
     const rest = stand({ x: 0, y: 0, z: 0 }, 0);
     const restPose = motionActionContext(body, {}, { posture: rest }).entry.pose;
     const shoulder = body.poseResolution.prepareBones(["rightUpperArm"])
-      .map(restPose)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+      .map(restPose)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
     const partner = stand({ x: shoulder.x - 0.3, y: 0, z: 0.3 }, 0);
     const target: IAutoMovieMotionFrameTarget = {
       type: "world",
       transform: {
         position: { x: shoulder.x, y: shoulder.y - 0.15, z: shoulder.z + 0.5 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
     };
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(
@@ -1586,14 +1586,14 @@ describe("reach keep", () => {
       },
     });
     assert.ok(least(plain) < 0, "without keep the arm passes through the partner");
-    assert.ok(least(kept) >= CLEARANCE - AutoMovieEngineFilmTolerance.SELF - PROBE, "with keep the arm stays the clearance out of the partner, less the admitted skin");
+    assert.ok(least(kept) >= CLEARANCE - AutoMovieCoreFilmTolerance.SELF - PROBE, "with keep the arm stays the clearance out of the partner, less the admitted skin");
     const contact: number = phases.time("contact");
     const hand = prepareFrameRead(body, "right", "palm", "relaxed");
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const demand = body.poseResolution.prepareBones(hand.requiredBones());
     const palm = (plan: ReadPosture): IAutoMovieVector3 =>
       hand.read(demand.map(display(plan(contact)))).point;
-    assert.ok(AutoMovieEngineVector3.distance(palm(plain), palm(kept)) < ARRIVAL, "the kept arm's palm arrives where the plain arm's does at the contact");
+    assert.ok(AutoMovieCoreVector3.distance(palm(plain), palm(kept)) < ARRIVAL, "the kept arm's palm arrives where the plain arm's does at the contact");
   });
 });
 
@@ -1621,7 +1621,7 @@ describe("reach leg shift", () => {
     const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
       context.entry.pose,
     );
-    const hip: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition;
+    const hip: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.rightUpperLeg]!.worldPosition;
     const { left, right }: typeof context.entry.feet = context.entry.feet;
     const reach: number = body.measure.thigh + body.measure.shank;
     const height: number = right.ankle.y + 0.12;
@@ -1633,21 +1633,21 @@ describe("reach leg shift", () => {
       z: hip.z + span + extra,
     };
     const sole = body.surfaces.sockets.soleRight;
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       right.rotation,
       sole.normal,
     );
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       right.rotation,
       sole.forward ?? { x: 0, y: 0, z: 1 },
     );
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.cross(up, forward),
+    const across: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.cross(up, forward),
     );
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineMath.quaternionFromBasis(
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreMath.quaternionFromBasis(
       across,
       up,
-      AutoMovieEngineVector3.cross(across, up),
+      AutoMovieCoreVector3.cross(across, up),
     );
     const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
       context,
@@ -1671,9 +1671,9 @@ describe("reach leg shift", () => {
               target: {
                 type: "world",
                 transform: {
-                  position: AutoMovieEngineVector3.add(
+                  position: AutoMovieCoreVector3.add(
                     ankle,
-                    AutoMovieEngineQuaternion.rotateVector(
+                    AutoMovieCoreQuaternion.rotateVector(
                       right.rotation,
                       sole.point,
                     ),
@@ -1702,14 +1702,14 @@ describe("reach leg shift", () => {
     const displayed: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
       display(contact),
     );
-    const tolerance: number = 2 * AutoMovieEngineFilmTolerance.REFINEMENT;
+    const tolerance: number = 2 * AutoMovieCoreFilmTolerance.REFINEMENT;
     assert.ok(vclose(
         contact.root,
         { ...context.entry.posture.root, z: context.entry.posture.root.z + extra },
         tolerance,
       ), "the root shifts by the horizontal reach excess");
     assert.ok(vclose(
-        displayed[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
+        displayed[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition,
         left.ankle,
         tolerance,
       ), "the opposite ankle keeps its original plant");
@@ -1717,12 +1717,12 @@ describe("reach leg shift", () => {
         part === "leftFoot" && kind === "plant" && start === 0 && end === 1,
       ), "the prepared course retains the opposite plant window");
     assert.ok(vclose(
-        displayed[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
+        displayed[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition,
         ankle,
         tolerance,
       ), "the reaching ankle arrives at the goal");
     const returned: IAutoMovieMotionHumanPosture = read(
-      AutoMovieEngineMath.adjacentFloat64(phases.end, false),
+      AutoMovieCoreMath.adjacentFloat64(phases.end, false),
       [],
       undefined,
       context.entry.posture,
@@ -1749,7 +1749,7 @@ describe("reach leg shift", () => {
               type: "world",
               transform: {
                 position: knee,
-                rotation: AutoMovieEngineQuaternion.identity(),
+                rotation: AutoMovieCoreQuaternion.identity(),
               },
             },
           },
@@ -1771,8 +1771,8 @@ describe("reach leg shift", () => {
         readFolded(phases.time("contact"), [], undefined, context.entry.posture),
       ),
     );
-    assert.ok(vclose(foldedPose[AutoMovieEngineBoneIndex.rightLowerLeg]!.worldPosition, knee, tolerance) &&
-        vclose(foldedPose[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition, left.ankle, tolerance), "a knee lands at the authored point with the other leg planted");
+    assert.ok(vclose(foldedPose[AutoMovieCoreBoneIndex.rightLowerLeg]!.worldPosition, knee, tolerance) &&
+        vclose(foldedPose[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition, left.ankle, tolerance), "a knee lands at the authored point with the other leg planted");
   });
 });
 
@@ -1828,10 +1828,10 @@ describe("reach measure", () => {
       "rightUpperLeg",
     ]).map(context.entry.pose);
     const shoulder: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
     const upper: number = body.measure.upperArm;
     const fore: number = body.measure.forearm;
-    const palm: number = AutoMovieEngineVector3.length(
+    const palm: number = AutoMovieCoreVector3.length(
       body.surfaces.sockets.palmRight.point,
     );
     const bent: number = Math.sqrt(
@@ -1842,7 +1842,7 @@ describe("reach measure", () => {
         type: "world",
         transform: {
           position: point,
-          rotation: AutoMovieEngineQuaternion.identity(),
+          rotation: AutoMovieCoreQuaternion.identity(),
         },
       };
     }
@@ -1868,8 +1868,8 @@ describe("reach measure", () => {
     )(bones).point;
     assert.ok(nclose(
         near.travel,
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(ahead(0.3), held),
+        AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(ahead(0.3), held),
         ),
       ), "the travel is the palm's distance from its entry place");
     const shared: IAutoMovieMotionHumanReach.IMeasured =
@@ -1916,19 +1916,19 @@ describe("reach measure", () => {
       ahead(1.15 * reach),
     ));
     const pivot: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
-    const lever: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      bones[AutoMovieCoreBoneIndex.hips]!.worldPosition;
+    const lever: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       shoulder,
       pivot,
     );
     const pitch: (degrees: number) => IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
     function tippedDistance(distance: number, degrees: number): number {
-      const tipped: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const tipped: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         pivot,
-        AutoMovieEngineQuaternion.rotateVector(pitch(degrees), lever),
+        AutoMovieCoreQuaternion.rotateVector(pitch(degrees), lever),
       );
-      return AutoMovieEngineVector3.distance(ahead(distance), tipped);
+      return AutoMovieCoreVector3.distance(ahead(distance), tipped);
     }
     assert.ok(leaning.slack < 0 &&
         leaning.lean > 0 &&
@@ -1942,7 +1942,7 @@ describe("reach measure", () => {
         stepping.step > 0 &&
         nclose(stepping.step, tippedDistance(3 * reach, 45) - reach), "a far target leans the limit and steps the rest");
 
-    const wrist: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex.rightHand]!;
+    const wrist: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex.rightHand]!;
     const gloved: IAutoMovieMotionHumanActionContext = motionActionContext(
       body,
       {},
@@ -1962,7 +1962,7 @@ describe("reach measure", () => {
               bone: "rightHand",
               offset: {
                 position: { x: 0, y: 0, z: 0 },
-                rotation: AutoMovieEngineQuaternion.identity(),
+                rotation: AutoMovieCoreQuaternion.identity(),
               },
             },
           },
@@ -1979,13 +1979,13 @@ describe("reach measure", () => {
     assert.ok(nclose(worn.reach, bent) &&
         nclose(
           worn.travel,
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(ahead(0.3), wrist.worldPosition),
+          AutoMovieCoreVector3.length(
+            AutoMovieCoreVector3.subtract(ahead(0.3), wrist.worldPosition),
           ),
         ), "a worn point at the wrist travels from the wrist and adds no extent");
 
     const hip: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex.rightUpperLeg]!.worldPosition;
     const leg: IAutoMovieMotionHumanReach.IMeasured =
       requireMotionValue(AutoMovieMotionHumanReach.prepareMeasure(context, {
         limb: "rightLeg",
@@ -2023,10 +2023,10 @@ describe("reach meet", () => {
     bones: IAutoMovieResolvedBones,
     frame: IAutoMovieHumanoidSurfaces.IFrame,
   ): IAutoMovieVector3 {
-    const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[frame.bone]]!;
-    return AutoMovieEngineVector3.add(
+    const bone: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[frame.bone]]!;
+    return AutoMovieCoreVector3.add(
       bone.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, frame.point),
+      AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, frame.point),
     );
   }
 
@@ -2051,12 +2051,12 @@ describe("reach meet", () => {
       context.entry.pose,
     );
     const left: IAutoMovieVector3 =
-      entry[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition;
+      entry[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition;
     const right: IAutoMovieVector3 =
-      entry[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+      entry[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
     const centre: IAutoMovieVector3 =
-      AutoMovieEngineVector3.prepareLerp(left, right)(0.5);
-    const position: IAutoMovieVector3 = AutoMovieEngineVector3.add(centre, {
+      AutoMovieCoreVector3.prepareLerp(left, right)(0.5);
+    const position: IAutoMovieVector3 = AutoMovieCoreVector3.add(centre, {
       x: 0,
       y: -0.16,
       z: 0.39,
@@ -2142,9 +2142,9 @@ describe("reach meet", () => {
         const bones: IAutoMovieResolvedBones = shown(t);
         const a: IAutoMovieVector3 = surface(bones, witness.left);
         const b: IAutoMovieVector3 = surface(bones, witness.right);
-        assert.ok(AutoMovieEngineVector3.distance(a, position) <= tolerance &&
-            AutoMovieEngineVector3.distance(b, position) <= tolerance &&
-            AutoMovieEngineVector3.distance(a, b) <= tolerance, `${contact} at ${t} s displays both surfaces on the shared point`);
+        assert.ok(AutoMovieCoreVector3.distance(a, position) <= tolerance &&
+            AutoMovieCoreVector3.distance(b, position) <= tolerance &&
+            AutoMovieCoreVector3.distance(a, b) <= tolerance, `${contact} at ${t} s displays both surfaces on the shared point`);
       }
       const start: IAutoMovieResolvedBones = shown(0);
       const end: IAutoMovieResolvedBones | undefined = release
@@ -2154,7 +2154,7 @@ describe("reach meet", () => {
         const rest: IAutoMovieVector3 = surface(entry, frame);
         assert.ok(vclose(surface(start, frame), rest, tolerance) &&
             (end === undefined
-              ? AutoMovieEngineVector3.distance(rest, position) > tolerance
+              ? AutoMovieCoreVector3.distance(rest, position) > tolerance
               : vclose(surface(end, frame), rest, tolerance)), `${contact} starts at rest and retracts only on release`);
       }
       assert.deepEqual(work.length - before, fitted, `${contact} sampling adds no fits or searches`);
@@ -2221,11 +2221,11 @@ describe("reach neck loop", () => {
   function prepareSegmentPose({ bone, offset, rotation }: IAutoMovieMotionHumanColliders.ISegment): (
     bones: IAutoMovieResolvedBones,
   ) => IAutoMovieRigidTransform {
-    const index: number = AutoMovieEngineBoneIndex[bone as AutoMovieHumanoidBone];
+    const index: number = AutoMovieCoreBoneIndex[bone as AutoMovieHumanoidBone];
     const local: IAutoMovieRigidTransform = { position: offset, rotation };
     return (bones: IAutoMovieResolvedBones): IAutoMovieRigidTransform =>
-      AutoMovieEngineRigidTransform.prepareCompose(
-        AutoMovieEngineRigidTransform.bone(bones[index]!),
+      AutoMovieCoreRigidTransform.prepareCompose(
+        AutoMovieCoreRigidTransform.bone(bones[index]!),
       )(local);
   }
 
@@ -2403,11 +2403,11 @@ describe("reach neck loop", () => {
     const errors: string[] = [];
     assert.ok(show(1).position.y > crown.position.y);
     for (const time of [2, 2.25, 2.5]) {
-      const point: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
+      const point: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(
         show(time),
       )(wear);
-      const miss: number = AutoMovieEngineVector3.distance(point, nape.position);
-      if (miss > AutoMovieEngineFilmTolerance.SITE)
+      const miss: number = AutoMovieCoreVector3.distance(point, nape.position);
+      if (miss > AutoMovieCoreFilmTolerance.SITE)
         errors.push(`the wear socket misses the nape by ${miss} m at ${time} s`);
     }
 
@@ -2421,7 +2421,7 @@ describe("reach neck loop", () => {
       headShapes.map(({ pose, shape: skull }) => ({
         id: shape.id,
         pose,
-        distance: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+        distance: AutoMovieCorePhysics.preparePhysicalShapePairDistance(
           shape,
           skull,
         ),
@@ -2440,10 +2440,10 @@ describe("reach neck loop", () => {
             const place: ReturnType<typeof prepareSegmentPose> = prepareSegmentPose(segment);
             return segment.shapes.map((shape) => ({
               place,
-              contact: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(bar, shape),
+              contact: AutoMovieCorePhysics.preparePhysicalShapePairDistance(bar, shape),
               clearance: headShapes.map(({ pose, shape: skull }) => ({
                 pose,
-                distance: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, skull),
+                distance: AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, skull),
               })),
             }));
           });
@@ -2462,7 +2462,7 @@ describe("reach neck loop", () => {
       const shown: IAutoMovieRigidTransform = show(t);
       for (const { id, pose, distance } of gaps) {
         const gap: number = distance(shown, pose);
-        if (gap < -AutoMovieEngineFilmTolerance.RIGID) errors.push(`${id} enters the head by ${-gap} m at ${t} s`);
+        if (gap < -AutoMovieCoreFilmTolerance.RIGID) errors.push(`${id} enters the head by ${-gap} m at ${t} s`);
       }
       const bones: IAutoMovieResolvedBones = dresser(t);
       for (const { side, handle, digits } of hands) {
@@ -2475,9 +2475,9 @@ describe("reach neck loop", () => {
           for (const { pose: skull, distance } of digit.clearance)
             clearance = Math.min(clearance, distance(pose, skull));
         }
-        if (contact > AutoMovieEngineFilmTolerance.SITE)
+        if (contact > AutoMovieCoreFilmTolerance.SITE)
           errors.push(`${side} fingers miss ${handle} by ${contact} m at ${t} s`);
-        if (clearance < -AutoMovieEngineFilmTolerance.SELF)
+        if (clearance < -AutoMovieCoreFilmTolerance.SELF)
           errors.push(`${side} fingers enter the head by ${-clearance} m at ${t} s`);
       }
     }
@@ -2579,7 +2579,7 @@ describe("reach over head", () => {
     const [a, b, c, d] = curve.origins!.slice(segment * 4, (segment + 1) * 4);
     const angle: number = Math.hypot(x, y, z);
     const scale: number = angle === 0 ? 0.5 : Math.sin(angle / 2) / angle;
-    return AutoMovieEngineQuaternion.multiply(
+    return AutoMovieCoreQuaternion.multiply(
       { x: a!, y: b!, z: c!, w: d! },
       { x: scale * x, y: scale * y, z: scale * z, w: Math.cos(angle / 2) },
     );
@@ -2598,19 +2598,19 @@ describe("reach over head", () => {
       if (segment.bone !== "head" &&
           !/^(left|right)(Thumb|Index|Middle|Ring|Little)/.test(segment.bone))
         continue;
-      const bone = bones[AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone]];
+      const bone = bones[AutoMovieCoreBoneIndex[segment.bone as AutoMovieHumanoidBone]];
       if (bone === undefined) continue;
-      const local = AutoMovieEngineRigidTransform.prepareCompose({
+      const local = AutoMovieCoreRigidTransform.prepareCompose({
         position: bone.worldPosition, rotation: bone.worldRotation,
       })({ position: segment.offset, rotation: segment.rotation });
       for (const figure of segment.shapes)
         for (const shell of helmet.shapes ?? []) {
-          const gap: number = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(figure, shell)(
+          const gap: number = AutoMovieCorePhysics.preparePhysicalShapePairDistance(figure, shell)(
             local,
             frame,
           );
           assert.ok(
-            gap >= -AutoMovieEngineFilmTolerance.RIGID,
+            gap >= -AutoMovieCoreFilmTolerance.RIGID,
             `${segment.bone} penetrates the shell by ${-gap} m`,
           );
           if (segment.bone === "head" && shell.id === "shell")
@@ -2689,7 +2689,7 @@ describe("reach over head", () => {
       const grip = requireMotionValue(requireMotionValue(AutoMovieMotionHumanGrip.prepareAt(context, {
         side, target: { type: "site", entity: helmet.subject, site: id },
       }))(0));
-      const local: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(
+      const local: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareRelative(
         helmet.frame,
       )({ position: grip.goal.point, rotation: grip.goal.rotation! });
       return { side, site, point: grip.goal.contact!, local };
@@ -2702,35 +2702,35 @@ describe("reach over head", () => {
         position: readVector(course.position, time).vector,
         rotation: readCourseRotation(course.rotation, time),
       };
-      const surface = AutoMovieEngineRigidTransform.prepareCompose(frame)({
+      const surface = AutoMovieCoreRigidTransform.prepareCompose(frame)({
         position: wear.frame.translation,
         rotation: wear.frame.rotation,
       });
-      const normal = AutoMovieEngineQuaternion.rotateVector(crown.rotation, UP);
-      const gap = AutoMovieEngineVector3.subtract(
+      const normal = AutoMovieCoreQuaternion.rotateVector(crown.rotation, UP);
+      const gap = AutoMovieCoreVector3.subtract(
         surface.position,
         crown.position,
       );
-      const height = AutoMovieEngineVector3.dot(gap, normal);
+      const height = AutoMovieCoreVector3.dot(gap, normal);
       if (time >= 3) {
         assert.ok(
-          AutoMovieEngineVector3.length(gap) <= AutoMovieEngineFilmTolerance.SITE,
+          AutoMovieCoreVector3.length(gap) <= AutoMovieCoreFilmTolerance.SITE,
         );
         assert.ok(
-          AutoMovieEngineQuaternion.angle(
-            AutoMovieEngineQuaternion.multiply(crown.rotation, { x: 0, y: 0, z: 1, w: 0 }),
+          AutoMovieCoreQuaternion.angle(
+            AutoMovieCoreQuaternion.multiply(crown.rotation, { x: 0, y: 0, z: 1, w: 0 }),
             surface.rotation,
-          ) <= (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
+          ) <= (AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
         );
       } else if (time > 0) {
         // At the apex the rim is clear of the crown; halfway down, a stop
         // quintic has traversed exactly half its distance along the normal.
-        const depth: number = 0.14 - 0.02 + AutoMovieEngineFilmTolerance.SITE;
+        const depth: number = 0.14 - 0.02 + AutoMovieCoreFilmTolerance.SITE;
         assert.ok(
           nclose(
             height,
             time === 2 ? depth : depth / 2,
-            AutoMovieEngineFilmTolerance.RIGID,
+            AutoMovieCoreFilmTolerance.RIGID,
           ),
         );
       }
@@ -2746,23 +2746,23 @@ describe("reach over head", () => {
       );
       checkMaterial(body, bones, helmet, frame, time >= 3);
       for (const { side, site, point, local } of contacts) {
-        const wrist: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
-        const displayed = AutoMovieEngineRigidTransform.preparePoint({
+        const wrist: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[`${side}Hand`]]!;
+        const displayed = AutoMovieCoreRigidTransform.preparePoint({
           position: wrist.worldPosition, rotation: wrist.worldRotation,
         })(point);
-        const wall = AutoMovieEngineRigidTransform.preparePoint(frame)(
+        const wall = AutoMovieCoreRigidTransform.preparePoint(frame)(
           site.frame.translation,
         );
         assert.ok(
-          AutoMovieEngineVector3.distance(displayed, wall) <= AutoMovieEngineFilmTolerance.SITE,
+          AutoMovieCoreVector3.distance(displayed, wall) <= AutoMovieCoreFilmTolerance.SITE,
           `${side} grip misses ${site.id} at ${time} s`,
         );
-        const attitude = AutoMovieEngineRigidTransform.prepareCompose(frame)(
+        const attitude = AutoMovieCoreRigidTransform.prepareCompose(frame)(
           local,
         ).rotation;
         assert.ok(
-          AutoMovieEngineQuaternion.angle(wrist.worldRotation, attitude) <=
-            (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
+          AutoMovieCoreQuaternion.angle(wrist.worldRotation, attitude) <=
+            (AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
           `${side} wrist turns away from ${site.id} at ${time} s`,
         );
       }
@@ -2804,7 +2804,7 @@ describe("reach point", () => {
       context.entry.pose,
     );
     const shoulder: IAutoMovieVector3 =
-      entered[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+      entered[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
     const phases: NonNullable<ReturnType<typeof AutoMovieMotionHumanPhases.of<never>>["value"]> = requireMotionValue(AutoMovieMotionHumanPhases.of(context, {
       approach: 1,
       hold: 0.5,
@@ -2814,7 +2814,7 @@ describe("reach point", () => {
       type: "world",
       transform: {
         position: { ...shoulder, z: shoulder.z + 0.9 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
     };
     const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanReach.point(
@@ -2850,21 +2850,21 @@ describe("reach point", () => {
     }
     const pointing: IAutoMovieResolvedBones = at(phases.time("contact"));
     const knuckle: IAutoMovieVector3 =
-      pointing[AutoMovieEngineBoneIndex.rightIndexProximal]!.worldPosition;
+      pointing[AutoMovieCoreBoneIndex.rightIndexProximal]!.worldPosition;
     const middle: IAutoMovieVector3 =
-      pointing[AutoMovieEngineBoneIndex.rightIndexIntermediate]!.worldPosition;
-    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(middle, knuckle),
+      pointing[AutoMovieCoreBoneIndex.rightIndexIntermediate]!.worldPosition;
+    const direction: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(middle, knuckle),
     );
-    const desired: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(target.transform.position, knuckle),
+    const desired: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(target.transform.position, knuckle),
     );
-    assert.ok(AutoMovieEngineVector3.dot(direction, desired) >=
-        Math.cos(AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI / 180), "the index phalanx points to the target");
+    assert.ok(AutoMovieCoreVector3.dot(direction, desired) >=
+        Math.cos(AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI / 180), "the index phalanx points to the target");
     assert.ok(vclose(
-        at(phases.time("release") + 0.1)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
-        entered[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
-        AutoMovieEngineFilmTolerance.REFINEMENT,
+        at(phases.time("release") + 0.1)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
+        entered[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
+        AutoMovieCoreFilmTolerance.REFINEMENT,
       ), "the hand returns to its displayed entry place");
     const refused: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanReach.point(context, {
@@ -3001,7 +3001,7 @@ describe("reach recourse lower", () => {
       release: 0.8,
     }));
     const shoulder = body.poseResolution.prepareBones(["rightUpperArm"])
-      .map(context.entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+      .map(context.entry.pose)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
     const point: IAutoMovieVector3 = {
       x: shoulder.x,
       y: shoulder.y - 0.85,
@@ -3011,7 +3011,7 @@ describe("reach recourse lower", () => {
       type: "world",
       transform: {
         position: point,
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
     };
     const props: IAutoMovieMotionHumanReach.IArm<string> = {
@@ -3100,7 +3100,7 @@ describe("reach redirect", () => {
     ));
     const old = { x: -0.2, y: 1.2, z: 0.4 };
     const step = { x: -0.2, y: 0.1, z: 0 };
-    const aim = AutoMovieEngineVector3.add(old, step);
+    const aim = AutoMovieCoreVector3.add(old, step);
     const held = preparedMotion.part({
       tracks: [
         {
@@ -3126,7 +3126,7 @@ describe("reach redirect", () => {
           type: "world",
           transform: {
             position: aim,
-            rotation: AutoMovieEngineQuaternion.identity(),
+            rotation: AutoMovieCoreQuaternion.identity(),
           },
         },
         ...(duration === undefined ? {} : { duration }),
@@ -3143,9 +3143,9 @@ describe("reach redirect", () => {
     const at = phases.time("contact");
     const timed = redirect(0.2);
     assert.ok(timed.start === at && timed.end === phases.end && vclose(timed.position(at), old), "the redirect opens at the named instant from the held wrist and continues through the act");
-    const halfway = AutoMovieEngineVector3.add(
+    const halfway = AutoMovieCoreVector3.add(
       old,
-      AutoMovieEngineVector3.scale(step, 0.5),
+      AutoMovieCoreVector3.scale(step, 0.5),
     );
     assert.ok(vclose(timed.position(at + 0.1), halfway), "half the time gives half the displacement");
     assert.ok(vclose(timed.position(at + 0.2), aim) && vclose(timed.position(at + 0.6), aim), "the whole displacement is held after arrival");
@@ -3197,7 +3197,7 @@ describe("reach remove closed collar", () => {
       height,
       frame: {
         translation: { x: 0, y: 0, z: height / 2 },
-        rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+        rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
           -90,
         ),
         scale: { x: 1, y: 1, z: 1 },
@@ -3212,7 +3212,7 @@ describe("reach remove closed collar", () => {
         halfLength: 0.05,
         transform: {
           position: handle.frame.translation,
-          rotation: AutoMovieEngineMath.rotationBetween(
+          rotation: AutoMovieCoreMath.rotationBetween(
             { x: 0, y: 1, z: 0 },
             AutoMovieArchetypeFrame.axis(handle.frame, "x"),
           ),
@@ -3269,24 +3269,24 @@ describe("reach remove closed collar", () => {
       {},
       { subject: ACTOR },
     );
-    const neck: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    const neck: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
       region(rest, "nape"), region(rest, "throat"),
     )(0.5);
     const crown: IAutoMovieVector3 = region(rest, "crown");
-    const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(crown, neck),
+    const up: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(crown, neck),
     );
     const frame: IAutoMovieRigidTransform = {
       position: neck,
-      rotation: AutoMovieEngineMath.rotationBetween({ x: 0, y: 1, z: 0 }, up),
+      rotation: AutoMovieCoreMath.rotationBetween({ x: 0, y: 1, z: 0 }, up),
     };
     const neckBone = body.poseResolution.prepareBones(["neck"]).map(
       rest.entry.pose,
-    )[AutoMovieEngineBoneIndex.neck]!;
+    )[AutoMovieCoreBoneIndex.neck]!;
     const prop: IAutoMovieMotionHumanProp = {
       ...rigidCollar(frame),
-      worn: { subject: ACTOR, bone: "neck", offset: AutoMovieEngineRigidTransform.prepareRelative(
-        AutoMovieEngineRigidTransform.bone(neckBone),
+      worn: { subject: ACTOR, bone: "neck", offset: AutoMovieCoreRigidTransform.prepareRelative(
+        AutoMovieCoreRigidTransform.bone(neckBone),
       )(frame) },
     };
     const request = {
@@ -3350,36 +3350,36 @@ describe("reach remove closed collar", () => {
       vclose(read(captured - 1e-5).position, read(captured + 1e-5).position, 1e-4),
     );
     assert.ok(
-      vclose(read(captured).position, neck, AutoMovieEngineFilmTolerance.SITE),
+      vclose(read(captured).position, neck, AutoMovieCoreFilmTolerance.SITE),
     );
-    const capture = AutoMovieEngineRigidTransform.prepareRelative(AutoMovieEngineRigidTransform.bone(
-      wrist(captured)[AutoMovieEngineBoneIndex.rightHand]!,
+    const capture = AutoMovieCoreRigidTransform.prepareRelative(AutoMovieCoreRigidTransform.bone(
+      wrist(captured)[AutoMovieCoreBoneIndex.rightHand]!,
     ))(read(captured));
     const final: IAutoMovieRigidTransform = read(cleared);
-    const rise: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const rise: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       final.position,
       read(captured).position,
     );
-    const height: number = AutoMovieEngineVector3.dot(rise, up);
+    const height: number = AutoMovieCoreVector3.dot(rise, up);
     assert.ok(
-      height > AutoMovieEngineVector3.distance(crown, neck) - AutoMovieEngineFilmTolerance.SITE,
+      height > AutoMovieCoreVector3.distance(crown, neck) - AutoMovieCoreFilmTolerance.SITE,
     );
     assert.ok(
       vclose(
         rise,
-        AutoMovieEngineVector3.scale(up, height),
-        AutoMovieEngineFilmTolerance.SITE,
+        AutoMovieCoreVector3.scale(up, height),
+        AutoMovieCoreFilmTolerance.SITE,
       ),
     );
     // A stop-to-stop minimum-jerk segment has share 10u^3 - 15u^4 + 6u^5.
     // State the quarter, midpoint and three-quarter values independently. Take
     // them out of sequence and read the midpoint again after the late values.
-    const path = AutoMovieEngineVector3.prepareLerp(
+    const path = AutoMovieCoreVector3.prepareLerp(
       read(captured).position,
       final.position,
     );
     const angularTolerance: number =
-      1 - Math.cos(AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI / 360);
+      1 - Math.cos(AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI / 360);
     for (const [phase, share] of [
       [1, 1],
       [0.5, 0.5],
@@ -3392,20 +3392,20 @@ describe("reach remove closed collar", () => {
       const shown: IAutoMovieRigidTransform = read(time);
       const expected: IAutoMovieVector3 = path(share);
       assert.ok(
-        vclose(shown.position, expected, AutoMovieEngineFilmTolerance.SITE),
-        `collar at ${time} s misses its axial path by ${AutoMovieEngineVector3.distance(shown.position, expected) * 1000} mm`,
+        vclose(shown.position, expected, AutoMovieCoreFilmTolerance.SITE),
+        `collar at ${time} s misses its axial path by ${AutoMovieCoreVector3.distance(shown.position, expected) * 1000} mm`,
       );
-      const hand: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
-        wrist(time)[AutoMovieEngineBoneIndex.rightHand]!,
+      const hand: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(
+        wrist(time)[AutoMovieCoreBoneIndex.rightHand]!,
       );
-      const relative: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(hand)(
+      const relative: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareRelative(hand)(
         shown,
       );
       assert.ok(
         vclose(
           capture.position,
           relative.position,
-          AutoMovieEngineFilmTolerance.SITE,
+          AutoMovieCoreFilmTolerance.SITE,
         ),
         `the collar slips in the hand at ${time} s`,
       );
@@ -3487,18 +3487,18 @@ describe("reach remove helmet", () => {
       if (!head && !/^(left|right)(Thumb|Index|Middle|Ring|Little)/.test(bone))
         continue;
       const side: AutoMovieHumanSide = bone.startsWith("left") ? "left" : "right";
-      const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(
-        AutoMovieEngineRigidTransform.bone(bones[AutoMovieEngineBoneIndex[bone as AutoMovieHumanoidBone]]!),
+      const frame: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(
+        AutoMovieCoreRigidTransform.bone(bones[AutoMovieCoreBoneIndex[bone as AutoMovieHumanoidBone]]!),
       )({ position: segment.offset, rotation: segment.rotation });
       for (const shape of segment.shapes)
         for (const rigid of helmet.shapes!) {
-          const gap: number = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, rigid)(
+          const gap: number = AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, rigid)(
             frame,
             shell,
           );
           const bound: number = head && lifted
             ? 0
-            : -AutoMovieEngineFilmTolerance.RIGID;
+            : -AutoMovieCoreFilmTolerance.RIGID;
           assert.ok(gap >= bound, `${bone} and ${rigid.id} have gap ${gap} m`);
           if (head && captured && rigid.id === "shell")
             assert.ok(Math.abs(gap) <= 1e-6, `the shell starts against the crown, gap ${gap} m`);
@@ -3512,7 +3512,7 @@ describe("reach remove helmet", () => {
 
   const ACTOR: string = "wearer";
 
-  const SITE: number = AutoMovieEngineFilmTolerance.SITE;
+  const SITE: number = AutoMovieCoreFilmTolerance.SITE;
 
   const SIDES: readonly (readonly [AutoMovieHumanSide, string])[] = [
     ["left", "brace"],
@@ -3535,35 +3535,35 @@ describe("reach remove helmet", () => {
     const wear: IAutoMovieAffordance = stage.affordances!.find(({ id }): boolean => id === "wear")!;
     const head: IAutoMovieResolvedBone = body.poseResolution.prepareBones(["head"]).map(
       entry.entry.pose,
-    )[AutoMovieEngineBoneIndex.head]!;
+    )[AutoMovieCoreBoneIndex.head]!;
     const collider: IAutoMovieMotionHumanColliders.ISegment = body.colliders.segments.find(
       ({ bone }): boolean => bone === "head",
     )!;
-    const headFrame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(
-      AutoMovieEngineRigidTransform.bone(head),
+    const headFrame: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(
+      AutoMovieCoreRigidTransform.bone(head),
     )({ position: collider.offset, rotation: collider.rotation });
     // Start from a helmet already resting on the head. The crown site gives
     // the axis, and the topmost vertex fixes the plane of the flat inner cap.
     const relative: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareRelative(crown)(headFrame);
+      AutoMovieCoreRigidTransform.prepareRelative(crown)(headFrame);
     const top: number = Math.max(...collider.shapes.map((shape): number =>
-      AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(relative).max.y,
+      AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(relative).max.y,
     ));
-    assert.ok(Math.abs(top) <= AutoMovieEngineFilmTolerance.SITE);
-    const seated: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareParent({
+    assert.ok(Math.abs(top) <= AutoMovieCoreFilmTolerance.SITE);
+    const seated: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareParent({
       position: wear.frame.translation,
       rotation: wear.frame.rotation,
     })({
-      position: AutoMovieEngineRigidTransform.preparePoint(crown)({ x: 0, y: top, z: 0 }),
-      rotation: AutoMovieEngineQuaternion.multiply(crown.rotation, { x: 0, y: 0, z: 1, w: 0 }),
+      position: AutoMovieCoreRigidTransform.preparePoint(crown)({ x: 0, y: top, z: 0 }),
+      rotation: AutoMovieCoreQuaternion.multiply(crown.rotation, { x: 0, y: 0, z: 1, w: 0 }),
     });
     const helmet: IAutoMovieMotionHumanProp = {
       ...stage,
       worn: {
         subject: ACTOR,
         bone: "head",
-        offset: AutoMovieEngineRigidTransform.prepareRelative(
-          AutoMovieEngineRigidTransform.bone(head),
+        offset: AutoMovieCoreRigidTransform.prepareRelative(
+          AutoMovieCoreRigidTransform.bone(head),
         )(seated),
       },
     };
@@ -3642,8 +3642,8 @@ describe("reach remove helmet", () => {
       },
     };
     assert.ok(collider.shapes.some((shape): boolean =>
-      AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, blocked)(headFrame, seated) <
-        -AutoMovieEngineFilmTolerance.RIGID,
+      AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, blocked)(headFrame, seated) <
+        -AutoMovieCoreFilmTolerance.RIGID,
     ), "the obstructing insert intersects the displayed head at the fitted seat");
     const obstructed: AutoMovieMotionHumanPerformance = place({
       ...helmet, shapes: [...helmet.shapes!, blocked],
@@ -3712,22 +3712,22 @@ describe("reach remove helmet", () => {
     assert.ok(vclose(show(before).position, registered.position, 1e-6));
     assert.ok(vclose(show(after).position, registered.position, 1e-6));
     const raised: IAutoMovieRigidTransform = show(clear);
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       crown.rotation,
       { x: 0, y: 1, z: 0 },
     );
-    const rise: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const rise: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       raised.position,
       registered.position,
     );
-    const height: number = AutoMovieEngineVector3.dot(rise, up);
+    const height: number = AutoMovieCoreVector3.dot(rise, up);
     assert.ok(height >= 0.12, "the helmet's 12 cm cavity clears the crown");
-    assert.ok(vclose(rise, AutoMovieEngineVector3.scale(up, height), SITE));
+    assert.ok(vclose(rise, AutoMovieCoreVector3.scale(up, height), SITE));
     const mid: number = (capture + clear) / 2;
     assert.ok(
       vclose(
         show(mid).position,
-        AutoMovieEngineVector3.prepareLerp(registered.position, raised.position)(
+        AutoMovieCoreVector3.prepareLerp(registered.position, raised.position)(
           0.5,
         ),
         1e-6,
@@ -3744,18 +3744,18 @@ describe("reach remove helmet", () => {
     }
     const local: readonly IHelmetGrip[] = SIDES.map(([side, id]: readonly [AutoMovieHumanSide, string]): IHelmetGrip => {
       const site: IAutoMovieAffordance = helmet.affordances!.find((site): boolean => site.id === id)!;
-      const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
-        closing[AutoMovieEngineBoneIndex[`${side}Hand`]]!,
+      const wrist: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(
+        closing[AutoMovieCoreBoneIndex[`${side}Hand`]]!,
       );
-      const wall: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(registered)(
+      const wall: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(registered)(
         site.frame.translation,
       );
       return {
         side,
         id,
-        point: AutoMovieEngineRigidTransform.prepareLocalPoint(wrist)(wall),
+        point: AutoMovieCoreRigidTransform.prepareLocalPoint(wrist)(wall),
         site: site.frame.translation,
-        rotation: AutoMovieEngineRigidTransform.prepareRelative(registered)(wrist).rotation,
+        rotation: AutoMovieCoreRigidTransform.prepareRelative(registered)(wrist).rotation,
       };
     });
     for (const t of [
@@ -3772,13 +3772,13 @@ describe("reach remove helmet", () => {
       assert.ok(qclose(shell.rotation, seated.rotation, 1e-6));
       if (t >= clear) assert.ok(vclose(shell.position, raised.position, SITE));
       for (const { side, id, point, site, rotation } of local) {
-        const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
-          shown[AutoMovieEngineBoneIndex[`${side}Hand`]]!,
+        const wrist: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(
+          shown[AutoMovieCoreBoneIndex[`${side}Hand`]]!,
         );
-        const material: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(shell)(
+        const material: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(shell)(
           site,
         );
-        const hand: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(wrist)(
+        const hand: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(wrist)(
           point,
         );
         assert.ok(
@@ -3786,9 +3786,9 @@ describe("reach remove helmet", () => {
           `${side} grip slips off ${id} at ${t} s`,
         );
         assert.ok(
-          AutoMovieEngineQuaternion.angle(
-            wrist.rotation, AutoMovieEngineQuaternion.multiply(shell.rotation, rotation),
-          ) * 180 / Math.PI <= AutoMovieEngineFilmTolerance.SITE_ATTITUDE,
+          AutoMovieCoreQuaternion.angle(
+            wrist.rotation, AutoMovieCoreQuaternion.multiply(shell.rotation, rotation),
+          ) * 180 / Math.PI <= AutoMovieCoreFilmTolerance.SITE_ATTITUDE,
           `${side} grip turns away from ${id} at ${t} s`,
         );
       }
@@ -3850,7 +3850,7 @@ describe("reach strike", () => {
     limb: IAutoMovieMotionHumanPreparedLimb,
   ): (t: number) => IAutoMovieVector3 {
     const { times, degree, coefficients } = limb.position;
-    const segment: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareSegment(
+    const segment: (t: number) => number = AutoMovieCoreKeyframeSearch.prepareSegment(
       times.length,
       (index: number): number => times[index]!,
       "next",
@@ -3876,8 +3876,8 @@ describe("reach strike", () => {
     t: number,
   ): IAutoMovieVector3 {
     const h: number = 1e-5;
-    return AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(position(t + h), position(t - h)),
+    return AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.subtract(position(t + h), position(t - h)),
       1 / (2 * h),
     );
   }
@@ -3901,9 +3901,9 @@ describe("reach strike", () => {
     rotation: IAutoMovieQuaternion,
     offset: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       wrist,
-      AutoMovieEngineQuaternion.rotateVector(rotation, offset),
+      AutoMovieCoreQuaternion.rotateVector(rotation, offset),
     );
   }
 
@@ -3935,7 +3935,7 @@ describe("reach strike", () => {
     const end: number = phases.time("end");
     const shoulder: IAutoMovieVector3 = body.poseResolution
       .prepareBones(["rightUpperArm"])
-      .map(context.entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!
+      .map(context.entry.pose)[AutoMovieCoreBoneIndex.rightUpperArm]!
       .worldPosition;
     const armLength: number = body.measure.upperArm + body.measure.forearm;
     const target: IAutoMovieMotionFrameTargetWorld = {
@@ -3946,7 +3946,7 @@ describe("reach strike", () => {
           y: shoulder.y - 0.28 * armLength,
           z: shoulder.z + 0.65 * armLength,
         },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
     };
     const speed: number = 5;
@@ -3985,7 +3985,7 @@ describe("reach strike", () => {
       segments: 3,
       duration,
     }));
-    const travel: number = AutoMovieEngineVector3.distance(
+    const travel: number = AutoMovieCoreVector3.distance(
       AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "fist")(
         context.entry.pose,
       ).point,
@@ -4008,7 +4008,7 @@ describe("reach strike", () => {
         fistPoint(contact, rotation, fistOffset),
         target.transform.position,
       ) &&
-        vclose(AutoMovieEngineQuaternion.rotateVector(rotation, fistNormal), {
+        vclose(AutoMovieCoreQuaternion.rotateVector(rotation, fistNormal), {
           x: 0,
           y: 1,
           z: 0,
@@ -4024,7 +4024,7 @@ describe("reach strike", () => {
     assert.ok(ready >= 0 &&
         ready < hit &&
         vclose(
-          AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.subtract(
             positionCoefficient(limb, ready, 0),
             contact,
           ),
@@ -4033,7 +4033,7 @@ describe("reach strike", () => {
         vclose(positionCoefficient(limb, ready, 1), stopped) &&
         nclose(limb.position.times[hit + 1]!, at + fall) &&
         vclose(
-          AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.subtract(
             positionCoefficient(limb, hit + 1, 0),
             contact,
           ),
@@ -4054,7 +4054,7 @@ describe("reach strike", () => {
           1e-3,
         ), "the wrist hits at 5 m/s along +Z and gains and loses speed on minimum-jerk profiles");
 
-    const chamber: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const chamber: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       fistPoint(positionCoefficient(limb, ready, 0), rotationAtKey(limb, ready), fistOffset),
       { x: -0.05 * armLength, y: 0.035 * armLength, z: 0 },
     );
@@ -4082,7 +4082,7 @@ describe("reach strike", () => {
     assert.ok(vclose(velocityAt(preparePosition(curved), at), { x: 0, y: 0, z: speed }, 1e-3));
 
     const turned: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30);
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30);
     const wound: IAutoMovieMotionHumanPreparedLimb = strikeLimb(
       requireMotionValue(AutoMovieMotionHumanReach.strike(context, {
         ...props,
@@ -4090,7 +4090,7 @@ describe("reach strike", () => {
       })),
     );
     const woundHit: number = wound.position.times.indexOf(at);
-    const expected: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareSlerp(
+    const expected: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareSlerp(
       turned,
       rotation,
     )(coordinated.gains[2]!);
@@ -4164,14 +4164,14 @@ describe("reach strike", () => {
           at + (1 - fraction) * transit,
         ) &&
         vclose(
-          AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.subtract(
             positionCoefficient(landing, driven, 0),
             landedContact,
           ),
           { x: 0, y: 0, z: -distance * covered },
         ) &&
         vclose(
-          AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.subtract(
             positionCoefficient(landing, landedHit + 1, 0),
             landedContact,
           ),
@@ -4190,9 +4190,9 @@ describe("reach strike", () => {
         ) &&
         velocityAt(landedWrist, peakAt - aroundPeak).z < speed / impact &&
         velocityAt(landedWrist, peakAt + aroundPeak).z < speed / impact, "the past-peak wrist reaches 5 m/s along +Z after its 5 / 0.78 m/s peak");
-    assert.ok(AutoMovieEngineVector3.distance(wrist(at + fall), wrist(at + fall + 1e-3)) <
+    assert.ok(AutoMovieCoreVector3.distance(wrist(at + fall), wrist(at + fall + 1e-3)) <
         1e-6 &&
-        AutoMovieEngineVector3.distance(landedWrist(stop), landedWrist(stop + 1e-3)) <
+        AutoMovieCoreVector3.distance(landedWrist(stop), landedWrist(stop + 1e-3)) <
           1e-6, "after each stop the wrist drifts less than one micrometre in one millisecond");
     const speedRefusal: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanReach.strike(context, {
@@ -4228,9 +4228,9 @@ describe("reach thread", () => {
       {},
     );
     const posed = body.poseResolution.resolveMap(context.entry.pose);
-    const shoulder = AutoMovieEngineVector3.prepareLerp(
-      posed[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
-      posed[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+    const shoulder = AutoMovieCoreVector3.prepareLerp(
+      posed[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition,
+      posed[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition,
     )(0.5);
     const model = requireArchetypeFixture(AutoMovieArchetypeStageJacket.create({
       id: "jacket",
@@ -4257,11 +4257,11 @@ describe("reach thread", () => {
       },
     );
     const opening: IAutoMovieAffordance = model.affordance("leftSleeveOpening");
-    const aperture = AutoMovieEngineRigidTransform.prepareCompose(jacket.frame)({
+    const aperture = AutoMovieCoreRigidTransform.prepareCompose(jacket.frame)({
       position: opening.frame.translation,
       rotation: opening.frame.rotation,
     });
-    const relative = AutoMovieEngineRigidTransform.prepareRelative(aperture);
+    const relative = AutoMovieCoreRigidTransform.prepareRelative(aperture);
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     for (const direction of ["on", "off"] as const) {
       const input = {
@@ -4320,7 +4320,7 @@ describe("reach thread", () => {
       ));
       const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
       const gripPoint = (wrist: IAutoMovieResolvedBone): IAutoMovieVector3 => {
-        const point: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint({
+        const point: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint({
           position: wrist.worldPosition, rotation: wrist.worldRotation,
         })(body.surfaces.sockets.gripLeft.point);
         return relative({
@@ -4332,21 +4332,21 @@ describe("reach thread", () => {
         const bones = body.poseResolution.resolveMap(
           display(read(time, [], undefined, entry.entry.posture)),
         );
-        return gripPoint(bones[AutoMovieEngineBoneIndex.leftHand]!);
+        return gripPoint(bones[AutoMovieCoreBoneIndex.leftHand]!);
       };
       const crossing: IAutoMovieVector3 = grip(start);
       const passed: IAutoMovieVector3 = grip(clear);
       assert.ok(
-        Math.abs(crossing.z) <= AutoMovieEngineFilmTolerance.SITE,
+        Math.abs(crossing.z) <= AutoMovieCoreFilmTolerance.SITE,
         `the posed ${direction} grip misses the opening plane by ${crossing.z} m`,
       );
       assert.ok(Math.abs(crossing.x) < opening.width! / 2);
       assert.ok(0 < crossing.y && crossing.y < opening.height!);
       assert.ok((direction === "on" ? -passed.z : passed.z) > 0.02);
       assert.ok(
-        AutoMovieEngineVector3.distance(
-          grip(0), gripPoint(posed[AutoMovieEngineBoneIndex.leftHand]!),
-        ) <= AutoMovieEngineFilmTolerance.SITE,
+        AutoMovieCoreVector3.distance(
+          grip(0), gripPoint(posed[AutoMovieCoreBoneIndex.leftHand]!),
+        ) <= AutoMovieCoreFilmTolerance.SITE,
         "the approach starts at the displayed entry grip",
       );
       assert.ok(nclose(grip(start).z, crossing.z));
@@ -4462,8 +4462,8 @@ describe("reach thread footwear", () => {
     socket: IAutoMovieHumanoidSurfaces.IFrame,
     bones: IAutoMovieResolvedBones,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
-      bones[AutoMovieEngineBoneIndex[socket.bone]]!,
+    return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
+      bones[AutoMovieCoreBoneIndex[socket.bone]]!,
     );
   }
 
@@ -4589,7 +4589,7 @@ describe("reach thread footwear", () => {
         kind === "grip" && support.kind === "prop" && support.subject === shoe.subject),
       gripFrame: (bones: IAutoMovieResolvedBones): IAutoMovieRigidTransform => ({
         position: socketPoint(sockets.gripLeft, bones),
-        rotation: bones[AutoMovieEngineBoneIndex.leftHand]!.worldRotation,
+        rotation: bones[AutoMovieCoreBoneIndex.leftHand]!.worldRotation,
       }),
       readBones: (time: number): IAutoMovieResolvedBones =>
         display(read(time, [], undefined, held)).bones,
@@ -4640,19 +4640,19 @@ describe("reach thread footwear", () => {
     for (const time of [phases.end, ...supportTimes, opening]) {
       const bones: IAutoMovieResolvedBones = readBones(time);
       for (const [i, socket] of supports.entries()) {
-        const error: number = AutoMovieEngineVector3.distance(
+        const error: number = AutoMovieCoreVector3.distance(
           socketPoint(socket, bones),
           supported[i]!,
         );
         const within: boolean =
-          error <= (i === 0 ? AutoMovieEngineFilmTolerance.SITE : AutoMovieEngineFilmTolerance.SLIP);
+          error <= (i === 0 ? AutoMovieCoreFilmTolerance.SITE : AutoMovieCoreFilmTolerance.SLIP);
         let detail: string = "";
         if (!within && socket === sockets.heelLeft) {
           const track = motion.tracks.find(({ type }) => type === "posture");
           const open = track?.type === "posture" ? track.read(time) : undefined;
           const foot = (sample: IAutoMovieResolvedBones) => ({
-            ankle: AutoMovieEngineRigidTransform.bone(
-              sample[AutoMovieEngineBoneIndex.leftFoot]!,
+            ankle: AutoMovieCoreRigidTransform.bone(
+              sample[AutoMovieCoreBoneIndex.leftFoot]!,
             ),
             heel: socketPoint(sockets.heelLeft, sample),
             ball: socketPoint(sockets.ballLeft, sample),
@@ -4676,7 +4676,7 @@ describe("reach thread footwear", () => {
     const { shoe, sockets, grip, before, gripFrame, readBones, opening, clear } =
       await passage();
     const displacement = grip!.inHand!;
-    const heldOffset = AutoMovieEngineRigidTransform.prepareRelative(gripFrame(before))(
+    const heldOffset = AutoMovieCoreRigidTransform.prepareRelative(gripFrame(before))(
       shoe.frame,
     );
     const sites = shoe.affordances!;
@@ -4689,18 +4689,18 @@ describe("reach thread footwear", () => {
     for (const time of [opening, clear]) {
       const bones: IAutoMovieResolvedBones = readBones(time);
       const hand = gripFrame(bones);
-      const shifted = AutoMovieEngineRigidTransform.prepareCompose(hand)(
+      const shifted = AutoMovieCoreRigidTransform.prepareCompose(hand)(
         displacement(time / clear, hand),
       );
-      const shell = AutoMovieEngineRigidTransform.prepareCompose(shifted)(
+      const shell = AutoMovieCoreRigidTransform.prepareCompose(shifted)(
         heldOffset,
       );
-      const heel = AutoMovieEngineRigidTransform.prepareRelative(shell)({
+      const heel = AutoMovieCoreRigidTransform.prepareRelative(shell)({
         position: socketPoint(sockets.heelRight, bones),
         rotation: shell.rotation,
       }).position;
       if (time === opening) assert.ok(heel.y > apertureHeight);
-      else assert.ok(nclose(heel.y, heelSeatHeight, AutoMovieEngineFilmTolerance.SITE));
+      else assert.ok(nclose(heel.y, heelSeatHeight, AutoMovieCoreFilmTolerance.SITE));
     }
   });
 
@@ -4711,12 +4711,12 @@ describe("reach thread footwear", () => {
     for (const time of [clear + 1e-6, clear - 1e-6]) {
       const hand = gripFrame(readBones(time));
       assert.ok(
-        AutoMovieEngineVector3.distance(hand.position, release.position) <=
-          AutoMovieEngineFilmTolerance.SITE,
+        AutoMovieCoreVector3.distance(hand.position, release.position) <=
+          AutoMovieCoreFilmTolerance.SITE,
       );
       assert.ok(
-        AutoMovieEngineQuaternion.angle(hand.rotation, release.rotation) <=
-          (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
+        AutoMovieCoreQuaternion.angle(hand.rotation, release.rotation) <=
+          (AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
       );
     }
     assert.equal(counter.frames, prepared);
@@ -4751,7 +4751,7 @@ describe("reach thread glove", () => {
 
   const chamber: number = 0.26;
 
-  const vector: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
+  const vector: typeof AutoMovieCoreVector3 = AutoMovieCoreVector3;
 
   function perform(
     wearer: IAutoMovieMotionHumanPerformer,
@@ -4771,7 +4771,7 @@ describe("reach thread glove", () => {
     }
     return new AutoMovieMotionHumanPerformance({
       seed: "glove", performers: [wearer, holder], props: [glove, guide],
-      composition: AutoMovieEngineComposition.parallel(
+      composition: AutoMovieCoreComposition.parallel(
         AutoMovieMotionHumanChain.subject(holder.subject).play({
           name: "hold", params: {}, template: (context): IAutoMovieMotionHumanPrepared => stopped(context, end),
         }).node,
@@ -4942,8 +4942,8 @@ describe("reach thread glove", () => {
     bone: AutoMovieHumanoidBone,
     point: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineRigidTransform.preparePoint(
-      AutoMovieEngineRigidTransform.bone(bones[AutoMovieEngineBoneIndex[bone]]!),
+    return AutoMovieCoreRigidTransform.preparePoint(
+      AutoMovieCoreRigidTransform.bone(bones[AutoMovieCoreBoneIndex[bone]]!),
     )(point);
   }
 
@@ -4970,7 +4970,7 @@ describe("reach thread glove", () => {
       composition: { type: "sequence", parts: [] },
     });
     const bones: IAutoMovieResolvedBones = rest.bones(wearer.subject)(0);
-    const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition;
+    const shoulder: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition;
     const centre: IAutoMovieVector3 = {
       x: shoulder.x + 0.09,
       y: shoulder.y - 0.3,
@@ -4995,9 +4995,9 @@ describe("reach thread glove", () => {
     const show = displayed.bones(wearer.subject);
     const hold = displayed.bones(garment.holder.subject);
     const skin: IAutoMovieVector3 = body.surfaces.sockets.palmLeft.point;
-    const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
+    const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
     const crossing: IAutoMovieVector3 = socket(show(opening), "leftHand", skin);
-    const outline: IAutoMoviePlanarPoint = AutoMovieEnginePlanarGeometry.outlineCentroid(
+    const outline: IAutoMoviePlanarPoint = AutoMovieCorePlanarGeometry.outlineCentroid(
       cloth(opening),
     );
     const findings: string[] = [];
@@ -5015,8 +5015,8 @@ describe("reach thread glove", () => {
     const prepared = digits.flatMap(({ bone, shapes, offset, rotation }) =>
       shapes.map((shape) => ({
         bone: bone as AutoMovieHumanoidBone,
-        bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
-        distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+        bounds: AutoMovieCorePhysics.preparePhysicalShapeBounds(shape),
+        distance: AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(
           shape,
         ),
         local: { position: offset, rotation },
@@ -5031,7 +5031,7 @@ describe("reach thread glove", () => {
       const rim: IAutoMovieVector3[] = cloth(time);
       const shown: IAutoMovieResolvedBones = show(time);
       for (const bone of supported) {
-        const index: number = AutoMovieEngineBoneIndex[bone];
+        const index: number = AutoMovieCoreBoneIndex[bone];
         if (!vclose(shown[index]!.worldPosition, bones[index]!.worldPosition, tolerance))
           findings.push(`${bone} lost its support at ${time} s`);
       }
@@ -5045,10 +5045,10 @@ describe("reach thread glove", () => {
       if (rim.some((point, i) => !vclose(point, original(time)[i]!, tolerance)))
         findings.push(`the wearer changed the independently solved cuff at ${time} s`);
       for (const piece of prepared) {
-        const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
-          shown[AutoMovieEngineBoneIndex[piece.bone]]!,
+        const frame: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(
+          shown[AutoMovieCoreBoneIndex[piece.bone]]!,
         );
-        const pose: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(frame)(
+        const pose: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(frame)(
           piece.local,
         );
         const distance = piece.distance(pose);
@@ -5112,7 +5112,7 @@ describe("reach thread glove stalls", () => {
 
   const STEP: number = 0.04;
 
-  const v: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
+  const v: typeof AutoMovieCoreVector3 = AutoMovieCoreVector3;
 
   /** Small, separated spheres make the independent rectangular oracle exact. */
   function withSmallColliders(
@@ -5139,20 +5139,20 @@ describe("reach thread glove stalls", () => {
       ...posture,
       joints,
     });
-    const wrist = AutoMovieEngineRigidTransform.bone(
-      map[AutoMovieEngineBoneIndex.leftHand]!,
+    const wrist = AutoMovieCoreRigidTransform.bone(
+      map[AutoMovieCoreBoneIndex.leftHand]!,
     );
-    const point = AutoMovieEngineRigidTransform.preparePoint(wrist);
+    const point = AutoMovieCoreRigidTransform.preparePoint(wrist);
     const segments: IAutoMovieMotionHumanColliders.ISegment[] = [
       sphere("leftHand", palm, 0.012),
       sphere("leftLowerArm", ZERO, 0.012),
     ];
     for (const { bone, x } of LANES) {
-      const frame = AutoMovieEngineRigidTransform.bone(
-        map[AutoMovieEngineBoneIndex[bone]]!,
+      const frame = AutoMovieCoreRigidTransform.bone(
+        map[AutoMovieCoreBoneIndex[bone]]!,
       );
       const world = point(v.add(palm, { x: 0.095, y: 0, z: -x }));
-      const local = AutoMovieEngineRigidTransform.prepareRelative(frame)({
+      const local = AutoMovieCoreRigidTransform.prepareRelative(frame)({
         ...ORIGIN,
         position: world,
       });
@@ -5336,7 +5336,7 @@ describe("reach thread glove stalls", () => {
       hand,
     );
     const shoulder = canonical.poseResolution.resolveMap(entry.entry.pose)[
-      AutoMovieEngineBoneIndex.leftUpperArm
+      AutoMovieCoreBoneIndex.leftUpperArm
     ]!.worldPosition;
     const centre: IAutoMovieVector3 = {
       x: shoulder.x + 0.09,
@@ -5391,10 +5391,10 @@ describe("reach thread glove stalls", () => {
         const definition = body.colliders.segments.find(
           ({ bone }): boolean => bone === lane.bone,
         )!;
-        const frame = AutoMovieEngineRigidTransform.bone(
-          bones[AutoMovieEngineBoneIndex[lane.bone]]!,
+        const frame = AutoMovieCoreRigidTransform.bone(
+          bones[AutoMovieCoreBoneIndex[lane.bone]]!,
         );
-        const point = AutoMovieEngineRigidTransform.preparePoint(frame)(
+        const point = AutoMovieCoreRigidTransform.preparePoint(frame)(
           definition.offset,
         );
         assert.ok(
@@ -5460,12 +5460,12 @@ describe("reach thread material", () => {
   /** Read the displayed grip socket independently of the Reach target. */
   function grip(bones: IAutoMovieResolvedBones, body: IAutoMovieMotionHumanBody, side: "left" | "right"): IAutoMovieVector3 {
     const hand = bones[side === "left"
-      ? AutoMovieEngineBoneIndex.leftHand
-      : AutoMovieEngineBoneIndex.rightHand]!;
+      ? AutoMovieCoreBoneIndex.leftHand
+      : AutoMovieCoreBoneIndex.rightHand]!;
     const point: IAutoMovieVector3 = body.surfaces.sockets[side === "left"
       ? "gripLeft"
       : "gripRight"].point;
-    return AutoMovieEngineRigidTransform.preparePoint(AutoMovieEngineRigidTransform.bone(hand))(
+    return AutoMovieCoreRigidTransform.preparePoint(AutoMovieCoreRigidTransform.bone(hand))(
       point,
     );
   }
@@ -5495,7 +5495,7 @@ describe("reach thread material", () => {
       },
     );
     const restBones: IAutoMovieResolvedBones = rest.bones(wearer.subject)(0);
-    const shoulder: IAutoMovieVector3 = restBones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition;
+    const shoulder: IAutoMovieVector3 = restBones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition;
     const centre: IAutoMovieVector3 = {
       x: shoulder.x + 0.07,
       y: shoulder.y - 0.24,
@@ -5531,7 +5531,7 @@ describe("reach thread material", () => {
         ],
       );
       const point: IAutoMovieVector3 = positions[1]!;
-      const at: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const at: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         point,
         grip(restBones, body, "right"),
       );
@@ -5616,7 +5616,7 @@ describe("reach thread material", () => {
       };
       return new AutoMovieMotionHumanPerformance({
         seed: "sleeve", performers: [wearer, holder], props: [prop, guide],
-        composition: AutoMovieEngineComposition.parallel(
+        composition: AutoMovieCoreComposition.parallel(
           AutoMovieMotionHumanChain.subject(holder.subject).play({
             name: "keep", params: {},
             template: (context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared => wait(context, end),
@@ -5661,16 +5661,16 @@ describe("reach thread material", () => {
     const land: IAutoMovieVector3 = grip(show(crossing), body, "left");
     const points: IAutoMovieVector3[] = rim(crossing);
     const initial: IAutoMovieVector3[] = rim(0);
-    const centroid: IAutoMoviePlanarPoint = AutoMovieEnginePlanarGeometry.outlineCentroid(
+    const centroid: IAutoMoviePlanarPoint = AutoMovieCorePlanarGeometry.outlineCentroid(
       points,
     );
-    const early: IAutoMoviePlanarPoint = AutoMovieEnginePlanarGeometry.outlineCentroid(
+    const early: IAutoMoviePlanarPoint = AutoMovieCorePlanarGeometry.outlineCentroid(
       rim(crossing - offset),
     );
-    const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
+    const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
     const findings: string[] = [];
     const change: number = Math.max(
-      ...points.map((point, index) => AutoMovieEngineVector3.distance(point, initial[index]!)),
+      ...points.map((point, index) => AutoMovieCoreVector3.distance(point, initial[index]!)),
     );
     if (change < 0.04) findings.push(`material vertex travel was only ${change} m`);
     const separation: number = Math.hypot(
@@ -5678,7 +5678,7 @@ describe("reach thread material", () => {
       centroid.y - early.y,
     );
     if (separation <= tolerance) findings.push(`action and film clocks separate the rim by only ${separation} m`);
-    const miss: number = AutoMovieEngineVector3.distance(land, {
+    const miss: number = AutoMovieCoreVector3.distance(land, {
       ...centroid,
       z: centre.z,
     });
@@ -5693,20 +5693,20 @@ describe("reach thread material", () => {
       if (!vclose(boundary[0]!, grip(holding(time), body, "right"), tolerance))
         findings.push(`holding hand lost material contact at ${time} s`);
       const bones: IAutoMovieResolvedBones = show(time);
-      const wrist: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
-      const elbow: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftLowerArm]!.worldPosition;
-      const finger: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftMiddleDistal]!.worldPosition;
+      const wrist: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.leftHand]!.worldPosition;
+      const elbow: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.leftLowerArm]!.worldPosition;
+      const finger: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.leftMiddleDistal]!.worldPosition;
       for (const [i, first] of boundary.entries()) {
         if (!vclose(first, placed[i]!, tolerance)) findings.push(`material vertex ${i} changed at ${time} s`);
         const last: IAutoMovieVector3 = boundary[(i + 1) % boundary.length]!;
-        const give: number = AutoMovieEngineFilmTolerance.RIGID;
-        const forearm: number = AutoMovieEngineMath.segmentSegmentDistance(
+        const give: number = AutoMovieCoreFilmTolerance.RIGID;
+        const forearm: number = AutoMovieCoreMath.segmentSegmentDistance(
           elbow,
           wrist,
           first,
           last,
         );
-        const hand: number = AutoMovieEngineMath.segmentSegmentDistance(
+        const hand: number = AutoMovieCoreMath.segmentSegmentDistance(
           wrist,
           finger,
           first,
@@ -5754,9 +5754,9 @@ describe("reach thread sock", () => {
         return [
           {
             bone,
-            index: AutoMovieEngineBoneIndex[bone],
+            index: AutoMovieCoreBoneIndex[bone],
             local: { position: offset, rotation },
-            shapes: shapes.map((shape) => AutoMovieEnginePhysics.prepareShapeContact(shape)),
+            shapes: shapes.map((shape) => AutoMovieCorePhysics.prepareShapeContact(shape)),
           },
         ];
       },
@@ -5773,8 +5773,8 @@ describe("reach thread sock", () => {
     findings: string[],
   ): void {
     const solids = segments.flatMap(({ bone, index, local, shapes }) => {
-      const pose: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(
-        AutoMovieEngineRigidTransform.bone(posed[index]!),
+      const pose: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(
+        AutoMovieCoreRigidTransform.bone(posed[index]!),
       )(local);
       return shapes.map((geometry) => ({
         bone,
@@ -5783,7 +5783,7 @@ describe("reach thread sock", () => {
         bounds: geometry.bounds(pose),
       }));
     });
-    const skin: number = AutoMovieEngineFilmTolerance.REFINEMENT / 2;
+    const skin: number = AutoMovieCoreFilmTolerance.REFINEMENT / 2;
     for (let face: number = 0; face < indices.length; face += 3) {
       const vertices: IAutoMovieVector3[] = indices.slice(face, face + 3).map(
         (particle): IAutoMovieVector3 => ({
@@ -5797,7 +5797,7 @@ describe("reach thread sock", () => {
       const normal: IAutoMovieVector3 = vector.normalize(
         vector.cross(vector.subtract(b!, a!), vector.subtract(c!, a!)),
       );
-      const prism = AutoMovieEnginePhysicalHullFaces.build(
+      const prism = AutoMovieCorePhysicalHullFaces.build(
         vertices.flatMap((point): IAutoMovieVector3[] => {
           const local: IAutoMovieVector3 = vector.subtract(point, centre);
           return [
@@ -5806,7 +5806,7 @@ describe("reach thread sock", () => {
           ];
         }),
       );
-      const cloth = AutoMovieEnginePhysics.prepareShapeContact({
+      const cloth = AutoMovieCorePhysics.prepareShapeContact({
         id: "cuff-face",
         material: "cloth",
         kind: "hull",
@@ -5820,7 +5820,7 @@ describe("reach thread sock", () => {
       };
       const faceBounds: IAutoMoviePropBox = cloth.bounds(facePose);
       for (const { bone, pose, geometry, bounds } of solids) {
-        const distance: number = AutoMovieEnginePhysics.readShapePairContact(
+        const distance: number = AutoMovieCorePhysics.readShapePairContact(
           geometry,
           cloth,
           pose,
@@ -5846,8 +5846,8 @@ describe("reach thread sock", () => {
 
   function socket(bones: IAutoMovieResolvedBones, body: IAutoMovieMotionHumanBody, name: AutoMovieHumanoidSocket): IAutoMovieVector3 {
     const site = body.surfaces.sockets[name];
-    return AutoMovieEngineRigidTransform.preparePoint(
-      AutoMovieEngineRigidTransform.bone(bones[AutoMovieEngineBoneIndex[site.bone]]!),
+    return AutoMovieCoreRigidTransform.preparePoint(
+      AutoMovieCoreRigidTransform.bone(bones[AutoMovieCoreBoneIndex[site.bone]]!),
     )(site.point);
   }
 
@@ -5855,7 +5855,7 @@ describe("reach thread sock", () => {
     bone: string;
     index: number;
     local: IAutoMovieRigidTransform;
-    shapes: readonly ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact>[];
+    shapes: readonly ReturnType<typeof AutoMovieCorePhysics.prepareShapeContact>[];
   }
 
   interface ISockFixture {
@@ -5870,7 +5870,7 @@ describe("reach thread sock", () => {
     height: number;
   }
 
-  const vector: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
+  const vector: typeof AutoMovieCoreVector3 = AutoMovieCoreVector3;
 
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
@@ -5894,7 +5894,7 @@ describe("reach thread sock", () => {
             at: {
               x: 0,
               y: body.measure.ankleHeight + body.measure.shank - body.measure.thighRadius,
-              z: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1,
+              z: body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1,
             },
             yaw: 0,
             depth: 0.45,
@@ -5922,9 +5922,9 @@ describe("reach thread sock", () => {
     );
     const start: number = neutral.end;
     const seated: IAutoMovieResolvedBones = neutral.bones(wearer.subject)(start);
-    const hip: IAutoMovieVector3 = seated[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition;
-    const knee: IAutoMovieVector3 = seated[AutoMovieEngineBoneIndex.leftLowerLeg]!.worldPosition;
-    const ankle: IAutoMovieVector3 = seated[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
+    const hip: IAutoMovieVector3 = seated[AutoMovieCoreBoneIndex.leftUpperLeg]!.worldPosition;
+    const knee: IAutoMovieVector3 = seated[AutoMovieCoreBoneIndex.leftLowerLeg]!.worldPosition;
+    const ankle: IAutoMovieVector3 = seated[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition;
     const radius: number = (vector.distance(hip, knee) + vector.distance(knee, ankle)) * 0.91;
     const lift: number = 0.19;
     const forward: number = Math.sqrt(
@@ -5940,10 +5940,10 @@ describe("reach thread sock", () => {
       vector.subtract(socket(seated, body, "toeLeft"), ankle),
     );
     const tilt: number = 7.5;
-    const rotation = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+    const rotation = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
       tilt,
     );
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       rotation,
       { x: 0, y: 0, z: 1 },
     );
@@ -5953,12 +5953,12 @@ describe("reach thread sock", () => {
       -0.88 * body.measure.footLength,
     );
     const frame: IAutoMovieRigidTransform = { position: centre, rotation };
-    const project: ReturnType<typeof AutoMovieEngineRigidTransform.prepareLocalPoint> =
-      AutoMovieEngineRigidTransform.prepareLocalPoint(frame);
-    const relative: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
-      AutoMovieEngineRigidTransform.prepareRelative(frame);
-    const place: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
-      AutoMovieEngineRigidTransform.preparePoint(frame);
+    const project: ReturnType<typeof AutoMovieCoreRigidTransform.prepareLocalPoint> =
+      AutoMovieCoreRigidTransform.prepareLocalPoint(frame);
+    const relative: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
+      AutoMovieCoreRigidTransform.prepareRelative(frame);
+    const place: ReturnType<typeof AutoMovieCoreRigidTransform.preparePoint> =
+      AutoMovieCoreRigidTransform.preparePoint(frame);
     const ready: number = 0.8;
     const opening: number = ready + 0.32;
     const clear: number = opening + 0.49;
@@ -6094,7 +6094,7 @@ describe("reach thread sock", () => {
               }));
               const shoulder: IAutoMovieVector3 = vector.add(
                 helper.at,
-                neutral.bones(wearer.subject)(0)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+                neutral.bones(wearer.subject)(0)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition,
               );
               const raised: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanReach.point(context, {
                 phases,
@@ -6173,7 +6173,7 @@ describe("reach thread sock", () => {
         seed: "held sock",
         performers: [wearer, helper],
         props: [sock, guide],
-        composition: AutoMovieEngineComposition.parallel(
+        composition: AutoMovieCoreComposition.parallel(
           helperTrack.node,
           wearerTrack.node,
         ),
@@ -6207,17 +6207,17 @@ describe("reach thread sock", () => {
     const source = requireMotionValue(before.soft(garment.sock.subject));
     const readRim: (t: number) => IAutoMovieVector3[] =
       requireMotionValue(film.softRim(garment.sock.subject, "cuff"));
-    const site: number = AutoMovieEngineFilmTolerance.SITE;
+    const site: number = AutoMovieCoreFilmTolerance.SITE;
     const footShapes = body.colliders.segments.flatMap(
       ({ bone, offset, rotation, shapes }) => {
         if (bone !== "leftFoot" && bone !== "leftToes") return [];
-        const index: number = AutoMovieEngineBoneIndex[bone];
+        const index: number = AutoMovieCoreBoneIndex[bone];
         return shapes.map((shape) => ({
           bone,
           index,
           local: { position: offset, rotation },
-          bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
-          clearance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+          bounds: AutoMovieCorePhysics.preparePhysicalShapeBounds(shape),
+          clearance: AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(
             shape,
           ),
         }));
@@ -6248,15 +6248,15 @@ describe("reach thread sock", () => {
       if (time === start + ready && (heel.z >= 0 || toe.z >= 0))
         findings.push("the foot entered before the ready cue");
       if (time === start + opening && (!nclose(toe.z, 0, site) || heel.z >= -site ||
-          !AutoMovieEnginePlanarGeometry.pointInPolygon(toe, rim.map(project))))
+          !AutoMovieCorePlanarGeometry.pointInPolygon(toe, rim.map(project))))
         findings.push("the toe did not cross the held cuff before the heel");
       if (time >= start + clear && (heel.z <= 0 || toe.z >= rings[rings.length - 1]!.depth))
         findings.push(`the heel or toe is outside the sock chamber at ${time} s`);
       for (const piece of footShapes) {
-        const bone: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
+        const bone: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(
           posed[piece.index]!,
         );
-        const pose: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(bone)(
+        const pose: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(bone)(
           piece.local,
         );
         const clearance = piece.clearance(pose);
@@ -6268,7 +6268,7 @@ describe("reach thread sock", () => {
       }
     }
     const seam: number = 9;
-    if (Math.abs(read(start)[seam + 1]! - read(end)[seam + 1]!) <= AutoMovieEngineFilmTolerance.REFINEMENT)
+    if (Math.abs(read(start)[seam + 1]! - read(end)[seam + 1]!) <= AutoMovieCoreFilmTolerance.REFINEMENT)
       findings.push("the guided cuff corner did not deform the material during the action");
 
     const domain: IAutoMovieMotionHumanProp.ISoftDomain | undefined = garment.sock.soft;
@@ -6300,12 +6300,12 @@ describe("reach thread sock", () => {
     const transferredRim: typeof readRim =
       requireMotionValue(transferred.softRim(garment.sock.subject, "cuff"));
     const beforeRelease: readonly number[] = read(transferTime);
-    const transferTolerance: number = AutoMovieEngineFilmTolerance.REFINEMENT;
+    const transferTolerance: number = AutoMovieCoreFilmTolerance.REFINEMENT;
     const incomingPin: IAutoMovieVector3 = readRim(transferTime)[0]!;
-    const incomingFoot: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
-      show(transferTime)[AutoMovieEngineBoneIndex.leftFoot]!,
+    const incomingFoot: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(
+      show(transferTime)[AutoMovieCoreBoneIndex.leftFoot]!,
     );
-    const offset: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(incomingFoot)(
+    const offset: IAutoMovieVector3 = AutoMovieCoreRigidTransform.prepareLocalPoint(incomingFoot)(
       incomingPin,
     );
     const heldTime: number = transferred.end;
@@ -6327,10 +6327,10 @@ describe("reach thread sock", () => {
         findings.push(`the material moved across the ownership seam at ${time} s`);
       if (time < transferTime) continue;
       const posed: IAutoMovieResolvedBones = transferredBones(time);
-      const foot: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
-        posed[AutoMovieEngineBoneIndex.leftFoot]!,
+      const foot: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(
+        posed[AutoMovieCoreBoneIndex.leftFoot]!,
       );
-      const expected: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(foot)(
+      const expected: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(foot)(
         offset,
       );
       if (!vclose(transferredRim(time)[0]!, expected, transferTolerance) ||
@@ -6409,8 +6409,8 @@ describe("reach thread sock", () => {
           !vclose(pin, hand, transferTolerance)))
         findings.push(`the translating transfer altered the incoming material at ${time} s`);
       if (time < transferTime) continue;
-      const foot: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
-        posed[AutoMovieEngineBoneIndex.leftFoot]!,
+      const foot: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(
+        posed[AutoMovieCoreBoneIndex.leftFoot]!,
       );
       const displacement: IAutoMovieVector3 = {
         x: speed * (time - transferTime),
@@ -6420,7 +6420,7 @@ describe("reach thread sock", () => {
       if (!vclose(foot.position, vector.add(incomingFoot.position, displacement), transferTolerance) ||
           !qclose(foot.rotation, incomingFoot.rotation) ||
           !vclose(pin, vector.add(incomingPin, displacement), transferTolerance) ||
-          !vclose(pin, AutoMovieEngineRigidTransform.preparePoint(foot)(offset), transferTolerance))
+          !vclose(pin, AutoMovieCoreRigidTransform.preparePoint(foot)(offset), transferTolerance))
         findings.push(`the native cuff did not follow the translated displayed ankle at ${time} s`);
       if (time === moving.end && (vector.distance(pin, hand) <= 2 * site ||
           !particles.every((value, i): boolean => nclose(value, finalCloth[i]!, transferTolerance))))
@@ -6483,8 +6483,8 @@ describe("reach thread trousers", () => {
     name: AutoMovieHumanoidSocket,
   ): IAutoMovieVector3 {
     const site = body.surfaces.sockets[name];
-    const bone = bones[AutoMovieEngineBoneIndex[site.bone]]!;
-    return AutoMovieEngineRigidTransform.preparePoint(AutoMovieEngineRigidTransform.bone(bone))(
+    const bone = bones[AutoMovieCoreBoneIndex[site.bone]]!;
+    return AutoMovieCoreRigidTransform.preparePoint(AutoMovieCoreRigidTransform.bone(bone))(
       site.point,
     );
   }
@@ -6515,7 +6515,7 @@ describe("reach thread trousers", () => {
             at: {
               x: 0,
               y: body.measure.ankleHeight + body.measure.shank - body.measure.thighRadius,
-              z: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1,
+              z: body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1,
             },
             yaw: 0,
             depth: 0.45,
@@ -6543,14 +6543,14 @@ describe("reach thread trousers", () => {
     );
     const start: number = seatedFilm.end;
     const rest: IAutoMovieResolvedBones = seatedFilm.bones(wearer.subject)(start);
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.mean([
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.mean([
       socket(rest, body, "heelLeft"),
       socket(rest, body, "toeLeft"),
     ]);
-    const hip: IAutoMovieVector3 = rest[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition;
-    const knee: IAutoMovieVector3 = rest[AutoMovieEngineBoneIndex.leftLowerLeg]!.worldPosition;
-    const ankle: IAutoMovieVector3 = rest[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
-    const vector: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
+    const hip: IAutoMovieVector3 = rest[AutoMovieCoreBoneIndex.leftUpperLeg]!.worldPosition;
+    const knee: IAutoMovieVector3 = rest[AutoMovieCoreBoneIndex.leftLowerLeg]!.worldPosition;
+    const ankle: IAutoMovieVector3 = rest[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition;
+    const vector: typeof AutoMovieCoreVector3 = AutoMovieCoreVector3;
     const thigh: number = vector.distance(hip, knee);
     const shank: number = vector.distance(knee, ankle);
     const length: number = thigh + shank;
@@ -6558,15 +6558,15 @@ describe("reach thread trousers", () => {
     const footTop: number = Math.max(...body.colliders.segments
       .filter(({ bone }): boolean => bone === "leftFoot" || bone === "leftToes")
       .flatMap(({ bone, offset, rotation, shapes }): number[] => {
-        const displayed = rest[AutoMovieEngineBoneIndex[bone as AutoMovieHumanoidBone]]!;
-        const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(
-          AutoMovieEngineRigidTransform.bone(displayed),
+        const displayed = rest[AutoMovieCoreBoneIndex[bone as AutoMovieHumanoidBone]]!;
+        const frame: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(
+          AutoMovieCoreRigidTransform.bone(displayed),
         )({ position: offset, rotation });
-        return shapes.map((shape): number => AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(frame).max.y);
+        return shapes.map((shape): number => AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(frame).max.y);
       }));
     const lift: number = Math.max(
       0.24,
-      footTop + rimHalf - centre.y + AutoMovieEngineFilmTolerance.SITE,
+      footTop + rimHalf - centre.y + AutoMovieCoreFilmTolerance.SITE,
     );
     // Keep the final ankle inside the measured reach. The material's upper
     // waist leaves room for the shin to rise above the cuff.
@@ -6662,7 +6662,7 @@ describe("reach thread trousers", () => {
       const holder: IAutoMovieMotionHumanPerformer = {
         ...wearer,
         subject: "helper",
-        at: AutoMovieEngineVector3.subtract(holding, restGrip),
+        at: AutoMovieCoreVector3.subtract(holding, restGrip),
       };
       const seam: IAutoMovieVector3 = positions[15]!;
       const guide: IAutoMovieMotionHumanProp = {
@@ -6727,7 +6727,7 @@ describe("reach thread trousers", () => {
     ): AutoMovieMotionHumanPerformance {
       return new AutoMovieMotionHumanPerformance({
         seed: "held shorts", performers: [wearer, holder], props: [prop, guide],
-        composition: AutoMovieEngineComposition.parallel(
+        composition: AutoMovieCoreComposition.parallel(
           AutoMovieMotionHumanChain.subject(holder.subject).play({
             name: "hold", params: {},
             template(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared {
@@ -6787,9 +6787,9 @@ describe("reach thread trousers", () => {
       .map(({ bone, offset, rotation, shapes }) => ({
         bone: bone as AutoMovieHumanoidBone,
         local: { position: offset, rotation },
-        distances: shapes.map(AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance),
+        distances: shapes.map(AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance),
       }));
-    const target: number = AutoMovieEngineFilmTolerance.SITE;
+    const target: number = AutoMovieCoreFilmTolerance.SITE;
     const check: string[] = [];
     const before: IAutoMovieResolvedBones = show(start + ready);
     const after: IAutoMovieResolvedBones = show(start + finish);
@@ -6802,7 +6802,7 @@ describe("reach thread trousers", () => {
       [crossing, cuffPlane],
     ] as const) {
       const bones: IAutoMovieResolvedBones = show(start + time);
-      const foot: IAutoMovieVector3 = AutoMovieEngineVector3.mean([
+      const foot: IAutoMovieVector3 = AutoMovieCoreVector3.mean([
         socket(bones, body, "toeLeft"),
         socket(bones, body, "heelLeft"),
       ]);
@@ -6829,13 +6829,13 @@ describe("reach thread trousers", () => {
       for (const rim of [waistRim(t), cuffRim(t)]) {
         for (const [i, first] of rim.entries()) {
           const last: IAutoMovieVector3 = rim[(i + 1) % rim.length]!;
-          const gap: number = AutoMovieEngineMath.segmentSegmentDistance(
+          const gap: number = AutoMovieCoreMath.segmentSegmentDistance(
             heel,
             toe,
             first,
             last,
           );
-          if (gap < body.measure.footBreadth / 2 - AutoMovieEngineFilmTolerance.RIGID)
+          if (gap < body.measure.footBreadth / 2 - AutoMovieCoreFilmTolerance.RIGID)
             check.push(`the displayed foot intersects a material rim at ${t}`);
         }
       }
@@ -6847,9 +6847,9 @@ describe("reach thread trousers", () => {
         z: positions[index * 3 + 2]!,
       }));
       for (const segment of leg) {
-        const displayed = bones[AutoMovieEngineBoneIndex[segment.bone]]!;
-        const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(
-          AutoMovieEngineRigidTransform.bone(displayed),
+        const displayed = bones[AutoMovieCoreBoneIndex[segment.bone]]!;
+        const frame: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(
+          AutoMovieCoreRigidTransform.bone(displayed),
         )(segment.local);
         for (const prepareDistance of segment.distances) {
           const distance = prepareDistance(frame);
@@ -6864,14 +6864,14 @@ describe("reach thread trousers", () => {
               distance(c, a),
               distance(middle, middle),
             );
-            if (gap < -AutoMovieEngineFilmTolerance.RIGID)
+            if (gap < -AutoMovieCoreFilmTolerance.RIGID)
               check.push(`${segment.bone} intersects displayed cloth face ${i / 3} at ${t} s`);
           }
         }
       }
     }
     if (!cuffRim(start + crossing).some((point, i) =>
-      AutoMovieEngineVector3.distance(point, cuffRim(0)[i]!) > 0.03))
+      AutoMovieCoreVector3.distance(point, cuffRim(0)[i]!) > 0.03))
       check.push("the material cuff did not deform");
     assert.deepEqual(check, []);
 
@@ -6948,7 +6948,7 @@ describe("reach trace", () => {
     const phases = laid(context, 1.2);
     const shoulder: IAutoMovieVector3 = body.poseResolution
       .prepareBones(["rightUpperArm"])
-      .map(context.entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!
+      .map(context.entry.pose)[AutoMovieCoreBoneIndex.rightUpperArm]!
       .worldPosition;
     const origin: IAutoMovieVector3 = {
       x: shoulder.x,
@@ -6959,7 +6959,7 @@ describe("reach trace", () => {
       type: "world",
       transform: {
         position: origin,
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
     };
     const path: IAutoMovieMotionHumanTrace.IPath = {
@@ -7012,13 +7012,13 @@ describe("reach trace", () => {
     function palmAtKey(key: number): IAutoMovieVector3 {
       const offset: number = 3 * key * stride;
       const coefficients: readonly number[] = limb.position.coefficients;
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         {
           x: coefficients[offset]!,
           y: coefficients[offset + stride]!,
           z: coefficients[offset + 2 * stride]!,
         },
-        AutoMovieEngineQuaternion.rotateVector(rotationAtKey(key), socket.point),
+        AutoMovieCoreQuaternion.rotateVector(rotationAtKey(key), socket.point),
       );
     }
     const open: number = phases.time("trace");
@@ -7036,9 +7036,9 @@ describe("reach trace", () => {
     };
     assert.ok(first >= 0 &&
         lastKey > first + 1 &&
-        AutoMovieEngineVector3.distance(palmAtKey(first), start) < 1e-6 &&
-        AutoMovieEngineVector3.distance(palmAtKey(lastKey), end) < 1e-6, "the palm is on the path's start when the trace opens and on its drawn end when it closes");
-    assert.ok(AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreVector3.distance(palmAtKey(first), start) < 1e-6 &&
+        AutoMovieCoreVector3.distance(palmAtKey(lastKey), end) < 1e-6, "the palm is on the path's start when the trace opens and on its drawn end when it closes");
+    assert.ok(AutoMovieCoreQuaternion.rotateVector(
         rotationAtKey(first + 1),
         socket.normal,
       ).y < -0.999, "the trace inherits the preceding goal's palm-down alignment");
@@ -7161,15 +7161,15 @@ describe("reach wrap", () => {
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const palm = body.surfaces.sockets.palmRight;
     const demand = body.poseResolution.prepareBones([palm.bone, "rightLowerArm"]);
-    const palmPoint = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    const palmPoint = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       palm,
     );
     const chest = other.surfaces.regions.chestRight;
     const partnerBones = other.poseResolution.prepareBones([chest.bone]).map(
       partner.entry.pose,
     );
-    const site = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(chest)(
-      partnerBones[AutoMovieEngineBoneIndex[chest.bone]]!,
+    const site = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(chest)(
+      partnerBones[AutoMovieCoreBoneIndex[chest.bone]]!,
     );
     const previousFitCount: number = work.length;
     const previousReadCount: number = samples.length;
@@ -7179,21 +7179,21 @@ describe("reach wrap", () => {
     );
     for (const time of [1.75, 1, 1.25, 2, 1]) {
       const bones = at(time);
-      const gap = AutoMovieEngineVector3.distance(
-        palmPoint(bones[AutoMovieEngineBoneIndex[palm.bone]]!),
+      const gap = AutoMovieCoreVector3.distance(
+        palmPoint(bones[AutoMovieCoreBoneIndex[palm.bone]]!),
         site,
       );
-      assert.ok(gap <= AutoMovieEngineFilmTolerance.SITE, `displayed palm remains on the chest at ${time} s (${gap} m)`);
-      assert.ok(bones[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition.x < site.x, `the right forearm leads around the right flank at ${time} s`);
+      assert.ok(gap <= AutoMovieCoreFilmTolerance.SITE, `displayed palm remains on the chest at ${time} s (${gap} m)`);
+      assert.ok(bones[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition.x < site.x, `the right forearm leads around the right flank at ${time} s`);
     }
-    const flank = at(0.5)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
-    const withdrawal = at(2.5)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
-    assert.ok(nclose(AutoMovieEngineVector3.distance(flank, withdrawal), 0), "withdrawal retraces the flank");
+    const flank = at(0.5)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
+    const withdrawal = at(2.5)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
+    assert.ok(nclose(AutoMovieCoreVector3.distance(flank, withdrawal), 0), "withdrawal retraces the flank");
     const returned = at(3 - 1e-6);
-    assert.ok(AutoMovieEngineVector3.distance(
-      start[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
-      returned[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
-    ) <= AutoMovieEngineFilmTolerance.SITE, "the wrist returns to its displayed entry");
+    assert.ok(AutoMovieCoreVector3.distance(
+      start[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
+      returned[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
+    ) <= AutoMovieCoreFilmTolerance.SITE, "the wrist returns to its displayed entry");
     assert.deepEqual([work.length, samples.length], [previousFitCount, previousReadCount], "replay repeats no fits or partner reads");
     assert.ok(samples.includes(4) && samples.every((time) => time >= 3), "the independently placed partner is read in film seconds");
 
@@ -7263,7 +7263,7 @@ describe("compose arm carried", () => {
     const rest: IAutoMoviePose = prepareResolveHumanPosture(body)(standing).pose;
     const hang: IAutoMovieVector3 = preparePoseBones(body)(
       rest,
-    )[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+    )[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
     const angles: IAutoMovieMotionHumanArmAngles.IAngles =
       AutoMovieMotionHumanReach.prepareAngles("right")(rest);
     const point: IAutoMovieVector3 = {
@@ -7301,7 +7301,7 @@ describe("compose arm carried", () => {
     const resolve = prepareResolveHumanPosture(body);
     function hand(seconds: number, current = plan): IAutoMovieVector3 {
       const pose = resolve(current.posture(seconds)).pose;
-      return bones(pose)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+      return bones(pose)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
     }
 
     // 1. The hold.
@@ -7364,7 +7364,7 @@ describe("compose arm entry fingers", () => {
       readAngles(prepareResolveHumanPosture(body)(standing).pose);
     const hang: IAutoMovieVector3 = preparePoseBones(body)(
       entry,
-    )[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+    )[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
     const goal: IAutoMovieHumanLimbGoal = {
       point: { x: hang.x, y: hang.y + 0.25, z: hang.z + 0.25 },
       bend: AutoMovieMotionHumanBend.prepareHang(body, "right")(standing),
@@ -7457,9 +7457,9 @@ describe("compose bend default replay", () => {
     ]);
     const bones: IAutoMovieResolvedBones = armBones.map(entry.pose);
     const shoulder: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
     const entryWrist: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
     const goal: IAutoMovieVector3 = {
       x: shoulder.x,
       y: shoulder.y - 0.25,
@@ -7496,7 +7496,7 @@ describe("compose bend default replay", () => {
               type: "world",
               transform: {
                 position: goal,
-                rotation: AutoMovieEngineQuaternion.identity(),
+                rotation: AutoMovieCoreQuaternion.identity(),
               },
             },
             align: "contact",
@@ -7519,8 +7519,8 @@ describe("compose bend default replay", () => {
         display(read(t, [], undefined, entry.posture)),
       );
       return {
-        elbow: shown[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition,
-        wrist: shown[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+        elbow: shown[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition,
+        wrist: shown[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
       };
     }
     const contact: number = phases.time("contact");
@@ -7578,9 +7578,9 @@ describe("posture two arm prepared playback", () => {
       context.entry.pose,
     );
     const left: IAutoMovieResolvedBone =
-      entry[AutoMovieEngineBoneIndex.leftUpperArm]!;
+      entry[AutoMovieCoreBoneIndex.leftUpperArm]!;
     const right: IAutoMovieResolvedBone =
-      entry[AutoMovieEngineBoneIndex.rightUpperArm]!;
+      entry[AutoMovieCoreBoneIndex.rightUpperArm]!;
     const motion: IAutoMovieMotionHumanPrepared =
       requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
         phases,

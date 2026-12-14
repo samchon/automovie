@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  type AutoMovieEnginePlanarSupport,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+  type AutoMovieCorePlanarSupport,
+} from "@automovie/core";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieArchetypeError,
@@ -118,7 +118,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
     fore: prepareProgressQuadrupedRest(windows.fore),
     hind: prepareProgressQuadrupedRest(windows.hind),
   };
-  const folded: Record<"fore" | "hind", AutoMovieEnginePlanarSupport.IPreferredDistal> = {
+  const folded: Record<"fore" | "hind", AutoMovieCorePlanarSupport.IPreferredDistal> = {
     fore: directionsQuadrupedRest(params.folded.fore),
     hind: directionsQuadrupedRest(params.folded.hind),
   };
@@ -144,8 +144,8 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
   const caudalLengths: readonly number[] =
     caudal?.map(
       (each: IQuadrupedTailBar): number =>
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(each.tip, each.base),
+        AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(each.tip, each.base),
         ),
     ) ?? [];
   const caudalRadii: readonly number[] =
@@ -178,7 +178,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
   if (sourceTrunk === undefined)
     throw new RangeError("Rest requires actual trunk bar geometry");
   const tilt: (angleDeg: number) => IAutoMovieTransform["rotation"] =
-    AutoMovieEngineQuaternion.prepareAxisAngle(LATERAL);
+    AutoMovieCoreQuaternion.prepareAxisAngle(LATERAL);
   const restTurn: IAutoMovieTransform["rotation"] = tilt(pitch);
   // The barrel's cell binds its own geometry, which the clone above copied.
   const rotatedTrunk: IQuadrupedRestPlacedPart = {
@@ -221,7 +221,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
     const [fourth, fifth] = points.slice(3);
     if (fourth === undefined || fifth === undefined)
       throw new RangeError(`Rest requires five ${limb} joints`);
-    return [limb, AutoMovieEngineVector3.distance(fourth, fifth)] as const;
+    return [limb, AutoMovieCoreVector3.distance(fourth, fifth)] as const;
   }));
   if (lowRoot >= highRoot) {
     refuse(
@@ -238,7 +238,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
       (frame: IAutoMovieTransform | undefined): number[] =>
         frame === undefined
           ? []
-          : [AutoMovieEngineVector3.length(frame.translation)],
+          : [AutoMovieCoreVector3.length(frame.translation)],
     ),
   );
 
@@ -535,7 +535,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
         to: IAutoMovieVector3,
         rest: number,
       ): number {
-        const vector: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const vector: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
           to,
           from,
         );
@@ -593,7 +593,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
       const rotation: IAutoMovieTransform["rotation"] = placed[QUADRUPED_SKELETON_INDEX[blade]]!.rotation;
       axial[blade] = {
         kind: "rotation",
-        rotation: AutoMovieEngineQuaternion.multiply(tilt(angle * (1 - body)), rotation),
+        rotation: AutoMovieCoreQuaternion.multiply(tilt(angle * (1 - body)), rotation),
       };
     }
     const samplePose: IQuadrupedPosePlanSample<Id, Dimension> =
@@ -623,16 +623,16 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
         ];
       if (frame === undefined)
         throw new RangeError(`Rest lost its posed terminal ${limb} bar`);
-      const actual: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const actual: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         frame.translation,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+        AutoMovieCoreQuaternion.rotateVector(frame.rotation, {
           x: 0,
           y: goals[limb].terminal,
           z: 0,
         }),
       );
-      const error: number = AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(actual, goals[limb].foot),
+      const error: number = AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(actual, goals[limb].foot),
       );
       if (error > roundoff)
         throw new RangeError(
@@ -694,9 +694,9 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
       carried[0]!.translation,
       ...carried.map(
         (frame: IAutoMovieTransform, k: number): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.add(
             frame.translation,
-            AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+            AutoMovieCoreQuaternion.rotateVector(frame.rotation, {
               x: 0,
               y: caudalLengths[k]!,
               z: 0,
@@ -720,7 +720,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
         turned += turns[k]!;
         goals[bone] = {
           kind: "rotation",
-          rotation: AutoMovieEngineQuaternion.multiply(
+          rotation: AutoMovieCoreQuaternion.multiply(
             tilt((turned * 180) / Math.PI),
             carried[k]!.rotation,
           ),

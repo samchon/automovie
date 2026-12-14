@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   IAutoMovieChainBone,
   IAutoMovieHingedArmSwivel,
@@ -32,13 +32,13 @@ export function prepareHumanArmClosedForm(
 ): (root: IAutoMovieChainBone) => IHumanArmClosedFormAt {
   const swivelOf: (
     root: IAutoMovieChainBone,
-  ) => IAutoMovieHingedArmSwivel.IPrepared = AutoMovieEngineHingedArmSwivel.prepare(
+  ) => IAutoMovieHingedArmSwivel.IPrepared = AutoMovieCoreHingedArmSwivel.prepare(
     limb.chain,
   );
   const feasible: (
     rotation: (swivel: number) => IAutoMovieQuaternion,
   ) => IAutoMovieSwivelArcs.IArc[] | "all" =
-    AutoMovieEngineKinematics.prepareHingedSwivelFeasible(limb.root);
+    AutoMovieCoreKinematics.prepareHingedSwivelFeasible(limb.root);
   return (root: IAutoMovieChainBone): IHumanArmClosedFormAt => {
     const prepared: IAutoMovieHingedArmSwivel.IPrepared = swivelOf(root);
     const branchOf = (
@@ -80,7 +80,7 @@ export function prepareHumanArmClosedForm(
         const swivel: number | null =
           arcs === "all"
             ? desired
-            : AutoMovieEngineHingedArmSwivel.prepareNearestAdmissible(arcs)(desired);
+            : AutoMovieCoreHingedArmSwivel.prepareNearestAdmissible(arcs)(desired);
         return swivel === null ? null : posedAt(chosen, swivel);
       },
       pose: (
@@ -101,14 +101,14 @@ export function prepareHumanArmClosedForm(
 interface IBranch {
   index: number;
   shortfall: number;
-  posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult;
+  posed: (swivel: number) => AutoMovieCoreHingedArmSwivel.IPoseResult;
 }
 
 /**
  * A branch posed at a swivel, degrees.
  */
 function posedAt(branch: IBranch, swivel: number): IHumanArmClosedFormPose {
-  const { upper, lower }: AutoMovieEngineHingedArmSwivel.IPoseResult =
+  const { upper, lower }: AutoMovieCoreHingedArmSwivel.IPoseResult =
     branch.posed(swivel);
   return {
     branch: branch.index,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieMotionError, IAutoMovieMotionHumanPropReader, IAutoMovieResult, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 
@@ -19,11 +19,11 @@ import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotio
 const ROUNDING: number = 1e-12;
 
 /** A quarter turn about world up. */
-const QUARTER = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+const QUARTER = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
 
 /** Whether two vectors agree within a quarter turn's rounding. */
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): boolean {
-  return AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(actual, expected)) <= ROUNDING;
+  return AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(actual, expected)) <= ROUNDING;
 }
 
 /** An affordance 0.5 m ahead of its prop's origin. */
@@ -120,7 +120,7 @@ describe("prepareSurfaces", () => {
     const { context, reads } = support([
       affordance("tread", "surface", { width: 0.4, depth: 1 }),
       affordance("rail", "handle", {}),
-      affordance("wall", "surface", { width: 0.4, depth: 1 }, AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90)),
+      affordance("wall", "surface", { width: 0.4, depth: 1 }, AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90)),
     ]);
     const surfaces: ISurface[] = requireMotionValue(prepareSurfaces(context, "escalator")(0.5));
     assert.deepEqual(reads.frame, [3.5]);
@@ -200,13 +200,13 @@ describe("fit", () => {
   /** A 0.1 m wide, 0.2 m long sole centred 0.07 m off the deck's centre across it. */
   const sole: IAutoMovieVector3[] = [0.02, 0.12].flatMap((x) =>
     [-0.1, 0.1].map((z) =>
-      AutoMovieEngineVector3.add(deck.origin, AutoMovieEngineQuaternion.rotateVector(deck.rotation, { x, y: 0, z })),
+      AutoMovieCoreVector3.add(deck.origin, AutoMovieCoreQuaternion.rotateVector(deck.rotation, { x, y: 0, z })),
     ),
   );
 
   test("moves an overhanging sole inward by its overhang in the face's frame", () => {
     // The sole's outer edge at 0.12 m passes the 0.1 m half width by 0.02 m.
-    assert.ok(near(fit(deck, sole)!, AutoMovieEngineQuaternion.rotateVector(QUARTER, { x: -0.02, y: 0, z: 0 })));
+    assert.ok(near(fit(deck, sole)!, AutoMovieCoreQuaternion.rotateVector(QUARTER, { x: -0.02, y: 0, z: 0 })));
   });
 
   test("leaves a contained sole in place", () => {
@@ -221,7 +221,7 @@ describe("fit", () => {
 describe("outside", () => {
   /** A 0.2 m long sole straddling the deck's front edge at 0.25 m. */
   const sole: IAutoMovieVector3[] = [0.2, 0.4].map((z) =>
-    AutoMovieEngineVector3.add(TREAD.origin, AutoMovieEngineQuaternion.rotateVector(TREAD.rotation, { x: 0, y: 0, z })),
+    AutoMovieCoreVector3.add(TREAD.origin, AutoMovieCoreQuaternion.rotateVector(TREAD.rotation, { x: 0, y: 0, z })),
   );
   const deck: ISurface = { ...TREAD, depth: 0.5 };
 

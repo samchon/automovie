@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 import { ARCHETYPE_MASS_ARITHMETIC_HIGH } from "./ARCHETYPE_MASS_ARITHMETIC_HIGH";
 import { ARCHETYPE_MASS_ARITHMETIC_ONE } from "./ARCHETYPE_MASS_ARITHMETIC_ONE";
@@ -23,7 +23,7 @@ export function sumArchetypeMassArithmetic(values: readonly number[]): number {
     : quotientArchetypeMassArithmetic(
         addArchetypeMassArithmetic(
           values.map((value: number): IArchetypeMassArithmeticDyadic =>
-            AutoMovieEngineMath.decomposeFiniteBinary64(value),
+            AutoMovieCoreMath.decomposeFiniteBinary64(value),
           ),
         ),
         ARCHETYPE_MASS_ARITHMETIC_ONE,

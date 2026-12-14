@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCurlChainUntilContact,
@@ -29,8 +29,8 @@ export function preparePlacedDigits(
           const next: AutoMovieHumanoidBone | undefined =
             chain.bones[index + 1];
           return {
-            from: AutoMovieEngineBoneIndex[bone],
-            next: next === undefined ? undefined : AutoMovieEngineBoneIndex[next],
+            from: AutoMovieCoreBoneIndex[bone],
+            next: next === undefined ? undefined : AutoMovieCoreBoneIndex[next],
             tip: chain.tip,
             radius: chain.radii[index]!,
           };
@@ -46,9 +46,9 @@ export function preparePlacedDigits(
         from: from.worldPosition,
         to:
           segment.next === undefined
-            ? AutoMovieEngineVector3.add(
+            ? AutoMovieCoreVector3.add(
                 from.worldPosition,
-                AutoMovieEngineQuaternion.rotateVector(
+                AutoMovieCoreQuaternion.rotateVector(
                   from.worldRotation,
                   segment.tip,
                 ),

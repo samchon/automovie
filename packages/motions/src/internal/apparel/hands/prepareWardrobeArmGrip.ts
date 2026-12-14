@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -49,9 +49,9 @@ export function prepareWardrobeArmGrip(
     posture: IAutoMovieMotionHumanPosture,
     target: IAutoMovieRigidTransform,
   ): IAutoMovieMotionHumanPosture => {
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const point: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       target.position,
-      AutoMovieEngineQuaternion.rotateVector(target.rotation, site),
+      AutoMovieCoreQuaternion.rotateVector(target.rotation, site),
     );
     const bend: IAutoMovieVector3 = solve({
       posture,

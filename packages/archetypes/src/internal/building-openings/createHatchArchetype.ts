@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHatch } from "../../architecture/AutoMovieArchetypeHatch";
@@ -60,12 +60,12 @@ export function createHatchArchetype(
   ] as const)
     builder.box(
       id,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         outerX,
         HATCH_DATA_HATCH.curb,
         HATCH_DATA_HATCH.wall,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         HATCH_DATA_HATCH.curb / 2,
         z,
@@ -88,12 +88,12 @@ export function createHatchArchetype(
   ] as const)
     builder.box(
       id,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         HATCH_DATA_HATCH.wall,
         HATCH_DATA_HATCH.curb,
         HATCH_DATA_HATCH.width,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         x,
         HATCH_DATA_HATCH.curb / 2,
         0,
@@ -102,13 +102,13 @@ export function createHatchArchetype(
     );
   builder.box(
     "cover",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       outerX,
       HATCH_DATA_HATCH.cover,
       HATCH_DATA_HATCH.width +
         2 * HATCH_DATA_HATCH.wall,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       HATCH_DATA_HATCH.curb +
         HATCH_DATA_HATCH.cover / 2,
@@ -120,7 +120,7 @@ export function createHatchArchetype(
     id: "hinge",
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         HATCH_DATA_HATCH.curb,
         -(
@@ -128,8 +128,8 @@ export function createHatchArchetype(
           HATCH_DATA_HATCH.wall
         ),
       ),
-      AutoMovieEngineVector3.create(-1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     travel: HATCH_DATA_HATCH.swing,
@@ -139,9 +139,9 @@ export function createHatchArchetype(
     id: "push",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, HATCH_DATA_HATCH.curb, 0),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, HATCH_DATA_HATCH.curb, 0),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width: HATCH_DATA_HATCH.length,
@@ -152,13 +152,13 @@ export function createHatchArchetype(
     id: "opening",
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         HATCH_DATA_HATCH.curb,
         HATCH_DATA_HATCH.width / 2,
       ),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width: HATCH_DATA_HATCH.length,

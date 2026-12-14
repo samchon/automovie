@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
@@ -21,7 +21,7 @@ export function humanSwungLegBounds(
   bone: AutoMovieHumanoidBone,
 ): (axis: AtAngleAxis, flexion: number) => IAutoMovieAngleRange {
   const constraint: IAutoMovieJointConstraint | null =
-    AutoMovieEngineKinematics.getConstraint(
+    AutoMovieCoreKinematics.getConstraint(
       bone,
       readHumanBone(body, bone)?.constraint ?? null,
     );
@@ -31,13 +31,13 @@ export function humanSwungLegBounds(
   }
   const fixed: IAutoMovieAngleRange = { min: 0, max: 0 };
   const bend: IAutoMovieAngleRange = constraint.flexion ?? fixed;
-  const away: ReturnType<typeof AutoMovieEngineKinematics.prepareFlexedRange> =
-    AutoMovieEngineKinematics.prepareFlexedRange(
+  const away: ReturnType<typeof AutoMovieCoreKinematics.prepareFlexedRange> =
+    AutoMovieCoreKinematics.prepareFlexedRange(
       constraint,
       HUMAN_SWUNG_LEG_AXES[1],
     );
-  const twist: ReturnType<typeof AutoMovieEngineKinematics.prepareFlexedRange> =
-    AutoMovieEngineKinematics.prepareFlexedRange(
+  const twist: ReturnType<typeof AutoMovieCoreKinematics.prepareFlexedRange> =
+    AutoMovieCoreKinematics.prepareFlexedRange(
       constraint,
       HUMAN_SWUNG_LEG_AXES[2],
     );

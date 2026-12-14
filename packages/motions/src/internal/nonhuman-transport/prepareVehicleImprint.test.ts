@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  type AutoMovieEngineGroundImprint,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  type AutoMovieCoreGroundImprint,
+} from "@automovie/core";
 import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionGround, IAutoMovieVector3 } from "@automovie/interface";
 
 import { vehicleEntities } from "../test/motions/vehicleEntities";
@@ -43,7 +43,7 @@ const DRIVEN = (() => {
 })();
 
 /** A soft road that yields 1 mm per 100 N up to 2 cm. */
-const MATERIAL: AutoMovieEngineGroundImprint.IMaterial = {
+const MATERIAL: AutoMovieCoreGroundImprint.IMaterial = {
   compliance: 0.00001,
   depth: 0.02,
   compression: 1,
@@ -85,7 +85,7 @@ function near(actual: number, expected: number, tolerance: number): boolean {
 
 describe("prepareVehicleImprint", () => {
   test("places the rear wheels over the authored patches as they arrive", () => {
-    const placed = AutoMovieEngineEntity.prepare(CAR.entity).links!(REAR);
+    const placed = AutoMovieCoreEntity.prepare(CAR.entity).links!(REAR);
     for (const t of [2, 3]) {
       const frames = placed(DRIVEN.pose(t));
       for (const [link, x] of [
@@ -204,7 +204,7 @@ describe("prepareVehicleImprint", () => {
     }
 
     const WHEELS = ["frontLeftSpin", "rearLeftSpin", "frontRightSpin", "rearRightSpin"] as const;
-    const PLACE = AutoMovieEngineEntity.prepare(SPRUNG.entity).links!(WHEELS);
+    const PLACE = AutoMovieCoreEntity.prepare(SPRUNG.entity).links!(WHEELS);
 
     /** Asserts the chassis sits on the mean support and each axle tilts across the rut. */
     function bears(plan: IAutoMovieMotionEntityPlan<Link>, t: number, z: number, sink: number): void {
@@ -215,10 +215,10 @@ describe("prepareVehicleImprint", () => {
       const frames = PLACE(pose);
       WHEELS.forEach((wheel, i: number): void => {
         const frame = frames[wheel]!;
-        const axle = AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 1, y: 0, z: 0 });
+        const axle = AutoMovieCoreQuaternion.rotateVector(frame.rotation, { x: 1, y: 0, z: 0 });
         assert.ok(near(axle.x, (2 * HALF_TRACK) / span, 1e-10) && near(axle.y, -sink / span, 1e-10) && near(axle.z, 0, 1e-10));
         const tread: number = frame.position.y - vehicleEntities.RADIUS * Math.hypot(axle.x, axle.z);
-        assert.ok(near(tread, i < 2 ? -sink : 0, AutoMovieEngineFilmTolerance.RIGID), `${wheel} at ${t}`);
+        assert.ok(near(tread, i < 2 ? -sink : 0, AutoMovieCoreFilmTolerance.RIGID), `${wheel} at ${t}`);
       });
     }
 

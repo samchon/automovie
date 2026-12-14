@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { createBenchArchetype } from "./createBenchArchetype";
 import { BENCH_LEG } from "./BENCH_LEG";
@@ -20,7 +20,7 @@ test("stands its legs from the floor to the pad's underside, inside the pad's fo
     assert.deepEqual(legs.map(({ id }) => id), ["leg-left-front", "leg-left-back", "leg-right-front", "leg-right-back"]);
     for (const part of legs) {
       assert.ok(part.geometry.type === "primitive" && part.geometry.shape.type === "cylinder" && part.transform);
-      const half = AutoMovieEngineQuaternion.rotateVector(part.transform.rotation, { x: 0, y: part.geometry.shape.height / 2, z: 0 });
+      const half = AutoMovieCoreQuaternion.rotateVector(part.transform.rotation, { x: 0, y: part.geometry.shape.height / 2, z: 0 });
       const { x, y, z } = part.transform.translation;
       assert.ok(Math.abs(Math.min(y - half.y, y + half.y)) <= ROUNDING, part.id);
       assert.ok(Math.abs(Math.max(y - half.y, y + half.y) - (height - BENCH_PAD)) <= ROUNDING, part.id);

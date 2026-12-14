@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -42,14 +42,14 @@ export function holdAt(
 ): IAutoMovieResult<IHeld, IAutoMovieMotionError, null> {
   const left: boolean = side === "left";
   const bones: IAutoMovieResolvedBones = preparePoseBones(context.body)(pose);
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     frame.rotation,
   );
   const wrist: IAutoMovieResolvedBone =
     bones[
       left
-        ? AutoMovieEngineBoneIndex.leftHand
-        : AutoMovieEngineBoneIndex.rightHand
+        ? AutoMovieCoreBoneIndex.leftHand
+        : AutoMovieCoreBoneIndex.rightHand
     ]!;
   const tip: IAutoMovieVector3 = humanHandPrepareFrame(
     context.body,
@@ -59,21 +59,21 @@ export function holdAt(
   const shoulder: IAutoMovieVector3 =
     bones[
       left
-        ? AutoMovieEngineBoneIndex.leftUpperArm
-        : AutoMovieEngineBoneIndex.rightUpperArm
+        ? AutoMovieCoreBoneIndex.leftUpperArm
+        : AutoMovieCoreBoneIndex.rightUpperArm
     ]!.worldPosition;
-  const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(wrist.worldRotation),
-    AutoMovieEngineVector3.subtract(tip, wrist.worldPosition),
+  const offset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(wrist.worldRotation),
+    AutoMovieCoreVector3.subtract(tip, wrist.worldPosition),
   );
   const span: number =
     context.body.measure.upperArm +
     context.body.measure.forearm +
-    AutoMovieEngineVector3.length(offset);
+    AutoMovieCoreVector3.length(offset);
   for (const [index, point] of points.entries()) {
     const k: number = index % count;
     const world: IAutoMovieVector3 = humanTracePlace(frame, point);
-    const distance: number = AutoMovieEngineVector3.distance(shoulder, world);
+    const distance: number = AutoMovieCoreVector3.distance(shoulder, world);
     if (distance > span)
       return refuseHumanMotion({
         performer: context.subject,
@@ -86,14 +86,14 @@ export function holdAt(
       }, context.offset + time, world);
   }
   return { success: true, value: {
-    rotation: AutoMovieEngineQuaternion.multiply(inverse, wrist.worldRotation),
-    elbow: AutoMovieEngineQuaternion.rotateVector(
+    rotation: AutoMovieCoreQuaternion.multiply(inverse, wrist.worldRotation),
+    elbow: AutoMovieCoreQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.subtract(
         bones[
           left
-            ? AutoMovieEngineBoneIndex.leftLowerArm
-            : AutoMovieEngineBoneIndex.rightLowerArm
+            ? AutoMovieCoreBoneIndex.leftLowerArm
+            : AutoMovieCoreBoneIndex.rightLowerArm
         ]!.worldPosition,
         frame.position,
       ),

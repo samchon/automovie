@@ -9,7 +9,7 @@ import type { IAutoMovieMotionGround } from "./IAutoMovieMotionGround";
  * points on uneven ground, and the body placed on it, shared by hooves, tyre
  * patches and hull points.
  *
- * `AutoMovieEngineMotionGroundFit` reads them. The plane is the least-squares
+ * `AutoMovieCoreMotionGroundFit` reads them. The plane is the least-squares
  * height plane through the support points, from its 3 × 3 normal equations, as
  * the pelvis offset of foot IK in Unreal and Unity averages the feet.
  */

@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -26,13 +26,13 @@ describe("humanTravelLeafHoldsLostShoulder", () => {
     const shift = { x: 0.8, y: 0, z: -1.4 };
     const shifted = leftReader({
       ...posture,
-      root: AutoMovieEngineVector3.add(posture.root, shift),
+      root: AutoMovieCoreVector3.add(posture.root, shift),
     });
-    assert.ok(vclose(shifted, AutoMovieEngineVector3.add(left, shift), 1e-9));
+    assert.ok(vclose(shifted, AutoMovieCoreVector3.add(left, shift), 1e-9));
     // Matches resolved bone position at rest.
     const restBones = body.poseResolution
       .prepareBones(["leftUpperArm"])
       .map(motionActionContext(body, {}).entry.pose);
-    assert.ok(vclose(left, restBones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition, 1e-6));
+    assert.ok(vclose(left, restBones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition, 1e-6));
   });
 });

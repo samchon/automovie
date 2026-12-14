@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCellFront } from "../../architecture/AutoMovieArchetypeCellFront";
@@ -71,8 +71,8 @@ export function createCellFrontArchetype(
     builder.rod(
       `bar-${k + 1}`,
       d.diameter / 2,
-      AutoMovieEngineVector3.create(x, 0, 0),
-      AutoMovieEngineVector3.create(x, d.height, 0),
+      AutoMovieCoreVector3.create(x, 0, 0),
+      AutoMovieCoreVector3.create(x, d.height, 0),
       {
         color: "#5d6166",
         surface: "steel",
@@ -83,9 +83,9 @@ export function createCellFrontArchetype(
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(x, d.height / 2, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(x, d.height / 2, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",
@@ -100,12 +100,12 @@ export function createCellFrontArchetype(
   )
     builder.box(
       `flat-${k}`,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         span + d.diameter,
         ESTIMATES.flat,
         d.flat,
       ),
-      AutoMovieEngineVector3.create(0, y, -d.diameter / 2 - d.flat / 2),
+      AutoMovieCoreVector3.create(0, y, -d.diameter / 2 - d.flat / 2),
       { color: "#5d6166", surface: "steel" },
     );
   return { success: true, value: builder.build(d.mass * bars) };

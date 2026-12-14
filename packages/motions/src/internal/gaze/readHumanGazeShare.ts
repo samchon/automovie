@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMath,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMath,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanGaze,
@@ -21,7 +21,7 @@ export function readHumanGazeShare(
       kind: "range", minimum: props.start, maximum: null, unit: "s", open: "both",
     }, refuseHumanMotion);
   const duration: number = props.end - props.start;
-  if (AutoMovieEngineMath.overflowsBinary64(duration)) {
+  if (AutoMovieCoreMath.overflowsBinary64(duration)) {
     // The endpoint farther from zero consumes the greater share of the span.
     const axis: "start" | "end" = Math.abs(props.start) > Math.abs(props.end)
       ? "start"
@@ -42,12 +42,12 @@ export function readHumanGazeShare(
   // including when another shares its start.
   const first: number = Math.max(
     0,
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       layers.length,
       start,
     )(props.start) - 1,
   );
-  const after: number = AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+  const after: number = AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
     layers.length,
     start,
   )(props.end);

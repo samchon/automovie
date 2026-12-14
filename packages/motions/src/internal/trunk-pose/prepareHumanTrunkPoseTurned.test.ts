@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -16,13 +16,13 @@ import { prepareHumanTrunkPoseTurned } from "./prepareHumanTrunkPoseTurned";
 const TRUNK: readonly AutoMovieHumanoidBone[] = ["spine", "chest"];
 const HEAD: readonly AutoMovieHumanoidBone[] = ["neck", "head"];
 
-type Range = NonNullable<ReturnType<typeof AutoMovieEngineKinematics.getConstraint>>;
+type Range = NonNullable<ReturnType<typeof AutoMovieCoreKinematics.getConstraint>>;
 type Limit = { min: number; max: number };
 
 describe("prepareHumanTrunkPoseTurned", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const range = (bone: AutoMovieHumanoidBone): Range =>
-    AutoMovieEngineKinematics.getConstraint(
+    AutoMovieCoreKinematics.getConstraint(
       bone,
       body.skeleton.bones.find((b: IAutoMovieBone): boolean => b.bone === bone)?.constraint ?? null,
     )!;

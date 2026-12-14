@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineGeometry,
-  AutoMovieEngineViewChain,
-} from "@automovie/engine";
+  AutoMovieCoreGeometry,
+  AutoMovieCoreViewChain,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanConicSection,
   IAutoMovieHumanF1,
@@ -86,8 +86,8 @@ export namespace AutoMovieHumanCaptureProbes {
     );
     if (placed.length === 0) return [];
     const hull: (point: readonly number[]) => IAutoMovieMeshWinding =
-      AutoMovieEngineGeometry.createMeshWindingQuery(
-        AutoMovieEngineGeometry.buildConvexHull(hullPoints(members)),
+      AutoMovieCoreGeometry.createMeshWindingQuery(
+        AutoMovieCoreGeometry.buildConvexHull(hullPoints(members)),
       );
     const skin: ((point: readonly number[]) => IAutoMovieMeshWinding) | null =
       union(pieces);
@@ -158,7 +158,7 @@ function hullPoints(
       const chain: IAutoMovieHumanConicSection.IChain = resolve(read(knot));
       const own: number[][] = [
         [...frame.origin],
-        ...(AutoMovieEngineViewChain.of(chain.input).fault !== null
+        ...(AutoMovieCoreViewChain.of(chain.input).fault !== null
           ? []
           : chain.input.points.map((p: readonly number[]): number[] =>
               [0, 1, 2].map(
@@ -200,7 +200,7 @@ function union(
     indices,
     skin: null,
   };
-  return AutoMovieEngineGeometry.createMeshWindingQuery(mesh);
+  return AutoMovieCoreGeometry.createMeshWindingQuery(mesh);
 }
 
 interface IStatesEntry {

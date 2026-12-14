@@ -1,9 +1,9 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 
 /** Find the front-to-back half-axis for a circular or deeper ellipse. */
 export function depthNecklaceArchetype(length: number, b: number): number {
   function perimeter(a: number): number {
-    return AutoMovieEngineGeometry.ellipsePerimeterRamanujan1(a, b);
+    return AutoMovieCoreGeometry.ellipsePerimeterRamanujan1(a, b);
   }
   if (length <= perimeter(b)) return b;
   let lo: number = b;

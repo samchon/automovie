@@ -1,11 +1,11 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 
 /** Keep a rig chart's refusal at the candidate that first uses it. */
 export function prepareUpper(
-  ...props: Parameters<typeof AutoMovieEngineKinematics.prepareDecomposeJointRotation>
-): ReturnType<typeof AutoMovieEngineKinematics.prepareDecomposeJointRotation> {
+  ...props: Parameters<typeof AutoMovieCoreKinematics.prepareDecomposeJointRotation>
+): ReturnType<typeof AutoMovieCoreKinematics.prepareDecomposeJointRotation> {
   try {
-    return AutoMovieEngineKinematics.prepareDecomposeJointRotation(...props);
+    return AutoMovieCoreKinematics.prepareDecomposeJointRotation(...props);
   } catch (refused) {
     return (): never => {
       throw refused;

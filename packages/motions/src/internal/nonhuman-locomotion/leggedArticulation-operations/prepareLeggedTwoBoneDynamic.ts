@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineDefaultJointAxes,
-  AutoMovieEngineMotionChain,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreDefaultJointAxes,
+  AutoMovieCoreMotionChain,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieJointAxes,
   IAutoMovieMotionChain,
@@ -35,41 +35,41 @@ export function prepareLeggedTwoBoneDynamic(
   readonly pole: IAutoMovieVector3;
 }) => IAutoMovieMotionChain.IReachResult {
   const NONE: number = 1e-12;
-  const firstRestRot: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+  const firstRestRot: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
     firstLink.rest.rotation,
   );
-  const secondRestRot: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+  const secondRestRot: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
     secondLink.rest.rotation,
   );
-  const firstInvRest: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const firstInvRest: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     firstRestRot,
   );
-  const secondInvRest: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const secondInvRest: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     secondRestRot,
   );
   const firstAxes: IAutoMovieJointAxes =
-    firstLink.axes ?? AutoMovieEngineDefaultJointAxes;
+    firstLink.axes ?? AutoMovieCoreDefaultJointAxes;
   const secondAxes: IAutoMovieJointAxes =
-    secondLink.axes ?? AutoMovieEngineDefaultJointAxes;
+    secondLink.axes ?? AutoMovieCoreDefaultJointAxes;
   const proj0: (q: IAutoMovieQuaternion) => IAutoMovieQuaternion =
     projectFirst ??
-    AutoMovieEngineMotionChain.prepareProjectRotation(firstLink.limit, firstAxes);
+    AutoMovieCoreMotionChain.prepareProjectRotation(firstLink.limit, firstAxes);
   const proj1: (q: IAutoMovieQuaternion) => IAutoMovieQuaternion =
     projectSecond ??
-    AutoMovieEngineMotionChain.prepareProjectRotation(secondLink.limit, secondAxes);
+    AutoMovieCoreMotionChain.prepareProjectRotation(secondLink.limit, secondAxes);
   const child0: ReturnType<typeof prepareAdvance> =
     advanceFirst ?? prepareAdvance(firstLink.rest);
   const child1: ReturnType<typeof prepareAdvance> =
     advanceSecond ?? prepareAdvance(secondLink.rest);
   const seg0Pos: IAutoMovieVector3 = secondLink.rest.position;
-  const a: number = AutoMovieEngineVector3.length(seg0Pos);
+  const a: number = AutoMovieCoreVector3.length(seg0Pos);
   const secondLimit = secondLink.limit;
   const hinge: IAutoMovieVector3 | null =
     secondLimit.type === "clinical" &&
     secondLimit.constraint.flexion !== null &&
     secondLimit.constraint.abduction === null &&
     secondLimit.constraint.twist === null
-      ? AutoMovieEngineQuaternion.rotateVector(secondRestRot, secondAxes.flexion)
+      ? AutoMovieCoreQuaternion.rotateVector(secondRestRot, secondAxes.flexion)
       : null;
 
   function spun0(
@@ -77,20 +77,20 @@ export function prepareLeggedTwoBoneDynamic(
     rotation: IAutoMovieQuaternion,
     world: IAutoMovieQuaternion,
   ): IAutoMovieQuaternion {
-    const placed: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const placed: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       parent.rotation,
       firstRestRot,
     );
     return proj0(
-      AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.multiply(
+      AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(
             firstInvRest,
-            AutoMovieEngineQuaternion.inverse(parent.rotation),
+            AutoMovieCoreQuaternion.inverse(parent.rotation),
           ),
-          AutoMovieEngineQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(
             world,
-            AutoMovieEngineQuaternion.multiply(placed, rotation),
+            AutoMovieCoreQuaternion.multiply(placed, rotation),
           ),
         ),
       ),
@@ -102,20 +102,20 @@ export function prepareLeggedTwoBoneDynamic(
     rotation: IAutoMovieQuaternion,
     world: IAutoMovieQuaternion,
   ): IAutoMovieQuaternion {
-    const placed: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const placed: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       parent.rotation,
       secondRestRot,
     );
     return proj1(
-      AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.multiply(
+      AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(
             secondInvRest,
-            AutoMovieEngineQuaternion.inverse(parent.rotation),
+            AutoMovieCoreQuaternion.inverse(parent.rotation),
           ),
-          AutoMovieEngineQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(
             world,
-            AutoMovieEngineQuaternion.multiply(placed, rotation),
+            AutoMovieCoreQuaternion.multiply(placed, rotation),
           ),
         ),
       ),
@@ -123,7 +123,7 @@ export function prepareLeggedTwoBoneDynamic(
   }
 
   return ({ base, parent, target, point, pole }): IAutoMovieMotionChain.IReachResult => {
-    const b: number = AutoMovieEngineVector3.length(point);
+    const b: number = AutoMovieCoreVector3.length(point);
     if (a <= NONE || b <= NONE)
       throw new RangeError(
         `A two-bone reach needs both links to have length, not ${a} and ${b} metres`,
@@ -132,17 +132,17 @@ export function prepareLeggedTwoBoneDynamic(
     const far: number = a + b;
     const span: IAutoMovieMotionChain.ISpan = { near, far };
     const rotations: [IAutoMovieQuaternion, IAutoMovieQuaternion] = [
-      proj0(AutoMovieEngineQuaternion.normalize(base[0])),
-      proj1(AutoMovieEngineQuaternion.normalize(base[1])),
+      proj0(AutoMovieCoreQuaternion.normalize(base[0])),
+      proj1(AutoMovieCoreQuaternion.normalize(base[1])),
     ];
     const miss = (turns: readonly [IAutoMovieQuaternion, IAutoMovieQuaternion]): number => {
       const f0: IAutoMovieRigidTransform = child0(parent, turns[0]);
       const f1: IAutoMovieRigidTransform = child1(f0, turns[1]);
-      const tip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const tip: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         f1.position,
-        AutoMovieEngineQuaternion.rotateVector(f1.rotation, point),
+        AutoMovieCoreQuaternion.rotateVector(f1.rotation, point),
       );
-      return AutoMovieEngineVector3.distance(tip, target);
+      return AutoMovieCoreVector3.distance(tip, target);
     };
     const rootFrame: IAutoMovieRigidTransform = child0(parent, rotations[0]);
     const root: IAutoMovieVector3 = rootFrame.position;
@@ -156,7 +156,7 @@ export function prepareLeggedTwoBoneDynamic(
     const ux: number = tx * invD;
     const uy: number = ty * invD;
     const uz: number = tz * invD;
-    const firstOffset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const firstOffset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       rootFrame.rotation,
       seg0Pos,
     );
@@ -215,7 +215,7 @@ export function prepareLeggedTwoBoneDynamic(
         const wx: number = nx * sign;
         const wy: number = ny * sign;
         const wz: number = nz * sign;
-        const segOffset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        const segOffset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
           placedRoot.rotation,
           seg0Pos,
         );
@@ -232,7 +232,7 @@ export function prepareLeggedTwoBoneDynamic(
                 z: segOffset.z / segLen,
               }
             : { x: 0, y: 0, z: 0 };
-        const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
           placedRoot.rotation,
           hinge,
         );
@@ -271,7 +271,7 @@ export function prepareLeggedTwoBoneDynamic(
           placedRoot,
           trial[1],
           between(
-            AutoMovieEngineQuaternion.rotateVector(middle.rotation, point),
+            AutoMovieCoreQuaternion.rotateVector(middle.rotation, point),
             { x: toX, y: toY, z: toZ },
           ),
         );

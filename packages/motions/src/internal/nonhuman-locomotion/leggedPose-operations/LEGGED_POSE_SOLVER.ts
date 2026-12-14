@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type { IAutoMovieMotionChainFabrik } from "@automovie/interface";
 
 /**
@@ -10,5 +10,5 @@ import type { IAutoMovieMotionChainFabrik } from "@automovie/interface";
 export const LEGGED_POSE_SOLVER: IAutoMovieMotionChainFabrik = {
   type: "fabrik",
   iterations: 24,
-  tolerance: AutoMovieEngineFilmTolerance.REFINEMENT,
+  tolerance: AutoMovieCoreFilmTolerance.REFINEMENT,
 };

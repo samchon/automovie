@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
@@ -25,7 +25,7 @@ export function shiftEquineAirsGoal(
     if (state.kind === "placed")
       limbs[limb] = {
         ...state,
-        anchor: AutoMovieEngineVector3.add(state.anchor, by),
+        anchor: AutoMovieCoreVector3.add(state.anchor, by),
       };
   }
   return { trunk: movedEquineStanceSupport(goal.trunk, by), limbs };

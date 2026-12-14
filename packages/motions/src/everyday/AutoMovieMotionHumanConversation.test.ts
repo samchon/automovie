@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, qclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRandom,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRandom,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanConversation,
@@ -51,8 +51,8 @@ describe("everyday conversation gaze plan", () => {
       subject: "listener",
       partner: "partner",
       eyes: 1.6,
-      random: AutoMovieEngineRandom.createRandom(
-        AutoMovieEngineRandom.deriveSeed("conversation-partner"),
+      random: AutoMovieCoreRandom.createRandom(
+        AutoMovieCoreRandom.deriveSeed("conversation-partner"),
       ),
       turns: [{ speaker: "partner", start: 1, end: 2 }, reply],
     };
@@ -194,8 +194,8 @@ describe("everyday conversation group take", () => {
       { speaker: "a", addressee: "c", start: 1.5, end: 2.5 },
       { speaker: "b", addressee: "a", start: 3, end: 4 },
     ];
-    const seeded: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(
-      AutoMovieEngineRandom.deriveSeed("group-conversation"),
+    const seeded: IAutoMovieRandom = AutoMovieCoreRandom.createRandom(
+      AutoMovieCoreRandom.deriveSeed("group-conversation"),
     );
     // At this draw both role means give a dwell longer than the one-second spans.
     const props: Group = {
@@ -292,12 +292,12 @@ describe("everyday conversation group take", () => {
 
     const bones: (t: number) => IAutoMovieResolvedBones = take.bones("a");
     function head(t: number): IAutoMovieQuaternion {
-      return bones(t)[AutoMovieEngineBoneIndex.head]!.worldRotation;
+      return bones(t)[AutoMovieCoreBoneIndex.head]!.worldRotation;
     }
     const after: IAutoMovieQuaternion = head(2);
     const before: IAutoMovieQuaternion = head(1);
-    assert.ok(AutoMovieEngineQuaternion.rotateVector(before, { x: 0, y: 0, z: 1 }).x > 0.1 &&
-        AutoMovieEngineQuaternion.rotateVector(after, { x: 0, y: 0, z: 1 }).x < -0.1 &&
+    assert.ok(AutoMovieCoreQuaternion.rotateVector(before, { x: 0, y: 0, z: 1 }).x > 0.1 &&
+        AutoMovieCoreQuaternion.rotateVector(after, { x: 0, y: 0, z: 1 }).x < -0.1 &&
         qclose(head(2), after, 1e-12), "shown gaze changes sides and replays after a backward seek");
   });
 });

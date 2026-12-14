@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 import type { IHumanFootHeadingPitch } from "../foot-support/IHumanFootHeadingPitch";
 import { WALK_REACH_HEEL_UP } from "./WALK_REACH_HEEL_UP";
@@ -11,7 +11,7 @@ export function walkReachPivot(
   planned: number,
   direction: IHumanFootHeadingPitch,
 ): number {
-  const off: number = AutoMovieEngineMath.wrapDegrees(
+  const off: number = AutoMovieCoreMath.wrapDegrees(
     planned - direction.heading,
   );
   const excess: number =

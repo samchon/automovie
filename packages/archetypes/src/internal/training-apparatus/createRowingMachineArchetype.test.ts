@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createRowingMachineArchetype } from "./createRowingMachineArchetype";
@@ -41,7 +41,7 @@ describe("createRowingMachineArchetype", (): void => {
     const erg = requireArchetypeFixture(createRowingMachineArchetype({ legs: "tall" }, 3));
     assert.deepEqual(erg.affordance("seat").footrests, { left: "leftFoot", right: "rightFoot" });
     for (const id of ["leftFoot", "rightFoot"] satisfies ("leftFoot" | "rightFoot")[]) {
-      const normal = AutoMovieEngineQuaternion.rotateVector(erg.affordance(id).frame.rotation, AutoMovieEngineVector3.create(0, 1, 0));
+      const normal = AutoMovieCoreQuaternion.rotateVector(erg.affordance(id).frame.rotation, AutoMovieCoreVector3.create(0, 1, 0));
       near(normal.y, Math.sin((40 * Math.PI) / 180), 1e-12, `${id} up`);
       near(normal.z, -Math.cos((40 * Math.PI) / 180), 1e-12, `${id} toward the seat`);
     }

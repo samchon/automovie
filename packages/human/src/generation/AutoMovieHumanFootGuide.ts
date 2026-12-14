@@ -18,7 +18,7 @@ import { humanFootGuideOf } from "../internal/foot/foot-guide/humanFootGuideOf";
  * plane's station and its place in that plane, and the place is the natural
  * cubic spline of the station through the knots' places smoothed to their own
  * scatter (`AutoMovieHumanFootGuideSmoothing`; the shared C2 rule,
- * `AutoMovieEngineSeamStation`). So the guide meets every plane once by
+ * `AutoMovieCoreSeamStation`). So the guide meets every plane once by
  * construction, through the yaw fan, the hand-over and the turn alike, and its
  * place in the planes is C2; a guide over chord length climbed within a few
  * planes where it joined a vertical cut's low extreme to a horizontal cut's

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
@@ -21,7 +21,7 @@ export function prepareHumanSettleExpressed(
   const heading: IAutoMovieQuaternion = humanPostureHeading(posture);
   const { root } = posture;
   return (frame: IAutoMovieRigidTransform): IAutoMovieMotionHumanPosture => {
-    const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const turned: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       frame.rotation,
       root,
     );
@@ -33,7 +33,7 @@ export function prepareHumanSettleExpressed(
         z: frame.position.z + turned.z,
       },
       ...humanPostureHeadingAngles(
-        AutoMovieEngineQuaternion.multiply(frame.rotation, heading),
+        AutoMovieCoreQuaternion.multiply(frame.rotation, heading),
       ),
     };
   };

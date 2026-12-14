@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieQuaternion,
@@ -44,19 +44,19 @@ export function prepareMoveHumanHold(
       );
       const u: number = share(t);
       return {
-        position: AutoMovieEngineVector3.prepareLerp(displaced.position, arrives.position)(
+        position: AutoMovieCoreVector3.prepareLerp(displaced.position, arrives.position)(
           u,
         ),
-        rotation: AutoMovieEngineQuaternion.prepareSlerp(displaced.rotation, arrives.rotation)(
+        rotation: AutoMovieCoreQuaternion.prepareSlerp(displaced.rotation, arrives.rotation)(
           u,
         ),
       };
     };
   }
   const position: (ratio: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(kept.position, arrives.position);
+    AutoMovieCoreVector3.prepareLerp(kept.position, arrives.position);
   const rotation: (ratio: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareSlerp(kept.rotation, arrives.rotation);
+    AutoMovieCoreQuaternion.prepareSlerp(kept.rotation, arrives.rotation);
   return (t: number): IAutoMovieRigidTransform => {
     const u: number = share(t);
     return { position: position(u), rotation: rotation(u) };

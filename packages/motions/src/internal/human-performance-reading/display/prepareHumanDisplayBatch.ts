@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformance,
@@ -344,11 +344,11 @@ export function prepareHumanDisplayBatch(
     const slot: number | undefined = contactSlots[event.id];
     return slot === undefined ? [] : [{ ...event, slot }];
   });
-  const eventAt = AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+  const eventAt = AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
     boundEvents.length,
     (index) => boundEvents[index]!.time,
   );
-  const eventAfter = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+  const eventAfter = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
     boundEvents.length,
     (index) => boundEvents[index]!.time,
   );

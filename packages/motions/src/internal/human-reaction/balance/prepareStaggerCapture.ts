@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieVector3,
@@ -100,7 +100,7 @@ export function prepareStaggerCapture(
   // The push's own distance: its extrapolated centre of mass from the
   // nearer entry ankle, and the fewest steps whose distance covers it.
   function offset(state: IStaggerRecoveryState): number {
-    const xi: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const xi: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       pendulum.centre,
       pendulum.xi(state),
     );

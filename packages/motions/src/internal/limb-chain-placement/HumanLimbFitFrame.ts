@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanLimbFitFrame,
@@ -25,7 +25,7 @@ export function HumanLimbFitFrame(
     goal.rests !== undefined
   )
     return null;
-  const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const ahead: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     pose.root.rotation,
     {
       x: 0,
@@ -45,5 +45,5 @@ export function HumanLimbFitFrame(
 /**
  * The turn about the world's up.
  */
-const about: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+const about: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
+  AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });

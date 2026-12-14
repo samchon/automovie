@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
@@ -26,7 +26,7 @@ export function framesQuadrupedWorldPose(
   pose: IQuadrupedWorldPosePose,
   placement: IAutoMovieTransform,
 ): (IAutoMovieTransform | undefined)[] {
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     placement.rotation,
   );
   const result: (IAutoMovieTransform | undefined)[] = [];
@@ -34,14 +34,14 @@ export function framesQuadrupedWorldPose(
   for (const link of links) {
     if (link.parent === null) {
       result[QUADRUPED_SKELETON_INDEX[link.bone]] = {
-        translation: AutoMovieEngineQuaternion.rotateVector(
+        translation: AutoMovieCoreQuaternion.rotateVector(
           inverse,
-          AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.subtract(
             pose.root.translation,
             placement.translation,
           ),
         ),
-        rotation: AutoMovieEngineQuaternion.multiply(
+        rotation: AutoMovieCoreQuaternion.multiply(
           inverse,
           pose.root.rotation,
         ),
@@ -51,14 +51,14 @@ export function framesQuadrupedWorldPose(
     }
     const parent: IAutoMovieTransform = result[QUADRUPED_SKELETON_INDEX[link.parent]]!;
     result[QUADRUPED_SKELETON_INDEX[link.bone]] = {
-      translation: AutoMovieEngineVector3.add(
+      translation: AutoMovieCoreVector3.add(
         parent.translation,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           parent.rotation,
           link.attachment,
         ),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(
+      rotation: AutoMovieCoreQuaternion.multiply(
         parent.rotation,
         pose.local[QUADRUPED_SKELETON_INDEX[link.bone]]!,
       ),

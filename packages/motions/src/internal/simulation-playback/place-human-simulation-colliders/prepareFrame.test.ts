@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanObstacle } from "@automovie/interface";
 
 import { prepareFrame } from "./prepareFrame";
@@ -20,7 +20,7 @@ describe("place-human-simulation-colliders/prepareFrame", () => {
     const at = prepareFrame(obstacle);
     assert.deepEqual(at(3.5), {
       position: { x: 0, y: 0, z: 0 },
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
     });
   });
 
@@ -40,7 +40,7 @@ describe("place-human-simulation-colliders/prepareFrame", () => {
     const frame = at(1);
     assert.deepEqual(frame.position, { x: 2, y: 0, z: -1 });
     // +90 deg about +Y carries local +Z to world +X.
-    const rotated = AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 0, y: 0, z: 1 });
+    const rotated = AutoMovieCoreQuaternion.rotateVector(frame.rotation, { x: 0, y: 0, z: 1 });
     assert.ok(Math.hypot(rotated.x - 1, rotated.y, rotated.z) < 1e-12);
   });
 });

@@ -26,7 +26,7 @@ import type { IHumanBendUnmadeBoundProps } from "./IHumanBendUnmadeBoundProps";
  * of its matrix on the clinical basis is `a + b cos ψ + c sin ψ` (Rodrigues'
  * formula; Tolani, Goswami and Badler 2000, the swivel parameterisation, with
  * the joint angles sinusoids of the swivel as in Shimizu et al. 2008), fitted
- * exactly from three swivels (`AutoMovieEngineSwivelJointReadings`). The decomposition reads
+ * exactly from three swivels (`AutoMovieCoreSwivelJointReadings`). The decomposition reads
  * the middle angle as `atan2(s, cos)`, `asin(s)` on a rotation, of one such
  * entry `s`, and each outer angle as `atan2(y, x)` of two entries, times the
  * basis's handedness for the twist. Each is enclosed over an arc in closed form

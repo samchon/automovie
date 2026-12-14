@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -52,8 +52,8 @@ export function createVaultingTableArchetype(
   });
   builder.box(
     "base",
-    AutoMovieEngineVector3.create(d.width, VAULTING_TABLE_BASE, d.length),
-    AutoMovieEngineVector3.create(0, VAULTING_TABLE_BASE / 2, 0),
+    AutoMovieCoreVector3.create(d.width, VAULTING_TABLE_BASE, d.length),
+    AutoMovieCoreVector3.create(0, VAULTING_TABLE_BASE / 2, 0),
     {
       color: "#55595f",
       density: 4,
@@ -62,14 +62,14 @@ export function createVaultingTableArchetype(
   builder.rod(
     "column",
     VAULTING_TABLE_COLUMN / 2,
-    AutoMovieEngineVector3.create(0, VAULTING_TABLE_BASE, 0),
-    AutoMovieEngineVector3.create(0, d.height - VAULTING_TABLE_TOP, 0),
+    AutoMovieCoreVector3.create(0, VAULTING_TABLE_BASE, 0),
+    AutoMovieCoreVector3.create(0, d.height - VAULTING_TABLE_TOP, 0),
     { color: "#55595f", density: 4 },
   );
   builder.box(
     "top",
-    AutoMovieEngineVector3.create(d.width, VAULTING_TABLE_TOP, d.length),
-    AutoMovieEngineVector3.create(0, d.height - VAULTING_TABLE_TOP / 2, 0),
+    AutoMovieCoreVector3.create(d.width, VAULTING_TABLE_TOP, d.length),
+    AutoMovieCoreVector3.create(0, d.height - VAULTING_TABLE_TOP / 2, 0),
     {
       color: "#2f5d9e",
     },
@@ -78,7 +78,7 @@ export function createVaultingTableArchetype(
     id: "surface",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.height, 0),
+      AutoMovieCoreVector3.create(0, d.height, 0),
     ),
     extent: null,
     width: d.width,

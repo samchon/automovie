@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -106,12 +106,12 @@ export function buildBoatConstruction(
   // The hull: a bottom, and each side in two flat panels, aft from the transom's corner (a canoe's stern post) to the widest beam amidships, and forward to the stem.
   builder.box(
     "bottom",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       beam * BOAT_RECIPE_ESTIMATES.bottom.beam,
       BOAT_RECIPE_ESTIMATES.bottom.thickness,
       length * BOAT_RECIPE_ESTIMATES.bottom.length,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       bottom + BOAT_RECIPE_ESTIMATES.bottom.thickness / 2,
       0,
@@ -125,50 +125,50 @@ export function buildBoatConstruction(
     panelBoatHull(
       builder,
       `side-${side}-aft`,
-      AutoMovieEngineVector3.create(sign * stern, 0, -length / 2),
-      AutoMovieEngineVector3.create((sign * beam) / 2, 0, 0),
+      AutoMovieCoreVector3.create(sign * stern, 0, -length / 2),
+      AutoMovieCoreVector3.create((sign * beam) / 2, 0, 0),
       bottom,
       gunwale,
     );
     panelBoatHull(
       builder,
       `side-${side}-fore`,
-      AutoMovieEngineVector3.create((sign * beam) / 2, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, length / 2),
+      AutoMovieCoreVector3.create((sign * beam) / 2, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, length / 2),
       bottom,
       gunwale,
     );
   }
   builder.box(
     "stem",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       BOAT_RECIPE_ESTIMATES.post,
       ends - bottom,
       BOAT_RECIPE_ESTIMATES.post,
     ),
-    AutoMovieEngineVector3.create(0, (ends + bottom) / 2, length / 2),
+    AutoMovieCoreVector3.create(0, (ends + bottom) / 2, length / 2),
     { color: BOAT_HULL_PAINT },
   );
   if (stern === 0)
     builder.box(
       "sternpost",
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         BOAT_RECIPE_ESTIMATES.post,
         ends - bottom,
         BOAT_RECIPE_ESTIMATES.post,
       ),
-      AutoMovieEngineVector3.create(0, (ends + bottom) / 2, -length / 2),
+      AutoMovieCoreVector3.create(0, (ends + bottom) / 2, -length / 2),
       { color: BOAT_HULL_PAINT },
     );
   if (stern > 0)
     builder.box(
       "transom",
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         2 * stern,
         gunwale - bottom,
         BOAT_RECIPE_ESTIMATES.transom,
       ),
-      AutoMovieEngineVector3.create(0, (gunwale + bottom) / 2, -length / 2),
+      AutoMovieCoreVector3.create(0, (gunwale + bottom) / 2, -length / 2),
       { color: BOAT_HULL_PAINT },
     );
 
@@ -179,12 +179,12 @@ export function buildBoatConstruction(
     BOAT_RECIPE_ESTIMATES.floor.thickness;
   builder.box(
     "floor",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       beam * BOAT_RECIPE_ESTIMATES.floor.beam,
       BOAT_RECIPE_ESTIMATES.floor.thickness,
       length * BOAT_RECIPE_ESTIMATES.floor.length,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       floor - BOAT_RECIPE_ESTIMATES.floor.thickness / 2,
       0,
@@ -195,7 +195,7 @@ export function buildBoatConstruction(
     id: "floor",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, floor, 0),
+      AutoMovieCoreVector3.create(0, floor, 0),
     ),
     extent: null,
     width: beam * BOAT_RECIPE_ESTIMATES.floor.beam,
@@ -204,8 +204,8 @@ export function buildBoatConstruction(
   builder.rod(
     "gunwale",
     BOAT_RECIPE_RAIL / 2,
-    AutoMovieEngineVector3.create(beam / 2, gunwale, -length / 8),
-    AutoMovieEngineVector3.create(beam / 2, gunwale, length / 8),
+    AutoMovieCoreVector3.create(beam / 2, gunwale, -length / 8),
+    AutoMovieCoreVector3.create(beam / 2, gunwale, length / 8),
     { color: BOAT_HULL_WOOD, surface: "wood" },
   );
   builder.affordance({
@@ -213,9 +213,9 @@ export function buildBoatConstruction(
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(beam / 2, gunwale, 0),
+      AutoMovieCoreVector3.create(beam / 2, gunwale, 0),
       UP,
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",
@@ -226,7 +226,7 @@ export function buildBoatConstruction(
     id: "bow",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         ends,
         length / 2 - BOAT_RECIPE_ESTIMATES.ledge / 2,
@@ -239,7 +239,7 @@ export function buildBoatConstruction(
     id: "stern",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         ends,
         -length / 2 + BOAT_RECIPE_ESTIMATES.ledge / 2,

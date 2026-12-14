@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -58,12 +58,12 @@ export function createHighChairArchetype(
     builder.rod(
       id,
       ESTIMATES.leg / 2,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         sx * foot.x,
         ESTIMATES.leg / 2,
         sz * foot.z,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         sx * half.x,
         seat - ESTIMATES.shell,
         sz * half.z,
@@ -72,18 +72,18 @@ export function createHighChairArchetype(
     );
   builder.box(
     "seat",
-    AutoMovieEngineVector3.create(d.seatWidth, ESTIMATES.shell, d.seatDepth),
-    AutoMovieEngineVector3.create(0, seat - ESTIMATES.shell / 2, 0),
+    AutoMovieCoreVector3.create(d.seatWidth, ESTIMATES.shell, d.seatDepth),
+    AutoMovieCoreVector3.create(0, seat - ESTIMATES.shell / 2, 0),
     { color: "#f2f2f2" },
   );
   builder.box(
     "back",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       d.seatWidth,
       d.height - seat,
       ESTIMATES.shell,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       (d.height + seat) / 2,
       -half.z - ESTIMATES.shell / 2,
@@ -94,9 +94,9 @@ export function createHighChairArchetype(
     id: "seat",
     kind: "seat",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, seat, half.z),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, seat, half.z),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width: d.seatWidth,

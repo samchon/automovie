@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -90,52 +90,52 @@ export function pourLipTrajectory(
   const flow: IAutoMovieVector3 = resting ? approach : positions[1]!;
   const retreat: IAutoMovieVector3 = resting ? approach : positions[2]!;
   const hand: IAutoMovieRigidTransform = wrist.value;
-  const inverseHand: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverseHand: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     hand.rotation,
   );
-  const lipInHand: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const lipInHand: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     inverseHand,
-    AutoMovieEngineVector3.subtract(lip.position, hand.position),
+    AutoMovieCoreVector3.subtract(lip.position, hand.position),
   );
-  const handInLip: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    AutoMovieEngineQuaternion.multiply(inverseHand, lip.rotation),
+  const handInLip: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
+    AutoMovieCoreQuaternion.multiply(inverseHand, lip.rotation),
   );
-  const baselineUp: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const baselineUp: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     lip.rotation,
     UP,
   );
-  const levelAxis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+  const levelAxis: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
     baselineUp,
     UP,
   );
-  const level: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
+  const level: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
     levelAxis,
   )(
     (Math.atan2(
-      AutoMovieEngineVector3.length(levelAxis),
-      AutoMovieEngineVector3.dot(baselineUp, UP),
+      AutoMovieCoreVector3.length(levelAxis),
+      AutoMovieCoreVector3.dot(baselineUp, UP),
     ) *
       180) /
       Math.PI,
   );
-  const upright: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+  const upright: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     level,
     lip.rotation,
   );
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(UP, outward);
+  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.cross(UP, outward);
   const turn: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+    AutoMovieCoreQuaternion.prepareAxisAngle(axis);
   const freedom: IAutoMovieHumanLimbGoal["freedom"] = {
     type: "cone",
-    axis: AutoMovieEngineQuaternion.rotateVector(inverseHand, baselineUp),
+    axis: AutoMovieCoreQuaternion.rotateVector(inverseHand, baselineUp),
     from: 0,
     to: TIP_CONE,
   };
 
   // The eased ratio of a time between two instants, 0 before and 1 after.
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const prepareRatio = (
     start: number,
     end: number,
@@ -154,9 +154,9 @@ export function pourLipTrajectory(
     span.end,
   );
   const toward: (ratio: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(approach, flow);
+    AutoMovieCoreVector3.prepareLerp(approach, flow);
   const back: (ratio: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(retreat, flow);
+    AutoMovieCoreVector3.prepareLerp(retreat, flow);
   const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
     AutoMovieMotionHumanBend.prepareHang(context.body, side);
   const armGoal: ReturnType<typeof prepareHumanArmTargetGoal> =
@@ -168,8 +168,8 @@ export function pourLipTrajectory(
     const tipping: number = t < flowEnd ? tipIn(t) : 1 - tipOut(t);
     const point: IAutoMovieVector3 =
       t < flowEnd ? toward(tipping) : back(tipping);
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.multiply(turn(tilt * tipping), upright),
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreQuaternion.multiply(turn(tilt * tipping), upright),
       handInLip,
     );
     return {

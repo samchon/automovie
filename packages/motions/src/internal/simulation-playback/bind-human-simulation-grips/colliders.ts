@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMoviePhysicalProfile,
@@ -19,7 +19,7 @@ export function colliders(
   keep: (rider: number) => boolean,
 ): IColliders {
   const { profile, riders, targets }: IHumanSimulationMember = member;
-  const place: number = places[AutoMovieEngineBoneIndex[bone]]!;
+  const place: number = places[AutoMovieCoreBoneIndex[bone]]!;
   const own: readonly number[] = riders[place]!;
   return {
     pose: targets[step]![bone]!,

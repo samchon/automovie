@@ -1,4 +1,4 @@
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import { AutoMovieCoreHingedArmSwivel } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -99,7 +99,7 @@ export function prepare(props: IAquaticHeldProps): IAutoMovieResult<IAquaticHeld
       if (seed === undefined) continue;
       near[limb] = {
         ...seed,
-        tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+        tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
       };
     }
     const posture: IAutoMovieMotionHumanPosture = props.posture(t);
@@ -126,7 +126,7 @@ export function prepare(props: IAquaticHeldProps): IAutoMovieResult<IAquaticHeld
             ? undefined
             : {
                 ...paired,
-                tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+                tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
               }),
       );
       if (!refit.success) return refit;

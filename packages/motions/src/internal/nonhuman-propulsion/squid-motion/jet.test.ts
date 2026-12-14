@@ -1,7 +1,7 @@
 import { nclose, qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionFrameSample } from "@automovie/interface";
 import type { AutoMovieMotionSquid } from "../../../entity/AutoMovieMotionSquid";
 import { jet as squidJet } from "./jet";
@@ -105,7 +105,7 @@ describe("entity aquatic jets reverse", () => {
         vclose(plan.at(time + power + 0.5).transform.position, coast.transform.position, tolerance) &&
         nclose(plan.instants[3]!.time, time, tolerance) &&
         nclose(plan.closing(time + power), 1, tolerance) &&
-        vclose(AutoMovieEngineQuaternion.rotateVector(late.transform.rotation, { x: 0, y: 0, z: 1 }),
+        vclose(AutoMovieCoreQuaternion.rotateVector(late.transform.rotation, { x: 0, y: 0, z: 1 }),
           { x: 1, y: 0, z: 0 }, tolerance),
     );
     for (const reverseAt of [0, 1.5, props.count]) {

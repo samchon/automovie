@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -12,7 +12,7 @@ const ROUNDING: number = 1e-9;
 /** A rod's two ends, from its centre, Y axis and length. */
 function ends(part: IAutoMovieModelPart): [IAutoMovieVector3, IAutoMovieVector3] {
   assert.ok(part.geometry.type === "primitive" && part.geometry.shape.type === "cylinder" && part.transform !== null, part.id);
-  const half = AutoMovieEngineQuaternion.rotateVector(part.transform.rotation, { x: 0, y: part.geometry.shape.height / 2, z: 0 });
+  const half = AutoMovieCoreQuaternion.rotateVector(part.transform.rotation, { x: 0, y: part.geometry.shape.height / 2, z: 0 });
   const { x, y, z } = part.transform.translation;
   return [
     { x: x - half.x, y: y - half.y, z: z - half.z },

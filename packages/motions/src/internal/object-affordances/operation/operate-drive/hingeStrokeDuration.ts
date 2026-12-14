@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysicalBalance,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCorePhysicalBalance,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanOperateMechanismHinge,
@@ -67,10 +67,10 @@ export function hingeStrokeDuration(
       reason: `a ${radius} m lever needs more than ${breakawayForce} N to turn this hinge`,
       fix: "increase the available force or use a contact farther from the hinge axis",
     }, filmTime);
-  const travel: number = Math.abs(mechanism.swing) * AutoMovieEngineQuaternion.DEG2RAD;
+  const travel: number = Math.abs(mechanism.swing) * AutoMovieCoreQuaternion.DEG2RAD;
   const acceleration: number = ((maxForce - breakawayForce) * radius) / inertia;
   const value: number = Math.sqrt(
-    (AutoMovieEnginePhysicalBalance.MINIMUM_JERK * travel) / acceleration,
+    (AutoMovieCorePhysicalBalance.MINIMUM_JERK * travel) / acceleration,
   );
   return { success: true, value };
 }

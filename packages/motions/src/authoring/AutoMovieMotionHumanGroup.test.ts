@@ -20,11 +20,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 
 import {
   AutoMovieMotionHumanAuthoring,
@@ -62,8 +62,8 @@ test("a moving focus carries four distinct reactions and returns their arms to r
   });
   const focus: IAutoMovieMotionHumanProp = {
     subject: "focus",
-    frame: { position: point(0), rotation: AutoMovieEngineQuaternion.identity() },
-    motion: (t: number): IAutoMovieRigidTransform => ({ position: point(t), rotation: AutoMovieEngineQuaternion.identity() }),
+    frame: { position: point(0), rotation: AutoMovieCoreQuaternion.identity() },
+    motion: (t: number): IAutoMovieRigidTransform => ({ position: point(t), rotation: AutoMovieCoreQuaternion.identity() }),
     points: { centre: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 0, z: -1 } } },
   };
   const performers = reactionKinds.map((reaction, index) => ({
@@ -110,10 +110,10 @@ test("a moving focus carries four distinct reactions and returns their arms to r
     for (const t of [start, stroke, end + 0.1]) {
       const actor: IAutoMovieMotionHumanPerformance.IDisplayedFrame =
         display.value(t).people[index]!;
-      const head = actor.bones![AutoMovieEngineBoneIndex.head]!;
-      const direction = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(point(t), head.worldPosition));
-      const forward = AutoMovieEngineQuaternion.rotateVector(head.worldRotation, { x: 0, y: 0, z: 1 });
-      assert.ok(AutoMovieEngineVector3.dot(direction, forward) > 0.5, `${subject} faces the moving focus at ${t} s`);
+      const head = actor.bones![AutoMovieCoreBoneIndex.head]!;
+      const direction = AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.subtract(point(t), head.worldPosition));
+      const forward = AutoMovieCoreQuaternion.rotateVector(head.worldRotation, { x: 0, y: 0, z: 1 });
+      assert.ok(AutoMovieCoreVector3.dot(direction, forward) > 0.5, `${subject} faces the moving focus at ${t} s`);
       const plants: readonly IAutoMovieMotionHumanPerformance.IDisplayedContact[] =
         actor.contacts!.active.filter(({ window }) => window.contact.kind === "plant");
       assert.deepEqual(plants.map(({ window }) => window.contact.part).sort(), ["leftFoot", "rightFoot"]);
@@ -122,27 +122,27 @@ test("a moving focus carries four distinct reactions and returns their arms to r
     const before = display.value(cue).people[index]!.bones!;
     const raised = display.value(stroke).people[index]!.bones!;
     if (subject === "deject") {
-      const chest: number = AutoMovieEngineBoneIndex.chest;
-      const change: number = AutoMovieEngineQuaternion.angle(before[chest]!.worldRotation, raised[chest]!.worldRotation);
+      const chest: number = AutoMovieCoreBoneIndex.chest;
+      const change: number = AutoMovieCoreQuaternion.angle(before[chest]!.worldRotation, raised[chest]!.worldRotation);
       assert.ok(change > 2 * Math.PI / 180, `the slump moves the chest by ${change} radians`);
     } else {
       const moved: number = Math.max(...(["leftHand", "rightHand"] as const).map((hand): number =>
-        AutoMovieEngineVector3.distance(
-          before[AutoMovieEngineBoneIndex[hand]]!.worldPosition,
-          raised[AutoMovieEngineBoneIndex[hand]]!.worldPosition,
+        AutoMovieCoreVector3.distance(
+          before[AutoMovieCoreBoneIndex[hand]]!.worldPosition,
+          raised[AutoMovieCoreBoneIndex[hand]]!.worldPosition,
         )));
       assert.ok(moved > 0.1, `${subject} moves a hand by ${moved} m during its stroke`);
     }
-    const early = display.value(start).people[index]!.bones![AutoMovieEngineBoneIndex.head]!;
-    const late = after[AutoMovieEngineBoneIndex.head]!;
-    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(point(end + 0.1), late.worldPosition));
+    const early = display.value(start).people[index]!.bones![AutoMovieCoreBoneIndex.head]!;
+    const late = after[AutoMovieCoreBoneIndex.head]!;
+    const direction: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.subtract(point(end + 0.1), late.worldPosition));
     const headForward = (rotation: IAutoMovieRigidTransform["rotation"]): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
-    const tracked: number = AutoMovieEngineVector3.dot(headForward(late.worldRotation), direction);
-    const frozen: number = AutoMovieEngineVector3.dot(headForward(early.worldRotation), direction);
+      AutoMovieCoreQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
+    const tracked: number = AutoMovieCoreVector3.dot(headForward(late.worldRotation), direction);
+    const frozen: number = AutoMovieCoreVector3.dot(headForward(early.worldRotation), direction);
     assert.ok(tracked > frozen + 0.03, `${subject} tracks the moving focus better than its earlier head orientation (${tracked} versus ${frozen})`);
     for (const hand of ["leftHand", "rightHand"] as const)
-      assert.ok(Math.abs(after[AutoMovieEngineBoneIndex[hand]]!.worldPosition.y - before[AutoMovieEngineBoneIndex[hand]]!.worldPosition.y) < 0.08, `${subject} lowers ${hand} after the reaction`);
+      assert.ok(Math.abs(after[AutoMovieCoreBoneIndex[hand]]!.worldPosition.y - before[AutoMovieCoreBoneIndex[hand]]!.worldPosition.y) < 0.08, `${subject} lowers ${hand} after the reaction`);
     return { subject, start: cue, end: end + 0.1, point };
   });
   assert.equal(new Set(onsets).size, performers.length);
@@ -229,9 +229,9 @@ describe("group crowd contact", () => {
     const { bones } = motionActionContext.prepareDisplay(member.body)(
       read((duration + motion.end) / 2, [], undefined, context.entry.posture),
     );
-    const left: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
-    const right: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
-    const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
+    const left: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition;
+    const right: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition;
+    const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
     assert.ok(nclose((left.x + right.x) / 2, finish.x, tolerance) &&
       nclose((left.z + right.z) / 2, finish.z, tolerance), `${member.subject} displays its own finish mark`);
   }
@@ -356,7 +356,7 @@ describe("group crowd pressure", () => {
     };
     const radius: number =
       body.measure.shoulderHalfWidth + body.measure.upperArmRadius;
-    const depth: number = AutoMovieEngineFilmTolerance.REFINEMENT * 0.8;
+    const depth: number = AutoMovieCoreFilmTolerance.REFINEMENT * 0.8;
     const face: number = -radius + depth;
     const wall: IAutoMovieMotionHumanObstacle = {
       subject: "recedingWall",
@@ -438,7 +438,7 @@ describe("group crowd pressure pair", () => {
     const body = await humanFixtureBody("m-average");
     const breadth: number =
       2 * (body.measure.shoulderHalfWidth + body.measure.upperArmRadius);
-    const depth: number = 0.8 * AutoMovieEngineFilmTolerance.REFINEMENT;
+    const depth: number = 0.8 * AutoMovieCoreFilmTolerance.REFINEMENT;
     const start: number = 2;
     const end: number = start + 0.5;
     const panic: IAutoMovieSteerCrowd.IPanic = {
@@ -640,10 +640,10 @@ describe("group crowd station", () => {
       read(settled, [], undefined, context.entry.posture),
     );
     const left: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition;
     const right: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
-    const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
+      bones[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition;
+    const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
     assert.ok(nclose((left.x + right.x) / 2, finish.x, tolerance) &&
         nclose((left.z + right.z) / 2, finish.z, tolerance), "the displayed ankles finish at the station mark");
     const later: number = (settled + motion.end) / 2;
@@ -652,7 +652,7 @@ describe("group crowd station", () => {
     );
     const share: number = settled / motion.end;
     for (const part of ["leftFoot", "rightFoot"] as const) {
-      const index: number = AutoMovieEngineBoneIndex[part];
+      const index: number = AutoMovieCoreBoneIndex[part];
       assert.ok(motion.contacts.some(
           (contact: IAutoMovieMotionHumanPreparedContact): boolean =>
             contact.part === part &&
@@ -664,7 +664,7 @@ describe("group crowd station", () => {
           vclose(
             bones[index]!.worldPosition,
             laterBones[index]!.worldPosition,
-            AutoMovieEngineFilmTolerance.SLIP,
+            AutoMovieCoreFilmTolerance.SLIP,
           ), `the ${part} ground plant continues through the rest`);
     }
 

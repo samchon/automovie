@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieBodyMeasure,
@@ -164,7 +164,7 @@ export function buildCostumeConstruction(
       draw,
     });
     for (const { cell, convex } of held)
-      builder.convex(cell.id, convex, AutoMovieEngineVector3.create(0, 0, 0), {
+      builder.convex(cell.id, convex, AutoMovieCoreVector3.create(0, 0, 0), {
         ...(kind === "mail"
           ? { color: "#6f757b", surface: "steel" as const }
           : steel),
@@ -174,7 +174,7 @@ export function buildCostumeConstruction(
       id: "wear",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, 0, 0),
+        AutoMovieCoreVector3.create(0, 0, 0),
       ),
       extent: null,
     });

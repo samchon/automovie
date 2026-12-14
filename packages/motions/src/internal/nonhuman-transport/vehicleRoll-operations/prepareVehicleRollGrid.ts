@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
 import type { INode } from "./INode";
@@ -72,7 +72,7 @@ export function prepareVehicleRollGrid(
     pieces.push({ start: from, half, nodes: sampleNodes(from, to, half) });
   }
   const firstAfter: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       pieces.length,
       (index: number): number => pieces[index]!.start,
     );

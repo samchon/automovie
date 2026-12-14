@@ -1,7 +1,7 @@
 import { nclose, qclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -99,13 +99,13 @@ describe("solve", async () => {
       const departure: IAutoMovieVector3 = wrist(clock[1]!);
       const arrival: IAutoMovieVector3 = wrist(clock[3]!);
       const between: IAutoMovieVector3 = wrist(clock[2]!);
-      assert.ok(AutoMovieEngineVector3.distance(departure, first.point) <= first.disc);
-      assert.ok(AutoMovieEngineVector3.distance(arrival, second.point) <= second.disc);
-      const chord: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(arrival, departure);
-      const progress: number = AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(between, departure), chord,
+      assert.ok(AutoMovieCoreVector3.distance(departure, first.point) <= first.disc);
+      assert.ok(AutoMovieCoreVector3.distance(arrival, second.point) <= second.disc);
+      const chord: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(arrival, departure);
+      const progress: number = AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(between, departure), chord,
       );
-      assert.ok(progress > 0 && progress < AutoMovieEngineVector3.dot(chord, chord));
+      assert.ok(progress > 0 && progress < AutoMovieCoreVector3.dot(chord, chord));
     }
   });
 
@@ -129,8 +129,8 @@ describe("solve", async () => {
     };
     const from: ISite = site(REST);
     const to: ISite = site(arm);
-    const tip = (at: ISite): IAutoMovieVector3 => AutoMovieEngineVector3.add(
-      at.point, AutoMovieEngineQuaternion.rotateVector(at.rotation!, frame.tip),
+    const tip = (at: ISite): IAutoMovieVector3 => AutoMovieCoreVector3.add(
+      at.point, AutoMovieCoreQuaternion.rotateVector(at.rotation!, frame.tip),
     );
     const problem = (times: readonly number[]): IProblem => ({
       body,
@@ -156,7 +156,7 @@ describe("solve", async () => {
     // every probe against its pace on these exact sites.
     assert.equal(paceReads - evaluated, 0);
     return {
-      tipTravel: AutoMovieEngineVector3.distance(tip(from), tip(to)),
+      tipTravel: AutoMovieCoreVector3.distance(tip(from), tip(to)),
       wristTravel: Math.hypot(
         to.point.x - from.point.x,
         to.point.y - from.point.y,
@@ -274,9 +274,9 @@ describe("solve", async () => {
           ? {
               arm: 1,
               owner: "lower",
-              point: AutoMovieEngineQuaternion.rotateVector(
-                AutoMovieEngineQuaternion.inverse(left.lower),
-                AutoMovieEngineVector3.subtract(right.wrist, left.elbow),
+              point: AutoMovieCoreQuaternion.rotateVector(
+                AutoMovieCoreQuaternion.inverse(left.lower),
+                AutoMovieCoreVector3.subtract(right.wrist, left.elbow),
               ),
             }
           : undefined;
@@ -293,8 +293,8 @@ describe("solve", async () => {
             part: "clearanceMarker",
             rigid: true,
             pose: {
-              position: AutoMovieEngineVector3.add(marker, slide(t)),
-              rotation: AutoMovieEngineQuaternion.identity(),
+              position: AutoMovieCoreVector3.add(marker, slide(t)),
+              rotation: AutoMovieCoreQuaternion.identity(),
             },
             shapes: [
               {
@@ -302,7 +302,7 @@ describe("solve", async () => {
                 kind: "sphere",
                 material: "wood",
                 radius: 0.04,
-                transform: { position: zero, rotation: AutoMovieEngineQuaternion.identity() },
+                transform: { position: zero, rotation: AutoMovieCoreQuaternion.identity() },
               },
             ],
           },
@@ -312,7 +312,7 @@ describe("solve", async () => {
         a === 0 && on !== undefined
           ? { point: right.wrist, contact: zero, disc, on }
           : {
-              point: AutoMovieEngineVector3.add(frames[a]!.wrist, slide(t)),
+              point: AutoMovieCoreVector3.add(frames[a]!.wrist, slide(t)),
               rotation: frames[a]!.hand,
               contact: zero,
               disc,
@@ -334,10 +334,10 @@ describe("solve", async () => {
       // The overshoot stays inside its site's disc but outruns the pace.
       const before = arms[0]!.place(base(grid[spike - 1]!))(arms[0]!.encode(REST)).wrist;
       const after = arms[0]!.place(base(grid[spike]!))(arms[0]!.encode(overshot)).wrist;
-      assert.ok(AutoMovieEngineVector3.distance(before, after) * FPS > pace);
+      assert.ok(AutoMovieCoreVector3.distance(before, after) * FPS > pace);
       assert.ok(
-        AutoMovieEngineVector3.distance(
-          AutoMovieEngineVector3.add(right.wrist, slide(grid[spike]!)),
+        AutoMovieCoreVector3.distance(
+          AutoMovieCoreVector3.add(right.wrist, slide(grid[spike]!)),
           after,
         ) < disc,
       );
@@ -362,13 +362,13 @@ describe("solve", async () => {
         placed.forEach((value, a) => {
           const expected: IAutoMovieVector3 =
             a === 0 && on !== undefined
-              ? AutoMovieEngineVector3.add(
+              ? AutoMovieCoreVector3.add(
                   placed[1]!.elbow,
-                  AutoMovieEngineQuaternion.rotateVector(placed[1]!.lower, on.point),
+                  AutoMovieCoreQuaternion.rotateVector(placed[1]!.lower, on.point),
                 )
-              : AutoMovieEngineVector3.add(frames[a]!.wrist, slide(t));
+              : AutoMovieCoreVector3.add(frames[a]!.wrist, slide(t));
           assert.ok(
-            AutoMovieEngineVector3.distance(value.wrist, expected) <= disc + 0.001,
+            AutoMovieCoreVector3.distance(value.wrist, expected) <= disc + 0.001,
             `${sides[a]} wrist at frame ${k}`,
           );
         });
@@ -376,11 +376,11 @@ describe("solve", async () => {
       });
       // A carried site moves off the start: no stationary grasp could hold it.
       if (on !== undefined)
-        assert.ok(AutoMovieEngineVector3.distance(wrists[intervals]![0]!, right.wrist) > disc + 0.001);
+        assert.ok(AutoMovieCoreVector3.distance(wrists[intervals]![0]!, right.wrist) > disc + 0.001);
       for (let k: number = 1; k < grid.length; ++k)
         wrists[k]!.forEach((point, a) =>
           assert.ok(
-            AutoMovieEngineVector3.distance(wrists[k - 1]![a]!, point) <=
+            AutoMovieCoreVector3.distance(wrists[k - 1]![a]!, point) <=
               pace * (grid[k]! - grid[k - 1]!) + 1e-9,
             `${sides[a]} pace at frame ${k}`,
           ),
@@ -413,27 +413,27 @@ describe("solve straight punch", () => {
     });
     const crossing = 18.5 / 30;
     const out = at(arm.encode(punch(crossing)));
-    const middle = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(out.elbow, out.wrist),
+    const middle = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(out.elbow, out.wrist),
       0.5,
     );
-    const across = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.cross(
-        AutoMovieEngineVector3.subtract(out.wrist, out.elbow),
+    const across = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.cross(
+        AutoMovieCoreVector3.subtract(out.wrist, out.elbow),
         { x: 0, y: 1, z: 0 },
       ),
     );
     const centre = (t: number) =>
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         middle,
-        AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.scale(
           across,
           0.22 * Math.max(-1, Math.min(1, 2 * (30 * t - 18.5))),
         ),
       );
     const radius = 0.025;
     const shapes = [armTrajectoryReading.sphere(radius)];
-    const rotation = AutoMovieEngineQuaternion.identity();
+    const rotation = AutoMovieCoreQuaternion.identity();
     const opposing = (t: number): IAutoMovieMotionHumanColliders.IPlaced => ({
       bone: "leftLowerArm",
       pose: { position: centre(t), rotation },
@@ -487,7 +487,7 @@ describe("solve straight punch", () => {
       if (overlap > 0)
         failures.push(`forearm axis is ${1000 * overlap} mm inside at ${t} s`);
     }
-    const miss = AutoMovieEngineVector3.distance(
+    const miss = AutoMovieCoreVector3.distance(
       at(arm.encode(play(0.9))).wrist,
       site.point,
     );
@@ -575,10 +575,10 @@ describe("solve crutch sit", () => {
         const shown = at(arm.encode(solved.trajectories[i]!(t)));
         const unchanged = at(arm.encode(rest));
         const handle = handles[i]!;
-        assert.ok(AutoMovieEngineVector3.distance(shown.wrist, handle.point) <=
+        assert.ok(AutoMovieCoreVector3.distance(shown.wrist, handle.point) <=
             handle.disc + 0.001, `${sides[i]} wrist at ${t} s remains on its stationary handle`);
         if (t === duration)
-          assert.ok(AutoMovieEngineVector3.distance(shown.wrist, unchanged.wrist) >
+          assert.ok(AutoMovieCoreVector3.distance(shown.wrist, unchanged.wrist) >
               descent / 2, `${sides[i]} arm compensates for the lowered pelvis`);
       });
     arms.forEach((arm, i) =>
@@ -614,14 +614,14 @@ describe("solve dressing reach", () => {
     };
     const at = arm.place(arm.base());
     const colliding = at(arm.encode(guess));
-    const centre = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(colliding.elbow, colliding.wrist),
+    const centre = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(colliding.elbow, colliding.wrist),
       0.5,
     );
     const radius = 0.07;
     const head: IAutoMovieMotionHumanColliders.IPlaced = {
       bone: "head",
-      pose: { position: centre, rotation: AutoMovieEngineQuaternion.identity() },
+      pose: { position: centre, rotation: AutoMovieCoreQuaternion.identity() },
       shapes: [armTrajectoryReading.sphere(radius)],
     };
     const base = { ...arm.base(), others: [head] };
@@ -650,7 +650,7 @@ describe("solve dressing reach", () => {
       const shown = at(arm.encode(play(t)));
       assert.ok(armPlannerAuthored.forearmDistance(shown, centre) >= radius, `the forearm clears the head at frame ${frame}`);
       if (frame >= 9 && frame <= 27)
-        assert.ok(AutoMovieEngineVector3.distance(shown.wrist, site.point) <=
+        assert.ok(AutoMovieCoreVector3.distance(shown.wrist, site.point) <=
             site.disc + 0.001, `the hand reaches the dressing cue at frame ${frame}`);
     }
     assert.deepStrictEqual(armPlannerPlayback(arm.setup, play, solved.state.times), [], "the dressing reach preserves joint ranges and smooth joins");
@@ -703,7 +703,7 @@ describe("solve small hat tip", () => {
     const play = solved.trajectories[0]!;
     for (const t of [0.3, 0.45, 0.6, 0.75, 0.9]) {
       const tipped = at(arm.encode(play(t)));
-      assert.ok(AutoMovieEngineVector3.distance(tipped.wrist, cue.point) <=
+      assert.ok(AutoMovieCoreVector3.distance(tipped.wrist, cue.point) <=
           cue.disc + 0.001, `the wrist keeps its cue at ${t} s`);
       assert.ok(qclose(tipped.hand, cue.rotation!, 1e-4) &&
           !qclose(tipped.hand, before.hand, 1e-4), `the wrist turns to the brim at ${t} s`);

@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanBody,
@@ -20,10 +20,10 @@ export function probes(
   name: "leftHand" | "rightHand",
   hand: number,
 ): IAutoMovieVector3[] {
-  const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
+  const wrist: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(
     bones[hand]!,
   );
-  const relative = AutoMovieEngineRigidTransform.prepareRelative(wrist);
+  const relative = AutoMovieCoreRigidTransform.prepareRelative(wrist);
   return prepareHumanColliderPlacement(body)(bones).flatMap(
     (
       part: IAutoMovieMotionHumanColliders.IPlaced,
@@ -34,7 +34,7 @@ export function probes(
       const local: IAutoMovieRigidTransform = relative(part.pose);
       const model: IAutoMovieMotionHumanAuditTangleModel.IPart =
         body.tangle.parts[i]!;
-      return model.probes.map(AutoMovieEngineRigidTransform.preparePoint(local));
+      return model.probes.map(AutoMovieCoreRigidTransform.preparePoint(local));
     },
   );
 }

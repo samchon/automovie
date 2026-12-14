@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -95,18 +95,18 @@ export function createHandgunArchetype(
   const steel: string = "#2c2f33";
   builder.box(
     "grip",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       HANDGUN_ACTIONS_ESTIMATES.grip,
       under,
       d.gripDepth!,
     ),
-    AutoMovieEngineVector3.create(0, under / 2, d.gripDepth! / 2),
+    AutoMovieCoreVector3.create(0, under / 2, d.gripDepth! / 2),
     { color: steel, density: HANDGUN_ACTIONS_ESTIMATES.density },
   );
   builder.box(
     "slide",
-    AutoMovieEngineVector3.create(d.width!, slide, d.length!),
-    AutoMovieEngineVector3.create(0, top - slide / 2, (rear + muzzle) / 2),
+    AutoMovieCoreVector3.create(d.width!, slide, d.length!),
+    AutoMovieCoreVector3.create(0, top - slide / 2, (rear + muzzle) / 2),
     { color: steel },
   );
   triggerHandgunActions(builder, d, under);
@@ -115,9 +115,9 @@ export function createHandgunArchetype(
     id: "slide",
     kind: "slider",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, top - slide / 2, 0.01),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, top - slide / 2, 0.01),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
     ),
     extent: null,
     grip: "power",
@@ -133,7 +133,7 @@ export function createHandgunArchetype(
       id,
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, top, z),
+        AutoMovieCoreVector3.create(0, top, z),
       ),
       extent: null,
       rides: "slide",
@@ -143,9 +143,9 @@ export function createHandgunArchetype(
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, top - slide / 2, muzzle),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, top - slide / 2, muzzle),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -153,9 +153,9 @@ export function createHandgunArchetype(
     id: "magazine",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, d.gripDepth! / 2),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, d.gripDepth! / 2),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

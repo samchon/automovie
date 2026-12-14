@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
@@ -50,11 +50,11 @@ export function prepareReferenceBoardBindings(
         })), t);
     const entry: ReturnType<typeof read> = read(offset);
     if (!entry.success) return (): IAutoMovieMotionHumanFrame.IBindingResult => entry;
-    const feet: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const feet: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       context.entry.feet.left.ankle,
       context.entry.feet.right.ankle,
     );
-    const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const span: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       entry.value.first.position,
       entry.value.second.position,
     );

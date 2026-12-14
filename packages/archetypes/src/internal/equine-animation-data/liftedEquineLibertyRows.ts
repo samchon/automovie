@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineIllinois,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreIllinois,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
@@ -35,9 +35,9 @@ export function liftedEquineLibertyRows<Id extends string, D extends string>(
   function carry(point: IAutoMovieVector3): IAutoMovieVector3 {
     return pointEquineBodyPose(
       to,
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(from.rotation),
-        AutoMovieEngineVector3.subtract(point, from.translation),
+      AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(from.rotation),
+        AutoMovieCoreVector3.subtract(point, from.translation),
       ),
     );
   }
@@ -58,11 +58,11 @@ export function liftedEquineLibertyRows<Id extends string, D extends string>(
   // Each bar's sagittal length and its angle from up toward the heading.
   const bars: readonly { length: number; angle: number }[] = ends.map(
     (bar: readonly IAutoMovieVector3[]): { length: number; angle: number } => {
-      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         bar[1]!,
         bar[0]!,
       );
-      const z: number = AutoMovieEngineVector3.dot(offset, forward);
+      const z: number = AutoMovieCoreVector3.dot(offset, forward);
       return { length: Math.hypot(z, offset.y), angle: Math.atan2(z, offset.y) };
     },
   );
@@ -88,7 +88,7 @@ export function liftedEquineLibertyRows<Id extends string, D extends string>(
     Math.abs(height),
     ...bars.map((bar: { length: number }): number => bar.length),
   );
-  const turn: number | null = AutoMovieEngineIllinois.root(
+  const turn: number | null = AutoMovieCoreIllinois.root(
     above,
     0,
     end,

@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
+import { AutoMovieCoreDefaultHumanoidRom } from "@automovie/core";
 
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
@@ -13,7 +13,7 @@ test(
     const ROUNDING: number = 1e-12;
 
     const neck: { min: number; max: number } =
-      AutoMovieEngineDefaultHumanoidRom.neck!.flexion!;
+      AutoMovieCoreDefaultHumanoidRom.neck!.flexion!;
     assert.ok(
       nclose(
         requireMotionValue(prepareHumanRangeDegrees("neck", "flexion")("light")),

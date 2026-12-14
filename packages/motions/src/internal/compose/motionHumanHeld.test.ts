@@ -2,10 +2,10 @@ import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -25,7 +25,7 @@ describe("motionHumanHeld", () => {
     const base = motionActionContext(body, {}, { holds: { right: "bottle" } });
     const propWorld: IAutoMovieRigidTransform = {
       position: { x: -0.25, y: 0.95, z: 0.22 },
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(45),
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(45),
     };
     const context = {
       ...base,
@@ -59,10 +59,10 @@ describe("motionHumanHeld", () => {
       humanHandFrameBones(body, "right", "grip"),
     )(base.entry.pose);
     const handFrame = humanHandPrepareFrame(body, "right", "grip")(bones);
-    const handRot = bones[AutoMovieEngineBoneIndex.rightHand]!.worldRotation;
-    const reconstructed = AutoMovieEngineVector3.add(
+    const handRot = bones[AutoMovieCoreBoneIndex.rightHand]!.worldRotation;
+    const reconstructed = AutoMovieCoreVector3.add(
       handFrame.point,
-      AutoMovieEngineQuaternion.rotateVector(handRot, held.frame.position),
+      AutoMovieCoreQuaternion.rotateVector(handRot, held.frame.position),
     );
     assert.ok(vclose(reconstructed, propWorld.position, 1e-9));
   });

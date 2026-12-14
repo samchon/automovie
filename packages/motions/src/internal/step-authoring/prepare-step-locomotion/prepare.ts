@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -73,7 +73,7 @@ export function prepare(
   const authoredFacing: IAutoMovieMotionHumanStep.IMeasureLocomote["facing"] = props.facing;
   const alongPath: boolean = authoredFacing === undefined || authoredFacing === "path";
   const ordinary: boolean = alongPath && props.face === undefined &&
-    (first === undefined || Math.abs(AutoMovieEngineMath.wrapDegrees(prepareStepLocomotionHeading(origin, first) - yaw)) <= 90);
+    (first === undefined || Math.abs(AutoMovieCoreMath.wrapDegrees(prepareStepLocomotionHeading(origin, first) - yaw)) <= 90);
   // Existing staged walk consumers supply a fixed yaw or arrival heading.
   // Keep their original timing law for a single travelling leg.
   const fixedWalk: boolean = props.ground === undefined && first !== undefined &&
@@ -88,8 +88,8 @@ export function prepare(
   ) {
     const travel: number = prepareStepLocomotionHeading(origin, first);
     fixedGroundWalk =
-      Math.abs(AutoMovieEngineMath.wrapDegrees(travel - yaw)) < 90 &&
-      Math.abs(AutoMovieEngineMath.wrapDegrees(travel - authoredFacing.yaw)) < 90;
+      Math.abs(AutoMovieCoreMath.wrapDegrees(travel - yaw)) < 90 &&
+      Math.abs(AutoMovieCoreMath.wrapDegrees(travel - authoredFacing.yaw)) < 90;
   }
   if (
     props.mode === "walk" &&
@@ -154,7 +154,7 @@ export function prepare(
     return prepareStepLocomotionUnsupported(context, "path", null, "supply a path for the gait to travel");
   if (
     first === undefined &&
-    AutoMovieEngineMath.wrapDegrees(face! - yaw) === 0
+    AutoMovieCoreMath.wrapDegrees(face! - yaw) === 0
   )
     return { success: true, value: { end: 0, stages: [], arrives: true } };
 

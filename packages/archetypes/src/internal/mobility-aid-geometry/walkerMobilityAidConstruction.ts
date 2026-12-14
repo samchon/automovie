@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -40,8 +40,8 @@ export function walkerMobilityAidConstruction(
     builder.rod(
       id,
       r,
-      AutoMovieEngineVector3.create(sx * x, 0, sz * z),
-      AutoMovieEngineVector3.create(sx * x, top, sz * z),
+      AutoMovieCoreVector3.create(sx * x, 0, sz * z),
+      AutoMovieCoreVector3.create(sx * x, top, sz * z),
       {
         color: mobilityAidConstructionMetal,
       },
@@ -49,8 +49,8 @@ export function walkerMobilityAidConstruction(
   builder.rod(
     "front",
     r,
-    AutoMovieEngineVector3.create(-x, top, z),
-    AutoMovieEngineVector3.create(x, top, z),
+    AutoMovieCoreVector3.create(-x, top, z),
+    AutoMovieCoreVector3.create(x, top, z),
     { color: mobilityAidConstructionMetal },
   );
   for (const [id, sx] of [
@@ -60,8 +60,8 @@ export function walkerMobilityAidConstruction(
     builder.rod(
       id,
       r,
-      AutoMovieEngineVector3.create(sx * x, top, -z),
-      AutoMovieEngineVector3.create(sx * x, top, z),
+      AutoMovieCoreVector3.create(sx * x, top, -z),
+      AutoMovieCoreVector3.create(sx * x, top, z),
       {
         color: "#2c2f33",
       },
@@ -71,9 +71,9 @@ export function walkerMobilityAidConstruction(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(sx * x, top, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(sx * x, top, 0),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "power",

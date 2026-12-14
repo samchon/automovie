@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineAir,
-  AutoMovieEngineGravity,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAir,
+  AutoMovieCoreGravity,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameSample,
@@ -88,25 +88,25 @@ export function prepareSeatedLeap(
     };
     entry = place(basis);
   }
-  const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const arm: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     entry.root,
     basis.position,
   );
-  const carried: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const carried: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     sample.velocity,
-    AutoMovieEngineVector3.cross(sample.angularVelocity, arm),
+    AutoMovieCoreVector3.cross(sample.angularVelocity, arm),
   );
   const velocity: IAutoMovieVector3 = push === undefined
     ? carried
-    : AutoMovieEngineVector3.add(
+    : AutoMovieCoreVector3.add(
         carried,
-        AutoMovieEngineQuaternion.rotateVector(basis.rotation, push),
+        AutoMovieCoreQuaternion.rotateVector(basis.rotation, push),
       );
   const geometry: ISeatedLeap["geometry"] = prepareJumpLanding(context.body, ZERO, entry.yaw, 0, context.body.upright.lean, false)(
     0,
   );
   const drop: number = entry.root.y - geometry.touched.y;
-  const g: number = AutoMovieEngineGravity.STANDARD;
+  const g: number = AutoMovieCoreGravity.STANDARD;
   const discriminant: number = velocity.y ** 2 + 2 * g * drop;
   if (drop < 0 || discriminant <= 0)
     return withContactWarnings(seatedLeapNoFlight(drop, context.offset + time, entry.root), releasedAt, entered, opening);
@@ -116,7 +116,7 @@ export function prepareSeatedLeap(
     : (velocity.y + descending) / g;
   if (duration <= 0)
     return withContactWarnings(seatedLeapNoFlight(drop, context.offset + time, entry.root), releasedAt, entered, opening);
-  const flight: ISeatedLeap["flight"] = AutoMovieEngineAir.prepareProjectile({
+  const flight: ISeatedLeap["flight"] = AutoMovieCoreAir.prepareProjectile({
     origin: entry.root,
     velocity,
     gravity: { x: 0, y: -g, z: 0 },

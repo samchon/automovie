@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmBones,
@@ -36,24 +36,24 @@ export function humanArmBonesPlace(
     throw new Error(
       "The actual GH projection leaves no positive humerus in the public AR caliper",
     );
-  const elbow: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+  const elbow: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
     shoulder,
-    AutoMovieEngineSolidVector.scale(upper, humerus),
+    AutoMovieCoreSolidVector.scale(upper, humerus),
   );
-  const radiale: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+  const radiale: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
     elbow,
-    AutoMovieEngineSolidVector.scale(
+    AutoMovieCoreSolidVector.scale(
       lower,
       HUMAN_ARM_BONES_RADIALE * acromionRadiale,
     ),
   );
-  const stylion: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+  const stylion: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
     radiale,
-    AutoMovieEngineSolidVector.scale(lower, radialeStylion),
+    AutoMovieCoreSolidVector.scale(lower, radialeStylion),
   );
-  const wrist: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+  const wrist: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
     stylion,
-    AutoMovieEngineSolidVector.scale(lower, HUMAN_ARM_BONES_STYLION_WRIST),
+    AutoMovieCoreSolidVector.scale(lower, HUMAN_ARM_BONES_STYLION_WRIST),
   );
   return {
     shoulder,

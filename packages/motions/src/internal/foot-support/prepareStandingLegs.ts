@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -30,12 +30,12 @@ export function prepareStandingLegs(
   feet: Record<AutoMovieHumanSide, IAutoMovieVector3>,
 ) => IAutoMovieMotionHumanPosture["limbs"] {
   const left: ReturnType<typeof prepareStandingLegGoal> = prepareStandingLegGoal(
-    body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!,
+    body.rest[AutoMovieCoreBoneIndex.leftLowerLeg]!,
     prepareHumanFootOffset(body, "left", "mtp")(),
     toeOut,
   );
   const right: ReturnType<typeof prepareStandingLegGoal> = prepareStandingLegGoal(
-    body.rest[AutoMovieEngineBoneIndex.rightLowerLeg]!,
+    body.rest[AutoMovieCoreBoneIndex.rightLowerLeg]!,
     prepareHumanFootOffset(body, "right", "mtp")(),
     -toeOut,
   );

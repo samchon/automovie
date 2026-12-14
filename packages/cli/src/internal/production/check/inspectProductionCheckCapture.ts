@@ -1,4 +1,4 @@
-import { AutoMovieEngineCaptureRecord } from "@automovie/engine";
+import { AutoMovieCoreCaptureRecord } from "@automovie/core";
 import type {
   IAutoMovieCaptureRecord,
   IAutoMovieCaptureRecordDrawnCell,
@@ -42,8 +42,8 @@ export async function inspectProductionCheckCapture(
       evidence,
     };
   }
-  const observation: ReturnType<typeof AutoMovieEngineCaptureRecord.observe> =
-    AutoMovieEngineCaptureRecord.observe(record);
+  const observation: ReturnType<typeof AutoMovieCoreCaptureRecord.observe> =
+    AutoMovieCoreCaptureRecord.observe(record);
   if (!observation.success)
     return absent(
       observation.errors.map(({ cause, reason }): string => {

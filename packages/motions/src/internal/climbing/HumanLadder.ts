@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -74,17 +74,17 @@ export function HumanLadder(
       fix: "give the ladder rungs named rung1, rung2 and up",
     }]);
   function world(local: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, local),
+      AutoMovieCoreQuaternion.rotateVector(frame.rotation, local),
     );
   }
   const first: IAutoMovieVector3 = world(rungs[0]!.frame.translation);
-  const rise: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const rise: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     world(rungs[1]!.frame.translation),
     first,
   );
-  const spacing: number = AutoMovieEngineVector3.length(rise);
+  const spacing: number = AutoMovieCoreVector3.length(rise);
   const spaced: ReturnType<typeof admitLadderRange> = admitLadderRange(
     context,
     "spacing",
@@ -105,26 +105,26 @@ export function HumanLadder(
     "degrees",
   );
   if (!upright.success) return upright;
-  const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.multiply(
+  const out: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.multiply(
       frame.rotation,
       rungs[0]!.frame.rotation,
     ),
     { x: 0, y: 1, z: 0 },
   );
   const yaw: number = (Math.atan2(-out.x, -out.z) * 180) / Math.PI;
-  const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw),
+  const lateral: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw),
     { x: 1, y: 0, z: 0 },
   );
   const material: IAutoMovieMotionHumanLadder.IRung[] = [];
   for (const [index, rung] of rungs.entries()) {
     const center: IAutoMovieVector3 = world(rung.frame.translation);
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       frame.rotation,
       rung.frame.rotation,
     );
-    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       rotation,
       {
         x: 1,
@@ -132,11 +132,11 @@ export function HumanLadder(
         z: 0,
       },
     );
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       along,
-      AutoMovieEngineVector3.dot(along, lateral) < 0 ? -1 : 1,
+      AutoMovieCoreVector3.dot(along, lateral) < 0 ? -1 : 1,
     );
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       rotation,
       {
         x: 0,
@@ -160,11 +160,11 @@ export function HumanLadder(
           "rung IDs must be consecutive, with positive material dimensions and a transverse axis",
         fix: "author each usable bar from rung1 upward",
       }]);
-    const crown: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(
+    const crown: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.subtract(
           { x: 0, y: 1, z: 0 },
-          AutoMovieEngineVector3.scale(axis, axis.y),
+          AutoMovieCoreVector3.scale(axis, axis.y),
         ),
       ),
       radius,
@@ -172,11 +172,11 @@ export function HumanLadder(
     material.push({ id: rung.id, center, axis, normal, crown, radius, width });
   }
   for (let index: number = 2; index < material.length; ++index) {
-    const step: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const step: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       material[index]!.center,
       material[index - 1]!.center,
     );
-    const gap: number = AutoMovieEngineVector3.length(step);
+    const gap: number = AutoMovieCoreVector3.length(step);
     const gapResult: ReturnType<typeof admitLadderRange> = admitLadderRange(
       context,
       `${material[index]!.id}.spacing`,

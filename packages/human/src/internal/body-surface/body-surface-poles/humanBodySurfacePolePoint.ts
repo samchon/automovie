@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import { AutoMovieCoreLoftChain } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -23,7 +23,7 @@ export function humanBodySurfacePolePoint(
   if (retained !== undefined) return { success: true, value: retained };
   const station: number = humanBodySurfaceReadCapHeight(target, end) ??
     humanBodySurfaceReadEndHeight(target, end);
-  const placed: ReturnType<typeof AutoMovieEngineLoftChain.placement> =
-    AutoMovieEngineLoftChain.placement(target, station);
+  const placed: ReturnType<typeof AutoMovieCoreLoftChain.placement> =
+    AutoMovieCoreLoftChain.placement(target, station);
   return placed.success ? { ...placed, value: placed.value.axis } : placed;
 }

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
@@ -35,13 +35,13 @@ export function prepareHumanArmSweepHalfStepPoint(
     if (known !== undefined) return known[0];
     const { point, owner }: IAutoMovieMotionHumanArmGeometry.IFrameProbe =
       surface[probe - HUMAN_ARM_SURFACE_PROBE]!;
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       owner === "upper"
         ? placed.shoulder
         : owner === "lower"
           ? placed.elbow
           : placed.wrist,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         owner === "upper"
           ? placed.upper
           : owner === "lower"

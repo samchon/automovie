@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieHumanForceSite,
   IAutoMovieMotionHumanForceSustainedInput,
@@ -30,7 +30,7 @@ export function humanForceExchangeSustained(props: {
       end: props.end,
       force: {
         type: "constant",
-        value: AutoMovieEngineVector3.scale(props.direction, each),
+        value: AutoMovieCoreVector3.scale(props.direction, each),
       },
     }),
   );

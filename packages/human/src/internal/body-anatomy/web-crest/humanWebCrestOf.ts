@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -54,12 +54,12 @@ export function humanWebCrestOf(input: IAutoMovieHumanWebInput): IAutoMovieResul
       const second: number = Math.max(a, b);
       const A: AutoMovieVector3Tuple = position(first);
       const B: AutoMovieVector3Tuple = position(second);
-      const xi: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple(
-        AutoMovieEngineSolidVector.sub(B, A),
+      const xi: AutoMovieVector3Tuple = AutoMovieCoreVector3.normalizeTuple(
+        AutoMovieCoreSolidVector.sub(B, A),
       );
       const rho: number =
-        AutoMovieEngineSolidVector.norm(
-          AutoMovieEngineSolidVector.sub(B, A),
+        AutoMovieCoreSolidVector.norm(
+          AutoMovieCoreSolidVector.sub(B, A),
         ) / 2;
       const left: ReturnType<typeof outward> = outward(input.phase.get(first)!);
       if (left.warnings !== undefined) warnings.push(...left.warnings);
@@ -69,16 +69,16 @@ export function humanWebCrestOf(input: IAutoMovieHumanWebInput): IAutoMovieResul
       );
       if (right.warnings !== undefined) warnings.push(...right.warnings);
       if (!right.success) return { ...right, warnings };
-      const mean: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+      const mean: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
         left.value,
         right.value,
       );
-      const ea: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple(
-        AutoMovieEngineSolidVector.sub(
+      const ea: AutoMovieVector3Tuple = AutoMovieCoreVector3.normalizeTuple(
+        AutoMovieCoreSolidVector.sub(
           mean,
-          AutoMovieEngineSolidVector.scale(
+          AutoMovieCoreSolidVector.scale(
             xi,
-            AutoMovieEngineSolidVector.dot(mean, xi),
+            AutoMovieCoreSolidVector.dot(mean, xi),
           ),
         ),
       );
@@ -90,12 +90,12 @@ export function humanWebCrestOf(input: IAutoMovieHumanWebInput): IAutoMovieResul
         xi,
         ea,
         rho,
-        S: AutoMovieEngineSolidVector.add(
-          AutoMovieEngineSolidVector.scale(
-            AutoMovieEngineSolidVector.add(A, B),
+        S: AutoMovieCoreSolidVector.add(
+          AutoMovieCoreSolidVector.scale(
+            AutoMovieCoreSolidVector.add(A, B),
             0.5,
           ),
-          AutoMovieEngineSolidVector.scale(ea, rho),
+          AutoMovieCoreSolidVector.scale(ea, rho),
         ),
         lips: new Map(),
         crest: -1,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  type AutoMovieCorePhysicsGjkTypes,
+} from "@automovie/core";
 import type { IAutoMoviePhysicalShapeBounds } from "@automovie/interface";
 
 import type { IMountTreadCell } from "./IMountTreadCell";
@@ -17,14 +17,14 @@ export function clearsMountTreadPlaced(
   iron: readonly IPrepareMountSeatSolid[],
   precision: number,
 ): boolean {
-  const gjk = AutoMovieEnginePhysics.preparePhysicalShapeGjk(precision);
+  const gjk = AutoMovieCorePhysics.preparePhysicalShapeGjk(precision);
   const plateSlop: number = Math.max(precision, 1e-5);
   for (const obstacle of [plate, ...iron]) {
     const tolerance: number = obstacle === plate ? plateSlop : precision;
     const other: IAutoMoviePhysicalShapeBounds.IResult =
       obstacle === plate
         ? plate.bounds
-        : AutoMovieEnginePhysics.preparePhysicalShapeBounds(obstacle.shape)(
+        : AutoMovieCorePhysics.preparePhysicalShapeBounds(obstacle.shape)(
             obstacle.pose,
           );
     const near: IMountTreadCell[] = actors.filter(
@@ -37,16 +37,16 @@ export function clearsMountTreadPlaced(
         bounds.min.z < other.max.z,
     );
     if (near.length === 0) continue;
-    const host: AutoMovieEnginePhysicsGjkTypes.ISolid =
-      AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(obstacle.shape)(
+    const host: AutoMovieCorePhysicsGjkTypes.ISolid =
+      AutoMovieCorePhysics.preparePhysicalShapeGjkSolid(obstacle.shape)(
         obstacle.pose,
       );
     for (const actor of near) {
-      const gap: AutoMovieEnginePhysicsGjkTypes.IBound = gjk(actor.solid, host);
+      const gap: AutoMovieCorePhysicsGjkTypes.IBound = gjk(actor.solid, host);
       if (gap.lower >= 0) continue;
       if (
         gap.upper < -tolerance ||
-        AutoMovieEnginePhysics.preparePhysicalShapePairDistance(actor.shape, obstacle.shape)(actor.pose, obstacle.pose) < -tolerance
+        AutoMovieCorePhysics.preparePhysicalShapePairDistance(actor.shape, obstacle.shape)(actor.pose, obstacle.pose) < -tolerance
       )
         return false;
     }

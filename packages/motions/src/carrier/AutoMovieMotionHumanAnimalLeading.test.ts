@@ -1,9 +1,9 @@
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { nclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -38,7 +38,7 @@ test("the handler's authored grip reads the live lead through release", async ()
   const rail: IAutoMovieMotionHumanProp = GripGeometryFixture.stockRail();
   const site: IAutoMovieAffordance = { ...rail.affordances![0]!, id: "lead", kind: "rein" };
   const x: number = body.poseResolution.resolveMap(entry.entry.pose)[
-    AutoMovieEngineBoneIndex.rightUpperArm
+    AutoMovieCoreBoneIndex.rightUpperArm
   ]!.worldPosition.x;
   const frame: IAutoMovieRigidTransform = {
     ...rail.frame,
@@ -58,7 +58,7 @@ test("the handler's authored grip reads the live lead through release", async ()
     },
     affordances: [site],
     point: () => (time: number): IAutoMovieMotionHumanProp.IPlacedPoint => {
-      const posed: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(
+      const posed: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(
         movement(time),
       )({ position: site.frame.translation, rotation: site.frame.rotation });
       return { point: posed.position, rotation: posed.rotation, normal: { x: 0, y: 1, z: 0 } };

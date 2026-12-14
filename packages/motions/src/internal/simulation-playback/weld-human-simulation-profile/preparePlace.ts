@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -14,8 +14,8 @@ export function preparePlace(
   at: IAutoMovieRigidTransform,
 ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
   return (point: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       at.position,
-      AutoMovieEngineQuaternion.rotateVector(at.rotation, point),
+      AutoMovieCoreQuaternion.rotateVector(at.rotation, point),
     );
 }

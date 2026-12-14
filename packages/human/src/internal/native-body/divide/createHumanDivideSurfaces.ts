@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 
 import type { AutoMovieHumanF1Divide } from "../../../generation/AutoMovieHumanF1Divide";
 import type { IHumanDivideReachParams } from "./IHumanDivideReachParams";
@@ -50,17 +50,17 @@ export function createHumanDivideSurfaces(
     let least: number = Infinity;
     for (let i: number = 0; i + 1 < path.length; ++i) {
       const a: AutoMovieHumanF1Divide.V = path[i]!;
-      const e: AutoMovieHumanF1Divide.V = AutoMovieEngineSolidVector.sub(
+      const e: AutoMovieHumanF1Divide.V = AutoMovieCoreSolidVector.sub(
         path[i + 1]!,
         a,
       );
-      const ee: number = AutoMovieEngineSolidVector.dot(e, e);
+      const ee: number = AutoMovieCoreSolidVector.dot(e, e);
       const t: number = Math.max(
         0,
         Math.min(
           i + 2 === path.length ? Infinity : 1,
-          AutoMovieEngineSolidVector.dot(
-            AutoMovieEngineSolidVector.sub(p, a),
+          AutoMovieCoreSolidVector.dot(
+            AutoMovieCoreSolidVector.sub(p, a),
             e,
           ) / (ee || 1),
         ),
@@ -90,7 +90,7 @@ export function createHumanDivideSurfaces(
       far: [surface.part],
       side: surface.side,
       within: (p: AutoMovieHumanF1Divide.V): boolean =>
-        AutoMovieEngineSolidVector.distance(p, surface.centre) <
+        AutoMovieCoreSolidVector.distance(p, surface.centre) <
           surface.reach || tubed(p, surface.path) < surface.tube,
       anchor: surface.centre,
       reach: surface.reach,
@@ -137,7 +137,7 @@ export function createHumanDivideSurfaces(
   ): void {
     const axes: AutoMovieHumanF1Divide.V[] = digits.map(
       (d: AutoMovieHumanF1Divide.IDigit): AutoMovieHumanF1Divide.V =>
-        unit(AutoMovieEngineSolidVector.sub(d.second, d.first)),
+        unit(AutoMovieCoreSolidVector.sub(d.second, d.first)),
     );
     out.push({
       name: "heads." + label,
@@ -160,11 +160,11 @@ export function createHumanDivideSurfaces(
         side: plane(
           centre,
           toward(
-            AutoMovieEngineSolidVector.cross(
-              unit(AutoMovieEngineSolidVector.add(axes[i]!, axes[i + 1]!)),
+            AutoMovieCoreSolidVector.cross(
+              unit(AutoMovieCoreSolidVector.add(axes[i]!, axes[i + 1]!)),
               up,
             ),
-            AutoMovieEngineSolidVector.sub(b.first, a.first),
+            AutoMovieCoreSolidVector.sub(b.first, a.first),
           ),
         ),
         anchor: centre,
@@ -178,9 +178,9 @@ export function createHumanDivideSurfaces(
     parts.hand,
     input.ends.hand,
     unit(
-      AutoMovieEngineSolidVector.cross(
-        AutoMovieEngineSolidVector.sub(input.fingers.at(-1)!.first, input.wrist),
-        AutoMovieEngineSolidVector.sub(input.fingers[0]!.first, input.wrist),
+      AutoMovieCoreSolidVector.cross(
+        AutoMovieCoreSolidVector.sub(input.fingers.at(-1)!.first, input.wrist),
+        AutoMovieCoreSolidVector.sub(input.fingers[0]!.first, input.wrist),
       ),
     ),
     "hand",
@@ -210,7 +210,7 @@ export function createHumanDivideSurfaces(
 }
 
 function unit(a: AutoMovieHumanF1Divide.V): AutoMovieHumanF1Divide.V {
-  const u: AutoMovieHumanF1Divide.V | null = AutoMovieEngineSolidVector.unit(a);
+  const u: AutoMovieHumanF1Divide.V | null = AutoMovieCoreSolidVector.unit(a);
   if (u === null) throw new Error("divide: a direction has no length");
   return u;
 }
@@ -228,14 +228,14 @@ function plane(
 ): (p: AutoMovieHumanF1Divide.V) => number {
   const n: AutoMovieHumanF1Divide.V = unit(normal);
   return (p: AutoMovieHumanF1Divide.V): number =>
-    AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, point), n);
+    AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(p, point), n);
 }
 
 function toward(
   normal: AutoMovieHumanF1Divide.V,
   direction: AutoMovieHumanF1Divide.V,
 ): AutoMovieHumanF1Divide.V {
-  return AutoMovieEngineSolidVector.dot(normal, direction) > 0
+  return AutoMovieCoreSolidVector.dot(normal, direction) > 0
     ? normal
     : [-normal[0], -normal[1], -normal[2]];
 }

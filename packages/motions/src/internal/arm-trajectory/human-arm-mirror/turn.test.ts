@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { flip } from "./flip";
@@ -24,8 +24,8 @@ describe("turn", () => {
     ];
     const v: IAutoMovieVector3 = { x: 0.3, y: -0.7, z: 1.1 };
     for (const q of rotations) {
-      const expected: IAutoMovieVector3 = flip(AutoMovieEngineQuaternion.rotateVector(q, v));
-      const actual: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(turn(q), flip(v));
+      const expected: IAutoMovieVector3 = flip(AutoMovieCoreQuaternion.rotateVector(q, v));
+      const actual: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(turn(q), flip(v));
       for (const axis of ["x", "y", "z"] as const)
         assert.ok(Math.abs(actual[axis] - expected[axis]) < 1e-12, axis);
     }

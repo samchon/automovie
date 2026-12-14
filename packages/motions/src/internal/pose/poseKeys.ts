@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
@@ -162,12 +162,12 @@ export function poseKeysResult<Instant extends string>(
   // The rotation at each key, and at even seconds between two keys whose
   // heading, tips or turn move more than a quarter turn, so no rotation
   // segment turns half a turn, where the short way is undefined.
-  const rotations: readonly AutoMovieEngineMotionKeyCurve.IRotationKey[] =
+  const rotations: readonly AutoMovieCoreMotionKeyCurve.IRotationKey[] =
     coordinates.flatMap(
       (
         x: readonly number[],
         k: number,
-      ): AutoMovieEngineMotionKeyCurve.IRotationKey[] => {
+      ): AutoMovieCoreMotionKeyCurve.IRotationKey[] => {
         const next: readonly number[] = coordinates[k + 1] ?? x;
         const start: number = times[k]!;
         const duration: number = (times[k + 1] ?? start) - start;
@@ -186,7 +186,7 @@ export function poseKeysResult<Instant extends string>(
           (
             _unused: unknown,
             j: number,
-          ): AutoMovieEngineMotionKeyCurve.IRotationKey => {
+          ): AutoMovieCoreMotionKeyCurve.IRotationKey => {
             const time: number = start + (duration * j) / pieces;
             return {
               type: j === 0 ? types[k]! : "pass",
@@ -213,7 +213,7 @@ export function poseKeysResult<Instant extends string>(
       start,
       end,
       position: postures.map(
-        (key: IHumanGoalKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+        (key: IHumanGoalKey): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
           type: key.type,
           time: key.time,
           value: turnHumanPosture({ ...key.posture, limbs: {} }).position,
@@ -302,7 +302,7 @@ export function poseKeysResult<Instant extends string>(
               (
                 x: readonly number[],
                 k: number,
-              ): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+              ): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
                 type: types[k]!,
                 time: times[k]!,
                 value: { x: x[6 + 3 * i]!, y: x[7 + 3 * i]!, z: x[8 + 3 * i]! },

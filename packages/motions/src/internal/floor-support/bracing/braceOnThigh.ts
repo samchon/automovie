@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -86,7 +86,7 @@ export function braceOnThigh(
       return goal({
         point: laid.point,
         rotation: laid.rotation,
-        bend: AutoMovieEngineVector3.addScaled(
+        bend: AutoMovieCoreVector3.addScaled(
           hang(posture),
           laid.normal,
           body.measure.forearmRadius,

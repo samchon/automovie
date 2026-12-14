@@ -13,7 +13,7 @@ import type { IAutoMovieVehicleTwoWheel } from "./IAutoMovieVehicleTwoWheel";
  * The sheet names links and figures; it carries no motion. A vehicle law
  * (`AutoMovieMotionVehicle`) reads it with the entity and a trajectory and plans
  * the entity's pose, and the engine's vehicle kernels
- * (`AutoMovieEngineMotionVehicle`, `AutoMovieEngineMotionSuspension`) take the
+ * (`AutoMovieCoreMotionVehicle`, `AutoMovieCoreMotionSuspension`) take the
  * numbers. The trajectory point is the entity's root origin, and every position is
  * in the root's rest frame, `+Z` forward, `+Y` up, `+X` to the left. Lengths
  * are metres, angles degrees, frequencies hertz.
@@ -140,7 +140,7 @@ export namespace IAutoMovieVehicle {
 
   /**
    * A sprung body's modes on its springs, each the engine's damped oscillator
-   * about its quasi-static value (`AutoMovieEngineMotionSuspension`).
+   * about its quasi-static value (`AutoMovieCoreMotionSuspension`).
    */
   export interface ISuspension {
     /** Pitch about the root's `+X`, positive nose down under braking. */

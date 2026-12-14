@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3 as Vector,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3 as Vector,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetSite,
@@ -91,7 +91,7 @@ export function carrierApproachCart(
   if (distance <= lead) return refused("cart", bar, "the cart leaves no space ahead of the performer's chest to approach");
   const available: number = distance - lead;
   const forward: IAutoMovieVector3 = Vector.scale(delta, 1 / distance);
-  const yaw: number = Math.atan2(forward.x, forward.z) / AutoMovieEngineQuaternion.DEG2RAD;
+  const yaw: number = Math.atan2(forward.x, forward.z) / AutoMovieCoreQuaternion.DEG2RAD;
   const stand: ReturnType<typeof prepareStandPosture> = prepareStandPosture(
     context.body,
   );

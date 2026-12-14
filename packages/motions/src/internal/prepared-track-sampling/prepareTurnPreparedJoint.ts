@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
@@ -29,16 +29,16 @@ export function prepareTurnPreparedJoint(
     rotation: IAutoMovieQuaternion,
   ): readonly [number, number, number] => {
     const turned: IAutoMovieJointPose = clamp(
-      AutoMovieEngineQuaternion.multiply(
+      AutoMovieCoreQuaternion.multiply(
         body.poseResolution.joint({
           bone,
           flexion: beneath?.[0] ?? 0,
           abduction: beneath?.[1] ?? 0,
           twist: beneath?.[2] ?? 0,
         }),
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.inverse(world),
-          AutoMovieEngineQuaternion.multiply(rotation, world),
+        AutoMovieCoreQuaternion.multiply(
+          AutoMovieCoreQuaternion.inverse(world),
+          AutoMovieCoreQuaternion.multiply(rotation, world),
         ),
       ),
     );

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { SANITARY_CONSTRUCTION_CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
@@ -29,15 +29,15 @@ export function washbasinSanitaryConstruction(builder: SanitaryConstructionBuild
   const basin: number = d.basinDepth!;
   builder.box(
     "basin",
-    AutoMovieEngineVector3.create(width, basin, depth),
-    AutoMovieEngineVector3.create(0, rim - basin / 2, depth / 2),
+    AutoMovieCoreVector3.create(width, basin, depth),
+    AutoMovieCoreVector3.create(0, rim - basin / 2, depth / 2),
     { color: SANITARY_CONSTRUCTION_CHINA },
   );
   builder.rod(
     "pedestal",
     width / 6,
-    AutoMovieEngineVector3.create(0, 0, depth / 2),
-    AutoMovieEngineVector3.create(0, rim - basin, depth / 2),
+    AutoMovieCoreVector3.create(0, 0, depth / 2),
+    AutoMovieCoreVector3.create(0, rim - basin, depth / 2),
     { color: SANITARY_CONSTRUCTION_CHINA },
   );
 
@@ -48,8 +48,8 @@ export function washbasinSanitaryConstruction(builder: SanitaryConstructionBuild
   builder.rod(
     "tap-body",
     0.02,
-    AutoMovieEngineVector3.create(0, rim, deck),
-    AutoMovieEngineVector3.create(0, top, deck),
+    AutoMovieCoreVector3.create(0, rim, deck),
+    AutoMovieCoreVector3.create(0, top, deck),
     {
       color: SANITARY_CONSTRUCTION_CHROME,
     },
@@ -57,12 +57,12 @@ export function washbasinSanitaryConstruction(builder: SanitaryConstructionBuild
   builder.rod(
     "tap-spout",
     TAP_SPOUT / 2,
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       outlet + TAP_SPOUT / 2,
       deck,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       outlet + TAP_SPOUT / 2,
       deck + d.tapReach!,
@@ -71,8 +71,8 @@ export function washbasinSanitaryConstruction(builder: SanitaryConstructionBuild
   );
   builder.box(
     "tap-lever",
-    AutoMovieEngineVector3.create(0.015, 0.012, 0.09),
-    AutoMovieEngineVector3.create(0, top + 0.006, deck),
+    AutoMovieCoreVector3.create(0.015, 0.012, 0.09),
+    AutoMovieCoreVector3.create(0, top + 0.006, deck),
     {
       color: "#b9bcc0",
     },
@@ -81,9 +81,9 @@ export function washbasinSanitaryConstruction(builder: SanitaryConstructionBuild
     id: "rim",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, rim, depth),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, rim, depth),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     length: width,
@@ -92,7 +92,7 @@ export function washbasinSanitaryConstruction(builder: SanitaryConstructionBuild
     id: "bowl",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, rim, depth / 2),
+      AutoMovieCoreVector3.create(0, rim, depth / 2),
     ),
     extent: null,
     width: d.bowlWidth!,
@@ -102,9 +102,9 @@ export function washbasinSanitaryConstruction(builder: SanitaryConstructionBuild
     id: "tap",
     kind: "knob",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, top, deck),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, top, deck),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "precision",
@@ -115,9 +115,9 @@ export function washbasinSanitaryConstruction(builder: SanitaryConstructionBuild
     id: "lift",
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, top, deck),
-      AutoMovieEngineVector3.create(-1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, top, deck),
+      AutoMovieCoreVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     travel: SANITARY_CONSTRUCTION_MIXER.lift,
@@ -128,9 +128,9 @@ export function washbasinSanitaryConstruction(builder: SanitaryConstructionBuild
     id: "spout",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, outlet, deck + d.tapReach!),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, outlet, deck + d.tapReach!),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

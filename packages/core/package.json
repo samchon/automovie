@@ -1,0 +1,62 @@
+{
+  "name": "@automovie/core",
+  "version": "0.5.1",
+  "description": "automovie deterministic core, kinematics, ROM validation, motion sampling, tessellation",
+  "main": "src/index.ts",
+  "scripts": {
+    "test": "vitest run",
+    "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c ../../config/rolldown.config.ts",
+    "prepack": "node ../../scripts/copy-package-files.ts",
+    "evidence": "evidence"
+  },
+  "keywords": [],
+  "author": "Samchon",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/samchon/automovie"
+  },
+  "files": [
+    "lib",
+    "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
+    "!src/internal/test",
+    "!lib/internal/test",
+    "package.json",
+    "LICENSE",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "main": "lib/index.js",
+    "types": "lib/index.d.ts",
+    "module": "lib/index.mjs",
+    "exports": {
+      ".": {
+        "types": "./lib/index.d.ts",
+        "import": "./lib/index.mjs",
+        "default": "./lib/index.mjs"
+      },
+      "./package.json": "./package.json"
+    }
+  },
+  "dependencies": {
+    "@automovie/interface": "workspace:^"
+  },
+  "devDependencies": {
+    "@automovie/config": "workspace:^",
+    "@ttsc/evidence": "catalog:samchon",
+    "@ttsc/lint": "catalog:samchon",
+    "@wrtnlabs/evidence": "catalog:samchon",
+    "rimraf": "catalog:utils",
+    "ttsc": "catalog:samchon",
+    "typescript": "catalog:typescript",
+    "@types/node": "catalog:utils",
+    "rolldown": "catalog:rolldown",
+    "vitest": "catalog:vite"
+  },
+  "engines": {
+    "node": ">=22.23.2"
+  }
+}

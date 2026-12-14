@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import type { ILeggedStride } from "./ILeggedStride";
 
@@ -10,7 +10,7 @@ export function prepareLeggedStrideDuring<Gait extends string>(
   strides: readonly ILeggedStride<Gait>[],
 ): (t: number) => ILeggedStride<Gait> {
   const strideBy: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       strides.length,
       (index: number): number => strides[index]!.start,
     );

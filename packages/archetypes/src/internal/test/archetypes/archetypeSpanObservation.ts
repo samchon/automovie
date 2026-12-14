@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
@@ -39,13 +39,13 @@ export namespace archetypeSpanObservation {
       throw new Error(
         "The observed line must be an actual transformed cylinder",
       );
-    const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const half: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       part.transform.rotation,
       { x: 0, y: part.geometry.shape.height / 2, z: 0 },
     );
     return [
-      AutoMovieEngineVector3.subtract(part.transform.translation, half),
-      AutoMovieEngineVector3.add(part.transform.translation, half),
+      AutoMovieCoreVector3.subtract(part.transform.translation, half),
+      AutoMovieCoreVector3.add(part.transform.translation, half),
     ];
   }
 }

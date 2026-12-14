@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBoard } from "../../architecture/AutoMovieArchetypeBoard";
@@ -64,8 +64,8 @@ export function createBoardArchetype(
   const bottom: number = d.mount ?? 0;
   builder.box(
     "board",
-    AutoMovieEngineVector3.create(width, height, depth),
-    AutoMovieEngineVector3.create(0, bottom + height / 2, depth / 2),
+    AutoMovieCoreVector3.create(width, height, depth),
+    AutoMovieCoreVector3.create(0, bottom + height / 2, depth / 2),
     {
       color:
         kind === "whiteboard"
@@ -79,9 +79,9 @@ export function createBoardArchetype(
     id: "face",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, bottom + height / 2, depth),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, bottom + height / 2, depth),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width,
@@ -91,8 +91,8 @@ export function createBoardArchetype(
     const tray: number = d.tray!;
     builder.box(
       "tray",
-      AutoMovieEngineVector3.create(width, ESTIMATES.lip, tray),
-      AutoMovieEngineVector3.create(0, bottom, tray / 2),
+      AutoMovieCoreVector3.create(width, ESTIMATES.lip, tray),
+      AutoMovieCoreVector3.create(0, bottom, tray / 2),
       {
         color: "#b9bec4",
       },
@@ -101,9 +101,9 @@ export function createBoardArchetype(
       id: "tray",
       kind: "ledge",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, bottom + ESTIMATES.lip / 2, tray),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(0, bottom + ESTIMATES.lip / 2, tray),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
       length: width,

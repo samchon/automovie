@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -29,7 +29,7 @@ export function requireHeldStrokeReach(
     prepareReachable(context, side)(context.entry.posture);
   for (const point of points) {
     const reached: ReturnType<typeof check> = check(
-      AutoMovieEngineVector3.subtract(point, lever),
+      AutoMovieCoreVector3.subtract(point, lever),
     );
     if (!reached.success) return reached;
   }

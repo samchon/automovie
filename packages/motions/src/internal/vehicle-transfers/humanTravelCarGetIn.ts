@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -98,9 +98,9 @@ export const humanTravelCarGetIn =
           yaw: seat.yaw,
         });
       const facing: IAutoMovieVector3 = seatFrame(FORWARD);
-      const centre: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const centre: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         seat.at,
-        AutoMovieEngineVector3.scale(facing, depth / 2),
+        AutoMovieCoreVector3.scale(facing, depth / 2),
       );
       let out: IAutoMovieVector3 = {
         x: through.across.z,
@@ -112,7 +112,7 @@ export const humanTravelCarGetIn =
           (centre.z - through.at.z) * out.z >
         0
       )
-        out = AutoMovieEngineVector3.scale(out, -1);
+        out = AutoMovieCoreVector3.scale(out, -1);
 
       // The leg nearer the car leads: standing beside the door facing the
       // seat's way, it is the leg on the side away from the door (the seat
@@ -129,7 +129,7 @@ export const humanTravelCarGetIn =
       const inside: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> =
         seat.footrests ?? {};
       const socket: IAutoMovieVector3 = seatedPoint(body, seat);
-      const turnTo: number = AutoMovieEngineMath.wrapDegrees(
+      const turnTo: number = AutoMovieCoreMath.wrapDegrees(
         seat.yaw - context.entry.posture.yaw,
       );
       function bear(
@@ -172,7 +172,7 @@ export const humanTravelCarGetIn =
           ? []
           : [
               bear(`${lead}Foot`, {
-                ...AutoMovieEngineVector3.prepareLerp(
+                ...AutoMovieCoreVector3.prepareLerp(
                   seat.at,
                   inside[lead]!,
                 )(HUMAN_TRAVEL_CAR_LAND),
@@ -224,9 +224,9 @@ export const humanTravelCarGetIn =
       const under: IAutoMovieVector3 = { ...socket, y: trailFloor.y };
       const pivot: IAutoMovieMotionHumanSupport.IContact = bear(
         `${trail}Foot`,
-        AutoMovieEngineVector3.subtract(
+        AutoMovieCoreVector3.subtract(
           under,
-          AutoMovieEngineVector3.scale(
+          AutoMovieCoreVector3.scale(
             out,
             (under.x - through.at.x) * out.x +
               (under.z - through.at.z) * out.z,
@@ -246,14 +246,14 @@ export const humanTravelCarGetIn =
       const held: IAutoMovieMotionHumanSupport.IContact[] = [];
       if (hold !== undefined) {
         const normal: IAutoMovieVector3 =
-          AutoMovieEngineQuaternion.rotateVector(hold.rotation, UP);
+          AutoMovieCoreQuaternion.rotateVector(hold.rotation, UP);
         const wrist: ReturnType<ReturnType<typeof prepareHumanMountRiderWrist>> =
           prepareHumanMountRiderWrist(body)(
             { ...context.entry.posture, yaw: seat.yaw, pitch: 0, roll: 0 },
             {
               point: hold.position,
               normal,
-              axis: AutoMovieEngineQuaternion.rotateVector(hold.rotation, LEFT),
+              axis: AutoMovieCoreQuaternion.rotateVector(hold.rotation, LEFT),
               ...(hold.aperture === undefined
                 ? {}
                 : { radius: hold.aperture / 2 }),
@@ -261,7 +261,7 @@ export const humanTravelCarGetIn =
           );
         const rotation: IAutoMovieQuaternion = prepareRotation(lead)({
           fingers: wrist.fingers,
-          palm: AutoMovieEngineVector3.scale(normal, -1),
+          palm: AutoMovieCoreVector3.scale(normal, -1),
         });
         // The contact holds the hand's grip datum, so the target is that
         // datum where the ride's wrist and turn carry it.
@@ -271,9 +271,9 @@ export const humanTravelCarGetIn =
           target: {
             kind: "point",
             frame: "world",
-            at: AutoMovieEngineVector3.add(
+            at: AutoMovieCoreVector3.add(
               wrist.point,
-              AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.rotateVector(
                 rotation,
                 humanHandPrepareOffset(body, lead, "grip")().point,
               ),
@@ -369,8 +369,8 @@ export const humanTravelCarGetIn =
       const end: number = entered.end;
       const undocked: IAutoMovieMotionHumanActionPlan["posture"] =
         entered.posture;
-      const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-        AutoMovieEngineMotionSampling.prepareMinimumJerk();
+      const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+        AutoMovieCoreMotionSampling.prepareMinimumJerk();
       const resolve: ReturnType<typeof prepareResolveHumanPosture> =
         prepareResolveHumanPosture(body);
 
@@ -418,12 +418,12 @@ export const humanTravelCarGetIn =
         lead === "left" ? "leftUpperArm" : "rightUpperArm";
       const handIndex: number =
         lead === "left"
-          ? AutoMovieEngineBoneIndex.leftHand
-          : AutoMovieEngineBoneIndex.rightHand;
+          ? AutoMovieCoreBoneIndex.leftHand
+          : AutoMovieCoreBoneIndex.rightHand;
       const elbowIndex: number =
         lead === "left"
-          ? AutoMovieEngineBoneIndex.leftLowerArm
-          : AutoMovieEngineBoneIndex.rightLowerArm;
+          ? AutoMovieCoreBoneIndex.leftLowerArm
+          : AutoMovieCoreBoneIndex.rightLowerArm;
       const readArm = preparePoseBones(body, [hand, elbow]);
       const readSeed: ReturnType<typeof prepareReadHumanLimbSeed> =
         prepareReadHumanLimbSeed(body, arm);
@@ -458,7 +458,7 @@ export const humanTravelCarGetIn =
           const entry: IAutoMovieVector3 = bones[index]!.worldPosition;
           return carried === undefined
             ? entry
-            : AutoMovieEngineVector3.prepareLerp(
+            : AutoMovieCoreVector3.prepareLerp(
                 carried[index]!.worldPosition,
                 entry,
               )(along);
@@ -471,7 +471,7 @@ export const humanTravelCarGetIn =
           rotation:
             carried === undefined
               ? bones[handIndex]!.worldRotation
-              : AutoMovieEngineQuaternion.prepareSlerp(
+              : AutoMovieCoreQuaternion.prepareSlerp(
                   carried[handIndex]!.worldRotation,
                   bones[handIndex]!.worldRotation,
                 )(along),

@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import type { ICrutchStairsFlightClimb } from "./ICrutchStairsFlightClimb";
 import type { ICrutchStairsFlightMove } from "./ICrutchStairsFlightMove";
@@ -20,7 +20,7 @@ export function prepareCrutchStairsFlightArrived(climb: ICrutchStairsFlightClimb
     (_: ICrutchStairsFlightMove, i: number): number =>
       climb.ready + i * climb.step + (climb.sign > 0 ? 0 : 0.5) * climb.step,
   );
-  return AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+  return AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
     opens.length,
     (index: number): number => opens[index]!,
   );

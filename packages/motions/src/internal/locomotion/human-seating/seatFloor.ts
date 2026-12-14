@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
@@ -36,7 +36,7 @@ export function seatFloor({
   // An admitted rendered sole may differ by the foot fit's spatial
   // resolution. The floor plane, rather than that residual, sets the clock.
   return level !== undefined &&
-    Math.abs(displayed - level) <= AutoMovieEngineFilmTolerance.REFINEMENT
+    Math.abs(displayed - level) <= AutoMovieCoreFilmTolerance.REFINEMENT
     ? level
     : displayed;
 }

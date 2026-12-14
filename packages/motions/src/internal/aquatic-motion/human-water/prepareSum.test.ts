@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGravity, AutoMovieEngineMotionHydrodynamics } from "@automovie/engine";
+import { AutoMovieCoreGravity, AutoMovieCoreMotionHydrodynamics } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieResolvedBones } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
@@ -20,7 +20,7 @@ describe("prepareSum", () => {
   test("reports the whole body's volume as the sum of its segments' collider volumes", async () => {
     const { body, bones } = await standing();
     const expected: number = body.profile.segments
-      .map((segment) => AutoMovieEngineMotionHydrodynamics.volume(segment))
+      .map((segment) => AutoMovieCoreMotionHydrodynamics.volume(segment))
       .filter((volume: number) => volume > 0)
       .reduce((a: number, b: number) => a + b, 0);
     const sum = prepareSum(body, { surface: 0 })(bones, { x: 0, y: 0, z: 0 });
@@ -33,7 +33,7 @@ describe("prepareSum", () => {
     const density: number = 1025;
     const sum = prepareSum(body, { surface: 50, density })(bones, { x: 0, y: 0, z: 0 });
     assert.ok(nclose(sum.submerged, sum.volume, 1e-9 * sum.volume));
-    const archimedes: number = density * AutoMovieEngineGravity.STANDARD * sum.volume;
+    const archimedes: number = density * AutoMovieCoreGravity.STANDARD * sum.volume;
     assert.ok(nclose(sum.buoyancy.y, archimedes, 1e-9 * archimedes));
     assert.equal(sum.buoyancy.x, 0);
     assert.equal(sum.buoyancy.z, 0);

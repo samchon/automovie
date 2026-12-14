@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrip,
@@ -52,19 +52,19 @@ export function prepareHumanGripCandidatesOf(body: IAutoMovieMotionHumanBody, pr
         )
       )
         return null;
-      const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      const unturn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
         wrist.rotation,
       );
       return {
         digits: result.joints,
         gaps: result.gaps,
         line: {
-          point: AutoMovieEngineQuaternion.rotateVector(
+          point: AutoMovieCoreQuaternion.rotateVector(
             unturn,
-            AutoMovieEngineVector3.subtract(props.target.point, wrist.point),
+            AutoMovieCoreVector3.subtract(props.target.point, wrist.point),
           ),
-          axis: AutoMovieEngineVector3.normalize(
-            AutoMovieEngineQuaternion.rotateVector(unturn, props.target.axis),
+          axis: AutoMovieCoreVector3.normalize(
+            AutoMovieCoreQuaternion.rotateVector(unturn, props.target.axis),
           ),
         },
       };

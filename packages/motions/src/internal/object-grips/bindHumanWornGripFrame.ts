@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieResolvedBones,
@@ -9,7 +9,7 @@ import type { IHumanGripFrame } from "./IHumanGripFrame";
 
 /** Read a worn attachment from its canonical bone slot. */
 export function bindHumanWornGripFrame(bone: AutoMovieHumanoidBone): IHumanGripFrame {
-  const index: number = AutoMovieEngineBoneIndex[bone];
+  const index: number = AutoMovieCoreBoneIndex[bone];
   return {
     index,
     frame: (bones: IAutoMovieResolvedBones): IAutoMovieRigidTransform => {

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -82,7 +82,7 @@ export function catchObjectApproach(
   // that offset as the ball leaves the hand, carried along the path.
   const shown: ReturnType<typeof ball.read> = ball.read(leaving);
   if (!shown.success) return withContactWarnings(shown, timed);
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     shown.value.centre,
     shown.value.position,
   );
@@ -98,7 +98,7 @@ export function catchObjectApproach(
         contact: released + flight,
         speed: {
           ...launch.velocity,
-          y: launch.velocity.y - AutoMovieEngineGravity.STANDARD * flight,
+          y: launch.velocity.y - AutoMovieCoreGravity.STANDARD * flight,
         },
         before,
       },

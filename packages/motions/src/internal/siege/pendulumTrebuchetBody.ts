@@ -8,7 +8,7 @@ import { TREBUCHET_ARM_REST } from "./TREBUCHET_ARM_REST";
  * about its axle: uniform beam plus short-end counterweight and long-end stone.
  *
  * @param mechanics Trebuchet lengths and masses in SI units.
- * @returns The physical pendulum body for `AutoMovieEngineMotionProfile`.
+ * @returns The physical pendulum body for `AutoMovieCoreMotionProfile`.
  */
 export function pendulumTrebuchetBody(
   mechanics: AutoMovieMotionSiege.ITrebuchetMechanics,

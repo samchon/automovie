@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeInsect {
    * vertical: positive travel sweeps the wings back, to 90 degrees folded over
    * the abdomen, and negative travel sweeps them forward to the stroke's front
    * end, 45 degrees. `AutoMovieMotionFlock.swarm` plans one world frame per
-   * insect; each insect's entity, `AutoMovieEngineEntity.fromModel(insect)`,
+   * insect; each insect's entity, `AutoMovieCoreEntity.fromModel(insect)`,
    * takes that frame as its root.
    *
    * @param params The model id and any fixed dimensions.

@@ -53,7 +53,7 @@ export interface IAutoMoviePreparedChainPlant {
 
   /**
    * The rig-only fit readers of the constants this chain was placed from
-   * (`AutoMovieEngineMotionPlanting.preparePlaceChainPlant`), built for the rig
+   * (`AutoMovieCoreMotionPlanting.preparePlaceChainPlant`), built for the rig
    * and clinical tables its fits pass; absent for a chain read by forward
    * kinematics, whose fit builds its own.
    */

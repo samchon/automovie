@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -112,14 +112,14 @@ export function prepareAuthoredHumanForcePivot<Instant extends string>(
         start: broken,
         end: preparedEnd,
         position: keys.map(
-          (key: IHumanPathKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+          (key: IHumanPathKey): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
             type: key.type,
             time: key.time,
             value: key.point,
           }),
         ),
         rotation: keys.map(
-          (key: IHumanPathKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+          (key: IHumanPathKey): AutoMovieCoreMotionKeyCurve.IRotationKey => ({
             type: key.type,
             time: key.time,
             value: key.rotation,

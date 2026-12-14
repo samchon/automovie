@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMoviePhysicalShapeBox } from "@automovie/interface";
 
 import { onHeldPhoneBoxFace } from "./onHeldPhoneBoxFace";
 
 describe("onHeldPhoneBoxFace", () => {
   // The face test reads only the box's transform and half extents.
-  const box = (rotation = AutoMovieEngineQuaternion.identity()): IAutoMoviePhysicalShapeBox =>
+  const box = (rotation = AutoMovieCoreQuaternion.identity()): IAutoMoviePhysicalShapeBox =>
     ({
       kind: "box",
       transform: { position: { x: 1, y: 1, z: 0 }, rotation },
@@ -32,7 +32,7 @@ describe("onHeldPhoneBoxFace", () => {
 
   test("reads the face in the box's own turned frame", () => {
     // A quarter turn about +Y carries the box's +Z face onto world +X.
-    const turned = box(AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90));
+    const turned = box(AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90));
     assert.equal(onHeldPhoneBoxFace(turned, { x: 1.004, y: 1, z: 0 }, { x: 1, y: 0, z: 0 }), true);
     assert.equal(onHeldPhoneBoxFace(turned, { x: 1, y: 1, z: 0.004 }, { x: 0, y: 0, z: 1 }), false);
   });

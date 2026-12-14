@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 import type { IQuadrupedRootRangeRange } from "../quadruped-anatomy/IQuadrupedRootRangeRange";
 import type { IQuadrupedForeRootFit } from "./IQuadrupedForeRootFit";
@@ -42,7 +42,7 @@ export function nearestQuadrupedForeRoot<Fit>(
           height: middle,
           fit: inside,
         };
-        AutoMovieEngineMath.bracketedBisection(
+        AutoMovieCoreMath.bracketedBisection(
           (height: number): boolean => {
             const fitted: Fit | undefined = fit(height);
             if (fitted === undefined) return false;

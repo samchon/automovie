@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineAffordanceArticulation,
-  AutoMovieEngineAffordanceValidation,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreAffordanceArticulation,
+  AutoMovieCoreAffordanceValidation,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
@@ -55,7 +55,7 @@ export function prepareHumanArticulatedToolTarget(
       fix: "name the material contact on the joint the tool turns",
     }, context.offset + start);
   const state: Readonly<Record<string, number>> = receiver.state?.(context.offset + start) ?? {};
-  const base: number | null = AutoMovieEngineAffordanceArticulation.travel(
+  const base: number | null = AutoMovieCoreAffordanceArticulation.travel(
     sites,
     state,
     joint.id,
@@ -68,8 +68,8 @@ export function prepareHumanArticulatedToolTarget(
       reason: `${joint.id} has no admitted angular travel`,
       fix: "use a joint whose current state is inside its declared limits",
     }, context.offset + start);
-  const { minimum, maximum }: ReturnType<typeof AutoMovieEngineAffordanceValidation.affordanceTravelRange> =
-    AutoMovieEngineAffordanceValidation.affordanceTravelRange(joint);
+  const { minimum, maximum }: ReturnType<typeof AutoMovieCoreAffordanceValidation.affordanceTravelRange> =
+    AutoMovieCoreAffordanceValidation.affordanceTravelRange(joint);
   const targetTravel: number = base + angle;
   const finish: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "angle",
@@ -92,7 +92,7 @@ export function prepareHumanArticulatedToolTarget(
   const articulation: string = joint.id;
   const otherState: Readonly<Record<string, number>> = Object.fromEntries(
     Object.entries(state).filter(([id]: [string, number]): boolean =>
-      AutoMovieEngineAffordanceArticulation.leader(sites, id) !== articulation,
+      AutoMovieCoreAffordanceArticulation.leader(sites, id) !== articulation,
     ),
   );
   const pose: NonNullable<typeof articulated> = articulated;
@@ -118,7 +118,7 @@ export function prepareHumanArticulatedToolTarget(
         fix: "keep the named contact on the articulated model",
       }, film), warnings };
     }
-    const value: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(receiver.frame(film))(
+    const value: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(receiver.frame(film))(
       {
         position: at.frame.translation,
         rotation: at.frame.rotation,

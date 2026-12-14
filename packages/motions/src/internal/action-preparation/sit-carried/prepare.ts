@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanContactWindow,
@@ -45,11 +45,11 @@ export function prepare(
   const origin: IAutoMovieRigidTransform = read.frame(context.offset);
   const carry: ReturnType<typeof prepareCarryHumanPosture> =
     prepareCarryHumanPosture(origin);
-  const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const turned: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     origin.rotation,
   );
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   function named(
     id: string,
   ): (
@@ -87,7 +87,7 @@ export function prepare(
   const seatOffset: IAutoMovieVector3 | undefined =
     began === undefined
       ? undefined
-      : AutoMovieEngineVector3.subtract(began, origin.position);
+      : AutoMovieCoreVector3.subtract(began, origin.position);
   const feet: readonly IFootSupport[] =
     contacts === undefined
       ? []
@@ -127,7 +127,7 @@ export function prepare(
                   part: {
                     at: footAt,
                     position: frame.position,
-                    inverse: AutoMovieEngineQuaternion.inverse(
+                    inverse: AutoMovieCoreQuaternion.inverse(
                       frame.rotation,
                     ),
                     fromFloor: floor !== undefined,
@@ -168,7 +168,7 @@ export function prepare(
       const ratio: number = bearing
         ? 1
         : share((clamped - part.release) / (part.bearing - part.release));
-      const delta: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const delta: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         target.rotation,
         part.inverse,
       );
@@ -176,33 +176,33 @@ export function prepare(
       // The foothold's offset turned by the change of the support's turn and
       // set on the support's place: one rigid placement.
       const place: (local: IAutoMovieVector3) => IAutoMovieVector3 =
-        AutoMovieEngineRigidTransform.preparePoint({
+        AutoMovieCoreRigidTransform.preparePoint({
           position: target.position,
           rotation: delta,
         });
       const point: IAutoMovieVector3 = place(
-        AutoMovieEngineVector3.subtract(raw.point, foothold),
+        AutoMovieCoreVector3.subtract(raw.point, foothold),
       );
       const rotation: IAutoMovieQuaternion | undefined =
         raw.rotation === undefined
           ? undefined
-          : AutoMovieEngineQuaternion.multiply(delta, raw.rotation);
+          : AutoMovieCoreQuaternion.multiply(delta, raw.rotation);
       const carriedGoal: IAutoMovieHumanLimbGoal = {
         ...rigid,
         point: bearing
           ? point
-          : AutoMovieEngineVector3.prepareLerp(approach.point, point)(ratio),
+          : AutoMovieCoreVector3.prepareLerp(approach.point, point)(ratio),
         bend: bearing
-          ? place(AutoMovieEngineVector3.subtract(raw.bend, foothold))
+          ? place(AutoMovieCoreVector3.subtract(raw.bend, foothold))
           : fromWorld
-            ? AutoMovieEngineVector3.prepareLerp(raw.bend, rigid.bend)(ratio)
+            ? AutoMovieCoreVector3.prepareLerp(raw.bend, rigid.bend)(ratio)
             : rigid.bend,
         ...(rotation === undefined || approach.rotation === undefined
           ? {}
           : {
               rotation: bearing
                 ? rotation
-                : AutoMovieEngineQuaternion.prepareSlerp(
+                : AutoMovieCoreQuaternion.prepareSlerp(
                     approach.rotation,
                     rotation,
                   )(ratio),
@@ -216,18 +216,18 @@ export function prepare(
         ? undefined
         : seatAt(film, now.rotation)?.position;
     if (seatOffset === undefined || moved === undefined) return posture;
-    const carried: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const carried: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       now.position,
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(now.rotation, turned),
+      AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.multiply(now.rotation, turned),
         seatOffset,
       ),
     );
     return {
       ...posture,
-      root: AutoMovieEngineVector3.add(
+      root: AutoMovieCoreVector3.add(
         posture.root,
-        AutoMovieEngineVector3.subtract(moved, carried),
+        AutoMovieCoreVector3.subtract(moved, carried),
       ),
     };
   };

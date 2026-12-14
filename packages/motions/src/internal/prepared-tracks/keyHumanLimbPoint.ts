@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 
@@ -8,7 +8,7 @@ import type { IHumanLimbKey } from "./IHumanLimbKey";
  */
 export function keyHumanLimbPoint(
   key: IHumanLimbKey,
-): AutoMovieEngineMotionKeyCurve.IVectorKey {
+): AutoMovieCoreMotionKeyCurve.IVectorKey {
   if (key.type !== "velocity")
     return { type: key.type, time: key.time, value: key.goal.point };
   if (key.velocity === undefined)

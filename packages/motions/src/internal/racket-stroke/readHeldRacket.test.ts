@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanStrikingHeld } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -13,7 +13,7 @@ import { readHeldRacket } from "./readHeldRacket";
 
 describe("readHeldRacket", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
-  const faceTurn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
+  const faceTurn = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
 
   function affordance(
     id: string,
@@ -58,9 +58,9 @@ describe("readHeldRacket", () => {
     assert.equal(tool.prop, "racket");
     assert.equal(tool.side, "right");
     assert.ok(nclose(tool.length, 0.52, 1e-12));
-    assert.ok(nclose(AutoMovieEngineVector3.length(tool.axis), 1, 1e-12));
-    assert.ok(nclose(AutoMovieEngineVector3.length(tool.edge), 1, 1e-12));
-    assert.ok(nclose(AutoMovieEngineVector3.dot(tool.axis, tool.edge), 0, 1e-12));
+    assert.ok(nclose(AutoMovieCoreVector3.length(tool.axis), 1, 1e-12));
+    assert.ok(nclose(AutoMovieCoreVector3.length(tool.edge), 1, 1e-12));
+    assert.ok(nclose(AutoMovieCoreVector3.dot(tool.axis, tool.edge), 0, 1e-12));
     assert.ok(vclose(tool.axis, { x: 0, y: 1, z: 0 }, 1e-12));
     assert.ok(vclose(tool.edge, { x: 0, y: 0, z: 1 }, 1e-12));
   });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanStrikingHeld } from "@automovie/interface";
 
 import { createBareStrikingTool } from "./createBareStrikingTool";
@@ -26,8 +26,8 @@ test("leads with a unit edge across the axis, facing back from the grip's forwar
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   for (const side of ["left", "right"] as const) {
     const { axis, edge } = createBareStrikingTool(body, side);
-    assert.ok(Math.abs(AutoMovieEngineVector3.length(edge) - 1) < 1e-12, side);
-    assert.ok(Math.abs(AutoMovieEngineVector3.dot(edge, axis)) < 1e-12, side);
-    assert.ok(AutoMovieEngineVector3.dot(edge, prepareOffset(body, side, "grip")().forward) < 0, side);
+    assert.ok(Math.abs(AutoMovieCoreVector3.length(edge) - 1) < 1e-12, side);
+    assert.ok(Math.abs(AutoMovieCoreVector3.dot(edge, axis)) < 1e-12, side);
+    assert.ok(AutoMovieCoreVector3.dot(edge, prepareOffset(body, side, "grip")().forward) < 0, side);
   }
 });

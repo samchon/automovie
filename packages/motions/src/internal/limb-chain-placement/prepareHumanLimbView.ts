@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -46,9 +46,9 @@ export function prepareHumanLimbView(
   const own: readonly boolean[] = byBone(alone.bones);
   const both: readonly boolean[] = byBone(beside.bones);
   const upper: number =
-    seed === undefined ? -1 : AutoMovieEngineBoneIndex[seed.upper];
+    seed === undefined ? -1 : AutoMovieCoreBoneIndex[seed.upper];
   const lower: number =
-    seed === undefined ? -1 : AutoMovieEngineBoneIndex[seed.lower];
+    seed === undefined ? -1 : AutoMovieCoreBoneIndex[seed.lower];
   return (
     pose: IAutoMoviePose,
     goal: IAutoMovieHumanLimbGoal,
@@ -64,7 +64,7 @@ export function prepareHumanLimbView(
       bone !== null && bone !== undefined;
       bone = readHumanBone(body, bone)?.parent
     ) {
-      const index: number = AutoMovieEngineBoneIndex[bone];
+      const index: number = AutoMovieCoreBoneIndex[bone];
       if (kept[index] === true || additional?.[index] === true) break;
       additional ??= [];
       additional[index] = true;
@@ -74,7 +74,7 @@ export function prepareHumanLimbView(
     let upperAt: number = -1;
     let lowerAt: number = -1;
     pose.joints.forEach((joint: IAutoMovieJointPose, index: number): void => {
-      const bone: number = AutoMovieEngineBoneIndex[joint.bone];
+      const bone: number = AutoMovieCoreBoneIndex[joint.bone];
       if (kept[bone] !== true && additional?.[bone] !== true) return;
       if (bone === upper) upperAt = joints.length;
       if (bone === lower) lowerAt = joints.length;
@@ -91,7 +91,7 @@ export function prepareHumanLimbView(
 
 function byBone(bones: readonly AutoMovieHumanoidBone[]): boolean[] {
   const out: boolean[] = [];
-  for (const bone of bones) out[AutoMovieEngineBoneIndex[bone]] = true;
+  for (const bone of bones) out[AutoMovieCoreBoneIndex[bone]] = true;
   return out;
 }
 

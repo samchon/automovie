@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
 /**
@@ -6,5 +6,5 @@ import type { IAutoMoviePhysicalShape } from "@automovie/interface";
  */
 export interface IPreparedShape {
   shape: IAutoMoviePhysicalShape;
-  bounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>;
+  bounds: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeBounds>;
 }

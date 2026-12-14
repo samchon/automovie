@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineAffordanceArticulation,
-  AutoMovieEngineAffordanceValidation,
-} from "@automovie/engine";
+  AutoMovieCoreAffordanceArticulation,
+  AutoMovieCoreAffordanceValidation,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieAffordanceArticulation,
@@ -32,7 +32,7 @@ export function prepareArchetypeArticulationState(
   byId: ReadonlyMap<string, IAutoMovieAffordance>,
   articulations: readonly string[],
 ): (state: ReadonlyMap<string, number>) => AutoMovieArchetype.IAdmission<ReadonlyMap<string, number>> {
-  const read = AutoMovieEngineAffordanceArticulation.prepareInputs(byId);
+  const read = AutoMovieCoreAffordanceArticulation.prepareInputs(byId);
   return (state) => {
     const inputs: Map<string, number> = new Map();
     const errors: IAutoMovieArchetypeError[] = [];
@@ -67,7 +67,7 @@ export function prepareArchetypeArticulationState(
   ): IAutoMovieArchetypeError {
     const at: IAutoMovieAffordance | undefined = byId.get(error.id);
     if (error.type === "range" && at !== undefined) {
-      const { minimum, maximum } = AutoMovieEngineAffordanceValidation.affordanceTravelRange(
+      const { minimum, maximum } = AutoMovieCoreAffordanceValidation.affordanceTravelRange(
         at,
       );
       return createArchetypeError({

@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareStandStance } from "../foot-support/prepareStandStance";
@@ -12,13 +12,13 @@ describe("prepareHumanGazeDirection", async () => {
   const body = await humanFixtureBody("m-average");
   const posture = prepareStandStance(body)({ x: 0, y: 0, z: 0 }, 0, {});
   const bones = prepareHumanGazeBones(body, "direction")(posture);
-  const eyes = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.add(bones[AutoMovieEngineBoneIndex.leftEye]!.worldPosition, bones[AutoMovieEngineBoneIndex.rightEye]!.worldPosition),
+  const eyes = AutoMovieCoreVector3.scale(
+    AutoMovieCoreVector3.add(bones[AutoMovieCoreBoneIndex.leftEye]!.worldPosition, bones[AutoMovieCoreBoneIndex.rightEye]!.worldPosition),
     0.5,
   );
-  const hips = bones[AutoMovieEngineBoneIndex.hips]!.worldRotation;
+  const hips = bones[AutoMovieCoreBoneIndex.hips]!.worldRotation;
   const at = (local: { x: number; y: number; z: number }) =>
-    AutoMovieEngineVector3.add(eyes, AutoMovieEngineQuaternion.rotateVector(hips, local));
+    AutoMovieCoreVector3.add(eyes, AutoMovieCoreQuaternion.rotateVector(hips, local));
   const direction = prepareHumanGazeDirection(body);
 
   test("reads the point's azimuth and elevation from the eyes in the pelvis frame, left and down positive", () => {

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
@@ -34,8 +34,8 @@ export function layEquineSideSaddle(
   const front: number = centre + d.seatSize / 2;
   builder.box(
     "saddle",
-    AutoMovieEngineVector3.create(EQUINE_SIDE_SADDLE_WIDTH, 0.04, d.seatSize),
-    AutoMovieEngineVector3.create(0, top - 0.02, centre),
+    AutoMovieCoreVector3.create(EQUINE_SIDE_SADDLE_WIDTH, 0.04, d.seatSize),
+    AutoMovieCoreVector3.create(0, top - 0.02, centre),
     {
       color: "#3a2a20",
       share: (100 * EQUINE_SIDE_SADDLE_WEIGHT) / d.mass,
@@ -47,9 +47,9 @@ export function layEquineSideSaddle(
     id: "seat",
     kind: "seat",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(EQUINE_SIDE_SADDLE_WIDTH / 2, top, centre - 0.06),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(EQUINE_SIDE_SADDLE_WIDTH / 2, top, centre - 0.06),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
     ),
     extent: null,
     depth: EQUINE_SIDE_SADDLE_WIDTH / 2 + 0.02,
@@ -60,7 +60,7 @@ export function layEquineSideSaddle(
   });
 
   // The fixed head rises at the front just left of the spine; the right thigh lies over its top.
-  const head: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const head: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     EQUINE_SIDE_SADDLE_HEAD.near,
     top + EQUINE_SIDE_SADDLE_HEAD.rise,
     front - 0.02,
@@ -68,7 +68,7 @@ export function layEquineSideSaddle(
   builder.rod(
     "fixed-head",
     0.025,
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       EQUINE_SIDE_SADDLE_HEAD.near,
       top,
       front - 0.06,
@@ -84,8 +84,8 @@ export function layEquineSideSaddle(
     kind: "bar",
     frame: AutoMovieArchetypeFrame.facing(
       head,
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     aperture: 0.05,
@@ -93,12 +93,12 @@ export function layEquineSideSaddle(
   });
 
   // The leaping head curves down and forward on the near side; the left thigh presses up under it.
-  const from: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const from: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0.1,
     top - 0.01,
     front - 0.16,
   );
-  const to: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const to: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0.17,
     top - 0.06,
     front - 0.08,
@@ -111,19 +111,19 @@ export function layEquineSideSaddle(
     id: "leapingHead",
     kind: "bar",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.prepareLerp(from, to)(0.5),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.subtract(to, from),
+      AutoMovieCoreVector3.prepareLerp(from, to)(0.5),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.subtract(to, from),
     ),
     extent: null,
     aperture: 0.04,
-    length: AutoMovieEngineVector3.distance(from, to),
+    length: AutoMovieCoreVector3.distance(from, to),
   });
 
   // One stirrup, on the near side only.
   layEquineStirrup(builder, {
     side: "left",
-    tread: AutoMovieEngineVector3.create(
+    tread: AutoMovieCoreVector3.create(
       rig.barrel.halfWidth + 0.03,
       top - d.stirrupDrop + EQUINE_SIDE_SADDLE_SHORTER,
       centre - 0.12,

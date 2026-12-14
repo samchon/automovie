@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
@@ -16,7 +16,7 @@ const FLOOR: number = SceneArchetype.model(MAT).affordance("surface").frame.tran
  * show the pieces separating above the mat. From rest, h = g t² / 2.
  */
 const DROP: number = 0.5;
-const FALL: number = Math.sqrt(2 * DROP / AutoMovieEngineGravity.STANDARD);
+const FALL: number = Math.sqrt(2 * DROP / AutoMovieCoreGravity.STANDARD);
 const IMPACT: number = Math.ceil((0.4 + FALL) * SCENE_FPS) / SCENE_FPS;
 const BOX: IPlaygroundComposition.IObject = SceneBuild.object("carton", "createBox", undefined, 0, 0, 0, FLOOR + DROP, {
   width: 0.4375, height: 0.375, depth: 0.375,

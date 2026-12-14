@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -28,7 +28,7 @@ export function prepareHumanToolStir(
       reason: `${subject}'s inside declares no width to stir in`,
       fix: "give the vessel's inside its width, as createVessel does",
     }, context?.offset);
-  const place: (point: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
+  const place: (point: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(
     frame,
   );
   const floor: IAutoMovieVector3 = place(inside.frame.translation);
@@ -48,9 +48,9 @@ export function prepareHumanToolStir(
   return {
     success: true,
     value: {
-      on: AutoMovieEngineVector3.subtract(
+      on: AutoMovieCoreVector3.subtract(
         { x: floor.x, y: floor.y + depth, z: floor.z },
-        AutoMovieEngineVector3.scale(stir.forward, radius),
+        AutoMovieCoreVector3.scale(stir.forward, radius),
       ),
       radius,
     },

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -123,23 +123,23 @@ export function createOxArchetype(
           kind: "surface",
           direction: "normal",
           frame: AutoMovieArchetypeFrame.upright(
-            AutoMovieEngineVector3.prepareLerp(bases[0]!, bases[1]!)(0.5),
+            AutoMovieCoreVector3.prepareLerp(bases[0]!, bases[1]!)(0.5),
           ),
           extent: null,
-          width: AutoMovieEngineVector3.distance(bases[0]!, bases[1]!),
+          width: AutoMovieCoreVector3.distance(bases[0]!, bases[1]!),
         });
         builder.affordance({
           id: "hind",
           kind: "surface",
           direction: "normal",
           frame: AutoMovieArchetypeFrame.upright(
-            AutoMovieEngineVector3.prepareLerp(
+            AutoMovieCoreVector3.prepareLerp(
               rig.limbs.leftHind[2]!,
               rig.limbs.rightHind[2]!,
             )(0.5),
           ),
           extent: null,
-          width: AutoMovieEngineVector3.distance(
+          width: AutoMovieCoreVector3.distance(
             rig.limbs.leftHind[2]!,
             rig.limbs.rightHind[2]!,
           ),

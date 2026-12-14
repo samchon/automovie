@@ -8,7 +8,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * two elevations join, while a reentrant corner is where an elevation hides
  * itself, which is exactly the face a facade-by-facade sweep leaves unread.
  *
- * Produced by `AutoMovieEngineBuiltEnvironment.environmentEnvelopeCorners`,
+ * Produced by `AutoMovieCoreBuiltEnvironment.environmentEnvelopeCorners`,
  * sorted by `id`. Non-parallel facade pairs qualify by vertex proximity within
  * the thicker separation plus numeric slack. `position` averages approximately
  * nearest vertex-pair midpoints, which does not prove a shared edge. Pairs with

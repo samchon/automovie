@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineRomTolerance,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreRomTolerance,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
@@ -97,8 +97,8 @@ export function prepareJumpPushRocker(
     prepareJumpPushStanding(prepareHumanPostureShort(body)(HUMAN_POSTURE_KNEE));
   const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
   const minimumJerk: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   function ruled(t: number): number {
     const phase: IJumpPushPhase = sample(t);
     const hips: ReturnType<ReturnType<typeof prepareHipJoints>> = hipsOf(
@@ -133,7 +133,7 @@ export function prepareJumpPushRocker(
     start: lowered,
     end,
     sample: (t: number): number[] => [ruled(t)],
-    tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
+    tolerance: { kind: "absolute", absolute: AutoMovieCoreRomTolerance },
     step: HUMAN_ARM_TRAJECTORY_STEP,
   });
   const gap: number = start - met;
@@ -141,13 +141,13 @@ export function prepareJumpPushRocker(
     excess > 0
       ? Math.min(
           P - lowered,
-          -start / (AutoMovieEngineMotionSampling.carriedRatePeak() * excess),
+          -start / (AutoMovieCoreMotionSampling.carriedRatePeak() * excess),
         )
       : P - lowered;
   const loweredRate: (t: number) => number =
-    AutoMovieEngineMotionSampling.prepareCarriedRate(lowered);
+    AutoMovieCoreMotionSampling.prepareCarriedRate(lowered);
   const carriedRate: (t: number) => number =
-    AutoMovieEngineMotionSampling.prepareCarriedRate(carried);
+    AutoMovieCoreMotionSampling.prepareCarriedRate(carried);
   function pitchAt(phase: IJumpPushPhase): number {
     const t: number = phase.time;
     return t < lowered

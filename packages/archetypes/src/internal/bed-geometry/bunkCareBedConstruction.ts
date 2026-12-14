@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { BED_BANDS } from "./BED_BANDS";
@@ -41,12 +41,12 @@ export function bunkCareBedConstruction(builder: CareBedConstructionBuilder, d: 
   ] as const)
     builder.box(
       id,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         CARE_BED_CONSTRUCTION_ESTIMATES.post,
         d.height!,
         CARE_BED_CONSTRUCTION_ESTIMATES.post,
       ),
-      AutoMovieEngineVector3.create(sx * x, d.height! / 2, sz * z),
+      AutoMovieCoreVector3.create(sx * x, d.height! / 2, sz * z),
       { color: PINE, surface: "wood" },
     );
   for (const [level, y] of [
@@ -55,12 +55,12 @@ export function bunkCareBedConstruction(builder: CareBedConstructionBuilder, d: 
   ] as const) {
     builder.box(
       `base-${level}`,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         width,
         CARE_BED_CONSTRUCTION_ESTIMATES.base,
         length,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         y - CARE_BED_CONSTRUCTION_ESTIMATES.base / 2,
         0,
@@ -69,8 +69,8 @@ export function bunkCareBedConstruction(builder: CareBedConstructionBuilder, d: 
     );
     builder.box(
       `mattress-${level}`,
-      AutoMovieEngineVector3.create(width, thick, length),
-      AutoMovieEngineVector3.create(0, y + thick / 2, 0),
+      AutoMovieCoreVector3.create(width, thick, length),
+      AutoMovieCoreVector3.create(0, y + thick / 2, 0),
       { color: CARE_BED_CONSTRUCTION_LINEN, density: 0.3 },
     );
   }
@@ -78,8 +78,8 @@ export function bunkCareBedConstruction(builder: CareBedConstructionBuilder, d: 
   builder.rod(
     "guard-left",
     r,
-    AutoMovieEngineVector3.create(-x, guard - r, -z),
-    AutoMovieEngineVector3.create(-x, guard - r, z),
+    AutoMovieCoreVector3.create(-x, guard - r, -z),
+    AutoMovieCoreVector3.create(-x, guard - r, z),
     {
       color: PINE,
       surface: "wood",
@@ -88,8 +88,8 @@ export function bunkCareBedConstruction(builder: CareBedConstructionBuilder, d: 
   builder.rod(
     "guard-right",
     r,
-    AutoMovieEngineVector3.create(x, guard - r, -z),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(x, guard - r, -z),
+    AutoMovieCoreVector3.create(
       x,
       guard - r,
       z - CARE_BED_CONSTRUCTION_GUARD_GAP,
@@ -101,9 +101,9 @@ export function bunkCareBedConstruction(builder: CareBedConstructionBuilder, d: 
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(-x, guard - r, 0),
-      AutoMovieEngineVector3.create(-1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(-x, guard - r, 0),
+      AutoMovieCoreVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",
@@ -113,7 +113,7 @@ export function bunkCareBedConstruction(builder: CareBedConstructionBuilder, d: 
     id: "upper",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, upper + thick, 0),
+      AutoMovieCoreVector3.create(0, upper + thick, 0),
     ),
     extent: null,
     width,
@@ -123,7 +123,7 @@ export function bunkCareBedConstruction(builder: CareBedConstructionBuilder, d: 
     id: "surface",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, lower + thick, 0),
+      AutoMovieCoreVector3.create(0, lower + thick, 0),
     ),
     extent: null,
     width,

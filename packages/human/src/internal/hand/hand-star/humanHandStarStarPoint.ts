@@ -1,4 +1,4 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
+import { AutoMovieCoreNaturalSpline } from "@automovie/core";
 import type {
   IAutoMovieHumanHandStar,
   IAutoMovieHumanHandStarField,
@@ -17,7 +17,7 @@ export function humanHandStarStarPoint(
   );
   const v: number[] = field.splines.map(
     (s: IAutoMovieNaturalCubicSpline): number =>
-      AutoMovieEngineNaturalSpline.evaluate(s, held),
+      AutoMovieCoreNaturalSpline.evaluate(s, held),
   );
   let r: number = v[4]!;
   for (let k: number = 1; 4 + 2 * k < v.length; k++)

@@ -1,4 +1,4 @@
-import { AutoMovieEnginePicture } from "@automovie/engine";
+import { AutoMovieCorePicture } from "@automovie/core";
 
 /** Hash flat storage in IEEE 754 little-endian binary64 order. */
 export function digestSkinField(values: readonly number[]): string {
@@ -6,5 +6,5 @@ export function digestSkinField(values: readonly number[]): string {
   const view: DataView = new DataView(bytes.buffer);
   for (let i: number = 0; i < values.length; ++i)
     view.setFloat64(8 * i, values[i]!, true);
-  return AutoMovieEnginePicture.digestAutoMovieBytes(bytes);
+  return AutoMovieCorePicture.digestAutoMovieBytes(bytes);
 }

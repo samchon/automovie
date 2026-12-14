@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanMountFoot } from "./IHumanMountFoot";
@@ -14,9 +14,9 @@ export function prepareHumanMountFlightTravel(
   const across: IAutoMovieVector3 | undefined =
     over === undefined
       ? undefined
-      : AutoMovieEngineVector3.subtract(
+      : AutoMovieCoreVector3.subtract(
           over,
-          AutoMovieEngineVector3.prepareLerp(from.ankle, to.ankle)(0.5),
+          AutoMovieCoreVector3.prepareLerp(from.ankle, to.ankle)(0.5),
         );
   const dx: number = to.ankle.x - from.ankle.x;
   const dy: number = to.ankle.y - from.ankle.y;
@@ -32,9 +32,9 @@ export function prepareHumanMountFlightTravel(
     const ankle: IAutoMovieVector3 =
       across === undefined
         ? line
-        : AutoMovieEngineVector3.add(
+        : AutoMovieCoreVector3.add(
             line,
-            AutoMovieEngineVector3.scale(across, 4 * s * (1 - s)),
+            AutoMovieCoreVector3.scale(across, 4 * s * (1 - s)),
           );
     return {
       ankle: { ...ankle, y: ankle.y + lift * Math.sin(Math.PI * s) },

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -44,8 +44,8 @@ export function prepareHumanHandTargetFrame(
   const inputNormal: IAutoMovieVector3 = { ...placeNormal };
   const surface: IAutoMovieMotionHumanHand.Surface = fixed.surface ?? "palm";
   const shape: IAutoMovieMotionHumanHand.Shape = fixed.shape ?? "relaxed";
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.normalize(inputNormal),
+  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    AutoMovieCoreVector3.normalize(inputNormal),
     -1,
   );
   const local: IAutoMovieMotionHumanHand.IFrame = structuredClone(

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
@@ -455,8 +455,8 @@ export function plan(
         return {
           ...hand,
           ...grasp,
-          distance: AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(at, from),
+          distance: AutoMovieCoreVector3.length(
+            AutoMovieCoreVector3.subtract(at, from),
           ),
         };
       },

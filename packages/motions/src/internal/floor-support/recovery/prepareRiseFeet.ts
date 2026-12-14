@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPosture,
@@ -28,8 +28,8 @@ export function prepareRiseFeet(
   t: number,
 ) => IAutoMovieMotionHumanPosture["limbs"] {
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   /**
    * Prepare one original foot swing together with its planted endpoint rule.
    */
@@ -37,8 +37,8 @@ export function prepareRiseFeet(
     const swing: readonly [number, number] | undefined = props.swings[side];
     const entry: IAutoMovieVector3 = props.feet[side];
     const drawn: IAutoMovieVector3 = props.drawn[side];
-    const line: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
-      AutoMovieEngineVector3.prepareLerp(entry, drawn);
+    const line: ReturnType<typeof AutoMovieCoreVector3.prepareLerp> =
+      AutoMovieCoreVector3.prepareLerp(entry, drawn);
     return (t: number): IFootAtResult => {
       if (swing === undefined || t <= swing[0])
         return { ankle: entry, planted: true };

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineMotionTrajectoryPlanner,
-  AutoMovieEngineMotionVehicle,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreMotionTrajectoryPlanner,
+  AutoMovieCoreMotionVehicle,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieEntity,
@@ -101,7 +101,7 @@ const CARRIAGE = {
 
 /** A steady 2 m/s course: 8 m straight, then a left arc. */
 function planned(radius: number, angle: number = 40): IAutoMovieMotionTrajectory.IPlan {
-  const result = AutoMovieEngineMotionTrajectoryPlanner.plan({
+  const result = AutoMovieCoreMotionTrajectoryPlanner.plan({
     start: { x: 0, z: 0, heading: 0 },
     legs: [
       { kind: "straight", length: 8 },
@@ -132,7 +132,7 @@ function point(trajectory: IAutoMovieMotionTrajectory.IPlan): IAutoMovieMotionEn
     // The trajectory's own derivatives, as a planned vehicle's reader gives them.
     rate: () => (t: number): IAutoMovieMotionFrameSample => {
       const state = trajectory.at(t);
-      const forward = AutoMovieEngineQuaternion.rotateVector(state.placement.rotation, { x: 0, y: 0, z: 1 });
+      const forward = AutoMovieCoreQuaternion.rotateVector(state.placement.rotation, { x: 0, y: 0, z: 1 });
       const bend: number = state.speed * state.speed * state.curvature;
       return {
         transform: placement(state),
@@ -165,13 +165,13 @@ function towed<Link extends string>(
 
 /** A frame's heading about +Y, radians from +Z. */
 function yaw(frame: IAutoMovieRigidTransform): number {
-  const forward = AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 0, y: 0, z: 1 });
+  const forward = AutoMovieCoreQuaternion.rotateVector(frame.rotation, { x: 0, y: 0, z: 1 });
   return Math.atan2(forward.x, forward.z);
 }
 
 /** A point in a frame, carried to the world. */
 function carry(frame: IAutoMovieRigidTransform, point: IAutoMovieVector3): IAutoMovieVector3 {
-  const turned = AutoMovieEngineQuaternion.rotateVector(frame.rotation, point);
+  const turned = AutoMovieCoreQuaternion.rotateVector(frame.rotation, point);
   return { x: frame.position.x + turned.x, y: frame.position.y + turned.y, z: frame.position.z + turned.z };
 }
 
@@ -211,7 +211,7 @@ describe("tow", () => {
     test("trails the arc at the closed-form tractrix angle", () => {
       // The site is on the ground, so the drawbar reaches down to it.
       const lever: number = Math.hypot(0.3, 2);
-      const tractrix = AutoMovieEngineMotionVehicle.prepareTow({
+      const tractrix = AutoMovieCoreMotionVehicle.prepareTow({
         drawbar: Math.sqrt(lever * lever - 0.6 * 0.6),
         angle: 0,
         curvature: 1 / 8,
@@ -278,7 +278,7 @@ describe("tow", () => {
     test("turns its front axle into the arc and holds the coupling on the drawbar", () => {
       const pose = plan.pose(END);
       assert.ok(pose.travels.turn! > 0);
-      const { drawbar } = AutoMovieEngineEntity.prepare(CARRIAGE.entity).links!(["drawbar"])(pose);
+      const { drawbar } = AutoMovieCoreEntity.prepare(CARRIAGE.entity).links!(["drawbar"])(pose);
       // The coupling sits 1.5 m ahead of the drawbar's hinge at the pivot.
       assert.ok(same(carry(drawbar!, { x: 0, y: 0, z: 1.5 }), LEADER.site("")(END).position, 1e-9));
     });

@@ -1,15 +1,15 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineDefaultJointAxes,
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematicsJointRotation,
-  AutoMovieEngineMotionKinematics,
-  AutoMovieEngineMotionPlanting,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreDefaultJointAxes,
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreHumanoidJointAxes,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematicsJointRotation,
+  AutoMovieCoreMotionKinematics,
+  AutoMovieCoreMotionPlanting,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieAngleRange,
@@ -69,7 +69,7 @@ export function prepareReadHumanLimbSeed(
   const left: boolean = limb === "leftArm" || limb === "leftLeg";
   const side: AutoMovieHumanLimb = left ? mirrorHumanLimb(limb) : limb;
   const chain: IAutoMoviePlantChain = humanLimbChain(side);
-  const effector: number = AutoMovieEngineBoneIndex[chain.effector];
+  const effector: number = AutoMovieCoreBoneIndex[chain.effector];
   const upper = prepareJoint(chain.upper);
   const lower = prepareJoint(chain.lower);
   const admit: ReturnType<typeof prepareAdmitHumanLimbPose> =
@@ -80,14 +80,14 @@ export function prepareReadHumanLimbSeed(
     humanLimbChain(limb),
   );
   const jointAxes: Partial<
-    Record<AutoMovieHumanLimb extends never ? never : keyof typeof AutoMovieEngineBoneIndex, IAutoMovieJointAxes>
-  > = body.poseResolution.jointAxes ?? AutoMovieEngineHumanoidJointAxes;
-  const constants: AutoMovieEngineMotionPlanting.IChainConstants | null =
-    AutoMovieEngineMotionPlanting.prepareChainConstants({
+    Record<AutoMovieHumanLimb extends never ? never : keyof typeof AutoMovieCoreBoneIndex, IAutoMovieJointAxes>
+  > = body.poseResolution.jointAxes ?? AutoMovieCoreHumanoidJointAxes;
+  const constants: AutoMovieCoreMotionPlanting.IChainConstants | null =
+    AutoMovieCoreMotionPlanting.prepareChainConstants({
       skeleton: body.skeleton,
       chain,
       jointAxes,
-      restFrames: AutoMovieEngineHumanoidRestFrame,
+      restFrames: AutoMovieCoreHumanoidRestFrame,
     });
   if (constants === null) {
     const bones = preparePoseBones(body, [chain.effector]);
@@ -101,7 +101,7 @@ export function prepareReadHumanLimbSeed(
         : view.pose;
       const end: IAutoMovieResolvedBone | undefined = bones(image)[effector];
       if (end === undefined) return null;
-      const seed = AutoMovieEngineMotionKinematics.prepareReadHingedChainSeed(
+      const seed = AutoMovieCoreMotionKinematics.prepareReadHingedChainSeed(
         request(image, {
           point: end.worldPosition,
           bend: end.worldPosition,
@@ -130,37 +130,37 @@ export function prepareReadHumanLimbSeed(
     "decomposeJointRotation axes",
   );
   const lowerAxes: IAutoMovieJointAxes =
-    jointAxes[chain.lower] ?? AutoMovieEngineDefaultJointAxes;
+    jointAxes[chain.lower] ?? AutoMovieCoreDefaultJointAxes;
   const range: IAutoMovieAngleRange | null = readHingeRange(
     constants.lowerDomain,
     lowerAxes,
     lowerBasis,
-    AutoMovieEngineHumanoidRestFrame[chain.lower],
+    AutoMovieCoreHumanoidRestFrame[chain.lower],
   );
-  const composeUpper: AutoMovieEngineKinematicsJointRotation.IComposer =
-    AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+  const composeUpper: AutoMovieCoreKinematicsJointRotation.IComposer =
+    AutoMovieCoreKinematicsJointRotation.prepareJointToQuaternionOnBasis(
       upperBasis,
-      AutoMovieEngineHumanoidRestFrame[chain.upper],
+      AutoMovieCoreHumanoidRestFrame[chain.upper],
     );
-  const composeLower: AutoMovieEngineKinematicsJointRotation.IComposer =
-    AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+  const composeLower: AutoMovieCoreKinematicsJointRotation.IComposer =
+    AutoMovieCoreKinematicsJointRotation.prepareJointToQuaternionOnBasis(
       lowerBasis,
-      AutoMovieEngineHumanoidRestFrame[chain.lower],
+      AutoMovieCoreHumanoidRestFrame[chain.lower],
     );
-  const swivelChain: AutoMovieEngineHingedArmSwivel.IChain = {
+  const swivelChain: AutoMovieCoreHingedArmSwivel.IChain = {
     midOffset: constants.lowerOffset,
     midRest: constants.lowerRotation,
     endOffset: constants.effectorOffset,
     hinge: lowerAxes.flexion,
   };
-  const swivelPrepare = AutoMovieEngineHingedArmSwivel.prepare(swivelChain);
-  const swivelOf = AutoMovieEngineHingedArmSwivel.prepareRead(swivelChain);
-  const placeChain = AutoMovieEngineMotionPlanting.preparePlaceChainPlant(
+  const swivelPrepare = AutoMovieCoreHingedArmSwivel.prepare(swivelChain);
+  const swivelOf = AutoMovieCoreHingedArmSwivel.prepareRead(swivelChain);
+  const placeChain = AutoMovieCoreMotionPlanting.preparePlaceChainPlant(
     constants,
   );
   const parentBone = constants.parent;
   const parentIndex: number | undefined =
-    parentBone === null ? undefined : AutoMovieEngineBoneIndex[parentBone];
+    parentBone === null ? undefined : AutoMovieCoreBoneIndex[parentBone];
   const bones = preparePoseBones(
     body,
     parentBone === null ? [chain.effector] : [parentBone, chain.effector],
@@ -176,7 +176,7 @@ export function prepareReadHumanLimbSeed(
     const resolved: IAutoMovieResolvedBones = bones(image);
     const end: IAutoMovieResolvedBone | undefined = resolved[effector];
     if (end === undefined) return null;
-    const parentFrame: AutoMovieEngineMotionPlanting.IPlaceChainPlantParent | undefined =
+    const parentFrame: AutoMovieCoreMotionPlanting.IPlaceChainPlantParent | undefined =
       parentIndex === undefined
         ? {
             worldPosition: image.root?.translation ?? ORIGIN,
@@ -197,7 +197,7 @@ export function prepareReadHumanLimbSeed(
     let branch: number = 0;
     let nearest: number = Infinity;
     for (let index: number = 0; index < branches.length; ++index) {
-      const apart: number = AutoMovieEngineQuaternion.angle(
+      const apart: number = AutoMovieCoreQuaternion.angle(
         posed.pose(branches[index]!.theta)(0).lower,
         mid,
       );
@@ -232,16 +232,16 @@ function readHingeRange(
   const flexion: IAutoMovieAngleRange | null | undefined =
     lowerDomain.constraint?.flexion;
   if (flexion === null || flexion === undefined) return null;
-  const length: number = AutoMovieEngineVector3.length(axes.flexion);
+  const length: number = AutoMovieCoreVector3.length(axes.flexion);
   if (length < 1e-6) return null;
-  const hinge: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const hinge: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     axes.flexion,
     1 / length,
   );
   const about: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(hinge);
+    AutoMovieCoreQuaternion.prepareAxisAngle(hinge);
   const decompose: (q: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles =
-    AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
+    AutoMovieCoreKinematicsJointRotation.prepareDecomposeJointRotation(
       basis,
       restFrame,
     );

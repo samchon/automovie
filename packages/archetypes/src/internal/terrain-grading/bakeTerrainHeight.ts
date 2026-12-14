@@ -1,4 +1,4 @@
-import { AutoMovieEngineWorld } from "@automovie/engine";
+import { AutoMovieCoreWorld } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieConstraintError,
@@ -63,7 +63,7 @@ export function bakeTerrainHeight(
       previous === undefined ? size.depth / rows : previous.spacingZ / 2;
     let index: number = 0;
     const coarse: IHeightfield | undefined = previous;
-    const checked = AutoMovieEngineWorld.prepareHeightfield({
+    const checked = AutoMovieCoreWorld.prepareHeightfield({
       id,
       polygon: [],
       origin,

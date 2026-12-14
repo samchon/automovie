@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -56,8 +56,8 @@ export function createBarbellArchetype(
   });
   function along(
     x: number,
-  ): ReturnType<typeof AutoMovieEngineVector3.create> {
-    return AutoMovieEngineVector3.create(x, 0, 0);
+  ): ReturnType<typeof AutoMovieCoreVector3.create> {
+    return AutoMovieCoreVector3.create(x, 0, 0);
   }
 
   // The shaft is laid in pieces, one centred on each hand's place, so the
@@ -113,8 +113,8 @@ export function createBarbellArchetype(
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
         along((side * d.grip!) / 2),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(0, 0, -1),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "power",

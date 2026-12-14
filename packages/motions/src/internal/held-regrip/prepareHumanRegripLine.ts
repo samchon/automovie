@@ -1,8 +1,8 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -37,19 +37,19 @@ export function prepareHumanRegripLine(
   let low: number = 0;
   let high: number = 0;
   if (prop.shapes !== undefined && prop.shapes.length !== 0) {
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       affordance.frame.rotation,
     );
     const relative: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineQuaternion.rotateVector(
+      position: AutoMovieCoreQuaternion.rotateVector(
         inverse,
-        AutoMovieEngineVector3.scale(affordance.frame.translation, -1),
+        AutoMovieCoreVector3.scale(affordance.frame.translation, -1),
       ),
       rotation: inverse,
     };
     for (const shape of prop.shapes) {
       const bounds: IAutoMoviePhysicalShapeBounds.IResult =
-        AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(relative);
+        AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(relative);
       low = Math.min(low, bounds.min.x);
       high = Math.max(high, bounds.max.x);
     }
@@ -57,23 +57,23 @@ export function prepareHumanRegripLine(
   const middle: number = (low + high) / 2;
   return { ...site, value };
   function value(frame: IAutoMovieRigidTransform): IHumanRegripLine {
-    const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.multiply(
+    const direction: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.multiply(
         frame.rotation,
         affordance.frame.rotation,
       ),
       { x: 1, y: 0, z: 0 },
     );
     return {
-      pivot: AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(
+      pivot: AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.add(
           frame.position,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             frame.rotation,
             affordance.frame.translation,
           ),
         ),
-        AutoMovieEngineVector3.scale(direction, middle),
+        AutoMovieCoreVector3.scale(direction, middle),
       ),
       direction,
     };

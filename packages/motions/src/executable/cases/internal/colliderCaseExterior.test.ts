@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { AutoMovieEnginePhysics, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCorePhysics, AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 import { test } from "vitest";
@@ -8,7 +8,7 @@ import { colliderCaseExterior } from "./colliderCaseExterior";
 import { colliderCaseNearest } from "./colliderCaseNearest";
 
 test("omits a shared hull cap while keeping a genuine exterior mismatch measurable", () => {
-  const rotation = AutoMovieEngineQuaternion.identity();
+  const rotation = AutoMovieCoreQuaternion.identity();
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const box: IAutoMoviePhysicalShape = {
     id: "box",
@@ -18,7 +18,7 @@ test("omits a shared hull cap while keeping a genuine exterior mismatch measurab
     points: [-0.5, 0.5].flatMap((x) =>
       [-0.5, 0.5].flatMap((y) => [-0.5, 0.5].map((z) => ({ x, y, z })))),
   };
-  const place = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(box);
+  const place = AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(box);
   const distances = [
     place({ position: { x: -0.5, y: 0, z: 0 }, rotation }),
     place({ position: { x: 0.5, y: 0, z: 0 }, rotation }),

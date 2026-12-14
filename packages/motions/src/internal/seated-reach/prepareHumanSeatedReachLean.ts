@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanSeatedReach,
   IAutoMovieMotionMeetingRole,
@@ -30,11 +30,11 @@ export function prepareHumanSeatedReachLean(
   };
   const original: IAutoMovieVector3[] = joints.map(
     (j: IAutoMovieMotionHumanSeatedReach.IJoint): IAutoMovieVector3 =>
-      role.bones[AutoMovieEngineBoneIndex[j.bone]]!.worldPosition,
+      role.bones[AutoMovieCoreBoneIndex[j.bone]]!.worldPosition,
   );
   // The turn about the body's left, the same axis for every ratio.
   const turnAbout: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(left);
+    AutoMovieCoreQuaternion.prepareAxisAngle(left);
   return (ratio: number): IAutoMovieVector3 => {
     let moved: IAutoMovieVector3 = point;
     const pivots: IAutoMovieVector3[] = [...original];
@@ -43,11 +43,11 @@ export function prepareHumanSeatedReachLean(
         const turn: IAutoMovieQuaternion = turnAbout(ratio * j.room);
         const about: IAutoMovieVector3 = pivots[k]!;
         function carry(p: IAutoMovieVector3): IAutoMovieVector3 {
-          return AutoMovieEngineVector3.add(
+          return AutoMovieCoreVector3.add(
             about,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               turn,
-              AutoMovieEngineVector3.subtract(p, about),
+              AutoMovieCoreVector3.subtract(p, about),
             ),
           );
         }

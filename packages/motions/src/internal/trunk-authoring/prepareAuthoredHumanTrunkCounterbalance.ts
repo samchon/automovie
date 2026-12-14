@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineFilmTolerance,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -57,7 +57,7 @@ export function prepareAuthoredHumanTrunkCounterbalance<Instant extends string>(
   if (!shifted.success) return withContactWarnings(shifted, timed, instant, extended);
   const back: number = shifted.value;
   if (
-    Math.abs(back * influence.peak) <= AutoMovieEngineFilmTolerance.REFINEMENT
+    Math.abs(back * influence.peak) <= AutoMovieCoreFilmTolerance.REFINEMENT
   )
     return withContactWarnings({ ...shifted, value: prepareHumanPart({ variations }) }, timed, instant, extended);
   const weighted: (t: number) => number =

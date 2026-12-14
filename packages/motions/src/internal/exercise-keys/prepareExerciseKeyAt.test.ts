@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanPosture } from "../../index";
 
@@ -13,14 +13,14 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 const TOLERANCE: number = 1e-9;
 
 function near(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
-  return AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b)) <= TOLERANCE;
+  return AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(a, b)) <= TOLERANCE;
 }
 
 function shifted(bones: IAutoMovieResolvedBones, by: IAutoMovieVector3): IAutoMovieResolvedBones {
   return bones.map((bone) =>
     bone === undefined
       ? bone
-      : { ...bone, worldPosition: AutoMovieEngineVector3.add(bone.worldPosition, by) },
+      : { ...bone, worldPosition: AutoMovieCoreVector3.add(bone.worldPosition, by) },
   ) as IAutoMovieResolvedBones;
 }
 
@@ -46,11 +46,11 @@ test("carries a grip socket rigidly with its hand", async () => {
     const point: IAutoMovieVector3 = at(bones);
     // The socket lies on its hand, a palm's depth from the wrist.
     const wrist: IAutoMovieVector3 = bones.find((b) => b?.bone === hand)!.worldPosition;
-    const distance: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(point, wrist));
+    const distance: number = AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(point, wrist));
     assert.ok(distance > 0.02 && distance < 0.2, `${pin} ${distance}`);
     // A rigid translation of the hand carries the socket by the same vector.
     const by: IAutoMovieVector3 = { x: 0.4, y: -0.1, z: 2 };
-    assert.ok(near(at(shifted(bones, by)), AutoMovieEngineVector3.add(point, by)), pin);
+    assert.ok(near(at(shifted(bones, by)), AutoMovieCoreVector3.add(point, by)), pin);
   }
 });
 

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -50,16 +50,16 @@ export function prepareKneelLean(
     let most: number = -Infinity;
     for (const side of ["left", "right"] as const) {
       const range: number = ranges[side];
-      const to: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const to: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         ankles[side],
         hips[side],
       );
       const length: number = Math.max(
         1e-6,
-        Math.min(reach, AutoMovieEngineVector3.length(to)),
+        Math.min(reach, AutoMovieCoreVector3.length(to)),
       );
       const line: number = Math.atan2(
-        -AutoMovieEngineVector3.dot(to, forward),
+        -AutoMovieCoreVector3.dot(to, forward),
         -to.y,
       );
       const inside: number = Math.acos(

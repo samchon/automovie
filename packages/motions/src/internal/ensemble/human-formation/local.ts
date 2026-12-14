@@ -1,4 +1,4 @@
-import { AutoMovieEnginePopulationFormation } from "@automovie/engine";
+import { AutoMovieCorePopulationFormation } from "@automovie/core";
 import type {
   IAutoMovieFormationLayout,
   IAutoMovieMotionError,
@@ -53,7 +53,7 @@ export function local(
 
   // The block's own point: the engine's x is lateral, and its z, which grows rank by rank, is read as the depth toward the rear, so rank 0 is the front.
   const point: IAutoMovieVector3 =
-    AutoMovieEnginePopulationFormation.formationSlotPosition(
+    AutoMovieCorePopulationFormation.formationSlotPosition(
       {
         id: `block${b}`,
         count: block.count,

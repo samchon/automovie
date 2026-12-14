@@ -1,10 +1,10 @@
 import { AutoMovieArchetypeBox } from "@automovie/archetypes";
 import { nclose, qclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieProductionCheck,
@@ -128,7 +128,7 @@ export async function test_integration_prop_exchange_ordinary_prop_exchange(): P
   {
     const hand = body.poseResolution.prepareBones(["leftHand"]);
     const grip =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
         body.surfaces.sockets.gripLeft,
       );
     for (const [actor, stand, own, other] of [
@@ -151,7 +151,7 @@ export async function test_integration_prop_exchange_ordinary_prop_exchange(): P
       );
       const middle: number = (stand.entryTime + stand.end) / 2;
       const socket: IAutoMovieVector3 = grip(
-        hand.map(wide.pose(actor)(middle))[AutoMovieEngineBoneIndex.leftHand]!,
+        hand.map(wide.pose(actor)(middle))[AutoMovieCoreBoneIndex.leftHand]!,
       );
       const near: ReturnType<ReturnType<typeof wide.site>> =
         wide.site("carton", own)(middle);
@@ -166,8 +166,8 @@ export async function test_integration_prop_exchange_ordinary_prop_exchange(): P
         far.success ? undefined : JSON.stringify(far.errors),
       );
       assert.ok(
-        AutoMovieEngineVector3.distance(socket, near.value.position) <
-          AutoMovieEngineVector3.distance(socket, far.value.position),
+        AutoMovieCoreVector3.distance(socket, near.value.position) <
+          AutoMovieCoreVector3.distance(socket, far.value.position),
         `${actor} grips the ${own} handle`,
       );
     }
@@ -256,7 +256,7 @@ export async function test_integration_prop_exchange_ordinary_prop_exchange(): P
   );
   const hips = independent.value.bones("extra")(
     0,
-  )[AutoMovieEngineBoneIndex.hips];
+  )[AutoMovieCoreBoneIndex.hips];
   assert.ok(hips, "the fallback still resolves the standing performer");
   assert.ok(
     hips.worldPosition.y > 0 && Object.values(hips.worldPosition).every(Number.isFinite),

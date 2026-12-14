@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -38,8 +38,8 @@ export function prepareHumanCarriedGripGapsGap(
   const arm: number = bearer.measure.upperArm + bearer.measure.forearm;
   const upper: number =
     side === "left"
-      ? AutoMovieEngineBoneIndex.leftUpperArm
-      : AutoMovieEngineBoneIndex.rightUpperArm;
+      ? AutoMovieCoreBoneIndex.leftUpperArm
+      : AutoMovieCoreBoneIndex.rightUpperArm;
   return (
     bones: IAutoMovieResolvedBones,
     place: IAutoMovieMotionHumanCarriedCouplingPose.IHold,
@@ -51,7 +51,7 @@ export function prepareHumanCarriedGripGapsGap(
     ).point;
     const shoulder: IAutoMovieVector3 = bones[upper]!.worldPosition;
     if (place.forward !== undefined)
-      return AutoMovieEngineVector3.distance(wrist, shoulder) - arm;
+      return AutoMovieCoreVector3.distance(wrist, shoulder) - arm;
     return (
       humanCarriedWristCircle(place.point, place.normal, wrist, shoulder)
         .distance - arm

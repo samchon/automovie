@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineViewOutline,
-} from "@automovie/engine";
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreViewOutline,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanFootDorsum,
   IAutoMovieViewOutline,
@@ -30,7 +30,7 @@ export function humanFootDorsumCreate(
   const bottom: number = input.part.stations[0]!;
   const top: number = input.part.stations.at(-1)!;
   const originalResult: IAutoMovieViewOutline.IResult =
-    AutoMovieEngineViewOutline.create(input.part.front.positive, {
+    AutoMovieCoreViewOutline.create(input.part.front.positive, {
       bottom,
       top,
     });
@@ -40,8 +40,8 @@ export function humanFootDorsumCreate(
     { site: "bottom pole", station: bottom, value: 0 },
   ];
   for (const [index, point] of input.ankle.points.entries()) {
-    const station: number = AutoMovieEngineSolidVector.dot(
-      AutoMovieEngineSolidVector.sub(point, input.heel),
+    const station: number = AutoMovieCoreSolidVector.dot(
+      AutoMovieCoreSolidVector.sub(point, input.heel),
       input.along,
     );
     if (station <= knots.at(-1)!.station || station >= input.length / 2)

@@ -1,4 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import * as THREE from "three";
 
 import type { IDrawnMaterialRange } from "../camera-inspection/IDrawnMaterialRange";
@@ -146,7 +146,7 @@ export function snapshotInspectionSurfaces(
       vertices,
       materials,
       mirrored: object.matrixWorld.determinant() < 0,
-      caster: AutoMovieEngineGeometry.createMeshRayCaster({
+      caster: AutoMovieCoreGeometry.createMeshRayCaster({
         positions,
         normals: null,
         uvs: null,

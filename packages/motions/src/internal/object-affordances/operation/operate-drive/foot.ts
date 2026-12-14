@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanOperateDrive,
   IAutoMovieVector3,
@@ -17,12 +17,12 @@ export function foot(
   point: IAutoMovieVector3,
 ): IAutoMovieVector3 {
   if (line.axis === undefined) return { ...line.point, y: point.y };
-  return AutoMovieEngineVector3.add(
+  return AutoMovieCoreVector3.add(
     line.point,
-    AutoMovieEngineVector3.scale(
+    AutoMovieCoreVector3.scale(
       line.axis,
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(point, line.point),
+      AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(point, line.point),
         line.axis,
       ),
     ),

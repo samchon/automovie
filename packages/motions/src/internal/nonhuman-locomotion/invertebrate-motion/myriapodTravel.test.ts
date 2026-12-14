@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionPath } from "@automovie/engine";
+import { AutoMovieCoreMotionPath } from "@automovie/core";
 
 import type { AutoMovieMotionInvertebrate } from "../../../legged/AutoMovieMotionInvertebrate";
 import { myriapodTravel } from "./myriapodTravel";
@@ -85,7 +85,7 @@ function travel(
   pairs: readonly AutoMovieMotionInvertebrate.ISegment["pairs"][],
   gait: { lag: number; opposition?: number },
 ): AutoMovieMotionInvertebrate.IMyriapodTravel {
-  const path = AutoMovieEngineMotionPath.prepare({
+  const path = AutoMovieCoreMotionPath.prepare({
     points: [
       { x: 0, y: 0, z: 0 },
       { x: 0, y: 0, z: 1 },

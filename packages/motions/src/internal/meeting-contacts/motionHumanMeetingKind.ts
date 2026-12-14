@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineText,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreText,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -138,7 +138,7 @@ export function motionHumanMeetingKind(
       y: 0,
       z: pb.point.z - pa.point.z,
     };
-    const L: number = AutoMovieEngineVector3.length(gap);
+    const L: number = AutoMovieCoreVector3.length(gap);
     const bent: boolean = ha === null;
     const reserve: number = entry.amplitude ?? 0;
     const reachA: number = bent ? pa.radius : pa.radius - reserve;
@@ -217,14 +217,14 @@ export function motionHumanMeetingKind(
       const lowDifference: number = difference(low);
       const highDifference: number = difference(high);
       if ((lowDifference > 0) !== (highDifference > 0) && lowDifference !== 0 && highDifference !== 0) {
-        const equal: number = AutoMovieEngineMath.bracketedCrossing({
+        const equal: number = AutoMovieCoreMath.bracketedCrossing({
           f: difference,
           past: (residual: number): boolean =>
             residual > 0 === highDifference > 0,
           low,
           high,
           known: { low: lowDifference, high: highDifference },
-          tolerance: AutoMovieEngineFilmTolerance.RIGID,
+          tolerance: AutoMovieCoreFilmTolerance.RIGID,
         }).low;
         if (comfortable(lift(equal))) return equal;
       }
@@ -233,22 +233,22 @@ export function motionHumanMeetingKind(
         return Math.max(first, second) - HUMAN_MEETING_COMFORT;
       }
       if (discomfort(low) <= 0) {
-        const boundary = AutoMovieEngineMath.bracketedCrossing({
+        const boundary = AutoMovieCoreMath.bracketedCrossing({
           f: discomfort,
           past: (value: number) => value > 0,
           low,
           high: mean,
-          tolerance: AutoMovieEngineFilmTolerance.RIGID,
+          tolerance: AutoMovieCoreFilmTolerance.RIGID,
         });
         if (discomfort(boundary.low) <= 0) return boundary.low;
       }
       if (discomfort(high) <= 0) {
-        const boundary = AutoMovieEngineMath.bracketedCrossing({
+        const boundary = AutoMovieCoreMath.bracketedCrossing({
           f: discomfort,
           past: (value: number) => value <= 0,
           low: mean,
           high,
-          tolerance: AutoMovieEngineFilmTolerance.RIGID,
+          tolerance: AutoMovieCoreFilmTolerance.RIGID,
         });
         if (discomfort(boundary.high) <= 0) return boundary.high;
       }
@@ -325,7 +325,7 @@ export function motionHumanMeetingKind(
         (role: IAutoMovieMotionHumanMeeting.IShareRole): string =>
           `${role.name}=${role.side}`,
       )
-      .sort(AutoMovieEngineText.compareCodeUnits)
+      .sort(AutoMovieCoreText.compareCodeUnits)
       .join(",")}${fixed === undefined ? "" : `@${fixed.x},${fixed.y},${fixed.z}`}${props.hold === undefined ? "" : `:${props.hold}`}`,
     roles: entry.roles.map(
       (role: IAutoMovieMotionHumanMeeting.IKindRole): string => role.name,
@@ -399,7 +399,7 @@ export function motionHumanMeetingKind(
         distance:
           point === undefined
             ? 0
-            : AutoMovieEngineVector3.distance(
+            : AutoMovieCoreVector3.distance(
                 definition(role).rest(role),
                 point,
               ),

@@ -7,12 +7,12 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
@@ -33,13 +33,13 @@ test.each(["bear", "grip"] as const)("pins a fixed hand between keyed postures d
   const context = motionActionContext(body, {});
   const palm = body.surfaces.regions.palmRight;
   const bones = body.poseResolution.resolveMap(context.entry.pose);
-  const hand = bones[AutoMovieEngineBoneIndex[palm.bone]]!;
-  const point = AutoMovieEngineVector3.add(
+  const hand = bones[AutoMovieCoreBoneIndex[palm.bone]]!;
+  const point = AutoMovieCoreVector3.add(
     hand.worldPosition,
-    AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, palm.point),
+    AutoMovieCoreQuaternion.rotateVector(hand.worldRotation, palm.point),
   );
-  const outward = AutoMovieEngineVector3.scale(
-    AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, palm.normal),
+  const outward = AutoMovieCoreVector3.scale(
+    AutoMovieCoreQuaternion.rotateVector(hand.worldRotation, palm.normal),
     -1,
   );
   const phases: IAutoMovieMotionHumanPhases<"start" | "end" | "hold"> = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult(context, {
@@ -54,7 +54,7 @@ test.each(["bear", "grip"] as const)("pins a fixed hand between keyed postures d
         type: "world",
         transform: {
           position: point,
-          rotation: AutoMovieEngineMath.rotationBetween({ x: 0, y: 1, z: 0 }, outward),
+          rotation: AutoMovieCoreMath.rotationBetween({ x: 0, y: 1, z: 0 }, outward),
         },
       },
     }],
@@ -71,7 +71,7 @@ test.each(["bear", "grip"] as const)("pins a fixed hand between keyed postures d
   const wrist = prepareReadPreparedVector(arm.position);
   for (const time of [0, 0.4, 1])
     assert.ok(
-      AutoMovieEngineVector3.distance(wrist(time), hand.worldPosition) <=
-        AutoMovieEngineFilmTolerance.SITE,
+      AutoMovieCoreVector3.distance(wrist(time), hand.worldPosition) <=
+        AutoMovieCoreFilmTolerance.SITE,
     );
 });

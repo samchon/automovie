@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 /**
  * The first film second at which the clock has reached a plan second.
@@ -9,7 +9,7 @@ export function prepareToFilm(
 ): (planned: number) => number {
   const last: number = clock.length - 1;
   const reached: (planned: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
       last,
       (index: number): number => clock[index]!,
     );

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -134,17 +134,17 @@ export function prepareBaseKneelRise<Instant extends string>(
     display(readDescent(landed, [])),
   );
   const position: number = entered === undefined
-    ? AutoMovieEngineFilmTolerance.SITE
-    : AutoMovieEngineFilmTolerance.REFINEMENT;
+    ? AutoMovieCoreFilmTolerance.SITE
+    : AutoMovieCoreFilmTolerance.REFINEMENT;
   const attitude: number = entered === undefined
-    ? AutoMovieEngineFilmTolerance.SITE_ATTITUDE
-    : AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE;
+    ? AutoMovieCoreFilmTolerance.SITE_ATTITUDE
+    : AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE;
   if (observed.some((bone): boolean => {
-    const index: number = AutoMovieEngineBoneIndex[bone];
+    const index: number = AutoMovieCoreBoneIndex[bone];
     return (
-      AutoMovieEngineVector3.distance(drawn[index]!.worldPosition, expected[index]!.worldPosition) >
+      AutoMovieCoreVector3.distance(drawn[index]!.worldPosition, expected[index]!.worldPosition) >
         position ||
-      AutoMovieEngineQuaternion.angle(drawn[index]!.worldRotation, expected[index]!.worldRotation) >
+      AutoMovieCoreQuaternion.angle(drawn[index]!.worldRotation, expected[index]!.worldRotation) >
         (attitude * Math.PI) / 180
     );
   }))

@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -93,7 +93,7 @@ export function* athleticsCases(
     const window: number[] = [];
     for (let t: number = set; t <= gun + 1e-9; t += 1 / 24) window.push(t);
     const mass: IAutoMovieResolveCenterOfMass.IModel =
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
+      AutoMovieCoreKinematics.resolveAutoMovieCenterOfMass(
         body.skeleton,
         body.profile,
       );
@@ -148,9 +148,9 @@ export function* athleticsCases(
         );
       }
     const place: ReturnType<
-      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
+      typeof AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace
     > =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(mass);
+      AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(mass);
     verdicts.push(
       TouchVerdicts.within(
         "centre of mass behind the start line",

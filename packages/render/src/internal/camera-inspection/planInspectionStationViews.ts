@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBuiltEnvironment,
-  AutoMovieEngineFraming,
-  AutoMovieEngineText,
-} from "@automovie/engine";
+  AutoMovieCoreBuiltEnvironment,
+  AutoMovieCoreFraming,
+  AutoMovieCoreText,
+} from "@automovie/core";
 import type {
   IAutoMovieBuiltElement,
   IAutoMovieBuiltEnvironment,
@@ -52,7 +52,7 @@ export function planInspectionStationViews(
     const model: IAutoMovieModel | undefined = models.get(piece.model);
     if (model === undefined) continue;
     const rest: IAutoMovieComputeModelRestExtent.IResult =
-      AutoMovieEngineFraming.computeModelRestExtent(model);
+      AutoMovieCoreFraming.computeModelRestExtent(model);
     if (rest !== null) obstacles.push(stagedBox(piece, rest));
   }
 
@@ -60,7 +60,7 @@ export function planInspectionStationViews(
   for (const building of environment.builtEnvironments)
     for (const space of building.spaces) {
       const stations: IAutoMovieSpaceObservationStation[] =
-        AutoMovieEngineBuiltEnvironment.spaceObservationStations(
+        AutoMovieCoreBuiltEnvironment.spaceObservationStations(
           building,
           space.id,
           { obstacles },
@@ -88,7 +88,7 @@ export function planInspectionStationViews(
     }
   return Object.fromEntries(
     [...views.keys()]
-      .sort(AutoMovieEngineText.compareCodeUnits)
+      .sort(AutoMovieCoreText.compareCodeUnits)
       .map(
         (
           key: string,

@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -55,16 +55,16 @@ export function prepareFootwearHeelFrame(
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform {
   const foot: number =
     side === "left"
-      ? AutoMovieEngineBoneIndex.leftFoot
-      : AutoMovieEngineBoneIndex.rightFoot;
+      ? AutoMovieCoreBoneIndex.leftFoot
+      : AutoMovieCoreBoneIndex.rightFoot;
   const read: ReturnType<typeof prepareReadFootBones> =
     prepareReadFootBones(body, requested);
   const sockets: ReturnType<typeof prepareHumanFootSockets> =
     prepareHumanFootSockets(body, side);
   const spin: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(UP);
+    AutoMovieCoreQuaternion.prepareAxisAngle(UP);
   const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
-    AutoMovieEngineMath.prepareConvexHull2D();
+    AutoMovieCoreMath.prepareConvexHull2D();
   const cores: Map<IAutoMoviePhysicalShape, readonly IAutoMovieVector3[]> =
     new Map();
   // Each collider's core in its segment frame stays fixed as the foot moves.
@@ -72,11 +72,11 @@ export function prepareFootwearHeelFrame(
     const known: readonly IAutoMovieVector3[] | undefined = cores.get(shape);
     if (known !== undefined) return known;
     const points: readonly IAutoMovieVector3[] =
-      AutoMovieEnginePhysics.physicalShapeCore(shape).map(
+      AutoMovieCorePhysics.physicalShapeCore(shape).map(
         (local: IAutoMovieVector3): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.add(
             shape.transform.position,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               shape.transform.rotation,
               local,
             ),
@@ -89,19 +89,19 @@ export function prepareFootwearHeelFrame(
     const bones: IAutoMovieResolvedBones = read(posture);
     const [rear, ball]: ReturnType<typeof sockets> = sockets(bones);
     const ankle: IAutoMovieVector3 = bones[foot]!.worldPosition;
-    const forward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(ball!.point, rear!.point),
+    const forward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(ball!.point, rear!.point),
     );
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.cross(
-        AutoMovieEngineVector3.subtract(ankle, rear!.point),
+    const across: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.cross(
+        AutoMovieCoreVector3.subtract(ankle, rear!.point),
         forward,
       ),
     );
-    const up: IAutoMovieVector3 = AutoMovieEngineVector3.cross(forward, across);
+    const up: IAutoMovieVector3 = AutoMovieCoreVector3.cross(forward, across);
     const socketed: IAutoMovieRigidTransform = {
       position: rear!.point,
-      rotation: AutoMovieEngineMath.quaternionFromBasis(across, up, forward),
+      rotation: AutoMovieCoreMath.quaternionFromBasis(across, up, forward),
     };
     const parts: readonly IPlacedSegment[] = place(bones, socketed);
     const bound: ReturnType<typeof prepareBounds> = prepareBounds(parts);
@@ -109,9 +109,9 @@ export function prepareFootwearHeelFrame(
       parts.flatMap((part: IPlacedSegment): IAutoMovieVector3[] =>
         part.shapes.flatMap(({ shape }: IPreparedShape): IAutoMovieVector3[] =>
           core(shape).map((local: IAutoMovieVector3): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.add(
+            AutoMovieCoreVector3.add(
               part.pose.position,
-              AutoMovieEngineQuaternion.rotateVector(part.pose.rotation, local),
+              AutoMovieCoreQuaternion.rotateVector(part.pose.rotation, local),
             ),
           ),
         ),
@@ -139,9 +139,9 @@ export function prepareFootwearHeelFrame(
     // frame's; the fitted frame is that turn's inverse, moved across to the
     // strip's middle.
     const inverse: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.inverse(best);
-    return AutoMovieEngineRigidTransform.prepareCompose(socketed)({
-      position: AutoMovieEngineQuaternion.rotateVector(inverse, {
+      AutoMovieCoreQuaternion.inverse(best);
+    return AutoMovieCoreRigidTransform.prepareCompose(socketed)({
+      position: AutoMovieCoreQuaternion.rotateVector(inverse, {
         x: (least.min.x + least.max.x) / 2,
         y: 0,
         z: 0,

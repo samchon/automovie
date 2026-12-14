@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -8,9 +8,9 @@ import { crossedArm } from "./crossedArm";
 
 describe("crossedArm", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const at = (points: Partial<Record<keyof typeof AutoMovieEngineBoneIndex, IAutoMovieVector3>>): IAutoMovieResolvedBones => {
+  const at = (points: Partial<Record<keyof typeof AutoMovieCoreBoneIndex, IAutoMovieVector3>>): IAutoMovieResolvedBones => {
     const bones = Array.from({ length: 64 }, () => ({ worldPosition: { x: 0, y: 0, z: 0 }, worldRotation: { x: 0, y: 0, z: 0, w: 1 } }));
-    for (const [name, point] of Object.entries(points)) bones[AutoMovieEngineBoneIndex[name as keyof typeof AutoMovieEngineBoneIndex]] = { worldPosition: point!, worldRotation: { x: 0, y: 0, z: 0, w: 1 } };
+    for (const [name, point] of Object.entries(points)) bones[AutoMovieCoreBoneIndex[name as keyof typeof AutoMovieCoreBoneIndex]] = { worldPosition: point!, worldRotation: { x: 0, y: 0, z: 0, w: 1 } };
     return bones as unknown as IAutoMovieResolvedBones;
   };
   const bones: IAutoMovieResolvedBones = at({

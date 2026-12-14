@@ -1,14 +1,14 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineDefaultJointAxes,
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionJointProjection,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreDefaultJointAxes,
+  AutoMovieCoreHumanoidJointAxes,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMotionJointProjection,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -107,12 +107,12 @@ export function prepareCoupledMount(
   const errors: IAutoMovieMotionError[] = [];
   for (const { side, candidate } of treads) {
     const hip: number = side === "left"
-      ? AutoMovieEngineBoneIndex.leftUpperLeg
-      : AutoMovieEngineBoneIndex.rightUpperLeg;
+      ? AutoMovieCoreBoneIndex.leftUpperLeg
+      : AutoMovieCoreBoneIndex.rightUpperLeg;
     const foot: number = side === "left"
-      ? AutoMovieEngineBoneIndex.leftFoot
-      : AutoMovieEngineBoneIndex.rightFoot;
-    if (hips[hip] === undefined || hips[foot] === undefined || hips[AutoMovieEngineBoneIndex[candidate.anchor.bone]] === undefined)
+      ? AutoMovieCoreBoneIndex.leftFoot
+      : AutoMovieCoreBoneIndex.rightFoot;
+    if (hips[hip] === undefined || hips[foot] === undefined || hips[AutoMovieCoreBoneIndex[candidate.anchor.bone]] === undefined)
       errors.push(mountFootrestError(support, "the " + side + " tread requires a resolved hip, foot and bearing point", side));
   }
   if (errors.length !== 0) return { success: false, value: null, errors };
@@ -133,9 +133,9 @@ export function prepareCoupledMount(
     }),
   );
   const advance = supportedReach(body, support, anchors, hips);
-  const root = AutoMovieEngineVector3.add(preferred.root, advance);
+  const root = AutoMovieCoreVector3.add(preferred.root, advance);
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     support.seat.frame.rotation,
     FORWARD,
   );
@@ -147,18 +147,18 @@ export function prepareCoupledMount(
     const hip: IAutoMovieResolvedBone =
       hips[
         side === "left"
-          ? AutoMovieEngineBoneIndex.leftUpperLeg
-          : AutoMovieEngineBoneIndex.rightUpperLeg
+          ? AutoMovieCoreBoneIndex.leftUpperLeg
+          : AutoMovieCoreBoneIndex.rightUpperLeg
       ]!;
-    const joint = AutoMovieEngineVector3.add(hip.worldPosition, advance);
-    const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const joint = AutoMovieCoreVector3.add(hip.worldPosition, advance);
+    const across: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       support.seat.frame.rotation,
       LEFT,
     );
-    const outward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const outward: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       across,
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(
           frame.position,
           support.seat.frame.position,
         ),
@@ -170,7 +170,7 @@ export function prepareCoupledMount(
     const bend: IAutoMovieVector3 | null = kneeAt(
       joint,
       ankle.position,
-      AutoMovieEngineVector3.add(joint, outward),
+      AutoMovieCoreVector3.add(joint, outward),
     );
     if (bend === null) {
       errors.push(
@@ -188,11 +188,11 @@ export function prepareCoupledMount(
     // sole reaches the iron. Keep the same reach circle and bisect the
     // outward and forward poles for a flexed riding stance.
     flexions.push((): void => {
-      const pole: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        outward, AutoMovieEngineVector3.scale(forward, AutoMovieEngineVector3.length(outward)),
+      const pole: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+        outward, AutoMovieCoreVector3.scale(forward, AutoMovieCoreVector3.length(outward)),
       );
       const diagonal: IAutoMovieVector3 | null = kneeAt(
-        joint, ankle.position, AutoMovieEngineVector3.add(joint, pole),
+        joint, ankle.position, AutoMovieCoreVector3.add(joint, pole),
       );
       forwardLimbs[side === "left" ? "leftLeg" : "rightLeg"] = {
         point: ankle.position, bend: diagonal ?? bend,
@@ -216,38 +216,38 @@ export function prepareCoupledMount(
       side === "left" ? "leftFoot" : "rightFoot";
     const def: IAutoMovieBone | undefined = readHumanBone(body, footBone);
     if (def === undefined) continue;
-    const rest: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    const rest: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       def.rest.rotation,
     );
-    const project: ReturnType<typeof AutoMovieEngineMotionJointProjection.prepare> =
-      AutoMovieEngineMotionJointProjection.prepare({
+    const project: ReturnType<typeof AutoMovieCoreMotionJointProjection.prepare> =
+      AutoMovieCoreMotionJointProjection.prepare({
         domain: {
           bone: footBone,
-          constraint: AutoMovieEngineKinematics.getConstraint(
+          constraint: AutoMovieCoreKinematics.getConstraint(
             footBone,
             def.constraint ?? null,
           ),
         },
-        basis: AutoMovieEngineKinematics.normalizeJointAxes(
+        basis: AutoMovieCoreKinematics.normalizeJointAxes(
           def.axes ??
-            AutoMovieEngineHumanoidJointAxes[footBone] ??
-            AutoMovieEngineDefaultJointAxes,
+            AutoMovieCoreHumanoidJointAxes[footBone] ??
+            AutoMovieCoreDefaultJointAxes,
           "jointToQuaternion axes",
         ),
-        frame: AutoMovieEngineHumanoidRestFrame[footBone],
-        clamp: AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
+        frame: AutoMovieCoreHumanoidRestFrame[footBone],
+        clamp: AutoMovieCoreKinematics.prepareClampJointToSkeletonOf(
           footBone,
           body.skeleton,
         ),
       });
     level.push((bones: IAutoMovieResolvedBones, joints: IAutoMovieMotionHumanPosture["joints"]): void => {
-      const lower: IAutoMovieResolvedBone | undefined = bones[AutoMovieEngineBoneIndex[lowerBone]];
+      const lower: IAutoMovieResolvedBone | undefined = bones[AutoMovieCoreBoneIndex[lowerBone]];
       if (lower === undefined) return;
-      const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
+      const local: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(
           rest,
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.inverse(lower.worldRotation),
+          AutoMovieCoreQuaternion.multiply(
+            AutoMovieCoreQuaternion.inverse(lower.worldRotation),
             ankle.rotation,
           ),
         ),
@@ -302,7 +302,7 @@ export function prepareCoupledMount(
           ...plate.shape,
           transform: {
             position: { x: 0, y: max.y - depth / 2, z: 0 },
-            rotation: AutoMovieEngineQuaternion.identity(),
+            rotation: AutoMovieCoreQuaternion.identity(),
           },
           halfExtents: {
             x: (max.x - min.x) / 2,
@@ -456,14 +456,14 @@ export function prepareCoupledMount(
       shown,
     );
     const pelvisFrame: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      position: AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
         seatSocket,
       )(
-        bones[AutoMovieEngineBoneIndex[seatSocket.bone]]!,
+        bones[AutoMovieCoreBoneIndex[seatSocket.bone]]!,
       ),
       rotation: support.seat.frame.rotation,
     };
-    const pelvic = AutoMovieEngineRigidTransform.prepareRelative(
+    const pelvic = AutoMovieCoreRigidTransform.prepareRelative(
       support.seat.frame,
     )(pelvisFrame).position;
     const placedBody = prepareHumanColliderPlacement(body)(bones);

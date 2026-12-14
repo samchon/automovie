@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -57,8 +57,8 @@ export function createCanoePaddleArchetype(
   builder.rod(
     "shaft",
     diameter / 2,
-    AutoMovieEngineVector3.create(shoulder, 0, 0),
-    AutoMovieEngineVector3.create(top, 0, 0),
+    AutoMovieCoreVector3.create(shoulder, 0, 0),
+    AutoMovieCoreVector3.create(top, 0, 0),
     {
       color: wood,
     },
@@ -66,8 +66,8 @@ export function createCanoePaddleArchetype(
   builder.rod(
     "top-grip",
     0.017,
-    AutoMovieEngineVector3.create(top, 0, -handleSpan / 2),
-    AutoMovieEngineVector3.create(top, 0, handleSpan / 2),
+    AutoMovieCoreVector3.create(top, 0, -handleSpan / 2),
+    AutoMovieCoreVector3.create(top, 0, handleSpan / 2),
     {
       color: "#5d3c25",
     },
@@ -85,19 +85,19 @@ export function createCanoePaddleArchetype(
   gripPaddleBlade(
     builder,
     "shaftGrip",
-    AutoMovieEngineVector3.create(shoulder + 0.24, 0, 0),
-    AutoMovieEngineVector3.create(1, 0, 0),
+    AutoMovieCoreVector3.create(shoulder + 0.24, 0, 0),
+    AutoMovieCoreVector3.create(1, 0, 0),
     diameter,
     0.14,
   );
   gripPaddleBlade(
     builder,
     "topGrip",
-    AutoMovieEngineVector3.create(top, 0, 0),
-    AutoMovieEngineVector3.create(0, 0, 1),
+    AutoMovieCoreVector3.create(top, 0, 0),
+    AutoMovieCoreVector3.create(0, 0, 1),
     0.034,
     handleSpan,
-    AutoMovieEngineVector3.create(1, 0, 0),
+    AutoMovieCoreVector3.create(1, 0, 0),
   );
   tipPaddleBlade(builder, "bladeTip", -half, -1, d.bladeWidth);
   return { success: true, value: builder.build(d.mass) };

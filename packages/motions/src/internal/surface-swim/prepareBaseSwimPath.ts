@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -68,7 +68,7 @@ export function prepareBaseSwimPath(
     ["hips"],
   );
   const hips: IAutoMovieVector3 =
-    bones(entry.pose)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    bones(entry.pose)[AutoMovieCoreBoneIndex.hips]!.worldPosition;
   const distance: number = Math.hypot(last.x - hips.x, last.z - hips.z);
   const metresPerCycle: number = stroke === "butterfly"
     ? BUTTERFLY_V50_SPEED * BUTTERFLY_PERIOD
@@ -76,7 +76,7 @@ export function prepareBaseSwimPath(
   const cycles: number = Math.round(distance / metresPerCycle);
   if (
     !Number.isInteger(cycles) || cycles < 1 ||
-    Math.abs(distance - cycles * metresPerCycle) > AutoMovieEngineFilmTolerance.SITE
+    Math.abs(distance - cycles * metresPerCycle) > AutoMovieCoreFilmTolerance.SITE
   )
     return refuse(distance, "the terminal point must finish a whole number of stroke cycles");
 
@@ -112,9 +112,9 @@ export function prepareBaseSwimPath(
   const notices: Pick<IPathResult, "warnings"> = warnings.length === 0
     ? {}
     : { warnings };
-  if (AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(at(motion, 0), hips),
-  ) > AutoMovieEngineFilmTolerance.SITE)
+  if (AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(at(motion, 0), hips),
+  ) > AutoMovieCoreFilmTolerance.SITE)
     return outside(hips, "the displayed hips must enter at the stroke's surface depth");
   let preceding: number = 0;
   for (const [index, point] of path.entries()) {
@@ -122,9 +122,9 @@ export function prepareBaseSwimPath(
     if (!planned.success && time > motion.end) break;
     if (
       preceding >= time ||
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(at(motion, Math.min(time, motion.end)), point),
-      ) > AutoMovieEngineFilmTolerance.SITE
+      AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(at(motion, Math.min(time, motion.end)), point),
+      ) > AutoMovieCoreFilmTolerance.SITE
     )
       return outside(point, `waypoint ${index + 1} falls off the straight surface stroke`);
     preceding = time;
@@ -140,7 +140,7 @@ export function prepareBaseSwimPath(
   function at(motion: IHumanPlan, time: number): IAutoMovieVector3 {
     return bones(
       resolve(motion.posture(time)).pose,
-    )[AutoMovieEngineBoneIndex.hips]!
+    )[AutoMovieCoreBoneIndex.hips]!
       .worldPosition;
   }
   function outside(value: unknown, reason: string): IPathResult {

@@ -9,7 +9,7 @@ import type { ILeggedTableSlot } from "../leggedTable-operations/ILeggedTableSlo
  * The strides of a legged plan: each stride's gait and lead, the gait's stride
  * clock it runs on, and each foot's touchdown and duty in it.
  *
- * A stride runs on its gait's own clock (`AutoMovieEngineMotionCycle
+ * A stride runs on its gait's own clock (`AutoMovieCoreMotionCycle
  * .fromDistance` over the trajectory's speed profile), from one turn of that clock
  * to the next, so the cadence changes from one stride to the next as the gait
  * does. Touchdowns are turns of the stride's clock from its start: a foot at

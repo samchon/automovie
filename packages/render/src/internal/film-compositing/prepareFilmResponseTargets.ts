@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmResponse } from "@automovie/engine";
+import { AutoMovieCoreFilmResponse } from "@automovie/core";
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -32,7 +32,7 @@ export function prepareFilmResponseTargets(
   const targets: IFilmTargets = stage.targets;
   const uniforms: Record<string, THREE.IUniform> = stage.final.uniforms;
   const m: number[] =
-    AutoMovieEngineFilmResponse.autoMovieFilmResponseMatrix(optics);
+    AutoMovieCoreFilmResponse.autoMovieFilmResponseMatrix(optics);
   uniforms.tLinear!.value = targets.linear.texture;
   uniforms.tDepth!.value = targets.linear.depthTexture;
   stage.response.set(

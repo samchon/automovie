@@ -12,7 +12,7 @@ import { prepareWalkLegLean } from "./prepareWalkLegLean";
 /**
  * Prepare one exact heading through a foot's repeated ankle-clearance trials:
  * a foot that bears no weight, its rotation kept inside the unloaded ankle's
- * range relative to its shank (`AutoMovieEngineAnkleDorsiflexion.unloaded` and `PLANTAR`),
+ * range relative to its shank (`AutoMovieCoreAnkleDorsiflexion.unloaded` and `PLANTAR`),
  * less `ANKLE`.
  * Parameter body: The measured leg geometry, fixed through the trials.
  * Returns: By the foot heading in degrees at a trial loop's start, the rotation

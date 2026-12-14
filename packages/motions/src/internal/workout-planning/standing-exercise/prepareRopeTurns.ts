@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -120,18 +120,18 @@ export function prepareRopeTurns(
   if (!arc.success) return withContactWarnings(arc, pivot);
   const axle: IAutoMovieRigidTransform = pivot.value;
   const crown: IAutoMovieRigidTransform = arc.value;
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     axle.rotation,
     UP,
   );
-  const relative: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const relative: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     crown.position,
     axle.position,
   );
-  const lower: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const lower: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     axle.position,
-    AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.prepareAxisAngle(axis)(180),
+    AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.prepareAxisAngle(axis)(180),
       relative,
     ),
   );
@@ -140,10 +140,10 @@ export function prepareRopeTurns(
   })(0);
   if (!contact.success) return withContactWarnings(contact, pivot, arc);
   const floor: number = contact.value.position.y;
-  const lift: number = AutoMovieEngineGravity.STANDARD * flight ** 2 / 8;
-  const radius: number = AutoMovieEngineVector3.length(relative) - crank.radius;
+  const lift: number = AutoMovieCoreGravity.STANDARD * flight ** 2 / 8;
+  const radius: number = AutoMovieCoreVector3.length(relative) - crank.radius;
   const footClearance: number = lower.y - floor;
-  if (Math.abs(axis.y) > AutoMovieEngineFilmTolerance.SITE || radius <= 0 ||
+  if (Math.abs(axis.y) > AutoMovieCoreFilmTolerance.SITE || radius <= 0 ||
       crown.position.y < floor + context.body.measure.stature ||
       footClearance < 0 || footClearance + 2 * radius > lift)
     return withContactWarnings(refuseHumanMotion({
@@ -172,7 +172,7 @@ export function prepareRopeTurns(
   });
   if (!clock.success) return withContactWarnings(clock, pivot, arc, contact);
   const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
-  const depth: number = AutoMovieEngineGravity.STANDARD * flight * ground / 4;
+  const depth: number = AutoMovieCoreGravity.STANDARD * flight * ground / 4;
   const bend: number = 2 * Math.acos(1 - depth / (context.body.measure.thigh + context.body.measure.shank)) * 180 / Math.PI;
   const tall: ReturnType<typeof standingWorkoutUpright> = standingWorkoutUpright(
     context.entry.posture.joints,
@@ -220,10 +220,10 @@ export function prepareRopeTurns(
     (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
       const under: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [base]);
       const initial: number = rope.state?.(context.offset)?.[rotation] ?? 0;
-      const keys: AutoMovieEngineMotionKeyCurve.IKey[] = [
+      const keys: AutoMovieCoreMotionKeyCurve.IKey[] = [
         { type: "stop", time: 0, value: initial },
         { type: "stop", time: enter, value: initial },
-        ...reps.flatMap((n: number): AutoMovieEngineMotionKeyCurve.IKey[] => [
+        ...reps.flatMap((n: number): AutoMovieCoreMotionKeyCurve.IKey[] => [
           { type: "pass", time: phases.time(`ropeUnder${n}`), value: initial + 360 * (n - 0.5) },
           {
             type: n === count ? "stop" : "pass",

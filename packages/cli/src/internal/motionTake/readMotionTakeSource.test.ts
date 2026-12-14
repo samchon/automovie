@@ -48,7 +48,7 @@ describe("readMotionTakeSource", () => {
           { path: "tsconfig.json", sha256: sha256("{}") },
         ],
         providers: [
-          { id: "npm:@automovie/engine", version: "1.0.0" },
+          { id: "npm:@automovie/core", version: "1.0.0" },
           { id: "npm:@automovie/motions", version: "1.1.0" },
           { id: "motions:sway", version: "2.0.0" },
         ],
@@ -160,7 +160,7 @@ async function withProduction(run: (root: string) => Promise<void>): Promise<voi
     await fs.mkdir(path.join(root, "media"));
     await fs.writeFile(path.join(root, "media", "cue.json"), "{}");
     for (const [name, version] of [
-      ["@automovie/engine", "1.0.0"],
+      ["@automovie/core", "1.0.0"],
       ["@automovie/motions", "1.1.0"],
     ] as const) {
       const folder: string = path.join(root, "node_modules", ...name.split("/"));

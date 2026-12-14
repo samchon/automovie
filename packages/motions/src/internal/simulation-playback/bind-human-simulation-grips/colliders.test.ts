@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMoviePhysicalShape, IAutoMovieRigidTransform } from "@automovie/interface";
 
 
@@ -28,8 +28,8 @@ function pose(x: number): IAutoMovieRigidTransform {
  */
 function gripping(): IGripping {
   const places: (number | undefined)[] = [];
-  places[AutoMovieEngineBoneIndex.hips] = 0;
-  places[AutoMovieEngineBoneIndex.leftHand] = 1;
+  places[AutoMovieCoreBoneIndex.hips] = 0;
+  places[AutoMovieCoreBoneIndex.leftHand] = 1;
   return {
     member: {
       profile: {

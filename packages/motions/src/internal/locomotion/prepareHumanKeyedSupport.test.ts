@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBody,
@@ -61,10 +61,10 @@ describe("prepareHumanKeyedSupport fixed-cycle reuse, self-contacts, and forearm
     const palms1: number = burpeePlan.events.find((e) => e.name === "palms1")!.time;
     const plank1: number = burpeePlan.events.find((e) => e.name === "plank1")!.time;
     assert.ok(
-      AutoMovieEngineVector3.distance(
+      AutoMovieCoreVector3.distance(
         readBurpee(chest1, [], undefined).root,
         readBurpee(chest2, [], undefined).root,
-      ) <= AutoMovieEngineFilmTolerance.REFINEMENT,
+      ) <= AutoMovieCoreFilmTolerance.REFINEMENT,
       "repeated burpee chest-down keys must coincide",
     );
     const resolve = prepareResolveHumanPosture(body);
@@ -78,13 +78,13 @@ describe("prepareHumanKeyedSupport fixed-cycle reuse, self-contacts, and forearm
         [leftPalm, { x: 0.21, y: 0, z: 0.51 }],
         [rightPalm, { x: -0.21, y: 0, z: 0.51 }],
       ] as const) {
-        const bone = sampleBones[AutoMovieEngineBoneIndex[surface.bone]]!;
-        const palmWorld = AutoMovieEngineVector3.add(
+        const bone = sampleBones[AutoMovieCoreBoneIndex[surface.bone]]!;
+        const palmWorld = AutoMovieCoreVector3.add(
           bone.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, surface.point),
+          AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, surface.point),
         );
         assert.ok(
-          AutoMovieEngineVector3.distance(palmWorld, target) <= AutoMovieEngineFilmTolerance.SITE,
+          AutoMovieCoreVector3.distance(palmWorld, target) <= AutoMovieCoreFilmTolerance.SITE,
           `${surface.bone} must stay on its floor anchor at ${sampleTime} s`,
         );
       }

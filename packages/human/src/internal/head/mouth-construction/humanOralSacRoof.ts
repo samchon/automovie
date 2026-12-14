@@ -1,4 +1,4 @@
-import { AutoMovieEnginePchip64 } from "@automovie/engine";
+import { AutoMovieCorePchip64 } from "@automovie/core";
 import type {
   IAutoMovieHumanToothPlacement,
   IAutoMovieViewPart,
@@ -155,13 +155,13 @@ export function humanOralSacRoof(props: {
     points: readonly [number, number, number][],
   ): (s: number) => [number, number] {
     const xs: number[] = points.map((p): number => p[0]);
-    const [u, v] = [1, 2].map((k: number): AutoMovieEnginePchip64 => {
+    const [u, v] = [1, 2].map((k: number): AutoMovieCorePchip64 => {
       const values: number[] = points.map((p): number => p[k]!);
-      const slopes: number[] = AutoMovieEnginePchip64.slopes(xs, values);
+      const slopes: number[] = AutoMovieCorePchip64.slopes(xs, values);
       slopes[0] = 0;
       slopes[slopes.length - 1] = 0;
-      return new AutoMovieEnginePchip64(xs, values, slopes);
-    }) as [AutoMovieEnginePchip64, AutoMovieEnginePchip64];
+      return new AutoMovieCorePchip64(xs, values, slopes);
+    }) as [AutoMovieCorePchip64, AutoMovieCorePchip64];
     return (s: number): [number, number] => {
       const x: number = Math.min(xs.at(-1)!, Math.max(xs[0]!, s));
       return [u.at(x), v.at(x)];

@@ -1,4 +1,4 @@
-import { AutoMovieEngineCollision } from "@automovie/engine";
+import { AutoMovieCoreCollision } from "@automovie/core";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMoviePlacedContinuity,
@@ -45,7 +45,7 @@ export function observePlacedScene(
     for (const [body, segments] of Object.entries(physicalFrame.bodies))
       for (const [bone, segment] of Object.entries(segments)) {
         const result: IAutoMoviePlacedContinuity.IResult =
-          AutoMovieEngineCollision.measurePlacedContinuity({
+          AutoMovieCoreCollision.measurePlacedContinuity({
             kind: "transform",
             path: `physical.bodies[${JSON.stringify(body)}][${JSON.stringify(bone)}]`,
             observation: {

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieEffector,
@@ -23,7 +23,7 @@ export function bindLeggedSwingFold(
   );
   const axis: IAutoMovieVector3 | undefined = chain[index]?.axes?.flexion;
   const length: number =
-    axis === undefined ? 0 : AutoMovieEngineVector3.length(axis);
+    axis === undefined ? 0 : AutoMovieCoreVector3.length(axis);
   if (
     (chain.length !== 4 && chain.length !== 5) ||
     index !== chain.length - 2 ||
@@ -43,7 +43,7 @@ export function bindLeggedSwingFold(
     return null;
   return {
     index,
-    axis: AutoMovieEngineVector3.scale(axis, 1 / length),
+    axis: AutoMovieCoreVector3.scale(axis, 1 / length),
     direction: fold.direction,
     range,
   };

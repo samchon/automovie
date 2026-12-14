@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineRigidTransform,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreRigidTransform,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -76,14 +76,14 @@ export function prepareHumanGuardFoot(
   const position: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
     type: "vector",
     keys: keys.map(
-      ({ type, time, ankle }: IHumanLegKey): AutoMovieEngineMotionKeyCurve.IVectorKey =>
+      ({ type, time, ankle }: IHumanLegKey): AutoMovieCoreMotionKeyCurve.IVectorKey =>
         ({ type, time, value: ankle }),
     ),
   });
   const rotation: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
     type: "rotation",
     keys: keys.map(
-      ({ type, time, rotation }: IHumanLegKey): AutoMovieEngineMotionKeyCurve.IRotationKey =>
+      ({ type, time, rotation }: IHumanLegKey): AutoMovieCoreMotionKeyCurve.IRotationKey =>
         ({ type, time, value: rotation }),
     ),
   });
@@ -109,7 +109,7 @@ export function prepareHumanGuardFoot(
       position,
       rotation,
       parent: (time: number): IAutoMovieRigidTransform =>
-        AutoMovieEngineRigidTransform.prepareCompose({
+        AutoMovieCoreRigidTransform.prepareCompose({
           position: readRoot(time),
           rotation: readHeading(time),
         })(parent),

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -15,12 +15,12 @@ export function prepareHumanFrameShoulder(
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform {
   const arm = side === "left" ? "leftUpperArm" : "rightUpperArm";
   const posed = prepareHumanPostureBones(context.body, [arm, "chest"]);
-  const index = AutoMovieEngineBoneIndex[arm];
+  const index = AutoMovieCoreBoneIndex[arm];
   return (posture) => {
     const bones = posed(posture);
     return {
       position: bones[index]!.worldPosition,
-      rotation: bones[AutoMovieEngineBoneIndex.chest]!.worldRotation,
+      rotation: bones[AutoMovieCoreBoneIndex.chest]!.worldRotation,
     };
   };
 }

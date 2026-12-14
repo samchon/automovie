@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
@@ -33,7 +33,7 @@ export function prepareObservedReachFit(
   const live: ReturnType<typeof prepareLiveHumanFrame> =
     prepareLiveHumanFrame(context, target);
   const inverse: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.inverse(reference);
+    AutoMovieCoreRigidTransform.inverse(reference);
   return {
     last,
     delta(posture: IAutoMovieMotionHumanPosture, time: number): ReturnType<IObservedReachFit["delta"]> {
@@ -49,9 +49,9 @@ export function prepareObservedReachFit(
         a.y === b.y &&
         a.z === b.z &&
         a.w === b.w &&
-        AutoMovieEngineVector3.equals(current.position, reference.position)
+        AutoMovieCoreVector3.equals(current.position, reference.position)
         ? undefined
-        : AutoMovieEngineRigidTransform.prepareCompose(current)(inverse);
+        : AutoMovieCoreRigidTransform.prepareCompose(current)(inverse);
       return { ...observed, value };
     },
   };

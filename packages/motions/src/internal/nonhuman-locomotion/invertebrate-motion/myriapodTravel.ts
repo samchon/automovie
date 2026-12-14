@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionChain,
-  AutoMovieEngineMotionCycle,
-} from "@automovie/engine";
+  AutoMovieCoreMotionChain,
+  AutoMovieCoreMotionCycle,
+} from "@automovie/core";
 
 import type { AutoMovieMotionInvertebrate } from "../../../legged/AutoMovieMotionInvertebrate";
 import { prepareStride } from "./prepareStride";
@@ -11,13 +11,13 @@ import { prepareStride } from "./prepareStride";
  *
  * @throws {RangeError} Body reads refuse inadmissible head distance, coincident
  *   chord endpoints or a nonfinite twist.
- * @see {@link AutoMovieEngineMotionChain.alongCurve} for span and twist.
- * @see {@link AutoMovieEngineMotionCycle.metachronal} for gait admission.
+ * @see {@link AutoMovieCoreMotionChain.alongCurve} for span and twist.
+ * @see {@link AutoMovieCoreMotionCycle.metachronal} for gait admission.
  * @see {@link https://doi.org/10.1242/jeb.244688 | Diaz et al. on direct and retrograde centipede stepping}
  */
 export function myriapodTravel(props: AutoMovieMotionInvertebrate.IMyriapodTravel): AutoMovieMotionInvertebrate.IMyriapodResult {
-  const body: ReturnType<typeof AutoMovieEngineMotionChain.alongCurve> =
-    AutoMovieEngineMotionChain.alongCurve({
+  const body: ReturnType<typeof AutoMovieCoreMotionChain.alongCurve> =
+    AutoMovieCoreMotionChain.alongCurve({
       links: props.segments,
       path: props.path,
       head: props.head,
@@ -34,7 +34,7 @@ export function myriapodTravel(props: AutoMovieMotionInvertebrate.IMyriapodTrave
     {
       ...props.stride,
       pairs: bindings.map(
-        ({ pair }): AutoMovieEngineMotionCycle.IMetachronalPair => pair,
+        ({ pair }): AutoMovieCoreMotionCycle.IMetachronalPair => pair,
       ),
     },
   );

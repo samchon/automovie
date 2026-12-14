@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -44,8 +44,8 @@ export function prepareHumanBoneSelector(
   }
   const link: AutoMovieHumanoidBone = target.link as AutoMovieHumanoidBone;
   if (body === undefined || (target.type === "link" &&
-      (!Object.hasOwn(AutoMovieEngineBoneIndex, link) ||
-      body.bones[AutoMovieEngineBoneIndex[link]] === undefined)))
+      (!Object.hasOwn(AutoMovieCoreBoneIndex, link) ||
+      body.bones[AutoMovieCoreBoneIndex[link]] === undefined)))
     return refuseHumanMotion({
       kind: "parameter",
       axis: "target.link",
@@ -65,7 +65,7 @@ export function prepareHumanBoneSelector(
       place: (bone: IAutoMovieRigidTransform): IAutoMovieRigidTransform =>
         point === undefined
           ? bone
-          : AutoMovieEngineRigidTransform.prepareCompose(bone)(point.value),
+          : AutoMovieCoreRigidTransform.prepareCompose(bone)(point.value),
     },
   };
 }

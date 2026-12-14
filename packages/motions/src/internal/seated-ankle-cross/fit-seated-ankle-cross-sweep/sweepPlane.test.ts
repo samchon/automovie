@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEnginePhysics, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCorePhysics, AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ISeatedAnkleCrossShape } from "../ISeatedAnkleCrossShape";
@@ -24,7 +24,7 @@ describe("sweepPlane", () => {
     },
     bounds: { min: { x: 0.04, y: 0.44, z: 0.14 }, max: { x: 0.16, y: 0.56, z: 0.26 } },
   };
-  const boundsOf = AutoMovieEnginePhysics.preparePhysicalShapeBounds(fixed.shape);
+  const boundsOf = AutoMovieCorePhysics.preparePhysicalShapeBounds(fixed.shape);
 
   test("has no plane for a zero direction", () => {
     assert.equal(sweepPlane({ x: 0, y: 0, z: 0 }, fixed, boundsOf), undefined);
@@ -32,7 +32,7 @@ describe("sweepPlane", () => {
 
   test("keeps world Y for an upward sweep: the fixed top is its centre height plus radius", () => {
     const plane: ISweepPlane = sweepPlane({ x: 0, y: 2, z: 0 }, fixed, boundsOf)!;
-    assert.ok(Math.abs(AutoMovieEngineQuaternion.rotateVectorY(plane.rotation, { x: 0, y: 1, z: 0 }) - 1) < 1e-12);
+    assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVectorY(plane.rotation, { x: 0, y: 1, z: 0 }) - 1) < 1e-12);
     assert.ok(Math.abs(plane.fixedMaximum - (0.5 + RADIUS)) < 1e-12);
     assert.equal(plane.fixedScale, projectionScale(fixed));
   });
@@ -50,7 +50,7 @@ describe("sweepPlane", () => {
     ] as IAutoMovieVector3[]) {
       const plane: ISweepPlane = sweepPlane(direction, fixed, boundsOf)!;
       const length: number = Math.hypot(direction.x, direction.y, direction.z);
-      const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(plane.rotation, {
+      const turned: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(plane.rotation, {
         x: direction.x / length,
         y: direction.y / length,
         z: direction.z / length,

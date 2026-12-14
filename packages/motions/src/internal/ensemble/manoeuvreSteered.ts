@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanCrowd,
@@ -39,7 +39,7 @@ export function manoeuvreSteered(
       (m: IAutoMovieMotionHumanEnsemble.IMember): number =>
         Math.sqrt(
           WALK_FROUDE.normal *
-            AutoMovieEngineGravity.STANDARD *
+            AutoMovieCoreGravity.STANDARD *
             m.body.measure.hipHeight,
         ),
     ),

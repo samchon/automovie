@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanStep,
@@ -21,8 +21,8 @@ export function prepareNavigationPrefix(
   let from: IAutoMovieVector3 = path.origin;
   let length: number = 0;
   const spans = path.waypoints.flatMap((to) => {
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
-    const span: number = AutoMovieEngineVector3.length(delta);
+    const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(to, from);
+    const span: number = AutoMovieCoreVector3.length(delta);
     const start: number = length;
     const origin: IAutoMovieVector3 = from;
     from = to;
@@ -34,7 +34,7 @@ export function prepareNavigationPrefix(
     for (const { origin, to, start, span, delta } of spans) {
       if (distance <= start + span) {
         sequence.push(
-          AutoMovieEngineVector3.addScaled(
+          AutoMovieCoreVector3.addScaled(
             origin,
             delta,
             (distance - start) / span,
@@ -52,7 +52,7 @@ export function prepareNavigationPrefix(
   let fitted: IAutoMovieResult.ISuccess<IAutoMovieMotionHumanStep.IPreparedLocomotion, IAutoMovieMotionError> | undefined;
   // Only save measured fits. A discrete gait can change its footfall count
   // as the tested distance changes. No trial can extend beyond a verified leg.
-  while (upper - lower > AutoMovieEngineFilmTolerance.SITE) {
+  while (upper - lower > AutoMovieCoreFilmTolerance.SITE) {
     const middle: number = lower + (upper - lower) / 2;
     if (!(lower < middle && middle < upper)) break;
     const next: ReturnType<typeof prepare> = prepare(at(middle));

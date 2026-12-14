@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -37,8 +37,8 @@ export function buildCartCarriage(
   const middle: number = (rear + ahead) / 2;
   builder.box(
     "body-floor",
-    AutoMovieEngineVector3.create(2 * half, 0.05, length),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(2 * half, 0.05, length),
+    AutoMovieCoreVector3.create(
       0,
       AutoMovieArchetypeCart.CARRIAGE.floor - 0.025,
       middle,
@@ -47,8 +47,8 @@ export function buildCartCarriage(
   );
   builder.box(
     "body-roof",
-    AutoMovieEngineVector3.create(2 * half, 0.05, length),
-    AutoMovieEngineVector3.create(0, top - 0.025, middle),
+    AutoMovieCoreVector3.create(2 * half, 0.05, length),
+    AutoMovieCoreVector3.create(0, top - 0.025, middle),
     { color: AutoMovieArchetypeCart.COLORS.coachPaint },
   );
   for (const [end, z] of [
@@ -57,12 +57,12 @@ export function buildCartCarriage(
   ] as const)
     builder.box(
       `body-${end}`,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         2 * half,
         top - AutoMovieArchetypeCart.CARRIAGE.floor,
         0.04,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         (top + AutoMovieArchetypeCart.CARRIAGE.floor) / 2,
         z,
@@ -84,12 +84,12 @@ export function buildCartCarriage(
     ] as const)
       builder.box(
         `body-${side}-${panel}`,
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           0.04,
           top - AutoMovieArchetypeCart.CARRIAGE.floor,
           z1 - z0,
         ),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           x,
           (top + AutoMovieArchetypeCart.CARRIAGE.floor) / 2,
           (z0 + z1) / 2,
@@ -101,12 +101,12 @@ export function buildCartCarriage(
     const leaf: string = `door-${side}`;
     builder.box(
       leaf,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0.04,
         AutoMovieArchetypeCart.CARRIAGE.door.height,
         AutoMovieArchetypeCart.CARRIAGE.door.width,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         x,
         AutoMovieArchetypeCart.CARRIAGE.floor +
           AutoMovieArchetypeCart.CARRIAGE.door.height / 2,
@@ -118,14 +118,14 @@ export function buildCartCarriage(
       id: `${side}Door`,
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           x,
           AutoMovieArchetypeCart.CARRIAGE.floor +
             AutoMovieArchetypeCart.CARRIAGE.door.height / 2,
           hinge,
         ),
-        AutoMovieEngineVector3.create(0, -sign, 0),
-        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieCoreVector3.create(0, -sign, 0),
+        AutoMovieCoreVector3.create(0, 0, -1),
       ),
       extent: null,
       travel: AutoMovieArchetypeCart.CARRIAGE.door.swing,
@@ -135,13 +135,13 @@ export function buildCartCarriage(
       id: `${side}Aperture`,
       kind: "aperture",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           x,
           AutoMovieArchetypeCart.CARRIAGE.floor,
           middle,
         ),
         UP,
-        AutoMovieEngineVector3.create(0, 0, sign),
+        AutoMovieCoreVector3.create(0, 0, sign),
       ),
       extent: null,
       width: AutoMovieArchetypeCart.CARRIAGE.door.width,
@@ -154,12 +154,12 @@ export function buildCartCarriage(
     AutoMovieArchetypeCart.CARRIAGE.floor + AutoMovieArchetypeCart.CARRIAGE.seat;
   builder.box(
     "seat",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       2 * half - 0.1,
       AutoMovieArchetypeCart.CARRIAGE.seat,
       0.5,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       AutoMovieArchetypeCart.CARRIAGE.floor +
         AutoMovieArchetypeCart.CARRIAGE.seat / 2,
@@ -171,7 +171,7 @@ export function buildCartCarriage(
     id: "seat",
     kind: "seat",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, seat, rear + 0.55),
+      AutoMovieCoreVector3.create(0, seat, rear + 0.55),
     ),
     extent: null,
     depth: 0.5,
@@ -180,8 +180,8 @@ export function buildCartCarriage(
   });
   builder.box(
     "box",
-    AutoMovieEngineVector3.create(1, 0.3, 0.45),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(1, 0.3, 0.45),
+    AutoMovieCoreVector3.create(
       0,
       AutoMovieArchetypeCart.CARRIAGE.box - 0.15,
       wheelbase,
@@ -194,7 +194,7 @@ export function buildCartCarriage(
     id: "box",
     kind: "seat",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         AutoMovieArchetypeCart.CARRIAGE.box,
         wheelbase + 0.225,
@@ -215,14 +215,14 @@ export function buildCartCarriage(
       kind: "rein",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           (sign * AutoMovieArchetypeCart.BOX_HANDS.apart) / 2,
           AutoMovieArchetypeCart.CARRIAGE.box +
             AutoMovieArchetypeCart.REST.elbow,
           wheelbase + 0.225 + AutoMovieArchetypeCart.BOX_HANDS.ahead,
         ),
         UP,
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "power",

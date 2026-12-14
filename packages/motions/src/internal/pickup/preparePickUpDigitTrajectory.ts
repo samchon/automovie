@@ -1,12 +1,12 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -51,17 +51,17 @@ export function preparePickUpDigitTrajectory(
   const bind = body.poseResolution.prepareTuples(bones);
   // Each bone's joint admitted by the skeleton, by its place in the pose.
   const clamps: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareClampJointToSkeletonOf
+    typeof AutoMovieCoreKinematics.prepareClampJointToSkeletonOf
   >[] = [];
   for (const bone of bones)
-    clamps[AutoMovieEngineBoneIndex[bone]] =
-      AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
+    clamps[AutoMovieCoreBoneIndex[bone]] =
+      AutoMovieCoreKinematics.prepareClampJointToSkeletonOf(
         bone,
         body.skeleton,
       );
   // The closed-hand check measures every pose against the collider as it
   // stands, so its distance is prepared once.
-  const touching = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(collider.shape)(
+  const touching = AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(collider.shape)(
     collider.frame,
   );
   const aperture = prepareHumanGripAperture(body, side);
@@ -91,7 +91,7 @@ export function preparePickUpDigitTrajectory(
     for (const bone of bones) {
       const tuple = joints[bone];
       if (tuple === undefined) continue;
-      const j = clamps[AutoMovieEngineBoneIndex[bone]]!({
+      const j = clamps[AutoMovieCoreBoneIndex[bone]]!({
         bone,
         flexion: tuple[0],
         abduction: tuple[1],
@@ -101,7 +101,7 @@ export function preparePickUpDigitTrajectory(
     }
     return bind(admitted)({ skeleton: body.skeleton.id, root: null });
   }
-  const rest = resolve({})[AutoMovieEngineBoneIndex[hand]]!;
+  const rest = resolve({})[AutoMovieCoreBoneIndex[hand]]!;
   const shapes: (Capsule | undefined)[] = [];
   for (const bone of [...thumb, ...index, ...others.flat()]) {
     const capsule = body.profile.segments
@@ -109,32 +109,32 @@ export function preparePickUpDigitTrajectory(
       ?.shapes.find((s): s is Capsule => s.kind === "capsule");
     if (capsule === undefined)
       throw new Error(`A pickup needs the collider of ${bone}`);
-    shapes[AutoMovieEngineBoneIndex[bone]] = capsule;
+    shapes[AutoMovieCoreBoneIndex[bone]] = capsule;
   }
   function capsules(
     frames: Layer,
     digits: readonly AutoMovieHumanoidBone[],
   ): ICapsuleCore[] {
     return digits.map((name) => {
-      const bone = frames[AutoMovieEngineBoneIndex[name]]!;
-      const cap = shapes[AutoMovieEngineBoneIndex[name]]!;
-      const center = AutoMovieEngineVector3.add(
+      const bone = frames[AutoMovieCoreBoneIndex[name]]!;
+      const cap = shapes[AutoMovieCoreBoneIndex[name]]!;
+      const center = AutoMovieCoreVector3.add(
         bone.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           bone.worldRotation,
           cap.transform.position,
         ),
       );
-      const length = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(
+      const length = AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.multiply(
           bone.worldRotation,
           cap.transform.rotation,
         ),
         { x: 0, y: cap.halfLength, z: 0 },
       );
       return [
-        AutoMovieEngineVector3.subtract(center, length),
-        AutoMovieEngineVector3.add(center, length),
+        AutoMovieCoreVector3.subtract(center, length),
+        AutoMovieCoreVector3.add(center, length),
         cap.radius,
       ];
     });
@@ -145,32 +145,32 @@ export function preparePickUpDigitTrajectory(
     f: IAutoMovieResolvedBone,
     x: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       f.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(f.worldRotation, x),
+      AutoMovieCoreQuaternion.rotateVector(f.worldRotation, x),
     );
   }
   function read(
     wrist: IAutoMovieMotionHumanHand.IWrist,
     reference: IShape,
   ): (x: readonly number[], which?: readonly number[]) => number[] {
-    const rotation = AutoMovieEngineQuaternion.multiply(
+    const rotation = AutoMovieCoreQuaternion.multiply(
       rest.worldRotation,
-      AutoMovieEngineQuaternion.inverse(wrist.rotation),
+      AutoMovieCoreQuaternion.inverse(wrist.rotation),
     );
-    const distance = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(collider.shape)(
+    const distance = AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(collider.shape)(
       {
-        position: AutoMovieEngineVector3.add(
+        position: AutoMovieCoreVector3.add(
           rest.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             rotation,
-            AutoMovieEngineVector3.subtract(
+            AutoMovieCoreVector3.subtract(
               collider.frame.position,
               wrist.point,
             ),
           ),
         ),
-        rotation: AutoMovieEngineQuaternion.multiply(
+        rotation: AutoMovieCoreQuaternion.multiply(
           rotation,
           collider.frame.rotation,
         ),
@@ -225,9 +225,9 @@ export function preparePickUpDigitTrajectory(
       function row(r: number): number {
         switch (r) {
           case 0:
-            return AutoMovieEngineVector3.distance(
-              tip(f[AutoMovieEngineBoneIndex[thumb[2]]]!, thumbTip),
-              tip(f[AutoMovieEngineBoneIndex[index[2]]]!, indexTip),
+            return AutoMovieCoreVector3.distance(
+              tip(f[AutoMovieCoreBoneIndex[thumb[2]]]!, thumbTip),
+              tip(f[AutoMovieCoreBoneIndex[index[2]]]!, indexTip),
             );
           case 1:
             return thumbGap;
@@ -260,9 +260,9 @@ export function preparePickUpDigitTrajectory(
     const t = gap(thumbCapsules);
     const i = gap(indexCapsules);
     return [
-      AutoMovieEngineVector3.distance(
-        tip(frames[AutoMovieEngineBoneIndex[thumb[2]]]!, thumbTip),
-        tip(frames[AutoMovieEngineBoneIndex[index[2]]]!, indexTip),
+      AutoMovieCoreVector3.distance(
+        tip(frames[AutoMovieCoreBoneIndex[thumb[2]]]!, thumbTip),
+        tip(frames[AutoMovieCoreBoneIndex[index[2]]]!, indexTip),
       ),
       t,
       i,
@@ -511,7 +511,7 @@ function interpolate(
     }),
   );
   const segmentAt: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareSegment(
+    AutoMovieCoreKeyframeSearch.prepareSegment(
       times.length,
       (index: number): number => times[index]!,
       "next",
@@ -543,7 +543,7 @@ function separation(
     for (const [x, y, second] of b)
       least = Math.min(
         least,
-        AutoMovieEngineMath.closestPointsBetweenSegments(p, q, x, y).distance -
+        AutoMovieCoreMath.closestPointsBetweenSegments(p, q, x, y).distance -
           first -
           second,
       );

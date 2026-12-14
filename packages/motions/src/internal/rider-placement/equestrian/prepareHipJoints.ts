@@ -1,4 +1,4 @@
-import { AutoMovieEngineTransform } from "@automovie/engine";
+import { AutoMovieCoreTransform } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -41,7 +41,7 @@ export function prepareHipJoints(
   ): Record<AutoMovieHumanSide, IAutoMovieVector3> => {
     const bones: IAutoMovieResolvedBones = thighs({
       skeleton,
-      root: AutoMovieEngineTransform.of(root, rotation),
+      root: AutoMovieCoreTransform.of(root, rotation),
       joints:
         pelvis === undefined
           ? []

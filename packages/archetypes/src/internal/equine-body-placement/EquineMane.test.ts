@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
@@ -38,15 +38,15 @@ describe("EquineMane", (): void => {
     assert.equal(mane.kind, "bar");
     assert.equal(mane.aperture, EQUINE_MANE_HANDFUL);
     assert.equal(mane.length, EQUINE_MANE_RUN);
-    assert.ok(AutoMovieEngineVector3.distance(mane.frame.translation, rig.crest) <= 1e-12);
+    assert.ok(AutoMovieCoreVector3.distance(mane.frame.translation, rig.crest) <= 1e-12);
 
-    const neckAxis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(rig.poll, rig.neck),
+    const neckAxis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(rig.poll, rig.neck),
     );
-    const localX: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(mane.frame.rotation, { x: 1, y: 0, z: 0 });
-    const localY: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(mane.frame.rotation, { x: 0, y: 1, z: 0 });
-    assert.ok(AutoMovieEngineVector3.distance(localX, neckAxis) <= 1e-12);
-    assert.ok(Math.abs(AutoMovieEngineVector3.dot(localX, localY)) <= 1e-12);
+    const localX: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(mane.frame.rotation, { x: 1, y: 0, z: 0 });
+    const localY: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(mane.frame.rotation, { x: 0, y: 1, z: 0 });
+    assert.ok(AutoMovieCoreVector3.distance(localX, neckAxis) <= 1e-12);
+    assert.ok(Math.abs(AutoMovieCoreVector3.dot(localX, localY)) <= 1e-12);
     assert.ok(localY.y > 0);
   });
 });

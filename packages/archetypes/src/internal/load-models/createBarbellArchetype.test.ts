@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -19,7 +19,7 @@ const ROUNDING: number = 1e-12;
 function span(model: AutoMovieArchetype, id: string): readonly [number, number] {
   const part: IAutoMovieModelPart | undefined = model.parts.find((candidate) => candidate.id === id);
   assert.ok(part?.geometry.type === "primitive" && part.geometry.shape.type === "cylinder" && part.transform, id);
-  const half = AutoMovieEngineQuaternion.rotateVector(part.transform.rotation, { x: 0, y: part.geometry.shape.height / 2, z: 0 });
+  const half = AutoMovieCoreQuaternion.rotateVector(part.transform.rotation, { x: 0, y: part.geometry.shape.height / 2, z: 0 });
   const a: number = part.transform.translation.x - half.x;
   const b: number = part.transform.translation.x + half.x;
   return [Math.min(a, b), Math.max(a, b)];

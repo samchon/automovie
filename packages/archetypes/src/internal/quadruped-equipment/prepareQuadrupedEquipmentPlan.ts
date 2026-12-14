@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
@@ -102,7 +102,7 @@ export function prepareQuadrupedEquipmentPlan(
     clearance: number = 0,
   ): boolean {
     if (!positive(`${id}.radius`, radius) ||
-        !positive(`${id}.length`, AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(to, from))) ||
+        !positive(`${id}.length`, AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(to, from))) ||
         !nonnegative(`${id}.clearance`, clearance)) return false;
     const finding: IAutoMovieArchetypeError | null = admitQuadrupedEquipmentRod(
       spheres,

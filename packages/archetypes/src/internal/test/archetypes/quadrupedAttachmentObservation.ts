@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
@@ -46,7 +46,7 @@ export function quadrupedAttachmentObservation<Id extends string, Dimension exte
   const prepared = requireArchetypeFixture(prepareQuadrupedRidePose(animal, ofQuadrupedCarriage(animal, species), rig));
   const placement: IAutoMovieTransform = {
     translation: { x: 2, y: 0, z: -3 },
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(29),
+    rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(29),
     scale: { x: 1, y: 1, z: 1 },
   };
   const goal = (limb: AutoMovieArchetypeQuadrupedBody.Limb): IQuadrupedRidePoseGoal => {
@@ -89,12 +89,12 @@ export function quadrupedAttachmentObservation<Id extends string, Dimension exte
   assert.ok(Math.abs(dot(settled.parts[head]!.transform!.rotation, posed.parts[head]!.transform!.rotation)) < 1 - 1e-8, "the nod turns the head");
   for (const contact of posed.affordances) {
     const composed: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(placement, contact.frame);
-    assert.ok(AutoMovieEngineVector3.distance(composed.translation, world(placement, contact.frame.translation)) <= ROUNDING, `${contact.id} world placement`);
+    assert.ok(AutoMovieCoreVector3.distance(composed.translation, world(placement, contact.frame.translation)) <= ROUNDING, `${contact.id} world placement`);
     if (!["seat", "hitch", "leftLoad", "rightLoad"].includes(contact.id)) continue;
     const frame: IAutoMovieTransform | undefined = sample.frame(contact.id);
     assert.ok(
       frame !== undefined &&
-        AutoMovieEngineVector3.distance(frame.translation, contact.frame.translation) <= ROUNDING &&
+        AutoMovieCoreVector3.distance(frame.translation, contact.frame.translation) <= ROUNDING &&
         nclose(Math.abs(dot(frame.rotation, contact.frame.rotation)), 1, ROUNDING),
       `${contact.id} carrier-only frame agrees with the full pose`,
     );
@@ -198,7 +198,7 @@ function observeAttachment(
       const proximal: IAutoMovieVector3 = endpoint(need(posed, id), -1);
       const distal: IAutoMovieVector3 = endpoint(need(posed, id), 1);
       assert.ok(
-        nclose(AutoMovieEngineVector3.distance(proximal, distal), AutoMovieEngineVector3.distance(endpoint(need(original, id), -1), endpoint(need(original, id), 1)), ROUNDING),
+        nclose(AutoMovieCoreVector3.distance(proximal, distal), AutoMovieCoreVector3.distance(endpoint(need(original, id), -1), endpoint(need(original, id), 1)), ROUNDING),
         `${label}: ${id} keeps its length`,
       );
       if (previous !== undefined) point(`${id} joins the bar above`, proximal, previous);
@@ -265,8 +265,8 @@ function observeAttachment(
       nclose(
         Math.abs(
           dot(
-            AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.inverse(before.rotation), contact.frame.rotation),
-            AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.inverse(after.rotation), now.frame.rotation),
+            AutoMovieCoreQuaternion.multiply(AutoMovieCoreQuaternion.inverse(before.rotation), contact.frame.rotation),
+            AutoMovieCoreQuaternion.multiply(AutoMovieCoreQuaternion.inverse(after.rotation), now.frame.rotation),
           ),
         ),
         1,
@@ -287,12 +287,12 @@ function observeRein(part: IAutoMovieModelPart, contact: IAutoMovieAffordance, l
   assert.ok(held <= height + ROUNDING, `${label}: the held run fits the rod`);
   assert.ok(nclose(aperture, 2 * radius, ROUNDING), `${label}: grips the rod's diameter`);
   const rod: IAutoMovieTransform = frame(part);
-  const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(contact.frame.rotation, { x: 1, y: 0, z: 0 });
-  assert.ok(nclose(Math.abs(AutoMovieEngineVector3.dot(AutoMovieEngineQuaternion.rotateVector(rod.rotation, { x: 0, y: 1, z: 0 }), along)), 1, ROUNDING), `${label}: runs along the rod`);
+  const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(contact.frame.rotation, { x: 1, y: 0, z: 0 });
+  assert.ok(nclose(Math.abs(AutoMovieCoreVector3.dot(AutoMovieCoreQuaternion.rotateVector(rod.rotation, { x: 0, y: 1, z: 0 }), along)), 1, ROUNDING), `${label}: runs along the rod`);
   const middle: IAutoMovieVector3 = local(rod, contact.frame.translation);
   assert.ok(nclose(middle.x, 0, ROUNDING) && nclose(middle.z, 0, ROUNDING) && nclose(middle.y, (held - height) / 2, ROUNDING), `${label}: the run starts at the rod's near end`);
   for (const side of [-1, 1] as const) {
-    const end: IAutoMovieVector3 = local(rod, AutoMovieEngineVector3.add(contact.frame.translation, AutoMovieEngineVector3.scale(along, (side * held) / 2)));
+    const end: IAutoMovieVector3 = local(rod, AutoMovieCoreVector3.add(contact.frame.translation, AutoMovieCoreVector3.scale(along, (side * held) / 2)));
     assert.ok(nclose(end.x, 0, ROUNDING) && nclose(end.z, 0, ROUNDING) && Math.abs(end.y) <= height / 2 + ROUNDING, `${label}: run end ${side} lies on the rod`);
   }
 }
@@ -300,7 +300,7 @@ function observeRein(part: IAutoMovieModelPart, contact: IAutoMovieAffordance, l
 /** The lowest world Y of a whole cylinder or capsule. */
 function sole(part: IAutoMovieModelPart, placement: IAutoMovieTransform): number {
   const { height, radius, capsule } = dimensions(part);
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.multiply(placement.rotation, frame(part).rotation), { x: 0, y: 1, z: 0 });
+  const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(AutoMovieCoreQuaternion.multiply(placement.rotation, frame(part).rotation), { x: 0, y: 1, z: 0 });
   const centre: number = world(placement, frame(part).translation).y;
   return centre - ((Math.abs(axis.y) * height) / 2 + radius * (capsule ? 1 : Math.hypot(axis.x, axis.z)));
 }
@@ -319,7 +319,7 @@ function frame(part: IAutoMovieModelPart): IAutoMovieTransform {
 function endpoint(part: IAutoMovieModelPart, side: -1 | 1): IAutoMovieVector3 {
   const barrel: IQuadrupedBarrel | null = quadrupedBarrel(part);
   const half: number = (barrel === null ? dimensions(part).height : barrel.length) / 2;
-  return AutoMovieEngineVector3.add(frame(part).translation, AutoMovieEngineQuaternion.rotateVector(frame(part).rotation, { x: 0, y: side * half, z: 0 }));
+  return AutoMovieCoreVector3.add(frame(part).translation, AutoMovieCoreQuaternion.rotateVector(frame(part).rotation, { x: 0, y: side * half, z: 0 }));
 }
 
 function rigid(value: IAutoMovieTransform, label: string): void {
@@ -328,11 +328,11 @@ function rigid(value: IAutoMovieTransform, label: string): void {
 }
 
 function local(parent: IAutoMovieTransform, value: IAutoMovieVector3): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.inverse(parent.rotation), AutoMovieEngineVector3.subtract(value, parent.translation));
+  return AutoMovieCoreQuaternion.rotateVector(AutoMovieCoreQuaternion.inverse(parent.rotation), AutoMovieCoreVector3.subtract(value, parent.translation));
 }
 
 function world(placement: IAutoMovieTransform, value: IAutoMovieVector3): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(placement.translation, AutoMovieEngineQuaternion.rotateVector(placement.rotation, value));
+  return AutoMovieCoreVector3.add(placement.translation, AutoMovieCoreQuaternion.rotateVector(placement.rotation, value));
 }
 
 function dot(a: IAutoMovieTransform["rotation"], b: IAutoMovieTransform["rotation"]): number {

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { PrecisionStrokePoint } from "./PrecisionStrokePoint";
 import { STEP } from "./prepare-precision-stroke-speed/STEP";
@@ -28,8 +28,8 @@ export function preparePrecisionStrokeSpeed(
           if (point !== undefined && previous !== undefined)
             fastest = Math.max(
               fastest,
-              AutoMovieEngineVector3.length(
-                AutoMovieEngineVector3.subtract(point, previous),
+              AutoMovieCoreVector3.length(
+                AutoMovieCoreVector3.subtract(point, previous),
               ) /
                 (time - before),
             );

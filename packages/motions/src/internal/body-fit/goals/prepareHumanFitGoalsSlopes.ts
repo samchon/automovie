@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanFitGoals,
   IAutoMovieMotionHumanJacobian,
@@ -37,23 +37,23 @@ export function prepareHumanFitGoalsSlopes(
     motions: readonly IAutoMovieMotionHumanJacobian.IMotion[],
   ): number[] => {
     const [u, v]: [IAutoMovieVector3, IAutoMovieVector3] = rays(bones);
-    const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(u, v);
-    const length: number = AutoMovieEngineVector3.length(cross);
+    const cross: IAutoMovieVector3 = AutoMovieCoreVector3.cross(u, v);
+    const length: number = AutoMovieCoreVector3.length(cross);
     if (length <= 0)
       throw new Error(
         "An included-angle fit needs a noncollinear starting configuration",
       );
-    const n: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const n: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       cross,
       1 / length,
     );
-    const gu: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.cross(u, n),
-      1 / AutoMovieEngineVector3.dot(u, u),
+    const gu: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.cross(u, n),
+      1 / AutoMovieCoreVector3.dot(u, u),
     );
-    const gv: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.cross(n, v),
-      1 / AutoMovieEngineVector3.dot(v, v),
+    const gv: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.cross(n, v),
+      1 / AutoMovieCoreVector3.dot(v, v),
     );
     const atFirst = first(bones);
     const atVertex = vertex(bones);
@@ -64,11 +64,11 @@ export function prepareHumanFitGoalsSlopes(
         const b: IAutoMovieVector3 = atVertex(motion, i);
         const c: IAutoMovieVector3 = atLast(motion, i);
         return (
-          AutoMovieEngineVector3.dot(
+          AutoMovieCoreVector3.dot(
             gu,
-            AutoMovieEngineVector3.subtract(a, b),
+            AutoMovieCoreVector3.subtract(a, b),
           ) +
-          AutoMovieEngineVector3.dot(gv, AutoMovieEngineVector3.subtract(c, b))
+          AutoMovieCoreVector3.dot(gv, AutoMovieCoreVector3.subtract(c, b))
         );
       },
     );

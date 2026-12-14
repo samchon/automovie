@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -47,27 +47,27 @@ export function prepareClearThigh(
 ) => IAutoMovieVector3 {
   const upperLeg: number =
     side === "left"
-      ? AutoMovieEngineBoneIndex.leftUpperLeg
-      : AutoMovieEngineBoneIndex.rightUpperLeg;
+      ? AutoMovieCoreBoneIndex.leftUpperLeg
+      : AutoMovieCoreBoneIndex.rightUpperLeg;
   const lowerLeg: number =
     side === "left"
-      ? AutoMovieEngineBoneIndex.leftLowerLeg
-      : AutoMovieEngineBoneIndex.rightLowerLeg;
+      ? AutoMovieCoreBoneIndex.leftLowerLeg
+      : AutoMovieCoreBoneIndex.rightLowerLeg;
   // The thigh's collider with the span of each of its shapes.
   const place: ReturnType<
     typeof prepareHumanCollidersPlaced<
-      ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan>[]
+      ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeSpan>[]
     >
   > = prepareHumanCollidersPlaced(
     body,
     [side === "left" ? "leftUpperLeg" : "rightUpperLeg"],
     (
       segment: IAutoMovieMotionHumanColliders.ISegment,
-    ): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan>[] =>
+    ): ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeSpan>[] =>
       segment.shapes.map(
         (shape: IAutoMoviePhysicalShape): ReturnType<
-          typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan
-        > => AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape),
+          typeof AutoMovieCorePhysics.preparePhysicalShapeSpan
+        > => AutoMovieCorePhysics.preparePhysicalShapeSpan(shape),
       ),
   );
   const wrist: ReturnType<typeof prepareHandReach> = prepareHandReach(
@@ -82,24 +82,24 @@ export function prepareClearThigh(
     rotation: IAutoMovieQuaternion,
   ): IAutoMovieVector3 => {
     const thigh: IAutoMovieResolvedBone = bones[upperLeg]!;
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(
         bones[lowerLeg]!.worldPosition,
         thigh.worldPosition,
       ),
     );
-    const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const arm: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       point,
       thigh.worldPosition,
     );
-    const radial: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const radial: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       arm,
       axis,
-      -AutoMovieEngineVector3.dot(arm, axis),
+      -AutoMovieCoreVector3.dot(arm, axis),
     );
-    if (AutoMovieEngineVector3.length(radial) <= 1e-12) return point;
+    if (AutoMovieCoreVector3.length(radial) <= 1e-12) return point;
     const normal: IAutoMovieVector3 =
-      AutoMovieEngineVector3.normalize(radial);
+      AutoMovieCoreVector3.normalize(radial);
     const only: IAutoMovieResolvedBones = listResolvedBones([thigh]);
     let surface: number = -Infinity;
     for (const placed of place(only))
@@ -108,12 +108,12 @@ export function prepareClearThigh(
     if (surface === -Infinity) return point;
     const depth: number = wrist({ ...shaped, limbs: {} })(
       rotation,
-      AutoMovieEngineVector3.scale(normal, -1),
+      AutoMovieCoreVector3.scale(normal, -1),
     );
-    return AutoMovieEngineVector3.addScaled(
+    return AutoMovieCoreVector3.addScaled(
       point,
       normal,
-      Math.max(0, surface + depth - AutoMovieEngineVector3.dot(point, normal)),
+      Math.max(0, surface + depth - AutoMovieCoreVector3.dot(point, normal)),
     );
   };
 }

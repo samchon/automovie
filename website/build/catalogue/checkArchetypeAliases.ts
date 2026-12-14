@@ -30,7 +30,7 @@ import {
   AutoMovieArchetypeWheelbarrow,
 } from "@automovie/archetypes";
 import * as archetypes from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionObstacleAperture,
   IAutoMovieModelPart,
@@ -1311,8 +1311,8 @@ function terminalSole(
   assert(part.transform && part.geometry.type === "primitive");
   const shape = part.geometry.shape;
   assert(shape.type === "capsule" || shape.type === "cylinder");
-  const axis = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.multiply(frame.rotation, part.transform.rotation),
+  const axis = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.multiply(frame.rotation, part.transform.rotation),
     { x: 0, y: 1, z: 0 },
   );
   return (

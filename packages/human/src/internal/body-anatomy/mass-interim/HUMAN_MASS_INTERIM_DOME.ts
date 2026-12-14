@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieHumanTrunkBuild } from "@automovie/interface";
 
 /**
@@ -14,6 +14,6 @@ import type { IAutoMovieHumanTrunkBuild } from "@automovie/interface";
 export const HUMAN_MASS_INTERIM_DOME: IAutoMovieHumanTrunkBuild.IMassLaw["profile"] = [
   0.25, 0.5, 0.75, 0.95,
 ].map((a: number): IAutoMovieHumanTrunkBuild.IMassLaw["profile"][number] => {
-  const rho: number = Math.sqrt(1 - AutoMovieEngineMath.pow(a, 1 / 3));
+  const rho: number = Math.sqrt(1 - AutoMovieCoreMath.pow(a, 1 / 3));
   return { at: a, shares: [rho, rho, rho, rho] };
 });

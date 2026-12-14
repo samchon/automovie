@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
 import { EQUINE_HALTER_NOSEBAND } from "./EQUINE_HALTER_NOSEBAND";
@@ -21,18 +21,18 @@ describe("createHalter", (): void => {
 
   test("rings the crown at the seat and the nose at its share of the head's length", (): void => {
     const nose: number = EQUINE_HALTER_NOSEBAND * head.length;
-    assert.ok(AutoMovieEngineVector3.distance(at("crown-ventral"), { x: 0, y: 0, z: a }) <= 1e-12);
-    assert.ok(AutoMovieEngineVector3.distance(at("crown-dorsal"), { x: 0, y: 0, z: -a }) <= 1e-12);
-    assert.ok(AutoMovieEngineVector3.distance(at("crown-left"), { x: a, y: 0, z: 0 }) <= 1e-12);
-    assert.ok(AutoMovieEngineVector3.distance(at("noseband-right"), { x: -a, y: nose, z: 0 }) <= 1e-12);
-    assert.ok(AutoMovieEngineVector3.distance(at("cheek-left"), { x: a, y: nose / 2, z: 0 }) <= 1e-12);
+    assert.ok(AutoMovieCoreVector3.distance(at("crown-ventral"), { x: 0, y: 0, z: a }) <= 1e-12);
+    assert.ok(AutoMovieCoreVector3.distance(at("crown-dorsal"), { x: 0, y: 0, z: -a }) <= 1e-12);
+    assert.ok(AutoMovieCoreVector3.distance(at("crown-left"), { x: a, y: 0, z: 0 }) <= 1e-12);
+    assert.ok(AutoMovieCoreVector3.distance(at("noseband-right"), { x: -a, y: nose, z: 0 }) <= 1e-12);
+    assert.ok(AutoMovieCoreVector3.distance(at("cheek-left"), { x: a, y: nose / 2, z: 0 }) <= 1e-12);
   });
 
   test("holds its grip on top of the crown and its seat at the origin", (): void => {
     assert.ok(
-      AutoMovieEngineVector3.distance(halter.affordance("grip").frame.translation, { x: 0, y: 0, z: -a - EQUINE_HALTER_STRAP.thickness / 2 }) <= 1e-12,
+      AutoMovieCoreVector3.distance(halter.affordance("grip").frame.translation, { x: 0, y: 0, z: -a - EQUINE_HALTER_STRAP.thickness / 2 }) <= 1e-12,
     );
-    assert.ok(AutoMovieEngineVector3.distance(halter.affordance("seat").frame.translation, { x: 0, y: 0, z: 0 }) <= 1e-12);
+    assert.ok(AutoMovieCoreVector3.distance(halter.affordance("seat").frame.translation, { x: 0, y: 0, z: 0 }) <= 1e-12);
   });
 
   test("refuses a head without positive length and radius", (): void => {

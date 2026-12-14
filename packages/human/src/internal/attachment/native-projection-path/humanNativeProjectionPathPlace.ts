@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineViewAxisJet,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreViewAxisJet,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionOutlineParameter,
@@ -53,18 +53,18 @@ export function humanNativeProjectionPathPlace(
     map(original.stations[0]!),
     map(original.stations.at(-1)!),
   ];
-  const first: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+  const first: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
     direction,
     lambda,
   );
   // An outward-rounded bound that lands on an integer N would let the sampler cut each interval into
   // exactly N rows, whose rounded spans exceed span/N by an ulp; the next float keeps it a strict bound.
-  const rounded: number = AutoMovieEngineMath.adjacentFloat64(
+  const rounded: number = AutoMovieCoreMath.adjacentFloat64(
     lambda * speed,
     true,
   );
   const maximumSpeed: number = Number.isInteger(rounded)
-    ? AutoMovieEngineMath.adjacentFloat64(rounded, true)
+    ? AutoMovieCoreMath.adjacentFloat64(rounded, true)
     : rounded;
   if (
     ![...ends, ...first, maximumSpeed].every((value: number): boolean => Math.abs(value) !== Infinity) || ends[1]! <= ends[0]! || maximumSpeed <= 0
@@ -79,7 +79,7 @@ export function humanNativeProjectionPathPlace(
       ? frame
       : {
           ...frame,
-          origin: AutoMovieEngineSolidVector.add(frame.origin, shift),
+          origin: AutoMovieCoreSolidVector.add(frame.origin, shift),
         };
   }
   const axis: IAutoMovieViewAxis.IAxis = {
@@ -88,8 +88,8 @@ export function humanNativeProjectionPathPlace(
       station: number,
       parameter?: IAutoMovieConstructionOutlineParameter,
     ): IAutoMovieViewAxisJet.IJet | null =>
-      AutoMovieEngineViewAxisJet.parameter(
-        AutoMovieEngineViewAxisJet.fixed(placed(station), first, zero),
+      AutoMovieCoreViewAxisJet.parameter(
+        AutoMovieCoreViewAxisJet.fixed(placed(station), first, zero),
         parameter,
         station,
       ),

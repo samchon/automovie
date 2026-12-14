@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionFrame } from "@automovie/engine";
+import { AutoMovieCoreMotionFrame } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameSample,
@@ -68,9 +68,9 @@ export function prepareHumanFrameReader(
     const sample: () => IPreparedHumanFrameReader["sample"] =
       prepareFirstHumanBinding((): IPreparedHumanFrameReader["sample"] => {
         if (read.fixed !== undefined) {
-          type Sample = ReturnType<ReturnType<typeof AutoMovieEngineMotionFrame.prepareSample<HumanPostureAt>>>;
+          type Sample = ReturnType<ReturnType<typeof AutoMovieCoreMotionFrame.prepareSample<HumanPostureAt>>>;
           const fixed: () => Sample = prepareFirstHumanBinding((): Sample =>
-            AutoMovieEngineMotionFrame.prepareSample(scope, read.shape)(
+            AutoMovieCoreMotionFrame.prepareSample(scope, read.shape)(
               read.fixed!,
             ),
           );

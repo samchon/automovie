@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftPoint } from "@automovie/engine";
+import { AutoMovieCoreLoftPoint } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanApertureSeam,
@@ -34,8 +34,8 @@ export function humanApertureSeamDrawn(
   }
   const warnings: IAutoMovieGeometryError[] = [];
   const drawn: IAutoMovieHumanApertureSpan.IPoint[] = [];
-  function sample(chain: IAutoMovieLoftChain, s: number, t: number): ReturnType<typeof AutoMovieEngineLoftPoint.point> {
-    const result: ReturnType<typeof AutoMovieEngineLoftPoint.point> = AutoMovieEngineLoftPoint.point(
+  function sample(chain: IAutoMovieLoftChain, s: number, t: number): ReturnType<typeof AutoMovieCoreLoftPoint.point> {
+    const result: ReturnType<typeof AutoMovieCoreLoftPoint.point> = AutoMovieCoreLoftPoint.point(
       chain,
       s,
       t,

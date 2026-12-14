@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionRotorcraft,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreMotionRotorcraft,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type { IAutoMovieMotionEntityPlan } from "@automovie/interface";
 
 import type { AutoMovieMotionRotorcraft } from "../../../entity/AutoMovieMotionRotorcraft";
@@ -12,7 +12,7 @@ import { bind } from "./bind";
 /**
  * Stage a single-rotor helicopter's authored autorotation descent.
  *
- * @see {@link AutoMovieEngineMotionRotorcraft.autorotate} for trajectory and rotor admission.
+ * @see {@link AutoMovieCoreMotionRotorcraft.autorotate} for trajectory and rotor admission.
  * @see {@link https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/helicopter_flying_handbook/hfh_ch11.pdf#page=4 | FAA Helicopter Flying Handbook, chapter 11}
  */
 export function autorotate<Link extends string>(
@@ -34,7 +34,7 @@ export function autorotate<Link extends string>(
       fix: "Name a free continuous rotor joint with its axis along body +Y.",
       location: { subject: entity.id, filmTime: descent.time, point: descent.position },
     } : undefined;
-  const prepared = AutoMovieEngineMotionRotorcraft.autorotate(descent);
+  const prepared = AutoMovieCoreMotionRotorcraft.autorotate(descent);
   const course = prepared.value;
   const value: IAutoMovieMotionEntityPlan<Link> = course !== null
     ? (binding === undefined ? bind(entity, 0, course, [rotor]) : bindEntityRootMotion(entity, course)).value
@@ -42,7 +42,7 @@ export function autorotate<Link extends string>(
         entity,
         {
           position: descent.position,
-          rotation: AutoMovieEngineQuaternion.prepareFromEuler()({
+          rotation: AutoMovieCoreQuaternion.prepareFromEuler()({
             order: "YXZ",
             x: descent.pitch,
             y: descent.heading % 360,

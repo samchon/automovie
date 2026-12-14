@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
@@ -30,9 +30,9 @@ export function combineMassArchetype(bodies: readonly AutoMovieArchetypeMass.IPl
   );
   const centres: IAutoMovieVector3[] = bodies.map(
     (body: AutoMovieArchetypeMass.IPlaced): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         body.placement.translation,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           body.placement.rotation,
           body.properties.centerOfMass,
         ),
@@ -64,13 +64,13 @@ export function combineMassArchetype(bodies: readonly AutoMovieArchetypeMass.IPl
     }
     const axes: IAutoMovieVector3[] = keys.map(
       (axis: "x" | "y" | "z"): IAutoMovieVector3 =>
-        AutoMovieEngineQuaternion.rotateVector(body.placement.rotation, {
+        AutoMovieCoreQuaternion.rotateVector(body.placement.rotation, {
           x: axis === "x" ? 1 : 0,
           y: axis === "y" ? 1 : 0,
           z: axis === "z" ? 1 : 0,
         }),
     );
-    const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const d: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       centres[k]!,
       centre,
     );

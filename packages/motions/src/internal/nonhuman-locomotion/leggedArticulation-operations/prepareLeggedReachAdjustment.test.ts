@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionChain,
   IAutoMovieQuaternion,
@@ -18,7 +18,7 @@ import { prepareAdvance } from "./prepareAdvance";
 import { prepareLeggedArticulationProjection } from "./prepareLeggedArticulationProjection";
 import { prepareLeggedReachAdjustment } from "./prepareLeggedReachAdjustment";
 
-const IDENTITY: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+const IDENTITY: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
 const ORIGIN: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
   rotation: IDENTITY,
@@ -90,10 +90,10 @@ describe("prepareLeggedReachAdjustment", () => {
     const project = prepareLeggedArticulationProjection(chain);
     const length: number = chain
       .slice(1)
-      .reduce((sum, link) => sum + AutoMovieEngineVector3.length(link.rest.position), 0);
+      .reduce((sum, link) => sum + AutoMovieCoreVector3.length(link.rest.position), 0);
 
     // Build an admitted target pose inside all joint limits.
-    const compose = AutoMovieEngineKinematics.prepareJointToQuaternion(AXES);
+    const compose = AutoMovieCoreKinematics.prepareJointToQuaternion(AXES);
     const desiredTurns: readonly IAutoMovieQuaternion[] = [
       compose({ flexion: 22, abduction: 5, twist: -3 }),
       compose({ flexion: -42, abduction: 0, twist: 0 }),
@@ -105,9 +105,9 @@ describe("prepareLeggedReachAdjustment", () => {
       for (let i: number = 0; i < advances.length; ++i)
         frame = advances[i]!(frame, turns[i]!);
       return {
-        position: AutoMovieEngineVector3.add(
+        position: AutoMovieCoreVector3.add(
           frame.position,
-          AutoMovieEngineQuaternion.rotateVector(frame.rotation, point),
+          AutoMovieCoreQuaternion.rotateVector(frame.rotation, point),
         ),
         rotation: frame.rotation,
       };
@@ -118,18 +118,18 @@ describe("prepareLeggedReachAdjustment", () => {
       const adjust = prepareLeggedReachAdjustment(project, advances, point, length, chain, rigid);
       const solved = adjust(ORIGIN, target, [IDENTITY, IDENTITY, IDENTITY, IDENTITY]);
       const reached: IAutoMovieRigidTransform = forward(solved);
-      const positionError: number = AutoMovieEngineVector3.distance(reached.position, target.position);
+      const positionError: number = AutoMovieCoreVector3.distance(reached.position, target.position);
       const attitudeError: number = readLeggedAttitudeDegrees(reached.rotation, target.rotation);
       assert.ok(
-        positionError <= AutoMovieEngineFilmTolerance.REFINEMENT,
+        positionError <= AutoMovieCoreFilmTolerance.REFINEMENT,
         `rigid=${rigid} position miss ${positionError} m`,
       );
       assert.ok(
-        attitudeError <= AutoMovieEngineFilmTolerance.SITE_ATTITUDE,
+        attitudeError <= AutoMovieCoreFilmTolerance.SITE_ATTITUDE,
         `rigid=${rigid} attitude miss ${attitudeError} deg`,
       );
       // Verify all solved rotations stay inside their clinical box limits.
-      const decompose = AutoMovieEngineKinematics.prepareDecomposeJointRotation(AXES);
+      const decompose = AutoMovieCoreKinematics.prepareDecomposeJointRotation(AXES);
       for (let i: number = 0; i < chain.length; ++i) {
         const limit = chain[i]!.limit;
         if (limit.type !== "clinical") continue;

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -45,7 +45,7 @@ describe("weaponStrike", async () => {
     }));
   const shoulder: IAutoMovieVector3 = body.poseResolution
     .prepareBones(["rightUpperArm"])
-    .map(context.entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+    .map(context.entry.pose)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
   // A point ahead of the right shoulder whose +Y faces the performer.
   const target: IAutoMovieMotionFrameTarget = {
     type: "world",

@@ -1,4 +1,4 @@
-import type { AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
+import type { AutoMovieCorePhysicsGjkTypes } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { HumanArmTrajectoryLinksOwner } from "./HumanArmTrajectoryLinksOwner";
@@ -41,5 +41,5 @@ export interface IHumanArmTrajectoryLinksLink {
   /**
    * Its own collider shapes placed, as convex solids.
    */
-  solids: AutoMovieEnginePhysicsGjkTypes.ISolid[];
+  solids: AutoMovieCorePhysicsGjkTypes.ISolid[];
 }

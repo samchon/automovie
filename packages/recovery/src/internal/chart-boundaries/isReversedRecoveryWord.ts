@@ -1,4 +1,4 @@
-import { AutoMovieEngineText } from "@automovie/engine";
+import { AutoMovieCoreText } from "@automovie/core";
 
 /**
  * True when reversing `word` produces a lexicographically smaller sequence of
@@ -6,7 +6,7 @@ import { AutoMovieEngineText } from "@automovie/engine";
  */
 export function isReversedRecoveryWord(word: readonly string[]): boolean {
   for (let i: number = 0, j: number = word.length - 1; i < j; ++i, --j) {
-    const order: number = AutoMovieEngineText.compareCodeUnits(
+    const order: number = AutoMovieCoreText.compareCodeUnits(
       word[j]!,
       word[i]!,
     );

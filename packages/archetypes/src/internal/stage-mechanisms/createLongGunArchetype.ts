@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -81,8 +81,8 @@ export function createLongGunArchetype(
   // Butt to muzzle: the stock, the neck that joins it to the receiver, the receiver over the trigger, the barrel and the fore-end round it.
   builder.box(
     "stock",
-    AutoMovieEngineVector3.create(0.04, 0.11, neck),
-    AutoMovieEngineVector3.create(0, -0.035, neck / 2),
+    AutoMovieCoreVector3.create(0.04, 0.11, neck),
+    AutoMovieCoreVector3.create(0, -0.035, neck / 2),
     {
       color: steel,
       density: 0.5,
@@ -93,25 +93,25 @@ export function createLongGunArchetype(
   builder.rod(
     kind === "carbine" ? "buffer-tube" : "wrist",
     0.015,
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       0,
       kind === "carbine" ? neck - d.travel! - 0.012 : neck - 0.02,
     ),
-    AutoMovieEngineVector3.create(0, 0, pull - 0.08),
+    AutoMovieCoreVector3.create(0, 0, pull - 0.08),
     { color: steel },
   );
   builder.box(
     "receiver",
-    AutoMovieEngineVector3.create(0.045, 0.07, breech - pull + 0.1),
-    AutoMovieEngineVector3.create(0, 0, (pull - 0.1 + breech) / 2),
+    AutoMovieCoreVector3.create(0.045, 0.07, breech - pull + 0.1),
+    AutoMovieCoreVector3.create(0, 0, (pull - 0.1 + breech) / 2),
     { color: steel },
   );
   builder.rod(
     "barrel",
     0.011,
-    AutoMovieEngineVector3.create(0, 0, breech),
-    AutoMovieEngineVector3.create(0, 0, d.length!),
+    AutoMovieCoreVector3.create(0, 0, breech),
+    AutoMovieCoreVector3.create(0, 0, d.length!),
     {
       color: steel,
     },
@@ -119,8 +119,8 @@ export function createLongGunArchetype(
   builder.rod(
     "fore-end",
     hand,
-    AutoMovieEngineVector3.create(0, 0, fore - 0.1),
-    AutoMovieEngineVector3.create(0, 0, fore + 0.1),
+    AutoMovieCoreVector3.create(0, 0, fore - 0.1),
+    AutoMovieCoreVector3.create(0, 0, fore + 0.1),
     {
       color: "#55595f",
       density: 0.3,
@@ -129,14 +129,14 @@ export function createLongGunArchetype(
   builder.rod(
     "grip",
     0.02,
-    AutoMovieEngineVector3.create(0, -0.035, pull - 0.055),
-    AutoMovieEngineVector3.create(0, -0.13, pull - 0.055),
+    AutoMovieCoreVector3.create(0, -0.035, pull - 0.055),
+    AutoMovieCoreVector3.create(0, -0.13, pull - 0.055),
     { color: steel },
   );
   builder.box(
     "trigger",
-    AutoMovieEngineVector3.create(0.008, 0.02, 0.006),
-    AutoMovieEngineVector3.create(0, -0.05, pull - 0.003),
+    AutoMovieCoreVector3.create(0.008, 0.02, 0.006),
+    AutoMovieCoreVector3.create(0, -0.05, pull - 0.003),
     {
       color: "#55595f",
     },
@@ -147,9 +147,9 @@ export function createLongGunArchetype(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, -0.0825, pull - 0.055),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, -0.0825, pull - 0.055),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -160,9 +160,9 @@ export function createLongGunArchetype(
     id: "trigger",
     kind: "trigger",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, -0.05, pull),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, -0.05, pull),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     travel: LONG_GUN_TRIGGER,
@@ -173,9 +173,9 @@ export function createLongGunArchetype(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, fore),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 0, fore),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",
@@ -187,9 +187,9 @@ export function createLongGunArchetype(
     id: "butt",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, -0.035, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, -0.035, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width: 0.04,
@@ -202,9 +202,9 @@ export function createLongGunArchetype(
     kind: kind === "musket" ? "socket" : "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, d.length!),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, d.length!),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -213,7 +213,7 @@ export function createLongGunArchetype(
     id: "sight",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.sightHeight!, breech),
+      AutoMovieCoreVector3.create(0, d.sightHeight!, breech),
     ),
     extent: null,
   });
@@ -221,7 +221,7 @@ export function createLongGunArchetype(
     id: "frontSight",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.sightHeight!, d.length!),
+      AutoMovieCoreVector3.create(0, d.sightHeight!, d.length!),
     ),
     extent: null,
   });
@@ -233,9 +233,9 @@ export function createLongGunArchetype(
       id: "stock",
       kind: "slider",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, -0.035, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieCoreVector3.create(0, -0.035, 0),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, 0, -1),
       ),
       extent: null,
       travel: d.travel!,
@@ -246,9 +246,9 @@ export function createLongGunArchetype(
       id: "pump",
       kind: "slider",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, 0, fore),
-        AutoMovieEngineVector3.create(0, -1, 0),
-        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieCoreVector3.create(0, 0, fore),
+        AutoMovieCoreVector3.create(0, -1, 0),
+        AutoMovieCoreVector3.create(0, 0, -1),
       ),
       extent: null,
       travel: d.travel!,

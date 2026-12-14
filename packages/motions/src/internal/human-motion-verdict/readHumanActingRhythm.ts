@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieActingRhythmError,
@@ -98,8 +98,8 @@ export function readHumanActingRhythm(
       while (focus[focusIndex] !== undefined && focus[focusIndex]!.end <= previousTime)
         ++focusIndex;
       const held: boolean = (holds[holdIndex]?.start ?? Infinity) <= middle;
-      const root: IAutoMovieResolvedBone = shown[AutoMovieEngineBoneIndex.hips]!;
-      const oldRoot: IAutoMovieResolvedBone = previous[AutoMovieEngineBoneIndex.hips]!;
+      const root: IAutoMovieResolvedBone = shown[AutoMovieCoreBoneIndex.hips]!;
+      const oldRoot: IAutoMovieResolvedBone = previous[AutoMovieCoreBoneIndex.hips]!;
       const carrier: IAutoMovieMotionHumanVerdicts.ISegment | undefined = at(
         middle,
       );
@@ -129,15 +129,15 @@ export function readHumanActingRhythm(
       }
 
       const chest: IAutoMovieResolvedBone | undefined =
-        shown[AutoMovieEngineBoneIndex.upperChest] ??
-        shown[AutoMovieEngineBoneIndex.chest];
+        shown[AutoMovieCoreBoneIndex.upperChest] ??
+        shown[AutoMovieCoreBoneIndex.chest];
       const oldChest: IAutoMovieResolvedBone | undefined =
-        previous[AutoMovieEngineBoneIndex.upperChest] ??
-        previous[AutoMovieEngineBoneIndex.chest];
+        previous[AutoMovieCoreBoneIndex.upperChest] ??
+        previous[AutoMovieCoreBoneIndex.chest];
       const forward: IAutoMovieVector3 | undefined =
         chest === undefined
           ? undefined
-          : AutoMovieEngineQuaternion.rotateVector(chest.worldRotation, FORWARD);
+          : AutoMovieCoreQuaternion.rotateVector(chest.worldRotation, FORWARD);
       const active: IAutoMovieMotionHumanPerformance.IRhythmBearing = bearing(
         middle,
       );
@@ -145,17 +145,17 @@ export function readHumanActingRhythm(
       const leaned: boolean =
         forward !== undefined && oldChest !== undefined && chest !== undefined &&
         Math.abs(forward.y) > pitch &&
-        AutoMovieEngineQuaternion.angle(chest.worldRotation, oldChest.worldRotation) < angularStep;
+        AutoMovieCoreQuaternion.angle(chest.worldRotation, oldChest.worldRotation) < angularStep;
       for (const [region, still, bone] of [
         [
           "leftArm",
           raisedStill(shown, previous, "left", angularStep),
-          shown[AutoMovieEngineBoneIndex.leftHand],
+          shown[AutoMovieCoreBoneIndex.leftHand],
         ],
         [
           "rightArm",
           raisedStill(shown, previous, "right", angularStep),
-          shown[AutoMovieEngineBoneIndex.rightHand],
+          shown[AutoMovieCoreBoneIndex.rightHand],
         ],
         ["trunk", leaned, chest],
       ] as const) {
@@ -177,7 +177,7 @@ export function readHumanActingRhythm(
           // The interaction owns its half-open interval even when its end
           // falls inside a displayed frame or a new pose starts at the cut.
           const sample: number = end === watch.end
-            ? AutoMovieEngineMath.adjacentFloat64(end, false)
+            ? AutoMovieCoreMath.adjacentFloat64(end, false)
             : time;
           const frame: IAutoMovieResolvedBones = sample === time
             ? shown
@@ -203,20 +203,20 @@ export function readHumanActingRhythm(
       frame: IAutoMovieResolvedBones,
     ): void {
       const chest: IAutoMovieResolvedBone | undefined =
-        frame[AutoMovieEngineBoneIndex.upperChest] ??
-        frame[AutoMovieEngineBoneIndex.chest];
+        frame[AutoMovieCoreBoneIndex.upperChest] ??
+        frame[AutoMovieCoreBoneIndex.chest];
       const head: IAutoMovieResolvedBone | undefined =
-        frame[AutoMovieEngineBoneIndex.head];
+        frame[AutoMovieCoreBoneIndex.head];
       if (chest === undefined || head === undefined) return closeFocus();
       const target: IAutoMovieVector3 = watch.point(sample);
       const agreement: number = Math.max(
         facing(
-          AutoMovieEngineQuaternion.rotateVector(chest.worldRotation, FORWARD),
-          AutoMovieEngineVector3.subtract(target, chest.worldPosition),
+          AutoMovieCoreQuaternion.rotateVector(chest.worldRotation, FORWARD),
+          AutoMovieCoreVector3.subtract(target, chest.worldPosition),
         ),
         facing(
-          AutoMovieEngineQuaternion.rotateVector(head.worldRotation, FORWARD),
-          AutoMovieEngineVector3.subtract(target, head.worldPosition),
+          AutoMovieCoreQuaternion.rotateVector(head.worldRotation, FORWARD),
+          AutoMovieCoreVector3.subtract(target, head.worldPosition),
         ),
       );
       if (agreement >= attention) return closeFocus();
@@ -285,7 +285,7 @@ function facing(forward: IAutoMovieVector3, delta: IAutoMovieVector3): number {
   const distance: number = Math.hypot(delta.x, delta.y, delta.z);
   return distance === 0
     ? 1
-    : AutoMovieEngineVector3.dot(forward, delta) / distance;
+    : AutoMovieCoreVector3.dot(forward, delta) / distance;
 }
 
 /** Compare an elevated arm's displayed joint attitudes across the interval. */
@@ -295,15 +295,15 @@ function raisedStill(
   side: AutoMovieHumanSide,
   angularStep: number,
 ): boolean {
-  const hand = shown[AutoMovieEngineBoneIndex[`${side}Hand`]];
-  const shoulder = shown[AutoMovieEngineBoneIndex[`${side}UpperArm`]];
+  const hand = shown[AutoMovieCoreBoneIndex[`${side}Hand`]];
+  const shoulder = shown[AutoMovieCoreBoneIndex[`${side}UpperArm`]];
   if (hand === undefined || shoulder === undefined || hand.worldPosition.y <= shoulder.worldPosition.y)
     return false;
   return (["UpperArm", "LowerArm", "Hand"] as const).every((part): boolean => {
-    const index: number = AutoMovieEngineBoneIndex[`${side}${part}`];
+    const index: number = AutoMovieCoreBoneIndex[`${side}${part}`];
     const from: IAutoMovieResolvedBone | undefined = previous[index];
     const to: IAutoMovieResolvedBone | undefined = shown[index];
     return from !== undefined && to !== undefined &&
-      AutoMovieEngineQuaternion.angle(from.worldRotation, to.worldRotation) < angularStep;
+      AutoMovieCoreQuaternion.angle(from.worldRotation, to.worldRotation) < angularStep;
   });
 }

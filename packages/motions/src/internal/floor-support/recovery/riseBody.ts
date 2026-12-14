@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -92,8 +92,8 @@ export function riseBody(
     seatedPrepareRoot(body);
   const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
     prepareLowerHumanPosture(body)();
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const incline: ReturnType<typeof prepareHumanTrunkPoseIncline> =
     prepareHumanTrunkPoseIncline();
   const pelvisLimit: ReturnType<typeof prepareHumanTrunkPosePelvisLimit> =
@@ -216,24 +216,24 @@ export function riseBody(
       const shoulder: IAutoMovieVector3 =
         drawnBones[
           left
-            ? AutoMovieEngineBoneIndex.leftUpperArm
-            : AutoMovieEngineBoneIndex.rightUpperArm
+            ? AutoMovieCoreBoneIndex.leftUpperArm
+            : AutoMovieCoreBoneIndex.rightUpperArm
         ]!.worldPosition;
       const elbow: IAutoMovieVector3 =
         drawnBones[
           left
-            ? AutoMovieEngineBoneIndex.leftLowerArm
-            : AutoMovieEngineBoneIndex.rightLowerArm
+            ? AutoMovieCoreBoneIndex.leftLowerArm
+            : AutoMovieCoreBoneIndex.rightLowerArm
         ]!.worldPosition;
       const span: number =
         SOFTEN *
-        (AutoMovieEngineVector3.distance(shoulder, elbow) +
-          AutoMovieEngineVector3.distance(
+        (AutoMovieCoreVector3.distance(shoulder, elbow) +
+          AutoMovieCoreVector3.distance(
             elbow,
             drawnBones[
               left
-                ? AutoMovieEngineBoneIndex.leftHand
-                : AutoMovieEngineBoneIndex.rightHand
+                ? AutoMovieCoreBoneIndex.leftHand
+                : AutoMovieCoreBoneIndex.rightHand
             ]!.worldPosition,
           ));
       const placed: ReturnType<typeof seatedHandsPrepareHands> =
@@ -245,7 +245,7 @@ export function riseBody(
           left ? { left: slide } : { right: slide },
         );
         return (
-          AutoMovieEngineVector3.distance(
+          AutoMovieCoreVector3.distance(
             (left ? arms.leftArm : arms.rightArm)!.point,
             shoulder,
           ) > span

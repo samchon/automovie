@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionClockInstant,
@@ -79,8 +79,8 @@ export function motionClockResult(
   function linear(start: string, end: string): (t: number) => number {
     return prepareMotionIntervalLinear(at(start), at(end));
   }
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   function progress(start: string, end: string): (t: number) => number {
     const ratio: (t: number) => number = linear(start, end);
     return (t: number): number => share(ratio(t));

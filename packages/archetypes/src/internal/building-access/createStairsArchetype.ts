@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -107,8 +107,8 @@ export function createStairsArchetype(
     const depth: number = k === steps ? landing : tread;
     builder.box(
       k === steps ? "landing" : `step-${k}`,
-      AutoMovieEngineVector3.create(width, k * riser, depth),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(width, k * riser, depth),
+      AutoMovieCoreVector3.create(
         0,
         (k * riser) / 2,
         (k - 1) * tread + depth / 2,
@@ -119,9 +119,9 @@ export function createStairsArchetype(
       id: `step${k}`,
       kind: "ledge",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, k * riser, (k - 1) * tread),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieCoreVector3.create(0, k * riser, (k - 1) * tread),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(-1, 0, 0),
       ),
       extent: null,
       length: width,
@@ -131,7 +131,7 @@ export function createStairsArchetype(
     id: "landing",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         steps * riser,
         (steps - 1) * tread + landing / 2,
@@ -155,17 +155,17 @@ export function createStairsArchetype(
     if (rail !== "both" && rail !== side) continue;
     const x: number =
       sign * (width / 2 - STAIRS_CLEARANCE - radius);
-    const low: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const low: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       x,
       d.railHeight - drop,
       -tread,
     );
-    const high: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const high: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       x,
       steps * riser + d.railHeight - drop,
       top,
     );
-    const end: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const end: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       x,
       high.y,
       top + STAIRS_EXTENSION,
@@ -175,7 +175,7 @@ export function createStairsArchetype(
     builder.rod(
       `post-low-${side}`,
       radius,
-      AutoMovieEngineVector3.create(x, 0, -tread),
+      AutoMovieCoreVector3.create(x, 0, -tread),
       low,
       {
         color: "#55595f",
@@ -184,7 +184,7 @@ export function createStairsArchetype(
     builder.rod(
       `post-high-${side}`,
       radius,
-      AutoMovieEngineVector3.create(x, steps * riser, end.z),
+      AutoMovieCoreVector3.create(x, steps * riser, end.z),
       end,
       { color: "#55595f" },
     );
@@ -193,18 +193,18 @@ export function createStairsArchetype(
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.add(low, high),
+        AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.add(low, high),
           0.5,
         ),
-        AutoMovieEngineVector3.create(0, tread, -riser),
-        AutoMovieEngineVector3.create(0, riser, tread),
+        AutoMovieCoreVector3.create(0, tread, -riser),
+        AutoMovieCoreVector3.create(0, riser, tread),
       ),
       extent: null,
       grip: "power",
       aperture: 2 * radius,
-      length: AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(high, low),
+      length: AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(high, low),
       ),
     });
   }

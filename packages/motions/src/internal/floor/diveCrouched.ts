@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import type { IPrepared as IDiveCrouchedPrepared } from "./dive-crouched/IPrepared";
@@ -17,7 +17,7 @@ export function diveCrouched(
 ): (t: number) => IAutoMovieMotionHumanPosture {
   const { crouch, toeOff, lift, crouchedOn, rolled }: IDiveCrouchedPrepared =
     prepared;
-  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const rollStart: number = crouch - toeOff;
   return (t: number): IAutoMovieMotionHumanPosture => {
     const ratio: number = share(t / crouch);

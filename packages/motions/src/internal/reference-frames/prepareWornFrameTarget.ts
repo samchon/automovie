@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetOffset,
@@ -96,7 +96,7 @@ export function prepareWornFrameTarget(
         value: {
           type: "offset",
           of: bone,
-          transform: AutoMovieEngineRigidTransform.prepareRelative(
+          transform: AutoMovieCoreRigidTransform.prepareRelative(
             reader.frame(film),
           )(point.value),
         },

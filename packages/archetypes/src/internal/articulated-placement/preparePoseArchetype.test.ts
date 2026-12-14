@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -42,12 +42,12 @@ function door(cord: boolean): AutoMovieArchetype<"hinge" | "latch", never> {
 
 function ends(part: IAutoMovieModelPart | undefined): readonly [IAutoMovieVector3, IAutoMovieVector3] {
   assert.ok(part?.geometry.type === "primitive" && part.geometry.shape.type === "cylinder" && part.transform);
-  const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(part.transform.rotation, {
+  const half: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(part.transform.rotation, {
     x: 0,
     y: part.geometry.shape.height / 2,
     z: 0,
   });
-  return [AutoMovieEngineVector3.subtract(part.transform.translation, half), AutoMovieEngineVector3.add(part.transform.translation, half)];
+  return [AutoMovieCoreVector3.subtract(part.transform.translation, half), AutoMovieCoreVector3.add(part.transform.translation, half)];
 }
 
 function near(actual: IAutoMovieVector3 | undefined, expected: IAutoMovieVector3): void {

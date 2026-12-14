@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineMath,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineSoftBody,
-  AutoMovieEngineVector3,
-  AutoMovieEngineViolationCollector,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreMath,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreSoftBody,
+  AutoMovieCoreVector3,
+  AutoMovieCoreViolationCollector,
+} from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieConstraintError,
@@ -38,7 +38,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
   props: AutoMovieMotionCloth.ICapsuleExchange<Link>,
 ): IAutoMovieResult.ISuccess<IExchange, IAutoMovieConstraintError> | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
   const { domain, from, pins, prop, start }: typeof props = props;
-  const validation = AutoMovieEngineSoftBody.prepareIndexedSoftClothDomain(
+  const validation = AutoMovieCoreSoftBody.prepareIndexedSoftClothDomain(
     domain,
   );
   const warnings: readonly IAutoMovieConstraintError[] =
@@ -53,8 +53,8 @@ export function prepareClothCapsuleExchange<Link extends string>(
       ...advice,
     };
 
-  const findings: AutoMovieEngineViolationCollector =
-    new AutoMovieEngineViolationCollector();
+  const findings: AutoMovieCoreViolationCollector =
+    new AutoMovieCoreViolationCollector();
 
   function refused(): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
     const result: ReturnType<typeof findings.toValidation> = findings.toValidation();
@@ -161,7 +161,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
   let translationBounds: ReturnType<typeof prepareClothCapsuleClearance> | undefined;
   try {
     const entity: IAutoMovieEntity.IPrepared<Link> =
-      AutoMovieEngineEntity.prepare(prop);
+      AutoMovieCoreEntity.prepare(prop);
     const linkAt = (
       placement: IAutoMovieRigidTransform,
     ): IAutoMovieRigidTransform =>
@@ -176,9 +176,9 @@ export function prepareClothCapsuleExchange<Link extends string>(
   }
 
   const capsule: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareCompose(link)(shape.transform);
+    AutoMovieCoreRigidTransform.prepareCompose(link)(shape.transform);
   const place: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-    AutoMovieEngineRigidTransform.preparePoint(capsule);
+    AutoMovieCoreRigidTransform.preparePoint(capsule);
   const a: IAutoMovieVector3 = place({ x: 0, y: -shape.halfLength, z: 0 });
   const b: IAutoMovieVector3 = place({ x: 0, y: shape.halfLength, z: 0 });
   const radius: number = shape.radius;
@@ -186,7 +186,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
     rotation: { ...from.rotation },
     a,
     b,
-    distance: AutoMovieEngineMath.preparePointSegmentDistance(a, b),
+    distance: AutoMovieCoreMath.preparePointSegmentDistance(a, b),
   };
   const spin: ReturnType<typeof prepareClothCapsuleRotation> =
     props.rotation === undefined
@@ -202,7 +202,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
             center:
               body.body.centerOfMass === null
                 ? null
-                : AutoMovieEngineRigidTransform.preparePoint(link)(
+                : AutoMovieCoreRigidTransform.preparePoint(link)(
                     body.body.centerOfMass,
                   ),
           },
@@ -232,7 +232,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
   ): void => {
     let reached: number;
     try {
-      reached = attitude.distance(AutoMovieEngineVector3.subtract(point, position));
+      reached = attitude.distance(AutoMovieCoreVector3.subtract(point, position));
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
       findings.push("physics", path, error.message, value);
@@ -250,19 +250,19 @@ export function prepareClothCapsuleExchange<Link extends string>(
     capsules: [
       {
         id: shape.id,
-        from: AutoMovieEngineVector3.add(position, attitude.a),
-        to: AutoMovieEngineVector3.add(position, attitude.b),
+        from: AutoMovieCoreVector3.add(position, attitude.a),
+        to: AutoMovieCoreVector3.add(position, attitude.b),
         radius,
       },
     ],
   });
-  const begin: ReturnType<typeof AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries> =
+  const begin: ReturnType<typeof AutoMovieCoreSoftBody.prepareStepSoftBodyWithBoundaries> =
     validation.value.prepareStepWithBoundaries(null, [shape.id]);
   let position: IAutoMovieVector3 = { ...from.position };
   let rootPosition: IAutoMovieVector3 = position;
   let velocity: IAutoMovieVector3 = Object.freeze({ ...props.velocity });
   const first: IAutoMovieSoftBodyBoundarySample = makeBoundary(0, position);
-  const run: AutoMovieEngineSoftBody.ISoftBodyBoundaryIntegration = begin(
+  const run: AutoMovieCoreSoftBody.ISoftBodyBoundaryIntegration = begin(
     first,
   );
   const initial: IAutoMovieSoftBodyState = run.read();
@@ -325,13 +325,13 @@ export function prepareClothCapsuleExchange<Link extends string>(
       // https://github.com/erincatto/box2d/blob/8c661469c9507d3ad6fbd2fea3f1aa71669c2fe3/src/body.c#L912-L931
       if (reaction !== undefined) {
         const { x, y, z }: IAutoMovieVector3 = reaction.impulse;
-        const next: IAutoMovieVector3 = AutoMovieEngineVector3.add(velocity, {
+        const next: IAutoMovieVector3 = AutoMovieCoreVector3.add(velocity, {
           x: x / mass,
           y: y / mass,
           z: z / mass,
         });
         if (
-          AutoMovieEngineMath.overflowsBinary64(
+          AutoMovieCoreMath.overflowsBinary64(
             Math.max(Math.abs(next.x), Math.abs(next.y), Math.abs(next.z)),
           )
         )
@@ -347,12 +347,12 @@ export function prepareClothCapsuleExchange<Link extends string>(
   };
   if (spin !== undefined) observer.capsuleSpatialImpulses = spin.react;
   for (let step: number = 1; step < times.length; ++step) {
-    position = AutoMovieEngineVector3.addScaled(position, velocity, dt);
+    position = AutoMovieCoreVector3.addScaled(position, velocity, dt);
     rootPosition = position;
     if (spin !== undefined) {
       attitude = spin.advance();
       if (attitude.offset !== undefined)
-        rootPosition = AutoMovieEngineVector3.add(position, attitude.offset);
+        rootPosition = AutoMovieCoreVector3.add(position, attitude.offset);
     }
     const boundary: IAutoMovieSoftBodyBoundarySample = makeBoundary(
       step,
@@ -404,7 +404,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
     if (duration === undefined || t <= time)
       return { position: { ...root.position }, rotation: { ...root.rotation } };
     const fraction: number = (t - time) / duration;
-    const origin: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const origin: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       axis?.origin ?? root.position,
       cloth.propVelocity,
       dt * fraction,

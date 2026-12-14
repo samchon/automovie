@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreKinematics, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -68,7 +68,7 @@ function peak(bones: (seconds: number) => IAutoMovieResolvedBones, bone: number,
   let before: IAutoMovieVector3 = bones(from)[bone]!.worldPosition;
   for (let k: number = 1; from + k * step <= to + 1e-9; ++k) {
     const after: IAutoMovieVector3 = bones(from + k * step)[bone]!.worldPosition;
-    fastest = Math.max(fastest, AutoMovieEngineVector3.distance(before, after) / step);
+    fastest = Math.max(fastest, AutoMovieCoreVector3.distance(before, after) / step);
     before = after;
   }
   return fastest;
@@ -83,10 +83,10 @@ for (const name of ["f-small", "m-average"] as const satisfies readonly humanFix
       const { body, event, bones } = await stroke({ kind, hand: "right" }, name);
       const middle: IAutoMovieResolvedBones = bones((event("strokeStart") + event("strokeEnd")) / 2);
       const crown = body.surfaces.regions.crown;
-      const top: number = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(crown)(
-        middle[AutoMovieEngineBoneIndex[crown.bone]]!,
+      const top: number = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(crown)(
+        middle[AutoMovieCoreBoneIndex[crown.bone]]!,
       ).point.y;
-      const hand: number = middle[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y;
+      const hand: number = middle[AutoMovieCoreBoneIndex.rightHand]!.worldPosition.y;
       assert.ok(hand > top, `wrist ${(1000 * (hand - top)).toFixed(1)} mm above the crown`);
     });
 
@@ -98,7 +98,7 @@ for (const name of ["f-average", "f-minus-one"] as const satisfies readonly huma
   test(`carries the raised hand overhead within the transport rate on ${name}`, async () => {
     const { motion, event, bones } = await stroke({ kind: "raiseHand", hand: "right" }, name);
     for (const bone of ["rightLowerArm", "rightHand"] as const) {
-      const index: number = AutoMovieEngineBoneIndex[bone];
+      const index: number = AutoMovieCoreBoneIndex[bone];
       const rising: number = peak(bones, index, 0, event("strokeStart"));
       const returning: number = peak(bones, index, event("retract"), motion.end);
       assert.ok(rising <= TRANSPORT_SPEED, `${bone} rising at ${rising.toFixed(2)} m/s`);
@@ -116,7 +116,7 @@ for (const side of ["left", "right"] as const satisfies readonly AutoMovieHumanS
     const start: number = event("strokeStart");
     assert.ok(Math.abs(event("strokeEnd") - start - 1.2) <= 1e-9);
     for (const bone of [`${side}LowerArm`, `${side}Hand`] as const) {
-      const index: number = AutoMovieEngineBoneIndex[bone];
+      const index: number = AutoMovieCoreBoneIndex[bone];
       assert.ok(peak(bones, index, 0, start) <= TRANSPORT_SPEED, `${bone} rising`);
       assert.ok(peak(bones, index, event("retract"), motion.end) <= TRANSPORT_SPEED, `${bone} returning`);
     }
@@ -128,7 +128,7 @@ for (const side of ["left", "right"] as const satisfies readonly AutoMovieHumanS
     // Three quarters through the stroke, the palm is placed.
     const shown: IAutoMovieResolvedBones = bones(event("strokeStart") + 0.75 * (event("strokeEnd") - event("strokeStart")));
     const palm = prepareHandFrame(body, side, "palm", "flat")(shown);
-    const shoulder: IAutoMovieVector3 = shown[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
+    const shoulder: IAutoMovieVector3 = shown[AutoMovieCoreBoneIndex[`${side}UpperArm`]]!.worldPosition;
     assert.ok(Math.abs(palm.point.y - shoulder.y) <= 0.01, `${palm.point.y} against ${shoulder.y}`);
     assert.ok(palm.normal.z > 0.98, `${palm.normal.z}`);
   });

@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -20,7 +20,7 @@ describe("servingTrayTrayConstruction", (): void => {
         const y = archetypeExtent(tray, "y", [wall]);
         const handle = tray.affordance(id);
         near(handle.frame.translation, { x: (x.low + x.high) / 2, y: (y.low + y.high) / 2, z: 0 });
-        near(AutoMovieEngineQuaternion.rotateVector(handle.frame.rotation, { x: 0, y: 1, z: 0 }), { x: sign, y: 0, z: 0 });
+        near(AutoMovieCoreQuaternion.rotateVector(handle.frame.rotation, { x: 0, y: 1, z: 0 }), { x: sign, y: 0, z: 0 });
         assert.ok(Math.abs((handle.aperture ?? 0) - x.size) <= 1e-12, "the hook closes over the wall's thickness");
       }
     }
@@ -31,7 +31,7 @@ describe("servingTrayTrayConstruction", (): void => {
     const floor = archetypeExtent(tray, "y", ["floor"]);
     const palm = tray.affordance("palm");
     near(palm.frame.translation, { x: 0, y: floor.low, z: 0 });
-    near(AutoMovieEngineQuaternion.rotateVector(palm.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 });
+    near(AutoMovieCoreQuaternion.rotateVector(palm.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 });
     near(tray.affordance("rest").frame.translation, { x: 0, y: floor.high, z: 0 });
   });
 });

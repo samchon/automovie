@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeValve } from "../../architecture/AutoMovieArchetypeValve";
@@ -79,8 +79,8 @@ export function createValve(
   builder.rod(
     "pipe",
     bore / 2,
-    AutoMovieEngineVector3.create(-run, axis, 0),
-    AutoMovieEngineVector3.create(run, axis, 0),
+    AutoMovieCoreVector3.create(-run, axis, 0),
+    AutoMovieCoreVector3.create(run, axis, 0),
     {
       color: iron,
       surface: "steel",
@@ -89,8 +89,8 @@ export function createValve(
   builder.rod(
     "bonnet",
     (ESTIMATES.body * bore) / 2,
-    AutoMovieEngineVector3.create(0, axis, 0),
-    AutoMovieEngineVector3.create(0, height / 2, 0),
+    AutoMovieCoreVector3.create(0, axis, 0),
+    AutoMovieCoreVector3.create(0, height / 2, 0),
     {
       color: iron,
     },
@@ -98,8 +98,8 @@ export function createValve(
   builder.rod(
     "stem",
     ESTIMATES.rim / 2,
-    AutoMovieEngineVector3.create(0, height / 2, 0),
-    AutoMovieEngineVector3.create(0, height, 0),
+    AutoMovieCoreVector3.create(0, height / 2, 0),
+    AutoMovieCoreVector3.create(0, height, 0),
     {
       color: "#b9bec4",
     },
@@ -117,8 +117,8 @@ export function createValve(
     builder.rod(
       `rim-${k + 1}`,
       ESTIMATES.rim / 2,
-      AutoMovieEngineVector3.create(ax, height, az),
-      AutoMovieEngineVector3.create(bx, height, bz),
+      AutoMovieCoreVector3.create(ax, height, az),
+      AutoMovieCoreVector3.create(bx, height, bz),
       {
         color: "#c8102e",
       },
@@ -128,7 +128,7 @@ export function createValve(
     id: "wheel",
     kind: "wheel",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, 0),
+      AutoMovieCoreVector3.create(0, height, 0),
     ),
     extent: null,
     grip: "power",

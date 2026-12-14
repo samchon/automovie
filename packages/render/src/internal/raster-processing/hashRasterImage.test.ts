@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEnginePicture } from "@automovie/engine";
+import { AutoMovieCorePicture } from "@automovie/core";
 import type { IAutoMovieRasterImage } from "@automovie/interface";
 
 import { hashRasterImage } from "./hashRasterImage";
@@ -11,7 +11,7 @@ function raster(width: number, height: number, pixels: number[]): IAutoMovieRast
 
 describe("hashRasterImage", (): void => {
   test("digests the big-endian size followed by the colour bytes without alpha", (): void => {
-    const expected: string = AutoMovieEnginePicture.digestAutoMovieBytes(
+    const expected: string = AutoMovieCorePicture.digestAutoMovieBytes(
       Uint8Array.from([0, 0, 0, 2, 0, 0, 0, 1, 1, 2, 3, 5, 6, 7]),
     );
     assert.equal(hashRasterImage(raster(2, 1, [1, 2, 3, 4, 5, 6, 7, 8])), expected);
@@ -47,7 +47,7 @@ describe("hashRasterImage", (): void => {
     }
     assert.equal(
       hashRasterImage({ width, height, pixels }),
-      AutoMovieEnginePicture.digestAutoMovieBytes(raw),
+      AutoMovieCorePicture.digestAutoMovieBytes(raw),
     );
   });
 

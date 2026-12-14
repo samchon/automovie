@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftJet } from "@automovie/engine";
+import { AutoMovieCoreLoftJet } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanBodyCalibration,
@@ -61,13 +61,13 @@ export function humanBodySurfaceNormals(
       continue;
 
     // A chain with jets has its exact normal, oriented with the mesh's.
-    if (AutoMovieEngineLoftJet.carries(target)) {
-      const jet = AutoMovieEngineLoftJet.at(target, s, t);
+    if (AutoMovieCoreLoftJet.carries(target)) {
+      const jet = AutoMovieCoreLoftJet.at(target, s, t);
       if (!jet.success) {
         errors.push(...jet.errors);
         continue;
       }
-      const n = AutoMovieEngineLoftJet.normal(jet.value);
+      const n = AutoMovieCoreLoftJet.normal(jet.value);
       if (n === null) continue;
       const c: number =
         n[0] * mesh[3 * v]! +

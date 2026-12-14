@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieArchetypeAppliance";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -80,6 +80,6 @@ function built(
     front: 0.3,
     color: "#ffffff",
   });
-  builder.box("floor", AutoMovieEngineVector3.create(WIDTH, 0.01, 0.1), AutoMovieEngineVector3.create(0, 0.005, 0.05));
+  builder.box("floor", AutoMovieCoreVector3.create(WIDTH, 0.01, 0.1), AutoMovieCoreVector3.create(0, 0.005, 0.05));
   return builder.build(10);
 }

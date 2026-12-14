@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBin } from "../../architecture/AutoMovieArchetypeBin";
@@ -66,16 +66,16 @@ export function createBinArchetype(
     hinge = top;
     builder.box(
       "body",
-      AutoMovieEngineVector3.create(width, height, depth),
-      AutoMovieEngineVector3.create(0, height / 2, 0),
+      AutoMovieCoreVector3.create(width, height, depth),
+      AutoMovieCoreVector3.create(0, height / 2, 0),
       {
         color: "#2f6b3a",
       },
     );
     builder.box(
       "lid",
-      AutoMovieEngineVector3.create(width, top - height, depth),
-      AutoMovieEngineVector3.create(0, (top + height) / 2, 0),
+      AutoMovieCoreVector3.create(width, top - height, depth),
+      AutoMovieCoreVector3.create(0, (top + height) / 2, 0),
       { color: "#2f6b3a" },
     );
     for (const [id, sign] of [
@@ -85,8 +85,8 @@ export function createBinArchetype(
       builder.rod(
         id,
         wheel,
-        AutoMovieEngineVector3.create((sign * width) / 2, wheel, back),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create((sign * width) / 2, wheel, back),
+        AutoMovieCoreVector3.create(
           sign * (width / 2 - ESTIMATES.bar),
           wheel,
           back,
@@ -98,8 +98,8 @@ export function createBinArchetype(
     builder.rod(
       "handle",
       ESTIMATES.bar / 2,
-      AutoMovieEngineVector3.create(-span / 2, height, behind),
-      AutoMovieEngineVector3.create(span / 2, height, behind),
+      AutoMovieCoreVector3.create(-span / 2, height, behind),
+      AutoMovieCoreVector3.create(span / 2, height, behind),
       { color: "#2f6b3a" },
     );
     builder.affordance({
@@ -107,9 +107,9 @@ export function createBinArchetype(
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, height, behind),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(0, height, behind),
+        AutoMovieCoreVector3.create(0, 0, -1),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "power",
@@ -122,8 +122,8 @@ export function createBinArchetype(
     hinge = mean;
     builder.box(
       "body",
-      AutoMovieEngineVector3.create(width, body, base),
-      AutoMovieEngineVector3.create(0, body / 2, back + base / 2),
+      AutoMovieCoreVector3.create(width, body, base),
+      AutoMovieCoreVector3.create(0, body / 2, back + base / 2),
       {
         color: "#2c4f7c",
         surface: "steel",
@@ -131,8 +131,8 @@ export function createBinArchetype(
     );
     builder.box(
       "hopper",
-      AutoMovieEngineVector3.create(width, body / 2, depth - base),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(width, body / 2, depth - base),
+      AutoMovieCoreVector3.create(
         0,
         (3 * body) / 4,
         back + base + (depth - base) / 2,
@@ -141,8 +141,8 @@ export function createBinArchetype(
     );
     builder.box(
       "lid",
-      AutoMovieEngineVector3.create(width, ESTIMATES.lid, depth),
-      AutoMovieEngineVector3.create(0, mean - ESTIMATES.lid / 2, 0),
+      AutoMovieCoreVector3.create(width, ESTIMATES.lid, depth),
+      AutoMovieCoreVector3.create(0, mean - ESTIMATES.lid / 2, 0),
       {
         color: "#1d1d1d",
       },
@@ -152,9 +152,9 @@ export function createBinArchetype(
     id: "lid",
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, hinge, back),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, hinge, back),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(-1, 0, 0),
     ),
     extent: null,
     parts: ["lid"],
@@ -163,9 +163,9 @@ export function createBinArchetype(
     id: "front",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, height / 2, front),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, height / 2, front),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width,

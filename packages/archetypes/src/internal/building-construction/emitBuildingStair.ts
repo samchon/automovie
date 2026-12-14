@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineTransform,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieError,
@@ -35,11 +35,11 @@ export function emitBuildingStair(
   const result = makeStair({
     id: `${environment.id}/${key}`,
     seed: undefined,
-    frame: AutoMovieEngineTransform.identity(),
+    frame: AutoMovieCoreTransform.identity(),
     anchor: (name: string) => ({
       success: true,
       value: {
-        ...AutoMovieEngineTransform.identity(),
+        ...AutoMovieCoreTransform.identity(),
         translation: stair.endpoints[name === "lower" ? 0 : 1],
       },
     }),
@@ -55,9 +55,9 @@ export function emitBuildingStair(
       id,
       kind: "stair",
       parent: root,
-      transform: AutoMovieEngineTransform.of(
+      transform: AutoMovieCoreTransform.of(
         piece.position,
-        piece.rotation ?? AutoMovieEngineQuaternion.identity(),
+        piece.rotation ?? AutoMovieCoreQuaternion.identity(),
       ),
       model: piece.model,
       space: stair.rooms[0],

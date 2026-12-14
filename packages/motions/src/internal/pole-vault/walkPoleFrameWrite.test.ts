@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import { walkPoleFrameWrite } from "./walkPoleFrameWrite";
@@ -21,7 +21,7 @@ describe("walkPoleFrameWrite", () => {
       limbs: { leftLeg: plantedFoot },
     };
     const wrist = { x: -0.22, y: 1.05, z: 0.3 };
-    const rotation = AutoMovieEngineQuaternion.identity();
+    const rotation = AutoMovieCoreQuaternion.identity();
 
     const written = walkPoleFrameWrite(
       posture,

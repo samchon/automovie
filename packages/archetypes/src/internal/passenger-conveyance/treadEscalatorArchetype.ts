@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -37,15 +37,15 @@ export function treadEscalatorArchetype(
     });
   builder.box(
     "tread",
-    AutoMovieEngineVector3.create(width, ESCALATOR_PLATE, ESCALATOR_PITCH),
-    AutoMovieEngineVector3.create(0, -ESCALATOR_PLATE / 2, 0),
+    AutoMovieCoreVector3.create(width, ESCALATOR_PLATE, ESCALATOR_PITCH),
+    AutoMovieCoreVector3.create(0, -ESCALATOR_PLATE / 2, 0),
     { color: "#3a3f46" },
   );
   builder.affordance({
     id: "tread",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
     ),
     extent: null,
     width,
@@ -61,13 +61,13 @@ export function treadEscalatorArchetype(
       symmetry: "round",
       grip: "power",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           side * (width / 2 + ESCALATOR_RAIL_OFFSET),
           handrail,
           0,
         ),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       length: ESCALATOR_PITCH,

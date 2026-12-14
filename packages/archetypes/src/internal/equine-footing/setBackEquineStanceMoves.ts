@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -30,8 +30,8 @@ export function setBackEquineStanceMoves<Id extends string, D extends string>(
   start: IEquineStanceRowsState,
   cue: AutoMovieArchetypeEquineStanceCue.ISetBack,
 ): IEquineStanceRowsPlan {
-  const shoulders: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.add(
+  const shoulders: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    AutoMovieCoreVector3.add(
       body.chains.leftFore[0]!,
       body.chains.rightFore[0]!,
     ),

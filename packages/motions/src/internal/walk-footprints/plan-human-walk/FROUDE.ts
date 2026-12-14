@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieMotionHumanGait } from "@automovie/interface";
 
 /**
@@ -8,7 +8,7 @@ import type { IAutoMovieMotionHumanGait } from "@automovie/interface";
  * 51:125).
  */
 export const FROUDE: Readonly<Record<IAutoMovieMotionHumanGait.WalkPace, number>> = {
-  slow: (0.82 * 0.82) / (AutoMovieEngineGravity.STANDARD * 0.93),
+  slow: (0.82 * 0.82) / (AutoMovieCoreGravity.STANDARD * 0.93),
   normal: 0.25,
-  fast: (1.72 * 1.72) / (AutoMovieEngineGravity.STANDARD * 0.93),
+  fast: (1.72 * 1.72) / (AutoMovieCoreGravity.STANDARD * 0.93),
 };

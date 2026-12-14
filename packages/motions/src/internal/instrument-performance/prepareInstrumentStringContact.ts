@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieClosestSegmentPoints,
@@ -32,8 +32,8 @@ export function prepareInstrumentStringContact(
 
   /** Express a bound point in the string's own frame. */
   function local(point: IAutoMovieVector3): number {
-    return AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(point, string.frame.translation),
+    return AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(point, string.frame.translation),
       axis.axis,
     );
   }
@@ -45,7 +45,7 @@ export function prepareInstrumentStringContact(
       return refuseInstrumentStringContact(id, "a fretted note needs a sized fret bar", string.id, performer, filmTime);
     const span: IInstrumentStringBar = prepareInstrumentStringBar(fret);
     const crossing: IAutoMovieClosestSegmentPoints =
-      AutoMovieEngineMath.closestPointsBetweenSegments(
+      AutoMovieCoreMath.closestPointsBetweenSegments(
         axis.start,
         axis.end,
         span.start,
@@ -55,7 +55,7 @@ export function prepareInstrumentStringContact(
     if (
       crossing.distance > INSTRUMENT_STRING_COINCIDENCE ||
       Math.abs(offset) >= length / 2 - INSTRUMENT_STRING_COINCIDENCE ||
-      Math.abs(AutoMovieEngineVector3.dot(axis.axis, span.axis)) >=
+      Math.abs(AutoMovieCoreVector3.dot(axis.axis, span.axis)) >=
         1 - INSTRUMENT_STRING_COINCIDENCE
     )
       return refuseInstrumentStringContact(id, "the fret must cross the playing span of the string", string.id, performer, filmTime);
@@ -72,7 +72,7 @@ export function prepareInstrumentStringContact(
       if (board?.kind !== "surface") return { success: true, value: length / 4 };
       const point: IAutoMovieVector3 = board.frame.translation;
       const projected: IAutoMovieClosestSegmentPoints =
-        AutoMovieEngineMath.closestPointsBetweenSegments(axis.start, axis.end, point, point);
+        AutoMovieCoreMath.closestPointsBetweenSegments(axis.start, axis.end, point, point);
       const sounding: number = local(projected.pointA);
       if (Math.abs(sounding) >= length / 2 - INSTRUMENT_STRING_COINCIDENCE)
         return refuseInstrumentStringContact(board.id, "the soundboard centre must project inside the string", string.id, performer, filmTime);

@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ISurface } from "./ISurface";
@@ -9,7 +9,7 @@ import { fit } from "./fit";
 
 const SURFACE: ISurface = {
   origin: { x: 0.5, y: 0.3, z: -1 },
-  rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
+  rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
   width: 0.4,
   depth: 1,
 };
@@ -26,9 +26,9 @@ function sole(
     { x: x[1], y: 0, z: z[1] },
   ].map(
     (p: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         SURFACE.origin,
-        AutoMovieEngineQuaternion.rotateVector(SURFACE.rotation, p),
+        AutoMovieCoreQuaternion.rotateVector(SURFACE.rotation, p),
       ),
   );
 }

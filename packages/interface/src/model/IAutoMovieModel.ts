@@ -55,7 +55,7 @@ export interface IAutoMovieModel {
    * non-humanoid subjects. Its parts ride their links through
    * `IAutoMovieLinkBody.parts`. When absent, the engine lowers the model's
    * `skeleton` and articulation affordances into one
-   * (`AutoMovieEngineEntity.fromModel`).
+   * (`AutoMovieCoreEntity.fromModel`).
    */
   entity?: IAutoMovieEntity;
 

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -67,15 +67,15 @@ export function prepareHumanRegripTwist(
     clearanceOn: _clearanceOn,
     ...twisting
   }: IAutoMovieHumanLimbGoal = goal;
-  const contact: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(hand.rotation),
-    AutoMovieEngineVector3.subtract(found.pivot, hand.position),
+  const contact: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(hand.rotation),
+    AutoMovieCoreVector3.subtract(found.pivot, hand.position),
   );
-  const orbit: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const orbit: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     hand.position,
     found.pivot,
   );
-  const turning: (angleDeg: number) => IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
+  const turning: (angleDeg: number) => IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
     found.direction,
   );
   const shape: (ratio: number) => number = prepareHumanRegripShape();
@@ -85,12 +85,12 @@ export function prepareHumanRegripTwist(
     return {
       ...twisting,
       contact,
-      point: AutoMovieEngineVector3.add(
+      point: AutoMovieCoreVector3.add(
         found.pivot,
-        AutoMovieEngineQuaternion.rotateVector(turn, orbit),
+        AutoMovieCoreQuaternion.rotateVector(turn, orbit),
       ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(turn, hand.rotation),
+      rotation: AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(turn, hand.rotation),
       ),
     };
   }

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -50,8 +50,8 @@ export function prepareHumanBalanceShift(
         !body.colliders.bones.includes(bone),
     ),
   ]);
-  const model: AutoMovieEngineKinematics.IPreparedMassModel =
-    AutoMovieEngineKinematics.prepareAutoMovieMassModel(body.massModel);
+  const model: AutoMovieCoreKinematics.IPreparedMassModel =
+    AutoMovieCoreKinematics.prepareAutoMovieMassModel(body.massModel);
   // The unshifted posture is read on every bone and proposes a candidate where
   // no target is asked, a shifted one on the bones that bear.
   const unshifted: ReturnType<typeof prepareHumanBalanceReading> =
@@ -75,7 +75,7 @@ export function prepareHumanBalanceShift(
     if (target === undefined && start.margin >= 0) return 0;
     function nearest(back: number): number {
       if (target !== undefined || at(back).margin <= 0) return back;
-      return AutoMovieEngineMath.bracketedBisection(
+      return AutoMovieCoreMath.bracketedBisection(
         (current: number): boolean => at(current).margin < 0,
         0,
         back,
@@ -110,13 +110,13 @@ export function prepareHumanBalanceShift(
         return {
           found: true,
           back: smooth
-            ? AutoMovieEngineMath.bracketedRoot(
+            ? AutoMovieCoreMath.bracketedRoot(
                 (b: number): number => error(at(b)),
                 from,
                 end,
                 HUMAN_BALANCE_TOLERANCE,
               )
-            : AutoMovieEngineMath.bracketedBisection(
+            : AutoMovieCoreMath.bracketedBisection(
                 (b: number): boolean => error(at(b)) > 0,
                 from,
                 end,

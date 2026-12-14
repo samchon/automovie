@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -47,7 +47,7 @@ export function prepareHumanReferenceUnderFace(
       if (!placed.success)
         return (t: number): ReturnType<Read> =>
           locateHumanFrameFailure(placed, context.subject, context.offset + t);
-      faces.set(face, AutoMovieEngineQuaternion.rotateVector(
+      faces.set(face, AutoMovieCoreQuaternion.rotateVector(
         placed.value.rotation,
         { x: 0, y: 1, z: 0 },
       ));
@@ -66,7 +66,7 @@ export function prepareHumanReferenceUnderFace(
       let lowest: NonNullable<IAutoMovieMotionFrameTargetSegment["face"]> = "front";
       let least: number = Infinity;
       for (const [face, normal] of faces) {
-        const y: number = AutoMovieEngineQuaternion.rotateVector(rotation, normal).y;
+        const y: number = AutoMovieCoreQuaternion.rotateVector(rotation, normal).y;
         if (y < least) {
           least = y;
           lowest = face;

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPickUpStepReach } from "./IPickUpStepReach";
@@ -17,13 +17,13 @@ export function readPickUpStepReach(
   let near: number = 0;
   let far: number = longest / 2;
   for (const [point, reach] of places) {
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       point,
       from,
     );
-    const along: number = AutoMovieEngineVector3.dot(delta, toward);
+    const along: number = AutoMovieCoreVector3.dot(delta, toward);
     const halfSquared: number =
-      reach * reach + along * along - AutoMovieEngineVector3.dot(delta, delta);
+      reach * reach + along * along - AutoMovieCoreVector3.dot(delta, delta);
     if (halfSquared < 0) return null;
     const half: number = Math.sqrt(halfSquared);
     near = Math.max(near, along - half);

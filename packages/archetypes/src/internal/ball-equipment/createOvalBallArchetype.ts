@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeOvalBall } from "../../sport/AutoMovieArchetypeOvalBall";
@@ -36,8 +36,8 @@ export function createOvalBallArchetype(
   builder.rod(
     "ball",
     radius,
-    AutoMovieEngineVector3.create(-half, radius, 0),
-    AutoMovieEngineVector3.create(half, radius, 0),
+    AutoMovieCoreVector3.create(-half, radius, 0),
+    AutoMovieCoreVector3.create(half, radius, 0),
     { color: BALL_BUILD_COLORS[kind], round: true },
   );
   contactsBallBuild(builder, diameter, diameter);

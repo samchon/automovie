@@ -1,4 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import type {
   IAutoMovieSceneCollision,
   IAutoMovieSubjectBox,
@@ -81,7 +81,7 @@ export function readAssemblyContacts(
   for (let i: number = 0; i < boxes.length; ++i)
     for (let j: number = i + 1; j < boxes.length; ++j) {
       if (
-        !AutoMovieEngineGeometry.subjectBoxesOverlap(
+        !AutoMovieCoreGeometry.subjectBoxesOverlap(
           boxes[i]!.box,
           boxes[j]!.box,
         )

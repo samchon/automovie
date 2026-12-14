@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 /**
  * How much the body is walking at a second: it gathers over a span from one
@@ -10,8 +10,8 @@ export function prepareWalkRootAmount(
   stop: number,
   sheds: number,
 ): (t: number) => number {
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (t: number): number => {
     const up: number = share((t - start) / gathers);
     const down: number = 1 - share((t - stop) / sheds);

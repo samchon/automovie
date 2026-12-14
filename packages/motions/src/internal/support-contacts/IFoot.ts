@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type { IAutoMovieHumanoidSurfaces } from "@automovie/interface";
 
 import { prepareSupportTrajectoryHeel } from "../locomotion/prepareSupportTrajectoryHeel";
@@ -10,7 +10,7 @@ import { prepareSupportTrajectoryHeel } from "../locomotion/prepareSupportTrajec
 export interface IFoot {
   socket: IAutoMovieHumanoidSurfaces.IFrame;
   heel: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
   >;
   level: ReturnType<typeof prepareSupportTrajectoryHeel>;
   heelIndex: number;

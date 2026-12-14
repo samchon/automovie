@@ -1,7 +1,7 @@
 import { qclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
@@ -18,16 +18,16 @@ import { restEquineHeadTrajectory } from "./restEquineHeadTrajectory";
 /** An upright neck from y 1 to the poll at 1.6, the head on up to its muzzle at 2.15; +X lateral, +Z forward. */
 const BARS: IEquineHeadReachBars = {
   root: { x: 0, y: 1, z: 0 },
-  neck: AutoMovieEngineQuaternion.identity(),
+  neck: AutoMovieCoreQuaternion.identity(),
   poll: { x: 0, y: 1.6, z: 0 },
-  head: AutoMovieEngineQuaternion.identity(),
+  head: AutoMovieCoreQuaternion.identity(),
   muzzle: 0.55,
-  body: AutoMovieEngineQuaternion.identity(),
+  body: AutoMovieCoreQuaternion.identity(),
 };
 const RADII = { neck: 0.12, head: 0.1 };
 const START: IEquineHeadReachTurn = restEquineHeadTrajectory();
 /** The neck and head laid out flat to the side, toward -X. */
-const SIDE = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
+const SIDE = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
 const GOAL: IEquineHeadReachTurn = { neck: SIDE, head: SIDE };
 
 function same(p: EquineHeadTrajectoryTurnReader, q: EquineHeadTrajectoryTurnReader, share: number): boolean {

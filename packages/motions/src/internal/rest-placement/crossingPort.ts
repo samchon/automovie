@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -42,7 +42,7 @@ export function crossingPort(
   const halfForearm: number = context.body.measure.forearm / 2;
   const radius: number = context.body.measure.forearmRadius;
   const lateral: number = (3 * radius) / 4;
-  const setback: number = AutoMovieEngineVector3.length({
+  const setback: number = AutoMovieCoreVector3.length({
     x: halfForearm,
     y: lateral,
     z: radius,
@@ -59,7 +59,7 @@ export function crossingPort(
   };
   return {
     ...wrist,
-    approach: AutoMovieEngineVector3.scale(approach, 1 / setback),
+    approach: AutoMovieCoreVector3.scale(approach, 1 / setback),
     setback,
   };
 }

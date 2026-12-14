@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -117,8 +117,8 @@ export function HumanMountOnPlan(
   const astride: boolean = seat.astride === true;
   const yaw0: number = context.entry.posture.yaw;
   const yaw1: number = yaw0 + turn;
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const pelvisPitch: ReturnType<typeof prepareHumanTrunkPosePelvisPitch> =
     prepareHumanTrunkPosePelvisPitch();
   const hipJointsOf: ReturnType<typeof prepareHipJoints> =
@@ -177,8 +177,8 @@ export function HumanMountOnPlan(
 
   // A body already on the seat, as when getting off was broken off, only settles: no climb and no hop. It is on it when nearer its place than a hop rises, so a climb would overshoot its own seat.
   const settled: boolean =
-    AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(goal, start),
+    AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(goal, start),
     ) <
     HUMAN_MOUNT_HOP * m.thigh;
   const manner: ReturnType<typeof readMotionManner> | undefined =
@@ -249,9 +249,9 @@ export function HumanMountOnPlan(
     seatedKey === undefined
       ? nominal
       : trajectory(
-          AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.add(
             goal,
-            AutoMovieEngineVector3.subtract(seatedKey.posture.root, end.root),
+            AutoMovieCoreVector3.subtract(seatedKey.posture.root, end.root),
           ),
         );
   const pitchChange: number = (seatedKey?.posture.pitch ?? end.pitch) - end.pitch;
@@ -302,7 +302,7 @@ export function HumanMountOnPlan(
     const held: IAutoMovieHumanLimbGoal | undefined = seatedKey?.feet[side];
     if (held !== undefined) {
       const rotation: NonNullable<IAutoMovieHumanLimbGoal["rotation"]> = held.rotation!;
-      const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         rotation,
         FORWARD,
       );
@@ -312,13 +312,13 @@ export function HumanMountOnPlan(
           bend: held.bend,
           yaw:
             Math.atan2(forward.x, forward.z) /
-            AutoMovieEngineQuaternion.DEG2RAD,
+            AutoMovieCoreQuaternion.DEG2RAD,
         },
         rests: true,
         tread: true,
         height:
           held.point.y +
-          AutoMovieEngineQuaternion.rotateVector(rotation, held.contact!).y,
+          AutoMovieCoreQuaternion.rotateVector(rotation, held.contact!).y,
       };
       return { success: true, value };
     }
@@ -405,8 +405,8 @@ export function HumanMountOnPlan(
       !onFloor[side] &&
       entry.feet[side].planted &&
       places[side].rests &&
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(
           starts[side].ankle,
           places[side].foot.ankle,
         ),
@@ -448,13 +448,13 @@ export function HumanMountOnPlan(
     );
     const root: IAutoMovieVector3 | undefined = prepareMountTransfer(HUMAN_MOUNT_SWING_REACH * longest)(
       transferFrame.root,
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         transferFrame.root,
-        AutoMovieEngineVector3.subtract(nearGoal.point, hips[lead]),
+        AutoMovieCoreVector3.subtract(nearGoal.point, hips[lead]),
       ),
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         transferFrame.root,
-        AutoMovieEngineVector3.subtract(pushGround.point, hips[push]),
+        AutoMovieCoreVector3.subtract(pushGround.point, hips[push]),
       ),
     );
     if (root === undefined)
@@ -478,7 +478,7 @@ export function HumanMountOnPlan(
       )[side];
     }
     const pushing: (ratio: number) => IAutoMovieVector3 =
-      AutoMovieEngineVector3.prepareLerp(
+      AutoMovieCoreVector3.prepareLerp(
         hipAt(initial, push),
         hipAt(captured, push),
       );
@@ -495,9 +495,9 @@ export function HumanMountOnPlan(
         );
         return {
           ...nominal,
-          root: AutoMovieEngineVector3.add(
+          root: AutoMovieCoreVector3.add(
             nominal.root,
-            AutoMovieEngineVector3.subtract(hip, hipAt(nominal, push)),
+            AutoMovieCoreVector3.subtract(hip, hipAt(nominal, push)),
           ),
         };
       }
@@ -507,14 +507,14 @@ export function HumanMountOnPlan(
       const u: number = share((t - leadReady) / settleLength);
       const frame: IHumanMountOnFrameFrame = {
         ...nominal,
-        root: AutoMovieEngineVector3.addScaled(
+        root: AutoMovieCoreVector3.addScaled(
           captured.root,
-          AutoMovieEngineVector3.subtract(nominal.root, captured.root),
+          AutoMovieCoreVector3.subtract(nominal.root, captured.root),
           u,
         ),
         yaw:
           captured.yaw +
-          AutoMovieEngineMath.wrapDegrees(nominal.yaw - captured.yaw) * u,
+          AutoMovieCoreMath.wrapDegrees(nominal.yaw - captured.yaw) * u,
         pitch: captured.pitch + (nominal.pitch - captured.pitch) * u,
         roll: captured.roll + (nominal.roll - captured.roll) * u,
       };
@@ -522,9 +522,9 @@ export function HumanMountOnPlan(
       const reachable: ReturnType<typeof restrict> = restrict(hip);
       return {
         ...frame,
-        root: AutoMovieEngineVector3.add(
+        root: AutoMovieCoreVector3.add(
           frame.root,
-          AutoMovieEngineVector3.subtract(reachable, hip),
+          AutoMovieCoreVector3.subtract(reachable, hip),
         ),
       };
     }
@@ -553,7 +553,7 @@ export function HumanMountOnPlan(
       : {
           goal: pushGround,
           roll: 0,
-          reach: AutoMovieEngineVector3.distance(pushGround.point, hip),
+          reach: AutoMovieCoreVector3.distance(pushGround.point, hip),
         };
   }
   function rolledKey(t: number): IHumanMountPushRoll {
@@ -848,7 +848,7 @@ export function HumanMountOnPlan(
                 hip,
                 goal,
                 ends[0] +
-                  AutoMovieEngineMath.wrapDegrees(ends[1] - ends[0]) * eased,
+                  AutoMovieCoreMath.wrapDegrees(ends[1] - ends[0]) * eased,
               )
             : goal,
         ),
@@ -863,17 +863,17 @@ export function HumanMountOnPlan(
         // earlier flight's reach cap and heel tip do not own the hold.
         lay({
           ...tipped,
-          point: AutoMovieEngineVector3.addScaled(
+          point: AutoMovieCoreVector3.addScaled(
             tipped.point,
-            AutoMovieEngineVector3.subtract(nearGoal.point, tipped.point),
+            AutoMovieCoreVector3.subtract(nearGoal.point, tipped.point),
             eased,
           ),
-          bend: AutoMovieEngineVector3.addScaled(
+          bend: AutoMovieCoreVector3.addScaled(
             tipped.bend,
-            AutoMovieEngineVector3.subtract(nearGoal.bend, tipped.bend),
+            AutoMovieCoreVector3.subtract(nearGoal.bend, tipped.bend),
             eased,
           ),
-          rotation: AutoMovieEngineQuaternion.prepareSlerp(
+          rotation: AutoMovieCoreQuaternion.prepareSlerp(
             tipped.rotation ?? nearGoal.rotation,
             nearGoal.rotation,
           )(eased),
@@ -1000,7 +1000,7 @@ export function HumanMountOnPlan(
   const localHeld: IAutoMovieRigidTransform | undefined =
     seatedKey === undefined || material === undefined
       ? undefined
-      : AutoMovieEngineRigidTransform.prepareRelative(material.seat.frame)({
+      : AutoMovieCoreRigidTransform.prepareRelative(material.seat.frame)({
           position: seatedKey.posture.root,
           rotation: humanPostureHeading(seatedKey.posture),
         });
@@ -1022,7 +1022,7 @@ export function HumanMountOnPlan(
       : readSupportObservation(context, siteAt(context.offset + t));
     if (site === null) return posture;
     const carried: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareCompose(site)(localHeld);
+      AutoMovieCoreRigidTransform.prepareCompose(site)(localHeld);
     return {
       ...posture,
       root: carried.position,

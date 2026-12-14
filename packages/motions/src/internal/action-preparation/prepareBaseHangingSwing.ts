@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionEvent,
@@ -71,7 +71,7 @@ export function placeBaseHangingSwing<Instant extends string>(
   ];
   if (!admitted.success) return withWarnings(admitted);
   const amplitude: number = profile.at(0).value;
-  if (props.draw === undefined && Math.abs(Math.abs(opening) - amplitude) > AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE)
+  if (props.draw === undefined && Math.abs(Math.abs(opening) - amplitude) > AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE)
     return withWarnings(humanValidationFailure(context, [{
       kind: "parameter", axis: "amplitude", value: amplitude,
       reason: "the displayed body must begin at the requested turning angle",
@@ -82,7 +82,7 @@ export function placeBaseHangingSwing<Instant extends string>(
   warnings.push(...(reading.warnings ?? []));
   if (!reading.success) return withWarnings(reading);
   const pose: IAutoMovieMotionHumanPosture = reading.value;
-  const rotation = AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+  const rotation = AutoMovieCoreQuaternion.prepareAxisAngle(axis);
   const direction: ReturnType<typeof drawSign> = props.draw === undefined
     ? { success: true, value: Math.sign(opening) }
     : drawSign(context, axis, pose, props.draw);
@@ -93,7 +93,7 @@ export function placeBaseHangingSwing<Instant extends string>(
     : opening;
   const draw = props.draw === undefined
     ? undefined
-    : AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+    : AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
   const terminal: IAutoMovieMotionHumanPosture = turned(end);
   const events: IAutoMovieMotionEvent[] = [];
   for (let i: number = 0; ; i++) {
@@ -142,16 +142,16 @@ function drawSign(
   pose: IAutoMovieMotionHumanPosture,
   draw: "forward" | "backward",
 ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
-  const heading: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.prepareAxisAngle(UP)(pose.yaw),
+  const heading: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.prepareAxisAngle(UP)(pose.yaw),
     FORWARD,
   );
-  const forward: number = AutoMovieEngineVector3.dot(
+  const forward: number = AutoMovieCoreVector3.dot(
     heading,
-    AutoMovieEngineVector3.cross(axis, DOWN),
+    AutoMovieCoreVector3.cross(axis, DOWN),
   );
   if (Math.abs(forward) <= Math.sin(
-    AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * AutoMovieEngineQuaternion.DEG2RAD,
+    AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * AutoMovieCoreQuaternion.DEG2RAD,
   ))
     return humanValidationFailure(context, [{
       kind: "base", axis: "draw", value: draw,

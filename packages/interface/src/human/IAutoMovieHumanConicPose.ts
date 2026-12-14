@@ -11,7 +11,7 @@ import type { IAutoMovieHumanConicLoft } from "./IAutoMovieHumanConicLoft";
 export namespace IAutoMovieHumanConicPose {
   /**
    * A jointed path's runs and turns in arclength, as
-   * `AutoMovieEngineViewJointedPath.prepare` dates them.
+   * `AutoMovieCoreViewJointedPath.prepare` dates them.
    */
   export interface IPath {
     /** Segment lengths between neighbouring centres, mm. */

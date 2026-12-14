@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -45,19 +45,19 @@ export function infusionStandMobilityAidConstruction(
   const perTube: number = (1 - base) / (outerVolume + innerVolume);
   for (let k: number = 0; k < INFUSION_STAND.legs; ++k) {
     const angle: number = (2 * Math.PI * k) / INFUSION_STAND.legs;
-    const out: ReturnType<typeof AutoMovieEngineVector3.create> =
-      AutoMovieEngineVector3.create(Math.sin(angle), 0, Math.cos(angle));
+    const out: ReturnType<typeof AutoMovieCoreVector3.create> =
+      AutoMovieCoreVector3.create(Math.sin(angle), 0, Math.cos(angle));
     builder.rod(
       `leg${k}`,
       leg,
-      AutoMovieEngineVector3.create(0, hub, 0),
-      AutoMovieEngineVector3.create(out.x * reach, hub, out.z * reach),
+      AutoMovieCoreVector3.create(0, hub, 0),
+      AutoMovieCoreVector3.create(out.x * reach, hub, out.z * reach),
       { color: mobilityAidConstructionMetal, share: perBase * legVolume },
     );
     builder.ball(
       `castor${k}`,
       INFUSION_STAND.castor / 2,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         out.x * reach,
         INFUSION_STAND.castor / 2,
         out.z * reach,
@@ -68,8 +68,8 @@ export function infusionStandMobilityAidConstruction(
   builder.rod(
     "outerTube",
     r,
-    AutoMovieEngineVector3.create(0, hub, 0),
-    AutoMovieEngineVector3.create(0, outer, 0),
+    AutoMovieCoreVector3.create(0, hub, 0),
+    AutoMovieCoreVector3.create(0, outer, 0),
     {
       color: mobilityAidConstructionMetal,
       share: perTube * outerVolume,
@@ -78,8 +78,8 @@ export function infusionStandMobilityAidConstruction(
   builder.rod(
     "innerTube",
     INFUSION_STAND.inner / 2,
-    AutoMovieEngineVector3.create(0, outer, 0),
-    AutoMovieEngineVector3.create(0, height, 0),
+    AutoMovieCoreVector3.create(0, outer, 0),
+    AutoMovieCoreVector3.create(0, height, 0),
     {
       color: mobilityAidConstructionMetal,
       share: perTube * innerVolume,
@@ -90,9 +90,9 @@ export function infusionStandMobilityAidConstruction(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, (hub + outer) / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, (hub + outer) / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -103,7 +103,7 @@ export function infusionStandMobilityAidConstruction(
     id: "hook",
     kind: "hook",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, 0),
+      AutoMovieCoreVector3.create(0, height, 0),
     ),
     extent: null,
   });

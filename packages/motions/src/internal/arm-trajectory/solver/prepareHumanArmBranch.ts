@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineRomTolerance,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreRomTolerance,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
@@ -36,7 +36,7 @@ export function prepareHumanArmBranch(
   near: readonly [number, number, number],
 ) => [number, number, number] {
   const shown: number = Math.cos(
-    (0.5 * AutoMovieEngineRomTolerance * Math.PI) / 180,
+    (0.5 * AutoMovieCoreRomTolerance * Math.PI) / 180,
   );
   const upper: IAutoMovieMotionHumanArmGeometry.ISetup["bones"]["upper"] =
     setup.bones.upper;
@@ -73,7 +73,7 @@ export function prepareHumanArmBranch(
  * An angle in (-180, 180], degrees.
  */
 function wrap(angle: number): number {
-  const turned: number = AutoMovieEngineMath.wrapDegrees(angle);
+  const turned: number = AutoMovieCoreMath.wrapDegrees(angle);
   return turned === -180 ? 180 : turned;
 }
 

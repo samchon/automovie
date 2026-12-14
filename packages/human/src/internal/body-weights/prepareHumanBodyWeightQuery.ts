@@ -1,4 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieSkinJoint,
@@ -58,9 +58,9 @@ export function prepareHumanBodyWeightQuery(
     positions[i + 1] = mapped[1]!;
     positions[i + 2] = mapped[2]!;
   }
-  const mesh: IAutoMovieMesh = AutoMovieEngineGeometry.meshOf(positions, indices);
+  const mesh: IAutoMovieMesh = AutoMovieCoreGeometry.meshOf(positions, indices);
   const nearest: (p: readonly number[]) => IAutoMovieSignedMeshQueryHit =
-    AutoMovieEngineGeometry.createSignedMeshQuery(mesh, { boundary: "open" });
+    AutoMovieCoreGeometry.createSignedMeshQuery(mesh, { boundary: "open" });
   const normals: number[] = mesh.normals!;
   // Sun et al. (2007), equation 8 at T = 0, with a hemisphere of
   // support. At a fold, a trusted triangle can have a neighbour across

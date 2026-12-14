@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieMotionError, IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -30,8 +30,8 @@ describe("prepareHumanMeetingMesh", async (): Promise<void> => {
   });
   const leadBones = context.body.poseResolution.resolveMap(context.entry.pose);
   const key = { body, bones: leadBones };
-  const leadHand = leadBones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
-  const followHand = leadBones[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
+  const leadHand = leadBones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
+  const followHand = leadBones[AutoMovieCoreBoneIndex.leftHand]!.worldPosition;
   const shift = {
     x: leadHand.x - followHand.x,
     y: leadHand.y - followHand.y,

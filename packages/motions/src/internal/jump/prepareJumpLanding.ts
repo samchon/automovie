@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -63,12 +63,12 @@ export function prepareJumpLanding(
     {
       left: footprint(
         1,
-        body.rest[AutoMovieEngineBoneIndex.leftFoot]!,
+        body.rest[AutoMovieCoreBoneIndex.leftFoot]!,
         STAND_TOE_OUT,
       ),
       right: footprint(
         -1,
-        body.rest[AutoMovieEngineBoneIndex.rightFoot]!,
+        body.rest[AutoMovieCoreBoneIndex.rightFoot]!,
         -STAND_TOE_OUT,
       ),
     };

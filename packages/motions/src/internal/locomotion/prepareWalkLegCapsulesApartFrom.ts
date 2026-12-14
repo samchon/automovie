@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { WALK_LEG_CAPSULES_DEGENERATE } from "./WALK_LEG_CAPSULES_DEGENERATE";
@@ -13,10 +13,10 @@ export function prepareWalkLegCapsulesApartFrom(
   p2: IAutoMovieVector3,
   q2: IAutoMovieVector3,
 ): number {
-  const d2: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(q2, p2);
-  const r: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(p1, p2);
-  const e: number = AutoMovieEngineVector3.dot(d2, d2);
-  const f: number = AutoMovieEngineVector3.dot(d2, r);
+  const d2: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(q2, p2);
+  const r: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(p1, p2);
+  const e: number = AutoMovieCoreVector3.dot(d2, d2);
+  const f: number = AutoMovieCoreVector3.dot(d2, r);
   let s: number;
   let t: number;
   if (a <= WALK_LEG_CAPSULES_DEGENERATE && e <= WALK_LEG_CAPSULES_DEGENERATE) {
@@ -26,12 +26,12 @@ export function prepareWalkLegCapsulesApartFrom(
     s = 0;
     t = Math.min(1, Math.max(0, f / e));
   } else {
-    const c: number = AutoMovieEngineVector3.dot(d1, r);
+    const c: number = AutoMovieCoreVector3.dot(d1, r);
     if (e <= WALK_LEG_CAPSULES_DEGENERATE) {
       t = 0;
       s = Math.min(1, Math.max(0, -c / a));
     } else {
-      const b: number = AutoMovieEngineVector3.dot(d1, d2);
+      const b: number = AutoMovieCoreVector3.dot(d1, d2);
       const denom: number = a * e - b * b;
       s =
         denom > WALK_LEG_CAPSULES_DEGENERATE
@@ -47,10 +47,10 @@ export function prepareWalkLegCapsulesApartFrom(
       }
     }
   }
-  return AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.add(p1, AutoMovieEngineVector3.scale(d1, s)),
-      AutoMovieEngineVector3.add(p2, AutoMovieEngineVector3.scale(d2, t)),
+  return AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(
+      AutoMovieCoreVector3.add(p1, AutoMovieCoreVector3.scale(d1, s)),
+      AutoMovieCoreVector3.add(p2, AutoMovieCoreVector3.scale(d2, t)),
     ),
   );
 }

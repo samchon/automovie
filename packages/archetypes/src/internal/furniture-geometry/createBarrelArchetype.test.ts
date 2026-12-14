@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -61,7 +61,7 @@ test("takes each barrel by two hands at its top rim's ends and stacks on its top
       ] satisfies ["left" | "right", number, number][]) {
         const frame = barrel.affordance(id).frame;
         assert.ok(nclose(frame.translation.x, rim, MM) && nclose(frame.translation.y, top, MM) && nclose(frame.translation.z, 0, MM), `${kind} ${seed} ${id}`);
-        assert.ok(AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }).x * out > 1 - 1e-6, `${kind} ${seed} ${id} faces out`);
+        assert.ok(AutoMovieCoreQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }).x * out > 1 - 1e-6, `${kind} ${seed} ${id} faces out`);
       }
       const stack = barrel.affordance("top");
       assert.ok(nclose(stack.frame.translation.y, top, MM));

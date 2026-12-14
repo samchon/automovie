@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -60,15 +60,15 @@ export function createLandingMatArchetype(
   });
   builder.box(
     "bed",
-    AutoMovieEngineVector3.create(width, height, length),
-    AutoMovieEngineVector3.create(0, height / 2, 0),
+    AutoMovieCoreVector3.create(width, height, length),
+    AutoMovieCoreVector3.create(0, height / 2, 0),
     { color: "#2f5d9e" },
   );
   builder.affordance({
     id: "surface",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, 0),
+      AutoMovieCoreVector3.create(0, height, 0),
     ),
     extent: null,
     width,

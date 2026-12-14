@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieMeshCriticalVertex,
@@ -35,17 +35,17 @@ export function findRecoveryCriticalVertices(
   axis: AutoMovieVector3Tuple | undefined = [0, 1, 0],
   scalarHeights?: readonly number[] | undefined,
 ): IAutoMovieMeshCriticalVertex[] {
-  const direction: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple(
+  const direction: AutoMovieVector3Tuple = AutoMovieCoreVector3.normalizeTuple(
     axis,
   );
-  if (AutoMovieEngineSolidVector.dot(direction, direction) === 0)
+  if (AutoMovieCoreSolidVector.dot(direction, direction) === 0)
     throw new Error("Critical height axis is zero");
   if (scalarHeights && scalarHeights.length !== skin.vertices.length)
     throw new Error("PL scalar chart must align with source vertices");
   const heights: readonly number[] =
     scalarHeights ??
     skin.vertices.map((point: AutoMovieVector3Tuple): number =>
-      AutoMovieEngineSolidVector.dot(point, direction),
+      AutoMovieCoreSolidVector.dot(point, direction),
     );
   const invalidStars: Set<number> = new Set();
   const invalidAliases: Set<number> = new Set();

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
@@ -17,8 +17,8 @@ export function humanArmObservationArcSamples(
 ): number {
   const reach: number = Math.max(
     ...probes.map((probe: IAutoMovieVector3): number =>
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(probe, shoulder),
+      AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(probe, shoulder),
       ),
     ),
   );

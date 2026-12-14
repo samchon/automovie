@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanBendChain } from "./IHumanBendChain";
@@ -28,38 +28,38 @@ export function prepareHumanBendTurn(
     );
     if (chain === null)
       return (elbow: IAutoMovieVector3): IAutoMovieVector3 => elbow;
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       moment.point,
       chain.shoulder,
     );
-    if (AutoMovieEngineVector3.length(axis) <= 1e-9)
+    if (AutoMovieCoreVector3.length(axis) <= 1e-9)
       return (elbow: IAutoMovieVector3): IAutoMovieVector3 => elbow;
     // Rodrigues' rotation of the elbow's radial offset about the unit line
     // from the shoulder to the wrist; the foot of the perpendicular stays.
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(axis);
+    const line: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(axis);
     return (elbow: IAutoMovieVector3, degrees: number): IAutoMovieVector3 => {
-      const foot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const foot: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         chain.shoulder,
-        AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.scale(
           line,
-          AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.subtract(elbow, chain.shoulder),
+          AutoMovieCoreVector3.dot(
+            AutoMovieCoreVector3.subtract(elbow, chain.shoulder),
             line,
           ),
         ),
       );
-      const radial: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const radial: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         elbow,
         foot,
       );
-      if (AutoMovieEngineVector3.length(radial) <= 1e-9) return elbow;
+      if (AutoMovieCoreVector3.length(radial) <= 1e-9) return elbow;
       const angle: number = (degrees * Math.PI) / 180;
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         foot,
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(radial, Math.cos(angle)),
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.cross(line, radial),
+        AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.scale(radial, Math.cos(angle)),
+          AutoMovieCoreVector3.scale(
+            AutoMovieCoreVector3.cross(line, radial),
             Math.sin(angle),
           ),
         ),

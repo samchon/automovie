@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieQuaternion,
@@ -90,8 +90,8 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
     );
     const local: IAutoMovieQuaternion[] = [];
     for (const { index, parent } of joints)
-      local[index] = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(frames[parent]!.rotation),
+      local[index] = AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.inverse(frames[parent]!.rotation),
         frames[index]!.rotation,
       );
     return {
@@ -135,8 +135,8 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
     pose: IQuadrupedWorldPosePose,
   ) => IQuadrupedWorldPosePose {
     const root: ReturnType<
-      typeof AutoMovieEngineMotionSampling.prepareInertialTransform
-    > = AutoMovieEngineMotionSampling.prepareInertialTransform(
+      typeof AutoMovieCoreMotionSampling.prepareInertialTransform
+    > = AutoMovieCoreMotionSampling.prepareInertialTransform(
       [sourceBefore.root, source.root],
       [target.root, targetAfter.root],
       step,
@@ -144,12 +144,12 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
       true,
     );
     const rotations: ReturnType<
-      typeof AutoMovieEngineMotionSampling.prepareInertialRotation
+      typeof AutoMovieCoreMotionSampling.prepareInertialRotation
     >[] = [];
     source.local.forEach(
       (rotation: IAutoMovieQuaternion | undefined, k: number): void => {
         if (rotation === undefined) return;
-        rotations[k] = AutoMovieEngineMotionSampling.prepareInertialRotation(
+        rotations[k] = AutoMovieCoreMotionSampling.prepareInertialRotation(
           [sourceBefore.local[k]!, rotation],
           [target.local[k]!, targetAfter.local[k]!],
           step,

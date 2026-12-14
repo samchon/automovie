@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTargetWorld,
@@ -28,9 +28,9 @@ export function prepareLedgeFixtureGrips(
       type: "world",
       transform: {
         position: grip.point,
-        rotation: AutoMovieEngineMath.rotationBetween(
+        rotation: AutoMovieCoreMath.rotationBetween(
           { x: 0, y: 1, z: 0 },
-          AutoMovieEngineVector3.scale(grip.normal, -1),
+          AutoMovieCoreVector3.scale(grip.normal, -1),
         ),
       },
     };

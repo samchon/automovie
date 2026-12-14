@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanOperateDrive,
   IAutoMovieRigidTransform,
@@ -10,7 +10,7 @@ export function surface(
 ): IAutoMovieMotionHumanOperateDrive.IPlace {
   return {
     point: frame.position,
-    normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+    normal: AutoMovieCoreQuaternion.rotateVector(frame.rotation, {
       x: 0,
       y: 1,
       z: 0,

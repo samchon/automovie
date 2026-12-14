@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -26,7 +26,7 @@ export function prepareSeatedAnkleCrossShapes(
       segment.shapes.map(
         (shape: IAutoMoviePhysicalShape): ISlot => ({
           slot: shapes.push(shape) - 1,
-          bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
+          bounds: AutoMovieCorePhysics.preparePhysicalShapeBounds(shape),
         }),
       ),
     );

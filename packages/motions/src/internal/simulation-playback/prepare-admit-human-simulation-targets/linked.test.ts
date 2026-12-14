@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion } from "@automovie/core";
 import type { AutoMovieHumanoidBone, IAutoMoviePhysicalProfile } from "@automovie/interface";
 
 import { humanFixture } from "../../test/human/fixtures/humanFixture";
@@ -54,9 +54,9 @@ describe("linked", async () => {
 
   test("indexes both bones and inverts the child frame of each joint", () => {
     for (const { joint, parent, child, anchor } of linked(profile, profile.segments[0]!.bone)) {
-      assert.equal(parent, AutoMovieEngineBoneIndex[joint.parent as AutoMovieHumanoidBone]);
-      assert.equal(child, AutoMovieEngineBoneIndex[joint.child as AutoMovieHumanoidBone]);
-      assert.deepEqual(anchor, AutoMovieEngineQuaternion.inverse(joint.childFrame.rotation));
+      assert.equal(parent, AutoMovieCoreBoneIndex[joint.parent as AutoMovieHumanoidBone]);
+      assert.equal(child, AutoMovieCoreBoneIndex[joint.child as AutoMovieHumanoidBone]);
+      assert.deepEqual(anchor, AutoMovieCoreQuaternion.inverse(joint.childFrame.rotation));
     }
   });
 });

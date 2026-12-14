@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanTouchEffectorAxis,
@@ -31,6 +31,6 @@ export function prepareHumanTouchEffectorAxis(
           : name === "thumb"
             ? { x: 0, y: 0, z: 1 }
             : { x: fingers * Math.sin(lean), y: 0, z: Math.cos(lean) };
-    return AutoMovieEngineVector3.scale(v, sign);
+    return AutoMovieCoreVector3.scale(v, sign);
   };
 }

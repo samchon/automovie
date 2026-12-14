@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -91,7 +91,7 @@ function prepareFingers(
             bone: AutoMovieHumanoidBone,
           ): { bone: AutoMovieHumanoidBone; place: number } => ({
             bone,
-            place: AutoMovieEngineBoneIndex[bone],
+            place: AutoMovieCoreBoneIndex[bone],
           }),
         ),
     );
@@ -99,7 +99,7 @@ function prepareFingers(
     // The pose's joints by the place of their bone, the first of a bone kept.
     const posed: (IAutoMovieJointPose | undefined)[] = [];
     for (const j of pose.joints) {
-      const place: number = AutoMovieEngineBoneIndex[j.bone];
+      const place: number = AutoMovieCoreBoneIndex[j.bone];
       if (posed[place] === undefined) posed[place] = j;
     }
     const out: IAutoMovieMotionHumanPosture["joints"] = {};

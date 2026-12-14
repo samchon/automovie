@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -27,20 +27,20 @@ export function buildCartRickshaw(
   const grip: number = d.gripHeight!;
   builder.box(
     "floor",
-    AutoMovieEngineVector3.create(2 * half, 0.04, board + 0.25),
-    AutoMovieEngineVector3.create(0, radius + 0.02, (board - 0.25) / 2),
+    AutoMovieCoreVector3.create(2 * half, 0.04, board + 0.25),
+    AutoMovieCoreVector3.create(0, radius + 0.02, (board - 0.25) / 2),
     {
       color: AutoMovieArchetypeCart.COLORS.paint,
     },
   );
   builder.box(
     "seat-box",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       2 * half,
       AutoMovieArchetypeCart.RICKSHAW_SEAT - 0.05 - radius,
       0.45,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       (AutoMovieArchetypeCart.RICKSHAW_SEAT - 0.05 + radius) / 2,
       front - 0.225,
@@ -51,8 +51,8 @@ export function buildCartRickshaw(
   );
   builder.box(
     "cushion",
-    AutoMovieEngineVector3.create(2 * half, 0.05, 0.45),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(2 * half, 0.05, 0.45),
+    AutoMovieCoreVector3.create(
       0,
       AutoMovieArchetypeCart.RICKSHAW_SEAT - 0.025,
       front - 0.225,
@@ -61,8 +61,8 @@ export function buildCartRickshaw(
   );
   builder.box(
     "backrest",
-    AutoMovieEngineVector3.create(2 * half, 0.45, 0.05),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(2 * half, 0.45, 0.05),
+    AutoMovieCoreVector3.create(
       0,
       AutoMovieArchetypeCart.RICKSHAW_SEAT + 0.225,
       front - 0.475,
@@ -73,7 +73,7 @@ export function buildCartRickshaw(
     id: "seat",
     kind: "seat",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         AutoMovieArchetypeCart.RICKSHAW_SEAT,
         front,
@@ -88,7 +88,7 @@ export function buildCartRickshaw(
     id: "footboard",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, radius + 0.04, (front + board) / 2),
+      AutoMovieCoreVector3.create(0, radius + 0.04, (front + board) / 2),
     ),
     extent: null,
     width: 2 * half,
@@ -102,8 +102,8 @@ export function buildCartRickshaw(
     builder.rod(
       `shaft-${side}`,
       AutoMovieArchetypeCart.SHAFT_RADIUS,
-      AutoMovieEngineVector3.create(x, grip, board),
-      AutoMovieEngineVector3.create(x, grip, tip),
+      AutoMovieCoreVector3.create(x, grip, board),
+      AutoMovieCoreVector3.create(x, grip, tip),
       {
         color: AutoMovieArchetypeCart.COLORS.wood,
       },
@@ -111,8 +111,8 @@ export function buildCartRickshaw(
     builder.rod(
       `strut-${side}`,
       AutoMovieArchetypeCart.SHAFT_RADIUS,
-      AutoMovieEngineVector3.create(sign * half, radius + 0.04, board),
-      AutoMovieEngineVector3.create(x, grip, board),
+      AutoMovieCoreVector3.create(sign * half, radius + 0.04, board),
+      AutoMovieCoreVector3.create(x, grip, board),
       { color: AutoMovieArchetypeCart.COLORS.wood },
     );
     builder.affordance({
@@ -120,13 +120,13 @@ export function buildCartRickshaw(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           x,
           grip,
           tip - AutoMovieArchetypeCart.RICKSHAW_HOLD / 2,
         ),
         UP,
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "power",
@@ -138,7 +138,7 @@ export function buildCartRickshaw(
     id: "coupling",
     kind: "hook",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         grip,
         tip - AutoMovieArchetypeCart.RICKSHAW_HOLD / 2,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -64,7 +64,7 @@ export function prepareHumanTrunkWithinWrist(
       ...(approach === undefined
         ? {}
         : {
-            approach: AutoMovieEngineQuaternion.rotateVector(
+            approach: AutoMovieCoreQuaternion.rotateVector(
               rotation,
               approach,
             ),
@@ -72,9 +72,9 @@ export function prepareHumanTrunkWithinWrist(
       point:
         held !== undefined || offset === undefined
           ? position
-          : AutoMovieEngineVector3.add(
+          : AutoMovieCoreVector3.add(
               position,
-              AutoMovieEngineQuaternion.rotateVector(rotation, offset),
+              AutoMovieCoreQuaternion.rotateVector(rotation, offset),
             ),
       rotation,
       reach,

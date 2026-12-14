@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieModelPart,
@@ -58,23 +58,23 @@ export function afterEquineRecumbency<Id extends string, D extends string>(
     halt.placement,
     trunk.transform!.translation,
   );
-  const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     halt.placement.rotation,
     { x: 0, y: 0, z: 1 },
   );
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
-    AutoMovieEngineVector3.normalize({ x: along.x, y: 0, z: along.z }),
+  const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
+    AutoMovieCoreVector3.normalize({ x: along.x, y: 0, z: along.z }),
   )(cue.side === "left" ? -90 : 90);
   const turned: IAutoMovieTransform = {
     ...halt.placement,
-    rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(turn, halt.placement.rotation),
+    rotation: AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(turn, halt.placement.rotation),
     ),
-    translation: AutoMovieEngineVector3.add(
+    translation: AutoMovieCoreVector3.add(
       pivot,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         turn,
-        AutoMovieEngineVector3.subtract(halt.placement.translation, pivot),
+        AutoMovieCoreVector3.subtract(halt.placement.translation, pivot),
       ),
     ),
   };
@@ -91,14 +91,14 @@ export function afterEquineRecumbency<Id extends string, D extends string>(
   );
   const lying: IAutoMovieTransform = {
     ...turned,
-    translation: AutoMovieEngineVector3.add(turned.translation, {
+    translation: AutoMovieCoreVector3.add(turned.translation, {
       x: 0,
       y: -lowest,
       z: 0,
     }),
   };
-  const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share: eased }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const blend: ReturnType<typeof prepareEquineBlend<Id, D>> =
     prepareEquineBlend(posed, posed, halt.placement, lying, floors);
   function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {

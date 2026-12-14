@@ -1,4 +1,4 @@
-import { AutoMovieEngineConstruction } from "@automovie/engine";
+import { AutoMovieCoreConstruction } from "@automovie/core";
 import type {
   IAutoMovieCaptureInstant,
   IAutoMovieConstructionRealization,
@@ -96,7 +96,7 @@ function loadMatrixInputs(
     AutoMovieHumanF1.constructionFrom(placed);
   phase("realization");
   const real: IAutoMovieConstructionRealization.IRealization =
-    AutoMovieEngineConstruction.realize(
+    AutoMovieCoreConstruction.realize(
       { name: `${person}.body`, root: declared.root, fills: declared.fills },
       { chord: 0.001, sources: declared.sources },
     );

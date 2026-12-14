@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 
 import { EQUINE_PITCH_TURN } from "./EQUINE_PITCH_TURN";
 import type { IEquinePitchPlan } from "./IEquinePitchPlan";
@@ -18,7 +18,7 @@ describe("planEquinePitch", (): void => {
   });
 
   test("launches so the airborne arc lands where the absorption begins", (): void => {
-    const g: number = AutoMovieEngineGravity.STANDARD;
+    const g: number = AutoMovieCoreGravity.STANDARD;
     const flight: number = 0.5;
     const push: number = 0.3;
     const absorb: number = 0.4;

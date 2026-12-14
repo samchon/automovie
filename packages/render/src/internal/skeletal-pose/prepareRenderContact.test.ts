@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import {
-  AutoMovieEngineImplicitSkinning,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineSkinning,
-} from "@automovie/engine";
+  AutoMovieCoreImplicitSkinning,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreSkinning,
+} from "@automovie/core";
 import type {
   IAutoMovieExpression,
   IAutoMovieGeometry,
@@ -97,7 +97,7 @@ test("a folded polygon skin projects its driven rings independently and clears o
         (v: number, i: number): number[] => (v === r ? [i] : []),
       );
       const field: IAutoMovieImplicitRegion | null =
-        AutoMovieEngineImplicitSkinning.fitRegion(
+        AutoMovieCoreImplicitSkinning.fitRegion(
           mesh.positions,
           mesh.normals!,
           members,
@@ -126,20 +126,20 @@ test("a folded polygon skin projects its driven rings independently and clears o
     joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
   };
   const resolve: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolvePose
-  > = AutoMovieEngineKinematics.prepareResolvePose(skeleton);
+    typeof AutoMovieCoreKinematics.prepareResolvePose
+  > = AutoMovieCoreKinematics.prepareResolvePose(skeleton);
   const rest: IAutoMovieResolvedBone[] = resolve(neutral);
   const posed: IAutoMovieResolvedBone[] = resolve(bent);
   const weights: (number | undefined)[] =
-    AutoMovieEngineSkinning.prepareMorphTargetWeights(mesh.targets!)(bent);
+    AutoMovieCoreSkinning.prepareMorphTargetWeights(mesh.targets!)(bent);
   weights[2] = 0.5;
   weights[3] = 1;
-  const expected: Float64Array = AutoMovieEngineSkinning.prepareSkinMeshInto(
+  const expected: Float64Array = AutoMovieCoreSkinning.prepareSkinMeshInto(
     mesh,
     rest,
   )(posed, new Float64Array(mesh.positions.length), weights);
-  const projection: AutoMovieEngineImplicitSkinning.IProjection =
-    AutoMovieEngineImplicitSkinning.prepareContact({
+  const projection: AutoMovieCoreImplicitSkinning.IProjection =
+    AutoMovieCoreImplicitSkinning.prepareContact({
       ...mesh.contact,
       carriers: [0, 1],
       restBones: rest,

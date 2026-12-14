@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -20,6 +20,6 @@ export function readHumanReachEntryHand(
   const name: AutoMovieHumanoidBone = endBone(true, side === "left");
   const bone: IAutoMovieResolvedBone = preparePoseBones(context.body, [name])(
     context.entry.pose,
-  )[AutoMovieEngineBoneIndex[name]]!;
+  )[AutoMovieCoreBoneIndex[name]]!;
   return { position: bone.worldPosition, rotation: bone.worldRotation };
 }

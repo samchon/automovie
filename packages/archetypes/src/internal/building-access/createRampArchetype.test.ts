@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import { createRampArchetype } from "./createRampArchetype";
@@ -28,7 +28,7 @@ function corners(ramp: Extract<ReturnType<typeof createRampArchetype>, IAutoMovi
   for (const x of [-width / 2, width / 2])
     for (const y of [-height / 2, height / 2])
       for (const z of [-depth / 2, depth / 2]) {
-        const r = AutoMovieEngineQuaternion.rotateVector(transform.rotation, { x, y, z });
+        const r = AutoMovieCoreQuaternion.rotateVector(transform.rotation, { x, y, z });
         out.push({ x: r.x + transform.translation.x, y: r.y + transform.translation.y, z: r.z + transform.translation.z });
       }
   return out;
@@ -39,7 +39,7 @@ test("lays the slope contact mid-incline, its normal square to the rise over the
   const slope = ramp.affordance("slope");
   near(slope.frame.translation, { x: 0, y: 0.3, z: RUN / 2 });
   const length: number = Math.hypot(RUN, 0.6);
-  near(AutoMovieEngineQuaternion.rotateVector(slope.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: RUN / length, z: -0.6 / length });
+  near(AutoMovieCoreQuaternion.rotateVector(slope.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: RUN / length, z: -0.6 / length });
   near(ramp.affordance("top").frame.translation, { x: 0, y: 0.6, z: RUN });
   assert.equal(ramp.properties.mass, 300);
 });

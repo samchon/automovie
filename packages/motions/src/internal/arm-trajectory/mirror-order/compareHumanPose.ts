@@ -1,4 +1,4 @@
-import { AutoMovieEngineText } from "@automovie/engine";
+import { AutoMovieCoreText } from "@automovie/core";
 import type { IAutoMovieJointPose, IAutoMoviePose } from "@automovie/interface";
 
 import { compareAbsentFirst } from "../../total-order/compareAbsentFirst";
@@ -31,7 +31,7 @@ export function compareHumanPose(a: IAutoMoviePose, b: IAutoMoviePose): number {
     joints: readonly IAutoMovieJointPose[],
   ): IAutoMovieJointPose[] =>
     [...joints].sort((x: IAutoMovieJointPose, y: IAutoMovieJointPose): number =>
-      AutoMovieEngineText.compareCodeUnits(x.bone, y.bone),
+      AutoMovieCoreText.compareCodeUnits(x.bone, y.bone),
     );
   return compareLexicographic(
     byName(a.joints),

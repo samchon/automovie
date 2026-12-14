@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionCycle, AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
+import { AutoMovieCoreMotionCycle, AutoMovieCoreMotionTrajectoryPlanner } from "@automovie/core";
 import type { IAutoMovieMotionCycle } from "@automovie/interface";
 
 import type { ILeggedStride } from "../leggedStrides-operations/ILeggedStride";
@@ -9,7 +9,7 @@ import { prepareLeggedTableReading } from "../leggedTable-operations/prepareLegg
 import { prepareLeggedStrideFootfalls } from "./prepareLeggedStrideFootfalls";
 
 /** A one-second timed trajectory's plan. */
-const TIMED = AutoMovieEngineMotionTrajectoryPlanner.timed([
+const TIMED = AutoMovieCoreMotionTrajectoryPlanner.timed([
   { time: 0, x: 0, z: 0 },
   { time: 1, x: 0, z: 1 },
 ]);
@@ -42,7 +42,7 @@ const reading = prepareLeggedTableReading<"walk", "a" | "b">({
 
 /** A clock of strides `length` metres long along a steady 1 m/s straight of 20 m. */
 function clock(length: number): IAutoMovieMotionCycle.IPlannedDistance {
-  const planned = AutoMovieEngineMotionTrajectoryPlanner.plan({
+  const planned = AutoMovieCoreMotionTrajectoryPlanner.plan({
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: 20 }],
     cruise: 1,
@@ -50,7 +50,7 @@ function clock(length: number): IAutoMovieMotionCycle.IPlannedDistance {
     endSpeed: 1,
   });
   assert.ok(planned.success);
-  const cycle = AutoMovieEngineMotionCycle.prepareFromDistance({
+  const cycle = AutoMovieCoreMotionCycle.prepareFromDistance({
     name: "walk",
     profile: planned.value.profile!,
     strides: [{ speed: 1, length }],

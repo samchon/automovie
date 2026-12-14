@@ -1,7 +1,7 @@
 import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { equineExpressionObservation } from "../test/archetypes/equineExpressionObservation";
@@ -48,9 +48,9 @@ describe("stageEquineEncounterArchetype", (): void => {
     const shown = leaving[1].at(2);
     assert.ok(shown.placement.translation.z - halt.z > 0.2, "the bitten horse has left its halt");
     const head = equineExpressionObservation.bar(leaving[0].at(2), "head");
-    const muzzle: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const muzzle: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       head.to,
-      AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(head.to, head.from)),
+      AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.subtract(head.to, head.from)),
       head.radius,
     );
     const gap: number = equineExpressionObservation.surface(equineExpressionObservation.bar(shown, "neck"), muzzle);

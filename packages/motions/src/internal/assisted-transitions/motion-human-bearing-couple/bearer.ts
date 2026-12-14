@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionStack,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMotionStack,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -123,7 +123,7 @@ export function bearer(
       : { incline: 0, depth: 0 };
   const gripStance: IAutoMovieMotionHumanPosture =
     prepareHumanCarriedCouplingPoseStance(body)(stance);
-  const anchorIndex: number = AutoMovieEngineBoneIndex[coupled.anchor];
+  const anchorIndex: number = AutoMovieCoreBoneIndex[coupled.anchor];
   const anchorBones: ReturnType<typeof prepareHumanCarriedCouplingPoseBones> =
     prepareHumanCarriedCouplingPoseBones(body, coupled.anchor, [
       coupled.anchor,
@@ -140,7 +140,7 @@ export function bearer(
   const lockFrame: IAutoMovieQuaternion | undefined =
     seated(key).length === 0
       ? undefined
-      : AutoMovieEngineQuaternion.inverse(
+      : AutoMovieCoreQuaternion.inverse(
           anchorBones(gripStance)[anchorIndex]!.worldRotation,
         );
   // A region's place in the frame of its bearer's anchor, that bearer in the
@@ -155,15 +155,15 @@ export function bearer(
       prepareHumanCarriedCouplingPoseStood(on)(bent);
     const surface: Surface = on.surfaces.regions[region];
     const place: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
         surface,
-      )(bones[AutoMovieEngineBoneIndex[surface.bone]]!);
+      )(bones[AutoMovieCoreBoneIndex[surface.bone]]!);
     const { unturn, local }: ILocal = prepareLocal(
-      bones[AutoMovieEngineBoneIndex[anchor]]!,
+      bones[AutoMovieCoreBoneIndex[anchor]]!,
     );
     return {
       point: local(place.point),
-      normal: AutoMovieEngineQuaternion.rotateVector(unturn, place.normal),
+      normal: AutoMovieCoreQuaternion.rotateVector(unturn, place.normal),
     };
   }
   function clasp(
@@ -183,21 +183,21 @@ export function bearer(
       );
     if (grip.role === "second")
       return {
-        point: AutoMovieEngineVector3.add(
+        point: AutoMovieCoreVector3.add(
           frame.position,
-          AutoMovieEngineQuaternion.rotateVector(frame.rotation, point),
+          AutoMovieCoreQuaternion.rotateVector(frame.rotation, point),
         ),
-        normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, normal),
+        normal: AutoMovieCoreQuaternion.rotateVector(frame.rotation, normal),
       };
-    const undo: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    const undo: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       frame.rotation,
     );
     return {
-      point: AutoMovieEngineQuaternion.rotateVector(
+      point: AutoMovieCoreQuaternion.rotateVector(
         undo,
-        AutoMovieEngineVector3.subtract(point, frame.position),
+        AutoMovieCoreVector3.subtract(point, frame.position),
       ),
-      normal: AutoMovieEngineQuaternion.rotateVector(undo, normal),
+      normal: AutoMovieCoreQuaternion.rotateVector(undo, normal),
     };
   }
   function prepareHand({
@@ -218,14 +218,14 @@ export function bearer(
       grip.at !== undefined
         ? {
             ...held,
-            normal: AutoMovieEngineQuaternion.rotateVector(lockFrame!, {
+            normal: AutoMovieCoreQuaternion.rotateVector(lockFrame!, {
               x: 0,
               y: -1,
               z: 0,
             }),
             forward:
               held.forward ??
-              AutoMovieEngineQuaternion.rotateVector(lockFrame!, {
+              AutoMovieCoreQuaternion.rotateVector(lockFrame!, {
                 x: 0,
                 y: 0,
                 z: 1,
@@ -273,21 +273,21 @@ export function bearer(
           const world: IAutoMovieHumanLimbGoal = palm(
             posture,
             {
-              point: AutoMovieEngineVector3.add(
+              point: AutoMovieCoreVector3.add(
                 anchor.worldPosition,
-                AutoMovieEngineQuaternion.rotateVector(
+                AutoMovieCoreQuaternion.rotateVector(
                   anchor.worldRotation,
                   local.point,
                 ),
               ),
-              normal: AutoMovieEngineQuaternion.rotateVector(
+              normal: AutoMovieCoreQuaternion.rotateVector(
                 anchor.worldRotation,
                 local.normal,
               ),
             },
             tangent === undefined
               ? undefined
-              : AutoMovieEngineQuaternion.rotateVector(
+              : AutoMovieCoreQuaternion.rotateVector(
                   anchor.worldRotation,
                   tangent,
                 ),
@@ -299,7 +299,7 @@ export function bearer(
             ...(world.rotation === undefined
               ? {}
               : {
-                  rotation: AutoMovieEngineQuaternion.multiply(
+                  rotation: AutoMovieCoreQuaternion.multiply(
                     unturn,
                     world.rotation,
                   ),
@@ -460,7 +460,7 @@ export function bearer(
     );
   }
   const tipping: (t: number) => number =
-    AutoMovieEngineMotionStack.prepareWeight({
+    AutoMovieCoreMotionStack.prepareWeight({
       start: at.reach,
       end: at.back,
       rise: at.start - at.reach,

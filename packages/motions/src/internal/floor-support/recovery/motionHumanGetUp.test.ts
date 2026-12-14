@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
@@ -79,7 +79,7 @@ describe("motionHumanGetUp", async () => {
     const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
       AutoMovieMotionHumanPosture.prepareDisplay(body)(forward.at(-1)!),
     );
-    const head: number = bones[AutoMovieEngineBoneIndex.head]!.worldPosition.z;
+    const head: number = bones[AutoMovieCoreBoneIndex.head]!.worldPosition.z;
     for (const side of ["left", "right"] as const) {
       const sole: IAutoMovieMotionHumanFoot.ISocket[] = prepareHumanFootSockets(body, side)(bones);
       for (const { socket, point } of sole)

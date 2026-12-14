@@ -8,7 +8,7 @@ import type { IAutoMovieDrawingTriangle } from "./IAutoMovieDrawingTriangle";
  * One built environment indexed for a single drawing, schedule or feature
  * derivation.
  *
- * Produced by `AutoMovieEngineDrawing.indexAutoMovieDrawingDesign` and owned by
+ * Produced by `AutoMovieCoreDrawing.indexAutoMovieDrawingDesign` and owned by
  * the derivation that built it. The index reads the environment as it was when
  * indexed, so a caller that edits the environment builds a new one rather than
  * reusing it.
@@ -42,7 +42,7 @@ export interface IAutoMovieDrawingDesignIndex {
    *
    * Memoized per part object for the index's lifetime, so a model placed many
    * times is tessellated once. Throws as
-   * `AutoMovieEngineDrawing.autoMovieDrawingPartTriangles` does for a malformed
+   * `AutoMovieCoreDrawing.autoMovieDrawingPartTriangles` does for a malformed
    * mesh. The returned array is shared between calls and must not be mutated.
    */
   partTriangles: (

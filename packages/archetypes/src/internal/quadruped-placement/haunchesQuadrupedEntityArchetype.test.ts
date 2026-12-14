@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineEntity, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreEntity, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieQuadrupedLink,
   IAutoMovieEffector,
@@ -21,11 +21,11 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 describe("haunchesQuadrupedEntityArchetype", (): void => {
   const dog = requireArchetypeFixture(AutoMovieArchetypeDog.create({ ...AutoMovieArchetypeDog.REFERENCE }, 1));
   const entity: IAutoMovieEntity<AutoMovieQuadrupedLink> = ofQuadrupedEntityArchetype(dog);
-  const rest: Readonly<Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>> = AutoMovieEngineEntity.prepare(
+  const rest: Readonly<Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>> = AutoMovieCoreEntity.prepare(
     entity,
   ).pose({ root: QUADRUPED_ENTITY_IDENTITY, links: {}, travels: {} }).links;
-  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.add(rest.leftForeScapula.position, rest.rightForeScapula.position),
+  const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    AutoMovieCoreVector3.add(rest.leftForeScapula.position, rest.rightForeScapula.position),
     0.5,
   );
 
@@ -46,14 +46,14 @@ describe("haunchesQuadrupedEntityArchetype", (): void => {
     // The soles stand on the floor at rest, so the plane lies at height 0.
     const height: number = pivot.y;
     const frame: IAutoMovieRigidTransform = rest.hindquarters;
-    const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const contact: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, haunches.contact.position),
+      AutoMovieCoreQuaternion.rotateVector(frame.rotation, haunches.contact.position),
     );
     // Its attitude is the sole's, pitched by the touch angle about model X.
-    const pitch: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.multiply(frame.rotation, haunches.contact.rotation),
-      AutoMovieEngineQuaternion.inverse(QUADRUPED_ENTITY_SOLE),
+    const pitch: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreQuaternion.multiply(frame.rotation, haunches.contact.rotation),
+      AutoMovieCoreQuaternion.inverse(QUADRUPED_ENTITY_SOLE),
     );
     assert.ok(Math.abs(pitch.y) < 1e-9 && Math.abs(pitch.z) < 1e-9, "a pitch about X alone");
     const angle: number = 2 * Math.atan2(pitch.x, pitch.w);
@@ -65,9 +65,9 @@ describe("haunchesQuadrupedEntityArchetype", (): void => {
     assert.ok(part?.transform !== undefined && part.transform !== null && cell !== undefined, "the hindquarters have a hull");
     const placed = part.transform;
     for (const vertex of cell.points) {
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         placed.translation,
-        AutoMovieEngineQuaternion.rotateVector(placed.rotation, vertex),
+        AutoMovieCoreQuaternion.rotateVector(placed.rotation, vertex),
       );
       if (pivot.y - point.y >= height || pivot.z - point.z <= 0) continue;
       assert.ok(drop(point, angle) <= height + 1e-9, "no hull point passes below the plane first");

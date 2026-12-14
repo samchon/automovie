@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -73,8 +73,8 @@ export function prepareWalkSwingSeams(
     };
     },
   );
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (side, swing, goal, joints) => {
     const u: number = swing.u;
     const edge: number = u < WALK_REACH_FADE ? u : 1 - u;
@@ -95,15 +95,15 @@ export function prepareWalkSwingSeams(
     return {
       goal: {
         ...goal,
-        point: AutoMovieEngineVector3.add(
+        point: AutoMovieCoreVector3.add(
           goal.point,
-          AutoMovieEngineVector3.scale(adjustment.ankle, weight),
+          AutoMovieCoreVector3.scale(adjustment.ankle, weight),
         ),
-        bend: AutoMovieEngineVector3.add(
+        bend: AutoMovieCoreVector3.add(
           goal.bend,
-          AutoMovieEngineVector3.scale(adjustment.knee, weight),
+          AutoMovieCoreVector3.scale(adjustment.knee, weight),
         ),
-        rotation: AutoMovieEngineQuaternion.multiply(
+        rotation: AutoMovieCoreQuaternion.multiply(
           adjustment.turn(weight),
           goal.rotation!,
         ),

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -11,15 +11,15 @@ export function sunk(
   deepest: number,
   ratio: number,
 ): number {
-  const start: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const start: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     standing,
     ankle,
   );
-  const current: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const current: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     lowered,
     ankle,
   );
-  const initial: number = AutoMovieEngineVector3.dot(start, start);
+  const initial: number = AutoMovieCoreVector3.dot(start, start);
   const height: number =
     initial +
     (deepest - initial) * ratio -

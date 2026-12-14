@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -66,16 +66,16 @@ export function createDumbbellArchetype(
   builder.rod(
     "handle",
     slim,
-    AutoMovieEngineVector3.create(-half, 0, 0),
-    AutoMovieEngineVector3.create(half, 0, 0),
+    AutoMovieCoreVector3.create(-half, 0, 0),
+    AutoMovieCoreVector3.create(half, 0, 0),
     { color: "#b8bcc2" },
   );
   for (const side of [1, -1] as const)
     builder.rod(
       side === 1 ? "head-left" : "head-right",
       radius,
-      AutoMovieEngineVector3.create(side * half, 0, 0),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(side * half, 0, 0),
+      AutoMovieCoreVector3.create(
         side * (half + DUMBBELL_SQUAT * radius),
         0,
         0,
@@ -87,9 +87,9 @@ export function createDumbbellArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",

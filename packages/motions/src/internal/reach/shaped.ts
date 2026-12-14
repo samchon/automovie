@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -21,7 +21,7 @@ export function shaped(
   trajectory: ITrajectory,
   end: number,
 ): IAutoMovieMotionHumanPreparedTrack[] {
-  const weight: AutoMovieEngineMotionKeyCurve.IKey[] =
+  const weight: AutoMovieCoreMotionKeyCurve.IKey[] =
     trajectory.ready > trajectory.start
       ? [
           { type: "stop", time: trajectory.start, value: 0 },

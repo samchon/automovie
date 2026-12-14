@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
@@ -35,9 +35,9 @@ export function prepareReadHumanArmTravelStep(
   const later = prepareLocal(to);
   const turn: IAutoMovieQuaternion = to.parent.rotation;
   return (p: IAutoMovieVector3, q: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       turn,
-      AutoMovieEngineVector3.subtract(later(q), earlier(p)),
+      AutoMovieCoreVector3.subtract(later(q), earlier(p)),
     );
 }
 
@@ -47,13 +47,13 @@ export function prepareReadHumanArmTravelStep(
 function prepareLocal(
   frame: IAutoMovieMotionHumanArmGeometry.IFrame,
 ): (x: IAutoMovieVector3) => IAutoMovieVector3 {
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     frame.parent.rotation,
   );
   const origin: IAutoMovieVector3 = frame.parent.position;
   return (x: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(x, origin),
+      AutoMovieCoreVector3.subtract(x, origin),
     );
 }

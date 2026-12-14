@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -24,7 +24,7 @@ import { toModelEquineHeadReach } from "./toModelEquineHeadReach";
 export function faceEquineHeadReach(bars: IEquineHeadReachBars, target: IAutoMovieVector3): IEquineHeadReachTurn {
   const local: IAutoMovieVector3 = toBodyEquineHeadReach(
     bars,
-    AutoMovieEngineVector3.subtract(target, bars.root),
+    AutoMovieCoreVector3.subtract(target, bars.root),
   );
   const current: IAutoMovieVector3 = toBodyEquineHeadReach(
     bars,
@@ -34,7 +34,7 @@ export function faceEquineHeadReach(bars: IEquineHeadReachBars, target: IAutoMov
     Math.atan2(local.x, local.z) - Math.atan2(current.x, current.z);
   const turn: IAutoMovieQuaternion = toModelEquineHeadReach(
     bars,
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
       yaw * DEGREES_PER_RADIAN,
     ),
   );

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
@@ -39,8 +39,8 @@ export function buildWormFieldImplement(
   builder.rod(
     "coil",
     circle,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, coil, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, coil, 0),
     {
       color: iron,
       share: ironShare * coilVolume,
@@ -49,8 +49,8 @@ export function buildWormFieldImplement(
   builder.rod(
     "socket",
     socket,
-    AutoMovieEngineVector3.create(0, coil, 0),
-    AutoMovieEngineVector3.create(0, FIELD_IMPLEMENTS_WORM.iron, 0),
+    AutoMovieCoreVector3.create(0, coil, 0),
+    AutoMovieCoreVector3.create(0, FIELD_IMPLEMENTS_WORM.iron, 0),
     {
       color: iron,
       share: ironShare * socketVolume,
@@ -59,8 +59,8 @@ export function buildWormFieldImplement(
   builder.rod(
     "staff",
     radius,
-    AutoMovieEngineVector3.create(0, FIELD_IMPLEMENTS_WORM.iron, 0),
-    AutoMovieEngineVector3.create(0, length, 0),
+    AutoMovieCoreVector3.create(0, FIELD_IMPLEMENTS_WORM.iron, 0),
+    AutoMovieCoreVector3.create(0, length, 0),
     {
       color: "#c8a874",
       share: 1 - FIELD_IMPLEMENTS_WORM.wormMass / mass,

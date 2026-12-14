@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
@@ -28,11 +28,11 @@ export function planQuadrupedEquipmentYoke(
   });
   if (!plan.positive("rig.neckRadius", rig.neckRadius) ||
       !plan.positive("rig.back", rig.back)) return;
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     rig.poll,
     rig.neck,
   );
-  const length: number = AutoMovieEngineVector3.length(axis);
+  const length: number = AutoMovieCoreVector3.length(axis);
   if (!plan.positive("rig.neck.length", length)) return;
   if (axis.x !== 0 || axis.z <= 0) {
     plan.parameter(
@@ -68,9 +68,9 @@ export function planQuadrupedEquipmentYoke(
       );
   });
   if (!fields || !fits) return;
-  const anchor: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const anchor: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     rig.neck,
-    AutoMovieEngineVector3.scale(axis, yoke.neckAt / length),
+    AutoMovieCoreVector3.scale(axis, yoke.neckAt / length),
   );
   const front: number =
     yoke.radius + yoke.hook.opening + 4 * yoke.hook.radius;

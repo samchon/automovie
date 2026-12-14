@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanColliders,
@@ -158,7 +158,7 @@ export function prepareWithin(
       // their spheres stay apart while the two travel less than the gap
       // (each centre lies within the segment's extent), so the gap itself
       // is the margin.
-      const apart: number = AutoMovieEngineVector3.distance(
+      const apart: number = AutoMovieCoreVector3.distance(
         centres[i]!,
         centres[j]!,
       );

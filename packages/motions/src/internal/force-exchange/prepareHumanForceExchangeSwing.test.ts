@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineMotionTrajectory } from "@automovie/engine";
+import { AutoMovieCoreMotionTrajectory } from "@automovie/core";
 
 import { prepareHumanForceExchangeSwing } from "./prepareHumanForceExchangeSwing";
 
@@ -14,7 +14,7 @@ const MOMENT: number = BODY.inertia + BODY.mass * BODY.radius ** 2;
 const K: number = (BODY.mass * BODY.gravity * BODY.radius) / MOMENT;
 
 /** The integrator's step, seconds, and the release's bisection bracket. */
-const STEP: number = AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
+const STEP: number = AutoMovieCoreMotionTrajectory.integrateMotionTrajectoryStep();
 const BRACKET: number = STEP ** 2;
 
 /** Classical Runge-Kutta's global error over the swing, (sqrt(K) h)⁴. */

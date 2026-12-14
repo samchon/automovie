@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineAffordanceArticulation,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAffordanceArticulation,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -42,10 +42,10 @@ export namespace GripDriveFixture {
       frame: {
         ...bar.frame,
         translation: pivot,
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
     };
-    const rotate = AutoMovieEngineQuaternion.prepareAxisAngle({
+    const rotate = AutoMovieCoreQuaternion.prepareAxisAngle({
       x: 0,
       y: 1,
       z: 0,
@@ -59,10 +59,10 @@ export namespace GripDriveFixture {
         const rotation: IAutoMovieRigidTransform["rotation"] = rotate(
           state.hinge ?? 0,
         );
-        const turn = AutoMovieEngineRigidTransform.prepareCompose({
-          position: AutoMovieEngineVector3.subtract(
+        const turn = AutoMovieCoreRigidTransform.prepareCompose({
+          position: AutoMovieCoreVector3.subtract(
             pivot,
-            AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
+            AutoMovieCoreQuaternion.rotateVector(rotation, pivot),
           ),
           rotation,
         });
@@ -117,11 +117,11 @@ export namespace GripDriveFixture {
       frame: {
         ...handle.frame,
         translation: pivot,
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
     };
     const shapes: readonly IAutoMoviePhysicalShape[] = rail.shapes!;
-    const admit = AutoMovieEngineAffordanceArticulation.prepareInput(
+    const admit = AutoMovieCoreAffordanceArticulation.prepareInput(
       [hinge, handle],
       "hinge",
     );
@@ -138,13 +138,13 @@ export namespace GripDriveFixture {
           admit(angle).success,
           `hinge travel ${angle} degrees is outside its range`,
         );
-        const rotation = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+        const rotation = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
           angle,
         );
-        const place = AutoMovieEngineRigidTransform.prepareCompose({
-          position: AutoMovieEngineVector3.subtract(
+        const place = AutoMovieCoreRigidTransform.prepareCompose({
+          position: AutoMovieCoreVector3.subtract(
             pivot,
-            AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
+            AutoMovieCoreQuaternion.rotateVector(rotation, pivot),
           ),
           rotation,
         });
@@ -181,7 +181,7 @@ export namespace GripDriveFixture {
     prop: IAutoMovieMotionHumanProp,
     travel: (t: number) => number,
   ): IAutoMovieMotionHumanActionContext {
-    const place: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> = AutoMovieEngineRigidTransform.prepareCompose(prop.frame);
+    const place: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose> = AutoMovieCoreRigidTransform.prepareCompose(prop.frame);
     const reader: IAutoMovieMotionHumanPropReader = {
       prop,
       frame: (): IAutoMovieRigidTransform => prop.frame,

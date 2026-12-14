@@ -1,4 +1,4 @@
-import { AutoMovieEngineSoftBody } from "@automovie/engine";
+import { AutoMovieCoreSoftBody } from "@automovie/core";
 import type {
   IAutoMovieMeshPiece,
   IAutoMovieMotionError,
@@ -18,7 +18,7 @@ export function prepareHumanPerformanceSoftRims(
   const markers: ReadonlySet<number> = new Set(
     named.map(([, particle]): number => particle),
   );
-  const pieces: IAutoMovieMeshPiece[] = AutoMovieEngineSoftBody.measureDomainPieces(
+  const pieces: IAutoMovieMeshPiece[] = AutoMovieCoreSoftBody.measureDomainPieces(
     domain,
   );
   const selected: Map<number, readonly number[] | null> = new Map();

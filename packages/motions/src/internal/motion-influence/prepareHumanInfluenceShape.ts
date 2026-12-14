@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionPhases,
@@ -87,7 +87,7 @@ export function prepareHumanInfluenceShape<Instant extends string>(
     return keys[index]!.time;
   }
   const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(keys.length, timeAt);
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(keys.length, timeAt);
   function sample(t: number): number {
     // The last key at or before the second; the first when none is.
     const i: number = Math.max(0, after(t) - 1);

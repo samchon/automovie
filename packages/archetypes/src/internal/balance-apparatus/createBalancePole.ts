@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -54,8 +54,8 @@ export function createBalancePole(
   builder.rod(
     "pole",
     d.diameter / 2,
-    AutoMovieEngineVector3.create(-d.length / 2, 0, 0),
-    AutoMovieEngineVector3.create(d.length / 2, 0, 0),
+    AutoMovieCoreVector3.create(-d.length / 2, 0, 0),
+    AutoMovieCoreVector3.create(d.length / 2, 0, 0),
     { color: "#a07a4c" },
   );
   for (const side of ["left", "right"] as const)
@@ -64,7 +64,7 @@ export function createBalancePole(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           ((side === "left" ? 1 : -1) * d.grip) / 2,
           0,
           0,

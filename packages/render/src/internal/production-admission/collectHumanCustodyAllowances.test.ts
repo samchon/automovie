@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { AutoMovieEnginePhysicalGeometry } from "@automovie/engine";
+import { AutoMovieCorePhysicalGeometry } from "@automovie/core";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
@@ -10,7 +10,7 @@ import { inspectFilmProduction } from "./inspectFilmProduction";
 
 describe("collectHumanCustodyAllowances and grouped prop contact binding", (): void => {
   test("admits shallow hand-to-ball touch during active humanPerformance custody while keeping deep and post-release penetrations as blocking errors", async (): Promise<void> => {
-    const geometry = await AutoMovieEnginePhysicalGeometry.prepare();
+    const geometry = await AutoMovieCorePhysicalGeometry.prepare();
     const scene: THREE.Scene = new THREE.Scene();
     const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 20);
     const handGeo: THREE.BoxGeometry = new THREE.BoxGeometry(0.1, 0.1, 0.1);

@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieHumanoidSurfaces,
@@ -16,7 +16,7 @@ export function readStrikingRegionFrame(
 ): IAutoMovieHumanoidSurfaces.IFrame {
   return tangent === undefined || (tangent.up === 0 && tangent.out === 0)
     ? body.surfaces.regions[region]
-    : AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceOffset(
+    : AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfaceOffset(
         body.skeleton,
         body.profile,
         region,

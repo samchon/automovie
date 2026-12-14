@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineRenderNode } from "@automovie/engine";
+import { AutoMovieCoreRenderNode } from "@automovie/core";
 import type { IAutoMovieModel, IAutoMovieSurfaceGraphic, IAutoMovieSurfaceGraphicTrack, IAutoMovieTransform } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -83,7 +83,7 @@ describe("prepare", (): void => {
     assert.ok(root !== undefined);
     assert.deepEqual(
       [root.name, root.userData[SURFACE_GRAPHIC_KEY], root.position.toArray()],
-      [AutoMovieEngineRenderNode.autoMovieSurfaceGraphicNodeName("booth", "screen"), true, [0, 1, 0]],
+      [AutoMovieCoreRenderNode.autoMovieSurfaceGraphicNodeName("booth", "screen"), true, [0, 1, 0]],
     );
     assert.equal(root.children[0]?.position.y, 0.0005);
     assert.deepEqual(keyGroups(prop).map((group: THREE.Object3D): boolean => group.visible), [false, false]);

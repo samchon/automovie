@@ -3,13 +3,13 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 import { describe, test } from "vitest";
 import { qclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineArchitecture,
-  AutoMovieEngineBuiltEnvironment,
-  AutoMovieEngineBuiltEnvironmentWorkflow,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineSequence,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreArchitecture,
+  AutoMovieCoreBuiltEnvironment,
+  AutoMovieCoreBuiltEnvironmentWorkflow,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreSequence,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltOpening,
@@ -48,7 +48,7 @@ function context(frame: IAutoMovieTransform): IAutoMovieEnvironmentModule.IConte
 }
 
 function about(axis: [number, number, number], degrees: number): IAutoMovieTransform["rotation"] {
-  return AutoMovieEngineQuaternion.prepareAxisAngle(AutoMovieEngineVector3.create(...axis))(degrees);
+  return AutoMovieCoreQuaternion.prepareAxisAngle(AutoMovieCoreVector3.create(...axis))(degrees);
 }
 
 test("admits an upright yawed unit-scale placement", (): void => {
@@ -111,7 +111,7 @@ describe("createBuilding door operations", (): void => {
   const doors: IAutoMovieBuiltOpening[] = building.openings.filter((opening) => opening.kind === "door");
 
   test("states each door's leaf as one closed revolute panel opening by its authored swing", (): void => {
-    assert.ok(AutoMovieEngineArchitecture.validateBuiltEnvironment({ environment: building }).success);
+    assert.ok(AutoMovieCoreArchitecture.validateBuiltEnvironment({ environment: building }).success);
     assert.equal(doors.length, 4);
     for (const opening of doors) {
       const operation = opening.operation;
@@ -133,9 +133,9 @@ describe("createBuilding door operations", (): void => {
       const panel: IAutoMovieMovablePanel = opening.operation!.panels[0]!;
       const piece: IAutoMovieStageSetPiece = environment.stage.set.find((entry) => entry.node === node)!;
       const clip: IAutoMovieClip = environment.runtime.objectMotions.find((entry) => entry.id === `${node}/swing`)!;
-      const sample = AutoMovieEngineSequence.prepareSampleClip(clip);
+      const sample = AutoMovieCoreSequence.prepareSampleClip(clip);
       const [start, end] = clip.tracks[0]!.times as [number, number];
-      const sweep: IAutoMovieOpeningSweep = AutoMovieEngineBuiltEnvironment.openingSweepEnvelope(building, opening.id)[0]!;
+      const sweep: IAutoMovieOpeningSweep = AutoMovieCoreBuiltEnvironment.openingSweepEnvelope(building, opening.id)[0]!;
       const turns: IAutoMovieQuaternion[] = [0, 0.25, 0.5, 0.75, 1].map((fraction: number): IAutoMovieQuaternion => {
         const [x, y, z, w] = sample.sample(start + fraction * (end - start))[0]!.value;
         return { x: x!, y: y!, z: z!, w: w! };
@@ -147,19 +147,19 @@ describe("createBuilding door operations", (): void => {
           { x: panel.width, y: panel.height, z: 0 },
           { x: 0, y: panel.height, z: 0 },
         ]) {
-          const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(piece.position, AutoMovieEngineQuaternion.rotateVector(turn, corner));
+          const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(piece.position, AutoMovieCoreQuaternion.rotateVector(turn, corner));
           for (const axis of ["x", "y", "z"] as const)
             assert.ok(sweep.min[axis] - 1e-9 <= point[axis] && point[axis] <= sweep.max[axis] + 1e-9, `${opening.id} ${axis}`);
         }
-      const open: IAutoMovieOpeningPanelPlacement = AutoMovieEngineBuiltEnvironment.openingPanelPlacements(building, opening.id, "open")[0]!;
+      const open: IAutoMovieOpeningPanelPlacement = AutoMovieCoreBuiltEnvironment.openingPanelPlacements(building, opening.id, "open")[0]!;
       assert.ok(qclose(open.rotation, turns[4]!, 1e-9) && vclose(open.position, piece.position, 1e-9), opening.id);
     }
   });
 
   test("lowers each closed leaf where the same record without operations stages it", (): void => {
     const bare: IAutoMovieBuiltEnvironment = { ...building, openings: building.openings.map(({ operation: _, ...rest }) => rest) };
-    const lowered = requireArchetypeFixture(AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(building)).set!;
-    const reference = requireArchetypeFixture(AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(bare)).set!;
+    const lowered = requireArchetypeFixture(AutoMovieCoreBuiltEnvironmentWorkflow.lowerBuiltEnvironment(building)).set!;
+    const reference = requireArchetypeFixture(AutoMovieCoreBuiltEnvironmentWorkflow.lowerBuiltEnvironment(bare)).set!;
     for (const opening of doors) {
       const node: string = `${building.id}/${opening.fill!}`;
       const staged: IAutoMovieStageSetPiece = lowered.find((entry) => entry.node === node)!;

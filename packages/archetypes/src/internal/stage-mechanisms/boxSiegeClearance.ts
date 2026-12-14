@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -43,9 +43,9 @@ export function boxSiegeClearance(
         for (const z of [-1, 1] as const)
           low = Math.min(
             low,
-            AutoMovieEngineVector3.add(
+            AutoMovieCoreVector3.add(
               current.translation,
-              AutoMovieEngineQuaternion.rotateVector(current.rotation, {
+              AutoMovieCoreQuaternion.rotateVector(current.rotation, {
                 x: (x * size.x) / 2,
                 y: (y * size.y) / 2,
                 z: (z * size.z) / 2,

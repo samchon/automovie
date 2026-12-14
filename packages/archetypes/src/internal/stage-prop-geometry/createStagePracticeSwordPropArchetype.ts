@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeStagePracticeSwordProp } from "../../props/AutoMovieArchetypeStagePracticeSwordProp";
@@ -27,8 +27,8 @@ export function createStagePracticeSwordPropArchetype(
       builder.rod(
         "binding",
         shaftRadius + 0.003,
-        AutoMovieEngineVector3.create(0, 0.74 * length, 0),
-        AutoMovieEngineVector3.create(0, 0.77 * length, 0),
+        AutoMovieCoreVector3.create(0, 0.74 * length, 0),
+        AutoMovieCoreVector3.create(0, 0.77 * length, 0),
         { color: "#fff0b2" },
       );
     },

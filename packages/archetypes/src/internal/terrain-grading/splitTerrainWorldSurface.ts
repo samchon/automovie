@@ -1,4 +1,4 @@
-import { AutoMovieEngineSpace } from "@automovie/engine";
+import { AutoMovieCoreSpace } from "@automovie/core";
 import type {
   IAutoMovieVector3,
   IAutoMovieWorldSurface,
@@ -22,8 +22,8 @@ export function splitTerrainWorldSurface(
   const polygons: IAutoMovieVector3[][] =
     (surface.holes?.length ?? 0) === 0
       ? [surface.polygon]
-      : AutoMovieEngineSpace.footprintConvexPieces(
-          AutoMovieEngineSpace.surfaceFootprint(surface),
+      : AutoMovieCoreSpace.footprintConvexPieces(
+          AutoMovieCoreSpace.surfaceFootprint(surface),
         );
   return polygons.map(
     (polygon: IAutoMovieVector3[], index: number): IAutoMovieWorldSurface => ({

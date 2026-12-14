@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineRomTolerance,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreRomTolerance,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAngleRange,
@@ -39,12 +39,12 @@ export function prepareStandClearArms(
   const quiet: IAutoMovieMotionHumanPosture["joints"] = body.relaxed;
   const sinking: ReturnType<typeof prepareSinking> = prepareSinking(body);
   const leftRange: IAutoMovieAngleRange | null | undefined =
-    AutoMovieEngineKinematics.getConstraint(
+    AutoMovieCoreKinematics.getConstraint(
       "leftUpperArm",
       readHumanBone(body, "leftUpperArm")?.constraint ?? null,
     )?.abduction;
   const rightRange: IAutoMovieAngleRange | null | undefined =
-    AutoMovieEngineKinematics.getConstraint(
+    AutoMovieCoreKinematics.getConstraint(
       "rightUpperArm",
       readHumanBone(body, "rightUpperArm")?.constraint ?? null,
     )?.abduction;
@@ -73,11 +73,11 @@ export function prepareStandClearArms(
     // clear, and reads neither end.
     return {
       success: true,
-      value: AutoMovieEngineMath.bracketedBisection(
+      value: AutoMovieCoreMath.bracketedBisection(
         sinks,
         start,
         range.max,
-        AutoMovieEngineRomTolerance,
+        AutoMovieCoreRomTolerance,
       ),
     };
   }

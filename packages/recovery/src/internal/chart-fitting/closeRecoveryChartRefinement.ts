@@ -1,4 +1,4 @@
-import { AutoMovieEngineText } from "@automovie/engine";
+import { AutoMovieCoreText } from "@automovie/core";
 import type {
   IAutoMovieRecoveryChartRefinementClosure,
   IAutoMovieRecoveryError,
@@ -232,7 +232,7 @@ export function closeRecoveryChartRefinement(
         return (
           a.start - b.start ||
           a.end - b.end ||
-          AutoMovieEngineText.compareCodeUnits(a.leaf, b.leaf)
+          AutoMovieCoreText.compareCodeUnits(a.leaf, b.leaf)
         );
       }
       line.positive.sort(order);
@@ -281,7 +281,7 @@ export function closeRecoveryChartRefinement(
     success: true,
     value: {
       leaves: [...leaves.values()].sort((a: Leaf, b: Leaf): number =>
-        AutoMovieEngineText.compareCodeUnits(a.id, b.id),
+        AutoMovieCoreText.compareCodeUnits(a.id, b.id),
       ),
       splits,
       diagnostics: [

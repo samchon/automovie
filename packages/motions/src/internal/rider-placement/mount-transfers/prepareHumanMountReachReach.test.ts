@@ -2,9 +2,9 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -60,17 +60,17 @@ describe("prepareHumanMountReachReach", () => {
     );
     const upright: IAutoMovieResolvedBones = readBones(resolve(seated).pose);
     const leftShoulder: IAutoMovieVector3 =
-      upright[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition;
+      upright[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition;
     const rightShoulder: IAutoMovieVector3 =
-      upright[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+      upright[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
     const armLen: number =
-      AutoMovieEngineVector3.distance(
+      AutoMovieCoreVector3.distance(
         leftShoulder,
-        upright[AutoMovieEngineBoneIndex.leftLowerArm]!.worldPosition,
+        upright[AutoMovieCoreBoneIndex.leftLowerArm]!.worldPosition,
       ) +
-      AutoMovieEngineVector3.distance(
-        upright[AutoMovieEngineBoneIndex.leftLowerArm]!.worldPosition,
-        upright[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
+      AutoMovieCoreVector3.distance(
+        upright[AutoMovieCoreBoneIndex.leftLowerArm]!.worldPosition,
+        upright[AutoMovieCoreBoneIndex.leftHand]!.worldPosition,
       );
     const reach: (
       points: Partial<Record<"left" | "right", IAutoMovieVector3>>,
@@ -108,8 +108,8 @@ describe("prepareHumanMountReachReach", () => {
       addHumanSpineFlexion(seated, midLean),
     ).pose;
     const midBones: IAutoMovieResolvedBones = readBones(midPose);
-    const midDist: number = AutoMovieEngineVector3.distance(
-      midBones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
+    const midDist: number = AutoMovieCoreVector3.distance(
+      midBones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition,
       midLeft,
     );
     assert.ok(nclose(midDist, HUMAN_MOUNT_RIDER_ARM * armLen, 1e-4));

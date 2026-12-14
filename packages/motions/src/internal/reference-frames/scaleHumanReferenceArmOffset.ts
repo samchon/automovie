@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -14,7 +14,7 @@ export function scaleHumanReferenceArmOffset(
   share: IAutoMovieVector3,
   radius: number = 0,
 ): IAutoMovieVector3 {
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const offset: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     share,
     measureHumanReferenceDistance(context, "arm", 1),
   );

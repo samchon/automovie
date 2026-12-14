@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -44,7 +44,7 @@ export function buildCartGear(
     ...(gear.surface === undefined ? {} : { surface: gear.surface }),
   });
   const reach: number = Math.sqrt(gear.pole ** 2 - (front - gear.tip) ** 2);
-  const tip: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const tip: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     gear.tip,
     wheelbase + reach,
@@ -52,7 +52,7 @@ export function buildCartGear(
   builder.rod(
     "pole",
     0.04,
-    AutoMovieEngineVector3.create(0, front, wheelbase),
+    AutoMovieCoreVector3.create(0, front, wheelbase),
     tip,
     { color: AutoMovieArchetypeCart.COLORS.wood },
   );
@@ -60,9 +60,9 @@ export function buildCartGear(
     id: "frontAxle",
     kind: "wheel",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, front, wheelbase),
+      AutoMovieCoreVector3.create(0, front, wheelbase),
       UP,
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     travel: gear.lock,
@@ -72,8 +72,8 @@ export function buildCartGear(
     id: "drawbarPitch",
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, front, wheelbase),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, front, wheelbase),
+      AutoMovieCoreVector3.create(1, 0, 0),
       UP,
     ),
     extent: null,

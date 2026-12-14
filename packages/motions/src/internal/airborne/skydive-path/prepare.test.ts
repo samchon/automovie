@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreGravity, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanSkydive, IAutoMovieVector3 } from "@automovie/interface";
 
 import { FLARE } from "./FLARE";
@@ -17,7 +17,7 @@ import { requireMotionValue } from "../../test/motions/requireMotionValue";
 
 describe("skydive-path/prepare", () => {
   test("satisfies closed-form drag freefall, opening, canopy sink, flare, touchdown, and clamping", () => {
-    const g: number = AutoMovieEngineGravity.STANDARD;
+    const g: number = AutoMovieCoreGravity.STANDARD;
     const ground: number = 10;
     const hips: IAutoMovieVector3 = { x: 2, y: 1210, z: -5 };
     const params: IAutoMovieMotionHumanSkydive.IParams = {
@@ -44,7 +44,7 @@ describe("skydive-path/prepare", () => {
     assert.ok(Math.abs(path.open - expectedOpen) < 1e-9);
     assert.ok(Math.abs(path.flare - expectedFlare) < 1e-9);
     assert.ok(Math.abs(path.touchdown - expectedTouchdown) < 1e-9);
-    assert.ok(Math.abs(AutoMovieEngineVector3.length(path.landing) - TOUCH_FORWARD) < 1e-9);
+    assert.ok(Math.abs(AutoMovieCoreVector3.length(path.landing) - TOUCH_FORWARD) < 1e-9);
 
     const start: IAt = path.at(0);
     assert.equal(start.phase, "freefall");

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -18,13 +18,13 @@ export function prepareGroundPoint(
   names: readonly AutoMovieHumanoidBone[],
 ): (shown: IAutoMovieResolvedBones) => IAutoMovieVector3 | undefined {
   const placed = prepareHumanCollidersPlaced(body, names, ({ shapes }) =>
-    shapes.map(AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor),
+    shapes.map(AutoMovieCorePhysics.preparePhysicalShapeSurfaceAnchor),
   );
   return (shown): IAutoMovieVector3 | undefined => {
     let lowest: IAutoMovieVector3 | undefined;
     for (const { pose, prepared } of placed(shown)) {
-      const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(pose.rotation),
+      const direction: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(pose.rotation),
         DOWN,
       );
       for (const anchor of prepared) {

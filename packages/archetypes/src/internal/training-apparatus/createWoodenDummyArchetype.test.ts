@@ -2,7 +2,7 @@ import type { IAutoMovieResult } from "@automovie/interface";
 
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -55,7 +55,7 @@ describe("createWoodenDummyArchetype", (): void => {
     // The drawn flat-ended cylinder, not its capsule collider: its lower cap's rim reaches r sqrt(1 - u_y^2) below the cap's centre.
     const leg = dummy.parts.find((part): boolean => part.id === "legLower");
     if (leg?.geometry.type !== "primitive" || leg.geometry.shape.type !== "cylinder" || leg.transform === null) assert.fail("legLower");
-    const axis = AutoMovieEngineQuaternion.rotateVector(leg.transform.rotation, { x: 0, y: 1, z: 0 });
+    const axis = AutoMovieCoreQuaternion.rotateVector(leg.transform.rotation, { x: 0, y: 1, z: 0 });
     const rim: number =
       leg.transform.translation.y -
       (leg.geometry.shape.height / 2) * Math.abs(axis.y) -

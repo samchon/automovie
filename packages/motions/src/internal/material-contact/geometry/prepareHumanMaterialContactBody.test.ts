@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
@@ -14,7 +14,7 @@ import { prepareHumanMaterialContactBody } from "./prepareHumanMaterialContactBo
 
 describe("prepareHumanMaterialContactBody", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
-  const contact = AutoMovieEnginePhysics.preparePhysicalShapeFaceContact(
+  const contact = AutoMovieCorePhysics.preparePhysicalShapeFaceContact(
     { position: { x: 0, y: 0, z: 0 }, rotation: identity },
     [
       { x: -1, y: 0, z: -1 },
@@ -26,8 +26,8 @@ describe("prepareHumanMaterialContactBody", () => {
 
   test("reports a self-crossing material outline with its original geometry finding", async (): Promise<void> => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const crossed: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeFaceContact> =
-      AutoMovieEnginePhysics.preparePhysicalShapeFaceContact(
+    const crossed: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeFaceContact> =
+      AutoMovieCorePhysics.preparePhysicalShapeFaceContact(
         { position: { x: 0, y: 0, z: 0 }, rotation: identity },
         [
           { x: -1, y: 0, z: -1 },

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -46,7 +46,7 @@ export function measureStart(
   if (!height.success)
     return humanValidationFailure(context, height.errors, 0, obstacle.at);
   const feet = prepareStandFeet(body)(entry, yaw).flat;
-  const centre = AutoMovieEngineVector3.mean([feet.left, feet.right]);
+  const centre = AutoMovieCoreVector3.mean([feet.left, feet.right]);
   const origin: IAutoMovieVector3 = { ...centre, y: centre.y - m.ankleHeight };
   const framed = prepareHumanFrame({ origin, yaw });
   const toes = [body.surfaces.sockets.toeLeft, body.surfaces.sockets.toeRight];
@@ -54,8 +54,8 @@ export function measureStart(
     entry.pose,
   );
   const minimum: number = Math.max(...toes.map((socket) => {
-    const place = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket);
-    return framed.local(place(entered[AutoMovieEngineBoneIndex[socket.bone]]!)).z;
+    const place = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket);
+    return framed.local(place(entered[AutoMovieCoreBoneIndex[socket.bone]]!)).z;
   }));
   const leg: number = m.thigh + m.shank;
   const trail = lead === "left" ? "right" : "left";

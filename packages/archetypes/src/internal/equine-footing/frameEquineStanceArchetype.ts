@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
@@ -24,9 +24,9 @@ export function frameEquineStanceArchetype(
     throw new Error(`equine part ${part.id} has no transform`);
   return {
     ...transform,
-    translation: AutoMovieEngineVector3.subtract(
+    translation: AutoMovieCoreVector3.subtract(
       transform.translation,
-      AutoMovieEngineQuaternion.rotateVector(transform.rotation, {
+      AutoMovieCoreQuaternion.rotateVector(transform.rotation, {
         x: 0,
         y: heightEquineStanceArchetype(part) / 2,
         z: 0,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -14,7 +14,7 @@ describe("entry", async () => {
 
   for (const side of ["left", "right"] as const)
     test(`holds the ${side} hand where the entry pose places it, at every second`, () => {
-      const hand = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+      const hand = bones[AutoMovieCoreBoneIndex[`${side}Hand`]]!;
       const read = entry(context, side);
       const goal = read(
         context.entry.posture,
@@ -23,7 +23,7 @@ describe("entry", async () => {
       assert.deepEqual(goal, {
         point: hand.worldPosition,
         rotation: hand.worldRotation,
-        bend: bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
+        bend: bones[AutoMovieCoreBoneIndex[`${side}LowerArm`]]!.worldPosition,
       });
       assert.equal(read(context.entry.posture, 3), goal);
     });

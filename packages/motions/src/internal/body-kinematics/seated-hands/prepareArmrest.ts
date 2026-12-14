@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -40,17 +40,17 @@ export function prepareArmrest(
   });
   // The stated rest is beneath the wrist. The palm plane extends from
   // its centre back under the carpus to the bearing heel of the hand.
-  const palm: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const palm: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
     humanHandPrepareOffset(body, side, "palm", "flat")().point,
   );
   const underside: IAutoMovieVector3 = { x: 0, y: Math.min(0, palm.y), z: 0 };
-  const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const point: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     rest,
     underside,
   );
-  const contact: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(rotation),
+  const contact: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(rotation),
     underside,
   );
   const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =

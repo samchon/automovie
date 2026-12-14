@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/AutoMovieArchetypeEquineComfortCue";
@@ -41,7 +41,7 @@ export function cowKickEquineHoofRows<Id extends string, D extends string>(
   const load: ReturnType<typeof prepareBlendEquineStanceSupport> =
     prepareBlendEquineStanceSupport(start.trunk, loaded);
   const time: number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(EQUINE_STANCE_LOAD);
+    AutoMovieCoreMotionSampling.prepareMinimumJerkTime()(EQUINE_STANCE_LOAD);
   return {
     cue,
     start,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmPrior,
@@ -26,7 +26,7 @@ export function humanHandStarPreparePalm(field: IAutoMovieHumanHandStarField): I
     humanMonotoneCubicPrepareInterpolate(knots);
   const span: number = knuckle(0) - branch;
   const smoother: (ratio: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+    AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
   function skin(a: number, theta: number): AutoMovieVector3Tuple {
     let p: [number, number] = humanHandStarStarPoint(field, a, theta);
     for (const web of prior.webs) p = webbed(p, a, web, smoother);

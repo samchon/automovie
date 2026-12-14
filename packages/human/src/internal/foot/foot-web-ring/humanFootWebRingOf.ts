@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   IAutoMovieHumanFootBody,
   IAutoMovieHumanFootFrame,
@@ -17,8 +17,8 @@ export function humanFootWebRingOf(
   const pinches: IOfPinch[] = HUMAN_FOOT_PRIOR_PRIOR.clefts.map(
     (c: readonly [number, number]): { dorsal: number; plantar: number } =>
       ring.pinches(
-        AutoMovieEngineSolidVector.dot(
-          AutoMovieEngineSolidVector.sub(
+        AutoMovieCoreSolidVector.dot(
+          AutoMovieCoreSolidVector.sub(
             k.at(c[0], c[1], 0),
             ring.frame.origin,
           ),

@@ -1,13 +1,13 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
@@ -155,7 +155,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     if (contact.friction === undefined) continue;
     const frame: IAutoMovieRigidTransform | undefined = contact.fixed;
     if (props.balance === "free" || frame === undefined ||
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP).y < 1 - 1e-12) {
+        AutoMovieCoreQuaternion.rotateVector(frame.rotation, UP).y < 1 - 1e-12) {
       errors.push(...humanValidationFailure(context, [{
         kind: "base", axis: `contacts[${contact.index}].friction`, value: contact.friction,
         reason: "only static horizontal supports admit a friction coefficient here",
@@ -260,13 +260,13 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     body,
   );
   const frames: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
-  const centre: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+  const centre: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
     body.massModel,
   );
   const feet: ReturnType<typeof prepareReadHumanFoot> = prepareReadHumanFoot(
     body,
   );
-  const hull: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] = AutoMovieEngineMath.prepareConvexHull2D();
+  const hull: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] = AutoMovieCoreMath.prepareConvexHull2D();
   const legGoals: Record<AutoMovieHumanSide, ReturnType<typeof prepareHumanLegGoalAt>> = {
     left: prepareHumanLegGoalAt(body, "left"),
     right: prepareHumanLegGoalAt(body, "right"),
@@ -436,7 +436,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
         (contact.window.part !== "leftHand" && contact.window.part !== "rightHand") ||
         contact.window.kind === "grip" ||
         contact.gripSocket === true ||
-        Math.abs(frame.position.y) > AutoMovieEngineFilmTolerance.SITE
+        Math.abs(frame.position.y) > AutoMovieCoreFilmTolerance.SITE
       )
         continue;
       const side: AutoMovieHumanSide =
@@ -487,7 +487,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       for (const residual of candidate.residuals)
         if (
           residual.point > SITE_MM ||
-          residual.turn > AutoMovieEngineFilmTolerance.SITE_ATTITUDE
+          residual.turn > AutoMovieCoreFilmTolerance.SITE_ATTITUDE
         )
           return false;
       return true;
@@ -555,7 +555,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     for (const [i, residual] of result.residuals.entries()) {
       const error: number = Math.max(
         residual.point / SITE_MM,
-        residual.turn / AutoMovieEngineFilmTolerance.SITE_ATTITUDE,
+        residual.turn / AutoMovieCoreFilmTolerance.SITE_ATTITUDE,
       );
       if (error <= violation) continue;
       failed = i;
@@ -575,10 +575,10 @@ export function prepareHumanKeyedSupport<Instant extends string>(
         resolve(result.posture).pose,
       );
       const center: IAutoMovieVector3 = centre(bones);
-      const outside: number = AutoMovieEngineMath.preparePointHullDistance(
+      const outside: number = AutoMovieCoreMath.preparePointHullDistance(
         hull(balancePoints(bones)),
       )(center);
-      if (outside > AutoMovieEngineFilmTolerance.REFINEMENT)
+      if (outside > AutoMovieCoreFilmTolerance.REFINEMENT)
         return humanValidationFailure(context, [{
           kind: "base", axis: "balance", value: outside,
           reason: `the centre of mass lies ${outside.toFixed(3)} m outside the support polygon at ${time} s`,
@@ -623,8 +623,8 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     if (!placed.feasible) return seed;
     const at: IAutoMovieMotionHumanPosture = placed.posture;
     const bones: IAutoMovieResolvedBones = frames(resolve(at).pose);
-    const distance: ReturnType<typeof AutoMovieEngineMath.preparePointHullDistance> =
-      AutoMovieEngineMath.preparePointHullDistance(hull(support(bones)));
+    const distance: ReturnType<typeof AutoMovieCoreMath.preparePointHullDistance> =
+      AutoMovieCoreMath.preparePointHullDistance(hull(support(bones)));
     if (distance(centre(bones)) <= 0) return at;
     const left: readonly [number, number, number] = at.joints.leftUpperArm ?? [0, 0, 0];
     const right: readonly [number, number, number] = at.joints.rightUpperArm ?? [0, 0, 0];
@@ -646,11 +646,11 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     const limit: number = 90 - Math.max(left[0], right[0]);
     if (limit <= 0 || outside(limit)) return seed;
     return forward(
-      AutoMovieEngineMath.bracketedBisection(
+      AutoMovieCoreMath.bracketedBisection(
         outside,
         0,
         limit,
-        AutoMovieEngineRomTolerance,
+        AutoMovieCoreRomTolerance,
       ),
     );
   }
@@ -671,7 +671,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
   // equation 4): the chord's own rate at the apex, a monotone C¹ junction at
   // the take-off and the landing, and zero where the push and the flight run
   // opposite ways.
-  const g: number = AutoMovieEngineGravity.STANDARD;
+  const g: number = AutoMovieCoreGravity.STANDARD;
   const keyed: IKey[] = [...posed];
   for (const flight of flights) {
     const off: number = keyed.findIndex(
@@ -790,9 +790,9 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       type: "pass",
       posture: {
         ...near.posture,
-        root: AutoMovieEngineVector3.add(
+        root: AutoMovieCoreVector3.add(
           near.posture.root,
-          AutoMovieEngineVector3.subtract(position, near.root.position),
+          AutoMovieCoreVector3.subtract(position, near.root.position),
         ),
       },
       rootOnly: true,
@@ -911,14 +911,14 @@ export function prepareHumanKeyedSupport<Instant extends string>(
           )
         : plantFoot();
       function plantFoot(): ReturnType<typeof prepareHumanLimbTrackResult> {
-        const footIndex: number = AutoMovieEngineBoneIndex[`${side}Foot`];
-        const hipIndex: number = AutoMovieEngineBoneIndex[`${side}UpperLeg`];
+        const footIndex: number = AutoMovieCoreBoneIndex[`${side}Foot`];
+        const hipIndex: number = AutoMovieCoreBoneIndex[`${side}UpperLeg`];
         const chainConstants = body.chains[`${side}Leg`];
         const maxReach: number =
           chainConstants === undefined
             ? Infinity
-            : AutoMovieEngineVector3.length(chainConstants.lowerOffset) +
-              AutoMovieEngineVector3.length(chainConstants.effectorOffset);
+            : AutoMovieCoreVector3.length(chainConstants.lowerOffset) +
+              AutoMovieCoreVector3.length(chainConstants.effectorOffset);
         const foot: IAutoMovieResolvedBone = frames(
           resolve(within[0]!.posture).pose,
         )[footIndex]!;
@@ -936,11 +936,11 @@ export function prepareHumanKeyedSupport<Instant extends string>(
             if (maxReach < Infinity) {
               const resolved: IAutoMovieResolvedBones = frames(pose);
               const hipPos: IAutoMovieVector3 = resolved[hipIndex]!.worldPosition;
-              if (AutoMovieEngineVector3.distance(hipPos, point) > maxReach - 1e-4) {
+              if (AutoMovieCoreVector3.distance(hipPos, point) > maxReach - 1e-4) {
                 const fitted: IAutoMovieResolvedBone = resolved[footIndex]!;
                 if (
-                  AutoMovieEngineVector3.distance(fitted.worldPosition, point) <=
-                  AutoMovieEngineFilmTolerance.SITE
+                  AutoMovieCoreVector3.distance(fitted.worldPosition, point) <=
+                  AutoMovieCoreFilmTolerance.SITE
                 ) {
                   point = fitted.worldPosition;
                   rotation = fitted.worldRotation;
@@ -1043,7 +1043,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     for (const goal of settled) {
       const { contact, frame } = goal;
       if (contact.window.kind === "grip") continue;
-      if (AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP).y <= 0) continue;
+      if (AutoMovieCoreQuaternion.rotateVector(frame.rotation, UP).y <= 0) continue;
       if (contact.wholeFoot)
         sides.push(contact.window.part === "leftFoot" ? "left" : "right");
       else if (contact.window.part === "leftFoot" || contact.window.part === "rightFoot")

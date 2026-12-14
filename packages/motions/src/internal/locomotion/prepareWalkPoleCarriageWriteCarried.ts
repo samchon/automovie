@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPosture,
@@ -44,9 +44,9 @@ export function prepareWalkPoleCarriageWriteCarried({
   ): IWalkPoleFrameGoal[] => {
     const heading: IAutoMovieQuaternion = humanFrameTurn(yaw);
     function world(local: IAutoMovieVector3): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         root,
-        AutoMovieEngineQuaternion.rotateVector(heading, local),
+        AutoMovieCoreQuaternion.rotateVector(heading, local),
       );
     }
     const ratio: number = ratioAt(t);
@@ -64,12 +64,12 @@ export function prepareWalkPoleCarriageWriteCarried({
     );
     return place(
       world(
-        AutoMovieEngineVector3.subtract(
+        AutoMovieCoreVector3.subtract(
           fulcrum,
-          AutoMovieEngineVector3.scale(along, pole.fulcrum),
+          AutoMovieCoreVector3.scale(along, pole.fulcrum),
         ),
       ),
-      AutoMovieEngineQuaternion.rotateVector(heading, along),
+      AutoMovieCoreQuaternion.rotateVector(heading, along),
       (side: AutoMovieHumanSide): IAutoMovieVector3 =>
         world(side === "left" ? shoulders.left : shoulders.right),
     );

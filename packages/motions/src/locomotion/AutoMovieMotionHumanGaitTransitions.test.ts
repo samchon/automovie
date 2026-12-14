@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformer,
@@ -58,13 +58,13 @@ test.each(["walk", "run"] as const)("%s hands off to seated, expressive and hand
     performers: [{ ...performer, at: to }],
     composition: { type: "sequence", parts: [] },
   });
-  const shoulder: IAutoMovieVector3 = neutral.bones(subject)(0)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+  const shoulder: IAutoMovieVector3 = neutral.bones(subject)(0)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
   const { bottle } = pickUpBottle(body, shoulder, 0.03, "bottle", "grip");
   const seat: IAutoMovieMotionHumanSeated.ISeat = {
     at: {
       x: to.x,
       y: body.measure.ankleHeight + body.measure.shank - body.measure.thighRadius,
-      z: to.z + body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1,
+      z: to.z + body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1,
     },
     yaw: 0,
     depth: 0.45,
@@ -122,11 +122,11 @@ test.each(["walk", "run"] as const)("%s hands off to seated, expressive and hand
       const settled: IAutoMovieResolvedBones = bones(take.end);
       const continued: IAutoMovieResolvedBones = bones(take.end + 2);
       for (const bone of ["hips", "leftFoot", "rightFoot"] as const) {
-        const index: number = AutoMovieEngineBoneIndex[bone];
+        const index: number = AutoMovieCoreBoneIndex[bone];
         assert.deepEqual(continued[index]!.worldPosition, settled[index]!.worldPosition);
       }
-      const head: number = AutoMovieEngineBoneIndex.head;
-      const movement: number = AutoMovieEngineVector3.distance(
+      const head: number = AutoMovieCoreBoneIndex.head;
+      const movement: number = AutoMovieCoreVector3.distance(
         continued[head]!.worldPosition,
         settled[head]!.worldPosition,
       );
@@ -184,9 +184,9 @@ test("walk and approach yield the trunk while retaining their stepping feet", as
       const original: IAutoMovieResolvedBones = baseline(t);
       const display: IAutoMovieResolvedBones = shown(t);
       for (const side of ["leftFoot", "rightFoot"] as const)
-        assert.deepEqual(display[AutoMovieEngineBoneIndex[side]], original[AutoMovieEngineBoneIndex[side]]);
-      const chest: number = AutoMovieEngineBoneIndex.chest;
-      turned = Math.max(turned, AutoMovieEngineQuaternion.angle(display[chest]!.worldRotation, original[chest]!.worldRotation));
+        assert.deepEqual(display[AutoMovieCoreBoneIndex[side]], original[AutoMovieCoreBoneIndex[side]]);
+      const chest: number = AutoMovieCoreBoneIndex.chest;
+      turned = Math.max(turned, AutoMovieCoreQuaternion.angle(display[chest]!.worldRotation, original[chest]!.worldRotation));
     }
     assert.ok(turned > 0, "the trunk itself turns toward the overlay's target");
   }

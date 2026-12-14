@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSwing } from "../../architecture/AutoMovieArchetypeSwing";
@@ -71,22 +71,22 @@ export function createSwingArchetype(
     builder.rod(
       side < 0 ? "rightPost" : "leftPost",
       0.04,
-      AutoMovieEngineVector3.create((side * span) / 2, 0, 0),
-      AutoMovieEngineVector3.create((side * span) / 2, pivot, 0),
+      AutoMovieCoreVector3.create((side * span) / 2, 0, 0),
+      AutoMovieCoreVector3.create((side * span) / 2, pivot, 0),
       { color: "#2d6a4f" },
     );
   builder.rod(
     "beam",
     0.05,
-    AutoMovieEngineVector3.create(-span / 2, pivot, 0),
-    AutoMovieEngineVector3.create(span / 2, pivot, 0),
+    AutoMovieCoreVector3.create(-span / 2, pivot, 0),
+    AutoMovieCoreVector3.create(span / 2, pivot, 0),
     { color: "#2d6a4f" },
   );
   builder.affordance({
     id: "ground",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
     ),
     extent: null,
     width: span,

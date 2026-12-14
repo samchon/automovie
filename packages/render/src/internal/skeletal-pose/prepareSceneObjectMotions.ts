@@ -1,4 +1,4 @@
-import { AutoMovieEngineSequence } from "@automovie/engine";
+import { AutoMovieCoreSequence } from "@automovie/core";
 import type { IAutoMovieClip } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -18,8 +18,8 @@ export function prepareSceneObjectMotions(
   t: number,
   resolve: (node: string) => THREE.Object3D | undefined,
 ) => void {
-  const sampler: AutoMovieEngineSequence.ISampleClipSequence =
-    AutoMovieEngineSequence.prepareSampleClipSequence(clips);
+  const sampler: AutoMovieCoreSequence.ISampleClipSequence =
+    AutoMovieCoreSequence.prepareSampleClipSequence(clips);
   return (
     t: number,
     resolve: (node: string) => THREE.Object3D | undefined,

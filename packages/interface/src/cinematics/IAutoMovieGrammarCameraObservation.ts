@@ -5,7 +5,7 @@ import type { IAutoMovieResolvedCamera } from "./IAutoMovieResolvedCamera";
  * placement plus the lens and raster the film-grammar read projects through.
  *
  * The production film-grammar pass fills it from
- * `AutoMovieEngineCamera.prepareResolveCameraAt` at the placement's first and
+ * `AutoMovieCoreCamera.prepareResolveCameraAt` at the placement's first and
  * last shown frame, with the staged camera's field of view and the delivery
  * aspect. `readFilmGrammar` throws when `fovY` is not in `(0, 180)` or `aspect`
  * is not positive.

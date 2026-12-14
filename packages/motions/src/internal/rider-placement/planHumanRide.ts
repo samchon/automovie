@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineMotionRide,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreMotionRide,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameSample,
@@ -62,11 +62,11 @@ export function planHumanRide(
   }
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   // The root's frame in the site's frame at the start: site⁻¹ · root.
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     site.rotation,
   );
   const offset: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareRelative(site)({
+    AutoMovieCoreRigidTransform.prepareRelative(site)({
       position: entry.root,
       rotation: humanPostureHeading(entry),
     });
@@ -80,10 +80,10 @@ export function planHumanRide(
   const share: number = props.share ?? leaned!.value;
   const carry: (
     site: IAutoMovieMotionFrameSample,
-  ) => IAutoMovieMotionRide.IResult = AutoMovieEngineMotionRide.prepareBase({
+  ) => IAutoMovieMotionRide.IResult = AutoMovieCoreMotionRide.prepareBase({
     offset,
     share,
-    gravity: AutoMovieEngineGravity.STANDARD,
+    gravity: AutoMovieCoreGravity.STANDARD,
   });
   const sample: ReturnType<typeof prepareRideSample> =
     prepareRideSample(frame.value, share, site, opening.success);
@@ -103,32 +103,32 @@ export function planHumanRide(
       const tilt: IAutoMovieQuaternion =
         attitude === 0
           ? IDENTITY
-          : AutoMovieEngineQuaternion.prepareSlerp(
+          : AutoMovieCoreQuaternion.prepareSlerp(
               IDENTITY,
-              AutoMovieEngineQuaternion.inverse(
+              AutoMovieCoreQuaternion.inverse(
                 upTilt(
-                  AutoMovieEngineQuaternion.multiply(now.rotation, inverse),
+                  AutoMovieCoreQuaternion.multiply(now.rotation, inverse),
                 ),
               ),
             )(attitude);
-      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         tilt,
         carried.lean,
       );
       // The lean and the response pivot the body about the site's point.
       const pivot: IAutoMovieVector3 = now.position;
-      const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const root: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         pivot,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           turn,
-          AutoMovieEngineVector3.subtract(carried.root.position, pivot),
+          AutoMovieCoreVector3.subtract(carried.root.position, pivot),
         ),
       );
       return {
         ...entry,
         root,
         ...humanPostureHeadingAngles(
-          AutoMovieEngineQuaternion.multiply(turn, carried.root.rotation),
+          AutoMovieCoreQuaternion.multiply(turn, carried.root.rotation),
         ),
       };
     },

@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareStandStance } from "./prepareStandStance";
@@ -13,7 +13,7 @@ describe("prepareStandStance", async () => {
   test("stands the feet at their rest spread on ankle height, turned with the yaw about the given point", () => {
     const at = { x: 2, y: 0, z: -1 };
     const posture = stance(at, 90, {});
-    const rest = body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
+    const rest = body.rest[AutoMovieCoreBoneIndex.leftFoot]!;
     const left = posture.limbs.leftLeg!.point;
     // At yaw 90, the body's +X (its left) points to world -Z.
     assert.ok(nclose(left.y, body.measure.ankleHeight, 1e-12));

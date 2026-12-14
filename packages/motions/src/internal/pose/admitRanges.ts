@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
@@ -40,7 +40,7 @@ export function admitRanges(
 ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   for (const [b, bone] of bones.entries()) {
     const limits: IAutoMovieJointConstraint | null =
-      AutoMovieEngineKinematics.getConstraint(
+      AutoMovieCoreKinematics.getConstraint(
         bone,
         readHumanBone(body, bone)?.constraint ?? null,
       );
@@ -56,14 +56,14 @@ export function admitRanges(
       const most: number = range.max + RANGE_TOLERANCE;
       const name: string =
         axis === 0 ? "flexion" : axis === 1 ? "abduction" : "twist";
-      const curve: AutoMovieEngineMotionKeyCurve.IPrepared =
+      const curve: AutoMovieCoreMotionKeyCurve.IPrepared =
         path.curves[6 + 3 * b + axis]!;
-      const certification: AutoMovieEngineMotionKeyCurve.IWithin =
+      const certification: AutoMovieCoreMotionKeyCurve.IWithin =
         curve.within({ low: least, high: most });
       if (certification.within) continue;
       for (const [s, certified] of certification.segments.entries()) {
         if (certified) continue;
-        const { range: hull }: AutoMovieEngineMotionKeyCurve.IScalarSegment =
+        const { range: hull }: AutoMovieCoreMotionKeyCurve.IScalarSegment =
           curve.segments[s]!;
         const high: boolean = hull.high > most;
         const reached: number = high ? hull.high : hull.low;

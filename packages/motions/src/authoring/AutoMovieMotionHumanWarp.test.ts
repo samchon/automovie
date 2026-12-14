@@ -18,11 +18,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { qclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 
 import {
   AutoMovieMotionHumanAuthoring,
@@ -127,15 +127,15 @@ describe("warp effector", () => {
       limbs: {
         ...rest.limbs,
         rightArm: {
-          point: AutoMovieEngineVector3.add(
-            resting[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+          point: AutoMovieCoreVector3.add(
+            resting[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
             { x: 0.05, y: 0.25, z: 0.2 },
           ),
-          bend: AutoMovieEngineVector3.add(
-            resting[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition,
+          bend: AutoMovieCoreVector3.add(
+            resting[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition,
             { x: -0.1, y: 0, z: 0 },
           ),
-          rotation: resting[AutoMovieEngineBoneIndex.rightHand]!.worldRotation,
+          rotation: resting[AutoMovieCoreBoneIndex.rightHand]!.worldRotation,
         },
       },
     };
@@ -194,7 +194,7 @@ describe("warp effector", () => {
     }
     const point = (p: IAutoMovieVector3): IAutoMovieMotionFrameTarget => ({
       type: "world",
-      transform: { position: p, rotation: AutoMovieEngineQuaternion.identity() },
+      transform: { position: p, rotation: AutoMovieCoreQuaternion.identity() },
     });
     const share = (t: number): number => {
       const u: number = Math.min(1, Math.max(0, (t - FROM) / (AT - FROM)));
@@ -207,12 +207,12 @@ describe("warp effector", () => {
       expected: IAutoMovieVector3,
       bound: number,
     ): void {
-      const error: number = AutoMovieEngineVector3.distance(actual, expected);
+      const error: number = AutoMovieCoreVector3.distance(actual, expected);
       if (!(error <= bound)) pathFailures.push(`${label} misses by ${error} m`);
     }
 
     // 1. The palm lands; the lead is untouched; the goal comes in by the share.
-    const goal: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const goal: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       palm(raised),
       REACH,
     );
@@ -225,7 +225,7 @@ describe("warp effector", () => {
     );
     const given = bones(
       raised,
-    )[AutoMovieEngineBoneIndex.rightHand]!.worldRotation;
+    )[AutoMovieCoreBoneIndex.rightHand]!.worldRotation;
     const asked = raised.limbs.rightArm!.rotation!;
     assert.ok(2 *
         Math.acos(
@@ -248,22 +248,22 @@ describe("warp effector", () => {
       measure(
         `minimum-jerk approach at ${t} s`,
         palm(reached.posture(t)),
-        AutoMovieEngineVector3.addScaled(authoredPalm, REACH, share(t)),
-        AutoMovieEngineFilmTolerance.REFINEMENT,
+        AutoMovieCoreVector3.addScaled(authoredPalm, REACH, share(t)),
+        AutoMovieCoreFilmTolerance.REFINEMENT,
       );
 
     // 2. The root's frame on a turning body.
     const turning = (seconds: number): IAutoMovieMotionHumanPosture => {
       const yaw: number = TURN * seconds;
-      const spin = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+      const spin = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
         yaw,
       );
       const round = (p: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           raised.root,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             spin,
-            AutoMovieEngineVector3.subtract(p, raised.root),
+            AutoMovieCoreVector3.subtract(p, raised.root),
           ),
         );
       const arm = raised.limbs.rightArm!;
@@ -274,12 +274,12 @@ describe("warp effector", () => {
           rightArm: {
             point: round(arm.point),
             bend: round(arm.bend),
-            rotation: AutoMovieEngineQuaternion.multiply(spin, arm.rotation!),
+            rotation: AutoMovieCoreQuaternion.multiply(spin, arm.rotation!),
           },
         },
       };
     };
-    const landed: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const landed: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       palm(turning(AT)),
       REACH,
     );
@@ -294,17 +294,17 @@ describe("warp effector", () => {
     measure("root-frame landing", palm(rooted.posture(AT)), landed, 1e-9);
     measure(
       "root-frame hold",
-      AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.subtract(
         palm(rooted.posture(1.8)),
         palm(turning(1.8)),
       ),
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+      AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
           TURN * (1.8 - AT),
         ),
         REACH,
       ),
-      AutoMovieEngineFilmTolerance.REFINEMENT,
+      AutoMovieCoreFilmTolerance.REFINEMENT,
     );
 
     // 3. A hand stated by joints.
@@ -315,7 +315,7 @@ describe("warp effector", () => {
       root: { ...rest.root, x: rest.root.x + 0.03 * seconds },
       limbs: free,
     });
-    const hanging: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const hanging: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       palm(jointed(AT)),
       REACH,
     );
@@ -332,8 +332,8 @@ describe("warp effector", () => {
     measure(
       "jointed hand approach",
       palm(carried.posture(1)),
-      AutoMovieEngineVector3.addScaled(palm(jointed(1)), REACH, share(1)),
-      AutoMovieEngineFilmTolerance.REFINEMENT,
+      AutoMovieCoreVector3.addScaled(palm(jointed(1)), REACH, share(1)),
+      AutoMovieCoreFilmTolerance.REFINEMENT,
     );
     measure("jointed hand landing", palm(carried.posture(AT)), hanging, 1e-9);
 
@@ -343,13 +343,13 @@ describe("warp effector", () => {
     const sole = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
       const frame = soleDemand.map(
         display(posture),
-      )[AutoMovieEngineBoneIndex[socket.bone]]!;
-      return AutoMovieEngineVector3.add(
+      )[AutoMovieCoreBoneIndex[socket.bone]]!;
+      return AutoMovieCoreVector3.add(
         frame.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(frame.worldRotation, socket.point),
+        AutoMovieCoreQuaternion.rotateVector(frame.worldRotation, socket.point),
       );
     };
-    const stepped: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const stepped: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       sole(raised),
       STEP,
     );
@@ -459,14 +459,14 @@ describe("warp root", () => {
     const context: IAutoMovieMotionHumanActionContext<object> =
       motionActionContext(body, {}, { subject: "a", posture: rest });
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
-    const heading = AutoMovieEngineQuaternion.prepareAxisAngle({
+    const heading = AutoMovieCoreQuaternion.prepareAxisAngle({
       x: 0,
       y: 1,
       z: 0,
     });
-    const positionTolerance: number = AutoMovieEngineFilmTolerance.REFINEMENT;
+    const positionTolerance: number = AutoMovieCoreFilmTolerance.REFINEMENT;
     const angleTolerance: number =
-      (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180;
+      (AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180;
     const failures: string[] = [];
     function expect(label: string, condition: boolean): void {
       if (!condition) failures.push(label);
@@ -480,7 +480,7 @@ describe("warp root", () => {
       tolerance: number = 1e-9,
     ): boolean {
       return (
-        AutoMovieEngineQuaternion.angle(root(pose).rotation, heading(angle)) <=
+        AutoMovieCoreQuaternion.angle(root(pose).rotation, heading(angle)) <=
         tolerance
       );
     }
@@ -526,9 +526,9 @@ describe("warp root", () => {
             planted: seconds < FROM - 0.25,
           },
           rightArm: {
-            point: AutoMovieEngineVector3.add(HAND, ahead),
-            bend: AutoMovieEngineVector3.add({ x: -0.4, y: 1.0, z: 0.1 }, ahead),
-            rotation: AutoMovieEngineQuaternion.identity(),
+            point: AutoMovieCoreVector3.add(HAND, ahead),
+            bend: AutoMovieCoreVector3.add({ x: -0.4, y: 1.0, z: 0.1 }, ahead),
+            rotation: AutoMovieCoreQuaternion.identity(),
           },
         },
       };
@@ -607,7 +607,7 @@ describe("warp root", () => {
         rotation: heading(HEADING),
       },
     };
-    const translation: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const translation: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       GOAL,
       authoredRoot(AT),
     );
@@ -635,7 +635,7 @@ describe("warp root", () => {
       "the whole displacement holds after the landing",
       vclose(
         root(held).translation,
-        AutoMovieEngineVector3.add(authoredRoot(1.8), translation),
+        AutoMovieCoreVector3.add(authoredRoot(1.8), translation),
         positionTolerance,
       ) && turns(held, HEADING, angleTolerance),
     );
@@ -652,9 +652,9 @@ describe("warp root", () => {
         return (
           vclose(
             root(pose).translation,
-            AutoMovieEngineVector3.add(
+            AutoMovieCoreVector3.add(
               authoredRoot(t),
-              AutoMovieEngineVector3.scale(translation, share(t)),
+              AutoMovieCoreVector3.scale(translation, share(t)),
             ),
             positionTolerance,
           ) && turns(pose, HEADING * share(t), angleTolerance)
@@ -676,15 +676,15 @@ describe("warp root", () => {
     const pivot: IAutoMovieVector3 = authoredRoot(t3);
     const turn = heading(HEADING * share(t3));
     const carried = (p: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.add(
           pivot,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             turn,
-            AutoMovieEngineVector3.subtract(p, pivot),
+            AutoMovieCoreVector3.subtract(p, pivot),
           ),
         ),
-        AutoMovieEngineVector3.scale(translation, share(t3)),
+        AutoMovieCoreVector3.scale(translation, share(t3)),
       );
     const demand = body.poseResolution.prepareBones([
       "leftUpperLeg",
@@ -696,18 +696,18 @@ describe("warp root", () => {
     ]);
     const placed = demand.map(warped(t3));
     const under = demand.map(unwarped(t3));
-    const right = AutoMovieEngineBoneIndex.rightFoot;
-    const hand = AutoMovieEngineBoneIndex.rightHand;
-    const hip = AutoMovieEngineBoneIndex.leftUpperLeg;
-    const knee = AutoMovieEngineBoneIndex.leftLowerLeg;
-    const ankle = AutoMovieEngineBoneIndex.leftFoot;
-    const plant = AutoMovieEngineBoneIndex.leftToes;
+    const right = AutoMovieCoreBoneIndex.rightFoot;
+    const hand = AutoMovieCoreBoneIndex.rightHand;
+    const hip = AutoMovieCoreBoneIndex.leftUpperLeg;
+    const knee = AutoMovieCoreBoneIndex.leftLowerLeg;
+    const ankle = AutoMovieCoreBoneIndex.leftFoot;
+    const plant = AutoMovieCoreBoneIndex.leftToes;
     const stance: IAutoMovieMotionHumanPosture = {
       ...rest,
       root: { ...rest.root, y: rest.root.y - 0.06 },
       limbs: { leftLeg: rest.limbs.leftLeg! },
     };
-    const anchoredTarget = AutoMovieEngineVector3.add(stance.root, {
+    const anchoredTarget = AutoMovieCoreVector3.add(stance.root, {
       x: 0.03,
       y: 0,
       z: 0.05,
@@ -726,13 +726,13 @@ describe("warp root", () => {
     const landedPlantPose = anchored(AT);
     const landedPlant = demand.map(landedPlantPose);
     const legLength =
-      AutoMovieEngineVector3.distance(body.rest[hip]!, body.rest[knee]!) +
-      AutoMovieEngineVector3.distance(body.rest[knee]!, body.rest[ankle]!);
+      AutoMovieCoreVector3.distance(body.rest[hip]!, body.rest[knee]!) +
+      AutoMovieCoreVector3.distance(body.rest[knee]!, body.rest[ankle]!);
     expect(
       "the opening's plant stays",
       vclose(root(landedPlantPose).translation, anchoredTarget, positionTolerance) &&
         turns(landedPlantPose, 12, angleTolerance) &&
-        AutoMovieEngineVector3.distance(
+        AutoMovieCoreVector3.distance(
           landedPlant[hip]!.worldPosition,
           firstPlant[ankle]!.worldPosition,
         ) < legLength - positionTolerance &&
@@ -758,13 +758,13 @@ describe("warp root", () => {
         positionTolerance,
       ),
     );
-    const carriedWrist: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const carriedWrist: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       turn,
       under[hand]!.worldRotation,
     );
     expect(
       "the carried wrist turns with the root",
-      AutoMovieEngineQuaternion.angle(placed[hand]!.worldRotation, carriedWrist) <=
+      AutoMovieCoreQuaternion.angle(placed[hand]!.worldRotation, carriedWrist) <=
         angleTolerance,
     );
 
@@ -773,17 +773,17 @@ describe("warp root", () => {
       target,
       mask: { translation: { x: 1, y: 0, z: 1 }, rotation: 0 },
     })(AT);
-    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(target.transform.rotation),
+    const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(target.transform.rotation),
       translation,
     );
     expect(
       "a mask of x and z without rotation keeps the height and the heading",
       vclose(
         root(masked).translation,
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           authoredRoot(AT),
-          AutoMovieEngineQuaternion.rotateVector(target.transform.rotation, {
+          AutoMovieCoreQuaternion.rotateVector(target.transform.rotation, {
             x: local.x,
             y: 0,
             z: local.z,
@@ -809,7 +809,7 @@ describe("warp root", () => {
         of: { type: "root" },
         transform: {
           position: { x: 0, y: 0, z: 0.3 },
-          rotation: AutoMovieEngineQuaternion.identity(),
+          rotation: AutoMovieCoreQuaternion.identity(),
         },
         axes: "world",
       },
@@ -820,9 +820,9 @@ describe("warp root", () => {
       [0.8, 1.2].every((t: number): boolean =>
         vclose(
           root(live(t)).translation,
-          AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.add(
             authoredRoot(t),
-            AutoMovieEngineVector3.scale(
+            AutoMovieCoreVector3.scale(
               {
                 x: 0,
                 y: 0,
@@ -836,7 +836,7 @@ describe("warp root", () => {
       ) &&
         vclose(
           root(live(AT)).translation,
-          AutoMovieEngineVector3.add(authoredRoot(AT), { x: 0, y: 0, z: 0.3 }),
+          AutoMovieCoreVector3.add(authoredRoot(AT), { x: 0, y: 0, z: 0.3 }),
           1e-12,
         ),
     );
@@ -846,7 +846,7 @@ describe("warp root", () => {
       target,
       point: { type: "link", link: "head" },
     })(AT);
-    const head = demand.map(headed)[AutoMovieEngineBoneIndex.head]!;
+    const head = demand.map(headed)[AutoMovieCoreBoneIndex.head]!;
     expect(
       "the named bone lands on the target",
       vclose(head.worldPosition, GOAL, 1e-9) && turns(headed, HEADING),
@@ -862,7 +862,7 @@ describe("warp root", () => {
       mode: "skew",
       mask: { rotation: 0 },
     });
-    const halted: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const halted: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       GOAL,
       authoredRoot(1.0),
     );
@@ -870,14 +870,14 @@ describe("warp root", () => {
       "a skew warp gains its displacement only while the path moves",
       vclose(
         root(skewed(0.75)).translation,
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           authoredRoot(0.75),
-          AutoMovieEngineVector3.scale(halted, 0.5),
+          AutoMovieCoreVector3.scale(halted, 0.5),
         ),
         positionTolerance,
       ) && vclose(root(skewed(1.25)).translation, GOAL, positionTolerance),
     );
-    const ahead: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const ahead: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       authoredRoot(AT),
       { x: 0.05, y: 0, z: SPEED * (AT - FROM) },
     );
@@ -886,7 +886,7 @@ describe("warp root", () => {
         type: "world",
         transform: {
           position: ahead,
-          rotation: AutoMovieEngineQuaternion.identity(),
+          rotation: AutoMovieCoreQuaternion.identity(),
         },
       },
       mode: "scale",
@@ -908,7 +908,7 @@ describe("warp root", () => {
 
     // 8. A posture turned whole.
     const about: IAutoMovieVector3 = { x: 0.1, y: 1.0, z: 0.2 };
-    const tilt = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+    const tilt = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
       35,
     );
     const tumbling = (seconds: number): IAutoMovieMotionHumanPosture => ({
@@ -955,12 +955,12 @@ describe("warp root", () => {
     expect(
       "the root travels the authored distance plus the held displacement",
       vclose(
-        AutoMovieEngineVector3.subtract(
+        AutoMovieCoreVector3.subtract(
           root(warped(2)).translation,
           root(warped(0)).translation,
         ),
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.subtract(authoredRoot(2), authoredRoot(0)),
+        AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.subtract(authoredRoot(2), authoredRoot(0)),
           translation,
         ),
         1e-12,

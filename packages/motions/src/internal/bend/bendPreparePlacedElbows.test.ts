@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -11,10 +11,10 @@ describe("bendPreparePlacedElbows", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const standing: IAutoMovieMotionHumanPosture = motionActionContext(body, {}).entry.posture;
   const place = bendPreparePlacedElbows(body, [{ side: "left", direction: { x: 1, y: 0, z: 0 } }], "palm");
-  const shoulder = AutoMovieEngineVector3.add(standing.root, body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!);
+  const shoulder = AutoMovieCoreVector3.add(standing.root, body.rest[AutoMovieCoreBoneIndex.leftUpperArm]!);
   const reach = (offset: { x: number; y: number; z: number }): IAutoMovieMotionHumanPosture => ({
     ...standing,
-    limbs: { ...standing.limbs, leftArm: { point: AutoMovieEngineVector3.add(shoulder, offset), bend: AutoMovieEngineVector3.add(shoulder, { x: 0, y: -0.3, z: 0 }), rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+    limbs: { ...standing.limbs, leftArm: { point: AutoMovieCoreVector3.add(shoulder, offset), bend: AutoMovieCoreVector3.add(shoulder, { x: 0, y: -0.3, z: 0 }), rotation: { x: 0, y: 0, z: 0, w: 1 } } },
   });
 
   test("leaves a posture whose arms have no goal", () => {

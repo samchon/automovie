@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -31,7 +31,7 @@ export function prepareHumanChain(
   const links: IAutoMovieMotionChain.ILink[] = bones.map(
     (bone: AutoMovieHumanoidBone): IAutoMovieMotionChain.ILink => {
       const record: IAutoMovieBone =
-        body.bones[AutoMovieEngineBoneIndex[bone]]!;
+        body.bones[AutoMovieCoreBoneIndex[bone]]!;
       const axes: IAutoMovieJointAxes | undefined = axesOf(bone);
       return {
         link: bone,
@@ -45,7 +45,7 @@ export function prepareHumanChain(
     },
   );
   const parent: AutoMovieHumanoidBone | null =
-    body.bones[AutoMovieEngineBoneIndex[bones[0]!]]?.parent ?? null;
+    body.bones[AutoMovieCoreBoneIndex[bones[0]!]]?.parent ?? null;
   const under: (ancestor: AutoMovieHumanoidBone) => boolean = prepareUnder(
     body,
     bones,
@@ -91,7 +91,7 @@ function prepareUnder(
       let at: AutoMovieHumanoidBone | null = bone;
       while (at !== null) {
         way.push(at);
-        at = body.bones[AutoMovieEngineBoneIndex[at]]?.parent ?? null;
+        at = body.bones[AutoMovieCoreBoneIndex[at]]?.parent ?? null;
       }
       return way;
     },
@@ -109,15 +109,15 @@ function limitOf(
   record: IAutoMovieBone,
 ): IAutoMovieMotionChain.ILink["limit"] {
   const clinical: IAutoMovieJointConstraint | null =
-    AutoMovieEngineKinematics.getConstraint(bone, record.constraint);
+    AutoMovieCoreKinematics.getConstraint(bone, record.constraint);
   if (clinical === null) return { type: "free" };
   const frame: IAutoMovieRestFrame | undefined =
-    AutoMovieEngineHumanoidRestFrame[bone];
+    AutoMovieCoreHumanoidRestFrame[bone];
   return {
     type: "clinical",
     constraint:
       frame === undefined
         ? clinical
-        : AutoMovieEngineKinematics.restRelativeConstraint(clinical, frame),
+        : AutoMovieCoreKinematics.restRelativeConstraint(clinical, frame),
   };
 }

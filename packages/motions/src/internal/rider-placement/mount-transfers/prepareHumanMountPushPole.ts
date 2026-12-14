@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
@@ -40,24 +40,24 @@ export function prepareHumanMountPushPole(
     rest: IAutoMovieVector3,
     ratio: number,
   ): IAutoMovieVector3 => {
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(ankle, hip),
+    const line: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(ankle, hip),
     );
-    const natural: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(facing, -line.y),
-      { x: 0, y: AutoMovieEngineVector3.dot(line, facing), z: 0 },
+    const natural: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.scale(facing, -line.y),
+      { x: 0, y: AutoMovieCoreVector3.dot(line, facing), z: 0 },
     );
     const from: IAutoMovieVector3 =
-    AutoMovieEngineVector3.length(natural) > 1e-6 ? natural : facing;
-    const aimed: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreVector3.length(natural) > 1e-6 ? natural : facing;
+    const aimed: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       prepareHumanMountPushTurned(from, rest)(ratio),
       from,
     );
     const off: IAutoMovieVector3 = HumanMountPushSquare(aimed, line) ??
     HumanMountPushSquare(from, line) ?? { x: 0, y: 0, z: 0 };
-    return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.prepareLerp(hip, ankle)(0.5),
-      AutoMovieEngineVector3.scale(off, thigh),
+    return AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.prepareLerp(hip, ankle)(0.5),
+      AutoMovieCoreVector3.scale(off, thigh),
     );
   };
 }

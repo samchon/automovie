@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -13,8 +13,8 @@ export function prepareStandRootReach(
   turned: (local: IAutoMovieVector3) => IAutoMovieVector3,
   foot: IAutoMovieVector3,
 ) => number {
-  const span: number = AutoMovieEngineVector3.distance(
-    AutoMovieEngineVector3.add(rested, hip),
+  const span: number = AutoMovieCoreVector3.distance(
+    AutoMovieCoreVector3.add(rested, hip),
     quiet,
   );
   const squared: number = span * span;

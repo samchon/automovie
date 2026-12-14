@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -58,8 +58,8 @@ export function createLecternArchetype(
   const front: number = d.height - d.depth * Math.sin(slope);
   builder.box(
     "cabinet",
-    AutoMovieEngineVector3.create(d.width, front, run),
-    AutoMovieEngineVector3.create(0, front / 2, 0),
+    AutoMovieCoreVector3.create(d.width, front, run),
+    AutoMovieCoreVector3.create(0, front / 2, 0),
     {
       color: "#6b4a2f",
     },
@@ -71,26 +71,26 @@ export function createLecternArchetype(
   };
   builder.box(
     "surface",
-    AutoMovieEngineVector3.create(d.width, ESTIMATES.slab, d.depth),
-    AutoMovieEngineVector3.create(0, middle.y, middle.z),
+    AutoMovieCoreVector3.create(d.width, ESTIMATES.slab, d.depth),
+    AutoMovieCoreVector3.create(0, middle.y, middle.z),
     {
       color: "#7d5a3c",
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
-        AutoMovieEngineVector3.create(1, 0, 0),
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle(
+        AutoMovieCoreVector3.create(1, 0, 0),
 )(
         d.slope,
       ),
     },
   );
-  const normal: ReturnType<typeof AutoMovieEngineVector3.create> =
-    AutoMovieEngineVector3.create(0, Math.cos(slope), Math.sin(slope));
+  const normal: ReturnType<typeof AutoMovieCoreVector3.create> =
+    AutoMovieCoreVector3.create(0, Math.cos(slope), Math.sin(slope));
   builder.affordance({
     id: "top",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, (d.height + front) / 2, 0),
+      AutoMovieCoreVector3.create(0, (d.height + front) / 2, 0),
       normal,
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width: d.width,
@@ -100,9 +100,9 @@ export function createLecternArchetype(
     id: "front",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, front, run / 2),
+      AutoMovieCoreVector3.create(0, front, run / 2),
       normal,
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     length: d.width,

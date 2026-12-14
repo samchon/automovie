@@ -1,12 +1,12 @@
 import type { AutoMovieArchetypeArmour } from "../../../weapons/AutoMovieArchetypeArmour";
 import {
-  AutoMovieEngineGeometry,
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysicalHullFaces,
-  AutoMovieEnginePlanarArea,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGeometry,
+  AutoMovieCoreMath,
+  AutoMovieCorePhysicalHullFaces,
+  AutoMovieCorePlanarArea,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMoviePhysicalHullFaces,
   IAutoMovieVector3,
@@ -42,9 +42,9 @@ export namespace armourJointObservation {
       output.set(
         shape.id,
         shape.points.map((point: IAutoMovieVector3): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.add(
             shape.transform.position,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               shape.transform.rotation,
               point,
             ),
@@ -71,7 +71,7 @@ export namespace armourJointObservation {
     epsilon: number,
   ): number {
     const faces: IAutoMoviePhysicalHullFaces.IFace[] =
-      AutoMovieEnginePhysicalHullFaces.build(points).faces;
+      AutoMovieCorePhysicalHullFaces.build(points).faces;
     let minimum: number = Infinity;
     for (let i: number = 0; i < faces.length; i++)
       for (let j: number = i + 1; j < faces.length; j++) {
@@ -79,7 +79,7 @@ export namespace armourJointObservation {
         const second: IAutoMoviePhysicalHullFaces.IFace = faces[j]!;
         const separation: number = first.offset + second.offset;
         if (
-          AutoMovieEngineVector3.length(AutoMovieEngineVector3.add(first.normal, second.normal)) <= epsilon &&
+          AutoMovieCoreVector3.length(AutoMovieCoreVector3.add(first.normal, second.normal)) <= epsilon &&
           separation > 0
         )
           minimum = Math.min(minimum, separation);
@@ -120,9 +120,9 @@ export namespace armourJointObservation {
     for (let i: number = 0; i < common.length; i++)
       for (let j: number = i + 1; j < common.length; j++)
         for (let k: number = j + 1; k < common.length; k++) {
-          const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-            AutoMovieEngineVector3.subtract(common[j]!, common[i]!),
-            AutoMovieEngineVector3.subtract(common[k]!, common[i]!),
+          const cross: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
+            AutoMovieCoreVector3.subtract(common[j]!, common[i]!),
+            AutoMovieCoreVector3.subtract(common[k]!, common[i]!),
           );
           area = Math.max(area, Math.hypot(cross.x, cross.y, cross.z) / 2);
         }
@@ -146,14 +146,14 @@ export namespace armourJointObservation {
     level: number,
     epsilon: number,
   ): number {
-    const hull = AutoMovieEngineMath.prepareConvexHull2D();
+    const hull = AutoMovieCoreMath.prepareConvexHull2D();
     const one: [number, number][] = section(first);
     const two: [number, number][] = section(second);
-    const intersection: [number, number][] = AutoMovieEngineGeometry.intersectConvexPolygons(
+    const intersection: [number, number][] = AutoMovieCoreGeometry.intersectConvexPolygons(
       one,
       two,
     );
-    return Math.abs(AutoMovieEnginePlanarArea.measureTuples(intersection));
+    return Math.abs(AutoMovieCorePlanarArea.measureTuples(intersection));
 
     /** Observed coplanar corners supply the section; no expected course is sampled. */
     function section(points: readonly IAutoMovieVector3[]): [number, number][] {

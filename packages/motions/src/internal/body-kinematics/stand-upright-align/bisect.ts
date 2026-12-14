@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 import type { IBisectClosed } from "./IBisectClosed";
 
@@ -12,7 +12,7 @@ export function bisect(residual: (angle: number) => number, range: number): numb
   const a: number = residual(-range);
   const b: number = residual(range);
   if (a * b > 0) return Math.abs(a) < Math.abs(b) ? -range : range;
-  const closed: IBisectClosed = AutoMovieEngineMath.bracketedCrossing({
+  const closed: IBisectClosed = AutoMovieCoreMath.bracketedCrossing({
     f: residual,
     past: (value: number): boolean => value * a <= 0,
     low: -range,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
@@ -23,16 +23,16 @@ export function prepareRelativeHumanArmShape(
   now: IAutoMovieMotionHumanArmGeometry.IShape,
   next: IAutoMovieMotionHumanArmGeometry.IShape,
 ): (point: IAutoMovieVector3) => IHumanRelativePlace {
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+  const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     now.pose.rotation,
-    AutoMovieEngineQuaternion.inverse(next.pose.rotation),
+    AutoMovieCoreQuaternion.inverse(next.pose.rotation),
   );
   return (point: IAutoMovieVector3): IHumanRelativePlace => ({
-    point: AutoMovieEngineVector3.add(
+    point: AutoMovieCoreVector3.add(
       now.pose.position,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         turn,
-        AutoMovieEngineVector3.subtract(point, next.pose.position),
+        AutoMovieCoreVector3.subtract(point, next.pose.position),
       ),
     ),
     turn,

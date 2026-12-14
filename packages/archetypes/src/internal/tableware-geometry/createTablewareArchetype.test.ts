@@ -7,7 +7,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFood } from "../../props/AutoMovieArchetypeFood";
 import { AutoMovieArchetypeTableware } from "../../props/AutoMovieArchetypeTableware";
 import { createFoodArchetype } from "../handheld-accessories/createFoodArchetype";
-import { AutoMovieEnginePhysics, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCorePhysics, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieResult, IAutoMovieAffordance, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
@@ -63,7 +63,7 @@ describe("createTablewareArchetype stacking", (): void => {
   function apart(a: AutoMovieArchetype, at: IAutoMovieVector3, b: AutoMovieArchetype, bt: IAutoMovieVector3): number {
     const pose = (position: IAutoMovieVector3): IAutoMovieRigidTransform => ({ position, rotation: { x: 0, y: 0, z: 0, w: 1 } });
     let least: number = Infinity;
-    for (const p of a.shapes()) for (const q of b.shapes()) least = Math.min(least, AutoMovieEnginePhysics.preparePhysicalShapePairDistance(p, q)(pose(at), pose(bt)));
+    for (const p of a.shapes()) for (const q of b.shapes()) least = Math.min(least, AutoMovieCorePhysics.preparePhysicalShapePairDistance(p, q)(pose(at), pose(bt)));
     return least;
   }
 
@@ -72,7 +72,7 @@ describe("createTablewareArchetype stacking", (): void => {
     const seats: IAutoMovieVector3[] = [{ x: 0, y: 0, z: 0 }];
     for (let k: number = 1; k < things.length; k++) {
       const top: IAutoMovieAffordance = things[k - 1]!.affordances.find(({ id }) => id === "top")!;
-      seats.push(AutoMovieEngineVector3.add(seats[k - 1]!, top.frame.translation));
+      seats.push(AutoMovieCoreVector3.add(seats[k - 1]!, top.frame.translation));
     }
     for (let i: number = 0; i < things.length; i++)
       for (let j: number = i + 1; j < things.length; j++) {
@@ -92,7 +92,7 @@ describe("createTablewareArchetype stacking", (): void => {
 
   test("sees a plate set a millimetre below the top it should stand on enter the plate beneath", (): void => {
     const lower = requireArchetypeFixture(createTablewareArchetype({ kind: "plate" }, 6));
-    const sunk: IAutoMovieVector3 = AutoMovieEngineVector3.add(lower.affordance("top").frame.translation, { x: 0, y: -0.001, z: 0 });
+    const sunk: IAutoMovieVector3 = AutoMovieCoreVector3.add(lower.affordance("top").frame.translation, { x: 0, y: -0.001, z: 0 });
     assert.ok(apart(lower, { x: 0, y: 0, z: 0 }, requireArchetypeFixture(createTablewareArchetype({ kind: "plate" }, 7)), sunk) < -OVERLAP);
   });
 });

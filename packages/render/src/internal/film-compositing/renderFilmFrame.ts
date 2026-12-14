@@ -1,4 +1,4 @@
-import { AutoMovieEngineProduction } from "@automovie/engine";
+import { AutoMovieCoreProduction } from "@automovie/core";
 import type { AutoMovieGuidePass } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -47,8 +47,8 @@ export function renderFilmFrame<Layer extends { weight: number }>(
   }
   if (pass !== "beauty") {
     const selected: ReturnType<
-      typeof AutoMovieEngineProduction.productionRenderLayersForPass<Layer>
-    > = AutoMovieEngineProduction.productionRenderLayersForPass(
+      typeof AutoMovieCoreProduction.productionRenderLayersForPass<Layer>
+    > = AutoMovieCoreProduction.productionRenderLayersForPass(
       { layers },
       pass,
     );

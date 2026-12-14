@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 
 import { uprightPose } from "./uprightPose";
@@ -13,8 +13,8 @@ describe("uprightPose", () => {
     const tilted = { x: Math.sin(0.3), y: 0, z: 0, w: Math.cos(0.3) };
     const pose = { position: { x: 1, y: 2, z: 3 }, rotation: tilted };
     const upright = uprightPose(pose, frame);
-    const up = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.multiply(frame, upright.rotation),
+    const up = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.multiply(frame, upright.rotation),
       UP,
     );
     assert.ok(Math.abs(up.x) < 1e-12 && Math.abs(up.y - 1) < 1e-12 && Math.abs(up.z) < 1e-12, JSON.stringify(up));

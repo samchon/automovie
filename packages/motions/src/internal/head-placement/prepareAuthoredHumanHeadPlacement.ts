@@ -1,13 +1,13 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionChain,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreHumanoidJointAxes,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionChain,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieFitDigitToTarget,
   IAutoMovieHumanoidSurfaces,
@@ -234,9 +234,9 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
       ...targetFrame,
       value: {
         rotation,
-        position: AutoMovieEngineVector3.add(
+        position: AutoMovieCoreVector3.add(
           position,
-          AutoMovieEngineQuaternion.rotateVector(rotation, offset),
+          AutoMovieCoreQuaternion.rotateVector(rotation, offset),
         ),
       },
     };
@@ -295,16 +295,16 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
     const hinge: number = nearest(out, headPoint(out), goalPoint);
     return hinge === 0 ? out : leaning(out, hinge * weight);
   }
-  const reach: ReturnType<typeof AutoMovieEngineMotionChain.prepareReach> =
-    AutoMovieEngineMotionChain.prepareReach({
+  const reach: ReturnType<typeof AutoMovieCoreMotionChain.prepareReach> =
+    AutoMovieCoreMotionChain.prepareReach({
       chain: chain.links,
       point: region.point,
       solver: HUMAN_HEAD_TARGET_CHAIN_KEY,
     });
-  function fit(goal: AutoMovieEngineMotionChain.IReachGoal): IAutoMovieMotionChain.IReachResult {
+  function fit(goal: AutoMovieCoreMotionChain.IReachGoal): IAutoMovieMotionChain.IReachResult {
     context.work?.({
       kind: "solve",
-      operation: "AutoMovieEngineMotionChain.reach",
+      operation: "AutoMovieCoreMotionChain.reach",
       command: "AutoMovieMotionHumanTrunk.head",
     });
     return reach(goal);
@@ -312,18 +312,18 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
   // The same chain with the tip's attitude kept. A key's free fit is already
   // in hand when an attitude is tried, so a missed attitude is not solved
   // free again.
-  const attitude: ReturnType<typeof AutoMovieEngineMotionChain.prepareReachAttitude> =
-    AutoMovieEngineMotionChain.prepareReachAttitude({
+  const attitude: ReturnType<typeof AutoMovieCoreMotionChain.prepareReachAttitude> =
+    AutoMovieCoreMotionChain.prepareReachAttitude({
       chain: chain.links,
       point: region.point,
       solver: HUMAN_HEAD_TARGET_CHAIN_KEY,
     });
   function fitAttitude(
-    goal: AutoMovieEngineMotionChain.IReachGoal & { rotation: IAutoMovieQuaternion },
+    goal: AutoMovieCoreMotionChain.IReachGoal & { rotation: IAutoMovieQuaternion },
   ): IAutoMovieMotionChain.IReachResult {
     context.work?.({
       kind: "solve",
-      operation: "AutoMovieEngineMotionChain.reachAttitude",
+      operation: "AutoMovieCoreMotionChain.reachAttitude",
       command: "AutoMovieMotionHumanTrunk.head",
     });
     return attitude(goal);
@@ -357,7 +357,7 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
   const write: ReturnType<typeof prepareHumanChainWrite> =
     prepareHumanChainWrite(body, chain);
   let face:
-    | ReturnType<typeof AutoMovieEngineKinematics.prepareFitDigitToTarget>
+    | ReturnType<typeof AutoMovieCoreKinematics.prepareFitDigitToTarget>
     | undefined;
   let authored: ReturnType<typeof prepareAuthoredHumanTrunkPose> | undefined;
   function display(solved: ISolvedHumanHeadPlacement, weight: number): IAutoMovieMotionHumanPosture {
@@ -368,7 +368,7 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
         ? solved.result.rotations
         : solved.result.rotations.map(
             (rotation: IAutoMovieQuaternion, i: number): IAutoMovieQuaternion =>
-              AutoMovieEngineQuaternion.prepareSlerp(
+              AutoMovieCoreQuaternion.prepareSlerp(
                 solved.placed.base[i]!,
                 rotation,
               )(weight),
@@ -440,8 +440,8 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
       shown ?? clearance.read(context.offset + key.time),
     );
     const { gap } = compare;
-    const minimum: number = -AutoMovieEngineFilmTolerance.SELF;
-    const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const minimum: number = -AutoMovieCoreFilmTolerance.SELF;
+    const outward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       goalFrame.rotation,
       { x: 0, y: -1, z: 0 },
     );
@@ -466,9 +466,9 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
       const tip: IAutoMovieQuaternion = candidateSolved.placed.frames.at(
         -1,
       )!.rotation;
-      const aligned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineMath.rotationBetween(
-          AutoMovieEngineQuaternion.rotateVector(tip, region.normal),
+      const aligned: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreMath.rotationBetween(
+          AutoMovieCoreQuaternion.rotateVector(tip, region.normal),
           outward,
         ),
         tip,
@@ -502,19 +502,19 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
       // Full tip rotation can overconstrain the reach. Fit the contact
       // point first, then oppose its normal using the same prioritized
       // descent that fits a digit's point and facing (Chiaverini 1997).
-      face ??= AutoMovieEngineKinematics.prepareFitDigitToTarget({
+      face ??= AutoMovieCoreKinematics.prepareFitDigitToTarget({
         skeleton: body.skeleton,
         topology: body.topology,
         rig: body.poseResolution,
         bones: chain.bones,
         effector: region,
-        jointAxes: AutoMovieEngineHumanoidJointAxes,
-        restFrames: AutoMovieEngineHumanoidRestFrame,
+        jointAxes: AutoMovieCoreHumanoidJointAxes,
+        restFrames: AutoMovieCoreHumanoidRestFrame,
       });
       authored ??= prepareAuthoredHumanTrunkPose(body);
       context.work?.({
         kind: "solve",
-        operation: "AutoMovieEngineKinematics.prepareFitDigitToTarget",
+        operation: "AutoMovieCoreKinematics.prepareFitDigitToTarget",
         command: "AutoMovieMotionHumanTrunk.head",
       });
       const facing: IAutoMovieFitDigitToTarget.IResult = face(
@@ -546,7 +546,7 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
       }
       context.work?.({
         kind: "solve",
-        operation: "AutoMovieEngineKinematics.prepareFitDigitDescent",
+        operation: "AutoMovieCoreKinematics.prepareFitDigitDescent",
         command: "AutoMovieMotionHumanTrunk.head",
       });
       const separated: IAutoMovieMotionHumanPosture = compare.fit(
@@ -556,7 +556,7 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
         0,
         tolerance.value,
       );
-      const missAfterClearance: number = AutoMovieEngineVector3.distance(
+      const missAfterClearance: number = AutoMovieCoreVector3.distance(
         headPoint(separated),
         goalFrame.position,
       );

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -54,25 +54,25 @@ export function createAxillaryCrutchArchetype(
   builder.rod(
     "shaft",
     r,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, length - AXILLARY_CRUTCH_PAD_HEIGHT, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, length - AXILLARY_CRUTCH_PAD_HEIGHT, 0),
     { color: "#b8bcc2" },
   );
   builder.rod(
     "handgrip",
     r,
-    AutoMovieEngineVector3.create(0, grip, -AXILLARY_CRUTCH_GRIP_LENGTH / 2),
-    AutoMovieEngineVector3.create(0, grip, AXILLARY_CRUTCH_GRIP_LENGTH / 2),
+    AutoMovieCoreVector3.create(0, grip, -AXILLARY_CRUTCH_GRIP_LENGTH / 2),
+    AutoMovieCoreVector3.create(0, grip, AXILLARY_CRUTCH_GRIP_LENGTH / 2),
     { color: "#2c2f33" },
   );
   builder.box(
     "pad",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       AXILLARY_CRUTCH_PAD_DEPTH,
       AXILLARY_CRUTCH_PAD_HEIGHT,
       AXILLARY_CRUTCH_PAD_WIDTH,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       length - AXILLARY_CRUTCH_PAD_HEIGHT / 2,
       0,
@@ -84,9 +84,9 @@ export function createAxillaryCrutchArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, grip, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, grip, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",
@@ -97,9 +97,9 @@ export function createAxillaryCrutchArchetype(
     id: "tip",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -107,7 +107,7 @@ export function createAxillaryCrutchArchetype(
     id: "pad",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, length, 0),
+      AutoMovieCoreVector3.create(0, length, 0),
     ),
     extent: null,
     width: AXILLARY_CRUTCH_PAD_DEPTH,

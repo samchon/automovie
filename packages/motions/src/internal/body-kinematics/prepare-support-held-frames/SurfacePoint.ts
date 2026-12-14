@@ -1,5 +1,5 @@
-import type { AutoMovieEngineKinematics } from "@automovie/engine";
+import type { AutoMovieCoreKinematics } from "@automovie/core";
 
 export type SurfacePoint = ReturnType<
-  typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+  typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
 >;

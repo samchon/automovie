@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
@@ -128,7 +128,7 @@ export function buildLiftEnvironment(
       "shaft-walls",
       root,
       root,
-      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
       walls.id,
     ),
     element(
@@ -136,7 +136,7 @@ export function buildLiftEnvironment(
       "cab",
       root,
       root,
-      AutoMovieEngineVector3.create(0, minimum, 0),
+      AutoMovieCoreVector3.create(0, minimum, 0),
       cab.id,
     ),
   ];
@@ -148,13 +148,13 @@ export function buildLiftEnvironment(
   function world(x: number, y: number, z: number): IAutoMovieVector3 {
     return AutoMovieArchetypeFrame.point(
       context.frame,
-      AutoMovieEngineVector3.create(x, y, z),
+      AutoMovieCoreVector3.create(x, y, z),
     );
   }
   function anchorFrame(x: number, y: number, z: number): IAutoMovieTransform {
     return AutoMovieArchetypeFrame.compose(
       context.frame,
-      AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(x, y, z)),
+      AutoMovieArchetypeFrame.upright(AutoMovieCoreVector3.create(x, y, z)),
     );
   }
   function leafOffset(
@@ -162,7 +162,7 @@ export function buildLiftEnvironment(
     opened: boolean,
   ): IAutoMovieVector3 {
     const slider: IAutoMovieAffordance = car.affordance(leaf);
-    return AutoMovieEngineVector3.scale(
+    return AutoMovieCoreVector3.scale(
       AutoMovieArchetypeFrame.axis(slider.frame, "x"),
       opened ? slider.travel! : 0,
     );
@@ -196,7 +196,7 @@ export function buildLiftEnvironment(
       width: shaftWidth,
       depth: landingDepth,
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, 0, landingDepth / 2),
+        AutoMovieCoreVector3.create(0, 0, landingDepth / 2),
       ),
     };
     const landingModel: IAutoMovieModel = isolated(
@@ -209,7 +209,7 @@ export function buildLiftEnvironment(
           shaftWidth,
           wallThickness,
           landingDepth,
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(
             0,
             -wallThickness / 2,
             landingDepth / 2,
@@ -232,7 +232,7 @@ export function buildLiftEnvironment(
         "landing-floor",
         root,
         local,
-        AutoMovieEngineVector3.create(0, height, gap),
+        AutoMovieCoreVector3.create(0, height, gap),
         landingModel.id,
       ),
       element(
@@ -240,7 +240,7 @@ export function buildLiftEnvironment(
         "call-button",
         root,
         local,
-        AutoMovieEngineVector3.create(0, height, callShift),
+        AutoMovieCoreVector3.create(0, height, callShift),
         callModel.id,
       ),
       element(
@@ -248,7 +248,7 @@ export function buildLiftEnvironment(
         "landing-doors",
         root,
         local,
-        AutoMovieEngineVector3.create(0, height, gap),
+        AutoMovieCoreVector3.create(0, height, gap),
         null,
       ),
     );
@@ -264,7 +264,7 @@ export function buildLiftEnvironment(
           ...part,
           transform: {
             ...part.transform,
-            translation: AutoMovieEngineVector3.subtract(
+            translation: AutoMovieCoreVector3.subtract(
               part.transform.translation,
               corner,
             ),
@@ -369,7 +369,7 @@ export function buildLiftEnvironment(
                 element: "cab",
                 motion: {
                   kind: "prismatic",
-                  axis: AutoMovieEngineVector3.create(0, 1, 0),
+                  axis: AutoMovieCoreVector3.create(0, 1, 0),
                   min: 0,
                   max: rise,
                 },

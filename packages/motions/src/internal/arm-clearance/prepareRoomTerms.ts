@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanArmClearance,
@@ -40,8 +40,8 @@ export function prepareRoomTerms(
     return body.tangle.parts[Math.floor(index / count)]!.bone === lower ||
       body.tangle.parts[index % count]!.bone === lower;
   }
-  const lowerIndex: number = AutoMovieEngineBoneIndex[lower];
-  const handIndex: number = AutoMovieEngineBoneIndex[hand];
+  const lowerIndex: number = AutoMovieCoreBoneIndex[lower];
+  const handIndex: number = AutoMovieCoreBoneIndex[hand];
   const posed: ReturnType<typeof preparePosedHumanArmClearance> =
     preparePosedHumanArmClearance(side);
   const obstacles: ReturnType<typeof prepareHumanArmObstacles> =

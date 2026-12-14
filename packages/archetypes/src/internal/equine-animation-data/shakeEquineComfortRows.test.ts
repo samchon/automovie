@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/AutoMovieArchetypeEquineComfortCue";
@@ -18,7 +18,7 @@ describe("shakeEquineComfortRows", (): void => {
   const body = requireArchetypeFixture(prepareEquineBodyPose(horse));
   const nowhere: IAutoMovieVector3 = { x: Number.NaN, y: Number.NaN, z: Number.NaN };
   const start: IEquineStanceRowsState = {
-    trunk: { rotation: AutoMovieEngineQuaternion.identity(), translation: { x: 0, y: 0, z: 0 } },
+    trunk: { rotation: AutoMovieCoreQuaternion.identity(), translation: { x: 0, y: 0, z: 0 } },
     anchors: {
       leftFore: body.chains.leftFore[4] ?? nowhere,
       rightFore: body.chains.rightFore[4] ?? nowhere,
@@ -32,9 +32,9 @@ describe("shakeEquineComfortRows", (): void => {
   const cycles: number = Math.round(cue.hold * EQUINE_COMFORT_SHAKE.hertz);
   const hold = plan.hold;
   assert.ok(hold !== undefined);
-  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     AutoMovieArchetypeQuadrupedBody.LIMBS.reduce(
-      (sum: IAutoMovieVector3, limb: AutoMovieArchetypeQuadrupedBody.Limb): IAutoMovieVector3 => AutoMovieEngineVector3.add(sum, body.chains[limb][0] ?? nowhere),
+      (sum: IAutoMovieVector3, limb: AutoMovieArchetypeQuadrupedBody.Limb): IAutoMovieVector3 => AutoMovieCoreVector3.add(sum, body.chains[limb][0] ?? nowhere),
       { x: 0, y: 0, z: 0 },
     ),
     1 / 4,
@@ -53,7 +53,7 @@ describe("shakeEquineComfortRows", (): void => {
   test("rolls whole cycles about the mean limb root through the hold", (): void => {
     for (const t of [0, 0.1, 0.37, 0.8]) {
       const pose = hold(t);
-      assert.ok(AutoMovieEngineVector3.distance(pointEquineBodyPose(pose.trunk, pivot), pivot) <= 1e-9, `t = ${t}`);
+      assert.ok(AutoMovieCoreVector3.distance(pointEquineBodyPose(pose.trunk, pivot), pivot) <= 1e-9, `t = ${t}`);
       for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
         const state = pose.limbs[limb];
         assert.ok(state.kind === "placed" && state.anchor === start.anchors[limb]);

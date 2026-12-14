@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanJacobian,
   IAutoMovieVector3,
@@ -51,8 +51,8 @@ export function prepareHumanFitPairRow(
     const current: IHumanBodyFitRowsReading = step.at;
     const g: IHumanFitPairsGap = prepared ?? gap(current.bones);
     const distance: number = g.distance;
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(g.a, g.b),
+    const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(g.a, g.b),
     );
     return {
       row: {
@@ -60,8 +60,8 @@ export function prepareHumanFitPairRow(
         index,
         coef: step.motions.map(
           (motion: IAutoMovieMotionHumanJacobian.IMotion, i: number): number =>
-            AutoMovieEngineVector3.dot(
-              AutoMovieEngineVector3.subtract(
+            AutoMovieCoreVector3.dot(
+              AutoMovieCoreVector3.subtract(
                 velocities[i]!.a(motion, g.a),
                 velocities[i]!.b(motion, g.b),
               ),

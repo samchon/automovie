@@ -2,10 +2,10 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -63,11 +63,11 @@ describe("prepareHumanTrunkStatedLean", async () => {
       })),
     );
     const mid = read(0.6, [], undefined, entry);
-    const restHips = body.rest[AutoMovieEngineBoneIndex.hips]!;
+    const restHips = body.rest[AutoMovieCoreBoneIndex.hips]!;
     const hipsOf = (p: IAutoMovieMotionHumanPosture) =>
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         p.root,
-        AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(p), restHips),
+        AutoMovieCoreQuaternion.rotateVector(humanPostureHeading(p), restHips),
       );
     assert.ok(nclose(mid.pitch - entry.pitch, 12, 1e-6));
     assert.ok(nclose(hipsOf(mid).z - hipsOf(entry).z, 0.04, 1e-3));

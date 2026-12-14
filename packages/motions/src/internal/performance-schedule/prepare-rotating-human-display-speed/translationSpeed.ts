@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionBound } from "@automovie/engine";
+import { AutoMovieCoreMotionBound } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionInterval,
@@ -15,7 +15,7 @@ export function translationSpeed(
   if (curve.times.length === 1 && curve.degree === 0) return 0;
   if (curve.degree !== 1 || !coversCell(curve.times, window)) return undefined;
   const [, x, , y, , z] = curve.coefficients;
-  return AutoMovieEngineMotionBound.chainSpeed(
+  return AutoMovieCoreMotionBound.chainSpeed(
     Math.abs(x!),
     [1, 1],
     [Math.abs(y!), Math.abs(z!)],

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -29,15 +29,15 @@ export function createSqueezeTubeArchetype(
   builder.rod(
     "body",
     width / 2,
-    AutoMovieEngineVector3.create(0, width / 2, 0),
-    AutoMovieEngineVector3.create(0, width / 2, length - cap),
+    AutoMovieCoreVector3.create(0, width / 2, 0),
+    AutoMovieCoreVector3.create(0, width / 2, length - cap),
     { color: "#e9e2d0" },
   );
   builder.rod(
     "cap",
     width * 0.3,
-    AutoMovieEngineVector3.create(0, width / 2, length - cap),
-    AutoMovieEngineVector3.create(0, width / 2, length),
+    AutoMovieCoreVector3.create(0, width / 2, length - cap),
+    AutoMovieCoreVector3.create(0, width / 2, length),
     { color: "#b9b2a0" },
   );
   builder.affordance({
@@ -45,9 +45,9 @@ export function createSqueezeTubeArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, width / 2, (length - cap) / 2),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, width / 2, (length - cap) / 2),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",
@@ -58,8 +58,8 @@ export function createSqueezeTubeArchetype(
     id: "cap",
     kind: "knob",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, width / 2, length - cap / 2),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, width / 2, length - cap / 2),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "precision",
@@ -72,8 +72,8 @@ export function createSqueezeTubeArchetype(
     kind: "socket",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, width / 2, length),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, width / 2, length),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
   });

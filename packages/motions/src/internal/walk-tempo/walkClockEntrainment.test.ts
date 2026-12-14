@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -44,7 +44,7 @@ const PLANNED: Pick<IAutoMovieMotionHumanActionPlan, "end" | "events"> = {
 
 /** An elite, fully disciplined walker 10.1 s into the film whose draws are the median. */
 function context(cadence: IAutoMovieMotionHumanWalkCadence.ICadence | undefined): Context {
-  const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom("0000000000000000");
+  const random: IAutoMovieRandom = AutoMovieCoreRandom.createRandom("0000000000000000");
   const centered: IAutoMovieRandom = {
     ...random,
     float: (index: number): number => (index === 0 ? 0.5 : 0.25),

@@ -1,4 +1,4 @@
-import type { AutoMovieEnginePhysics } from "@automovie/engine";
+import type { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMoviePhysicalShape,
@@ -13,7 +13,7 @@ import { prepareHumanArmShapeGap } from "./prepareHumanArmShapeGap";
 export function prepareHumanArmShapeGaps(
   frames: readonly (readonly IAutoMovieMotionHumanArmGeometry.IFrame[])[],
   reachable: readonly (readonly (readonly number[])[])[],
-): (shape: IAutoMovieMotionHumanArmGeometry.IShape) => AutoMovieEnginePhysics.SegmentDistance {
+): (shape: IAutoMovieMotionHumanArmGeometry.IShape) => AutoMovieCorePhysics.SegmentDistance {
   type Reader = ReturnType<typeof prepareHumanArmShapeGap>;
   const readers: Map<IAutoMoviePhysicalShape, Reader> = new Map();
   for (const [a, arm] of frames.entries())
@@ -22,6 +22,6 @@ export function prepareHumanArmShapeGaps(
         const { shape }: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[index]!;
         if (!readers.has(shape)) readers.set(shape, prepareHumanArmShapeGap(shape));
       }
-  return ({ shape, pose }: IAutoMovieMotionHumanArmGeometry.IShape): AutoMovieEnginePhysics.SegmentDistance =>
+  return ({ shape, pose }: IAutoMovieMotionHumanArmGeometry.IShape): AutoMovieCorePhysics.SegmentDistance =>
     (readers.get(shape) ?? prepareHumanArmShapeGap(shape))(pose);
 }

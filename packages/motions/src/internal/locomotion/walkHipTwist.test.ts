@@ -1,21 +1,21 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
+import { AutoMovieCoreDefaultHumanoidRom } from "@automovie/core";
 
 import { walkHipTwist } from "./walkHipTwist";
 
-type Rom = typeof AutoMovieEngineDefaultHumanoidRom;
+type Rom = typeof AutoMovieCoreDefaultHumanoidRom;
 
 /** The default table with each hip's twist replaced. */
 function rom(left: [number, number] | null, right: [number, number]): Rom {
   return {
-    ...AutoMovieEngineDefaultHumanoidRom,
+    ...AutoMovieCoreDefaultHumanoidRom,
     leftUpperLeg: {
-      ...AutoMovieEngineDefaultHumanoidRom.leftUpperLeg!,
+      ...AutoMovieCoreDefaultHumanoidRom.leftUpperLeg!,
       twist: left === null ? null : { min: left[0], max: left[1] },
     },
     rightUpperLeg: {
-      ...AutoMovieEngineDefaultHumanoidRom.rightUpperLeg!,
+      ...AutoMovieCoreDefaultHumanoidRom.rightUpperLeg!,
       twist: { min: right[0], max: right[1] },
     },
   } as Rom;

@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -15,9 +15,9 @@ test("reads the asked bones in the asked order, a repeated bone twice, with the 
   assert.deepEqual(read.map((bone) => bone.bone), ["head", "hips", "head"]);
   assert.equal(read[0], read[2]);
   const hips = read[1]!.worldPosition;
-  const expectedHips = AutoMovieEngineVector3.add(
+  const expectedHips = AutoMovieCoreVector3.add(
     root,
-    body.rest[AutoMovieEngineBoneIndex.hips]!,
+    body.rest[AutoMovieCoreBoneIndex.hips]!,
   );
   assert.ok(vclose(hips, expectedHips, 1e-12));
   assert.ok(read[0]!.worldPosition.y > hips.y);

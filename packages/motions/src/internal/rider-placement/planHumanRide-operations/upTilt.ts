@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -14,18 +14,18 @@ import { IDENTITY } from "../../reference-frames/IDENTITY";
  * where the turn takes it, its heading left out.
  */
 export function upTilt(turn: IAutoMovieQuaternion): IAutoMovieQuaternion {
-  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(turn, {
+  const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(turn, {
     x: 0,
     y: 1,
     z: 0,
   });
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
     { x: 0, y: 1, z: 0 },
     up,
   );
-  const sine: number = AutoMovieEngineVector3.length(axis);
+  const sine: number = AutoMovieCoreVector3.length(axis);
   if (sine === 0) return IDENTITY;
-  return AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
+  return AutoMovieCoreQuaternion.prepareAxisAngle(axis)(
     (Math.atan2(sine, up.y) * 180) / Math.PI,
   );
 }

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -18,13 +18,13 @@ export function prepareAdvance(
     parent: IAutoMovieRigidTransform,
     rotation: IAutoMovieQuaternion,
   ): IAutoMovieRigidTransform => ({
-    position: AutoMovieEngineVector3.add(
+    position: AutoMovieCoreVector3.add(
       parent.position,
-      AutoMovieEngineQuaternion.rotateVector(parent.rotation, rest.position),
+      AutoMovieCoreQuaternion.rotateVector(parent.rotation, rest.position),
     ),
-    rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply(parent.rotation, rest.rotation),
+    rotation: AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(parent.rotation, rest.rotation),
         rotation,
       ),
     ),

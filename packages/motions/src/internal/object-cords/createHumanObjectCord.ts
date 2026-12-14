@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineSoftBody,
-  AutoMovieEngineSoftMaxParticles,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreSoftBody,
+  AutoMovieCoreSoftMaxParticles,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieConstraintError,
@@ -45,7 +45,7 @@ export function createHumanObjectCord(
       reason: `the span "${id}" has no positive declared rest length`,
       fix: "name a span with a positive rest length",
     }, 0);
-  if (props.links < 2 || props.links >= AutoMovieEngineSoftMaxParticles)
+  if (props.links < 2 || props.links >= AutoMovieCoreSoftMaxParticles)
     return refuseHumanMotion({
       kind: "parameter",
       axis: "links",
@@ -53,7 +53,7 @@ export function createHumanObjectCord(
       feasible: {
         kind: "range",
         minimum: 2,
-        maximum: AutoMovieEngineSoftMaxParticles - 1,
+        maximum: AutoMovieCoreSoftMaxParticles - 1,
         unit: "links",
         whole: true,
       },
@@ -102,13 +102,13 @@ export function createHumanObjectCord(
   const ends: IAutoMovieMotionHumanObject.ISpanEnds = span.value;
   const frame: IAutoMovieRigidTransform =
     props.owner.motion?.(0) ?? props.owner.frame;
-  const from: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const from: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     frame.position,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, ends.from),
+    AutoMovieCoreQuaternion.rotateVector(frame.rotation, ends.from),
   );
-  const to: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const to: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     frame.position,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, ends.to),
+    AutoMovieCoreQuaternion.rotateVector(frame.rotation, ends.to),
   );
   const length: number = declaration.length;
   const leftLinks: number = Math.floor(props.links / 2);
@@ -173,7 +173,7 @@ export function createHumanObjectCord(
     tethers: { distance: "geodesic", stretch: 1 },
   };
   const validation: IAutoMovieConstraintValidation =
-    AutoMovieEngineSoftBody.validateSoftBodyDomain({ domain });
+    AutoMovieCoreSoftBody.validateSoftBodyDomain({ domain });
   function mapDomain(source: IAutoMovieConstraintError): IAutoMovieMotionError {
     const field: string = source.path.replace(/^\$input\.?/, "").replace(
       /^domain(?:\.|$)/,

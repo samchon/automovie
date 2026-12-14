@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -17,7 +17,7 @@ const UPRIGHT: IAutoMovieMotionHumanPosture = {
 
 test("reads the hips at root plus rest offset and mirrors the feet and palms of a symmetric pose", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const restHips = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  const restHips = body.rest[AutoMovieCoreBoneIndex.hips]!;
   const fit = prepareReadSprintSetFit(body)(UPRIGHT);
   assert.ok(
     Math.hypot(
@@ -42,9 +42,9 @@ test("reads the hips at root plus rest offset and mirrors the feet and palms of 
 
 test("carries the posture's pitch and reads a pitched pose's hips rotated about the root", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const restHips = body.rest[AutoMovieEngineBoneIndex.hips]!;
-  const rotatedHips = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(40),
+  const restHips = body.rest[AutoMovieCoreBoneIndex.hips]!;
+  const rotatedHips = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(40),
     restHips,
   );
   const fit = prepareReadSprintSetFit(body)({ ...UPRIGHT, pitch: 40 });

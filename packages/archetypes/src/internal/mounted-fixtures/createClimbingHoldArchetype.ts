@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeClimbingHold } from "../../architecture/AutoMovieArchetypeClimbingHold";
@@ -47,8 +47,8 @@ export function createClimbingHoldArchetype(
   });
   builder.box(
     "ledge",
-    AutoMovieEngineVector3.create(width, rise, depth),
-    AutoMovieEngineVector3.create(0, rise / 2, depth / 2),
+    AutoMovieCoreVector3.create(width, rise, depth),
+    AutoMovieCoreVector3.create(0, rise / 2, depth / 2),
     { color: "#1a8a86" },
   );
   builder.affordance({
@@ -56,9 +56,9 @@ export function createClimbingHoldArchetype(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, rise, depth),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, rise, depth),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     length: width,
@@ -68,7 +68,7 @@ export function createClimbingHoldArchetype(
     id: "toe",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, rise, depth / 2),
+      AutoMovieCoreVector3.create(0, rise, depth / 2),
     ),
     extent: null,
     width,

@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -16,7 +16,7 @@ describe("createRemoteArchetype", (): void => {
       const z = archetypeExtent(remote, "z");
       const button = remote.affordance("button");
       near(button.frame.translation, { x: 0, y: 0.75 * y.size, z: z.high });
-      near(AutoMovieEngineQuaternion.rotateVector(button.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 });
+      near(AutoMovieCoreQuaternion.rotateVector(button.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 });
     }
   });
 

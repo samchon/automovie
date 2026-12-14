@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPosture,
@@ -52,20 +52,20 @@ export function blend(
           to.joints[bone] ?? REST,
         ),
     );
-  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const rootAt: (u: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(from.root, to.root);
+    AutoMovieCoreVector3.prepareLerp(from.root, to.root);
   const rotation =
     from.rotation === undefined && to.rotation === undefined
       ? undefined
       : {
-          about: AutoMovieEngineVector3.prepareLerp(
+          about: AutoMovieCoreVector3.prepareLerp(
             from.rotation?.about ?? from.root,
             to.rotation?.about ?? to.root,
           ),
-          turn: AutoMovieEngineQuaternion.prepareSlerp(
-            from.rotation?.turn ?? AutoMovieEngineQuaternion.identity(),
-            to.rotation?.turn ?? AutoMovieEngineQuaternion.identity(),
+          turn: AutoMovieCoreQuaternion.prepareSlerp(
+            from.rotation?.turn ?? AutoMovieCoreQuaternion.identity(),
+            to.rotation?.turn ?? AutoMovieCoreQuaternion.identity(),
           ),
         };
   return (ratio: number): IAutoMovieMotionHumanPosture => {

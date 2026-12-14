@@ -1,4 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import type {
   IAutoMovieGeometry,
   IAutoMovieGeometryError,
@@ -32,9 +32,9 @@ import { writeTessellationGeometry } from "./writeTessellationGeometry";
 export function buildGeometry(
   geometry: IAutoMovieGeometry,
 ): IAutoMovieResult<THREE.BufferGeometry, IAutoMovieGeometryError, THREE.BufferGeometry | null> {
-  const atlas: ReturnType<typeof AutoMovieEngineGeometry.realizeBicubicAtlas64> | undefined =
+  const atlas: ReturnType<typeof AutoMovieCoreGeometry.realizeBicubicAtlas64> | undefined =
     geometry.type === "bicubic-atlas"
-      ? AutoMovieEngineGeometry.realizeBicubicAtlas64(geometry)
+      ? AutoMovieCoreGeometry.realizeBicubicAtlas64(geometry)
       : undefined;
   if (atlas !== undefined && !atlas.success && atlas.value === null)
     return { ...atlas, value: null };
@@ -52,7 +52,7 @@ export function buildGeometry(
       if (geometry.type === "primitive") {
         writeTessellationGeometry(
           geo,
-          AutoMovieEngineGeometry.tessellate(geometry.shape),
+          AutoMovieCoreGeometry.tessellate(geometry.shape),
         );
         bindCollisionGeometry(geo);
         return geo;

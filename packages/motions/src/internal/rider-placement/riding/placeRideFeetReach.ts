@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPosture,
@@ -60,8 +60,8 @@ export function placeRideFeetReach(props: IPlaceRideFeetReach): IAutoMovieResult
         (i < count && distance(i + 1) > distance(i))
       )
         continue;
-      const found: AutoMovieEngineMath.IBracketedMinimumResult =
-        AutoMovieEngineMath.bracketedMinimum(
+      const found: AutoMovieCoreMath.IBracketedMinimumResult =
+        AutoMovieCoreMath.bracketedMinimum(
           (at: number): number => -props.turns(at)[p]!.distance,
           times[Math.max(0, i - 1)]!,
           times[Math.min(count, i + 1)]!,
@@ -84,7 +84,7 @@ export function placeRideFeetReach(props: IPlaceRideFeetReach): IAutoMovieResult
     )[pedal.side];
     const ankle: IAutoMovieVector3 =
       posed.limbs[pedal.side === "left" ? "leftLeg" : "rightLeg"]!.point;
-    const far: number = AutoMovieEngineVector3.distance(ankle, hip);
+    const far: number = AutoMovieCoreVector3.distance(ankle, hip);
     const shortfall: number = far - modelled.length;
     if (shortfall <= HUMAN_FOOT_BEARING) continue;
     return refuseHumanMotion({

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -41,11 +41,11 @@ export function prepareHumanTouchEffectorGoal(
   tangent: IAutoMovieVector3,
   bend: IAutoMovieVector3,
 ) => IAutoMovieHumanLimbGoal {
-  const length: number = AutoMovieEngineVector3.length(rest.point);
+  const length: number = AutoMovieCoreVector3.length(rest.point);
   const surface: { normal: IAutoMovieVector3; forward: IAutoMovieVector3 } = {
     normal:
       endOn && length > 0
-        ? AutoMovieEngineVector3.normalize(rest.point)
+        ? AutoMovieCoreVector3.normalize(rest.point)
         : rest.normal,
     forward: rest.forward,
   };
@@ -60,13 +60,13 @@ export function prepareHumanTouchEffectorGoal(
     bend: IAutoMovieVector3,
   ): IAutoMovieHumanLimbGoal => {
     const rotation: IAutoMovieQuaternion = align({
-      normal: AutoMovieEngineVector3.scale(normal, -1),
+      normal: AutoMovieCoreVector3.scale(normal, -1),
       forward: tangent,
     });
     return {
-      point: AutoMovieEngineVector3.subtract(
+      point: AutoMovieCoreVector3.subtract(
         at,
-        AutoMovieEngineQuaternion.rotateVector(rotation, rest.point),
+        AutoMovieCoreQuaternion.rotateVector(rotation, rest.point),
       ),
       rotation,
       bend,

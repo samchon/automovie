@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -10,7 +10,7 @@ import type {
  * @returns The heading, in (-180, 180].
  */
 export function headingEquineLunge(placement: IAutoMovieTransform): number {
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     placement.rotation,
     { x: 0, y: 0, z: 1 },
   );

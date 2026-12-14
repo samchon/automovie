@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -14,12 +14,12 @@ export function boxFaces(
   part: IPrepareMountSeatSolid,
 ): readonly IAutoMovieVector3[] | undefined {
   if (part.shape.kind !== "box") return undefined;
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+  const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     part.pose.rotation,
     part.shape.transform.rotation,
   );
   return PREPARE_MOUNT_SEAT_BOX_AXES.map(
     (axis: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(turn, axis),
+      AutoMovieCoreQuaternion.rotateVector(turn, axis),
   );
 }

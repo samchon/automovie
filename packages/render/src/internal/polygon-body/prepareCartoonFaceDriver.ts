@@ -1,4 +1,4 @@
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieRandom,
@@ -68,8 +68,8 @@ export function prepareCartoonFaceDriver(
   const period: number = mode === "none" ? Infinity : 60 / (
     mode === "focused" ? 4.5 : mode === "rest" ? 17 : 26
   );
-  const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(
-    AutoMovieEngineRandom.deriveSeed(props.seed, "cartoon-blink"),
+  const random: IAutoMovieRandom = AutoMovieCoreRandom.createRandom(
+    AutoMovieCoreRandom.deriveSeed(props.seed, "cartoon-blink"),
   );
   const neutral: ICartoonFaceChannels = {
     units: new Map(),

@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
@@ -10,7 +10,7 @@ import type { IKey as IPrepareStepOverKey } from "./IKey";
 export function rotationKeys(
   keys: readonly IPrepareStepOverKey[],
   value: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieQuaternion,
-): AutoMovieEngineMotionKeyCurve.IRotationKey[] {
+): AutoMovieCoreMotionKeyCurve.IRotationKey[] {
   return keys.map(({ type, time, posture }) => ({
     type,
     time,

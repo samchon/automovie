@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -75,8 +75,8 @@ export function createFoodArchetype(
     ] as const)
       builder.box(
         part,
-        AutoMovieEngineVector3.create(length / 2, height, width),
-        AutoMovieEngineVector3.create((sign * length) / 4, height / 2, 0),
+        AutoMovieCoreVector3.create(length / 2, height, width),
+        AutoMovieCoreVector3.create((sign * length) / 4, height / 2, 0),
         { color },
       );
     builder.affordance({
@@ -84,9 +84,9 @@ export function createFoodArchetype(
       kind: "handle",
       symmetry: "half",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, height / 2, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, height / 2, 0),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "power",
@@ -97,9 +97,9 @@ export function createFoodArchetype(
       kind: "handle",
       symmetry: "half",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(-length / 4, height / 2, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(-length / 4, height / 2, 0),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "power",
@@ -109,9 +109,9 @@ export function createFoodArchetype(
       id: "tear",
       kind: "slider",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(length / 4, height / 2, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(length / 4, height / 2, 0),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "power",
@@ -124,8 +124,8 @@ export function createFoodArchetype(
       kind: "surface",
       direction: "along",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(-length / 2, height / 2, 0),
-        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieCoreVector3.create(-length / 2, height / 2, 0),
+        AutoMovieCoreVector3.create(-1, 0, 0),
       ),
       extent: null,
     });
@@ -141,8 +141,8 @@ export function createFoodArchetype(
     builder.rod(
       "meat",
       r,
-      AutoMovieEngineVector3.create(-length / 2, r, 0),
-      AutoMovieEngineVector3.create(joint, r, 0),
+      AutoMovieCoreVector3.create(-length / 2, r, 0),
+      AutoMovieCoreVector3.create(joint, r, 0),
       {
         color: "#b5703a",
       },
@@ -150,8 +150,8 @@ export function createFoodArchetype(
     builder.rod(
       "knuckle",
       FOOD_KNUCKLE.diameter / 2,
-      AutoMovieEngineVector3.create(joint, r, 0),
-      AutoMovieEngineVector3.create(length / 2, r, 0),
+      AutoMovieCoreVector3.create(joint, r, 0),
+      AutoMovieCoreVector3.create(length / 2, r, 0),
       { color: "#ece3d0" },
     );
     builder.affordance({
@@ -159,9 +159,9 @@ export function createFoodArchetype(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(joint + knuckle / 2, r, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(joint + knuckle / 2, r, 0),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "power",
@@ -173,8 +173,8 @@ export function createFoodArchetype(
       kind: "surface",
       direction: "along",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(-length / 2, r, 0),
-        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieCoreVector3.create(-length / 2, r, 0),
+        AutoMovieCoreVector3.create(-1, 0, 0),
       ),
       extent: null,
     });
@@ -183,14 +183,14 @@ export function createFoodArchetype(
 
   // An apple: one ball standing on its base, its stalk up.
   const r: number = d.diameter! / 2;
-  builder.ball("flesh", r, AutoMovieEngineVector3.create(0, r, 0), {
+  builder.ball("flesh", r, AutoMovieCoreVector3.create(0, r, 0), {
     color: "#b8322a",
   });
   builder.rod(
     "stalk",
     FOOD_STALK.radius,
-    AutoMovieEngineVector3.create(0, 2 * r, 0),
-    AutoMovieEngineVector3.create(0, 2 * r + FOOD_STALK.length, 0),
+    AutoMovieCoreVector3.create(0, 2 * r, 0),
+    AutoMovieCoreVector3.create(0, 2 * r + FOOD_STALK.length, 0),
     { color: "#5a3d22", density: 0.5 },
   );
   builder.affordance({
@@ -198,9 +198,9 @@ export function createFoodArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, r, 0),
-      AutoMovieEngineVector3.create(-1, 0, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, r, 0),
+      AutoMovieCoreVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -211,9 +211,9 @@ export function createFoodArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, r, r),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, r, r),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

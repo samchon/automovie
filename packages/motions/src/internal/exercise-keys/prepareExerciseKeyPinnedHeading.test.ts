@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieVector3,
@@ -15,7 +15,7 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 const TOLERANCE: number = 1e-9;
 
 function near(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
-  return AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b)) <= TOLERANCE;
+  return AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(a, b)) <= TOLERANCE;
 }
 
 test("places the bearing bones' mean at the place, raised by the key's lift", async () => {
@@ -45,7 +45,7 @@ test("moves the root by exactly the change of place", async () => {
   const posed = prepareExerciseKeyPinnedHeading(body, ["leftFoot", "rightFoot"]);
   const a = posed(key, 30, { x: 0, y: 0, z: 0 }).root;
   const b = posed(key, 30, { x: 0.25, y: -0.5, z: 4 }).root;
-  assert.ok(near(AutoMovieEngineVector3.subtract(b, a), { x: 0.25, y: -0.5, z: 4 }));
+  assert.ok(near(AutoMovieCoreVector3.subtract(b, a), { x: 0.25, y: -0.5, z: 4 }));
 });
 
 test("reads the same root with or without a requested bone demand", async () => {

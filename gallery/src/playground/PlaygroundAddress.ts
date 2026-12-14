@@ -1,4 +1,4 @@
-import { AutoMovieEngineHumanoidSurfaceRegions, AutoMovieEngineScheduleCut } from "@automovie/engine";
+import { AutoMovieCoreHumanoidSurfaceRegions, AutoMovieCoreScheduleCut } from "@automovie/core";
 import type {
   IAutoMovieHumanForceSite,
   IAutoMovieIntent,
@@ -234,18 +234,18 @@ export namespace PlaygroundAddress {
       const keys: string[] = Object.keys(value);
       if (keys.length === 1 && !("type" in value)) {
         if ("share" in value)
-          return AutoMovieEngineScheduleCut.normalize({ type: "share", ratio: value.share });
+          return AutoMovieCoreScheduleCut.normalize({ type: "share", ratio: value.share });
         if ("event" in value)
-          return AutoMovieEngineScheduleCut.normalize({ type: "event", event: value.event });
+          return AutoMovieCoreScheduleCut.normalize({ type: "event", event: value.event });
         if ("proximity" in value)
-          return AutoMovieEngineScheduleCut.normalize({ type: "proximity", proximity: value.proximity });
+          return AutoMovieCoreScheduleCut.normalize({ type: "proximity", proximity: value.proximity });
       }
       if (!("type" in value) && "of" in value && "event" in value)
-        return AutoMovieEngineScheduleCut.normalize({ ...value, type: "anchor-event" });
+        return AutoMovieCoreScheduleCut.normalize({ ...value, type: "anchor-event" });
       if (keys.length === 2 && value.type === "share" && "share" in value)
-        return AutoMovieEngineScheduleCut.normalize({ type: "share", ratio: value.share });
+        return AutoMovieCoreScheduleCut.normalize({ type: "share", ratio: value.share });
     }
-    return AutoMovieEngineScheduleCut.normalize(value);
+    return AutoMovieCoreScheduleCut.normalize(value);
   }
 
   /**
@@ -518,7 +518,7 @@ export namespace PlaygroundAddress {
             (value.worn.hip === undefined && record(value.worn.contact) &&
               typeof value.worn.contact.site === "string" &&
               typeof value.worn.contact.region === "string" &&
-              Object.hasOwn(AutoMovieEngineHumanoidSurfaceRegions.TABLE, value.worn.contact.region))) &&
+              Object.hasOwn(AutoMovieCoreHumanoidSurfaceRegions.TABLE, value.worn.contact.region))) &&
           (value.worn.hip === undefined ||
             (record(value.worn.hip) &&
               (value.worn.hip.side === "left" ||

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -69,7 +69,7 @@ export function alongGrip<Instant extends string>(
   const placed: ReturnType<typeof frame> = frame(start);
   if (!placed.success) return withContactWarnings(placed, posture, observed);
   const site: IAutoMovieRigidTransform = placed.value;
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     site.rotation,
     { x: 1, y: 0, z: 0 },
   );
@@ -79,8 +79,8 @@ export function alongGrip<Instant extends string>(
     -length / 2,
     Math.min(
       length / 2,
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(shoulder, site.position),
+      AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(shoulder, site.position),
         axis,
       ),
     ),

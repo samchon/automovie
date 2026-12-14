@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -20,7 +20,7 @@ describe("prepareScaledSprintBlockFoot", async () => {
     // Mirrors lateral rest x across left and right hips.
     const right = prepareScaledSprintBlockFoot(body, 0, identityWorld, "right", 45)(0.4);
     assert.ok(
-      Math.sign(front.ankle.x) === Math.sign(body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!.x),
+      Math.sign(front.ankle.x) === Math.sign(body.rest[AutoMovieCoreBoneIndex.leftUpperLeg]!.x),
     );
     assert.ok(Math.abs(front.ankle.x + right.ankle.x) < 1e-4);
   });

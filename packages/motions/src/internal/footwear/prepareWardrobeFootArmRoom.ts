@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -43,7 +43,7 @@ export function prepareWardrobeFootArmRoom(
               other,
               distance: segments[arm]!.shapes.flatMap((first) =>
                 segments[other]!.shapes.map((second) =>
-                  AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+                  AutoMovieCorePhysics.preparePhysicalShapePairDistance(
                     first,
                     second,
                   ),

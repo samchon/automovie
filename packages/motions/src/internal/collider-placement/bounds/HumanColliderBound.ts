@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
@@ -28,9 +28,9 @@ export function HumanColliderBound(
   if (shape.kind === "capsule")
     return { centre: origin, radius: shape.halfLength + shape.radius };
   if (shape.kind === "box")
-    return { centre: origin, radius: AutoMovieEngineVector3.length(shape.halfExtents) };
+    return { centre: origin, radius: AutoMovieCoreVector3.length(shape.halfExtents) };
   if (shape.kind === "hull") {
-    const hull: IAutoMoviePhysicalHullFaces.IHull = AutoMovieEnginePhysics.physicalShapeHull(
+    const hull: IAutoMoviePhysicalHullFaces.IHull = AutoMovieCorePhysics.physicalShapeHull(
       shape,
     );
     return { centre: hull.centre, radius: hull.radius };

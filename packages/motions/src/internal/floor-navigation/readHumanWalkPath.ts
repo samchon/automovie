@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineNavigationMesh,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreNavigationMesh,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanNavigation } from "../../authoring/AutoMovieMotionHumanNavigation";
@@ -12,7 +12,7 @@ export function readHumanWalkPath(
 ): AutoMovieMotionHumanNavigation.IWalkPathResult {
   const prepared = "route" in props.mesh
     ? { success: true as const, value: props.mesh, warnings: undefined }
-    : AutoMovieEngineNavigationMesh.prepare(props.mesh);
+    : AutoMovieCoreNavigationMesh.prepare(props.mesh);
   if (!prepared.success) return { ...prepared, value: null };
   if (prepared.value === null)
     throw new Error("An admitted navigation mesh must provide its route reader.");
@@ -29,7 +29,7 @@ export function readHumanWalkPath(
       ...notices,
     };
   }
-  const route: AutoMovieEngineNavigationMesh.IRoute = attempt.route;
+  const route: AutoMovieCoreNavigationMesh.IRoute = attempt.route;
   const origin: IAutoMovieVector3 | undefined = route.waypoints[0];
   if (origin === undefined)
     throw new Error("A prepared navigation route has no starting waypoint");
@@ -59,7 +59,7 @@ export function readHumanWalkPath(
   );
   const moves: boolean = crossing === undefined
     ? route.length > 0
-    : first !== undefined && [first, ...rest].some((point) => AutoMovieEngineVector3.distance(origin, point) > 0);
+    : first !== undefined && [first, ...rest].some((point) => AutoMovieCoreVector3.distance(origin, point) > 0);
   if (first === undefined || !moves) {
     if (errors.length === 0)
       errors.push({

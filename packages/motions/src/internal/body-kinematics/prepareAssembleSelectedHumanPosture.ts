@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieBone,
   IAutoMovieClampPose,
@@ -30,7 +30,7 @@ export function prepareAssembleSelectedHumanPosture(
   const bones: readonly IDirect[] = selected.map(
     ({ bone }: IAutoMovieBone): IDirect => ({
       bone,
-      index: AutoMovieEngineBoneIndex[bone],
+      index: AutoMovieCoreBoneIndex[bone],
     }),
   );
   const boneCount: number = bones.length;
@@ -44,7 +44,7 @@ export function prepareAssembleSelectedHumanPosture(
       const baseJoints: readonly IAutoMovieJointPose[] = base.joints;
       for (let i: number = 0; i < baseJoints.length; ++i) {
         const joint: IAutoMovieJointPose = baseJoints[i]!;
-        kept[AutoMovieEngineBoneIndex[joint.bone]] = joint;
+        kept[AutoMovieCoreBoneIndex[joint.bone]] = joint;
       }
     }
 
@@ -52,7 +52,7 @@ export function prepareAssembleSelectedHumanPosture(
     const turned: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
       turnHumanPosture(posture);
     const root: NonNullable<IAutoMoviePose["root"]> =
-      AutoMovieEngineTransform.of({ ...turned.position }, turned.rotation);
+      AutoMovieCoreTransform.of({ ...turned.position }, turned.rotation);
 
     // A direct joint's clamped record is made from its three angles; a base
     // record and a joint left at zero go through the record clamp.

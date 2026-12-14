@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -32,7 +32,7 @@ export function stepStance(
 ): IAutoMovieResult<IAutoMovieMotionHumanStep.IStance, IAutoMovieMotionError, null> {
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const rotation: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(UP)(entry.yaw);
+    AutoMovieCoreQuaternion.prepareAxisAngle(UP)(entry.yaw);
   const needs: INeed[] = [];
   const errors: IAutoMovieMotionError[] = [];
   const warnings: IAutoMovieMotionError[] = [];
@@ -88,7 +88,7 @@ export function stepStance(
     if (candidate === "stay") continue;
     const sum: IAutoMovieVector3 = needs.reduce(
       (total: IAutoMovieVector3, need: INeed): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.addScaled(total, need.direction, need.step),
+        AutoMovieCoreVector3.addScaled(total, need.direction, need.step),
       ZERO,
     );
     const norm: number = Math.hypot(sum.x, sum.z);
@@ -102,7 +102,7 @@ export function stepStance(
     let covered: boolean = true;
     for (const need of needs) {
       if (need.step === 0) continue;
-      const cosine: number = AutoMovieEngineVector3.dot(along, need.direction);
+      const cosine: number = AutoMovieCoreVector3.dot(along, need.direction);
       if (cosine <= 0) {
         covered = false;
         break;
@@ -115,7 +115,7 @@ export function stepStance(
         value: {
           candidate,
           root: {
-            position: AutoMovieEngineVector3.addScaled(entry.root, along, distance),
+            position: AutoMovieCoreVector3.addScaled(entry.root, along, distance),
             rotation,
           },
         },

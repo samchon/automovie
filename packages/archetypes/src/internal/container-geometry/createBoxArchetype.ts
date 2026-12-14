@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -65,8 +65,8 @@ export function createBoxArchetype(
   });
   builder.box(
     "box",
-    AutoMovieEngineVector3.create(width, height, depth),
-    AutoMovieEngineVector3.create(0, height / 2, 0),
+    AutoMovieCoreVector3.create(width, height, depth),
+    AutoMovieCoreVector3.create(0, height / 2, 0),
     { color: "#b98d5b" },
   );
   for (const [id, sign] of [
@@ -81,9 +81,9 @@ export function createBoxArchetype(
         kind: "handle",
         symmetry: "none",
         frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(wall, y, 0),
-          AutoMovieEngineVector3.create(sign, 0, 0),
-          AutoMovieEngineVector3.create(0, 0, 1),
+          AutoMovieCoreVector3.create(wall, y, 0),
+          AutoMovieCoreVector3.create(sign, 0, 0),
+          AutoMovieCoreVector3.create(0, 0, 1),
         ),
         extent: null,
         grip: "two-hand",
@@ -95,7 +95,7 @@ export function createBoxArchetype(
     const radius: number = 0.018;
     const halfLength: number = 0.11;
     function point(x: number, z: number): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.create(x, y, z);
+      return AutoMovieCoreVector3.create(x, y, z);
     }
     builder.rod(
       id + "-handle",
@@ -120,8 +120,8 @@ export function createBoxArchetype(
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
         point(center, 0),
-        AutoMovieEngineVector3.create(sign, 0, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(sign, 0, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "power",
@@ -133,22 +133,22 @@ export function createBoxArchetype(
     id: "top",
     kind: "stack-top",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, 0),
+      AutoMovieCoreVector3.create(0, height, 0),
     ),
     extent: [
-      AutoMovieEngineVector3.create(-width / 2, 0, -depth / 2),
-      AutoMovieEngineVector3.create(width / 2, 0, -depth / 2),
-      AutoMovieEngineVector3.create(width / 2, 0, depth / 2),
-      AutoMovieEngineVector3.create(-width / 2, 0, depth / 2),
+      AutoMovieCoreVector3.create(-width / 2, 0, -depth / 2),
+      AutoMovieCoreVector3.create(width / 2, 0, -depth / 2),
+      AutoMovieCoreVector3.create(width / 2, 0, depth / 2),
+      AutoMovieCoreVector3.create(-width / 2, 0, depth / 2),
     ],
   });
   builder.affordance({
     id: "front",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, height / 2, depth / 2),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, height / 2, depth / 2),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width,

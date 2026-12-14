@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeStageShaftProp } from "../../props/AutoMovieArchetypeStageShaftProp";
@@ -28,8 +28,8 @@ export function createStageShaftPropArchetype(
       builder.rod(
         "ornament",
         radius,
-        AutoMovieEngineVector3.create(0, lower, 0),
-        AutoMovieEngineVector3.create(0, height - radius, 0),
+        AutoMovieCoreVector3.create(0, lower, 0),
+        AutoMovieCoreVector3.create(0, height - radius, 0),
         {
           color: "#968ccc",
           round: true,
@@ -39,8 +39,8 @@ export function createStageShaftPropArchetype(
         builder.rod(
           "sideOrnament",
           0.058 * height,
-          AutoMovieEngineVector3.create(0, 0.83 * height, 0),
-          AutoMovieEngineVector3.create(0.15 * height, 0.8 * height, 0),
+          AutoMovieCoreVector3.create(0, 0.83 * height, 0),
+          AutoMovieCoreVector3.create(0.15 * height, 0.8 * height, 0),
           { color: "#bca6df", round: true },
         );
     },

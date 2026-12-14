@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
@@ -16,19 +16,19 @@ describe("prepareLieDownHips", () => {
 
   test("sets the rest pelvis on the root for an upright, unturned body", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+    const rest: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.hips]!;
     near(prepareLieDownHips({ body })(posture(0, 0)), { x: 0.4 + rest.x, y: 0.1 + rest.y, z: -1 + rest.z }, "upright");
   });
 
   test("turns the rest pelvis about +Y by the heading, x to -z at a quarter turn", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+    const rest: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.hips]!;
     near(prepareLieDownHips({ body })(posture(90, 0)), { x: 0.4 + rest.z, y: 0.1 + rest.y, z: -1 - rest.x }, "quarter");
   });
 
   test("tips the pelvis forward about the turned left axis, keeping its distance from the root", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+    const rest: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.hips]!;
     const lying: IAutoMovieVector3 = prepareLieDownHips({ body })(posture(0, 90));
     const offset: IAutoMovieVector3 = { x: lying.x - 0.4, y: lying.y - 0.1, z: lying.z + 1 };
     assert.ok(Math.abs(Math.hypot(offset.x, offset.y, offset.z) - Math.hypot(rest.x, rest.y, rest.z)) <= 1e-12);

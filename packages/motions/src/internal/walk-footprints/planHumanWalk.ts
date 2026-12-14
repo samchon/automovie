@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineGravity,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreGravity,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -61,7 +61,7 @@ export function planHumanWalk(
     ? context
     : { ...context, offset: context.offset + opening };
   const hip: number = context.body.measure.hipHeight;
-  const weight: number = AutoMovieEngineGravity.STANDARD * hip;
+  const weight: number = AutoMovieCoreGravity.STANDARD * hip;
   const speed: number =
     typeof props.speed === "number"
       ? props.speed
@@ -95,7 +95,7 @@ export function planHumanWalk(
   );
   const full: number = (props.stride ?? 1) * hip * natural;
   const longest: number = (props.stride ?? 1) * hip * LONGEST;
-  const floor: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
+  const floor: IAutoMovieVector3 = AutoMovieCoreVector3.horizontal(
     context.entry.posture.root,
   );
   const admittedGround: ReturnType<typeof prepareHumanWalkGround> | undefined =
@@ -152,14 +152,14 @@ export function planHumanWalk(
   const other: AutoMovieHumanSide = lead === "left" ? "right" : "left";
   // The closing pair is laid about the pelvis's rest place over the floor, at
   // the ankles' rest height, so the pelvis stops over the end of the way.
-  const pelvis: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
-    context.body.rest[AutoMovieEngineBoneIndex.hips]!,
+  const pelvis: IAutoMovieVector3 = AutoMovieCoreVector3.horizontal(
+    context.body.rest[AutoMovieCoreBoneIndex.hips]!,
   );
   const stance: IAutoMovieVector3 = {
     ...pelvis,
     y: ankleMiddle(
-      context.body.rest[AutoMovieEngineBoneIndex.leftFoot]!,
-      context.body.rest[AutoMovieEngineBoneIndex.rightFoot]!,
+      context.body.rest[AutoMovieCoreBoneIndex.leftFoot]!,
+      context.body.rest[AutoMovieCoreBoneIndex.rightFoot]!,
     ).y,
   };
   const leading: ReturnType<typeof prepareAnkleAt> = prepareAnkleAt(
@@ -191,9 +191,9 @@ export function planHumanWalk(
     // still bears at the preceding print.
     const support: IAutoMovieVector3 =
       center === undefined && path.length > 0 && closes
-        ? AutoMovieEngineVector3.addScaled(
+        ? AutoMovieCoreVector3.addScaled(
             place,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
               pelvis,
             ),

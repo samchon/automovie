@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieRigidTransform,
@@ -25,7 +25,7 @@ export function prepareRested(
       const placed: IAutoMovieRigidTransform | undefined = carrier(t);
       return placed === undefined
         ? offset
-        : AutoMovieEngineRigidTransform.prepareCompose(placed)(offset);
+        : AutoMovieCoreRigidTransform.prepareCompose(placed)(offset);
     },
   };
 }

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMoviePropBox,
   IAutoMovieVector3,
@@ -32,7 +32,7 @@ export function screenSockInterval(
   observed: readonly (readonly ISockObservedSolid[])[],
   observations: readonly number[],
 ): ISockFaceScreen[] {
-  const refinement: number = AutoMovieEngineFilmTolerance.REFINEMENT;
+  const refinement: number = AutoMovieCoreFilmTolerance.REFINEMENT;
   const occupied: IAutoMoviePropBox[] = observed[observations[0]!]!.map(
     (_, probe): IAutoMoviePropBox =>
       joinSockBoxes(
@@ -52,21 +52,21 @@ export function screenSockInterval(
     for (const [probe, box] of occupied.entries())
       if (sockFaceBoundsGap(sweep, box) < refinement) near.push(probe);
     if (near.length === 0) continue;
-    const position: IAutoMovieVector3 = AutoMovieEngineVector3.mean(endpoints);
+    const position: IAutoMovieVector3 = AutoMovieCoreVector3.mean(endpoints);
     // Translate and pad the extrema in the exact order used for the vertices.
     // Each component operation is monotone, so this encloses the whole cloud.
     const padded: IAutoMoviePropBox = {
-      min: AutoMovieEngineVector3.add(
+      min: AutoMovieCoreVector3.add(
         position,
-        AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.subtract(sweep.min, position),
+        AutoMovieCoreVector3.subtract(
+          AutoMovieCoreVector3.subtract(sweep.min, position),
           SOCK_FACE_PADDING_VECTOR,
         ),
       ),
-      max: AutoMovieEngineVector3.add(
+      max: AutoMovieCoreVector3.add(
         position,
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.subtract(sweep.max, position),
+        AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.subtract(sweep.max, position),
           SOCK_FACE_PADDING_VECTOR,
         ),
       ),

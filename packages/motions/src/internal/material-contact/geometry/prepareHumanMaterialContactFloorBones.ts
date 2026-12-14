@@ -1,8 +1,8 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -36,10 +36,10 @@ export function prepareHumanMaterialContactFloorBones(
       (segment: IAutoMovieMotionHumanColliders.ISegment): IFloorBoneAnchor[] =>
         segment.shapes.map(
           (shape: IAutoMovieMotionHumanColliders.ISegment["shapes"][number]) =>
-            AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor(shape),
+            AutoMovieCorePhysics.preparePhysicalShapeSurfaceAnchor(shape),
         ),
     );
-  const down: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const down: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     HUMAN_MATERIAL_CONTACT_NORMAL,
     -1,
   );
@@ -47,8 +47,8 @@ export function prepareHumanMaterialContactFloorBones(
     let best: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
     for (const segment of placed(bones)) {
       const direction: IAutoMovieVector3 =
-        AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(segment.pose.rotation),
+        AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.inverse(segment.pose.rotation),
           down,
         );
       for (const anchor of segment.prepared) {

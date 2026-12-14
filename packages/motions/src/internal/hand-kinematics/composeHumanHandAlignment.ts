@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 /**
@@ -8,8 +8,8 @@ function composed(
   world: IAutoMovieQuaternion,
   inverse: IAutoMovieQuaternion,
 ): IAutoMovieQuaternion {
-  return AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(world, inverse),
+  return AutoMovieCoreQuaternion.normalize(
+    AutoMovieCoreQuaternion.multiply(world, inverse),
   );
 }
 

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
@@ -17,11 +17,11 @@ export const checkBalanceScene: checkSceneTakes.IReader = {
     const caught = cue(slip, "caught");
     const pose = performance.bones("walker");
     const travel = (part: "leftFoot" | "rightFoot"): number => {
-      const index = AutoMovieEngineBoneIndex[part];
-      return AutoMovieEngineVector3.distance(pose(start)[index]!.worldPosition, pose(caught)[index]!.worldPosition);
+      const index = AutoMovieCoreBoneIndex[part];
+      return AutoMovieCoreVector3.distance(pose(start)[index]!.worldPosition, pose(caught)[index]!.worldPosition);
     };
-    assert(travel("leftFoot") > AutoMovieEngineFilmTolerance.SITE);
-    assert(travel("rightFoot") <= AutoMovieEngineFilmTolerance.SITE);
+    assert(travel("leftFoot") > AutoMovieCoreFilmTolerance.SITE);
+    assert(travel("rightFoot") <= AutoMovieCoreFilmTolerance.SITE);
     assert(cue(slip, "recovered") > caught);
     const responses = track.filter(({ name }) => name === "perturb");
     assert.equal(responses.length, 3);
@@ -42,14 +42,14 @@ export const checkBalanceScene: checkSceneTakes.IReader = {
       const riding = cue(ride, "riding");
       const beforeBrake = brake - 0.1;
       const read = performance.bones(subject);
-      const hips = AutoMovieEngineBoneIndex.hips;
+      const hips = AutoMovieCoreBoneIndex.hips;
       const at = (time: number) => read(time)[hips]!.worldPosition;
       assert(beforeBrake > riding);
       assert(at(beforeBrake).z - at(riding).z > 1, "the passenger moves with the actual bus");
       assert(Math.abs(
         at(beforeBrake).z - requireSceneResult(aisle(beforeBrake)).position.z -
         (at(riding).z - requireSceneResult(aisle(riding)).position.z),
-      ) <= AutoMovieEngineFilmTolerance.SITE, "the standing marker follows the aisle's world frame");
+      ) <= AutoMovieCoreFilmTolerance.SITE, "the standing marker follows the aisle's world frame");
     }
   },
 };

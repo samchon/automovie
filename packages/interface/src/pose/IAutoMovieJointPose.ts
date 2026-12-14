@@ -19,7 +19,7 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  * orientation, which reads as its axis frame's `neutral`
  * (`IAutoMovieAxisFrame`), not as clinical zero. Where the rest pose is
  * not clinical zero, such as a hanging arm, null and 0 differ. On an immobile
- * constraint axis, AutoMovieEngineKinematics.prepareValidateJointRom admits
+ * constraint axis, AutoMovieCoreKinematics.prepareValidateJointRom admits
  * both null and numeric zero and refuses nonzero motion. These declared numeric
  * limits do not certify a complete anatomical or dynamic outcome.
  */

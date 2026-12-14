@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -32,8 +32,8 @@ export function prepareCrutchStairsFlightFrameAt(
   climb: ICrutchStairsFlightClimb,
   start: IAutoMovieRigidTransform,
 ): (t: number) => IAutoMovieRigidTransform {
-  const forward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
-    ...AutoMovieEngineQuaternion.rotateVector(start.rotation, {
+  const forward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
+    ...AutoMovieCoreQuaternion.rotateVector(start.rotation, {
       x: 0,
       y: 0,
       z: 1,
@@ -42,18 +42,18 @@ export function prepareCrutchStairsFlightFrameAt(
   });
   function place(offset: IAutoMovieVector3): IAutoMovieRigidTransform {
     return {
-      position: AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(
+      position: AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.add(
           start.position,
-          AutoMovieEngineVector3.scale(forward, offset.z),
+          AutoMovieCoreVector3.scale(forward, offset.z),
         ),
-        AutoMovieEngineVector3.scale(UP, offset.y),
+        AutoMovieCoreVector3.scale(UP, offset.y),
       ),
       rotation: start.rotation,
     };
   }
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   function clamp(v: number): number {
     return share(Math.min(1, Math.max(0, v)));
   }
@@ -81,10 +81,10 @@ export function prepareCrutchStairsFlightFrameAt(
   );
   const lift: number = climb.riser + LIFT;
   const holding: ReturnType<
-    typeof AutoMovieEngineKeyframeSearch.prepareFirstContaining<ICrutchStairsFlightLeg>
-  > = AutoMovieEngineKeyframeSearch.prepareFirstContaining(legs);
+    typeof AutoMovieCoreKeyframeSearch.prepareFirstContaining<ICrutchStairsFlightLeg>
+  > = AutoMovieCoreKeyframeSearch.prepareFirstContaining(legs);
   const ended: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       legs.length,
       (index: number): number => legs[index]!.end,
     );

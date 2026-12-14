@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysicalGeometry } from "@automovie/engine";
+import { AutoMovieCorePhysicalGeometry } from "@automovie/core";
 import type { IAutoMovieActingRhythmError, IAutoMovieInspectionDiagnostics, IAutoMovieRigidTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
@@ -13,7 +13,7 @@ import { inspectFilmProduction } from "./inspectFilmProduction";
 import { projectMotionDiagnostics } from "./projectMotionDiagnostics";
 
 test("retains one prepared rhythm episode and draws its measured point only at its frame", async (): Promise<void> => {
-  const geometry = await AutoMovieEnginePhysicalGeometry.prepare();
+  const geometry = await AutoMovieCorePhysicalGeometry.prepare();
   const scene: THREE.Scene = new THREE.Scene();
   const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 50);
   const production = { scene, camera, seek: (): void => {}, dispose: (): void => {} };
@@ -78,7 +78,7 @@ test("retains one prepared rhythm episode and draws its measured point only at i
 
 describe("inspectFilmProduction collision reuse", (): void => {
   test("carries active fitted support and grip roles into their exact collision pairs", async (): Promise<void> => {
-    const geometry = await AutoMovieEnginePhysicalGeometry.prepare();
+    const geometry = await AutoMovieCorePhysicalGeometry.prepare();
     const scene: THREE.Scene = new THREE.Scene();
     const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 20);
     const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
@@ -205,7 +205,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
   });
 
   test("checks an earlier contact window without replaying the production checks", async (): Promise<void> => {
-    const geometry = await AutoMovieEnginePhysicalGeometry.prepare();
+    const geometry = await AutoMovieCorePhysicalGeometry.prepare();
     const scene: THREE.Scene = new THREE.Scene();
     const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 20);
     const shape: THREE.BoxGeometry = new THREE.BoxGeometry(0.2, 0.2, 0.2);
@@ -276,7 +276,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
   });
 
   test("sequential delivery reuse matches cold single-frame inspection and skips redundant placements", async (): Promise<void> => {
-    const geometry = await AutoMovieEnginePhysicalGeometry.prepare();
+    const geometry = await AutoMovieCorePhysicalGeometry.prepare();
     const scene: THREE.Scene = new THREE.Scene();
     const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
     const floorGeo: THREE.BoxGeometry = new THREE.BoxGeometry(10, 0.2, 10);
@@ -406,7 +406,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
   });
 
   test("does not reuse previous instant across a live skinned mesh", async (): Promise<void> => {
-    const geometry = await AutoMovieEnginePhysicalGeometry.prepare();
+    const geometry = await AutoMovieCorePhysicalGeometry.prepare();
     const scene: THREE.Scene = new THREE.Scene();
     const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
     const boxGeo: THREE.BoxGeometry = new THREE.BoxGeometry(0.4, 0.4, 0.4);

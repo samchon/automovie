@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type { IAutoMovieHumanVisemeWeights } from "@automovie/interface";
 
 import { visemeChannelWeights } from "./visemeChannelWeights";
@@ -12,5 +12,5 @@ export function layerVisemeWeights(
   visemes: IAutoMovieHumanVisemeWeights,
 ): void {
   for (const [name, weight] of visemeChannelWeights(visemes))
-    weights.set(name, AutoMovieEngineKinematics.clampExpressionWeight(weight));
+    weights.set(name, AutoMovieCoreKinematics.clampExpressionWeight(weight));
 }

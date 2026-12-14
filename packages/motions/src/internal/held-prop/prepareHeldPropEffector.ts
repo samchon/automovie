@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -87,32 +87,32 @@ export function prepareHeldPropEffector(
     row.effector.along ?? "fingers",
   );
   if (!heading.success) return withContactWarnings(heading, pointResult);
-  const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(socket, named.point);
+  const at: IAutoMovieVector3 = AutoMovieCoreVector3.add(socket, named.point);
   const along: IAutoMovieVector3 = across(axisOf, normal, heading.value);
   let ring: IGeometry["ring"];
   if (row.upright === true) {
-    const origin: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const origin: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       socket,
       held.frame.position,
     );
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       origin,
-      AutoMovieEngineVector3.scale(
+      AutoMovieCoreVector3.scale(
         normal,
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(at, origin),
+        AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.subtract(at, origin),
           normal,
         ),
       ),
     );
-    const radial: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const radial: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       at,
       centre,
     );
-    const radius: number = AutoMovieEngineVector3.length(radial);
+    const radius: number = AutoMovieCoreVector3.length(radial);
     let toward: IAutoMovieVector3;
     if (namedRim && radius > 0)
-      toward = AutoMovieEngineVector3.scale(radial, 1 / radius);
+      toward = AutoMovieCoreVector3.scale(radial, 1 / radius);
     else {
       const facing: ReturnType<typeof direction> = direction(
         row.effector.facing ?? "palm",
@@ -124,7 +124,7 @@ export function prepareHeldPropEffector(
       centre,
       radius,
       toward,
-      across: AutoMovieEngineVector3.cross(normal, toward),
+      across: AutoMovieCoreVector3.cross(normal, toward),
     };
   }
   const offset: IAutoMovieVector3 = humanHandPrepareOffset(
@@ -247,27 +247,27 @@ function across(
   direction: IAutoMovieVector3,
 ): IAutoMovieVector3 {
   function flat(vector: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.subtract(
+    return AutoMovieCoreVector3.subtract(
       vector,
-      AutoMovieEngineVector3.scale(
+      AutoMovieCoreVector3.scale(
         normal,
-        AutoMovieEngineVector3.dot(vector, normal),
+        AutoMovieCoreVector3.dot(vector, normal),
       ),
     );
   }
   const projected: IAutoMovieVector3 = flat(direction);
-  if (AutoMovieEngineVector3.length(projected) > ACROSS)
-    return AutoMovieEngineVector3.normalize(projected);
+  if (AutoMovieCoreVector3.length(projected) > ACROSS)
+    return AutoMovieCoreVector3.normalize(projected);
   const spare: IAutoMovieVector3 = (["fingers", "palm", "thumb"] as const)
     .map(
       (axis: AcrossSpareAxis): IAutoMovieVector3 => axisOf(axis),
     )
     .sort(
       (a: IAutoMovieVector3, b: IAutoMovieVector3): number =>
-        Math.abs(AutoMovieEngineVector3.dot(a, normal)) -
-        Math.abs(AutoMovieEngineVector3.dot(b, normal)),
+        Math.abs(AutoMovieCoreVector3.dot(a, normal)) -
+        Math.abs(AutoMovieCoreVector3.dot(b, normal)),
     )[0]!;
-  return AutoMovieEngineVector3.normalize(flat(spare));
+  return AutoMovieCoreVector3.normalize(flat(spare));
 }
 
 /**
@@ -284,23 +284,23 @@ function turning(
     let facing: IAutoMovieVector3 = fixed.normal;
     if (fixed.ring !== undefined) {
       const angle: number = (turn * Math.PI) / 180;
-      facing = AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(fixed.ring.toward, Math.cos(angle)),
-        AutoMovieEngineVector3.scale(fixed.ring.across, Math.sin(angle)),
+      facing = AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.scale(fixed.ring.toward, Math.cos(angle)),
+        AutoMovieCoreVector3.scale(fixed.ring.across, Math.sin(angle)),
       );
-      at = AutoMovieEngineVector3.add(
+      at = AutoMovieCoreVector3.add(
         fixed.ring.centre,
-        AutoMovieEngineVector3.scale(facing, fixed.ring.radius),
+        AutoMovieCoreVector3.scale(facing, fixed.ring.radius),
       );
     }
-    const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const from: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       at,
       fixed.offset,
     );
     return {
       surface: fixed.surface,
       shape: fixed.shape,
-      tool: weights(AutoMovieEngineVector3.scale(from, fixed.scale)),
+      tool: weights(AutoMovieCoreVector3.scale(from, fixed.scale)),
       facing: weights(facing),
       along: { ...along },
     };
@@ -319,8 +319,8 @@ function prepareWeights(
   axes: IGeometry["axes"],
 ): (vector: IAutoMovieVector3) => Record<WeightsEntryResult, number> {
   return (vector: IAutoMovieVector3): Record<WeightsEntryResult, number> => ({
-    fingers: AutoMovieEngineVector3.dot(vector, axes.fingers),
-    palm: AutoMovieEngineVector3.dot(vector, axes.palm),
-    thumb: AutoMovieEngineVector3.dot(vector, axes.thumb),
+    fingers: AutoMovieCoreVector3.dot(vector, axes.fingers),
+    palm: AutoMovieCoreVector3.dot(vector, axes.palm),
+    thumb: AutoMovieCoreVector3.dot(vector, axes.thumb),
   });
 }

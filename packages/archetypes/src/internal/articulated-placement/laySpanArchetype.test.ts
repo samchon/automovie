@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -79,14 +79,14 @@ test("refuses cyclic, repeated, missing, non-cylinder and radiusless lines witho
 function ends(parts: readonly IAutoMovieModelPart[], id: string): readonly [IAutoMovieVector3, IAutoMovieVector3] {
   const part: IAutoMovieModelPart = parts.find((candidate) => candidate.id === id)!;
   assert.ok(part.geometry.type === "primitive" && part.geometry.shape.type === "cylinder" && part.transform);
-  const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(part.transform.rotation, {
+  const half: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(part.transform.rotation, {
     x: 0,
     y: part.geometry.shape.height / 2,
     z: 0,
   });
   return [
-    AutoMovieEngineVector3.subtract(part.transform.translation, half),
-    AutoMovieEngineVector3.add(part.transform.translation, half),
+    AutoMovieCoreVector3.subtract(part.transform.translation, half),
+    AutoMovieCoreVector3.add(part.transform.translation, half),
   ];
 }
 

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionEvent,
@@ -131,8 +131,8 @@ export function prepareBaseballPosition(
           type: "offset",
           of: { type: "root" },
           transform: {
-            position: AutoMovieEngineVector3.add(
-              context.body.rest[AutoMovieEngineBoneIndex.hips]!,
+            position: AutoMovieCoreVector3.add(
+              context.body.rest[AutoMovieCoreBoneIndex.hips]!,
               params.glove!,
             ),
             rotation: PRESENTED,

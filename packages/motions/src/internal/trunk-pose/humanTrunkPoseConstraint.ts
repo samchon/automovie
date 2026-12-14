@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointConstraint,
@@ -14,7 +14,7 @@ export function humanTrunkPoseConstraint(
   body: IAutoMovieMotionHumanBody,
   bone: AutoMovieHumanoidBone,
 ): IAutoMovieJointConstraint | null {
-  return AutoMovieEngineKinematics.getConstraint(
+  return AutoMovieCoreKinematics.getConstraint(
     bone,
     readHumanBone(body, bone)?.constraint ?? null,
   );

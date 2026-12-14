@@ -10,7 +10,7 @@ import type { IAutoMovieRestFrame } from "./IAutoMovieRestFrame";
  * swivel (the chain root of `hingedArmSwivel.pose`), a test of whether every
  * swivel from `low` to `high` degrees reads past the joint's box in both of the
  * charts `decomposeJointRotationOnBasis` chooses between, so that
- * `AutoMovieEngineKinematics.prepareJointRomOvershoot` scores each of them
+ * `AutoMovieCoreKinematics.prepareJointRomOvershoot` scores each of them
  * above zero.
  */
 export namespace IAutoMovieBoxExcludedSwivels {
@@ -20,7 +20,7 @@ export namespace IAutoMovieBoxExcludedSwivels {
    * swivel (the chain root of `hingedArmSwivel.pose`), a test of whether every
    * swivel from `low` to `high` degrees reads past the joint's box in both of
    * the charts `decomposeJointRotationOnBasis` chooses between, so that
-   * `AutoMovieEngineKinematics.prepareJointRomOvershoot` scores each of them
+   * `AutoMovieCoreKinematics.prepareJointRomOvershoot` scores each of them
    * above zero.
    *
    * A rotation turned about a fixed axis by `ψ` has a matrix whose every entry
@@ -41,7 +41,7 @@ export namespace IAutoMovieBoxExcludedSwivels {
    *
    * Every refusal is certain. A sinusoid above `MARGIN` puts its angle past the
    * bound by more than `MARGIN` radians, the joints' tolerance
-   * (`AutoMovieEngineRomTolerance`, about 1.7e-4), far beyond the rounding of the fit, of the
+   * (`AutoMovieCoreRomTolerance`, about 1.7e-4), far beyond the rounding of the fit, of the
    * arc's ends and of the decomposition itself (near 1e-15); and an outer
    * angle's vector is then longer than `MARGIN`, past the gimbal band
    * (`sqrt(ε)`, 1.5e-8) inside which the decomposition pins that angle instead.
@@ -74,7 +74,7 @@ export namespace IAutoMovieBoxExcludedSwivels {
 
     /**
      * The frame a swing-twist gate is read in, as the overshoot reads it
-     * (`AutoMovieEngineKinematics.prepareScanJointRom`); omitted, a gated joint
+     * (`AutoMovieCoreKinematics.prepareScanJointRom`); omitted, a gated joint
      * refuses nothing.
      */
     joint?: IAutoMovieJointRotationFrame | undefined;

@@ -3,9 +3,9 @@ import { describe, test } from "vitest";
 import { AutoMovieArchetypeWashingMachine } from "@automovie/archetypes";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -51,7 +51,7 @@ describe("affordance operate lean", () => {
     posture: IAutoMovieMotionHumanPosture,
   ): void {
     const point: IAutoMovieVector3 = {
-      x: body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!.x,
+      x: body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!.x,
       y: body.measure.hipHeight + 0.27,
       z: 0.3,
     };
@@ -94,7 +94,7 @@ describe("affordance operate lean", () => {
     shoulderReads = 0;
 
     const read: IAutoMovieMotionHumanActionPlan.Read = trunk(motion);
-    const hip: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+    const hip: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.hips]!;
     const angle: number = (posture.pitch * Math.PI) / 180;
     const expected: IAutoMovieVector3 = {
       x: posture.root.x,
@@ -133,7 +133,7 @@ describe("affordance operate lean", () => {
     const base = motionActionContext(body, {}, { offset, posture, supports: [] });
     const shoulder: IAutoMovieVector3 = body.poseResolution
       .prepareBones(["rightUpperArm"])
-      .map(base.entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+      .map(base.entry.pose)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
     const arm: number = body.measure.upperArm + body.measure.forearm;
     const wristOffset: IAutoMovieVector3 = prepareHumanHandMovingTarget(
       body,
@@ -151,7 +151,7 @@ describe("affordance operate lean", () => {
     };
     const frame: IAutoMovieRigidTransform = {
       position,
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
     };
     const slider: IAutoMovieAffordance = {
       id: "slide",
@@ -160,7 +160,7 @@ describe("affordance operate lean", () => {
       travel: 0.1,
       frame: {
         translation: ZERO,
-        rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
+        rotation: AutoMovieCoreQuaternion.prepareAxisAngle(
           { x: 1, y: 0, z: 0 },
         )(-90),
         scale: { x: 1, y: 1, z: 1 },
@@ -365,7 +365,7 @@ describe("affordance operate washer stop", () => {
     // working shoulder with the handle's arc, keeping both ends in front.
     const yaw: number = 90 - 94 / 2;
     const angle: number = yaw * Math.PI / 180;
-    const shoulder: number = body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!.x;
+    const shoulder: number = body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!.x;
     const hinge: IAutoMovieVector3 = washer.affordance("door").frame.translation;
     const width: number = washer.affordance("doorHandle").frame.translation.x - hinge.x;
     const distance: number = width + 0.3;

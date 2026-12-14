@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 /**
  * The out-and-back weight at a ratio of a cycle: out by the minimum-jerk share
@@ -7,8 +7,8 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
  * Returns: The reader of the weight from the ratio.
  */
 export function prepareHumanStrokeSwing(): (ratio: number) => number {
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (ratio: number): number =>
     ratio < 0.5 ? share(2 * ratio) : share(2 - 2 * ratio);
 }

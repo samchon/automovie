@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import type { IMonotoneInverseDomain } from "./readOrderedMonotoneInverses-operations/IMonotoneInverseDomain";
 
@@ -15,7 +15,7 @@ export function readOrderedMonotoneInverses(
   while (last > first && targets[last - 1]! > atEnd) --last;
   if (first === last) return times;
 
-  const after: (value: number) => number = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+  const after: (value: number) => number = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
     targets.length,
     (index: number): number => targets[index]!,
   );

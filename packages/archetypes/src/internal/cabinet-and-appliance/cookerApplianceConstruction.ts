@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { APPLIANCE_CONSTRUCTION_DARK } from "./APPLIANCE_CONSTRUCTION_DARK";
@@ -29,20 +29,20 @@ export function cookerApplianceConstruction(builder: ApplianceConstructionBuilde
   const body: number = depth - APPLIANCE_CONSTRUCTION_ESTIMATES.door;
   builder.box(
     "body",
-    AutoMovieEngineVector3.create(width, height, body),
-    AutoMovieEngineVector3.create(0, height / 2, body / 2),
+    AutoMovieCoreVector3.create(width, height, body),
+    AutoMovieCoreVector3.create(0, height / 2, body / 2),
     {
       color: APPLIANCE_CONSTRUCTION_WHITE,
     },
   );
   builder.box(
     "fascia",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       width,
       APPLIANCE_CONSTRUCTION_ESTIMATES.fascia,
       APPLIANCE_CONSTRUCTION_ESTIMATES.door,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       height - APPLIANCE_CONSTRUCTION_ESTIMATES.fascia / 2,
       body + APPLIANCE_CONSTRUCTION_ESTIMATES.door / 2,
@@ -51,12 +51,12 @@ export function cookerApplianceConstruction(builder: ApplianceConstructionBuilde
   );
   builder.box(
     "plinth",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       width,
       APPLIANCE_CONSTRUCTION_ESTIMATES.plinth,
       APPLIANCE_CONSTRUCTION_ESTIMATES.door,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       APPLIANCE_CONSTRUCTION_ESTIMATES.plinth / 2,
       body + APPLIANCE_CONSTRUCTION_ESTIMATES.door / 2,
@@ -66,12 +66,12 @@ export function cookerApplianceConstruction(builder: ApplianceConstructionBuilde
   const door: number = height - APPLIANCE_CONSTRUCTION_ESTIMATES.fascia - APPLIANCE_CONSTRUCTION_ESTIMATES.plinth;
   builder.box(
     "oven-door",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       width,
       door,
       APPLIANCE_CONSTRUCTION_ESTIMATES.door,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       APPLIANCE_CONSTRUCTION_ESTIMATES.plinth + door / 2,
       body + APPLIANCE_CONSTRUCTION_ESTIMATES.door / 2,
@@ -82,15 +82,15 @@ export function cookerApplianceConstruction(builder: ApplianceConstructionBuilde
   builder.rod(
     "oven-handle",
     0.01,
-    AutoMovieEngineVector3.create(-0.22, handleY, depth + 0.03),
-    AutoMovieEngineVector3.create(0.22, handleY, depth + 0.03),
+    AutoMovieCoreVector3.create(-0.22, handleY, depth + 0.03),
+    AutoMovieCoreVector3.create(0.22, handleY, depth + 0.03),
     { color: APPLIANCE_CONSTRUCTION_METAL },
   );
   builder.affordance({
     id: "top",
     kind: "stack-top",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, body / 2),
+      AutoMovieCoreVector3.create(0, height, body / 2),
     ),
     extent: rectangleApplianceConstruction(width, body),
   });
@@ -102,15 +102,15 @@ export function cookerApplianceConstruction(builder: ApplianceConstructionBuilde
       builder.rod(
         `zone-${k}`,
         diameter / 2,
-        AutoMovieEngineVector3.create(x, height - 0.004, z),
-        AutoMovieEngineVector3.create(x, height, z),
+        AutoMovieCoreVector3.create(x, height - 0.004, z),
+        AutoMovieCoreVector3.create(x, height, z),
         { color: APPLIANCE_CONSTRUCTION_DARK },
       );
       builder.affordance({
         id: `zone${k}`,
         kind: "stack-top",
         frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieEngineVector3.create(x, height, z),
+          AutoMovieCoreVector3.create(x, height, z),
         ),
         extent: rectangleApplianceConstruction(diameter, diameter),
       });
@@ -119,8 +119,8 @@ export function cookerApplianceConstruction(builder: ApplianceConstructionBuilde
       builder.rod(
         `knob-${k}`,
         0.018,
-        AutoMovieEngineVector3.create(knobX, knobY, depth),
-        AutoMovieEngineVector3.create(knobX, knobY, depth + 0.025),
+        AutoMovieCoreVector3.create(knobX, knobY, depth),
+        AutoMovieCoreVector3.create(knobX, knobY, depth + 0.025),
         { color: "#55595f" },
       );
     },

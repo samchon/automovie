@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPreparedCurve,
@@ -23,7 +23,7 @@ export function preparePosition(
   start: number,
   end: number,
   required: readonly number[],
-  lift: AutoMovieEngineMotionKeyCurve.IPrepared | undefined,
+  lift: AutoMovieCoreMotionKeyCurve.IPrepared | undefined,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedCurve | null> {
   let coefficients: number[] = [];
   const placed: ReturnType<typeof placeHumanFittedKeys<IFallKey>> = placeHumanFittedKeys<IFallKey>({
@@ -48,14 +48,14 @@ export function preparePosition(
           coefficients.push(u, ru, (3 * slope - 2 * ru - rv) / h, (ru + rv - 2 * slope) / (h * h));
         }
       }
-      const segmentAt: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareSegment(keys.length, (i: number): number => keys[i]!, "next");
+      const segmentAt: (t: number) => number = AutoMovieCoreKeyframeSearch.prepareSegment(keys.length, (i: number): number => keys[i]!, "next");
       return (t: number): number => {
         const segment: number = segmentAt(t);
         const dt: number = t - keys[segment]!;
         const index: number = segment * 12;
         const want: IAutoMovieVector3 = state(t).position;
         const dy: number = evaluate(index + 4, dt) - (want.y + (lift?.at(t) ?? 0));
-        return Math.hypot(evaluate(index, dt) - want.x, dy, evaluate(index + 8, dt) - want.z) / AutoMovieEngineFilmTolerance.REFINEMENT;
+        return Math.hypot(evaluate(index, dt) - want.x, dy, evaluate(index + 8, dt) - want.z) / AutoMovieCoreFilmTolerance.REFINEMENT;
       };
     },
   });
@@ -71,7 +71,7 @@ export function preparePosition(
 
   function liftAt(time: number): ILift {
     if (lift === undefined) return ZERO_LIFT;
-    const sample: AutoMovieEngineMotionKeyCurve.ISample<number, number> = lift.sample(
+    const sample: AutoMovieCoreMotionKeyCurve.ISample<number, number> = lift.sample(
       time,
     );
     return {

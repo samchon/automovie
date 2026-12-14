@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -111,7 +111,7 @@ export function preparePackedHumanDisplay(
     const sampleStride: number = rowsPerSample * PACKED_HUMAN_DISPLAY_STRIDE;
     const boneIndices: Int32Array = new Int32Array(orderLength);
     for (let b: number = 0; b < orderLength; ++b)
-      boneIndices[b] = AutoMovieEngineBoneIndex[order[b]!];
+      boneIndices[b] = AutoMovieCoreBoneIndex[order[b]!];
     const resolveBones: IHumanPoseBones = resolverFor(body, order);
 
     function packPoseInto(

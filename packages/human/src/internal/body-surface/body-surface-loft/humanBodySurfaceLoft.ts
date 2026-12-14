@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineLoftChain,
-  AutoMovieEngineLoftStations,
-} from "@automovie/engine";
+  AutoMovieCoreLoftChain,
+  AutoMovieCoreLoftStations,
+} from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanSurfaceBoundary,
@@ -81,8 +81,8 @@ export function humanBodySurfaceLoft(
   if (high?.warnings !== undefined) warnings.push(...high.warnings);
   if (high?.success === false) return { ...high, warnings };
   const topY: number = topTip ?? high?.value ?? humanBodySurfaceReadEndHeight(target, "top");
-  const stations: ReturnType<typeof AutoMovieEngineLoftStations.bisect> =
-    AutoMovieEngineLoftStations.bisect(
+  const stations: ReturnType<typeof AutoMovieCoreLoftStations.bisect> =
+    AutoMovieCoreLoftStations.bisect(
       target,
       bottomY,
       topY,
@@ -144,8 +144,8 @@ export function humanBodySurfaceLoft(
       emit.push((): number[] => end.ring);
       continue;
     }
-    const ring: ReturnType<typeof AutoMovieEngineLoftChain.ring> =
-      AutoMovieEngineLoftChain.ring(target, y, phases);
+    const ring: ReturnType<typeof AutoMovieCoreLoftChain.ring> =
+      AutoMovieCoreLoftChain.ring(target, y, phases);
     if (ring.warnings !== undefined) warnings.push(...ring.warnings);
     if (!ring.success) return { ...ring, warnings };
     ringPhases.push(phases);

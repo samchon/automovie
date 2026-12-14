@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieAngleRange,
@@ -102,16 +102,16 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       ),
     );
   const uppers: Readonly<Record<QuadrupedScapulaBone, IAutoMovieVector3>> = {
-    leftForeScapula: AutoMovieEngineVector3.subtract(
+    leftForeScapula: AutoMovieCoreVector3.subtract(
       source.limbs.leftFore[1]!,
       source.limbs.leftFore[0]!,
     ),
-    rightForeScapula: AutoMovieEngineVector3.subtract(
+    rightForeScapula: AutoMovieCoreVector3.subtract(
       source.limbs.rightFore[1]!,
       source.limbs.rightFore[0]!,
     ),
   };
-  const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({
+  const pitch = AutoMovieCoreQuaternion.prepareAxisAngle({
     x: 1,
     y: 0,
     z: 0,
@@ -280,7 +280,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         let maximum: number = Infinity;
         for (const { input } of fore) {
           cutsQuadrupedForeRoot(input, circles);
-          const span: number = AutoMovieEngineVector3.distance(input.joint.glenoid, input.joint.pivot) + input.reach.maximum;
+          const span: number = AutoMovieCoreVector3.distance(input.joint.glenoid, input.joint.pivot) + input.reach.maximum;
           const centre: number = input.target.z - input.joint.pivot.z;
           minimum = Math.max(minimum, centre - span);
           maximum = Math.min(maximum, centre + span);
@@ -345,7 +345,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     const axial: QuadrupedPosePlanGoals = {
       neck: {
         kind: "rotation",
-        rotation: AutoMovieEngineQuaternion.multiply(
+        rotation: AutoMovieCoreQuaternion.multiply(
           pitch(nod),
           neutral.frames[QUADRUPED_SKELETON_INDEX.neck]!
             .rotation,
@@ -446,7 +446,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       bone: QuadrupedPosePlanAxial,
       angle: number,
     ): QuadrupedPosePlanGoal {
-      const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         preview.frames[QUADRUPED_SKELETON_INDEX[bone]]!.rotation,
         { x: 0, y: 1, z: 0 },
       );
@@ -512,7 +512,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
           throw new RangeError(`The ${limb} support plane faces down`);
         const run: number =
           normal.x * (x - point.x) + normal.z * (goal.z - point.z);
-        endpoint = AutoMovieEngineVector3.addScaled(
+        endpoint = AutoMovieCoreVector3.addScaled(
           { x, y: point.y - run / normal.y, z: goal.z },
           normal,
           offset,
@@ -705,7 +705,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         const solution: IQuadrupedForeSolution | undefined = fit(y);
         if (solution !== undefined) fitted.set(target, solution);
         else if (adjust && target.adjustSwing) {
-          const span: number = AutoMovieEngineVector3.distance(input.joint.glenoid, input.joint.pivot) + input.reach.maximum;
+          const span: number = AutoMovieCoreVector3.distance(input.joint.glenoid, input.joint.pivot) + input.reach.maximum;
           const middle: number = input.joint.pivot.z;
           const swung: IQuadrupedForeRootFit<IQuadrupedForeSolution> | undefined = nearestQuadrupedForeRoot(
             input.target.z,

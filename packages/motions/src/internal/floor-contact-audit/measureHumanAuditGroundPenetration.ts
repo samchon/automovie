@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEnginePhysics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCorePhysics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanAuditMeasure,
@@ -47,21 +47,21 @@ export function measureHumanAuditGroundPenetration(
   // Each segment's shapes' bounds, prepared once with the segment.
   const place: ReturnType<
     typeof prepareHumanColliderPlacementPlace<
-      ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowest>[]
+      ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeBoundsLowest>[]
     >
   > = prepareHumanColliderPlacementPlace(
     body.colliders.segments,
     (
       segment: IAutoMovieMotionHumanColliders.ISegment,
     ): ReturnType<
-      typeof AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowest
+      typeof AutoMovieCorePhysics.preparePhysicalShapeBoundsLowest
     >[] =>
       segment.shapes.map(
         (
           shape: IAutoMoviePhysicalShape,
         ): ReturnType<
-          typeof AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowest
-        > => AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowest(shape),
+          typeof AutoMovieCorePhysics.preparePhysicalShapeBoundsLowest
+        > => AutoMovieCorePhysics.preparePhysicalShapeBoundsLowest(shape),
       ),
   );
   const bonesAt: (t: number) => IAutoMovieResolvedBones =
@@ -74,7 +74,7 @@ export function measureHumanAuditGroundPenetration(
     for (const { bone, pose, shapes, prepared } of place(bonesAt(t)))
       for (let s: number = 0; s < shapes.length; ++s) {
         const leg: AutoMovieHumanSide | undefined =
-          LEGS[AutoMovieEngineBoneIndex[bone]];
+          LEGS[AutoMovieCoreBoneIndex[bone]];
         const level: HumanAuditFloor | null =
           leg === undefined ? floor : leg === "left" ? left : right;
         if (level === null) continue;

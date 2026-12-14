@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPropFlight,
@@ -118,7 +118,7 @@ export function solveHumanHoldSeat(
   // A read at the opening would select the very wear whose seat is being found.
   const outgoing: number = w.bone === undefined
     ? w.start
-    : AutoMovieEngineMath.adjacentFloat64(w.start, false);
+    : AutoMovieCoreMath.adjacentFloat64(w.start, false);
   const drive: IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan | undefined =
     w.bone === undefined ? undefined : prop?.driven?.at(outgoing);
   const before: IAutoMovieRigidTransform = input.flightEndpoint ?? flight?.frame(w.start) ?? (

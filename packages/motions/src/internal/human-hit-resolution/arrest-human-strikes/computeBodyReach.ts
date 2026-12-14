@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -30,18 +30,18 @@ export function computeBodyReach(body: IAutoMovieMotionHumanBody): number {
       chain[index] = 0;
       return 0;
     }
-    const own: number = AutoMovieEngineVector3.length(bone.rest.translation);
+    const own: number = AutoMovieCoreVector3.length(bone.rest.translation);
     const parentLength: number =
       bone.parent === null
         ? 0
-        : chainLength(AutoMovieEngineBoneIndex[bone.parent]);
+        : chainLength(AutoMovieCoreBoneIndex[bone.parent]);
     const total: number = own + parentLength;
     chain[index] = total;
     return total;
   }
 
   function shapeRadius(shape: IAutoMoviePhysicalShape): number {
-    const shift: number = AutoMovieEngineVector3.length(
+    const shift: number = AutoMovieCoreVector3.length(
       shape.transform.position,
     );
     switch (shape.kind) {
@@ -50,11 +50,11 @@ export function computeBodyReach(body: IAutoMovieMotionHumanBody): number {
       case "capsule":
         return shift + shape.halfLength + shape.radius;
       case "box":
-        return shift + AutoMovieEngineVector3.length(shape.halfExtents);
+        return shift + AutoMovieCoreVector3.length(shape.halfExtents);
       case "hull": {
         let farthest: number = 0;
         for (const point of shape.points)
-          farthest = Math.max(farthest, AutoMovieEngineVector3.length(point));
+          farthest = Math.max(farthest, AutoMovieCoreVector3.length(point));
         return shift + farthest;
       }
     }
@@ -63,10 +63,10 @@ export function computeBodyReach(body: IAutoMovieMotionHumanBody): number {
   let reach: number = 0;
   for (const segment of body.colliders.segments) {
     const boneIndex: number =
-      AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone];
+      AutoMovieCoreBoneIndex[segment.bone as AutoMovieHumanoidBone];
     if (boneIndex === undefined) continue;
     const base: number =
-      chainLength(boneIndex) + AutoMovieEngineVector3.length(segment.offset);
+      chainLength(boneIndex) + AutoMovieCoreVector3.length(segment.offset);
     for (const shape of segment.shapes)
       reach = Math.max(reach, base + shapeRadius(shape));
   }

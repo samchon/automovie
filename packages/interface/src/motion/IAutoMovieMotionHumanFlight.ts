@@ -40,7 +40,7 @@ export interface IAutoMovieMotionHumanFlight {
   /**
    * The whole-body angular momentum about the centre of mass: given, world kg
    * m²/s, or solved from the turns the flight must make
-   * (`AutoMovieEngineMotionAirborneTakeoff`).
+   * (`AutoMovieCoreMotionAirborneTakeoff`).
    */
   momentum:
     | IAutoMovieMotionHumanFlightMomentum

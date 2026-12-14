@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -67,7 +67,7 @@ export function prepareHumanKeptReachAdmission(
         ...forward(mine, theirs, ownArm).map((pair) => pair.depth),
         ...reverse(theirs, mine, intoArm).map((pair) => pair.depth),
       );
-      if (depth > AutoMovieEngineFilmTolerance.SELF)
+      if (depth > AutoMovieCoreFilmTolerance.SELF)
         failures.push({ time, depth });
     }
     // Inspect the actual curve inside each solver interval as well as at its

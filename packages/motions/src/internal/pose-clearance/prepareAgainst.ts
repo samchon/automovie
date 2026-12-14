@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShape,
@@ -10,8 +10,8 @@ import type { IShapeDistance } from "./IShapeDistance";
 export function prepareAgainst(
   shapes: readonly IAutoMoviePhysicalShape[],
   against: readonly Pick<IAutoMovieMotionHumanColliders.IFramed, "shapes">[],
-  prepare: typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance =
-    AutoMovieEnginePhysics.preparePhysicalShapePairDistance,
+  prepare: typeof AutoMovieCorePhysics.preparePhysicalShapePairDistance =
+    AutoMovieCorePhysics.preparePhysicalShapePairDistance,
 ): IAgainst {
   return against.map((other) =>
     shapes.map((shape) =>

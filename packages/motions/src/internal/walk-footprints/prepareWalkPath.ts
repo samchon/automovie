@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IWalkPath } from "./IWalkPath";
@@ -33,7 +33,7 @@ export function prepareWalkPath(points: readonly IAutoMovieVector3[]): IWalkPath
     });
   // The index of the segment that holds an arc length, the earlier one at a
   // shared point.
-  const segmentAt: (s: number) => number = AutoMovieEngineKeyframeSearch.prepareSegment(
+  const segmentAt: (s: number) => number = AutoMovieCoreKeyframeSearch.prepareSegment(
     cumulative.length,
     (index: number): number => cumulative[index]!,
     "previous",

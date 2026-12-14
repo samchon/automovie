@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieRigidTransform,
@@ -97,7 +97,7 @@ export function prepareDriverTowedCartDriverArchetype(
           const segment: IArchetypeTowedLineTail | undefined = tail?.value ?? undefined;
           const span: IAutoMovieVector3 | undefined = segment === undefined
             ? undefined
-            : AutoMovieEngineVector3.subtract(segment.from, segment.to);
+            : AutoMovieCoreVector3.subtract(segment.from, segment.to);
           if (segment === undefined || span === undefined ||
               (span.x === 0 && span.y === 0 && span.z === 0)) {
             const failure: ReturnType<typeof refuseArchetypeOperation> = refuseArchetypeOperation({
@@ -115,16 +115,16 @@ export function prepareDriverTowedCartDriverArchetype(
               warnings,
             };
           }
-          const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(span);
+          const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(span);
           const palm: IAutoMovieVector3 = nominal.value.translation;
-          const grip: IAutoMovieVector3 = AutoMovieEngineMath.closestPointsBetweenSegments(
+          const grip: IAutoMovieVector3 = AutoMovieCoreMath.closestPointsBetweenSegments(
             segment.to, segment.from, palm, palm,
           ).pointA;
           // A vertical tangent leaves the roll about the line free. Use +X
           // there because projecting the usual world up would vanish.
           const normal: IAutoMovieVector3 = along.x === 0 && along.z === 0
             ? { x: 1, y: 0, z: 0 }
-            : AutoMovieEngineVector3.addScaled({ x: 0, y: 1, z: 0 }, along, -along.y);
+            : AutoMovieCoreVector3.addScaled({ x: 0, y: 1, z: 0 }, along, -along.y);
           const value: IAutoMovieTransform = AutoMovieArchetypeFrame.facing(
             grip,
             normal,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieVector3,
@@ -35,13 +35,13 @@ export function prepareHumanShufflePivotRise(
 ): (index: number, ratio: number) => number {
   const heel: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "heel")();
   const ball: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "ball")();
-  const reach: number = AutoMovieEngineVector3.distance(heel, ball);
+  const reach: number = AutoMovieCoreVector3.distance(heel, ball);
   const top: number =
     reach > 0
       ? (Math.asin(Math.min(1, shuffle.clearance / reach)) * 180) / Math.PI
       : 0;
   const share: (u: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+    AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
   const last: number = shuffle.count - 1;
   return (index: number, ratio: number): number =>
     top *

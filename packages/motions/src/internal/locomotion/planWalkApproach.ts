@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -99,7 +99,7 @@ export function planWalkApproach(
   const turned: number = turnBetween(began.yaw, last.yaw);
   const there: IAutoMovieMotionHumanApproach.IAim = {
     point: prepareHumanFramePoint({ origin: last.position, yaw: turned })(
-      AutoMovieEngineVector3.subtract(aimed.point, began.position),
+      AutoMovieCoreVector3.subtract(aimed.point, began.position),
     ),
     normal: prepareHumanFramePoint({
       origin: { x: 0, y: 0, z: 0 },

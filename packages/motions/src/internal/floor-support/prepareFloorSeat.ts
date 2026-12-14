@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -90,9 +90,9 @@ export function prepareFloorSeat(
       resolve({ ...posture, limbs: {} }).pose,
     );
     const leftHip: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex.leftUpperLeg]!.worldPosition;
     const rightHip: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex.rightUpperLeg]!.worldPosition;
     const floor: IHumanFramePrepared = prepareHumanFrame({
       origin: {
         x: (leftHip.x + rightHip.x) / 2,
@@ -105,31 +105,31 @@ export function prepareFloorSeat(
       ...posture.limbs,
       leftLeg: leftLeg(
         floor,
-        bones[AutoMovieEngineBoneIndex.leftFoot]!,
-        bones[AutoMovieEngineBoneIndex.leftLowerLeg]!,
+        bones[AutoMovieCoreBoneIndex.leftFoot]!,
+        bones[AutoMovieCoreBoneIndex.leftLowerLeg]!,
         s,
       ),
       rightLeg: rightLeg(
         floor,
-        bones[AutoMovieEngineBoneIndex.rightFoot]!,
-        bones[AutoMovieEngineBoneIndex.rightLowerLeg]!,
+        bones[AutoMovieCoreBoneIndex.rightFoot]!,
+        bones[AutoMovieCoreBoneIndex.rightLowerLeg]!,
         s,
       ),
     };
     if (side) {
       const hand: IAutoMovieResolvedBone =
-        bones[AutoMovieEngineBoneIndex.leftHand]!;
+        bones[AutoMovieCoreBoneIndex.leftHand]!;
       // The hand goes down beside the body where the arm, `REACH` of its length out, meets the floor from the shoulder; straight under the shoulder when even that is short.
       const shoulder: IAutoMovieVector3 =
-        bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition;
+        bones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition;
       const elbow: IAutoMovieVector3 =
-        bones[AutoMovieEngineBoneIndex.leftLowerArm]!.worldPosition;
+        bones[AutoMovieCoreBoneIndex.leftLowerArm]!.worldPosition;
       const arm: number =
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(elbow, shoulder),
+        AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(elbow, shoulder),
         ) +
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(hand.worldPosition, elbow),
+        AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(hand.worldPosition, elbow),
         );
       const out: number = Math.sqrt(
         Math.max(0, (FLOOR_SEAT_REACH * arm) ** 2 - (shoulder.y - wrist) ** 2),
@@ -140,12 +140,12 @@ export function prepareFloorSeat(
         z: 0,
       });
       limbs.leftArm = {
-        point: AutoMovieEngineVector3.prepareLerp(hand.worldPosition, {
+        point: AutoMovieCoreVector3.prepareLerp(hand.worldPosition, {
           x: shoulder.x + aside.x,
           y: wrist,
           z: shoulder.z + aside.z,
         })(s),
-        rotation: AutoMovieEngineQuaternion.prepareSlerp(
+        rotation: AutoMovieCoreQuaternion.prepareSlerp(
           hand.worldRotation,
           handFacing({
             fingers: floor.direction({ x: 1, y: 0, z: 0 }),

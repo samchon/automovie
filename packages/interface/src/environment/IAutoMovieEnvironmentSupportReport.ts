@@ -43,7 +43,7 @@ export namespace IAutoMovieEnvironmentSupportReport {
      */
     buildings?: readonly IBuilding[];
 
-    /** Contact slack in metres. Defaults to `AutoMovieEngineSupportTolerance`. */
+    /** Contact slack in metres. Defaults to `AutoMovieCoreSupportTolerance`. */
     tolerance?: number;
   }
 

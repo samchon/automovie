@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieVector3,
@@ -17,13 +17,13 @@ export function humanSwordWeak(
   tool: IAutoMovieMotionHumanStrikingHeld.ITool,
   frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
+  return AutoMovieCoreVector3.add(
     frame.point,
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       frame.rotation,
-      AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.subtract(
         tool.tip,
-        AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.scale(
           tool.axis,
           HUMAN_SWORD_THIRDS[0] * tool.length,
         ),

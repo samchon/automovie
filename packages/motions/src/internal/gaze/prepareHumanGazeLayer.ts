@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanGaze,
@@ -75,7 +75,7 @@ export function prepareHumanGazeLayer(
     return readers[index]!.start;
   }
   const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(readers.length, startAt);
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(readers.length, startAt);
   return {
     name,
 

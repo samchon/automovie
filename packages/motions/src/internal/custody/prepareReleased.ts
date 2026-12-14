@@ -1,4 +1,4 @@
-import { AutoMovieEngineAir, AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreAir, AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieBallisticSolution,
   IAutoMovieMotionError,
@@ -45,10 +45,10 @@ export function prepareReleased<Instant extends string>(
     if (!speed.success) return () => speed;
     return (release: IReleased): IAutoMovieResult<IPlannedAim, IAutoMovieMotionError, null> => {
       const solution: IAutoMovieBallisticSolution | null =
-        AutoMovieEngineAir.prepareSolveBallisticLaunch(
+        AutoMovieCoreAir.prepareSolveBallisticLaunch(
           release.point,
           speed.value,
-          AutoMovieEngineGravity.DOWN,
+          AutoMovieCoreGravity.DOWN,
           aim.arc === "high" ? "high" : "direct",
         )(aim.point);
       if (solution === null)
@@ -86,7 +86,7 @@ export function prepareReleased<Instant extends string>(
       prepareHumanCustodyRebound(
         floor,
         restitution!,
-        AutoMovieEngineGravity.STANDARD,
+        AutoMovieCoreGravity.STANDARD,
         release.ball,
       )(release.point, hand, release.back! - release.time);
     if (velocity === undefined)

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -165,14 +165,14 @@ export function prepareHumanEquestrianRide(
 
   const fade: number = Math.min(0.2, end / 2);
   const length: number = context.body.measure.thigh;
-  const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(origin.rotation),
-    AutoMovieEngineVector3.subtract(saddle, origin.position),
+  const offset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(origin.rotation),
+    AutoMovieCoreVector3.subtract(saddle, origin.position),
   );
   // Each of the four joints' range, which no second changes, and where its twist ends when the rider looks back.
   function prepareJoint(bone: AutoMovieHumanoidBone, weight: number): ITrunkJoint {
-    const limits: ReturnType<typeof AutoMovieEngineKinematics.getConstraint> =
-      AutoMovieEngineKinematics.getConstraint(
+    const limits: ReturnType<typeof AutoMovieCoreKinematics.getConstraint> =
+      AutoMovieCoreKinematics.getConstraint(
         bone,
         readHumanBone(context.body, bone)?.constraint ?? null,
       );
@@ -193,8 +193,8 @@ export function prepareHumanEquestrianRide(
     ...(jump === undefined ? {} : { jump }),
     ...(look === undefined ? {} : { look }),
   });
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const value: IPrepared = {
     ...(jump === undefined ? {} : { offSeat: [jump[0], jump[3]] as const }),
     at: (
@@ -228,23 +228,23 @@ export function prepareHumanEquestrianRide(
         const original: IAutoMovieQuaternion = humanPostureHeading(posture);
         out.pitch = (posture.pitch ?? 0) + pitch + 6 * rise;
         out.roll = (posture.roll ?? 0) + roll;
-        const tilt: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        const tilt: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
           humanPostureHeading(out),
-          AutoMovieEngineQuaternion.inverse(original),
+          AutoMovieCoreQuaternion.inverse(original),
         );
-        const seat: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(carrier.position, seatDrift),
-          AutoMovieEngineQuaternion.rotateVector(carrier.rotation, offset),
+        const seat: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.add(carrier.position, seatDrift),
+          AutoMovieCoreQuaternion.rotateVector(carrier.rotation, offset),
         );
-        out.root = AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(
+        out.root = AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.add(
             seat,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               tilt,
-              AutoMovieEngineVector3.subtract(posture.root, seat),
+              AutoMovieCoreVector3.subtract(posture.root, seat),
             ),
           ),
-          AutoMovieEngineVector3.scale(up, 0.12 * length * rise),
+          AutoMovieCoreVector3.scale(up, 0.12 * length * rise),
         );
       }
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanBody,
@@ -113,7 +113,7 @@ describe("prepareHumanArmFrame", async () => {
     coordinates[3] = 60;
     const placed: IAutoMovieMotionHumanArmGeometry.IPlaced =
       preparePlaceHumanArm(setup)(carried)(coordinates);
-    const hand = AutoMovieEngineRigidTransform.preparePoint({
+    const hand = AutoMovieCoreRigidTransform.preparePoint({
       position: placed.wrist,
       rotation: placed.hand,
     });

@@ -2,7 +2,7 @@ import type { IAutoMovieMotionError } from "@automovie/interface";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -14,7 +14,7 @@ describe("seatedTransitionsSit", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const seatHeight: number =
     body.measure.ankleHeight + body.measure.shank - body.measure.thighRadius;
-  const seatZ: number = body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1;
+  const seatZ: number = body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1;
 
   test("plans a seated ending with declared stand, rise, and shift cut windows", () => {
     const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(seatedTransitionsSit(

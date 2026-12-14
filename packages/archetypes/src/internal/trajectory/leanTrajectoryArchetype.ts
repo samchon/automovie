@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
@@ -11,7 +11,7 @@ export function leanTrajectoryArchetype(state: AutoMovieArchetypeTrajectory.ISta
   const balance: number =
     Math.atan(
       (state.speed * state.speed * state.curvature) /
-        AutoMovieEngineGravity.STANDARD,
+        AutoMovieCoreGravity.STANDARD,
     ) / AutoMovieArchetypeUnits.DEGREE;
   return state.reverse ? -balance : balance;
 }

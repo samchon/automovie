@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieMotionHumanSegment, IAutoMovieVector3 } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
@@ -38,7 +38,7 @@ export const checkTugOfWar: checkSceneTakes.IReader = {
     const drawn = rope.frames[index]?.mesh.positions;
     const opening = rope.frames[0]?.mesh.positions;
     assert(drawn && opening && drawn.length === 31 * 3);
-    assert(opening[45]! - drawn[45]! > AutoMovieEngineFilmTolerance.SITE,
+    assert(opening[45]! - drawn[45]! > AutoMovieCoreFilmTolerance.SITE,
       "the rope's middle actually travels toward the pulling end");
 
     for (const [i, subject] of ["ari", "bez"].entries()) {
@@ -56,17 +56,17 @@ export const checkTugOfWar: checkSceneTakes.IReader = {
         assert.equal(grip.support.materialParticle, particle);
         assert(heldTime < action.offset + grip.end * action.motion.end);
 
-        const hand = held[AutoMovieEngineBoneIndex[`${lower}Hand`]]!;
+        const hand = held[AutoMovieCoreBoneIndex[`${lower}Hand`]]!;
         const socket = actor.body.surfaces.sockets[`grip${side}`];
-        const gripPosition = AutoMovieEngineVector3.add(hand.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, socket.point));
+        const gripPosition = AutoMovieCoreVector3.add(hand.worldPosition,
+          AutoMovieCoreQuaternion.rotateVector(hand.worldRotation, socket.point));
         const material: IAutoMovieVector3 = { x: drawn[3 * particle]!, y: drawn[3 * particle + 1]!, z: drawn[3 * particle + 2]! };
-        assert(AutoMovieEngineVector3.distance(material, gripPosition) <= AutoMovieEngineFilmTolerance.SITE,
+        assert(AutoMovieCoreVector3.distance(material, gripPosition) <= AutoMovieCoreFilmTolerance.SITE,
           `${subject}'s ${lower} hand keeps the baked material contact`);
 
-        const foot = AutoMovieEngineBoneIndex[`${lower}Foot`];
-        assert(AutoMovieEngineVector3.distance(feetAtGrasp[foot]!.worldPosition, held[foot]!.worldPosition)
-          <= AutoMovieEngineFilmTolerance.SITE, `${subject} stays planted through the draw`);
+        const foot = AutoMovieCoreBoneIndex[`${lower}Foot`];
+        assert(AutoMovieCoreVector3.distance(feetAtGrasp[foot]!.worldPosition, held[foot]!.worldPosition)
+          <= AutoMovieCoreFilmTolerance.SITE, `${subject} stays planted through the draw`);
       }
       assert((["left", "right"] as const).some((side) => {
         const reader = performance.softLoad("tug-rope", subject, side);

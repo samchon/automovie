@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanHand,
@@ -48,7 +48,7 @@ export function fingerSites(
       let next: IFingerStep | undefined;
       for (const candidate of suffix) {
         const travel: number =
-          AutoMovieEngineVector3.distance(step.place, candidate.place) + candidate.cost;
+          AutoMovieCoreVector3.distance(step.place, candidate.place) + candidate.cost;
         // The layer is in finger order, so equal costs keep the earlier suffix.
         if (next === undefined || travel < cost) {
           cost = travel;

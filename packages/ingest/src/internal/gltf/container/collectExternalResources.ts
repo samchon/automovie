@@ -1,4 +1,4 @@
-import { AutoMovieEngineText } from "@automovie/engine";
+import { AutoMovieCoreText } from "@automovie/core";
 import type { IAutoMovieExternalModelResource } from "@automovie/interface";
 
 import { object } from "../properties/object";
@@ -44,7 +44,7 @@ export function collectExternalResources(
     (
       left: IAutoMovieExternalModelResource,
       right: IAutoMovieExternalModelResource,
-    ): number => AutoMovieEngineText.compareCodeUnits(left.uri, right.uri),
+    ): number => AutoMovieCoreText.compareCodeUnits(left.uri, right.uri),
   );
 }
 

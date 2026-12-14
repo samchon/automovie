@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -38,12 +38,12 @@ export function kneelPlace(
     return {
       success: true,
       value: {
-      ...AutoMovieEngineVector3.add(
+      ...AutoMovieCoreVector3.add(
         hip,
-        AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.scale(
           forward,
-          AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.subtract(front, hip),
+          AutoMovieCoreVector3.dot(
+            AutoMovieCoreVector3.subtract(front, hip),
             forward,
           ) - behind,
         ),
@@ -53,8 +53,8 @@ export function kneelPlace(
     };
   const placed: IAutoMovieVector3 = { x: at.x, y: height, z: at.z };
   const leg: number = body.measure.thigh + body.measure.shank;
-  const along: number = AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(front, placed),
+  const along: number = AutoMovieCoreVector3.dot(
+    AutoMovieCoreVector3.subtract(front, placed),
     forward,
   );
   if (along < behind)
@@ -66,8 +66,8 @@ export function kneelPlace(
       reason: `kneeling there leaves the hip ${along.toFixed(3)} m behind the front ankle, short of the reverse lunge's ${behind.toFixed(3)} m, so the front knee folds ahead of its foot by up to a thigh into whatever stands in front`,
       fix: "name a knee point at least the reverse lunge's distance behind the other foot, or leave at out",
     }, filmTime, at);
-  const reach: number = AutoMovieEngineVector3.distance(
-    AutoMovieEngineVector3.add(placed, across),
+  const reach: number = AutoMovieCoreVector3.distance(
+    AutoMovieCoreVector3.add(placed, across),
     front,
   );
   if (reach > leg)

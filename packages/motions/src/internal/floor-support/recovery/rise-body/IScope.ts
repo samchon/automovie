@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -65,7 +65,7 @@ export interface IScope {
   /**
    * The socket's edging forward on the seat, if it edges.
    */
-  edged: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> | undefined;
+  edged: ReturnType<typeof AutoMovieCoreVector3.prepareLerp> | undefined;
 
   /**
    * The edging's seconds.

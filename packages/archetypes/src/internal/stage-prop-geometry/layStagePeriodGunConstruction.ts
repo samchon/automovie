@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -41,27 +41,27 @@ export function layStagePeriodGunConstruction<Id extends string>(
   const fore: number = breech + profile.barrel * 0.4;
   builder.box(
     "stock",
-    AutoMovieEngineVector3.create(profile.width, profile.depth, wrist),
-    AutoMovieEngineVector3.create(0, -profile.depth / 2 + 0.02, wrist / 2),
+    AutoMovieCoreVector3.create(profile.width, profile.depth, wrist),
+    AutoMovieCoreVector3.create(0, -profile.depth / 2 + 0.02, wrist / 2),
     { color: "#6b4a2f", density: 0.6 },
   );
   builder.rod(
     "wrist",
     0.018,
-    AutoMovieEngineVector3.create(0, -0.02, wrist),
-    AutoMovieEngineVector3.create(0, -0.01, breech),
+    AutoMovieCoreVector3.create(0, -0.02, wrist),
+    AutoMovieCoreVector3.create(0, -0.01, breech),
     {
       color: "#6b4a2f",
     },
   );
   builder.box(
     "fore-stock",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       profile.width * 0.6,
       0.035,
       profile.barrel - 0.08,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       -0.02,
       breech + (profile.barrel - 0.08) / 2,
@@ -71,16 +71,16 @@ export function layStagePeriodGunConstruction<Id extends string>(
   builder.rod(
     "barrel",
     profile.radius,
-    AutoMovieEngineVector3.create(0, 0, breech),
-    AutoMovieEngineVector3.create(0, 0, profile.overall),
+    AutoMovieCoreVector3.create(0, 0, breech),
+    AutoMovieCoreVector3.create(0, 0, profile.overall),
     {
       color: "#55595f",
     },
   );
   builder.box(
     "trigger",
-    AutoMovieEngineVector3.create(0.008, 0.02, 0.006),
-    AutoMovieEngineVector3.create(0, -0.045, profile.pull),
+    AutoMovieCoreVector3.create(0.008, 0.02, 0.006),
+    AutoMovieCoreVector3.create(0, -0.045, profile.pull),
     {
       color: "#55595f",
     },
@@ -91,9 +91,9 @@ export function layStagePeriodGunConstruction<Id extends string>(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, -0.03, (wrist + breech) / 2),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, -0.03, (wrist + breech) / 2),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -104,9 +104,9 @@ export function layStagePeriodGunConstruction<Id extends string>(
     id: "trigger",
     kind: "trigger",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, -0.045, profile.pull - 0.003),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, -0.045, profile.pull - 0.003),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -115,9 +115,9 @@ export function layStagePeriodGunConstruction<Id extends string>(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, -0.02, fore),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, -0.02, fore),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",
@@ -129,9 +129,9 @@ export function layStagePeriodGunConstruction<Id extends string>(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, -profile.depth / 2 + 0.02, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, -profile.depth / 2 + 0.02, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -139,9 +139,9 @@ export function layStagePeriodGunConstruction<Id extends string>(
     id: "muzzle",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, profile.overall),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, profile.overall),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -155,9 +155,9 @@ export function layStagePeriodGunConstruction<Id extends string>(
       id: contact,
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, y, z),
-        AutoMovieEngineVector3.create(0, -1, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, y, z),
+        AutoMovieCoreVector3.create(0, -1, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
     });

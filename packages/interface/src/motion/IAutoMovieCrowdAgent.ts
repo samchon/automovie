@@ -4,13 +4,13 @@ import type { IAutoMovieCrowdAgentObstacleContact } from "./IAutoMovieCrowdAgent
 
 /**
  * One agent of a plan-time crowd steering pass
- * (`AutoMovieEngineMotionCrowd.steer`): a disc on the floor that heads for its
+ * (`AutoMovieCoreMotionCrowd.steer`): a disc on the floor that heads for its
  * goals at its own desired speed and avoids the others and the obstacles.
  *
  * Positions are world metres on the floor plan (`y` is not read), speeds metres
  * per second, times film seconds. Nothing in it names a person: a walker, a
  * horse or a cart is an agent with its own radius and speed.
- * AutoMovieEngineMotionCrowd.steer checks positive radius and speed and a
+ * AutoMovieCoreMotionCrowd.steer checks positive radius and speed and a
  * nonempty goal list. Maximum >= speed and herding in [0, 1] are caller
  * premises, not additional admission checks.
  */
@@ -21,7 +21,7 @@ export interface IAutoMovieCrowdAgent {
   /**
    * Where it heads: one point, or points passed in order, the last its
    * destination; world metres. Steering avoids only what is near, so a goal
-   * behind walls takes the waypoints `AutoMovieEngineBuiltRoute.plan` returns
+   * behind walls takes the waypoints `AutoMovieCoreBuiltRoute.plan` returns
    * for the agent's radius.
    */
   goal: IAutoMovieVector3 | readonly IAutoMovieVector3[];

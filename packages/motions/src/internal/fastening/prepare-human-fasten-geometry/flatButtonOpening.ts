@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -34,17 +34,17 @@ export function flatButtonOpening(
       opening.rides !== undefined || opening.follows !== undefined ||
       reader.prop.affordances?.some((site: IAutoMovieAffordance): boolean => site.parts?.includes(materialPart) === true))
     return fastenAffordance(axis, opening.id, "the flat button needs a stationary rectangular aperture on the placket material", "name the placket part and set the aperture's clear width and height", filmTime);
-  const inOpening: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.inverse(
+  const inOpening: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.inverse(
     {
       position: opening.frame.translation,
       rotation: opening.frame.rotation,
     },
   );
-  const turn = AutoMovieEngineRigidTransform.prepareDirection(inOpening);
+  const turn = AutoMovieCoreRigidTransform.prepareDirection(inOpening);
   const start: IAutoMovieVector3 = turn(initial);
-  const end: IAutoMovieVector3 = AutoMovieEngineVector3.add(start, turn(delta));
+  const end: IAutoMovieVector3 = AutoMovieCoreVector3.add(start, turn(delta));
   const { min, max }: IAutoMoviePhysicalShapeBounds.IResult =
-    AutoMovieEnginePhysics.preparePhysicalShapeBounds(box)(inOpening);
+    AutoMovieCorePhysics.preparePhysicalShapeBounds(box)(inOpening);
   // The existing shape bounds give the extrema of the oriented box in slot
   // coordinates (cf. three.js 55ac1a2b, src/math/Box3.js, applyMatrix4).
   // Translation preserves the extrema, so each side's largest intrusion is
@@ -57,7 +57,7 @@ export function flatButtonOpening(
   );
   const front: number = direction === "close" ? end.z : start.z;
   const back: number = direction === "close" ? start.z : end.z;
-  if (min.z + front < 0 || max.z + back > 0 || intrusion > AutoMovieEngineFilmTolerance.RIGID)
+  if (min.z + front < 0 || max.z + back > 0 || intrusion > AutoMovieCoreFilmTolerance.RIGID)
     return fastenAffordance(axis, opening.id, "the translated box must clear the aperture and finish wholly on the other side", "align the button edgewise, widen the slot or extend the slider stroke", filmTime);
   return { success: true, value: null };
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanLimbFitFrame,
@@ -24,6 +24,6 @@ export function frameHumanLimbGoal(
     bend: frameHumanLimbPoint(frame, goal.bend),
     ...(goal.rotation === undefined
       ? {}
-      : { rotation: AutoMovieEngineQuaternion.multiply(frame.into, goal.rotation) }),
+      : { rotation: AutoMovieCoreQuaternion.multiply(frame.into, goal.rotation) }),
   };
 }

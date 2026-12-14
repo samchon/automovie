@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionAttitude,
-  AutoMovieEngineMotionOrbit,
-  type IAutoMovieEngineKernelError,
-} from "@automovie/engine";
+  AutoMovieCoreMotionAttitude,
+  AutoMovieCoreMotionOrbit,
+  type IAutoMovieCoreKernelError,
+} from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
@@ -27,7 +27,7 @@ export namespace AutoMovieMotionSpacecraft {
     entity: IAutoMovieEntity<Link>;
 
     /** Elements about the world origin at the authored film second. */
-    course: AutoMovieEngineMotionOrbit.IOrbit;
+    course: AutoMovieCoreMotionOrbit.IOrbit;
   }
 
   /** An orbital coast described by the craft's state at entry. */
@@ -41,7 +41,7 @@ export namespace AutoMovieMotionSpacecraft {
     mu: number;
 
     /** World position from the central body and velocity at `epoch`, with nonzero angular momentum. */
-    state: AutoMovieEngineMotionOrbit.IState;
+    state: AutoMovieCoreMotionOrbit.IState;
   }
 
   /** A spacecraft model and its staged ascent from a world pad. */
@@ -50,7 +50,7 @@ export namespace AutoMovieMotionSpacecraft {
     entity: IAutoMovieEntity<Link>;
 
     /** The launch pad, film clock, stages and pitch-over. */
-    course: AutoMovieEngineMotionOrbit.IAscent;
+    course: AutoMovieCoreMotionOrbit.IAscent;
   }
 
   /** A spacecraft model and its powered landing onto a world pad. */
@@ -59,7 +59,7 @@ export namespace AutoMovieMotionSpacecraft {
     entity: IAutoMovieEntity<Link>;
 
     /** The entry state, burn limits and authored touchdown. */
-    course: AutoMovieEngineMotionOrbit.ILanding;
+    course: AutoMovieCoreMotionOrbit.ILanding;
   }
 
   /** A spacecraft turning in place between two authored attitudes. */
@@ -71,7 +71,7 @@ export namespace AutoMovieMotionSpacecraft {
     position: IAutoMovieVector3;
 
     /** The film start, endpoint orientations and angular drive limits. */
-    turn: AutoMovieEngineMotionAttitude.ISlew;
+    turn: AutoMovieCoreMotionAttitude.ISlew;
   }
 
   /** An approaching model and the target station's local docking course. */
@@ -80,14 +80,14 @@ export namespace AutoMovieMotionSpacecraft {
     entity: IAutoMovieEntity<Link>;
 
     /** The port and approach in the target-local orbital frame. */
-    course: AutoMovieEngineMotionOrbit.IDocking;
+    course: AutoMovieCoreMotionOrbit.IDocking;
   }
 
   /** The displayed root plan or the available entry with the original course findings. */
   export type IResult<Link extends string> = IAutoMovieResult<IAutoMovieMotionEntityPlan<Link> | null, IError>;
 
   /** The course constraint diagnosed by the orbit or transfer kernel. */
-  export type IError = IAutoMovieEngineKernelError<AutoMovieEngineMotionOrbit.RefusalKind>;
+  export type IError = IAutoMovieCoreKernelError<AutoMovieCoreMotionOrbit.RefusalKind>;
 
   /**
    * Stage a craft coasting in a central-body orbit.
@@ -99,7 +99,7 @@ export namespace AutoMovieMotionSpacecraft {
    *
    * @param props The craft and the authored orbit.
    * @returns The entity plan or the orbit kernel's refusal.
-   * @see AutoMovieEngineMotionOrbit.prepare
+   * @see AutoMovieCoreMotionOrbit.prepare
    */
   export function orbit<Link extends string>(props: IOrbit<Link>): IResult<Link> {
     return orbitImplementation<Link>(props);
@@ -113,7 +113,7 @@ export namespace AutoMovieMotionSpacecraft {
    *
    * @param props The craft, central-body gravity and orbital entry state.
    * @returns The coast or the element conversion or orbit refusal.
-   * @see AutoMovieEngineMotionOrbit.prepareElements
+   * @see AutoMovieCoreMotionOrbit.prepareElements
    */
   export function orbitFromState<Link extends string>(
     props: IStateOrbit<Link>,
@@ -130,7 +130,7 @@ export namespace AutoMovieMotionSpacecraft {
    *
    * @param props The craft and authored ascent.
    * @returns The ascent plan, or the held pad pose and the ascent kernel's findings.
-   * @see AutoMovieEngineMotionOrbit.ascend
+   * @see AutoMovieCoreMotionOrbit.ascend
    */
   export function launch<Link extends string>(
     props: ILaunch<Link>,
@@ -147,7 +147,7 @@ export namespace AutoMovieMotionSpacecraft {
    *
    * @param props The craft, descent and landing pad.
    * @returns The entity plan or the kernel's time, clearance or burn refusal.
-   * @see AutoMovieEngineMotionOrbit.land
+   * @see AutoMovieCoreMotionOrbit.land
    */
   export function land<Link extends string>(props: ILanding<Link>): IResult<Link> {
     return landImplementation<Link>(props);
@@ -161,7 +161,7 @@ export namespace AutoMovieMotionSpacecraft {
    *
    * @param props The craft, fixed world position and authored turn.
    * @returns The entity plan with its angular rate and endpoint holds, or the finding on the drive limits.
-   * @see AutoMovieEngineMotionAttitude.prepareSlew
+   * @see AutoMovieCoreMotionAttitude.prepareSlew
    */
   export function slew<Link extends string>(
     props: ISlew<Link>,
@@ -179,7 +179,7 @@ export namespace AutoMovieMotionSpacecraft {
    *
    * @param props The approaching craft and the authored docking course.
    * @returns The approach, or the available entry and docking kernel's findings.
-   * @see AutoMovieEngineMotionOrbit.dock
+   * @see AutoMovieCoreMotionOrbit.dock
    */
   export function dock<Link extends string>(props: IDock<Link>): IResult<Link> {
     return dockImplementation<Link>(props);

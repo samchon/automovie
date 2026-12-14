@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { HUMAN_BEHIND_HEAD_OUTSIDE } from "./HUMAN_BEHIND_HEAD_OUTSIDE";
 import { prepareRayHumanBehindHead } from "./prepareRayHumanBehindHead";
@@ -15,7 +15,7 @@ describe("prepareRayHumanBehindHead", () => {
   test("aims straight at the head's centre from behind with no turn", () => {
     const ray = prepareRayHumanBehindHead(0.1, "left")(back, outward, across)(1, 0);
     assert.ok(vclose(ray.direction, { x: 0, y: 0, z: 1 }, 1e-15));
-    assert.ok(vclose(AutoMovieEngineVector3.addScaled(ray.from, ray.direction, HUMAN_BEHIND_HEAD_OUTSIDE), { x: 0, y: 1.6, z: 0 }, 1e-15));
+    assert.ok(vclose(AutoMovieCoreVector3.addScaled(ray.from, ray.direction, HUMAN_BEHIND_HEAD_OUTSIDE), { x: 0, y: 1.6, z: 0 }, 1e-15));
   });
 
   test("turns toward the hand's own side, mirrored between the hands", () => {
@@ -29,7 +29,7 @@ describe("prepareRayHumanBehindHead", () => {
     const ray = prepareRayHumanBehindHead(0.1, "right")(back, outward, across);
     for (const angle of [0.3, 0.9, 1.4]) {
       const at = ray(Math.cos(angle), Math.sin(angle));
-      assert.ok(vclose(AutoMovieEngineVector3.addScaled(at.from, at.direction, HUMAN_BEHIND_HEAD_OUTSIDE), { x: 0, y: 1.6, z: 0 }, 1e-12));
+      assert.ok(vclose(AutoMovieCoreVector3.addScaled(at.from, at.direction, HUMAN_BEHIND_HEAD_OUTSIDE), { x: 0, y: 1.6, z: 0 }, 1e-12));
     }
   });
 });

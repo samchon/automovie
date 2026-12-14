@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -58,8 +58,8 @@ export function prepareHumanRideReach(
   const jitter: ReturnType<typeof humanSkillPrepareJitter> =
     humanSkillPrepareJitter(context.skill);
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   function trajectory(side: AutoMovieHumanSide): ITrajectory {
     const start: number =
       side === HUMAN_RIDE_REACH_FIRST || sides.length < 2 ? 0 : lag;

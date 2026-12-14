@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -33,8 +33,8 @@ export function prepareFoot(
   from: IAutoMovieMotionHumanPosture,
   to: IAutoMovieMotionHumanPosture,
 ): (weight: number) => IUnloadedFoot {
-  const foot: number = AutoMovieEngineBoneIndex[`${side}Foot`];
-  const knee: number = AutoMovieEngineBoneIndex[`${side}LowerLeg`];
+  const foot: number = AutoMovieCoreBoneIndex[`${side}Foot`];
+  const knee: number = AutoMovieCoreBoneIndex[`${side}LowerLeg`];
   const start: IAutoMovieResolvedBone = startBones[foot]!;
   const end: IAutoMovieResolvedBone = endBones[foot]!;
   const fromToes: IUnloadedFoot["toes"] =
@@ -46,7 +46,7 @@ export function prepareFoot(
       prepareHumanFootOffset(body, side, socket),
     );
   const clearance: number =
-    HUMAN_FOOT_BEARING + AutoMovieEngineFilmTolerance.REFINEMENT;
+    HUMAN_FOOT_BEARING + AutoMovieCoreFilmTolerance.REFINEMENT;
   function rise(
     ankle: IAutoMovieVector3,
     turn: IAutoMovieQuaternion,
@@ -54,7 +54,7 @@ export function prepareFoot(
   ): number {
     const lowest: number = Math.min(
       ...offsets.map((offset): number =>
-        AutoMovieEngineQuaternion.rotateVector(turn, offset(toes)).y,
+        AutoMovieCoreQuaternion.rotateVector(turn, offset(toes)).y,
       ),
     );
     return Math.max(0, clearance - (ankle.y + lowest));
@@ -66,23 +66,23 @@ export function prepareFoot(
   );
   const down: number = rise(end.worldPosition, end.worldRotation, toToes[0]);
   const travel: number = Math.max(
-    AutoMovieEngineFilmTolerance.REFINEMENT,
-    AutoMovieEngineVector3.distance(start.worldPosition, end.worldPosition),
+    AutoMovieCoreFilmTolerance.REFINEMENT,
+    AutoMovieCoreVector3.distance(start.worldPosition, end.worldPosition),
   );
   const length: number = up + travel + down;
   const depart: number = up / length;
   const arrive: number = 1 - down / length;
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const ankleAt: (weight: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(start.worldPosition, end.worldPosition);
+    AutoMovieCoreVector3.prepareLerp(start.worldPosition, end.worldPosition);
   const turnAt: (weight: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareSlerp(
+    AutoMovieCoreQuaternion.prepareSlerp(
       start.worldRotation,
       end.worldRotation,
     );
   const bendAt: (weight: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(
+    AutoMovieCoreVector3.prepareLerp(
       startBones[knee]!.worldPosition,
       endBones[knee]!.worldPosition,
     );

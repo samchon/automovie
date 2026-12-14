@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieRigidTransform,
@@ -19,11 +19,11 @@ export function worldHumanLimbGoal(
   goal: IHumanLimbKey["goal"],
 ): IAutoMovieHumanLimbGoal {
   const place: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-    AutoMovieEngineRigidTransform.preparePoint(frame);
+    AutoMovieCoreRigidTransform.preparePoint(frame);
   return {
     ...goal,
     point: place(goal.point),
     bend: place(goal.bend),
-    rotation: AutoMovieEngineQuaternion.multiply(frame.rotation, goal.rotation),
+    rotation: AutoMovieCoreQuaternion.multiply(frame.rotation, goal.rotation),
   };
 }

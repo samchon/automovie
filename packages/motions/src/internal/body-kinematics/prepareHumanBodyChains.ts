@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineMotionPlanting,
-} from "@automovie/engine";
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreMotionPlanting,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -21,21 +21,21 @@ export function prepareHumanBodyChains(
     upper: AutoMovieHumanoidBone,
     lower: AutoMovieHumanoidBone,
     effector: AutoMovieHumanoidBone,
-  ): AutoMovieEngineMotionPlanting.IChainConstants | null {
-    return AutoMovieEngineMotionPlanting.prepareChainConstants({
+  ): AutoMovieCoreMotionPlanting.IChainConstants | null {
+    return AutoMovieCoreMotionPlanting.prepareChainConstants({
       skeleton,
       chain: { upper, lower, effector },
       jointAxes: poseResolution.jointAxes,
-      restFrames: AutoMovieEngineHumanoidRestFrame,
+      restFrames: AutoMovieCoreHumanoidRestFrame,
     });
   }
-  const leftArm: AutoMovieEngineMotionPlanting.IChainConstants | null =
+  const leftArm: AutoMovieCoreMotionPlanting.IChainConstants | null =
     constants("leftUpperArm", "leftLowerArm", "leftHand");
-  const leftLeg: AutoMovieEngineMotionPlanting.IChainConstants | null =
+  const leftLeg: AutoMovieCoreMotionPlanting.IChainConstants | null =
     constants("leftUpperLeg", "leftLowerLeg", "leftFoot");
-  const rightArm: AutoMovieEngineMotionPlanting.IChainConstants | null =
+  const rightArm: AutoMovieCoreMotionPlanting.IChainConstants | null =
     constants("rightUpperArm", "rightLowerArm", "rightHand");
-  const rightLeg: AutoMovieEngineMotionPlanting.IChainConstants | null =
+  const rightLeg: AutoMovieCoreMotionPlanting.IChainConstants | null =
     constants("rightUpperLeg", "rightLowerLeg", "rightFoot");
   return {
     ...(leftArm === null ? {} : { leftArm }),

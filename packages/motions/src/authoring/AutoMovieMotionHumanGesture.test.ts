@@ -4,11 +4,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, qclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieJointPose,
   IAutoMovieMotionEvent,
@@ -138,8 +138,8 @@ describe("everyday gesture chin lift tracks", () => {
     );
     const feet: IAutoMovieResolvedBones = bones(offset);
     const ankles: readonly number[] = [
-      AutoMovieEngineBoneIndex.leftFoot,
-      AutoMovieEngineBoneIndex.rightFoot,
+      AutoMovieCoreBoneIndex.leftFoot,
+      AutoMovieCoreBoneIndex.rightFoot,
     ];
     const retraction: number = offset + events[3]![1];
     const end: number = offset + motion.end;
@@ -166,7 +166,7 @@ describe("everyday gesture chin lift tracks", () => {
           vclose(
             shown[i]!.worldPosition,
             feet[i]!.worldPosition,
-            AutoMovieEngineFilmTolerance.SITE,
+            AutoMovieCoreFilmTolerance.SITE,
           ),
         ), `both foot plants are displayed at ${time} s`);
     }
@@ -425,16 +425,16 @@ describe("everyday gesture standalone chin lift", () => {
     const settled: number = ORIGIN + 0.75;
     const bones: IAutoMovieResolvedBones = live.bones(actor.subject)(settled);
     const local: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-      AutoMovieEngineRigidTransform.prepareLocalPoint(deckFrame(settled));
+      AutoMovieCoreRigidTransform.prepareLocalPoint(deckFrame(settled));
     const point: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-      AutoMovieEngineRigidTransform.preparePoint(deckFrame(CUT));
+      AutoMovieCoreRigidTransform.preparePoint(deckFrame(CUT));
     for (const side of ["left", "right"] as const) {
-      const index: number = AutoMovieEngineBoneIndex[`${side}Foot`];
+      const index: number = AutoMovieCoreBoneIndex[`${side}Foot`];
       const world: IAutoMovieVector3 = bones[index]!.worldPosition;
       assert.ok(vclose(
           entry.feet[side].ankle,
           deck === undefined ? world : point(local(world)),
-          AutoMovieEngineFilmTolerance.SLIP,
+          AutoMovieCoreFilmTolerance.SLIP,
         ), `${basis} ${side} foot stays on its material support through the cut`);
     }
     if (deck !== undefined)
@@ -444,7 +444,7 @@ describe("everyday gesture standalone chin lift", () => {
           nclose(nativeEnd.roll, 2 * end, EPS) &&
           qclose(
             readLive(settled).root!.rotation,
-            AutoMovieEngineQuaternion.identity(),
+            AutoMovieCoreQuaternion.identity(),
             EPS,
           ) &&
           qclose(
@@ -760,8 +760,8 @@ describe("gesture stroke over parts beneath", () => {
       const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
         display(readTogether(t, [], undefined, context.entry.posture)),
       );
-      const hand: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
-      const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+      const hand: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
+      const shoulder: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
       assert.ok(hand.y > shoulder.y, `the raised hand stands above its shoulder at ${t} s`);
     }
   });

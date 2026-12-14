@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMovieFitHumanPhysicalStandingPose,
   IAutoMoviePhysicalJoint,
@@ -15,7 +15,7 @@ export function humanPhysicalSoleAnchor(
   poses: HumanPhysicalSolePoses,
   child: string,
 ): IAutoMovieVector3 {
-  return AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+  return AutoMovieCorePhysics.preparePhysicalSupportPoint(
     profile.joints.find(
       (joint: IAutoMoviePhysicalJoint): boolean => joint.child === child,
     )!.childFrame.position,

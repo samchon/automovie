@@ -7,7 +7,7 @@ import { applyProceduralSurfaceShading } from "../internal/surface-shaders/apply
 export namespace AutoMovieRenderProceduralShading {
   /**
    * Shade a material from an admitted procedural surface, evaluating the
-   * engine's `AutoMovieEngineMaterial.sampleProceduralSurface` per fragment
+   * engine's `AutoMovieCoreMaterial.sampleProceduralSurface` per fragment
    * through one material shader patch.
    *
    * The vertex stage passes the sample point: the bind-pose object-space

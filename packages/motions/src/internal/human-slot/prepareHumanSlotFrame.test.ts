@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -95,7 +95,7 @@ function at(
 
 /** A rotation of `degrees` about `axis`. */
 function turn(axis: IAutoMovieVector3, degrees: number): IAutoMovieQuaternion {
-  return AutoMovieEngineQuaternion.prepareAxisAngle(axis)(degrees);
+  return AutoMovieCoreQuaternion.prepareAxisAngle(axis)(degrees);
 }
 
 /** Assert two points agree within `tolerance` on every axis. */

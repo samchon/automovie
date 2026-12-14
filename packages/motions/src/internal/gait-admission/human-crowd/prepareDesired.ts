@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanCrowd,
   IAutoMovieMotionHumanSkill,
@@ -49,7 +49,7 @@ export function prepareDesired(
     );
     const speed: number =
       Math.sqrt(
-        froude * AutoMovieEngineGravity.STANDARD * m.body.measure.hipHeight,
+        froude * AutoMovieCoreGravity.STANDARD * m.body.measure.hipHeight,
       ) *
       Math.max(
         HUMAN_CROWD_SLOWEST,

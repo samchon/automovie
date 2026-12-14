@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanCrawl,
@@ -120,12 +120,12 @@ export function* floorCases(
         const frame =
           who.body.surfaces.sockets[side === "left" ? "palmLeft" : "palmRight"];
         const place: ReturnType<
-          typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+          typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
         > =
-          AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+          AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
             frame,
           );
-        const bone: number = AutoMovieEngineBoneIndex[frame.bone];
+        const bone: number = AutoMovieCoreBoneIndex[frame.bone];
         return (t: number): IAutoMovieVector3 =>
           place(bonesOf(t)[bone]!).point;
       }

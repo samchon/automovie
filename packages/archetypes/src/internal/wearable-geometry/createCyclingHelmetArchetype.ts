@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -75,10 +75,10 @@ export function createCyclingHelmetArchetype(
         inner[band + 1]![sector]!,
         inner[band + 1]![next]!,
       ];
-      const centre: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      const centre: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
         corners.reduce(
-          AutoMovieEngineVector3.add,
-          AutoMovieEngineVector3.create(0, 0, 0),
+          AutoMovieCoreVector3.add,
+          AutoMovieCoreVector3.create(0, 0, 0),
         ),
         1 / corners.length,
       );
@@ -90,7 +90,7 @@ export function createCyclingHelmetArchetype(
       );
 
       function local(point: IAutoMovieVector3): IAutoMovieVector3 {
-        return AutoMovieEngineVector3.subtract(point, centre);
+        return AutoMovieCoreVector3.subtract(point, centre);
       }
     }
   }
@@ -135,7 +135,7 @@ export function createCyclingHelmetArchetype(
       ((above.scale - below.scale) * (CYCLING_HELMET_SIDE_RISE - below.height)) /
         (above.height - below.height);
     // Up the wall along its band, toward the crown.
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+    const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
       x: -sign * (below.scale - above.scale) * halfWidth,
       y: (above.height - below.height) * d.height,
       z: 0,

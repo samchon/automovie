@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
@@ -82,7 +82,7 @@ export function layerCanineAttentionArchetype<Id extends string, D extends strin
   const pose: ReturnType<typeof preparePoseEquineExpressionPose> =
     preparePoseEquineExpressionPose(prepared);
   const inverseTrunk: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.inverse(prepared.trunk);
+    AutoMovieCoreQuaternion.inverse(prepared.trunk);
   const still: IEquineHeadReachTurn = equineHeadTrajectoryRest();
   const windows: readonly ICanineAttentionWindow[] = sorted.map(
     (cue: AutoMovieArchetypeCanineAttention.IAttend): ICanineAttentionWindow => ({
@@ -93,9 +93,9 @@ export function layerCanineAttentionArchetype<Id extends string, D extends strin
     }),
   );
   const find: (t: number) => ICanineAttentionWindow | undefined =
-    AutoMovieEngineKeyframeSearch.prepareFirstContaining(windows);
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    AutoMovieCoreKeyframeSearch.prepareFirstContaining(windows);
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
 
   function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
     const base: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(t);
@@ -153,7 +153,7 @@ export function layerCanineAttentionArchetype<Id extends string, D extends strin
       poll: poll.translation,
       head: poll.rotation,
       muzzle: 0,
-      body: AutoMovieEngineQuaternion.multiply(
+      body: AutoMovieCoreQuaternion.multiply(
         current[QUADRUPED_SKELETON_INDEX.trunk]!.rotation,
         inverseTrunk,
       ),

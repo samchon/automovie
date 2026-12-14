@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -78,7 +78,7 @@ export function prepareRopeRappel(
   if (!line.success) return line;
   const bar: IRopeLineLine = line.value;
   const upright: number = Math.cos(
-    AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * AutoMovieEngineQuaternion.DEG2RAD,
+    AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * AutoMovieCoreQuaternion.DEG2RAD,
   );
   if (reader.prop.fixed !== true || reader.prop.soft !== undefined || bar.axis.y < upright)
     return ropeLineRefusal("line", site, "the rappel needs a fixed upright bar", context.offset);
@@ -125,15 +125,15 @@ export function prepareRopeRappel(
     bones,
   ).position;
   const points: readonly [IAutoMovieVector3, IAutoMovieVector3] = [
-    bones[AutoMovieEngineBoneIndex.leftToes]!.worldPosition,
-    bones[AutoMovieEngineBoneIndex.rightToes]!.worldPosition,
+    bones[AutoMovieCoreBoneIndex.leftToes]!.worldPosition,
+    bones[AutoMovieCoreBoneIndex.rightToes]!.worldPosition,
   ];
-  const midpoint: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(points[0], points[1])(
+  const midpoint: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(points[0], points[1])(
     0.5,
   );
   const atHeight: ReturnType<typeof prepareAtHeight> = prepareAtHeight(bar);
-  const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
-  if ([grip, midpoint].some((point): boolean => AutoMovieEngineVector3.distance(point, atHeight(point.y)) > tolerance))
+  const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
+  if ([grip, midpoint].some((point): boolean => AutoMovieCoreVector3.distance(point, atHeight(point.y)) > tolerance))
     return ropeLineRefusal("line", site, "the displayed grip or foot lock misses this line", context.offset);
 
   const beat: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
@@ -167,7 +167,7 @@ export function prepareRopeRappel(
   );
   if (!framed.success) return withContactWarnings(framed, held);
   const frame: typeof framed.value = framed.value;
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     frame.rotation,
     UP,
   );
@@ -317,7 +317,7 @@ export function prepareRopeRappel(
     const ground: IAutoMovieRigidTransform = placed.value;
     const drop: number = from.y - ground.position.y;
     if (Math.abs(ground.position.y - bar.floor) > tolerance ||
-      AutoMovieEngineQuaternion.rotateVector(ground.rotation, UP).y < upright ||
+      AutoMovieCoreQuaternion.rotateVector(ground.rotation, UP).y < upright ||
       drop <= tolerance ||
       drop > reach)
       return withContactWarnings(ropeLineRefusal("line", site, "enter one rope step above a level floor directly beneath the lock", context.offset), placed);

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionCatenary,
-  AutoMovieEngineVector3,
-  type IAutoMovieEngineKernelError,
-} from "@automovie/engine";
+  AutoMovieCoreMotionCatenary,
+  AutoMovieCoreVector3,
+  type IAutoMovieCoreKernelError,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -28,18 +28,18 @@ export function standingLariatArchetype(
   length: number,
   segments: number = LARIAT_SEGMENTS,
 ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeLariat.IStanding> {
-  const chord: number = AutoMovieEngineVector3.distance(from, to);
+  const chord: number = AutoMovieCoreVector3.distance(from, to);
   if (chord >= length) {
     const line: (ratio: number) => IAutoMovieVector3 =
-      AutoMovieEngineVector3.prepareLerp(from, to);
+      AutoMovieCoreVector3.prepareLerp(from, to);
     const points: IAutoMovieVector3[] = [];
     for (let k: number = 0; k <= segments; ++k) points.push(line(k / segments));
     return { success: true, value: { points, taut: true, sag: 0 } };
   }
-  const prepared: ReturnType<typeof AutoMovieEngineMotionCatenary.prepare> = AutoMovieEngineMotionCatenary.prepare(
+  const prepared: ReturnType<typeof AutoMovieCoreMotionCatenary.prepare> = AutoMovieCoreMotionCatenary.prepare(
     { from, to, length },
   );
-  function finding(source: IAutoMovieEngineKernelError<AutoMovieEngineMotionCatenary.RefusalKind>): IAutoMovieArchetypeError {
+  function finding(source: IAutoMovieCoreKernelError<AutoMovieCoreMotionCatenary.RefusalKind>): IAutoMovieArchetypeError {
     return createArchetypeError({
       kind: "parameter",
       archetype: "lariat",
@@ -56,7 +56,7 @@ export function standingLariatArchetype(
   );
   if (!prepared.success)
     return { success: false, value: null, errors: prepared.errors.map(finding), ...(warnings === undefined ? {} : { warnings }) };
-  const curve: AutoMovieEngineMotionCatenary.ICurve = prepared.value;
+  const curve: AutoMovieCoreMotionCatenary.ICurve = prepared.value;
   const points: IAutoMovieVector3[] = [];
   for (let k: number = 0; k <= segments; ++k)
     points.push(curve.point((k * length) / segments));

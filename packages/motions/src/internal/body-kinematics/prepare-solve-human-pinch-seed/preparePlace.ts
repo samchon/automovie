@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieResolvedBones,
@@ -14,10 +14,10 @@ import type { IPlace } from "./IPlace";
 export function preparePlace(
   frame: IAutoMovieHumanoidSurfaces.IFrame,
 ): (bones: IAutoMovieResolvedBones) => IPlace {
-  const index: number = AutoMovieEngineBoneIndex[frame.bone];
+  const index: number = AutoMovieCoreBoneIndex[frame.bone];
   const place: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
     frame,
   );
   return (bones: IAutoMovieResolvedBones): IPlace => {
@@ -25,7 +25,7 @@ export function preparePlace(
       place(bones[index]!);
     return {
       point: placed.point,
-      normal: AutoMovieEngineVector3.normalize(placed.normal),
+      normal: AutoMovieCoreVector3.normalize(placed.normal),
     };
   };
 }

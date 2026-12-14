@@ -1,4 +1,4 @@
-import { AutoMovieEngineMatrix3 } from "@automovie/engine";
+import { AutoMovieCoreMatrix3 } from "@automovie/core";
 import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraPairInput,
@@ -60,11 +60,11 @@ export function createRecoveryCameraChart(
   const tolerance: number =
     256 * Number.EPSILON * Math.max(1, view.width, view.height);
   for (const point of coordinates) {
-    const ray: [number, number, number] = AutoMovieEngineMatrix3.apply(
+    const ray: [number, number, number] = AutoMovieCoreMatrix3.apply(
       inverse,
       [...point, 1],
     );
-    const back: [number, number, number] = AutoMovieEngineMatrix3.apply(
+    const back: [number, number, number] = AutoMovieCoreMatrix3.apply(
       matrix,
       ray,
     );

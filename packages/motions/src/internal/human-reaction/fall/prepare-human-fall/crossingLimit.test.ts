@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 
 import { crossingLimit } from "./crossingLimit";
 
-const G: number = AutoMovieEngineGravity.STANDARD;
+const G: number = AutoMovieCoreGravity.STANDARD;
 
 /** Time to fall `depth` from rest under quadratic drag k: acosh(e^(k d)) / sqrt(g k). */
 function dragFall(k: number, depth: number): number {

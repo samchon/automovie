@@ -1,8 +1,8 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalHullFaces,
@@ -42,8 +42,8 @@ export function prepareMotionHumanAuditShapes(
     Float64Array | undefined
   >(count);
   const bounds: Float64Array = new Float64Array(count * 6);
-  const distances: (AutoMovieEnginePhysics.SegmentDistance | undefined)[] =
-    new Array<AutoMovieEnginePhysics.SegmentDistance | undefined>(count);
+  const distances: (AutoMovieCorePhysics.SegmentDistance | undefined)[] =
+    new Array<AutoMovieCorePhysics.SegmentDistance | undefined>(count);
   let allHulls: boolean = true;
   const eps: number = 1e-9;
   for (let s: number = 0; s < count; ++s) {
@@ -51,9 +51,9 @@ export function prepareMotionHumanAuditShapes(
     const ball: IAutoMovieMotionHumanColliders.IBall =
       HumanColliderBound(shape);
     const squared: number = ball.radius * ball.radius;
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       shape.transform.position,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         shape.transform.rotation,
         ball.centre,
       ),
@@ -72,14 +72,14 @@ export function prepareMotionHumanAuditShapes(
     if (shape.kind === "hull") {
       const rot: IAutoMovieQuaternion = shape.transform.rotation;
       const pos: IAutoMovieVector3 = shape.transform.position;
-      inverses[s] = AutoMovieEngineQuaternion.inverse(rot);
+      inverses[s] = AutoMovieCoreQuaternion.inverse(rot);
       const faces: readonly IAutoMoviePhysicalHullFaces.IFace[] =
-        AutoMovieEnginePhysics.physicalShapeHull(shape).faces;
+        AutoMovieCorePhysics.physicalShapeHull(shape).faces;
       hulls[s] = faces;
       const packed: Float64Array = new Float64Array(faces.length * 4);
       for (let f: number = 0; f < faces.length; ++f) {
         const face: IAutoMoviePhysicalHullFaces.IFace = faces[f]!;
-        const n: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        const n: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
           rot,
           face.normal,
         );
@@ -99,7 +99,7 @@ export function prepareMotionHumanAuditShapes(
       let maxZ: number = -Infinity;
       for (let v: number = 0; v < shape.points.length; ++v) {
         const rotated: IAutoMovieVector3 =
-          AutoMovieEngineQuaternion.rotateVector(rot, shape.points[v]!);
+          AutoMovieCoreQuaternion.rotateVector(rot, shape.points[v]!);
         const vx: number = pos.x + rotated.x;
         const vy: number = pos.y + rotated.y;
         const vz: number = pos.z + rotated.z;

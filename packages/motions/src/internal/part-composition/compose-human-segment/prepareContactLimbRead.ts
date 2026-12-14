@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
@@ -26,8 +26,8 @@ export function prepareContactLimbRead(
     effector,
     lower,
   ]);
-  const tip: number = AutoMovieEngineBoneIndex[effector];
-  const bend: number = AutoMovieEngineBoneIndex[lower];
+  const tip: number = AutoMovieCoreBoneIndex[effector];
+  const bend: number = AutoMovieCoreBoneIndex[lower];
   const reference: ReturnType<typeof prepareHumanLimbReference> =
     prepareHumanLimbReference(limb);
   return (pose): IAutoMovieHumanLimbGoal => {

@@ -2,13 +2,13 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCorePhysics,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanColliders,
@@ -87,11 +87,11 @@ test("keeps the supporting palm on whichever arm moves to the chin", async () =>
     const samples = times.map(pointsAt);
     for (const [fistAt, chinAt, palmAt, elbowAt] of samples) {
       assert.ok(
-        AutoMovieEngineVector3.distance(fistAt!, chinAt!) <= AutoMovieEngineFilmTolerance.SITE,
+        AutoMovieCoreVector3.distance(fistAt!, chinAt!) <= AutoMovieCoreFilmTolerance.SITE,
         `${params.left}: the fist stays at the chin`,
       );
       assert.ok(
-        AutoMovieEngineVector3.distance(palmAt!, elbowAt!) <= AutoMovieEngineFilmTolerance.SITE,
+        AutoMovieCoreVector3.distance(palmAt!, elbowAt!) <= AutoMovieCoreFilmTolerance.SITE,
         `${params.left}: the palm stays at the moving elbow`,
       );
     }
@@ -152,9 +152,9 @@ test("lifts the wrists to either side before folding the arms, clear of each oth
     // right ahead of the left to pass over the left fingers.
     const bonesAt = take.bones("a");
     const lift = bonesAt(lifted);
-    const x = (bone: "leftHand" | "rightHand" | "spine") => lift[AutoMovieEngineBoneIndex[bone]]!.worldPosition.x;
+    const x = (bone: "leftHand" | "rightHand" | "spine") => lift[AutoMovieCoreBoneIndex[bone]]!.worldPosition.x;
     const z = (bone: "leftHand" | "rightHand" | "leftLowerArm" | "rightLowerArm") =>
-      lift[AutoMovieEngineBoneIndex[bone]]!.worldPosition.z;
+      lift[AutoMovieCoreBoneIndex[bone]]!.worldPosition.z;
     assert.ok(x("leftHand") > x("spine") && x("rightHand") < x("spine"));
     assert.ok(z("leftHand") > z("leftLowerArm") && z("rightHand") > z("rightLowerArm") && z("rightHand") > z("leftHand"));
 
@@ -183,15 +183,15 @@ test("lifts the wrists to either side before folding the arms, clear of each oth
       ["rightLowerArm", "leftLowerArm"],
     ] as const) {
       const [a, b] = [from, to].map((bone) => body.colliders.segments.find((segment) => segment.bone === bone)!);
-      const pairs = a!.shapes.flatMap((p) => b!.shapes.map((q) => AutoMovieEnginePhysics.prepareShapePairContact(p, q)));
+      const pairs = a!.shapes.flatMap((p) => b!.shapes.map((q) => AutoMovieCorePhysics.prepareShapePairContact(p, q)));
       for (const time of times) {
         const shown = bonesAt(time);
         const [pa, pb] = [
-          colliderFrame(shown[AutoMovieEngineBoneIndex[from]]!, a!),
-          colliderFrame(shown[AutoMovieEngineBoneIndex[to]]!, b!),
+          colliderFrame(shown[AutoMovieCoreBoneIndex[from]]!, a!),
+          colliderFrame(shown[AutoMovieCoreBoneIndex[to]]!, b!),
         ];
         const gap: number = Math.min(...pairs.map((pair) => pair(pa, pb).distance));
-        assert.ok(gap >= -AutoMovieEngineFilmTolerance.SELF, `${name} ${from} to ${to} at ${time.toFixed(3)} s: ${(gap * 1000).toFixed(1)} mm`);
+        assert.ok(gap >= -AutoMovieCoreFilmTolerance.SELF, `${name} ${from} to ${to} at ${time.toFixed(3)} s: ${(gap * 1000).toFixed(1)} mm`);
       }
     }
     const report = AutoMovieMotionHumanVerdicts.read(take, 24, {
@@ -284,7 +284,7 @@ function colliderFrame(
   bone: IAutoMovieResolvedBone,
   segment: IAutoMovieMotionHumanColliders.ISegment,
 ): IAutoMovieRigidTransform {
-  return AutoMovieEngineRigidTransform.prepareCompose({
+  return AutoMovieCoreRigidTransform.prepareCompose({
     position: bone.worldPosition,
     rotation: bone.worldRotation,
   })({ position: segment.offset, rotation: segment.rotation });
@@ -292,7 +292,7 @@ function colliderFrame(
 
 /** Read a surface point on the displayed bones. */
 function prepareLocation(surface: IAutoMovieHumanoidSurfaces.IFrame) {
-  const locate = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface);
-  const index = AutoMovieEngineBoneIndex[surface.bone];
+  const locate = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface);
+  const index = AutoMovieCoreBoneIndex[surface.bone];
   return (bones: IAutoMovieResolvedBones) => locate(bones[index]!);
 }

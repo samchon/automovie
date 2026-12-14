@@ -1,4 +1,4 @@
-import type { AutoMovieEnginePhysics } from "@automovie/engine";
+import type { AutoMovieCorePhysics } from "@automovie/core";
 import type { IAutoMovieMotionHumanColliders } from "@automovie/interface";
 
 import type { IHumanShapeFramingFramed } from "../../pose-clearance/IHumanShapeFramingFramed";
@@ -35,5 +35,5 @@ export interface IHumanArmOvershootRoomShape {
   framed: IHumanShapeFramingFramed;
 
   /** The shape's segment distance in the same posed frame. */
-  distance: AutoMovieEnginePhysics.SegmentDistance;
+  distance: AutoMovieCorePhysics.SegmentDistance;
 }

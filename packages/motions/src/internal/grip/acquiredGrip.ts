@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanHand,
@@ -21,12 +21,12 @@ export function acquiredGrip(
   fingers: IGrasp["fingers"],
 ): IGrasp {
   const socket: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineVector3.add(
+    position: AutoMovieCoreVector3.add(
       wrist.point,
-      AutoMovieEngineQuaternion.rotateVector(wrist.rotation, rest.point),
+      AutoMovieCoreQuaternion.rotateVector(wrist.rotation, rest.point),
     ),
-    rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(wrist.rotation, rest.aligned),
+    rotation: AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(wrist.rotation, rest.aligned),
     ),
   };
   const approach = grasp.goal.approach;
@@ -41,9 +41,9 @@ export function acquiredGrip(
       ...(approach === undefined || grasp.socket === undefined
         ? {}
         : {
-            approach: AutoMovieEngineQuaternion.rotateVector(
-              AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineQuaternion.inverse(socket.rotation),
+            approach: AutoMovieCoreQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.multiply(
+                AutoMovieCoreQuaternion.inverse(socket.rotation),
                 grasp.socket.rotation,
               ),
               approach,

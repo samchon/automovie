@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieMotionHumanPrepared, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -17,8 +17,8 @@ describe("prepareHumanHeldClosure", () => {
     const body = await humanFixtureBody("m-average");
     const baseContext = motionActionContext(body, {});
     const display = motionActionContext.prepareDisplay(body)(baseContext.entry.posture);
-    const rightHand = display.bones[AutoMovieEngineBoneIndex.rightHand]!;
-    const leftHand = display.bones[AutoMovieEngineBoneIndex.leftHand]!;
+    const rightHand = display.bones[AutoMovieCoreBoneIndex.rightHand]!;
+    const leftHand = display.bones[AutoMovieCoreBoneIndex.leftHand]!;
     const frameOrigin: IAutoMovieRigidTransform = {
       position: {
         x: rightHand.worldPosition.x,

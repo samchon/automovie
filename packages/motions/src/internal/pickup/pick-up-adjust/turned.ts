@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineDefaultHumanoidRom,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreDefaultHumanoidRom,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAngleRange,
@@ -27,7 +27,7 @@ import type { TurnedRangeBone } from "./TurnedRangeBone";
  * A stance turned toward a grip its arm still misses: the trunk twists on the
  * pelvis toward the grip, the chest and the lumbar spine sharing the turn
  * (`HUMAN_TRUNK_POSE_CHEST`), as far as their axial rotation allows
- * (AutoMovieEngineDefaultHumanoidRom): the least turn that brings the shoulder within the
+ * (AutoMovieCoreDefaultHumanoidRom): the least turn that brings the shoulder within the
  * arm of the wrist's place on the grip, or else the turn that brings it
  * nearest. A person whose hand cannot reach a grip turns toward it first.
  * Parameter context: The action's context.
@@ -47,7 +47,7 @@ export function turned(
 ): IPickUpPostureStance {
   function range(bone: TurnedRangeBone): IAutoMovieAngleRange {
     const twist: IAutoMovieAngleRange | null | undefined =
-      AutoMovieEngineDefaultHumanoidRom[bone]?.twist;
+      AutoMovieCoreDefaultHumanoidRom[bone]?.twist;
     if (twist === null || twist === undefined)
       throw new Error(`The range-of-motion table gives the ${bone} no twist`);
     return twist;
@@ -91,8 +91,8 @@ export function turned(
       prepareHumanTrunkResolve(context.body, [`${side}UpperArm`]),
     );
   function far(degrees: number): number {
-    return AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
+    return AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(
         grip,
         shoulder(twist(stance.posture, degrees)),
       ),

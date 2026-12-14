@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -24,8 +24,8 @@ export function buildCartWheelPair(
   builder.rod(
     axle,
     0.03,
-    AutoMovieEngineVector3.create(-track / 2, radius, z),
-    AutoMovieEngineVector3.create(track / 2, radius, z),
+    AutoMovieCoreVector3.create(-track / 2, radius, z),
+    AutoMovieCoreVector3.create(track / 2, radius, z),
     {
       color: AutoMovieArchetypeCart.COLORS.metal,
     },
@@ -34,7 +34,7 @@ export function buildCartWheelPair(
     [0, "left", 1],
     [1, "right", -1],
   ] as const) {
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       (sign * track) / 2,
       radius,
       z,
@@ -44,8 +44,8 @@ export function buildCartWheelPair(
     builder.rod(
       wheel,
       radius,
-      AutoMovieEngineVector3.create(centre.x - 0.03, radius, z),
-      AutoMovieEngineVector3.create(centre.x + 0.03, radius, z),
+      AutoMovieCoreVector3.create(centre.x - 0.03, radius, z),
+      AutoMovieCoreVector3.create(centre.x + 0.03, radius, z),
       {
         color: AutoMovieArchetypeCart.COLORS.wood,
         density: 0.2,
@@ -54,12 +54,12 @@ export function buildCartWheelPair(
     );
     for (let n: number = 0; n < pair.spokes / 2; n++) {
       const angle: number = (2 * Math.PI * n) / pair.spokes;
-      const along: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      const along: IAutoMovieVector3 = AutoMovieCoreVector3.create(
         0,
         Math.cos(angle) * radius,
         Math.sin(angle) * radius,
       );
-      const hub: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      const hub: IAutoMovieVector3 = AutoMovieCoreVector3.create(
         centre.x + sign * 0.035,
         radius,
         z,
@@ -68,8 +68,8 @@ export function buildCartWheelPair(
       builder.rod(
         spoke,
         0.012,
-        AutoMovieEngineVector3.subtract(hub, along),
-        AutoMovieEngineVector3.add(hub, along),
+        AutoMovieCoreVector3.subtract(hub, along),
+        AutoMovieCoreVector3.add(hub, along),
         { color: AutoMovieArchetypeCart.COLORS.paint },
       );
       parts.push(spoke);
@@ -79,7 +79,7 @@ export function buildCartWheelPair(
       kind: "knob",
       frame: AutoMovieArchetypeFrame.facing(
         centre,
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
         UP,
       ),
       extent: null,

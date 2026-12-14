@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -75,32 +75,32 @@ export function createShieldArchetype(
   builder.rod(
     "board",
     radius,
-    AutoMovieEngineVector3.create(0, 0, -half),
-    AutoMovieEngineVector3.create(0, 0, half),
+    AutoMovieCoreVector3.create(0, 0, -half),
+    AutoMovieCoreVector3.create(0, 0, half),
     {
       color: kind === "buckler" ? "#8a8d91" : "#a9825a",
     },
   );
-  builder.ball("boss", SHIELD_BOSS, AutoMovieEngineVector3.create(0, 0, half), {
+  builder.ball("boss", SHIELD_BOSS, AutoMovieCoreVector3.create(0, 0, half), {
     color: "#6c7076",
   });
-  const grip: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const grip: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     strapped ? radius * 0.45 : 0,
     0,
     -half - bar,
   );
   const along: IAutoMovieVector3 = strapped
-    ? AutoMovieEngineVector3.create(0, 1, 0)
-    : AutoMovieEngineVector3.create(1, 0, 0);
-  const halfGrip: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    ? AutoMovieCoreVector3.create(0, 1, 0)
+    : AutoMovieCoreVector3.create(1, 0, 0);
+  const halfGrip: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     along,
     SHIELD_BOSS,
   );
   builder.rod(
     "grip",
     bar,
-    AutoMovieEngineVector3.subtract(grip, halfGrip),
-    AutoMovieEngineVector3.add(grip, halfGrip),
+    AutoMovieCoreVector3.subtract(grip, halfGrip),
+    AutoMovieCoreVector3.add(grip, halfGrip),
     {
       color: "#4a3324",
     },
@@ -111,7 +111,7 @@ export function createShieldArchetype(
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
       grip,
-      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 0, -1),
       along,
     ),
     extent: null,
@@ -124,9 +124,9 @@ export function createShieldArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, half),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, half),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width: d.diameter!,
@@ -137,9 +137,9 @@ export function createShieldArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, half + SHIELD_BOSS),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, half + SHIELD_BOSS),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -148,9 +148,9 @@ export function createShieldArchetype(
     kind: "ledge",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, radius, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, radius, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -158,12 +158,12 @@ export function createShieldArchetype(
     const strapX: number = -radius * 0.38;
     const strapHalf: number = radius * 0.19;
     const strapBack: number = -half - 3 * bar;
-    const low: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const low: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       strapX,
       -strapHalf,
       strapBack,
     );
-    const high: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const high: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       strapX,
       strapHalf,
       strapBack,
@@ -172,7 +172,7 @@ export function createShieldArchetype(
     builder.rod(
       "strap-low",
       bar,
-      AutoMovieEngineVector3.create(strapX, -strapHalf, -half),
+      AutoMovieCoreVector3.create(strapX, -strapHalf, -half),
       low,
       {
         color: "#645579",
@@ -181,7 +181,7 @@ export function createShieldArchetype(
     builder.rod(
       "strap-high",
       bar,
-      AutoMovieEngineVector3.create(strapX, strapHalf, -half),
+      AutoMovieCoreVector3.create(strapX, strapHalf, -half),
       high,
       {
         color: "#645579",
@@ -191,9 +191,9 @@ export function createShieldArchetype(
       id: "forearm",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(strapX, 0, strapBack + bar),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(strapX, 0, strapBack + bar),
+        AutoMovieCoreVector3.create(0, 0, -1),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
     });
@@ -207,9 +207,9 @@ export function createShieldArchetype(
         id,
         kind: "ledge",
         frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(sign * radius, 0, 0),
-          AutoMovieEngineVector3.create(sign, 0, 0),
-          AutoMovieEngineVector3.create(0, 1, 0),
+          AutoMovieCoreVector3.create(sign * radius, 0, 0),
+          AutoMovieCoreVector3.create(sign, 0, 0),
+          AutoMovieCoreVector3.create(0, 1, 0),
         ),
         extent: null,
       });
@@ -224,9 +224,9 @@ export function createShieldArchetype(
     id: "slung",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, rear),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, rear),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

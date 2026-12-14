@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -27,8 +27,8 @@ export function buildCartWheelbarrow(
   const middle: number = length / 2 - d.wheelDiameter! - tray / 2 + 0.2;
   builder.box(
     "tray",
-    AutoMovieEngineVector3.create(d.width!, 0.3, tray),
-    AutoMovieEngineVector3.create(0, handleHeight - 0.05, middle),
+    AutoMovieCoreVector3.create(d.width!, 0.3, tray),
+    AutoMovieCoreVector3.create(0, handleHeight - 0.05, middle),
     {
       color: "#4f7f5a",
       density: 0.2,
@@ -37,8 +37,8 @@ export function buildCartWheelbarrow(
   builder.rod(
     "wheel",
     wheel,
-    AutoMovieEngineVector3.create(-0.04, wheel, length / 2 - wheel),
-    AutoMovieEngineVector3.create(0.04, wheel, length / 2 - wheel),
+    AutoMovieCoreVector3.create(-0.04, wheel, length / 2 - wheel),
+    AutoMovieCoreVector3.create(0.04, wheel, length / 2 - wheel),
     { color: "#22262b", surface: "rubber" },
   );
   for (const [side, sign] of [
@@ -49,22 +49,22 @@ export function buildCartWheelbarrow(
     builder.rod(
       `shaft-${side}`,
       grip,
-      AutoMovieEngineVector3.create(x, handleHeight, rear),
-      AutoMovieEngineVector3.create(sign * 0.08, wheel, length / 2 - wheel),
+      AutoMovieCoreVector3.create(x, handleHeight, rear),
+      AutoMovieCoreVector3.create(sign * 0.08, wheel, length / 2 - wheel),
       { color: "#8a8d91" },
     );
     builder.rod(
       `grip-${side}`,
       grip,
-      AutoMovieEngineVector3.create(x, handleHeight, -length / 2),
-      AutoMovieEngineVector3.create(x, handleHeight, rear),
+      AutoMovieCoreVector3.create(x, handleHeight, -length / 2),
+      AutoMovieCoreVector3.create(x, handleHeight, rear),
       { color: "#22262b" },
     );
     builder.rod(
       `leg-${side}`,
       0.015,
-      AutoMovieEngineVector3.create(x * 0.8, 0, -0.1),
-      AutoMovieEngineVector3.create(x * 0.8, handleHeight - 0.2, -0.1),
+      AutoMovieCoreVector3.create(x * 0.8, 0, -0.1),
+      AutoMovieCoreVector3.create(x * 0.8, handleHeight - 0.2, -0.1),
       { color: "#8a8d91" },
     );
     builder.affordance({
@@ -72,13 +72,13 @@ export function buildCartWheelbarrow(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           x,
           handleHeight,
           -length / 2 + AutoMovieArchetypeCart.GRIP / 2,
         ),
         UP,
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "power",
@@ -90,7 +90,7 @@ export function buildCartWheelbarrow(
     id: "load",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, handleHeight - 0.2, middle),
+      AutoMovieCoreVector3.create(0, handleHeight - 0.2, middle),
     ),
     extent: null,
     width: d.width!,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -36,8 +36,8 @@ export function thwartBoatHull(
   const board: number = BOAT_RECIPE_ESTIMATES.seat;
   builder.box(
     `seat-${id}`,
-    AutoMovieEngineVector3.create(width, board, BOAT_RECIPE_THWART),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(width, board, BOAT_RECIPE_THWART),
+    AutoMovieCoreVector3.create(
       0,
       height - board / 2,
       edge - (facing * BOAT_RECIPE_THWART) / 2,
@@ -51,9 +51,9 @@ export function thwartBoatHull(
     id,
     kind: "seat",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, height, edge),
+      AutoMovieCoreVector3.create(0, height, edge),
       UP,
-      AutoMovieEngineVector3.create(facing, 0, 0),
+      AutoMovieCoreVector3.create(facing, 0, 0),
     ),
     extent: null,
     depth: BOAT_RECIPE_THWART,

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
@@ -25,9 +25,9 @@ export function enteringBall(
     context.body.surfaces.sockets[side === "left" ? "ballLeft" : "ballRight"];
   const bone: IAutoMovieResolvedBone = preparePoseBones(context.body, [socket.bone])(
     context.entry.pose,
-  )[AutoMovieEngineBoneIndex[socket.bone]]!;
-  return AutoMovieEngineVector3.add(
+  )[AutoMovieCoreBoneIndex[socket.bone]]!;
+  return AutoMovieCoreVector3.add(
     bone.worldPosition,
-    AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, socket.point),
+    AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, socket.point),
   );
 }

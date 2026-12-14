@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionFrame } from "@automovie/engine";
+import { AutoMovieCoreMotionFrame } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -71,7 +71,7 @@ export function setGripArrival(
     ],
   });
   const step: number = Math.min(
-    AutoMovieEngineMotionFrame.STEP,
+    AutoMovieCoreMotionFrame.STEP,
     (closed - previous) / 2,
     (next - closed) / 2,
   );

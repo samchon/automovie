@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPerformanceState,
@@ -99,7 +99,7 @@ describe("human prop catch hands", () => {
     const omit = humanPropCatchHandsPrepareOmit(approach);
     const bones: (IAutoMovieResolvedBone | undefined)[] = [];
     for (const bone of names)
-      bones[AutoMovieEngineBoneIndex[bone]] = {
+      bones[AutoMovieCoreBoneIndex[bone]] = {
         bone,
         localRotation: IDENTITY,
         worldRotation: IDENTITY,
@@ -108,7 +108,7 @@ describe("human prop catch hands", () => {
     function kept(seconds: number): readonly AutoMovieHumanoidBone[] {
       const shown = omit(seconds, bones);
       return names.filter(
-        (bone) => shown[AutoMovieEngineBoneIndex[bone]] !== undefined,
+        (bone) => shown[AutoMovieCoreBoneIndex[bone]] !== undefined,
       );
     }
     const remaining: readonly AutoMovieHumanoidBone[] = [
@@ -122,7 +122,7 @@ describe("human prop catch hands", () => {
       state,
       "actor",
       ["leftHand"],
-    )(grip.start)[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
+    )(grip.start)[AutoMovieCoreBoneIndex.leftHand]!.worldPosition;
     const near = { position: point, rotation: IDENTITY };
     const far = { ...near, position: { ...point, z: point.z + 2 } };
     const closes = humanPropCatchHandsPrepareCloses(state, grip);

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
@@ -28,13 +28,13 @@ export function kneePlacement(
   moved: readonly IMoved[],
 ): SeedPoint {
   const hip: IAutoMovieVector3 = bones[near.startAt]!.worldPosition;
-  const radius: number = AutoMovieEngineVector3.distance(
+  const radius: number = AutoMovieCoreVector3.distance(
     hip,
     bones[near.middleAt]!.worldPosition,
   );
   if (radius <= 0) return undefined;
-  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(hip, knee),
+  const toward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(hip, knee),
   );
   const caps: ICap[] = [];
   for (const { effector, correction } of moved) {
@@ -43,36 +43,36 @@ export function kneePlacement(
     const from: IAutoMovieVector3 = bones[limb.startAt]!.worldPosition;
     const mid: IAutoMovieVector3 = bones[limb.middleAt]!.worldPosition;
     const end: IAutoMovieVector3 = bones[limb.endAt]!.worldPosition;
-    const fixed: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const fixed: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       end,
       correction,
     );
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.add(
+    const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      AutoMovieCoreVector3.add(
         knee,
-        AutoMovieEngineVector3.subtract(from, hip),
+        AutoMovieCoreVector3.subtract(from, hip),
       ),
       fixed,
     );
-    const distance: number = AutoMovieEngineVector3.length(delta);
+    const distance: number = AutoMovieCoreVector3.length(delta);
     const reach: number =
-      AutoMovieEngineVector3.distance(from, mid) +
-      AutoMovieEngineVector3.distance(mid, end);
+      AutoMovieCoreVector3.distance(from, mid) +
+      AutoMovieCoreVector3.distance(mid, end);
     if (distance + radius <= reach) continue;
     if (distance === 0 || Math.abs(distance - radius) > reach) return undefined;
     caps.push({
-      normal: AutoMovieEngineVector3.scale(delta, 1 / distance),
+      normal: AutoMovieCoreVector3.scale(delta, 1 / distance),
       limit:
         (reach * reach - distance * distance - radius * radius) /
         (2 * distance * radius),
     });
   }
   function better(best: IBest, point: IAutoMovieVector3): IBest {
-    const score: number = AutoMovieEngineVector3.dot(point, toward);
+    const score: number = AutoMovieCoreVector3.dot(point, toward);
     return score > best.score &&
       caps.every(
         (cap: ICap): boolean =>
-          AutoMovieEngineVector3.dot(cap.normal, point) <=
+          AutoMovieCoreVector3.dot(cap.normal, point) <=
           cap.limit + SPHERE_ROUNDOFF,
       )
       ? { point, score }
@@ -88,8 +88,8 @@ export function kneePlacement(
       : directions(toward, caps).reduce(better, original).point;
   return best === undefined
     ? undefined
-    : AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.addScaled(knee, best, radius),
+    : AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.addScaled(knee, best, radius),
         hip,
       );
 }

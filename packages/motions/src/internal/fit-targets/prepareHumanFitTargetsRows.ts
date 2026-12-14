@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanJacobian,
@@ -207,7 +207,7 @@ function prepareBall(
   const key: string = `point-ball:${k}`;
   return ({ current, at, motions, price }) => {
     const delta: IAutoMovieVector3 = error(at.point);
-    const distance: number = AutoMovieEngineVector3.length(delta);
+    const distance: number = AutoMovieCoreVector3.length(delta);
     return [
       {
         row: {
@@ -218,7 +218,7 @@ function prepareBall(
             (motion: IAutoMovieMotionHumanJacobian.ITwist): number =>
               distance === 0
                 ? 0
-                : AutoMovieEngineVector3.dot(delta, motion.linear) / distance,
+                : AutoMovieCoreVector3.dot(delta, motion.linear) / distance,
           ),
           l: -Infinity,
           u: (bound - distance) * mm,
@@ -227,7 +227,7 @@ function prepareBall(
         f: (r: IHumanFitTargetsReading): number =>
           r === current
             ? distance
-            : AutoMovieEngineVector3.length(error(frame(r).point)),
+            : AutoMovieCoreVector3.length(error(frame(r).point)),
       },
     ];
   };
@@ -292,7 +292,7 @@ function prepareNormal(
       equal(
         key,
         (r: IHumanFitTargetsReading): number =>
-          AutoMovieEngineVector3.dot(
+          AutoMovieCoreVector3.dot(
             r === current ? normalAt : tilt(frame(r).turn),
             axis,
           ),
@@ -300,7 +300,7 @@ function prepareNormal(
         scaled(
           motions,
           (_motion: IAutoMovieMotionHumanJacobian.ITwist, i: number): number =>
-            AutoMovieEngineVector3.dot(columns[i]!, axis),
+            AutoMovieCoreVector3.dot(columns[i]!, axis),
         ),
         price,
       );
@@ -340,17 +340,17 @@ function prepareRelative(
       : anchored?.(motion, r.points[k]!);
     const inverse: IAutoMovieQuaternion = at.anchor.inverse;
     return {
-      linear: AutoMovieEngineQuaternion.rotateVector(
+      linear: AutoMovieCoreQuaternion.rotateVector(
         inverse,
         on === undefined
           ? own.linear
-          : AutoMovieEngineVector3.subtract(own.linear, on.linear),
+          : AutoMovieCoreVector3.subtract(own.linear, on.linear),
       ),
-      angular: AutoMovieEngineQuaternion.rotateVector(
+      angular: AutoMovieCoreQuaternion.rotateVector(
         inverse,
         on === undefined
           ? own.angular
-          : AutoMovieEngineVector3.subtract(own.angular, on.angular),
+          : AutoMovieCoreVector3.subtract(own.angular, on.angular),
       ),
     };
   };

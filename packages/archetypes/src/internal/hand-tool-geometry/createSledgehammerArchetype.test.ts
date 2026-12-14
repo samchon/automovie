@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
@@ -49,7 +49,7 @@ test("strikes with the head's +Z face and holds the handle two-handed above the 
   const hammer = requireArchetypeFixture(createSledgehammerArchetype({ length: 0.9, head: 0.2 }, 1));
   const face: IAutoMovieAffordance = hammer.affordance("face");
   near(face.frame.translation, { x: 0, y: 0.04, z: 0.1 });
-  near(AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 });
+  near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 });
   assert.equal(face.width, 0.08);
   const shaft: IAutoMovieAffordance = hammer.affordance("shaft");
   near(shaft.frame.translation, { x: 0, y: (0.08 + 0.9) / 2, z: 0 });

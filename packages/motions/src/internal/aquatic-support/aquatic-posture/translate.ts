@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
@@ -20,9 +20,9 @@ export function translate(
         ? undefined
         : {
             ...posture.rotation,
-            about: AutoMovieEngineVector3.add(
+            about: AutoMovieCoreVector3.add(
               posture.rotation.about,
-              AutoMovieEngineVector3.subtract(root, posture.root),
+              AutoMovieCoreVector3.subtract(root, posture.root),
             ),
           },
   };

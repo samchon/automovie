@@ -1,12 +1,12 @@
 import {
-  AutoMovieEngineAffordanceArticulation,
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAffordanceArticulation,
+  AutoMovieCoreHumanoidJointAxes,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -145,12 +145,12 @@ export function manipulateHeld(
     id: context.body.skeleton.id,
     bones: chain.map((bone: IAutoMovieBone): IAutoMovieBone =>
       bone.bone === hand
-        ? { ...bone, parent: null, rest: AutoMovieEngineTransform.identity() }
+        ? { ...bone, parent: null, rest: AutoMovieCoreTransform.identity() }
         : bone,
     ),
   };
   const topology: IAutoMovieSkeletonTopology =
-    AutoMovieEngineKinematics.indexSkeletonTopology(skeleton);
+    AutoMovieCoreKinematics.indexSkeletonTopology(skeleton);
   const grip: IAutoMovieVector3 = humanHandPrepareOffset(
     context.body,
     side,
@@ -160,14 +160,14 @@ export function manipulateHeld(
     readHumanHeldPoint(held);
   const jitter: ReturnType<typeof humanSkillPrepareJitter> =
     humanSkillPrepareJitter(context.skill);
-  const fitThumb: ReturnType<typeof AutoMovieEngineKinematics.prepareFitDigitToTarget> =
-    AutoMovieEngineKinematics.prepareFitDigitToTarget({
+  const fitThumb: ReturnType<typeof AutoMovieCoreKinematics.prepareFitDigitToTarget> =
+    AutoMovieCoreKinematics.prepareFitDigitToTarget({
       skeleton,
       topology,
       bones,
       effector: tip,
-      jointAxes: AutoMovieEngineHumanoidJointAxes,
-      restFrames: AutoMovieEngineHumanoidRestFrame,
+      jointAxes: AutoMovieCoreHumanoidJointAxes,
+      restFrames: AutoMovieCoreHumanoidRestFrame,
     });
   const entry: IAutoMovieJointPose[] = context.entry.pose.joints.filter(
     (joint: IAutoMovieJointPose): boolean => isThumb(joint.bone),
@@ -222,7 +222,7 @@ export function manipulateHeld(
       prop.point !== undefined ||
       (prop.articulate !== undefined &&
         (affordance.rides !== undefined ||
-          AutoMovieEngineAffordanceArticulation.KINDS.includes(
+          AutoMovieCoreAffordanceArticulation.KINDS.includes(
             affordance.kind,
           )))
     )
@@ -242,17 +242,17 @@ export function manipulateHeld(
         reason: "the site's travel must be nonnegative",
         fix: "give the site's measured travel in metres",
       }, context.offset + time));
-    const target: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const target: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       grip,
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         site.point,
-        AutoMovieEngineVector3.scale(site.direction, -depth),
+        AutoMovieCoreVector3.scale(site.direction, -depth),
       ),
     );
     const fit: IAutoMovieFitDigitToTarget.IResult = fitThumb(
       seed,
       target,
-      AutoMovieEngineVector3.scale(site.direction, -1),
+      AutoMovieCoreVector3.scale(site.direction, -1),
     );
     if (fit.residual > CONTACT_BOUND)
       return failed(refuseHumanMotion({
@@ -289,7 +289,7 @@ export function manipulateHeld(
       (bone) => prepareBlendHumanJointBetween(body, bone),
     );
     const segmentAt: (t: number) => number =
-      AutoMovieEngineKeyframeSearch.prepareSegment(
+      AutoMovieCoreKeyframeSearch.prepareSegment(
         knots.length,
         (index: number): number => knots[index]!.time,
         "next",

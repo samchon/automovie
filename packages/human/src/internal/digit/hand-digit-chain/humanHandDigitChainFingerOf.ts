@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmPrior,
@@ -38,8 +38,8 @@ export function humanHandDigitChainFingerOf(
     return f.line.at(s);
   }
   function normalAt(s: number): Vec3 {
-    return AutoMovieEngineVector3.normalizeTuple(
-      AutoMovieEngineSolidVector.sub(
+    return AutoMovieCoreVector3.normalizeTuple(
+      AutoMovieCoreSolidVector.sub(
         at(Math.max(0, s - STEP)),
         at(Math.min(f.cap, s + STEP)),
       ),
@@ -90,8 +90,8 @@ export function humanHandDigitChainFingerOf(
   for (let k: number = 1; k < own.length; k++)
     along.push(
       along[k - 1]! +
-        AutoMovieEngineSolidVector.norm(
-          AutoMovieEngineSolidVector.sub(
+        AutoMovieCoreSolidVector.norm(
+          AutoMovieCoreSolidVector.sub(
             own[k]!.frame.origin,
             own[k - 1]!.frame.origin,
           ),
@@ -111,8 +111,8 @@ export function humanHandDigitChainFingerOf(
           station:
             along[k]! -
             Math.sign(ds) *
-              AutoMovieEngineSolidVector.norm(
-                AutoMovieEngineSolidVector.sub(
+              AutoMovieCoreSolidVector.norm(
+                AutoMovieCoreSolidVector.sub(
                   t.frame.origin,
                   here.frame.origin,
                 ),

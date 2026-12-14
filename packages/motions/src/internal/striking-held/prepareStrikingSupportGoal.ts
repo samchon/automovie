@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -42,24 +42,24 @@ export function prepareStrikingSupportGoal(
     frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     support: IAutoMovieMotionHumanStrikingBlade.ISupport,
   ): IAutoMovieHumanLimbGoal => {
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       frame.rotation,
       tool.axis,
     );
-    const edge: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const edge: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       frame.rotation,
       tool.edge,
     );
     const along: boolean = support.handle === "axis";
-    const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const at: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       frame.point,
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(axis, support.offset.x),
-          AutoMovieEngineVector3.scale(edge, support.offset.y),
+      AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.scale(axis, support.offset.x),
+          AutoMovieCoreVector3.scale(edge, support.offset.y),
         ),
-        AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.cross(axis, edge),
+        AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.cross(axis, edge),
           support.offset.z,
         ),
       ),

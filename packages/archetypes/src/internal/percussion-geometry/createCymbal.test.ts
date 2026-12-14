@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createCymbal } from "./createCymbal";
@@ -53,7 +53,7 @@ describe("createCymbal", (): void => {
     const edge = cymbal.affordance("edge");
     near(edge.frame.translation.z, -DIAMETER / 2, 1e-12, "edge on the rim");
     near(edge.frame.translation.y, EDGE, 1e-12, "edge on the plate's top");
-    near(AutoMovieEngineQuaternion.rotateVector(edge.frame.rotation, AutoMovieEngineVector3.create(0, 1, 0)).y, 1, 1e-12, "edge faces up");
+    near(AutoMovieCoreQuaternion.rotateVector(edge.frame.rotation, AutoMovieCoreVector3.create(0, 1, 0)).y, 1, 1e-12, "edge faces up");
     near(cymbal.affordance("bell").frame.translation.y, archetypeExtent(cymbal, "y", ["bell"]).high, 1e-12, "bell's top");
   });
 });

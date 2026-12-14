@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 
 /**
  * The seconds a centre launched at a height with a vertical speed takes to
@@ -11,9 +11,9 @@ import { AutoMovieEngineGravity } from "@automovie/engine";
  */
 export function fall(from: number, vy: number, to: number): number | null {
   const discriminant: number =
-    vy * vy - 2 * AutoMovieEngineGravity.STANDARD * (to - from);
+    vy * vy - 2 * AutoMovieCoreGravity.STANDARD * (to - from);
   if (discriminant < 0) return null;
   const t: number =
-    (vy + Math.sqrt(discriminant)) / AutoMovieEngineGravity.STANDARD;
+    (vy + Math.sqrt(discriminant)) / AutoMovieCoreGravity.STANDARD;
   return t > 0 ? t : null;
 }

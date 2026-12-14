@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import type { IHumanWalkFootKey } from "../../walk-foot-contacts/IHumanWalkFootKey";
 
@@ -10,7 +10,7 @@ export function prepareBefore(
   keys: readonly IHumanWalkFootKey[],
 ): (t: number) => IHumanWalkFootKey {
   const from: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
       keys.length,
       (index: number): number => keys[index]!.time,
     );

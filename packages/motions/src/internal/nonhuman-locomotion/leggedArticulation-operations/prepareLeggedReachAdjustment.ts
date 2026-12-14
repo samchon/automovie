@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineDefaultJointAxes,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreDefaultJointAxes,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieFitDigitDescent,
   IAutoMovieJointAxes,
@@ -55,9 +55,9 @@ export function prepareLeggedReachAdjustment(
     };
   }
   // Convert angular residuals to displacement over the modeled chain.
-  const lever: number = length + AutoMovieEngineVector3.length(point);
-  const { REFINEMENT, REFINEMENT_ANGLE }: typeof AutoMovieEngineFilmTolerance =
-    AutoMovieEngineFilmTolerance;
+  const lever: number = length + AutoMovieCoreVector3.length(point);
+  const { REFINEMENT, REFINEMENT_ANGLE }: typeof AutoMovieCoreFilmTolerance =
+    AutoMovieCoreFilmTolerance;
   const step: number = Math.min(REFINEMENT / lever, REFINEMENT_ANGLE * RADIANS);
 
   // Compact active variables: drop zero-width immobile clinical axes so the
@@ -82,8 +82,8 @@ export function prepareLeggedReachAdjustment(
       activeCount += 3;
       return null;
     }
-    const basis: IAutoMovieJointAxes = AutoMovieEngineKinematics.normalizeJointAxes(
-      axes ?? AutoMovieEngineDefaultJointAxes,
+    const basis: IAutoMovieJointAxes = AutoMovieCoreKinematics.normalizeJointAxes(
+      axes ?? AutoMovieCoreDefaultJointAxes,
       "leggedReachAdjustment",
     );
     const order: 0 | 1 | 2 =
@@ -114,8 +114,8 @@ export function prepareLeggedReachAdjustment(
       }
     }
     return {
-      read: AutoMovieEngineKinematics.prepareDecomposeJointRotation(basis),
-      compose: AutoMovieEngineKinematics.prepareJointToQuaternion(basis),
+      read: AutoMovieCoreKinematics.prepareDecomposeJointRotation(basis),
+      compose: AutoMovieCoreKinematics.prepareJointToQuaternion(basis),
       bounds,
       vars,
       fixed,
@@ -138,7 +138,7 @@ export function prepareLeggedReachAdjustment(
   );
   const restRotations: readonly IAutoMovieQuaternion[] | undefined = chain?.map(
     (link: IAutoMovieMotionChain.ILink): IAutoMovieQuaternion =>
-      AutoMovieEngineQuaternion.normalize(link.rest.rotation),
+      AutoMovieCoreQuaternion.normalize(link.rest.rotation),
   );
 
   function constrain(coordinates: readonly number[]): number[] {
@@ -250,11 +250,11 @@ export function prepareLeggedReachAdjustment(
     target: IAutoMovieRigidTransform,
     base: readonly IAutoMovieQuaternion[],
   ): IAutoMovieQuaternion[] => {
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       target.rotation,
     );
-    const fit: ReturnType<typeof AutoMovieEngineKinematics.prepareFitDigitDescent> =
-      AutoMovieEngineKinematics.prepareFitDigitDescent(activeCount, {
+    const fit: ReturnType<typeof AutoMovieCoreKinematics.prepareFitDigitDescent> =
+      AutoMovieCoreKinematics.prepareFitDigitDescent(activeCount, {
         project: constrain,
         ...(projectCoordinate ? { projectCoordinate } : {}),
         ...(rigid ? { stopAtTolerance: true } : {}),
@@ -276,44 +276,44 @@ export function prepareLeggedReachAdjustment(
               const q1: IAutoMovieQuaternion = axisAngleRad(box.axis1, t1);
               const q2: IAutoMovieQuaternion = axisAngleRad(box.axis2, t2);
               const q3: IAutoMovieQuaternion = axisAngleRad(box.axis3, t3);
-              const jointPos: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+              const jointPos: IAutoMovieVector3 = AutoMovieCoreVector3.add(
                 frame.position,
-                AutoMovieEngineQuaternion.rotateVector(frame.rotation, restPositions[i]!),
+                AutoMovieCoreQuaternion.rotateVector(frame.rotation, restPositions[i]!),
               );
-              const restWorld: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+              const restWorld: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
                 frame.rotation,
                 restRotations[i]!,
               );
-              const after1: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(restWorld, q1);
-              const after2: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(after1, q2);
-              const worldRot: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-                AutoMovieEngineQuaternion.multiply(after2, q3),
+              const after1: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(restWorld, q1);
+              const after2: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(after1, q2);
+              const worldRot: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+                AutoMovieCoreQuaternion.multiply(after2, q3),
               );
               const c0: number = box.vars[box.clinOfSlot[0]]!;
               if (c0 >= 0) {
                 colJointPos[c0] = jointPos;
-                colOmega[c0] = AutoMovieEngineQuaternion.rotateVector(restWorld, box.axis1);
+                colOmega[c0] = AutoMovieCoreQuaternion.rotateVector(restWorld, box.axis1);
               }
               const c1: number = box.vars[box.clinOfSlot[1]]!;
               if (c1 >= 0) {
                 colJointPos[c1] = jointPos;
-                colOmega[c1] = AutoMovieEngineQuaternion.rotateVector(after1, box.axis2);
+                colOmega[c1] = AutoMovieCoreQuaternion.rotateVector(after1, box.axis2);
               }
               const c2: number = box.vars[box.clinOfSlot[2]]!;
               if (c2 >= 0) {
                 colJointPos[c2] = jointPos;
-                colOmega[c2] = AutoMovieEngineQuaternion.rotateVector(after2, box.axis3);
+                colOmega[c2] = AutoMovieCoreQuaternion.rotateVector(after2, box.axis3);
               }
               frame = { position: jointPos, rotation: worldRot };
             }
-            const endPos: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+            const endPos: IAutoMovieVector3 = AutoMovieCoreVector3.add(
               frame.position,
-              AutoMovieEngineQuaternion.rotateVector(frame.rotation, point),
+              AutoMovieCoreQuaternion.rotateVector(frame.rotation, point),
             );
             const endRot: IAutoMovieQuaternion = frame.rotation;
-            const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(endPos, target.position);
+            const error: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(endPos, target.position);
             const angle: IAutoMovieVector3 = readLeggedArticulationLog(
-              AutoMovieEngineQuaternion.multiply(inverse, endRot),
+              AutoMovieCoreQuaternion.multiply(inverse, endRot),
             );
             const primary: number[] = rigid
               ? [error.x, error.y, error.z, angle.x * lever, angle.y * lever, angle.z * lever]
@@ -329,7 +329,7 @@ export function prepareLeggedReachAdjustment(
                 ? {
                     jacobian(): number[][] {
                       const invEndRot: IAutoMovieQuaternion =
-                        AutoMovieEngineQuaternion.inverse(endRot);
+                        AutoMovieCoreQuaternion.inverse(endRot);
                       const j0: number[] = new Array<number>(activeCount);
                       const j1: number[] = new Array<number>(activeCount);
                       const j2: number[] = new Array<number>(activeCount);
@@ -346,7 +346,7 @@ export function prepareLeggedReachAdjustment(
                         j1[col] = w.z * rx - w.x * rz;
                         j2[col] = w.x * ry - w.y * rx;
                         const wBody: IAutoMovieVector3 =
-                          AutoMovieEngineQuaternion.rotateVector(invEndRot, w);
+                          AutoMovieCoreQuaternion.rotateVector(invEndRot, w);
                         const dPhi: IAutoMovieVector3 = inverseRightJacobian(angle, wBody);
                         j3[col] = dPhi.x * lever;
                         j4[col] = dPhi.y * lever;
@@ -360,9 +360,9 @@ export function prepareLeggedReachAdjustment(
           }
           const turns: IAutoMovieQuaternion[] = rotations(coordinates);
           const frame: IAutoMovieRigidTransform = forward(parent, turns);
-          const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(frame.position, target.position);
+          const error: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(frame.position, target.position);
           const angle: IAutoMovieVector3 = readLeggedArticulationLog(
-            AutoMovieEngineQuaternion.multiply(inverse, frame.rotation),
+            AutoMovieCoreQuaternion.multiply(inverse, frame.rotation),
           );
           // A rigid sole has one six-dimensional pose task (Pinocchio
           // b4a2283, examples/inverse-kinematics.py). Separating its
@@ -385,9 +385,9 @@ export function prepareLeggedReachAdjustment(
     let frame: IAutoMovieRigidTransform = parent;
     for (const [i, link] of advance.entries()) frame = link(frame, turns[i]!);
     return {
-      position: AutoMovieEngineVector3.add(
+      position: AutoMovieCoreVector3.add(
         frame.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, point),
+        AutoMovieCoreQuaternion.rotateVector(frame.rotation, point),
       ),
       rotation: frame.rotation,
     };

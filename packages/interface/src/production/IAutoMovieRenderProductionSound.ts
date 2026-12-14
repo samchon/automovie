@@ -41,7 +41,7 @@ export namespace IAutoMovieRenderProductionSound {
     assets?: ReadonlyMap<string, Float32Array<ArrayBufferLike>> | undefined;
     /**
      * Optional loudness targets of the production; absent, the mix uses
-     * engine's `AutoMovieEngineEbuR128Loudness`. The mix levels dialogue to
+     * engine's `AutoMovieCoreEbuR128Loudness`. The mix levels dialogue to
      * them and carries them to the master stage. A negative tolerance throws.
      */
     loudness?: IAutoMovieLoudnessIntent | undefined;

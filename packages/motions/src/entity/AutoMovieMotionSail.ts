@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionSail } from "@automovie/engine";
+import type { AutoMovieCoreMotionSail } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { plane as planeImplementation } from "../internal/nonhuman-propulsion/sail-motion/plane";
@@ -19,8 +19,8 @@ export namespace AutoMovieMotionSail {
    *   choose a heading in the reported range. For capsize, reef or bear away.
    */
   export function steady(
-    props: AutoMovieEngineMotionSail.ISail,
-  ): ReturnType<typeof AutoMovieEngineMotionSail.steady> {
+    props: AutoMovieCoreMotionSail.ISail,
+  ): ReturnType<typeof AutoMovieCoreMotionSail.steady> {
     return steadyImplementation(props);
   }
 
@@ -30,15 +30,15 @@ export namespace AutoMovieMotionSail {
    * The shortest turn must cross the wind at the bow or stern. The plan gives
    * the boom crossing and end in film seconds and reads attitude at any second.
    *
-   * @see {@link https://github.com/samchon/automovie/blob/ef3713dcc0c6a54f1dff9d9ba1bf6167c6ca1929/packages/engine/src/motion/AutoMovieEngineMotionSail.ts | Sail turn and film-clock contract}
+   * @see {@link https://github.com/samchon/automovie/blob/ef3713dcc0c6a54f1dff9d9ba1bf6167c6ca1929/packages/core/src/motion/AutoMovieCoreMotionSail.ts | Sail turn and film-clock contract}
    * @see {@link https://www.sailing.org/inside-world-sailing/rules-regulations/racingrules | World Sailing Racing Rules 2025–2028, Appendix C rule 13}
    * @returns The turn or a size, luff or capsize refusal. For luff, choose
    *   drawing endpoint headings on opposite sides of the crossing. For a
    *   capsize refusal on `rate`, reduce the turn rate.
    */
   export function turn(
-    props: AutoMovieEngineMotionSail.ITurn,
-  ): ReturnType<typeof AutoMovieEngineMotionSail.turn> {
+    props: AutoMovieCoreMotionSail.ITurn,
+  ): ReturnType<typeof AutoMovieCoreMotionSail.turn> {
     return turnImplementation(props);
   }
 
@@ -56,8 +56,8 @@ export namespace AutoMovieMotionSail {
    * @returns The attitude or a size, speed or porpoising refusal.
    */
   export function plane(
-    props: AutoMovieEngineMotionSail.IPlane,
-  ): ReturnType<typeof AutoMovieEngineMotionSail.plane> {
+    props: AutoMovieCoreMotionSail.IPlane,
+  ): ReturnType<typeof AutoMovieCoreMotionSail.plane> {
     return planeImplementation(props);
   }
 
@@ -71,7 +71,7 @@ export namespace AutoMovieMotionSail {
    * @see {@link https://github.com/2600th/web-ocean-3d/blob/9a165f2f980700b00ad2863accb033c28c398ed4/src/physics/Wake.ts | Web Ocean 3D, Wake.createAccumulateMaterial}
    */
   export function prepareWake(
-    props: AutoMovieEngineMotionSail.IWake,
+    props: AutoMovieCoreMotionSail.IWake,
   ): (point: IAutoMovieVector3) => number {
     return prepareWakeImplementation(props);
   }

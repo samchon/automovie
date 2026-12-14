@@ -1,4 +1,4 @@
-import { AutoMovieEngineModel } from "@automovie/engine";
+import { AutoMovieCoreModel } from "@automovie/core";
 import type { IAutoMovieGait, IAutoMovieModel } from "@automovie/interface";
 
 /**
@@ -18,5 +18,5 @@ import type { IAutoMovieGait, IAutoMovieModel } from "@automovie/interface";
 export function readFormationCycleGait(
   model: IAutoMovieModel,
 ): IAutoMovieGait | null {
-  return AutoMovieEngineModel.gaits(model)[0] ?? null;
+  return AutoMovieCoreModel.gaits(model)[0] ?? null;
 }

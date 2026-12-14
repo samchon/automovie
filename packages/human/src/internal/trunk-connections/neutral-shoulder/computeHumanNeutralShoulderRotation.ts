@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineLoftPoint,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreLoftPoint,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
@@ -62,11 +62,11 @@ export function computeHumanNeutralShoulderRotation(
     ),
   );
   function turned(p: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.add(
+    return AutoMovieCoreSolidVector.add(
       femur.origin,
       humanSegmentFrameMultiplyVector(
         turn,
-        AutoMovieEngineSolidVector.sub(p, femur.origin),
+        AutoMovieCoreSolidVector.sub(p, femur.origin),
       ),
     );
   }
@@ -106,7 +106,7 @@ export function computeHumanNeutralShoulderRotation(
   function pushBody(p: AutoMovieVector3Tuple): void {
     const [x, y, z]: AutoMovieVector3Tuple = humanSegmentFrameToLocalDirection(
       thorax,
-      AutoMovieEngineSolidVector.sub(p, humerus.origin),
+      AutoMovieCoreSolidVector.sub(p, humerus.origin),
     );
     if (-y > 0) bodySamples.push({ depthMm: -y, forwardMm: x, reachMm: z });
   }
@@ -149,7 +149,7 @@ function samplePositiveSkin(
   const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
   return stations.flatMap((s: number): AutoMovieVector3Tuple[] => {
     const point: (phase: number) => AutoMovieVector3Tuple =
-      humanCalibratedSection(AutoMovieEngineLoftPoint.sampler(chain, s));
+      humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(chain, s));
     return Array.from(
       { length: ringPhases },
       (_: unknown, k: number): AutoMovieVector3Tuple =>

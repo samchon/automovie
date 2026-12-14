@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMath,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMath,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanFormation,
@@ -57,14 +57,14 @@ export function prepareFormationTrajectoryFrame(
       // either side of the ±180 seam do not spin the frame the long way round.
       turn:
         a.heading !== undefined && b.heading !== undefined
-          ? AutoMovieEngineMath.wrapDegrees(b.heading - a.heading)
+          ? AutoMovieCoreMath.wrapDegrees(b.heading - a.heading)
           : undefined,
       kept: spans.before[k] ?? spans.after[k + 1] ?? 0,
     });
   }
   const spanAt: ReturnType<
-    typeof AutoMovieEngineKeyframeSearch.prepareSegment
-  > = AutoMovieEngineKeyframeSearch.prepareSegment(
+    typeof AutoMovieCoreKeyframeSearch.prepareSegment
+  > = AutoMovieCoreKeyframeSearch.prepareSegment(
     s.length,
     (index: number): number => s[index]!.time,
     "next",

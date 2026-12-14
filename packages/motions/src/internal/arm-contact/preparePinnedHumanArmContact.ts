@@ -1,4 +1,4 @@
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import { AutoMovieCoreRomTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
@@ -48,7 +48,7 @@ export function preparePinnedHumanArmContact(
     const hand: IAutoMovieQuaternion = resolve(q).hand;
     return (
       humanArmTrajectoryPairsAngle(hand, held(rotation, hand)) <=
-      AutoMovieEngineRomTolerance
+      AutoMovieCoreRomTolerance
     );
   };
 }

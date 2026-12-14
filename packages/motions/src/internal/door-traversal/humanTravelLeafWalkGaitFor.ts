@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanWalkGait,
@@ -32,7 +32,7 @@ import type { IHumanTravelLeafWalkPaced } from "./IHumanTravelLeafWalkPaced";
 export function humanTravelLeafWalkGaitFor(body: IAutoMovieMotionHumanBody, speed: number): IHumanTravelLeafWalkPaced {
   const normal: IAutoMovieMotionHumanWalkGait = walkWalking(WALK_FROUDE.normal);
   const l: number = body.measure.hipHeight;
-  const g: number = AutoMovieEngineGravity.STANDARD;
+  const g: number = AutoMovieCoreGravity.STANDARD;
   const cruise: number = Math.sqrt(normal.froude * g * l);
   if (speed <= 0 || speed >= cruise)
     return {

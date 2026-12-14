@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCurlChainUntilContact,
@@ -19,7 +19,7 @@ export function prepareReadHumanDigitPhalanges(
   chain: IAutoMovieCurlChainUntilContact.IChain,
 ): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3[] {
   const indices: number[] = chain.bones.map(
-    (b: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[b],
+    (b: AutoMovieHumanoidBone): number => AutoMovieCoreBoneIndex[b],
   );
   const end: number = indices.at(-1)!;
   const tip: IAutoMovieVector3 = chain.tip;
@@ -29,9 +29,9 @@ export function prepareReadHumanDigitPhalanges(
       ...indices.map(
         (index: number): IAutoMovieVector3 => bones[index]!.worldPosition,
       ),
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         last.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(last.worldRotation, tip),
+        AutoMovieCoreQuaternion.rotateVector(last.worldRotation, tip),
       ),
     ];
   };

@@ -1,4 +1,4 @@
-import { AutoMovieEnginePlayback } from "@automovie/engine";
+import { AutoMovieCorePlayback } from "@automovie/core";
 
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
@@ -37,11 +37,11 @@ export function prepareFilmCollisionMotion(
   const playback: IAutoMovieRenderFilmProduction["playback"] =
     production.playback;
   const classified: ReturnType<
-    typeof AutoMovieEnginePlayback.classifyAutoMoviePlaybackBoundary
+    typeof AutoMovieCorePlayback.classifyAutoMoviePlaybackBoundary
   > | null =
     playback === undefined || from < 0
       ? null
-      : AutoMovieEnginePlayback.classifyAutoMoviePlaybackBoundary({
+      : AutoMovieCorePlayback.classifyAutoMoviePlaybackBoundary({
           sequence: playback.sequence,
           timeline: playback.timeline,
           before: from,

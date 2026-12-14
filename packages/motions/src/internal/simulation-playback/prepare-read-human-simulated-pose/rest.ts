@@ -1,4 +1,4 @@
-import { AutoMovieEngineHumanoidRestFrame } from "@automovie/engine";
+import { AutoMovieCoreHumanoidRestFrame } from "@automovie/core";
 import type {
   AutoMovieClinicalAxis,
   AutoMovieHumanoidBone,
@@ -11,5 +11,5 @@ export function rest(
   bone: AutoMovieHumanoidBone,
   axis: AutoMovieClinicalAxis,
 ): number {
-  return AutoMovieEngineHumanoidRestFrame[bone]?.[axis]?.neutral ?? 0;
+  return AutoMovieCoreHumanoidRestFrame[bone]?.[axis]?.neutral ?? 0;
 }

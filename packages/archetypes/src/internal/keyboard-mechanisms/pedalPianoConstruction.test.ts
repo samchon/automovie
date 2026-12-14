@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -43,7 +43,7 @@ describe("pedalPianoConstruction", (): void => {
     const hinge = piano.affordance("damperPedalHinge");
     assert.deepEqual(hinge.frame.translation, { x: PIANO_PEDAL_DIMENSIONS.right, y: PIANO_PEDAL_DIMENSIONS.restHeight, z: FRONT });
     assert.deepEqual(hinge.parts, ["damper-pedal-neck", "damper-pedal-plate"]);
-    near(Math.abs(AutoMovieEngineQuaternion.rotateVector(hinge.frame.rotation, AutoMovieEngineVector3.create(0, 1, 0)).x), 1, "hinge axis across X");
+    near(Math.abs(AutoMovieCoreQuaternion.rotateVector(hinge.frame.rotation, AutoMovieCoreVector3.create(0, 1, 0)).x), 1, "hinge axis across X");
     const travel: number | undefined = hinge.travel;
     assert(travel !== undefined, "hinge travel");
     near(PIANO_PEDAL_DIMENSIONS.projection * Math.sin((travel * Math.PI) / 180), PIANO_PEDAL_DIMENSIONS.drop, "stroke");

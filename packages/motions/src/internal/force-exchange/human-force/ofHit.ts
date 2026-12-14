@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanForceSite,
   IAutoMovieImpact,
@@ -70,8 +70,8 @@ export function ofHit(
   if (hit.velocity === undefined || hit.mass === undefined) return null;
   if (hit.exit !== undefined)
     return of(
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(hit.velocity, hit.exit),
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.subtract(hit.velocity, hit.exit),
         hit.mass,
       ),
     );
@@ -81,7 +81,7 @@ export function ofHit(
     hardness: 0,
     penetrability: 0,
   };
-  const response: IAutoMovieImpact = AutoMovieEnginePhysics.resolveImpact(
+  const response: IAutoMovieImpact = AutoMovieCorePhysics.resolveImpact(
     { mass: receiver.mass, velocity: receiver.velocity, ...still },
     { mass: hit.mass, velocity: hit.velocity, ...still },
     hit.normal,
@@ -89,5 +89,5 @@ export function ofHit(
 
   // The engine's impulse acts along the normal on the striker; the
   // receiver takes its opposite.
-  return of(AutoMovieEngineVector3.scale(response.impulse, -1));
+  return of(AutoMovieCoreVector3.scale(response.impulse, -1));
 }

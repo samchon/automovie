@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPosture,
@@ -49,12 +49,12 @@ export function prepareFootRead(
   return (t: number, posture: IAutoMovieMotionHumanPosture, terms?: IPrepareStepOverFitError[]): number => {
     const limb: IPrepareStepOverGoal = prepareStepOverGoal(posture, side);
     const ankle: number = prepareStepOverPositionError(position(t), limb.point);
-    const attitude: number = (AutoMovieEngineQuaternion.angle(rotation(t), limb.rotation) * 180) /
-      Math.PI / AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE;
+    const attitude: number = (AutoMovieCoreQuaternion.angle(rotation(t), limb.rotation) * 180) /
+      Math.PI / AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE;
     const authored: IAutoMovieVector3 = prepareStepOverAngles(posture, bone);
     const fitted: IAutoMovieVector3 = toes(t);
-    const digits: number = AutoMovieEngineVector3.distance(fitted, authored) /
-      AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE;
+    const digits: number = AutoMovieCoreVector3.distance(fitted, authored) /
+      AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE;
     terms?.push(
       { part: `${side} ankle position`, ratio: ankle },
       { part: `${side} foot attitude`, ratio: attitude },

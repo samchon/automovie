@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
@@ -59,11 +59,11 @@ export function prepareCarryQuadrupedTail<Id extends string, D extends string>(
       (point: IAutoMovieVector3): IAutoMovieVector3 =>
         AutoMovieArchetypeFrame.point(placement, point),
     );
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       placement.rotation,
       { x: 1, y: 0, z: 0 },
     );
-    const rearward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const rearward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       placement.rotation,
       { x: 0, y: 0, z: -1 },
     );
@@ -79,18 +79,18 @@ export function prepareCarryQuadrupedTail<Id extends string, D extends string>(
     // Each turn is the bar's parent-local rotation, so the rig turns it about its own joint; turns about one axis commute.
     const pose: IQuadrupedWorldPosePose = prepared.read(model, placement);
     const local: (IAutoMovieQuaternion | undefined)[] = [...pose.local];
-    let carried: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    let carried: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       pose.root.rotation,
       pose.local[QUADRUPED_SKELETON_INDEX.hindquarters]!,
     );
     AutoMovieArchetypeQuadrupedBody.TAIL.forEach(
       (bone: AutoMovieArchetypeQuadrupedBody.Bone, k: number): void => {
         const index: number = QUADRUPED_SKELETON_INDEX[bone];
-        local[index] = AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineQuaternion.inverse(carried),
-              AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
+        local[index] = AutoMovieCoreQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(
+            AutoMovieCoreQuaternion.multiply(
+              AutoMovieCoreQuaternion.inverse(carried),
+              AutoMovieCoreQuaternion.prepareAxisAngle(axis)(
                 (turns[k]! * 180) / Math.PI,
               ),
             ),
@@ -98,7 +98,7 @@ export function prepareCarryQuadrupedTail<Id extends string, D extends string>(
           ),
           pose.local[index]!,
         );
-        carried = AutoMovieEngineQuaternion.multiply(carried, pose.local[index]!);
+        carried = AutoMovieCoreQuaternion.multiply(carried, pose.local[index]!);
       },
     );
     return prepared.emit({ root: pose.root, local }, placement);

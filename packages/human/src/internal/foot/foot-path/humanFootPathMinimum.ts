@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftPoint } from "@automovie/engine";
+import { AutoMovieCoreLoftPoint } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanFootPath,
@@ -27,8 +27,8 @@ export function humanFootPathMinimum(
   IAutoMovieGeometryError,
   IAutoMovieHumanFootPath.IMinimum | null
 > {
-  const station: ReturnType<typeof AutoMovieEngineLoftPoint.sampler> =
-    AutoMovieEngineLoftPoint.sampler(address.chain, address.station);
+  const station: ReturnType<typeof AutoMovieCoreLoftPoint.sampler> =
+    AutoMovieCoreLoftPoint.sampler(address.chain, address.station);
   if (!station.success) return station;
   const sample: typeof station.value = station.value;
   const warnings: IAutoMovieGeometryError[] = [...(station.warnings ?? [])];

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -44,21 +44,21 @@ export function prepareRocker(
     flexion,
   );
   function turn(vector: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(foot.rotation, vector);
+    return AutoMovieCoreQuaternion.rotateVector(foot.rotation, vector);
   }
-  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     foot.ankle,
     turn(heel),
   );
-  const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(ball, heel);
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const span: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(ball, heel);
+  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     pivot,
     turn({ x: 1, y: 0, z: 0 }),
     span.x,
   );
   const cosine: IAutoMovieVector3 = turn({ x: 0, y: span.y, z: span.z });
   const sine: IAutoMovieVector3 = turn({ x: 0, y: -span.z, z: span.y });
-  const slope: number = AutoMovieEngineVector3.dot(resting.normal, sine);
+  const slope: number = AutoMovieCoreVector3.dot(resting.normal, sine);
   if (slope === 0)
     return humanValidationFailure(context, [pedalReach(plate.site, "the entry ball's rocker arc is tangent to the plate")]);
   const radius: number = Math.max(
@@ -66,7 +66,7 @@ export function prepareRocker(
     Math.hypot(span.y, span.z),
   );
   const step: number =
-    4 * Math.asin(Math.sqrt(Math.min(1, AutoMovieEngineFilmTolerance.REFINEMENT / (2 * radius))));
+    4 * Math.asin(Math.sqrt(Math.min(1, AutoMovieCoreFilmTolerance.REFINEMENT / (2 * radius))));
   const entered: ReturnType<IRocker["admit"]> = admit(
     foot.ankle,
     foot.rotation,
@@ -83,11 +83,11 @@ export function prepareRocker(
 
   function at(frame: IPlateFrame, time: number): ReturnType<IRocker["at"]> {
     const up: IAutoMovieVector3 = frame.normal;
-    const y: number = AutoMovieEngineVector3.dot(up, cosine);
-    const z: number = AutoMovieEngineVector3.dot(up, sine);
-    const height: number = AutoMovieEngineVector3.dot(
+    const y: number = AutoMovieCoreVector3.dot(up, cosine);
+    const z: number = AutoMovieCoreVector3.dot(up, sine);
+    const height: number = AutoMovieCoreVector3.dot(
       up,
-      AutoMovieEngineVector3.subtract(frame.point, centre),
+      AutoMovieCoreVector3.subtract(frame.point, centre),
     );
     const radius: number = Math.hypot(y, z);
     if (Math.abs(height) >= radius)
@@ -95,13 +95,13 @@ export function prepareRocker(
     const angle: number = Math.asin(height / radius);
     const raw: number = (slope > 0 ? angle : Math.PI - angle) - Math.atan2(y, z);
     const pitch: number = Math.atan2(Math.sin(raw), Math.cos(raw));
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       foot.rotation,
       HUMAN_FOOT_ROTATION_PITCH((pitch * 180) / Math.PI),
     );
-    const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const ankle: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       pivot,
-      AutoMovieEngineQuaternion.rotateVector(rotation, heel),
+      AutoMovieCoreQuaternion.rotateVector(rotation, heel),
     );
     const admitted: ReturnType<IRocker["admit"]> = admit(
       ankle,
@@ -120,19 +120,19 @@ export function prepareRocker(
     frame: IPlateFrame,
     time: number,
   ): ReturnType<IRocker["admit"]> {
-    const struck: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const struck: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       ankle,
-      AutoMovieEngineQuaternion.rotateVector(rotation, ball),
+      AutoMovieCoreQuaternion.rotateVector(rotation, ball),
     );
     const face: IAutoMovieVector3 = frame.local(struck);
-    const held: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const held: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       ankle,
-      AutoMovieEngineQuaternion.rotateVector(rotation, heel),
+      AutoMovieCoreQuaternion.rotateVector(rotation, heel),
     );
     if (
       Math.abs(face.x) > plate.halfWidth || Math.abs(face.z) > plate.halfDepth ||
-      Math.abs(face.y) > AutoMovieEngineFilmTolerance.RIGID ||
-      AutoMovieEngineVector3.distance(held, pivot) > AutoMovieEngineFilmTolerance.RIGID
+      Math.abs(face.y) > AutoMovieCoreFilmTolerance.RIGID ||
+      AutoMovieCoreVector3.distance(held, pivot) > AutoMovieCoreFilmTolerance.RIGID
     )
       return humanValidationFailure(context, [pedalReach(plate.site, "the ball or pivot cannot stay on its support through the pedal stroke")], time, struck);
     return { success: true, value: undefined };

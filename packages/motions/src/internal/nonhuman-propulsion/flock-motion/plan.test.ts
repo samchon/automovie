@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionFlight, type AutoMovieEngineMotionCrowd, type IAutoMovieEngineMotionPlan } from "@automovie/engine";
+import { AutoMovieCoreMotionFlight, type AutoMovieCoreMotionCrowd, type IAutoMovieCoreMotionPlan } from "@automovie/core";
 import type { AutoMovieMotionFlock } from "../../../entity/AutoMovieMotionFlock";
 import { birds as flockBirds } from "./birds";
 import { plan as flockPlan } from "./plan";
@@ -31,7 +31,7 @@ function equals<T>(title: string, actual: T, expected: T): void {
  */
 describe("entity flock variants", () => {
   test("pins each flock variant's choices on the same pair of starting marks", () => {
-    const common: AutoMovieEngineMotionCrowd.IFlock = {
+    const common: AutoMovieCoreMotionCrowd.IFlock = {
       agents: [
         { at: { x: -2, y: 0.05, z: 1 }, velocity: { x: 0, y: -1, z: 1 } },
         { at: { x: 0, y: 0.95, z: 1 }, velocity: { x: 1, y: 1, z: 0 } },
@@ -47,8 +47,8 @@ describe("entity flock variants", () => {
       start: 8,
       end: 9,
     };
-    const flight: ReturnType<typeof AutoMovieEngineMotionFlight.prepare> =
-      AutoMovieEngineMotionFlight.prepare({
+    const flight: ReturnType<typeof AutoMovieCoreMotionFlight.prepare> =
+      AutoMovieCoreMotionFlight.prepare({
         start: {
           position: { x: 2, y: 1, z: 3 },
           heading: 0,
@@ -62,7 +62,7 @@ describe("entity flock variants", () => {
       });
     if (!flight.success) throw new Error(flight.errors.map(({ path, reason }) => path + ": " + reason).join("\n"));
 
-    const { start, end, orientation, ...swarm }: AutoMovieEngineMotionCrowd.IFlock =
+    const { start, end, orientation, ...swarm }: AutoMovieCoreMotionCrowd.IFlock =
       common;
     const birds: AutoMovieMotionFlock.IBirds = {
       ...swarm,
@@ -98,7 +98,7 @@ describe("entity flock variants", () => {
       if (!expected.success) throw new Error(expected.errors.map(({ path, reason }) => path + ": " + reason).join("\n"));
       equals(`${name} member count`, actual.value.agents.length, 2);
       for (const [index, plan] of actual.value.agents.entries()) {
-        const reference: IAutoMovieEngineMotionPlan = expected.value.agents[index]!;
+        const reference: IAutoMovieCoreMotionPlan = expected.value.agents[index]!;
         predicate(
           `${name} member ${index} uses its starting mark and film window`,
           nclose(plan.start, 8, 1e-9) &&

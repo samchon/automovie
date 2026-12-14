@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionMeetingRole,
@@ -16,7 +16,7 @@ describe("readHumanSeatedReachShoulder", async () => {
   const entry = motionActionContext(body, {}).entry;
   const display = motionActionContext.prepareDisplay(body)(entry.posture);
   const original: IAutoMovieVector3 =
-    display.bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+    display.bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
   const role: IAutoMovieMotionMeetingRole = {
     name: "giver",
     subject: "a",

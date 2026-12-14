@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionJet } from "@automovie/engine";
+import { AutoMovieCoreMotionJet } from "@automovie/core";
 
 import type { AutoMovieMotionSquid } from "../../../entity/AutoMovieMotionSquid";
 
@@ -12,6 +12,6 @@ import type { AutoMovieMotionSquid } from "../../../entity/AutoMovieMotionSquid"
  */
 export function jet(
   props: AutoMovieMotionSquid.IJet,
-): ReturnType<typeof AutoMovieEngineMotionJet.prepare> {
-  return AutoMovieEngineMotionJet.prepare(props, props.reverseAt);
+): ReturnType<typeof AutoMovieCoreMotionJet.prepare> {
+  return AutoMovieCoreMotionJet.prepare(props, props.reverseAt);
 }

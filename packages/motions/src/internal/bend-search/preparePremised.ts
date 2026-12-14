@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematicsJointRotation } from "@automovie/engine";
+import { AutoMovieCoreKinematicsJointRotation } from "@automovie/core";
 import type {
   IAutoMovieJointAxes,
   IAutoMovieQuaternion,
@@ -16,7 +16,7 @@ import { agrees } from "./agrees";
  */
 export function preparePremised(basis: IAutoMovieJointAxes): IPremised {
   const decompose: (q: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles =
-    AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(basis);
+    AutoMovieCoreKinematicsJointRotation.prepareDecomposeJointRotation(basis);
   return (
     upper: (swivel: number) => IAutoMovieQuaternion,
     readings: IReadings,

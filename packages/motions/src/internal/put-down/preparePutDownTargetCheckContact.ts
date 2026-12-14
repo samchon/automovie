@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -46,8 +46,8 @@ export function preparePutDownTargetCheckContact(
   const onto: IAutoMovieMotionHumanPutDown.IParamsOnto = params.onto!;
   const hand: number =
     side === "left"
-      ? AutoMovieEngineBoneIndex.leftHand
-      : AutoMovieEngineBoneIndex.rightHand;
+      ? AutoMovieCoreBoneIndex.leftHand
+      : AutoMovieCoreBoneIndex.rightHand;
   const via: ReturnType<typeof readPutDownTargetSocketFrame> | undefined =
     onto.via === undefined
       ? undefined
@@ -67,8 +67,8 @@ export function preparePutDownTargetCheckContact(
     );
     if (!grip.success) return grip;
     const prop: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareCompose(
-        AutoMovieEngineRigidTransform.bone(
+      AutoMovieCoreRigidTransform.prepareCompose(
+        AutoMovieCoreRigidTransform.bone(
           posed(resolve(posture).pose)[hand]!,
         ),
       )(offset);
@@ -90,7 +90,7 @@ export function preparePutDownTargetCheckContact(
     const source: IAutoMovieRigidTransform =
       carried === undefined
         ? prop
-        : AutoMovieEngineRigidTransform.prepareCompose(prop)(carried.value);
+        : AutoMovieCoreRigidTransform.prepareCompose(prop)(carried.value);
     const errors: ReturnType<typeof check> = check(
       source,
       receiving.value,
@@ -115,8 +115,8 @@ function check(
   filmTime: number,
 ): readonly IAutoMovieMotionError[] {
   const errors: IAutoMovieMotionError[] = [];
-  const missed: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(source.position, target.position),
+  const missed: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(source.position, target.position),
   );
   if (missed > STRIKING_ROLL_LIMITS.MISS)
     errors.push(toHumanMotionError({
@@ -136,7 +136,7 @@ function check(
 
   // Use the 15-degree alignment bound of the static aperture placement specification.
   const angle: number =
-    (AutoMovieEngineQuaternion.angle(source.rotation, target.rotation) * 180) /
+    (AutoMovieCoreQuaternion.angle(source.rotation, target.rotation) * 180) /
     Math.PI;
   if (angle > 15)
     errors.push(toHumanMotionError({

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineEntity,
-  type AutoMovieEngineMotionSail,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  type AutoMovieCoreMotionSail,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieMotionEntityPlan,
@@ -34,11 +34,11 @@ export function playgroundSail(
       `${law.name} needs the stock sailing hull's beam and length.`,
       "Place a stock sailing hull that declares beam, length and mass.",
     );
-  const entity = AutoMovieEngineEntity.fromModel(model);
+  const entity = AutoMovieCoreEntity.fromModel(model);
   const mass: number = model.properties.mass;
-  const place = AutoMovieEngineRigidTransform.prepareCompose(placement);
-  const attitude = AutoMovieEngineQuaternion.prepareFromEuler();
-  const rad: number = AutoMovieEngineQuaternion.DEG2RAD;
+  const place = AutoMovieCoreRigidTransform.prepareCompose(placement);
+  const attitude = AutoMovieCoreQuaternion.prepareFromEuler();
+  const rad: number = AutoMovieCoreQuaternion.DEG2RAD;
 
   function plan(
     end: number,
@@ -65,12 +65,12 @@ export function playgroundSail(
   }
   function sailing(
     props: Extract<Sailing, ISailTurnName>["params"]["before"],
-  ): AutoMovieEngineMotionSail.ISail {
+  ): AutoMovieCoreMotionSail.ISail {
     const { hull, payload, ...input } = props;
     return { ...input, hull: { ...hull, beam: beam!, length: length!, mass: mass + payload } };
   }
   function velocity(
-    state: AutoMovieEngineMotionSail.ISteady,
+    state: AutoMovieCoreMotionSail.ISteady,
     heading: number,
   ): IAutoMovieVector3 {
     const drift: number = state.speed * Math.tan(state.leeway * rad);

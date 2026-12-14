@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieTransform,
@@ -62,7 +62,7 @@ export function prepareOfQuadrupedSkeletonArchetype(
       (frame: IAutoMovieTransform | undefined): IAutoMovieTransform["rotation"] | undefined =>
         frame === undefined
           ? undefined
-          : AutoMovieEngineQuaternion.inverse(frame.rotation),
+          : AutoMovieCoreQuaternion.inverse(frame.rotation),
     );
     return {
       id: `${animal.id}/quadruped`,
@@ -85,11 +85,11 @@ export function prepareOfQuadrupedSkeletonArchetype(
               bone,
               parent,
               rest: {
-                translation: AutoMovieEngineQuaternion.rotateVector(
+                translation: AutoMovieCoreQuaternion.rotateVector(
                   inverse,
-                  AutoMovieEngineVector3.subtract(frame.translation, base.translation),
+                  AutoMovieCoreVector3.subtract(frame.translation, base.translation),
                 ),
-                rotation: AutoMovieEngineQuaternion.multiply(inverse, frame.rotation),
+                rotation: AutoMovieCoreQuaternion.multiply(inverse, frame.rotation),
                 scale: { ...frame.scale },
               },
               joint: { type: "spherical", axes: joint.axes, limit: joint.limit },

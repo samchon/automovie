@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanForceExchangeEdge as IEdge } from "./IHumanForceExchangeEdge";
@@ -44,7 +44,7 @@ export function prepareHumanForceExchangeEdge(
   support: readonly IAutoMovieVector3[],
 ): (direction: IAutoMovieVector3) => number {
   const hull: IAutoMovieVector3[] =
-    AutoMovieEngineMath.prepareConvexHull2D()(support);
+    AutoMovieCoreMath.prepareConvexHull2D()(support);
   if (hull.length < 3) return (): number => 0;
   const edges: readonly IEdge[] = hull.map(
     (a: IAutoMovieVector3, i: number): IEdge => {

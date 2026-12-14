@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -12,7 +12,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 export function facingWearerStageCarrierConstruction(at: IAutoMovieVector3): IAutoMovieTransform {
   return AutoMovieArchetypeFrame.facing(
     at,
-    AutoMovieEngineVector3.create(-1, 0, 0),
-    AutoMovieEngineVector3.create(0, 0, 1),
+    AutoMovieCoreVector3.create(-1, 0, 0),
+    AutoMovieCoreVector3.create(0, 0, 1),
   );
 }

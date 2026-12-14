@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -32,8 +32,8 @@ export function findCrawlWristOffsets(
     return local(
       humanHandPrepareReach(body, side, "palm", "flat")({
         point: { x: 0, y: 0, z: 0 },
-        normal: AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.normalize({ x: 0, y: 1, z: 0 }),
+        normal: AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.normalize({ x: 0, y: 1, z: 0 }),
           -1,
         ),
         forward,

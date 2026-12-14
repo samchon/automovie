@@ -2,7 +2,7 @@
  * One partition sound passes through on its way out of the room.
  *
  * Contributes `area * 10^(-transmissionLoss / 10)` to the composite
- * transmittance in `AutoMovieEngineAnalysis.acoustics`. A negative loss is
+ * transmittance in `AutoMovieCoreAnalysis.acoustics`. A negative loss is
  * refused; a loss that underflows every partition's transmittance to zero turns
  * the composite loss into a gap.
  */

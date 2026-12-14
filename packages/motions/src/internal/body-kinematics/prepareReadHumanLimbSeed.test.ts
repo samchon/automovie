@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieMotionHumanPosture,
@@ -95,7 +95,7 @@ test("hoisted limb seed reader matches engine prepareReadHingedChainSeed across 
     const left: boolean = limb === "leftArm" || limb === "leftLeg";
     const side: AutoMovieHumanLimb = left ? mirrorHumanLimb(limb) : limb;
     const chain = humanLimbChain(side);
-    const effector = AutoMovieEngineBoneIndex[chain.effector];
+    const effector = AutoMovieCoreBoneIndex[chain.effector];
     const bones = preparePoseBones(body, [chain.effector]);
     const request = prepareHumanLimbRequest(body, side);
     const hoisted = prepareReadHumanLimbSeed(body, limb);
@@ -103,7 +103,7 @@ test("hoisted limb seed reader matches engine prepareReadHingedChainSeed across 
     const expected: (IAutoMovieSwivelSeed | null)[] = poses.map((pose) => {
       const image = left ? mirrorHumanPose(pose) : pose;
       const end = bones(image)[effector]!;
-      const reference = AutoMovieEngineMotionKinematics.prepareReadHingedChainSeed(
+      const reference = AutoMovieCoreMotionKinematics.prepareReadHingedChainSeed(
         request(image, { point: end.worldPosition, bend: end.worldPosition }),
       );
       const upper = image.joints.find((j) => j.bone === chain.upper)!;

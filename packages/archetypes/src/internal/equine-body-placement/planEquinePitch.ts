@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 
 import { EQUINE_PITCH_TURN } from "./EQUINE_PITCH_TURN";
 import type { IEquinePitchPivot } from "./IEquinePitchPivot";
@@ -30,7 +30,7 @@ export function planEquinePitch(
     rise: (EQUINE_PITCH_TURN * flight) / 2,
     turn: -EQUINE_PITCH_TURN,
     launch:
-      (AutoMovieEngineGravity.STANDARD *
+      (AutoMovieCoreGravity.STANDARD *
         flight *
         (flight + absorb - landing)) /
       (2 * flight + takeoff - push + absorb - landing),

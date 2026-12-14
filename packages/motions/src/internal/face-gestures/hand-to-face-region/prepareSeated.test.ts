@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieRigidTransform,
@@ -12,7 +12,7 @@ import { prepareSeated } from "./prepareSeated";
 
 const IDENTITY: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
-  rotation: AutoMovieEngineQuaternion.identity(),
+  rotation: AutoMovieCoreQuaternion.identity(),
 };
 
 /** One segment of the given boxes, centred at the offsets. */
@@ -20,13 +20,13 @@ function segment(...boxes: (readonly [IAutoMovieVector3, IAutoMovieVector3])[]):
   return {
     bone: "head",
     offset: { x: 0, y: 0, z: 0 },
-    rotation: AutoMovieEngineQuaternion.identity(),
+    rotation: AutoMovieCoreQuaternion.identity(),
     shapes: boxes.map(([centre, halfExtents], i) => ({
       id: `box${i}`,
       material: "skin",
       kind: "box",
       halfExtents,
-      transform: { position: centre, rotation: AutoMovieEngineQuaternion.identity() },
+      transform: { position: centre, rotation: AutoMovieCoreQuaternion.identity() },
     })),
   };
 }

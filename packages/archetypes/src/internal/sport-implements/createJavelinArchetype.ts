@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -53,22 +53,22 @@ export function createJavelinArchetype(
   builder.rod(
     "shaft",
     d.diameter / 2,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, d.balance, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, d.balance, 0),
     { color: "#c9ccd1", share: 1 - aft },
   );
   builder.rod(
     "tail",
     d.diameter / 2,
-    AutoMovieEngineVector3.create(0, d.balance, 0),
-    AutoMovieEngineVector3.create(0, d.length, 0),
+    AutoMovieCoreVector3.create(0, d.balance, 0),
+    AutoMovieCoreVector3.create(0, d.length, 0),
     { color: "#c9ccd1", share: aft },
   );
   builder.rod(
     "cord",
     cord / 2,
-    AutoMovieEngineVector3.create(0, d.balance - width / 2, 0),
-    AutoMovieEngineVector3.create(0, d.balance + width / 2, 0),
+    AutoMovieCoreVector3.create(0, d.balance - width / 2, 0),
+    AutoMovieCoreVector3.create(0, d.balance + width / 2, 0),
     { color: "#2c2f33", share: 0 },
   );
   builder.affordance({
@@ -76,9 +76,9 @@ export function createJavelinArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, d.balance, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, d.balance, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -90,9 +90,9 @@ export function createJavelinArchetype(
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

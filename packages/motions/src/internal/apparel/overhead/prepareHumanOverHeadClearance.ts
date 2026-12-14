@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShape,
@@ -18,7 +18,7 @@ export function prepareHumanOverHeadClearance(
     obstacles.flatMap(({ pose, shapes }) =>
       shapes.map((obstacle) => ({
         pose,
-        distance: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+        distance: AutoMovieCorePhysics.preparePhysicalShapePairDistance(
           shape,
           obstacle,
         ),
@@ -27,7 +27,7 @@ export function prepareHumanOverHeadClearance(
   );
   const radius: number = Math.max(0, ...shapes.map((shape): number => {
     const { min, max }: IAutoMoviePhysicalShapeBounds.IResult =
-      AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(ORIGIN);
+      AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(ORIGIN);
     return Math.hypot(
       Math.max(Math.abs(min.x), Math.abs(max.x)),
       Math.max(Math.abs(min.y), Math.abs(max.y)),

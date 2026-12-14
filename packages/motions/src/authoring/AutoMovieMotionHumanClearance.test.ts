@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -95,7 +95,7 @@ describe("clearance keep", () => {
     };
     const head = body.poseResolution.prepareBones(["head"]).map(
       AutoMovieMotionHumanPosture.prepareDisplay(body)(standing),
-    )[AutoMovieEngineBoneIndex.head]!.worldPosition.z;
+    )[AutoMovieCoreBoneIndex.head]!.worldPosition.z;
     const near: number = head + 0.15;
     const wall: IAutoMovieMotionHumanObstacle = {
       subject: "wall",
@@ -314,11 +314,11 @@ describe("clearance query", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const hand: IAutoMovieVector3 = body.poseResolution
       .prepareBones(["rightHand"])
-      .map(motionActionContext(body, {}).entry.pose)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+      .map(motionActionContext(body, {}).entry.pose)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
     const props: IAutoMovieMotionHumanProp[] = [
       {
         subject: "ball",
-        frame: { position: hand, rotation: AutoMovieEngineQuaternion.identity() },
+        frame: { position: hand, rotation: AutoMovieCoreQuaternion.identity() },
         points: {},
         shapes: [
           {
@@ -328,14 +328,14 @@ describe("clearance query", () => {
             radius: 0.2,
             transform: {
               position: { x: 0, y: 0, z: 0 },
-              rotation: AutoMovieEngineQuaternion.identity(),
+              rotation: AutoMovieCoreQuaternion.identity(),
             },
           },
         ],
       },
       {
         subject: "ghost",
-        frame: { position: hand, rotation: AutoMovieEngineQuaternion.identity() },
+        frame: { position: hand, rotation: AutoMovieCoreQuaternion.identity() },
         points: {},
       },
     ];
@@ -524,7 +524,7 @@ describe("walk arm swing clearance", () => {
       assert.ok(hands.length === 2 &&
           hands.every(
             ({ distance }): boolean =>
-              distance >= -AutoMovieEngineFilmTolerance.REFINEMENT,
+              distance >= -AutoMovieCoreFilmTolerance.REFINEMENT,
           ), `both hands clear the thighs at ${t} s`);
     }
     const failure: IAutoMovieMotionError = readMotionFinding(overrideCap(-1));
@@ -535,7 +535,7 @@ describe("walk arm swing clearance", () => {
       AutoMovieMotionHumanPosture.prepareDisplay(body);
     const bones = body.poseResolution.prepareBones(["head"]);
     const head = (posture: IAutoMovieMotionHumanPosture) =>
-      bones.map(display(posture))[AutoMovieEngineBoneIndex.head]!;
+      bones.map(display(posture))[AutoMovieCoreBoneIndex.head]!;
     const near: number = head(standing).worldPosition.z + 0.15;
     let wallReads: number = 0;
     const wall: IAutoMovieMotionHumanObstacle = {
@@ -588,11 +588,11 @@ describe("walk arm swing clearance", () => {
       readHeld(t, [], undefined, standing);
     const fitted: IAutoMovieQuaternion = head(sample(0)).worldRotation;
     for (const t of [0, 0.25, 0.5, 0.75, 1, 0.75, 0.5, 0.25, 0])
-      assert.ok((AutoMovieEngineQuaternion.angle(head(sample(t)).worldRotation, fitted) *
+      assert.ok((AutoMovieCoreQuaternion.angle(head(sample(t)).worldRotation, fitted) *
           180) / Math.PI <=
-          AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE, `the same stationary head aim at ${t} s`);
+          AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE, `the same stationary head aim at ${t} s`);
     assert.ok(prepared > before && wallReads === prepared, "wall reads occur only in preparation");
     assert.ok(requireMotionValue(gap(sample(1), 1))[0]!.distance >=
-        margin - AutoMovieEngineFilmTolerance.REFINEMENT, "the sampled head keeps the fitted gap");
+        margin - AutoMovieCoreFilmTolerance.REFINEMENT, "the sampled head keeps the fitted gap");
   });
 });

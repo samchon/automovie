@@ -1,4 +1,4 @@
-import { AutoMovieEngineFluid } from "@automovie/engine";
+import { AutoMovieCoreFluid } from "@automovie/core";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieWaterFeature,
@@ -44,7 +44,7 @@ export function mountWaterFeature(
     time: number,
     cameraDistance?: number,
   ) => IAutoMovieWaterFeatureFrame =
-    AutoMovieEngineFluid.prepareLowerWaterFeature({ feature, domain });
+    AutoMovieCoreFluid.prepareLowerWaterFeature({ feature, domain });
   const frame: IAutoMovieWaterFeatureFrame = read(0);
   const surface: IAutoMovieRenderFluidSurfaceObject = buildFluidSurface({
     surface: frame.surface,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
+import { AutoMovieCoreNaturalSpline } from "@automovie/core";
 import type {
   IAutoMovieHumanTrunkColumn,
   IAutoMovieHumanTrunkKey,
@@ -32,12 +32,12 @@ export function humanTrunkColumnCreate(
     const used: IAutoMovieHumanTrunkKey[] = keys.filter(
       (k: IAutoMovieHumanTrunkKey): boolean => pick(k) !== null,
     );
-    const s: IAutoMovieNaturalCubicSpline = AutoMovieEngineNaturalSpline.create(
+    const s: IAutoMovieNaturalCubicSpline = AutoMovieCoreNaturalSpline.create(
       used.map((k: IAutoMovieHumanTrunkKey): number => k.y),
       used.map((k: IAutoMovieHumanTrunkKey): number => pick(k)!),
     );
 
-    return (y: number): number => AutoMovieEngineNaturalSpline.evaluate(s, y);
+    return (y: number): number => AutoMovieCoreNaturalSpline.evaluate(s, y);
   }
   const widthKnots: [number, number][] = keys.map(
     (k: IAutoMovieHumanTrunkKey): [number, number] => [k.y, k.width],

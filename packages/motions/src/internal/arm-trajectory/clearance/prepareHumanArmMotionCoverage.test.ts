@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanArmGeometry,
@@ -107,7 +107,7 @@ describe("prepareHumanArmMotionCoverage", () => {
         const bound: number = displacements[a]!(p, q);
         const from: IPoint[] = points(frame, p);
         points(frame, q).forEach((x: IPoint, j: number): void => {
-          const moved: number = AutoMovieEngineVector3.distance(
+          const moved: number = AutoMovieCoreVector3.distance(
             x.point,
             from[j]!.point,
           );
@@ -119,7 +119,7 @@ describe("prepareHumanArmMotionCoverage", () => {
             worst,
             moved -
               (motion.travel +
-                AutoMovieEngineVector3.distance(from[j]!.point, joint) *
+                AutoMovieCoreVector3.distance(from[j]!.point, joint) *
                   motion.chord),
           );
           whole = Math.max(whole, moved - bound);
@@ -267,10 +267,10 @@ function points(
       out.push({ point: shape.centre, segment: owners[j]! });
       for (const axis of AXES)
         out.push({
-          point: AutoMovieEngineVector3.add(
+          point: AutoMovieCoreVector3.add(
             shape.centre,
-            AutoMovieEngineVector3.scale(
-              AutoMovieEngineQuaternion.rotateVector(shape.pose.rotation, axis),
+            AutoMovieCoreVector3.scale(
+              AutoMovieCoreQuaternion.rotateVector(shape.pose.rotation, axis),
               shape.radius,
             ),
           ),

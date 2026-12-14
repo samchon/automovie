@@ -1,8 +1,8 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  type AutoMovieEnginePhysicsFaceContactTypes,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  type AutoMovieCorePhysicsFaceContactTypes,
+} from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
@@ -26,7 +26,7 @@ export function prepareQuadrupedFootingClip(
   plane: AutoMovieArchetypeQuadrupedFooting.IPlane,
   frame: IAutoMovieTransform,
 ): IAutoMovieResult<
-  (solid: AutoMovieEnginePhysicsFaceContactTypes.Shape | undefined) =>
+  (solid: AutoMovieCorePhysicsFaceContactTypes.Shape | undefined) =>
     (pose: IAutoMovieRigidTransform) => number,
   IAutoMovieGeometryError,
   null
@@ -47,9 +47,9 @@ export function prepareQuadrupedFootingClip(
     );
   const face: IAutoMovieRigidTransform = {
     position: plane.origin,
-    rotation: AutoMovieEngineQuaternion.inverse(frame.rotation),
+    rotation: AutoMovieCoreQuaternion.inverse(frame.rotation),
   };
-  const column: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const column: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     frame.rotation,
     {
       x: 0,
@@ -57,7 +57,7 @@ export function prepareQuadrupedFootingClip(
       z: 0,
     },
   );
-  const prepared = AutoMovieEnginePhysics.preparePhysicalShapeFaceContact(
+  const prepared = AutoMovieCorePhysics.preparePhysicalShapeFaceContact(
     face,
     outline,
     column,
@@ -66,7 +66,7 @@ export function prepareQuadrupedFootingClip(
   const contact = prepared.value;
   return { ...prepared, value: bind };
 
-  function bind(solid: AutoMovieEnginePhysicsFaceContactTypes.Shape | undefined): (
+  function bind(solid: AutoMovieCorePhysicsFaceContactTypes.Shape | undefined): (
     pose: IAutoMovieRigidTransform,
   ) => number {
     if (solid === undefined) return (): number => Infinity;

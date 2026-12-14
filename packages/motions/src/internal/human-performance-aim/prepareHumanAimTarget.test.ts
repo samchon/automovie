@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPerformanceAim,
@@ -83,7 +83,7 @@ test("reads a self-named region from only the supplied head bone", async (): Pro
     prepareBones(requested) {
       requests.push(requested);
       const bones: (IAutoMovieResolvedBone | undefined)[] = [];
-      bones[AutoMovieEngineBoneIndex.head] = posed;
+      bones[AutoMovieCoreBoneIndex.head] = posed;
       return () => bones;
     },
   };

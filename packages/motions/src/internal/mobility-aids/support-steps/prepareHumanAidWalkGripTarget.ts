@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanHand,
@@ -24,7 +24,7 @@ export function prepareHumanAidWalkGripTarget(
   palm?: IAutoMovieMotionHumanHand.IFrame,
 ): (world: IAutoMovieRigidTransform) => IHumanRideHandsMaterialGrip {
   const approach: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(angle);
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(angle);
   const radius: number = (contact.aperture ?? 0) / 2;
   const along: IAutoMovieVector3 = { x: 0, y: 0, z: offset };
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -33,26 +33,26 @@ export function prepareHumanAidWalkGripTarget(
     ? undefined
     : preparePlaceRideReinPalm(palm);
   return (world: IAutoMovieRigidTransform): IHumanRideHandsMaterialGrip => {
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       world.rotation,
       contact.frame.rotation,
     );
     return {
-      point: AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(
+      point: AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.add(
           world.position,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             world.rotation,
             contact.frame.translation,
           ),
         ),
-        AutoMovieEngineQuaternion.rotateVector(rotation, along),
+        AutoMovieCoreQuaternion.rotateVector(rotation, along),
       ),
-      normal: AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(rotation, approach),
+      normal: AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.multiply(rotation, approach),
         up,
       ),
-      axis: AutoMovieEngineQuaternion.rotateVector(rotation, rod),
+      axis: AutoMovieCoreQuaternion.rotateVector(rotation, rod),
       radius,
 
       // The existing surface-aligned hand fit reads this wrist-relative frame.

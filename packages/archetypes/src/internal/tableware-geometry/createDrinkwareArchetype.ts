@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -112,8 +112,8 @@ export function createDrinkwareArchetype(
   builder.rod(
     "body",
     radius,
-    AutoMovieEngineVector3.create(0, stem, 0),
-    AutoMovieEngineVector3.create(0, top, 0),
+    AutoMovieCoreVector3.create(0, stem, 0),
+    AutoMovieCoreVector3.create(0, top, 0),
     { color },
   );
   builder.affordance({
@@ -121,9 +121,9 @@ export function createDrinkwareArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, (stem + top) / 2, 0),
-      AutoMovieEngineVector3.create(-1, 0, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, (stem + top) / 2, 0),
+      AutoMovieCoreVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -141,22 +141,22 @@ export function createDrinkwareArchetype(
     builder.rod(
       "handle",
       bar,
-      AutoMovieEngineVector3.create(reach, low, 0),
-      AutoMovieEngineVector3.create(reach, high, 0),
+      AutoMovieCoreVector3.create(reach, low, 0),
+      AutoMovieCoreVector3.create(reach, high, 0),
       { color, round: true },
     );
     builder.rod(
       "handle-low",
       bar,
-      AutoMovieEngineVector3.create(radius, low, 0),
-      AutoMovieEngineVector3.create(reach, low, 0),
+      AutoMovieCoreVector3.create(radius, low, 0),
+      AutoMovieCoreVector3.create(reach, low, 0),
       { color },
     );
     builder.rod(
       "handle-high",
       bar,
-      AutoMovieEngineVector3.create(radius, high, 0),
-      AutoMovieEngineVector3.create(reach, high, 0),
+      AutoMovieCoreVector3.create(radius, high, 0),
+      AutoMovieCoreVector3.create(reach, high, 0),
       { color },
     );
     builder.affordance({
@@ -164,9 +164,9 @@ export function createDrinkwareArchetype(
       kind: "handle",
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(reach, (low + high) / 2, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(reach, (low + high) / 2, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "hook",
@@ -180,15 +180,15 @@ export function createDrinkwareArchetype(
     builder.rod(
       "foot",
       d.baseDiameter! / 2,
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, 0.004, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0.004, 0),
       { color },
     );
     builder.rod(
       "stem",
       thin,
-      AutoMovieEngineVector3.create(0, 0.004, 0),
-      AutoMovieEngineVector3.create(0, stem, 0),
+      AutoMovieCoreVector3.create(0, 0.004, 0),
+      AutoMovieCoreVector3.create(0, stem, 0),
       { color },
     );
     builder.affordance({
@@ -196,9 +196,9 @@ export function createDrinkwareArchetype(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, (0.004 + stem) / 2, 0),
-        AutoMovieEngineVector3.create(-1, 0, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, (0.004 + stem) / 2, 0),
+        AutoMovieCoreVector3.create(-1, 0, 0),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "precision",
@@ -213,8 +213,8 @@ export function createDrinkwareArchetype(
     builder.rod(
       "neck",
       rim,
-      AutoMovieEngineVector3.create(0, top, 0),
-      AutoMovieEngineVector3.create(0, height, 0),
+      AutoMovieCoreVector3.create(0, top, 0),
+      AutoMovieCoreVector3.create(0, height, 0),
       { color },
     );
     builder.affordance({
@@ -222,9 +222,9 @@ export function createDrinkwareArchetype(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, top + neck / 2, 0),
-        AutoMovieEngineVector3.create(-1, 0, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, top + neck / 2, 0),
+        AutoMovieCoreVector3.create(-1, 0, 0),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",
@@ -236,7 +236,7 @@ export function createDrinkwareArchetype(
       kind: "socket",
       direction: "along",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, height, 0),
+        AutoMovieCoreVector3.create(0, height, 0),
       ),
       extent: null,
     });
@@ -246,7 +246,7 @@ export function createDrinkwareArchetype(
     kind: "ledge",
     direction: "along",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, rim),
+      AutoMovieCoreVector3.create(0, height, rim),
     ),
     extent: null,
   });

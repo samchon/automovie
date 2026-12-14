@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineViewOutline,
-  AutoMovieEngineViewOutlineRead,
-} from "@automovie/engine";
+  AutoMovieCoreViewOutline,
+  AutoMovieCoreViewOutlineRead,
+} from "@automovie/core";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieLoftRelief,
@@ -86,7 +86,7 @@ export function humanNativeSourceLawCreate(
   ): IAutoMovieViewPart.IOutline {
     if (a === b) return source;
     const preparedResult: IAutoMovieViewOutline.IResult =
-      AutoMovieEngineViewOutline.create(source);
+      AutoMovieCoreViewOutline.create(source);
     if (!preparedResult.success) throw new Error(humanResultReason(preparedResult));
     const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
     const span: number = prepared.spline.xs.at(-1)! - prepared.spline.xs[0]!;
@@ -98,7 +98,7 @@ export function humanNativeSourceLawCreate(
       ...source,
       knots: source.knots.map(
         (k: IAutoMovieViewPart.IKnot): IAutoMovieViewPart.IKnot => {
-          const readResult = AutoMovieEngineViewOutlineRead.at(prepared, k.station);
+          const readResult = AutoMovieCoreViewOutlineRead.at(prepared, k.station);
           if (!readResult.success) throw new Error(humanResultReason(readResult));
           const read = readResult.value;
           const theta: number = read.value;

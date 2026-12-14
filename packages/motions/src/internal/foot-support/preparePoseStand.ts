@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -24,16 +24,16 @@ export function preparePoseStand(
 ) => IAutoMovieMotionHumanPosture {
   const { feet, initial, joints }: IHumanStandSettle = stand;
   const rootAt: (u: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(stand.from, stand.middle);
+    AutoMovieCoreVector3.prepareLerp(stand.from, stand.middle);
   const offsetAt: ReturnType<ReturnType<typeof prepareStandFeetOffset>> =
     prepareStandFeetOffset(body)(feet);
   const write: ReturnType<ReturnType<typeof prepareWriteStandFeet>> =
     prepareWriteStandFeet(body)(feet);
   return (ratio, swayed, carry) => {
-    const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(rootAt(ratio), offsetAt(ratio)),
-        AutoMovieEngineVector3.scale(initial, ratio - 1),
+    const root: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.add(rootAt(ratio), offsetAt(ratio)),
+        AutoMovieCoreVector3.scale(initial, ratio - 1),
       ),
       swayed,
     );

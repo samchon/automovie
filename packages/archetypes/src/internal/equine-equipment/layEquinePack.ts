@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
@@ -59,7 +59,7 @@ export function layEquinePack(
       Math.PI / 2 - angle,
       by,
     );
-    return AutoMovieEngineVector3.create(
+    return AutoMovieCoreVector3.create(
       sign * at.across,
       axis + at.along,
       centre,
@@ -78,22 +78,22 @@ export function layEquinePack(
         sign,
         EQUINE_PACK_PAD / 2,
       );
-      const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(a, b),
+      const middle: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.add(a, b),
         0.5,
       );
-      const tangent: number = AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(b, a),
+      const tangent: number = AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(b, a),
       );
       builder.box(
         `pad-${side}-${k + 1}`,
-        AutoMovieEngineVector3.create(tangent, EQUINE_PACK_PAD, size.along),
+        AutoMovieCoreVector3.create(tangent, EQUINE_PACK_PAD, size.along),
         middle,
         {
           color: EQUINE_PACK_CANVAS,
           share: (100 * size.mass) / d.mass / (2 * steps),
-          rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
-            AutoMovieEngineVector3.create(0, 0, 1),
+          rotation: AutoMovieCoreQuaternion.prepareAxisAngle(
+            AutoMovieCoreVector3.create(0, 0, 1),
           )(
             Math.atan((b.y - a.y) / (b.x - a.x)) /
               AutoMovieArchetypeUnits.DEGREE,
@@ -108,14 +108,14 @@ export function layEquinePack(
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
         round(angle, sign, EQUINE_PACK_PAD),
-        AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.normalize(
+          AutoMovieCoreVector3.create(
             sign * barrel.halfDepth * Math.sin(angle),
             barrel.halfWidth * Math.cos(angle),
             0,
           ),
         ),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       width: size.along,
@@ -148,7 +148,7 @@ export function layEquinePack(
   for (const [side, sign] of EQUINE_HARNESS_SIDES)
     straps.push([
       `breast-${side}`,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         sign * rig.draft.x,
         rig.draft.y,
         rig.draft.z,
@@ -157,7 +157,7 @@ export function layEquinePack(
     ]);
 
   // The croup piece along the spine from the pads' back to its clearance above the tail's root.
-  const end: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const end: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     rig.dock.y + d.croupClearance,
     rig.dock.z,
@@ -168,9 +168,9 @@ export function layEquinePack(
     id: "tie",
     kind: "rein",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, rig.back + r, centre - size.along / 2),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, rig.back + r, centre - size.along / 2),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     symmetry: "round",
@@ -186,7 +186,7 @@ export function layEquinePack(
       angle + half,
       EQUINE_PACK_BREECHING + r,
     );
-    return AutoMovieEngineVector3.create(
+    return AutoMovieCoreVector3.create(
       at.across,
       rig.buttock.y,
       rig.quarters.z - at.along,
@@ -203,7 +203,7 @@ export function layEquinePack(
     straps.push([
       `hip-${side}`,
       end,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         sign * breeching[0]!.x,
         rig.buttock.y,
         rig.quarters.z,

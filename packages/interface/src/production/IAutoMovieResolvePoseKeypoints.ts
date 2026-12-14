@@ -68,7 +68,7 @@ export namespace IAutoMovieResolvePoseKeypoints {
 
     /**
      * Requested joint order, with duplicates preserved. Omitted uses
-     * AutoMovieEngineDefaultKeypointBones; an empty list emits none and absent rig bones are
+     * AutoMovieCoreDefaultKeypointBones; an empty list emits none and absent rig bones are
      * skipped.
      */
     joints?: readonly AutoMovieHumanoidBone[];

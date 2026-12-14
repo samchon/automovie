@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanBody,
@@ -104,7 +104,7 @@ export function prepareReadHumanCarriedCouplingRigid(
   ];
   const support: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
     bearer.surfaces.regions[row.theirs];
-  const supported: number = AutoMovieEngineBoneIndex[support.bone];
+  const supported: number = AutoMovieCoreBoneIndex[support.bone];
   return (
     theirs: IAutoMovieResolvedBones,
     legs: readonly [number, number, number],
@@ -113,7 +113,7 @@ export function prepareReadHumanCarriedCouplingRigid(
   ): IHumanCarriedCouplingRigidRead => {
     const keyed: IAutoMovieMotionHumanPosture = key(legs);
     const mine: IAutoMovieResolvedBones = keyBones(keyed);
-    const restT: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const restT: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       resting(theirs),
       rise,
     );
@@ -123,13 +123,13 @@ export function prepareReadHumanCarriedCouplingRigid(
     const placed: IAutoMovieVector3 =
       standing === undefined ? restT : { ...restT, y: standing };
     const directions: IDirection[] = holds.map((hold: IHold): IDirection => {
-      const target: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const target: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         hold.theirs(theirs),
         hold.offset,
       );
       return {
-        mine: AutoMovieEngineVector3.subtract(hold.mine(mine), restB),
-        theirs: AutoMovieEngineVector3.subtract(target, restT),
+        mine: AutoMovieCoreVector3.subtract(hold.mine(mine), restB),
+        theirs: AutoMovieCoreVector3.subtract(target, restT),
       };
     });
 
@@ -140,7 +140,7 @@ export function prepareReadHumanCarriedCouplingRigid(
         { x: arm, y: 0, z: 0 },
         { x: 0, y: 0, z: arm },
       ]) {
-        const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        const turned: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
           heading,
           axis,
         );
@@ -148,7 +148,7 @@ export function prepareReadHumanCarriedCouplingRigid(
       }
     }
     const registered: IAutoMovieQuaternion =
-    AutoMovieEngineMath.prepareFitRigidMeshTransform(
+    AutoMovieCoreMath.prepareFitRigidMeshTransform(
       directions.flatMap((d: IDirection): number[] => mirrored(restB, d.mine)),
       Array.from(
         { length: 2 * directions.length },
@@ -162,10 +162,10 @@ export function prepareReadHumanCarriedCouplingRigid(
     const turn: IAutoMovieQuaternion =
     swivel === 0
       ? registered
-      : AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.prepareAxisAngle(
-              AutoMovieEngineQuaternion.rotateVector(
+      : AutoMovieCoreQuaternion.normalize(
+          AutoMovieCoreQuaternion.multiply(
+            AutoMovieCoreQuaternion.prepareAxisAngle(
+              AutoMovieCoreQuaternion.rotateVector(
                 theirs[supported]!.worldRotation,
                 support.normal,
               ),
@@ -178,11 +178,11 @@ export function prepareReadHumanCarriedCouplingRigid(
       legs,
       turn,
       place: (point: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           placed,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             turn,
-            AutoMovieEngineVector3.subtract(point, restB),
+            AutoMovieCoreVector3.subtract(point, restB),
           ),
         ),
     };

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionTrajectory,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionTrajectory,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieSuperposeMinimumJerk,
@@ -28,16 +28,16 @@ export function prepareHumanStrikeCorrection(
 ): IStrikeCorrection {
   const total: IAutoMovieVector3 = units.reduce(
     (point, { displacement }): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(point, displacement),
+      AutoMovieCoreVector3.add(point, displacement),
     ZERO,
   );
-  const read: ReturnType<typeof AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition> =
-    AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition([
+  const read: ReturnType<typeof AutoMovieCoreMotionTrajectory.prepareSuperposeMinimumJerkPosition> =
+    AutoMovieCoreMotionTrajectory.prepareSuperposeMinimumJerkPosition([
       ...units,
       {
         start: through,
         end,
-        displacement: AutoMovieEngineVector3.scale(total, -1),
+        displacement: AutoMovieCoreVector3.scale(total, -1),
       },
     ]);
   const at = (t: number): IAutoMovieVector3 => read(ZERO, t);
@@ -60,7 +60,7 @@ export function prepareHumanStrikeCorrection(
           { length: degree + 1 },
           (_, j): IAutoMovieVector3 => {
             const t: number = j === degree ? last : first + (j * span) / degree;
-            return AutoMovieEngineVector3.add(position(t), at(t));
+            return AutoMovieCoreVector3.add(position(t), at(t));
           },
         );
         return AXES.flatMap((axis): number[] =>

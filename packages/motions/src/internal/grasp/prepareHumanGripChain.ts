@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -54,9 +54,9 @@ export function prepareHumanGripChain(
     );
     return {
       bones: list,
-      tip: AutoMovieEngineVector3.add(
+      tip: AutoMovieCoreVector3.add(
         distal.transform.position,
-        AutoMovieEngineQuaternion.rotateVector(distal.transform.rotation, {
+        AutoMovieCoreQuaternion.rotateVector(distal.transform.rotation, {
           x: 0,
           y: distal.halfLength,
           z: 0,

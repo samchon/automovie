@@ -1,4 +1,4 @@
-import { AutoMovieEngineSchedule } from "@automovie/engine";
+import { AutoMovieCoreSchedule } from "@automovie/core";
 import type {
   IAutoMovieComposition,
   IAutoMovieError,
@@ -72,7 +72,7 @@ export function resolveHumanPerformanceSchedule(
   // Cut errors come from the timing callback too. Record them with the
   // attempted placement before the next action at the same film second.
   const recorded: Set<IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"]> = new Set();
-  const result = AutoMovieEngineSchedule.resolveResult(composition, {
+  const result = AutoMovieCoreSchedule.resolveResult(composition, {
     skipUnplaced(
       error: IAutoMovieScheduleError,
       site: IAutoMovieScheduleSite,

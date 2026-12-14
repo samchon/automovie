@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -37,8 +37,8 @@ export function createChessBoardArchetype(
   });
   builder.box(
     "board",
-    AutoMovieEngineVector3.create(side, CHESS_BOARD.thickness, side),
-    AutoMovieEngineVector3.create(0, CHESS_BOARD.thickness / 2, 0),
+    AutoMovieCoreVector3.create(side, CHESS_BOARD.thickness, side),
+    AutoMovieCoreVector3.create(0, CHESS_BOARD.thickness / 2, 0),
     { color: "#b58b5a" },
   );
   builder.affordance({
@@ -46,7 +46,7 @@ export function createChessBoardArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, CHESS_BOARD.thickness, 0),
+      AutoMovieCoreVector3.create(0, CHESS_BOARD.thickness, 0),
     ),
     extent: null,
     materialPart: "board",
@@ -61,7 +61,7 @@ export function createChessBoardArchetype(
             id: `${file}${rank}`,
             kind: "socket",
             frame: AutoMovieArchetypeFrame.upright(
-              AutoMovieEngineVector3.create(
+              AutoMovieCoreVector3.create(
                 (i - 3.5) * CHESS_BOARD.square,
                 CHESS_BOARD.thickness,
                 (j - 3.5) * CHESS_BOARD.square,

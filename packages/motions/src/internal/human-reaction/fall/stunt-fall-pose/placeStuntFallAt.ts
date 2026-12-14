@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
@@ -17,5 +17,5 @@ export function placeStuntFallAt(
   hips: IAutoMovieVector3,
   offset: IAutoMovieVector3,
 ): IAutoMovieMotionHumanPosture {
-  return { ...posture, root: AutoMovieEngineVector3.subtract(hips, offset) };
+  return { ...posture, root: AutoMovieCoreVector3.subtract(hips, offset) };
 }

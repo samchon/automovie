@@ -1,4 +1,4 @@
-import { AutoMovieEngineText } from "@automovie/engine";
+import { AutoMovieCoreText } from "@automovie/core";
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
@@ -45,7 +45,7 @@ export async function digestCaptureSource(
         ]),
         ...git(root, ["ls-files", "-z", "--others", "--exclude-standard"]),
       ]),
-    ].sort(AutoMovieEngineText.compareCodeUnits);
+    ].sort(AutoMovieCoreText.compareCodeUnits);
   } catch {
     return null;
   }

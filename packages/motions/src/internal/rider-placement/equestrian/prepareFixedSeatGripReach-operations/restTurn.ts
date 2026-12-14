@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieBone } from "@automovie/interface";
 
 import { LEFT } from "../../../reference-frames/LEFT";
@@ -9,6 +9,6 @@ import { angle } from "./angle";
  */
 export function restTurn(bone: IAutoMovieBone): number {
   return angle(
-    AutoMovieEngineQuaternion.rotateVector(bone.rest.rotation, LEFT).x,
+    AutoMovieCoreQuaternion.rotateVector(bone.rest.rotation, LEFT).x,
   );
 }

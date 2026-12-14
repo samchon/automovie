@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 import type { IGazeLayerTransition } from "./IGazeLayerTransition";
 
@@ -10,8 +10,8 @@ export function prepareGazeLayerTransition(
   end: number | undefined,
 ): (t: number, duration: number) => IGazeLayerTransition {
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (t: number, duration: number): IGazeLayerTransition => ({
     onset: share((t - start) / duration),
     release: end === undefined ? 0 : share((t - end) / duration),

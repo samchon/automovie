@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -30,7 +30,7 @@ export function createBareStrikingTool(
     axis,
     edge: readStrikingHeldEdgeDirection(
       axis,
-      AutoMovieEngineVector3.scale(grip.forward, -1),
+      AutoMovieCoreVector3.scale(grip.forward, -1),
     ),
     rolls: false,
     length: 0,

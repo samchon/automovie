@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -28,7 +28,7 @@ export function restFrameCostumeArmour(
   const chain: IAutoMovieQuaternion[] = [];
   for (let current: AutoMovieHumanoidBone | null = bone; current !== null; ) {
     const record: IAutoMovieBone | undefined =
-      body.bones[AutoMovieEngineBoneIndex[current]];
+      body.bones[AutoMovieCoreBoneIndex[current]];
     if (record === undefined)
       return { success: false, value: null, errors: [missingCostumeArmour(current)] };
     chain.push(record.rest.rotation);
@@ -38,14 +38,14 @@ export function restFrameCostumeArmour(
     (
       world: IAutoMovieQuaternion,
       local: IAutoMovieQuaternion,
-    ): IAutoMovieQuaternion => AutoMovieEngineQuaternion.multiply(world, local),
-    AutoMovieEngineQuaternion.identity(),
+    ): IAutoMovieQuaternion => AutoMovieCoreQuaternion.multiply(world, local),
+    AutoMovieCoreQuaternion.identity(),
   );
   return {
     success: true,
     value: {
       translation: translated.value,
-      rotation: AutoMovieEngineQuaternion.normalize(rotation),
+      rotation: AutoMovieCoreQuaternion.normalize(rotation),
       scale: { ...AutoMovieArchetypeFrame.UNIT },
     },
   };

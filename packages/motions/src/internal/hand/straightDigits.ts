@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -32,8 +32,8 @@ export function straightDigits(
   const wrist: IAutoMovieVector3 | undefined =
     body.rest[
       side === "left"
-        ? AutoMovieEngineBoneIndex.leftHand
-        : AutoMovieEngineBoneIndex.rightHand
+        ? AutoMovieCoreBoneIndex.leftHand
+        : AutoMovieCoreBoneIndex.rightHand
     ];
   if (wrist === undefined || !body.topology.reachableBones.includes(hand))
     return [];
@@ -41,7 +41,7 @@ export function straightDigits(
     ({ digit, left, right }: ISurfaceJoint): IStraightDigit[] => {
       const joint: AutoMovieHumanoidBone = side === "left" ? left : right;
       const knuckle: IAutoMovieVector3 | undefined =
-        body.rest[AutoMovieEngineBoneIndex[joint]];
+        body.rest[AutoMovieCoreBoneIndex[joint]];
       if (
         knuckle === undefined ||
         !body.topology.reachableBones.includes(joint)
@@ -53,18 +53,18 @@ export function straightDigits(
         digit,
         "flat",
       )().point;
-      const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const span: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         offset,
-        AutoMovieEngineVector3.subtract(knuckle, wrist),
+        AutoMovieCoreVector3.subtract(knuckle, wrist),
       );
       return [
         {
           digit,
-          length: AutoMovieEngineVector3.length(span),
-          along: AutoMovieEngineVector3.normalize(
-            AutoMovieEngineQuaternion.rotateVector(rotation, span),
+          length: AutoMovieCoreVector3.length(span),
+          along: AutoMovieCoreVector3.normalize(
+            AutoMovieCoreQuaternion.rotateVector(rotation, span),
           ),
-          surface: AutoMovieEngineQuaternion.rotateVector(rotation, offset),
+          surface: AutoMovieCoreQuaternion.rotateVector(rotation, offset),
         },
       ];
     },

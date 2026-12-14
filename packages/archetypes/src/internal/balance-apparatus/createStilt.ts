@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -58,21 +58,21 @@ export function createStilt(
   builder.rod(
     "pole",
     STILT_POLE,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, d.height - STILT_PLATFORM, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, d.height - STILT_PLATFORM, 0),
     { color: "#8a6a44" },
   );
   builder.box(
     "platform",
-    AutoMovieEngineVector3.create(0.1, STILT_PLATFORM, d.length),
-    AutoMovieEngineVector3.create(0, d.height - STILT_PLATFORM / 2, 0),
+    AutoMovieCoreVector3.create(0.1, STILT_PLATFORM, d.length),
+    AutoMovieCoreVector3.create(0, d.height - STILT_PLATFORM / 2, 0),
     { color: "#5b4a3a" },
   );
   builder.affordance({
     id: "foot",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.height, 0),
+      AutoMovieCoreVector3.create(0, d.height, 0),
     ),
     extent: null,
     width: 0.1,
@@ -82,7 +82,7 @@ export function createStilt(
     id: "tip",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
     ),
     extent: null,
     width: 2 * STILT_POLE,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -18,7 +18,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 export function sideHingeApplianceConstruction(at: IAutoMovieVector3, side: 1 | -1): IAutoMovieTransform {
   return AutoMovieArchetypeFrame.facing(
     at,
-    AutoMovieEngineVector3.create(0, side, 0),
-    AutoMovieEngineVector3.create(-side, 0, 0),
+    AutoMovieCoreVector3.create(0, side, 0),
+    AutoMovieCoreVector3.create(-side, 0, 0),
   );
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -53,8 +53,8 @@ export function createSafeArchetype(
   };
   builder.box(
     "body",
-    AutoMovieEngineVector3.create(d.width, d.height, back),
-    AutoMovieEngineVector3.create(0, middle, back / 2),
+    AutoMovieCoreVector3.create(d.width, d.height, back),
+    AutoMovieCoreVector3.create(0, middle, back / 2),
     options,
   );
   for (const [id, sign] of [
@@ -63,8 +63,8 @@ export function createSafeArchetype(
   ] satisfies [string, number][])
     builder.box(
       id,
-      AutoMovieEngineVector3.create(stile, d.height, door),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(stile, d.height, door),
+      AutoMovieCoreVector3.create(
         (sign * (d.width - stile)) / 2,
         middle,
         front,
@@ -77,14 +77,14 @@ export function createSafeArchetype(
   ] satisfies [string, number][])
     builder.box(
       id,
-      AutoMovieEngineVector3.create(d.clearWidth, rail, door),
-      AutoMovieEngineVector3.create(0, y, front),
+      AutoMovieCoreVector3.create(d.clearWidth, rail, door),
+      AutoMovieCoreVector3.create(0, y, front),
       options,
     );
   builder.box(
     "door",
-    AutoMovieEngineVector3.create(d.clearWidth, d.clearHeight, door),
-    AutoMovieEngineVector3.create(0, middle, front),
+    AutoMovieCoreVector3.create(d.clearWidth, d.clearHeight, door),
+    AutoMovieCoreVector3.create(0, middle, front),
     {
       color: "#3a3e43",
     },
@@ -93,9 +93,9 @@ export function createSafeArchetype(
     id: "door",
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create((s * d.clearWidth) / 2, middle, d.depth),
-      AutoMovieEngineVector3.create(0, s, 0),
-      AutoMovieEngineVector3.create(-s, 0, 0),
+      AutoMovieCoreVector3.create((s * d.clearWidth) / 2, middle, d.depth),
+      AutoMovieCoreVector3.create(0, s, 0),
+      AutoMovieCoreVector3.create(-s, 0, 0),
     ),
     extent: null,
     parts: ["door"],

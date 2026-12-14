@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionCycle } from "@automovie/engine";
+import { AutoMovieCoreMotionCycle } from "@automovie/core";
 import type { IAutoMovieMotionCycle } from "@automovie/interface";
 
 import type { ILeggedStride } from "../leggedStrides-operations/ILeggedStride";
@@ -22,7 +22,7 @@ export function prepareLeggedFootfallClock<Gait extends string>(
   }
   const first: number = turns(strides[0]!.start);
   return {
-    ...AutoMovieEngineMotionCycle.prepareFromTurns({
+    ...AutoMovieCoreMotionCycle.prepareFromTurns({
       name: "stride",
       offset: first,
       turns,

@@ -58,7 +58,7 @@ export namespace IAutoMovieSoftBodyHeldLoads {
     inverseMass: Float64Array<ArrayBufferLike>;
 
     /**
-     * 12P rest-distance slots in AutoMovieEngineSoftBodyNeighbours order; only
+     * 12P rest-distance slots in AutoMovieCoreSoftBodyNeighbours order; only
      * the negative missing-neighbour sentinel is read here.
      */
     restLength: Float64Array<ArrayBufferLike>;

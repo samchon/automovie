@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionFixture } from "@automovie/interface";
 
 import { fixtureEntities } from "../../test/motions/fixtureEntities";
@@ -76,7 +76,7 @@ type Link = "frame" | "hanger";
 
 const LENGTH: number = 2;
 /** Half a small-angle period of a 2 m pendulum. */
-const HALF: number = Math.PI * Math.sqrt(LENGTH / AutoMovieEngineGravity.STANDARD);
+const HALF: number = Math.PI * Math.sqrt(LENGTH / AutoMovieCoreGravity.STANDARD);
 /** The turning angles of four 3-degree pumps from 20 degrees, then two free half swings. */
 const TURNS: readonly number[] = [-23, 26, -29, 32, -32, 32];
 

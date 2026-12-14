@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -45,7 +45,7 @@ export function prepareSupportContactPoints(
       )(item.at).target;
       return {
         bone: target.bone,
-        index: AutoMovieEngineBoneIndex[target.bone],
+        index: AutoMovieCoreBoneIndex[target.bone],
         point: target.point ?? { x: 0, y: 0, z: 0 },
       };
     },
@@ -71,9 +71,9 @@ export function prepareSupportContactPoints(
     );
     return targets.map(({ index, point }: ITargetPoint): IAutoMovieVector3 => {
       const bone: IAutoMovieResolvedBone = bones[index]!;
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         bone.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, point),
+        AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, point),
       );
     });
   };

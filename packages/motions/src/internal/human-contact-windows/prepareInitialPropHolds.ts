@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieGripKind,
   IAutoMovieAffordance,
@@ -146,14 +146,14 @@ export function prepareInitialPropHolds(
       held.side,
       grip,
     )(wrist, target.colliders);
-    const socket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const socket: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       wrist.point,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         wrist.rotation,
         humanHandPrepareOffset(body, held.side, "grip")().point,
       ),
     );
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       wrist.rotation,
     );
     const value: IPrepareInitialPropHoldsHeld = {
@@ -165,11 +165,11 @@ export function prepareInitialPropHolds(
       fingers: closed.joints,
       shapes: prop.shapes,
       offset: {
-        position: AutoMovieEngineQuaternion.rotateVector(
+        position: AutoMovieCoreQuaternion.rotateVector(
           inverse,
-          AutoMovieEngineVector3.scale(socket, -1),
+          AutoMovieCoreVector3.scale(socket, -1),
         ),
-        rotation: AutoMovieEngineQuaternion.normalize(inverse),
+        rotation: AutoMovieCoreQuaternion.normalize(inverse),
       },
     };
     return { ...model, value };

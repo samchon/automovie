@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHingedArmSwivel,
@@ -60,25 +60,25 @@ function placed(
   upper: IAutoMovieQuaternion,
   lower: IAutoMovieQuaternion,
 ): IAutoMovieMotionHumanLegChain.IPosed {
-  const thigh: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+  const thigh: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     chain.upper.worldRotation,
     upper,
   );
   const hip: IAutoMovieVector3 = chain.upper.worldPosition;
-  const knee: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const knee: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     hip,
-    AutoMovieEngineQuaternion.rotateVector(thigh, chain.midOffset),
+    AutoMovieCoreQuaternion.rotateVector(thigh, chain.midOffset),
   );
-  const shank: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.multiply(thigh, chain.midRest),
+  const shank: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+    AutoMovieCoreQuaternion.multiply(thigh, chain.midRest),
     lower,
   );
   return {
     hip,
     knee,
-    ankle: AutoMovieEngineVector3.add(
+    ankle: AutoMovieCoreVector3.add(
       knee,
-      AutoMovieEngineQuaternion.rotateVector(shank, chain.endOffset),
+      AutoMovieCoreQuaternion.rotateVector(shank, chain.endOffset),
     ),
     thigh,
     shank,

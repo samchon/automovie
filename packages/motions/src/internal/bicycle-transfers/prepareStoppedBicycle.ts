@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieRigidTransform,
@@ -30,7 +30,7 @@ export function prepareStoppedBicycle(
   const axes: readonly IHumanBikeTransferLineAxis[] = BICYCLE_ORIENTATION_AXES.map(
     (axis: IAutoMovieVector3): IHumanBikeTransferLineAxis => ({
       axis,
-      stopped: AutoMovieEngineQuaternion.rotateVector(stopped.rotation, axis),
+      stopped: AutoMovieCoreQuaternion.rotateVector(stopped.rotation, axis),
     }),
   );
   const near = (
@@ -38,19 +38,19 @@ export function prepareStoppedBicycle(
     at: IAutoMovieVector3,
   ): boolean =>
     pedal !== undefined &&
-    AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(pedal, at)) <=
+    AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(pedal, at)) <=
       BICYCLE_STOP_TOLERANCE;
   return (
     frame: IAutoMovieRigidTransform,
     now: Readonly<Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>>,
   ): boolean =>
-    AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(frame.position, stopped.position)) <=
+    AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(frame.position, stopped.position)) <=
       BICYCLE_STOP_TOLERANCE &&
     axes.every(
       ({ axis, stopped: held }: IHumanBikeTransferLineAxis): boolean =>
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(
-            AutoMovieEngineQuaternion.rotateVector(frame.rotation, axis),
+        AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(
+            AutoMovieCoreQuaternion.rotateVector(frame.rotation, axis),
             held,
           ),
         ) <= BICYCLE_STOP_TOLERANCE,

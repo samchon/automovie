@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanFoot,
@@ -21,7 +21,7 @@ export function extent(
       (side: AutoMovieHumanSide): number => {
         const along: number[] = outlines[side].map(
           (q: IAutoMovieVector3): number =>
-            AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(q, entered[side].ankle), axis),
+            AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(q, entered[side].ankle), axis),
         );
         return Math.max(...along) - Math.min(...along);
       },

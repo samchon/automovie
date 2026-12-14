@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
 
 /**
@@ -22,10 +22,10 @@ export function selectGripClosingWrist(
   closes: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean,
 ): IAutoMovieMotionHumanHand.IWrist {
   return miss > tolerance &&
-    AutoMovieEngineVector3.distance(shown.point, asked.point) <=
-      AutoMovieEngineFilmTolerance.SITE &&
-    AutoMovieEngineQuaternion.angle(shown.rotation, asked.rotation) <=
-      (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180 &&
+    AutoMovieCoreVector3.distance(shown.point, asked.point) <=
+      AutoMovieCoreFilmTolerance.SITE &&
+    AutoMovieCoreQuaternion.angle(shown.rotation, asked.rotation) <=
+      (AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI) / 180 &&
     closes(shown)
     ? shown
     : asked;

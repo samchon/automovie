@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanObject,
@@ -17,7 +17,7 @@ export function createHumanCordRestParticles(
   links: number,
   gravity: IAutoMovieVector3,
 ): IAutoMovieResult<number[], IAutoMovieMotionError, null> {
-  const chord: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
+  const chord: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(to, from);
   const distance: number = Math.hypot(chord.x, chord.y, chord.z);
   const precision: number =
     Number.EPSILON *
@@ -47,16 +47,16 @@ export function createHumanCordRestParticles(
     y: chord.y / distance,
     z: chord.z / distance,
   };
-  const middle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.prepareLerp(from, to)(0.5),
-    AutoMovieEngineVector3.scale(sagDirection(axis, gravity), sag),
+  const middle: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+    AutoMovieCoreVector3.prepareLerp(from, to)(0.5),
+    AutoMovieCoreVector3.scale(sagDirection(axis, gravity), sag),
   );
   const leftLinks: number = Math.floor(links / 2);
   const rightLinks: number = links - leftLinks;
-  const leftLerp: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
-    AutoMovieEngineVector3.prepareLerp(from, middle);
-  const rightLerp: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
-    AutoMovieEngineVector3.prepareLerp(middle, to);
+  const leftLerp: ReturnType<typeof AutoMovieCoreVector3.prepareLerp> =
+    AutoMovieCoreVector3.prepareLerp(from, middle);
+  const rightLerp: ReturnType<typeof AutoMovieCoreVector3.prepareLerp> =
+    AutoMovieCoreVector3.prepareLerp(middle, to);
   const out: number[] = [from.x, from.y, from.z];
   for (let particle: number = 1; particle < links; ++particle) {
     const point: IAutoMovieVector3 =

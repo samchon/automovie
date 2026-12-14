@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -42,7 +42,7 @@ test("faces the bowl's hollow toward +Z at its centre and holds the handle in a 
   const spoon = requireArchetypeFixture(createSpoonArchetype({ length: 0.15 }, 1));
   const face: IAutoMovieAffordance = spoon.affordance("face");
   near(face.frame.translation, { x: 0, y: 0.15 - HAND_TOOL_DRAW_BOWL, z: 0.001 });
-  near(AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 });
+  near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 });
   assert.equal(face.direction, "normal");
   assert.equal(spoon.affordance("grip").grip, "precision");
 });

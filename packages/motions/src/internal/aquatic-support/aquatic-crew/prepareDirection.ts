@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -19,8 +19,8 @@ export function prepareDirection(
     context.entry.posture,
   );
   return (displacement: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       hull.inverse,
-      AutoMovieEngineQuaternion.rotateVector(heading, displacement),
+      AutoMovieCoreQuaternion.rotateVector(heading, displacement),
     );
 }

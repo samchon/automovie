@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineSwingTwistBasis,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreSwingTwistBasis,
+} from "@automovie/core";
 import type {
   IAutoMovieJoint,
   IAutoMovieTransform,
@@ -77,11 +77,11 @@ export function prepareTrackedShoe<Link extends string>({
     if (ancestor.bone.joint.type !== "fixed")
       return refuseVehicleDrive(field, 0, "attach the shoe slides to a fixed chassis link");
   const direction: number = readTrackedAxialSign(shoeLink.rest, hinge.axis);
-  const u: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const u: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     first.rest.rotation,
     a.axis,
   );
-  const v: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const v: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     second.rest.rotation,
     b.axis,
   );
@@ -118,7 +118,7 @@ export function prepareTrackedShoe<Link extends string>({
   driven.add(aLink);
   driven.add(bLink);
   const travel: (degrees: number) => number = prepareVehicleWheelTravel(hinge);
-  const tangent: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const tangent: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     origin.rotation,
     VEHICLE_FORWARD,
   );
@@ -126,13 +126,13 @@ export function prepareTrackedShoe<Link extends string>({
     write: (sample: IAutoMovieTransform, travels: Partial<Record<Link, number>>): void => {
       travels[aLink] = slideA(sample.translation);
       travels[bLink] = slideB(sample.translation);
-      const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         sample.rotation,
         VEHICLE_FORWARD,
       );
       travels[shoe] = travel(
         direction *
-          AutoMovieEngineSwingTwistBasis.DEG *
+          AutoMovieCoreSwingTwistBasis.DEG *
           Math.atan2(
             tangent.y * forward.z - tangent.z * forward.y,
             tangent.y * forward.y + tangent.z * forward.z,

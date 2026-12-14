@@ -15,9 +15,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEnginePhysics,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCorePhysics,
+} from "@automovie/core";
 
 import {
   AutoMovieMotionHumanAuthoring,
@@ -73,7 +73,7 @@ describe("duck", () => {
     const head = body.poseResolution.prepareBones(["head"]);
     const place = prepareHumanCollidersPlaced(body, ["head"], (segment) =>
       segment.shapes.map((shape) =>
-        AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape),
+        AutoMovieCorePhysics.preparePhysicalShapeSpan(shape),
       ),
     );
     return (posture: IAutoMovieMotionHumanPosture): number => {
@@ -129,7 +129,7 @@ describe("duck", () => {
       assert.ok(AutoMovieMotionHumanDuck.BOW.every((bone: AutoMovieHumanoidBone): boolean => {
           const kept: number = (standing.joints[bone] ?? [0, 0, 0])[0];
           const most: number =
-            AutoMovieEngineKinematics.getConstraint(bone, null)?.flexion?.max ??
+            AutoMovieCoreKinematics.getConstraint(bone, null)?.flexion?.max ??
             kept;
           return (
             nclose(none.joints[bone]![0], kept, EPSILON) &&

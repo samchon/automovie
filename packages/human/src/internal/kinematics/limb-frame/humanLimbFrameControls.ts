@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineSplineCurve,
-} from "@automovie/engine";
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreSplineCurve,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanLimbFrame,
@@ -19,22 +19,22 @@ export function humanLimbFrameControls(
   const n: AutoMovieVector3Tuple = humanLimbFrameNormal(f);
   const local: AutoMovieVector3Tuple[] = sample.ring.map(
     (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
-      const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+      const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
         p,
         f.origin,
       );
       return [
-        AutoMovieEngineSolidVector.dot(d, f.u),
-        AutoMovieEngineSolidVector.dot(d, f.v),
-        AutoMovieEngineSolidVector.dot(d, n),
+        AutoMovieCoreSolidVector.dot(d, f.u),
+        AutoMovieCoreSolidVector.dot(d, f.v),
+        AutoMovieCoreSolidVector.dot(d, n),
       ];
     },
   );
   return {
-    coefficients: AutoMovieEngineSplineCurve.interpolate(
+    coefficients: AutoMovieCoreSplineCurve.interpolate(
       local.map((q: AutoMovieVector3Tuple): [number, number] => [q[0], q[1]]),
     ),
-    lift: AutoMovieEngineSplineCurve.interpolate(
+    lift: AutoMovieCoreSplineCurve.interpolate(
       local.map((q: AutoMovieVector3Tuple): [number, number] => [q[2], 0]),
     ).slice(0, order),
   };

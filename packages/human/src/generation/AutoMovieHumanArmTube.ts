@@ -17,7 +17,7 @@ import { humanArmTubePrepare } from "../internal/arm/arm-tube/humanArmTubePrepar
  * ```
  *
  * with `rho` the polar sector section of the guides' and sectors' channels at
- * `s` (`AutoMovieEnginePolarSector`), the reliefs windows in `(s, theta)`
+ * `s` (`AutoMovieCorePolarSector`), the reliefs windows in `(s, theta)`
  * whose height, slope and curvature vanish at their edges, and `K(s)` the
  * scale that makes the section's hull, a taut tape, measure the girth the
  * span law asks for at `s`. So a girth input is honoured at its site on this

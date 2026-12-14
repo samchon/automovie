@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionCycle } from "@automovie/engine";
+import { AutoMovieCoreMotionCycle } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionCycle,
@@ -17,7 +17,7 @@ import { readPhaseCycle } from "./readPhaseCycle";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 
-const admitted = AutoMovieEngineMotionCycle.prepareFromTime({
+const admitted = AutoMovieCoreMotionCycle.prepareFromTime({
   name: "turn",
   start: 0,
   frequency: 1,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { AutoMovieHumanFeatureLaws } from "../../../generation/AutoMovieHumanFeatureLaws";
@@ -48,7 +48,7 @@ export function humanFeatureLawsTemplate(law: AutoMovieHumanFeatureLaws.ILaw, da
     centre: [...datums.from],
     along,
     across: humanSegmentFrameUnit(
-      AutoMovieEngineSolidVector.cross(outward, along),
+      AutoMovieCoreSolidVector.cross(outward, along),
     ),
     extent: { along: law.along * scale, across: law.across * scale },
     height: law.height * scale,

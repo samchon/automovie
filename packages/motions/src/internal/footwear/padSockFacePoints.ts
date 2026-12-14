@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { SOCK_FACE_PADDING_AXES } from "./SOCK_FACE_PADDING_AXES";
@@ -10,14 +10,14 @@ export function padSockFacePoints(
 ): IAutoMovieVector3[] {
   return endpoints.flatMap(
     (endpoint: IAutoMovieVector3): IAutoMovieVector3[] => {
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const point: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         endpoint,
         centre,
       );
       return SOCK_FACE_PADDING_AXES.flatMap(
         (axis: IAutoMovieVector3): IAutoMovieVector3[] => [
-          AutoMovieEngineVector3.add(point, axis),
-          AutoMovieEngineVector3.subtract(point, axis),
+          AutoMovieCoreVector3.add(point, axis),
+          AutoMovieCoreVector3.subtract(point, axis),
         ],
       );
     },

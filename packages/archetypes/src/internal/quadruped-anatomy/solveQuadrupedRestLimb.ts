@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -33,17 +33,17 @@ export function solveQuadrupedRestLimb(
     fifth === undefined
   )
     throw new RangeError("A resting quadruped limb requires five joints");
-  const a: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(second, first),
+  const a: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(second, first),
   );
-  const b: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(third, second),
+  const b: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(third, second),
   );
-  const c: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(fourth, third),
+  const c: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(fourth, third),
   );
-  const d: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(fifth, fourth),
+  const d: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(fifth, fourth),
   );
   const lengths: readonly number[] = [a, b, c, d];
   if (lengths.some((length: number): boolean => length <= 0))
@@ -53,8 +53,8 @@ export function solveQuadrupedRestLimb(
     Number.EPSILON *
     Math.max(
       ...lengths,
-      AutoMovieEngineVector3.length(root),
-      AutoMovieEngineVector3.length(foot),
+      AutoMovieCoreVector3.length(root),
+      AutoMovieCoreVector3.length(foot),
       1,
     );
   if (

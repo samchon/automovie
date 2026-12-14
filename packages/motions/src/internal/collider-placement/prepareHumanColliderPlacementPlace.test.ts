@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieQuaternion,
@@ -46,13 +46,13 @@ describe("world collider placement", () => {
         },
       );
     const posed: Array<IAutoMovieResolvedBone | undefined> = [];
-    posed[AutoMovieEngineBoneIndex.hips] = {
+    posed[AutoMovieCoreBoneIndex.hips] = {
       bone: "hips",
       localRotation: IDENTITY,
       worldPosition: { x: 4, y: 1, z: 0 },
       worldRotation: IDENTITY,
     };
-    posed[AutoMovieEngineBoneIndex.chest] = {
+    posed[AutoMovieCoreBoneIndex.chest] = {
       bone: "chest",
       localRotation: IDENTITY,
       worldPosition: { x: 1, y: 5, z: -1 },
@@ -70,7 +70,7 @@ describe("world collider placement", () => {
     assert.equal(chest.pose.position.z, -1);
     assert.deepEqual(all[1]?.pose.position, { x: 5, y: 1, z: 0 });
 
-    delete posed[AutoMovieEngineBoneIndex.chest];
+    delete posed[AutoMovieCoreBoneIndex.chest];
     assert.deepEqual(read(posed).map(({ prepared }) => prepared), [12]);
     assert.deepEqual(preparedBones, ["leftHand", "chest", "hips"]);
   });

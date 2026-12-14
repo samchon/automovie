@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEntryState,
@@ -28,11 +28,11 @@ export function entry(
   ): IAutoMovieMotionHumanEntryState.IFoot {
     return {
       ...standing,
-      velocity: AutoMovieEngineVector3.subtract(
+      velocity: AutoMovieCoreVector3.subtract(
         standing.velocity,
         support.velocity,
       ),
-      acceleration: AutoMovieEngineVector3.subtract(
+      acceleration: AutoMovieCoreVector3.subtract(
         standing.acceleration,
         support.acceleration,
       ),
@@ -42,12 +42,12 @@ export function entry(
     ...entered,
     velocity: {
       ...entered.velocity,
-      linear: AutoMovieEngineVector3.subtract(
+      linear: AutoMovieCoreVector3.subtract(
         entered.velocity.linear,
         support.velocity,
       ),
     },
-    acceleration: AutoMovieEngineVector3.subtract(
+    acceleration: AutoMovieCoreVector3.subtract(
       entered.acceleration,
       support.acceleration,
     ),

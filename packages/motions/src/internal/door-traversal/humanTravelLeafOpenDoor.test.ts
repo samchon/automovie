@@ -1,10 +1,10 @@
 import { AutoMovieArchetypeDoor } from "@automovie/archetypes";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanObjectRigidPlacement,
@@ -35,8 +35,8 @@ const HANDLE = DOOR.affordance("pull");
 const MOBILE = new Set([...HINGE.parts!, ...(HANDLE.parts ?? [])]);
 const SHAPES = DOOR.shapes().filter((shape) => MOBILE.has(shape.id));
 const PIVOT: IAutoMovieVector3 = { ...HINGE.frame.translation, y: 0 };
-const YAW = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+const YAW = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 
 /** The door turned `angle` degrees open about its hinge. */
@@ -47,8 +47,8 @@ function placement(
   const rotation: IAutoMovieQuaternion = YAW(180 + angle);
   return {
     type: "rigid",
-    position: AutoMovieEngineVector3.scale(
-      AutoMovieEngineQuaternion.rotateVector(rotation, PIVOT),
+    position: AutoMovieCoreVector3.scale(
+      AutoMovieCoreQuaternion.rotateVector(rotation, PIVOT),
       -1,
     ),
     rotation,
@@ -56,9 +56,9 @@ function placement(
   };
 }
 const CLOSED: IAutoMovieMotionHumanObjectRigidPlacement = placement(0);
-const PULL: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+const PULL: IAutoMovieVector3 = AutoMovieCoreVector3.add(
   CLOSED.position,
-  AutoMovieEngineQuaternion.rotateVector(
+  AutoMovieCoreQuaternion.rotateVector(
     CLOSED.rotation,
     HANDLE.frame.translation,
   ),
@@ -86,7 +86,7 @@ function carriedGripError(
     };
     worst = Math.max(
       worst,
-      AutoMovieEngineVector3.distance(
+      AutoMovieCoreVector3.distance(
         wrist(FROM + u * (swing.to - FROM)),
         carried,
       ),
@@ -152,8 +152,8 @@ describe("humanTravelLeafOpenDoor on the stock plate door", () => {
     assert.ok(requireMotionValue(opened.time({ of: "open", event: "gripClosed" })) < FROM);
     const bones = opened.bones("opener");
     const wrist = (time: number): IAutoMovieVector3 =>
-      bones(time)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
-    assert.ok(AutoMovieEngineVector3.distance(wrist(FROM), PULL) < 0.1);
+      bones(time)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
+    assert.ok(AutoMovieCoreVector3.distance(wrist(FROM), PULL) < 0.1);
     const worst: number = carriedGripError(wrist, swing, 60);
     assert.ok(worst < 0.005, `worst ${worst * 1000} mm`);
   });
@@ -163,12 +163,12 @@ describe("humanTravelLeafOpenDoor on the stock plate door", () => {
     const end: number = swing.to + 0.2;
     const bones = (await film("travel-leaf", end, swing)).bones("opener");
     const pelvis = (time: number): IAutoMovieVector3 =>
-      bones(time)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+      bones(time)[AutoMovieCoreBoneIndex.hips]!.worldPosition;
     const heading = (time: number): number => {
       const frame = bones(time);
-      const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        frame[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition,
-        frame[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition,
+      const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+        frame[AutoMovieCoreBoneIndex.leftUpperLeg]!.worldPosition,
+        frame[AutoMovieCoreBoneIndex.rightUpperLeg]!.worldPosition,
       );
       return (Math.atan2(-across.z, across.x) * 180) / Math.PI;
     };
@@ -181,7 +181,7 @@ describe("humanTravelLeafOpenDoor on the stock plate door", () => {
     assert.ok(Math.abs(turn - 90) < 1, `turned ${turn} degrees`);
     const worst: number = carriedGripError(
       (time: number) =>
-        bones(time)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+        bones(time)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
       swing,
       24,
     );
@@ -209,9 +209,9 @@ describe("humanTravelLeafOpenDoor on the stock plate door", () => {
     const closed: number = requireMotionValue(held.time({ of: "open", event: "gripClosed" }));
     assert.ok(closed > 0 && closed < duration);
     const wrist: IAutoMovieVector3 = held.bones("opener")(duration)[
-      AutoMovieEngineBoneIndex.rightHand
+      AutoMovieCoreBoneIndex.rightHand
     ]!.worldPosition;
-    assert.ok(AutoMovieEngineVector3.distance(wrist, PULL) < 0.1);
+    assert.ok(AutoMovieCoreVector3.distance(wrist, PULL) < 0.1);
     const door = held.prop("door");
     for (let i: number = 0; i <= (duration + 0.5) * 24; ++i) {
       const frame = door(i / 24);
@@ -221,7 +221,7 @@ describe("humanTravelLeafOpenDoor on the stock plate door", () => {
         frame.rotation.z * CLOSED.rotation.z +
         frame.rotation.w * CLOSED.rotation.w;
       assert.ok(
-        AutoMovieEngineVector3.distance(frame.position, CLOSED.position) <=
+        AutoMovieCoreVector3.distance(frame.position, CLOSED.position) <=
           1e-12,
         `${i}/24 s`,
       );

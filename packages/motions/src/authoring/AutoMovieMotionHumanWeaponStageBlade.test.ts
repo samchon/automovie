@@ -3,9 +3,9 @@ import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import { AutoMovieArchetypeSword } from "@automovie/archetypes";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -72,7 +72,7 @@ function sampler(
 
 /** A bone's world joint, copied out of the reused pose. */
 function joint(bones: IAutoMovieResolvedBones, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-  const { x, y, z } = bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+  const { x, y, z } = bones[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
   return { x, y, z };
 }
 
@@ -82,8 +82,8 @@ function joint(bones: IAutoMovieResolvedBones, bone: AutoMovieHumanoidBone): IAu
  * and `forward` +Z.
  */
 function blade(bones: IAutoMovieResolvedBones): IAutoMovieMotionHumanSword.IParts {
-  const d: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    bones[AutoMovieEngineBoneIndex.rightHand]!.worldRotation,
+  const d: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    bones[AutoMovieCoreBoneIndex.rightHand]!.worldRotation,
     { x: 0, y: 1, z: 0 },
   );
   return { out: -d.x, up: d.y, forward: d.z };

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditMotion,
@@ -64,11 +64,11 @@ export function prepareHumanVerdictMotion(
                 p: IAutoMovieMotionHumanVerdicts.IPerformance["performers"][number],
               ): boolean => p.subject === support.subject,
             )!.body.surfaces.regions[destination.region].bone;
-      const place: number = AutoMovieEngineBoneIndex[bone];
+      const place: number = AutoMovieCoreBoneIndex[bone];
       const carried: (t: number) => IAutoMovieResolvedBones =
         performance.bones(support.subject);
       return (t: number): IAutoMovieRigidTransform =>
-        AutoMovieEngineRigidTransform.bone(carried(t)[place]!);
+        AutoMovieCoreRigidTransform.bone(carried(t)[place]!);
     },
     water: (subject: string): ((t: number) => boolean) => person(subject).water,
     bones: performance.bones.bind(performance),

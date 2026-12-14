@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -55,22 +55,22 @@ export function createIceSkateArchetype(
   const heel: number = -ICE_SKATE_FIT.foot / 4;
   builder.box(
     "boot",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       ICE_SKATE_GEOMETRY.width,
       ICE_SKATE_GEOMETRY.sole,
       ICE_SKATE_FIT.foot,
     ),
-    AutoMovieEngineVector3.create(0, sole + ICE_SKATE_GEOMETRY.sole / 2, 0),
+    AutoMovieCoreVector3.create(0, sole + ICE_SKATE_GEOMETRY.sole / 2, 0),
     { color: "#182432" },
   );
   builder.box(
     "ankle-shell",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       ICE_SKATE_GEOMETRY.width,
       ICE_SKATE_GEOMETRY.collar,
       ICE_SKATE_FIT.foot / 2,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       sole + ICE_SKATE_GEOMETRY.sole + ICE_SKATE_GEOMETRY.collar / 2,
       heel,
@@ -79,12 +79,12 @@ export function createIceSkateArchetype(
   );
   builder.box(
     "runner",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       ICE_SKATE_GEOMETRY.thickness,
       ICE_SKATE_GEOMETRY.steel,
       ICE_SKATE_FIT.blade,
     ),
-    AutoMovieEngineVector3.create(0, ICE_SKATE_GEOMETRY.steel / 2, 0),
+    AutoMovieCoreVector3.create(0, ICE_SKATE_GEOMETRY.steel / 2, 0),
     { color: "#adb8c0" },
   );
   for (const [end, sign] of [
@@ -93,19 +93,19 @@ export function createIceSkateArchetype(
 ] as const)
   builder.box(
     `holder-${end}`,
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       ICE_SKATE_GEOMETRY.width / 3,
       ICE_SKATE_GEOMETRY.holder,
       ICE_SKATE_FIT.blade / 5,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       ICE_SKATE_GEOMETRY.steel + ICE_SKATE_GEOMETRY.holder / 2,
       (sign * ICE_SKATE_FIT.blade) / 3,
     ),
     { color: "#ecf0ee" },
   );
-  const boot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const boot: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     sole + ICE_SKATE_GEOMETRY.sole,
     heel,
@@ -125,7 +125,7 @@ export function createIceSkateArchetype(
     id,
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(x, 0, 0),
+      AutoMovieCoreVector3.create(x, 0, 0),
     ),
     extent: null,
   });

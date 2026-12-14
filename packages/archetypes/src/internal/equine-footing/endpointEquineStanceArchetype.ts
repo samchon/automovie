@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
@@ -29,9 +29,9 @@ export function endpointEquineStanceArchetype(
     AutoMovieArchetypeQuadrupedBody.BONES[limb][3],
   );
   const frame: IAutoMovieTransform = frameEquineStanceArchetype(pastern);
-  return AutoMovieEngineVector3.add(
+  return AutoMovieCoreVector3.add(
     frame.translation,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+    AutoMovieCoreQuaternion.rotateVector(frame.rotation, {
       x: 0,
       y: heightEquineStanceArchetype(pastern),
       z: 0,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanColliders,
@@ -19,7 +19,7 @@ export function prepareHumanColliderPlacementLowest(
 ): (bones: IAutoMovieResolvedBones) => number {
   const demanded = segments.map(
     (segment): IPreparedSegment => ({
-      index: AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone],
+      index: AutoMovieCoreBoneIndex[segment.bone as AutoMovieHumanoidBone],
       minimum: prepareSegmentMinimum(segment),
     }),
   );

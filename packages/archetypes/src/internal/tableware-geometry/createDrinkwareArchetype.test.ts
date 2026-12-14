@@ -1,6 +1,6 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMoviePhysicalShape, IAutoMovieRigidTransform } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -84,7 +84,7 @@ describe("createDrinkwareArchetype", (): void => {
         const shapes: IAutoMoviePhysicalShape[] = requireArchetypeFixture(createDrinkwareArchetype({ kind }, seed)).shapes();
         const height: number = archetypeExtent(shapes, "y", ["body"]).high;
         const radius: number = archetypeExtent(shapes, "z", ["body"]).high;
-        const distance = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shapes.find(({ id }) => id === "body")!, PROBE);
+        const distance = AutoMovieCorePhysics.preparePhysicalShapePairDistance(shapes.find(({ id }) => id === "body")!, PROBE);
         for (const side of [-1, 1])
           for (const clearance of [-0.002, 0, 0.002]) {
             const probe: IAutoMovieRigidTransform = { position: { x: 0, y: height / 2, z: side * (radius + 0.005 + clearance) }, rotation: ORIGIN.rotation };

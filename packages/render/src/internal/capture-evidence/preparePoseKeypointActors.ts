@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBeat,
-  AutoMovieEngineProjection,
-  AutoMovieEngineScene,
-  type AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreBeat,
+  AutoMovieCoreProjection,
+  AutoMovieCoreScene,
+  type AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type {
   IAutoMoviePlanPoseKeypointSidecarProps,
   IAutoMoviePose,
@@ -45,7 +45,7 @@ export function preparePoseKeypointActors(
     const read = prepareDeferredMotionSampler(motion);
     // Output frames are read in order, so each actor's clip keeps its own
     // read position between them.
-    const cursor: AutoMovieEngineMotionSampling.ISegmentCursor = { segment: 0 };
+    const cursor: AutoMovieCoreMotionSampling.ISegmentCursor = { segment: 0 };
     const project = prepareSidecarProjection(skeleton, node.transform);
     return [
       {
@@ -64,8 +64,8 @@ export function preparePoseKeypointActors(
   );
   const fog = scene.fog;
   return (t): IAutoMoviePoseKeypointActor[] => {
-    let view: AutoMovieEngineProjection.IPoseKeypointCamera | undefined;
-    function readView(): AutoMovieEngineProjection.IPoseKeypointCamera {
+    let view: AutoMovieCoreProjection.IPoseKeypointCamera | undefined;
+    function readView(): AutoMovieCoreProjection.IPoseKeypointCamera {
       return (view ??= cameraAt(t));
     }
     return actors.map(({ node, pose: poseAt, project }) => {
@@ -77,10 +77,10 @@ export function preparePoseKeypointActors(
         ...(fog === undefined || fog === null
           ? {}
           : {
-              atmosphere: AutoMovieEngineScene.sceneFogTransmittance(
+              atmosphere: AutoMovieCoreScene.sceneFogTransmittance(
                 fog,
                 readView().depth(
-                  AutoMovieEngineBeat.foldRoot(node.transform, pose.root).translation,
+                  AutoMovieCoreBeat.foldRoot(node.transform, pose.root).translation,
                 ),
               ),
             }),

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -31,15 +31,15 @@ export function plantedBearingPoints(
     const points: IAutoMovieVector3[] = feet.base([side]);
     const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[`${side}Leg`];
     if (!goal?.planted || goal.on !== undefined) return points;
-    const foot: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
-    let delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(goal.point, foot.worldPosition);
+    const foot: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
+    let delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(goal.point, foot.worldPosition);
     if (goal.contact !== undefined && goal.rotation !== undefined)
-      delta = AutoMovieEngineVector3.add(delta, AutoMovieEngineVector3.subtract(
-        AutoMovieEngineQuaternion.rotateVector(goal.rotation, goal.contact),
-        AutoMovieEngineQuaternion.rotateVector(foot.worldRotation, goal.contact),
+      delta = AutoMovieCoreVector3.add(delta, AutoMovieCoreVector3.subtract(
+        AutoMovieCoreQuaternion.rotateVector(goal.rotation, goal.contact),
+        AutoMovieCoreQuaternion.rotateVector(foot.worldRotation, goal.contact),
       ));
     return points.map((point: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(point, delta),
+      AutoMovieCoreVector3.add(point, delta),
     );
   });
 }

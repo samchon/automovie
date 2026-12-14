@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -79,7 +79,7 @@ export function prepareBaseDip<Instant extends string>(
     prepareHipJoints(body)(opening, rotation, entry.posture.joints.hips);
   const maximum: number = Math.min(limit("left"), limit("right"));
   const lowered: IAutoMovieVector3 = { ...opening, y: opening.y - depth };
-  if (depth > maximum + AutoMovieEngineFilmTolerance.REFINEMENT)
+  if (depth > maximum + AutoMovieCoreFilmTolerance.REFINEMENT)
     return withContactWarnings(humanValidationFailure(context, [{
       kind: "reach",
       axis: "depth",
@@ -96,7 +96,7 @@ export function prepareBaseDip<Instant extends string>(
   const poses: readonly IAutoMoviePose[] = keys.map(
     ({ root }): IAutoMoviePose => ({
       ...entry.pose,
-      root: AutoMovieEngineTransform.of(root, rotation),
+      root: AutoMovieCoreTransform.of(root, rotation),
     }),
   );
   const window = { start, end };
@@ -134,7 +134,7 @@ export function prepareBaseDip<Instant extends string>(
   return withContactWarnings({ success: true, value }, supports, left, right);
 
   function limit(side: AutoMovieHumanSide): number {
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       hips[side],
       entry.feet[side].ankle,
     );

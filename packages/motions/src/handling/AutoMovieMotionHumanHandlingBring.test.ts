@@ -3,9 +3,9 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -55,7 +55,7 @@ describe("AutoMovieMotionHumanHandling.bring", () => {
       points: { nib: { point: tip, normal: { x: 0, y: 1, z: 0 } } },
     };
     const nib: IAutoMovieVector3 =
-      AutoMovieEngineRigidTransform.preparePoint(pen.frame)(tip);
+      AutoMovieCoreRigidTransform.preparePoint(pen.frame)(tip);
     const paper: IAutoMovieMotionHumanProp = {
       subject: "paper",
       frame: { position: { ...nib, y: nib.y - 0.012 }, rotation: IDENTITY },
@@ -95,11 +95,11 @@ describe("AutoMovieMotionHumanHandling.bring", () => {
     assert.equal(motion.decisive, "brought");
     assert.ok(at > 0 && nclose(motion.end - at, 0.3, 1e-9), `brought at ${at} s of ${motion.end} s`);
     const nibAt: ReturnType<typeof prepareToolPoint> = prepareToolPoint(context, motion, wrist, nib);
-    const pagePoint = AutoMovieEngineRigidTransform.preparePoint(paper.frame);
-    assert.ok(vclose(nibAt(0), nib, AutoMovieEngineFilmTolerance.REFINEMENT), "the nib starts where the entry holds it");
+    const pagePoint = AutoMovieCoreRigidTransform.preparePoint(paper.frame);
+    assert.ok(vclose(nibAt(0), nib, AutoMovieCoreFilmTolerance.REFINEMENT), "the nib starts where the entry holds it");
     for (const t of [at, motion.end])
       assert.ok(
-        vclose(nibAt(t), pagePoint({ x: 0.05, y: 0.02, z: 0 }), AutoMovieEngineFilmTolerance.REFINEMENT),
+        vclose(nibAt(t), pagePoint({ x: 0.05, y: 0.02, z: 0 }), AutoMovieCoreFilmTolerance.REFINEMENT),
         `the nib is on its page point at ${t} s: ${JSON.stringify(nibAt(t))}`,
       );
     assert.deepEqual(motion.holds.map(({ prop, side }: IAutoMovieMotionHumanPrepared["holds"][number]): readonly string[] => [prop, side]), [[pen.subject, "right"]]);

@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePlanarGeometry,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineGroundImprint,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePlanarGeometry,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreGroundImprint,
+} from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieConstraintError,
@@ -25,7 +25,7 @@ import { refuseImprintContact } from "./imprint-refusal/refuseImprintContact";
 /** Bind each authored section to the placed tyre at its pressing instant. */
 export function prepareVehicleImprint<Link extends string>(
   props: AutoMovieMotionVehicle.IImprint<Link>,
-): ReturnType<typeof AutoMovieEngineGroundImprint.prepare> {
+): ReturnType<typeof AutoMovieCoreGroundImprint.prepare> {
   const { plan, vehicle, ground, material } = props;
   const wheels: Map<Link, number> = new Map(
     vehicle.wheels.map(
@@ -47,7 +47,7 @@ export function prepareVehicleImprint<Link extends string>(
     plan.cycles.map(({ name }: IAutoMovieMotionCycle): string => name),
   );
   const loaded: Map<Link, IAutoMovieVector3> = new Map();
-  const contacts: (AutoMovieEngineGroundImprint.IContact & { index: number })[] = [];
+  const contacts: (AutoMovieCoreGroundImprint.IContact & { index: number })[] = [];
   const errors: IAutoMovieConstraintError[] = [];
   const rejected: Set<number> = new Set();
   const yielding: boolean = material.compliance > 0 && material.depth > 0;
@@ -89,7 +89,7 @@ export function prepareVehicleImprint<Link extends string>(
     }
     if (errors.length !== before) continue;
     if (yielding && load > 0 && !loaded.has(wheel))
-      loaded.set(wheel, AutoMovieEngineVector3.normalize(joint.axis));
+      loaded.set(wheel, AutoMovieCoreVector3.normalize(joint.axis));
     previous = start;
     contacts.push({ index, start, end, load, outline: () => outline });
   }
@@ -98,7 +98,7 @@ export function prepareVehicleImprint<Link extends string>(
     const placed: (
       pose: IAutoMovieMotionPose<Link>,
     ) => Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>> =
-      AutoMovieEngineEntity.prepare(plan.entity).links!([...loaded.keys()]);
+      AutoMovieCoreEntity.prepare(plan.entity).links!([...loaded.keys()]);
     let time: number | undefined;
     let frames: ReturnType<typeof placed> | undefined;
     for (const { index, start, load } of contacts) {
@@ -109,17 +109,17 @@ export function prepareVehicleImprint<Link extends string>(
         frames = placed(plan.pose(start));
       }
       const frame: IAutoMovieRigidTransform = frames[wheel]!;
-      const axle: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const axle: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         frame.rotation,
         loaded.get(wheel)!,
       );
       // The vertical's projection into the wheel plane points up from its lowest tread.
-      const up: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      const up: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
         UP,
         axle,
         -axle.y,
       );
-      const length: number = AutoMovieEngineVector3.length(up);
+      const length: number = AutoMovieCoreVector3.length(up);
       const prefix: string = `contacts[${index}]`;
       if (length === 0) {
         errors.push(
@@ -132,7 +132,7 @@ export function prepareVehicleImprint<Link extends string>(
         rejected.add(index);
         continue;
       }
-      const tread: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      const tread: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
         frame.position,
         up,
         -wheels.get(wheel)! / length,
@@ -140,7 +140,7 @@ export function prepareVehicleImprint<Link extends string>(
       const height: number =
         ground.sample?.(tread.x, tread.z).height ?? ground.height(tread.x, tread.z);
       const gap: number = tread.y - height;
-      if (Math.abs(gap) > AutoMovieEngineFilmTolerance.RIGID) {
+      if (Math.abs(gap) > AutoMovieCoreFilmTolerance.RIGID) {
         errors.push(
           refuseImprintContact(
             `${prefix}.ground`,
@@ -151,7 +151,7 @@ export function prepareVehicleImprint<Link extends string>(
         rejected.add(index);
       }
       if (
-        !AutoMovieEnginePlanarGeometry.pointInPolygon(
+        !AutoMovieCorePlanarGeometry.pointInPolygon(
           { x: tread.x, y: tread.z },
           outline.map(
             ({ x, z }: IAutoMovieVector3): IAutoMoviePlanarPoint => ({

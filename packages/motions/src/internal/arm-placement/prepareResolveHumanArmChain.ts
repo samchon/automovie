@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
@@ -34,24 +34,24 @@ export function prepareResolveHumanArmChain(
     const parent: IAutoMovieMotionHumanArmGeometry.IFrame["parent"] = at.parent;
     const origin: IAutoMovieVector3 =
       at.shoulder === undefined
-        ? AutoMovieEngineVector3.add(
+        ? AutoMovieCoreVector3.add(
             parent.position,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               parent.rotation,
               rest.upper.translation,
             ),
           )
         : at.shoulder;
     function upperAt(c: readonly number[]): IAutoMovieQuaternion {
-      return AutoMovieEngineQuaternion.multiply(
+      return AutoMovieCoreQuaternion.multiply(
         parent.rotation,
-        AutoMovieEngineQuaternion.multiply(rest.upper.rotation, shoulder(c)),
+        AutoMovieCoreQuaternion.multiply(rest.upper.rotation, shoulder(c)),
       );
     }
     function elbowAt(upper: IAutoMovieQuaternion): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         origin,
-        AutoMovieEngineQuaternion.rotateVector(upper, rest.lower.translation),
+        AutoMovieCoreQuaternion.rotateVector(upper, rest.lower.translation),
       );
     }
     function proximal(c: readonly number[]): IProximal {
@@ -61,24 +61,24 @@ export function prepareResolveHumanArmChain(
     function resolve(c: readonly number[], fixed?: IProximal): IChain {
       const wu: IAutoMovieQuaternion = fixed?.upper ?? upperAt(c);
       const pu: IAutoMovieVector3 = { x: origin.x, y: origin.y, z: origin.z };
-      const wl: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const wl: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         wu,
-        AutoMovieEngineQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(
           rest.lower.rotation,
           lower([c[3]!, c[4]!, c[5]!]),
         ),
       );
       const pl: IAutoMovieVector3 = fixed?.elbow ?? elbowAt(wu);
-      const wh: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const wh: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         wl,
-        AutoMovieEngineQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(
           rest.hand.rotation,
           hand([c[6]!, c[7]!, c[8]!]),
         ),
       );
-      const ph: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const ph: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         pl,
-        AutoMovieEngineQuaternion.rotateVector(wl, rest.hand.translation),
+        AutoMovieCoreQuaternion.rotateVector(wl, rest.hand.translation),
       );
       return {
         shoulder: pu,

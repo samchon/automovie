@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -76,8 +76,8 @@ export function prepareBaseAstrideRide(
     return noRigidSite("site", props.site, context.offset);
 
   const frame: IAutoMovieRigidTransform = reader.frame(context.offset);
-  const position: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
-    AutoMovieEngineRigidTransform.preparePoint(frame);
+  const position: ReturnType<typeof AutoMovieCoreRigidTransform.preparePoint> =
+    AutoMovieCoreRigidTransform.preparePoint(frame);
   const { soleLeft, soleRight } = context.body.surfaces.sockets;
   const bones: IAutoMovieResolvedBones = context.body.poseResolution
     .prepareBones([soleLeft.bone, soleRight.bone]).map(context.entry.pose);
@@ -100,7 +100,7 @@ export function prepareBaseAstrideRide(
       ],
     };
   const value: IAutoMovieMotionHumanPreparedPart = entered({
-    opening: AutoMovieEngineRigidTransform.prepareCompose(frame)(
+    opening: AutoMovieCoreRigidTransform.prepareCompose(frame)(
       site.value.local,
     ),
     input: { name: "ride.astride", target: props.site },
@@ -127,7 +127,7 @@ export function prepareBaseAstrideRide(
         success: true,
         value: {
           local: { position: affordance.frame.translation, rotation: affordance.frame.rotation },
-          normal: AutoMovieEngineQuaternion.rotateVector(affordance.frame.rotation, UP),
+          normal: AutoMovieCoreQuaternion.rotateVector(affordance.frame.rotation, UP),
         },
       };
     const point: IAutoMovieMotionHumanProp.IPointsEntry | undefined = prop.points[target.site];
@@ -137,7 +137,7 @@ export function prepareBaseAstrideRide(
       value: {
         local: {
           position: point.point,
-          rotation: AutoMovieEngineQuaternion.identity(),
+          rotation: AutoMovieCoreQuaternion.identity(),
         },
         normal: point.normal,
       },
@@ -153,32 +153,32 @@ export function prepareBaseAstrideRide(
     const measured: ReturnType<typeof rigidSite> = rigidSite(target, axis);
     if (!measured.success) return measured;
     const peg: ISite = measured.value;
-    const actual: ReturnType<ReturnType<typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal>> = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(sole)(
-      bones[AutoMovieEngineBoneIndex[sole.bone]]!,
+    const actual: ReturnType<ReturnType<typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal>> = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(sole)(
+      bones[AutoMovieCoreBoneIndex[sole.bone]]!,
     );
-    const gap: number = AutoMovieEngineVector3.distance(
+    const gap: number = AutoMovieCoreVector3.distance(
       actual.point,
       position(peg.local.position),
     );
-    if (gap > AutoMovieEngineFilmTolerance.SITE)
+    if (gap > AutoMovieCoreFilmTolerance.SITE)
       return refuseHumanMotion({
         kind: "reach", axis, value: gap,
-        feasible: { kind: "range", minimum: 0, maximum: AutoMovieEngineFilmTolerance.SITE, unit: "m" },
+        feasible: { kind: "range", minimum: 0, maximum: AutoMovieCoreFilmTolerance.SITE, unit: "m" },
         reason: `the displayed ${side} sole is away from its rigid peg at entry`,
         fix: "place the sole at the peg while keeping the astride seat before this ride",
       }, context.offset, actual.point);
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       frame.rotation,
       peg.normal,
     );
-    const opposition: number = -AutoMovieEngineVector3.dot(
+    const opposition: number = -AutoMovieCoreVector3.dot(
       actual.normal,
       normal,
     );
     if (opposition < MIN_OPPOSITION)
       return refuseHumanMotion({
         kind: "reach", axis, value: Math.acos(Math.max(-1, opposition)) * 180 / Math.PI,
-        feasible: { kind: "range", minimum: 0, maximum: AutoMovieEngineFilmTolerance.SITE_ATTITUDE, unit: "deg" },
+        feasible: { kind: "range", minimum: 0, maximum: AutoMovieCoreFilmTolerance.SITE_ATTITUDE, unit: "deg" },
         reason: `the displayed ${side} sole does not face its peg's surface at entry`,
         fix: "align the sole with the peg surface before this ride",
       }, context.offset, actual.point);

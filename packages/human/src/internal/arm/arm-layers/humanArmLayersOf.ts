@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmLaw,
@@ -67,12 +67,12 @@ export function humanArmLayersOf(
       humanHandVectorMean(points, 1),
       humanHandVectorMean(points, 2),
     ];
-    const o: Vec3 = AutoMovieEngineSolidVector.sub(
+    const o: Vec3 = AutoMovieCoreSolidVector.sub(
       c,
-      AutoMovieEngineSolidVector.scale(
+      AutoMovieCoreSolidVector.scale(
         n,
-        AutoMovieEngineSolidVector.dot(
-          AutoMovieEngineSolidVector.sub(c, section.anchor),
+        AutoMovieCoreSolidVector.dot(
+          AutoMovieCoreSolidVector.sub(c, section.anchor),
           n,
         ),
       ),
@@ -87,8 +87,8 @@ export function humanArmLayersOf(
   for (let k: number = 1; k < samples.length; k++)
     stations.push(
       stations[k - 1]! +
-        AutoMovieEngineSolidVector.norm(
-          AutoMovieEngineSolidVector.sub(
+        AutoMovieCoreSolidVector.norm(
+          AutoMovieCoreSolidVector.sub(
             samples[k]!.frame.origin,
             samples[k - 1]!.frame.origin,
           ),
@@ -102,8 +102,8 @@ export function humanArmLayersOf(
         const s: { ring: Vec3[]; frame: IAutoMovieLoftSectionFrame } = sample(
           q + dq,
         );
-        const step: number = AutoMovieEngineSolidVector.norm(
-          AutoMovieEngineSolidVector.sub(s.frame.origin, own.frame.origin),
+        const step: number = AutoMovieCoreSolidVector.norm(
+          AutoMovieCoreSolidVector.sub(s.frame.origin, own.frame.origin),
         );
         return {
           station: stations[k]! + Math.sign(dq) * step,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMovieHumanToothPlacement,
   IAutoMovieVector3,
@@ -41,8 +41,8 @@ function incisor(
 
 describe("humanBiteClearance", (): void => {
   test("GJK distance between two separated boxes equals the analytic gap within 1e-9", (): void => {
-    const gjk = AutoMovieEnginePhysics.preparePhysicalShapeGjk();
-    const clear = AutoMovieEnginePhysics.preparePhysicalShapeGjk(0);
+    const gjk = AutoMovieCorePhysics.preparePhysicalShapeGjk();
+    const clear = AutoMovieCorePhysics.preparePhysicalShapeGjk(0);
     // Face-to-face separation along Y: gap = 0.0035 m.
     const a = { points: box([0, 0, 0], [0.01, 0.01, 0.01]), radius: 0 };
     const b = { points: box([0, 0.0135, 0], [0.01, 0.0235, 0.01]), radius: 0 };

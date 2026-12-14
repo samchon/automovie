@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -168,7 +168,7 @@ export function planHumanHang(
           const frame: IAutoMovieRigidTransform = reading.value;
           return { ...reading, value: {
             point: frame.position,
-            normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP),
+            normal: AutoMovieCoreQuaternion.rotateVector(frame.rotation, UP),
           } };
         };
       },

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
@@ -45,7 +45,7 @@ function turned(
 
 /** A turn about world X, degrees: the trunk's axis, its own Y, rises toward +Z. */
 const pitch: (degrees: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
 
 describe("topEquineFordBarReads", (): void => {
   test("tops a level trunk by its half depth", (): void => {
@@ -58,9 +58,9 @@ describe("topEquineFordBarReads", (): void => {
   test("tops a trunk rolled on its side by its half width", (): void => {
     // A quarter roll about its own axis first turns its lateral to −Z, which
     // the pitch then raises to +Y.
-    const rolled: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const rolled: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       pitch(90),
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
     );
     assert.ok(
       Math.abs(topEquineFordBarReads(turned(rolled)) - (1 + TRUNK.section.halfWidth)) <

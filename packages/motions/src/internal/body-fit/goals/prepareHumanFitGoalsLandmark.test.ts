@@ -1,20 +1,20 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieResolvedBone } from "@automovie/interface";
 import { prepareHumanFitGoalsLandmark } from "./prepareHumanFitGoalsLandmark";
 
 describe("prepareHumanFitGoalsLandmark", () => {
   const s: number = Math.SQRT1_2;
   const bones: IAutoMovieResolvedBone[] = [];
-  bones[AutoMovieEngineBoneIndex.leftShoulder] = {
+  bones[AutoMovieCoreBoneIndex.leftShoulder] = {
     bone: "leftShoulder",
     localRotation: { x: 0, y: 0, z: 0, w: 1 },
     worldPosition: { x: 0.2, y: 1.4, z: 0 },
     // A quarter turn about +z maps local +x to world +y.
     worldRotation: { x: 0, y: 0, z: s, w: s },
   };
-  bones[AutoMovieEngineBoneIndex.rightShoulder] = {
+  bones[AutoMovieCoreBoneIndex.rightShoulder] = {
     bone: "rightShoulder",
     localRotation: { x: 0, y: 0, z: 0, w: 1 },
     worldPosition: { x: -0.2, y: 1.4, z: 0.1 },

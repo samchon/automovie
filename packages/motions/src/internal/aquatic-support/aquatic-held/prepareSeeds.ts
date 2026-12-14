@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieSwivelSeed,
@@ -17,7 +17,7 @@ export function prepareSeeds(
   knots: readonly ITrajectoryLimbSwivelKnotsSwivelKnot[],
   rates: readonly TrajectoryLimbSwivelKnotsRates[],
 ): IAquaticHeldHeld["seeds"] {
-  const index = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+  const index = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
     knots.length,
     (i) => knots[i]!.time,
   );

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBody,
@@ -29,10 +29,10 @@ describe("prepareHumanBendTrunk", () => {
 
     const baseBones = body.poseResolution.resolveMap(base.pose);
     const shiftedBones = body.poseResolution.resolveMap(shifted.pose);
-    const baseShoulder = baseBones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
-    const shiftedShoulder = shiftedBones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+    const baseShoulder = baseBones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
+    const shiftedShoulder = shiftedBones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
 
-    const delta = AutoMovieEngineVector3.subtract(shiftedShoulder, baseShoulder);
+    const delta = AutoMovieCoreVector3.subtract(shiftedShoulder, baseShoulder);
     assert.ok(Math.abs(delta.x - shift.x) < 1e-9);
     assert.ok(Math.abs(delta.y - shift.y) < 1e-9);
     assert.ok(Math.abs(delta.z - shift.z) < 1e-9);
@@ -42,7 +42,7 @@ describe("prepareHumanBendTrunk", () => {
       yaw: 180,
     });
     const turnedBones = body.poseResolution.resolveMap(turned.pose);
-    const turnedShoulder = turnedBones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+    const turnedShoulder = turnedBones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
     assert.ok(Math.abs(turnedShoulder.x + baseShoulder.x) < 1e-6);
     assert.ok(Math.abs(turnedShoulder.y - baseShoulder.y) < 1e-6);
     assert.ok(Math.abs(turnedShoulder.z + baseShoulder.z) < 1e-6);

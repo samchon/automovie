@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -30,8 +30,8 @@ export function createTissueArchetype(
 
   builder.box(
     "sheet",
-    AutoMovieEngineVector3.create(width, thick, length),
-    AutoMovieEngineVector3.create(0, thick / 2, 0),
+    AutoMovieCoreVector3.create(width, thick, length),
+    AutoMovieCoreVector3.create(0, thick / 2, 0),
     { color: "#f6f4f0" },
   );
   builder.affordance({
@@ -39,7 +39,7 @@ export function createTissueArchetype(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, thick / 2, 0),
+      AutoMovieCoreVector3.create(0, thick / 2, 0),
     ),
     extent: null,
     grip: "precision",
@@ -50,7 +50,7 @@ export function createTissueArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, thick, 0),
+      AutoMovieCoreVector3.create(0, thick, 0),
     ),
     extent: null,
     width,

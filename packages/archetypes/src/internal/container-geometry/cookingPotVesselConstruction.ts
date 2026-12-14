@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -30,8 +30,8 @@ export function cookingPotVesselConstruction(
     builder.rod(
       "handle",
       VESSEL_GRIP / 2,
-      AutoMovieEngineVector3.create(r, d.height - VESSEL_GRIP, 0),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(r, d.height - VESSEL_GRIP, 0),
+      AutoMovieCoreVector3.create(
         r + VESSEL_HANDLE,
         d.height - VESSEL_GRIP,
         0,
@@ -45,13 +45,13 @@ export function cookingPotVesselConstruction(
       kind: "handle",
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           r + VESSEL_HANDLE / 2,
           d.height - VESSEL_GRIP,
           0,
         ),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "power",
@@ -67,8 +67,8 @@ export function cookingPotVesselConstruction(
       builder.rod(
         id,
         VESSEL_GRIP / 2,
-        AutoMovieEngineVector3.create(x, d.height - VESSEL_GRIP, -0.05),
-        AutoMovieEngineVector3.create(x, d.height - VESSEL_GRIP, 0.05),
+        AutoMovieCoreVector3.create(x, d.height - VESSEL_GRIP, -0.05),
+        AutoMovieCoreVector3.create(x, d.height - VESSEL_GRIP, 0.05),
         {
           color: "#2c2f33",
         },
@@ -78,9 +78,9 @@ export function cookingPotVesselConstruction(
         kind: "handle",
         symmetry: "none",
         frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(x, d.height - VESSEL_GRIP, 0),
-          AutoMovieEngineVector3.create(0, 1, 0),
-          AutoMovieEngineVector3.create(0, 0, 1),
+          AutoMovieCoreVector3.create(x, d.height - VESSEL_GRIP, 0),
+          AutoMovieCoreVector3.create(0, 1, 0),
+          AutoMovieCoreVector3.create(0, 0, 1),
         ),
         extent: null,
         grip: "hook",
@@ -98,12 +98,12 @@ export function cookingPotVesselConstruction(
       builder.rod(
         id,
         VESSEL_GRIP / 2,
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           side * (r - VESSEL_WALL / 2),
           d.height - VESSEL_GRIP,
           z,
         ),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           side * (r + 0.03),
           d.height - VESSEL_GRIP,
           z,

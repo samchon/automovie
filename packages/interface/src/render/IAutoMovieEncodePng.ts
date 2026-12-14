@@ -2,7 +2,7 @@
 export namespace IAutoMovieEncodePng {
   /**
    * Borrowed 8-bit interleaved pixels for
-   * AutoMovieEnginePicture.encodeAutoMoviePng. The encoder reads without
+   * AutoMovieCorePicture.encodeAutoMoviePng. The encoder reads without
    * mutation and returns padded base64 PNG bytes without a data: prefix; image
    * identity is assigned separately by the caller.
    *

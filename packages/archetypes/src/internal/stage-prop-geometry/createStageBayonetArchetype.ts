@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieModelPart,
@@ -84,27 +84,27 @@ export function createStageBayonetArchetype(
     builder.box(
       `socket-${side}`,
       x === 0
-        ? AutoMovieEngineVector3.create(
+        ? AutoMovieCoreVector3.create(
             2 * outer,
             STAGE_BAYONET_ESTIMATES.socket,
             STAGE_BAYONET_ESTIMATES.wall,
           )
-        : AutoMovieEngineVector3.create(
+        : AutoMovieCoreVector3.create(
             STAGE_BAYONET_ESTIMATES.wall,
             STAGE_BAYONET_ESTIMATES.socket,
             2 * outer,
           ),
-      AutoMovieEngineVector3.create(x, -STAGE_BAYONET_ESTIMATES.socket / 2, z),
+      AutoMovieCoreVector3.create(x, -STAGE_BAYONET_ESTIMATES.socket / 2, z),
       { color: "#8d9096" },
     );
   builder.box(
     "crank",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       STAGE_BAYONET_ESTIMATES.width / 2,
       0.02,
       STAGE_BAYONET_ESTIMATES.crank,
     ),
-    AutoMovieEngineVector3.create(0, -0.01, -STAGE_BAYONET_ESTIMATES.crank / 2),
+    AutoMovieCoreVector3.create(0, -0.01, -STAGE_BAYONET_ESTIMATES.crank / 2),
     {
       color: "#8d9096",
     },
@@ -112,18 +112,18 @@ export function createStageBayonetArchetype(
   builder.convex(
     "blade",
     [
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         -STAGE_BAYONET_ESTIMATES.width / 2,
         0,
         -0.003,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         STAGE_BAYONET_ESTIMATES.width / 2,
         0,
         -0.003,
       ),
-      AutoMovieEngineVector3.create(0, 0, 0.006),
-      AutoMovieEngineVector3.create(0, STAGE_BAYONET_ESTIMATES.blade, 0),
+      AutoMovieCoreVector3.create(0, 0, 0.006),
+      AutoMovieCoreVector3.create(0, STAGE_BAYONET_ESTIMATES.blade, 0),
     ],
     undefined,
     { color: "#c4c7cc" },
@@ -133,7 +133,7 @@ export function createStageBayonetArchetype(
     id: "socket",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, -STAGE_BAYONET_ESTIMATES.crank),
+      AutoMovieCoreVector3.create(0, 0, -STAGE_BAYONET_ESTIMATES.crank),
     ),
     extent: null,
   });
@@ -142,13 +142,13 @@ export function createStageBayonetArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         -STAGE_BAYONET_ESTIMATES.socket / 2,
         -STAGE_BAYONET_ESTIMATES.crank,
       ),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -160,7 +160,7 @@ export function createStageBayonetArchetype(
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, STAGE_BAYONET_ESTIMATES.blade, 0),
+      AutoMovieCoreVector3.create(0, STAGE_BAYONET_ESTIMATES.blade, 0),
     ),
     extent: null,
   });

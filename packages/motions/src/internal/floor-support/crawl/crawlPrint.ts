@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import {
@@ -27,7 +27,7 @@ export function crawlPrint(
     centred,
   ) => (j: number): IAutoMovieVector3 =>
       point(
-        AutoMovieEngineVector3.add(at, {
+        AutoMovieCoreVector3.add(at, {
           x: 0,
           y: 0,
           z: stride * (j === 0 ? landed : centred(j)),

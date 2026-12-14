@@ -1,4 +1,4 @@
-import "@automovie/engine";
+import "@automovie/core";
 
 /*
  * How createInstrument builds an upright piano with its case, keyboard

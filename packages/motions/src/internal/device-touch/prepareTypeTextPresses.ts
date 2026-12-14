@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanFrame,
@@ -44,8 +44,8 @@ export function prepareTypeTextPresses(
   travel: number,
 ): Readonly<Record<AutoMovieHumanSide, (t: number) => IAutoMovieVector3>> {
   const transform: IHumanFramePrepared = prepareHumanFrame(frame);
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   function world(x: number, z: number, height: number): IAutoMovieVector3 {
     return transform.point({ x, y: height, z });
   }
@@ -91,7 +91,7 @@ export function prepareTypeTextPresses(
     }
     const final: IAutoMovieVector3 = own[own.length - 1]?.at ?? rest;
     const unfinished: (t: number) => number =
-      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      AutoMovieCoreKeyframeSearch.prepareFirstAfter(
         ordered.length,
         (index: number): number => ordered[index]!.end,
       );

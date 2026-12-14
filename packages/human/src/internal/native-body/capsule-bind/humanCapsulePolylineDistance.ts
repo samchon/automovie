@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
@@ -19,22 +19,22 @@ export function humanCapsulePolylineDistance(
   let least: number = Infinity;
   for (let i: number = 1; i < points.length; ++i) {
     const a: AutoMovieVector3Tuple = points[i - 1]!;
-    const e: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+    const e: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
       points[i]!,
       a,
     );
-    const ee: number = AutoMovieEngineSolidVector.dot(e, e);
-    const pa: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(p, a);
+    const ee: number = AutoMovieCoreSolidVector.dot(e, e);
+    const pa: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(p, a);
     const t: number =
       ee === 0
         ? 0
-        : Math.max(0, Math.min(1, AutoMovieEngineSolidVector.dot(pa, e) / ee));
+        : Math.max(0, Math.min(1, AutoMovieCoreSolidVector.dot(pa, e) / ee));
     least = Math.min(
       least,
       Math.hypot(
-        ...AutoMovieEngineSolidVector.sub(
+        ...AutoMovieCoreSolidVector.sub(
           pa,
-          AutoMovieEngineSolidVector.scale(e, t),
+          AutoMovieCoreSolidVector.scale(e, t),
         ),
       ),
     );

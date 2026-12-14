@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 
 import type { IHumanSelfContactPair } from "./IHumanSelfContactPair";
 import { judgeHumanSelfContact } from "./judgeHumanSelfContact";
@@ -21,7 +21,7 @@ describe("judgeHumanSelfContact", (): void => {
     contactArea: 1e-5,
     triangles: [],
   });
-  const give: number = AutoMovieEngineFilmTolerance.SELF;
+  const give: number = AutoMovieCoreFilmTolerance.SELF;
 
   /**
    * @evidence contracts/development/common.md#meaningful-documentation Presses at and above the limit bracket the allowed depth.

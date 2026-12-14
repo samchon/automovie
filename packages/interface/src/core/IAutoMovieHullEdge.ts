@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 
 /**
  * The support-hull boundary edge nearest to a query point, as
- * `AutoMovieEngineMath.prepareNearestHullEdge` returns it: the axis an object
+ * `AutoMovieCoreMath.prepareNearestHullEdge` returns it: the axis an object
  * tips over when its centre of mass leaves the hull across that edge.
  *
  * Distances are measured in the horizontal XZ plane, ignoring height. The

@@ -1,4 +1,4 @@
-import { AutoMovieEnginePlanarHull } from "@automovie/engine";
+import { AutoMovieCorePlanarHull } from "@automovie/core";
 import type { IAutoMovieHumanHandVector } from "@automovie/interface";
 
 /**
@@ -9,5 +9,5 @@ import type { IAutoMovieHumanHandVector } from "@automovie/interface";
 export function humanHandVectorHull(points: IAutoMovieHumanHandVector.HullPoints): number {
   return points.length < 3
     ? 0
-    : AutoMovieEnginePlanarHull.preparePerimeter(0, 1)(points);
+    : AutoMovieCorePlanarHull.preparePerimeter(0, 1)(points);
 }

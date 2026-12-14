@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -42,7 +42,7 @@ export function prepareShareRecourse({
           effector: { type: "hand", side: holder.side, surface: "wrist" },
           target: {
             type: "world",
-            transform: AutoMovieEngineRigidTransform.prepareCompose(setup.at(time).frame)(
+            transform: AutoMovieCoreRigidTransform.prepareCompose(setup.at(time).frame)(
               bindings[index]!.wrist,
             ),
           },

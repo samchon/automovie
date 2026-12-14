@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createEaselArchetype } from "./createEaselArchetype";
@@ -13,7 +13,7 @@ describe("createEaselArchetype", (): void => {
     const face = easel.affordance("canvas");
     assert.ok(Math.abs(face.frame.translation.z - canvas.z.low) <= 1e-12);
     assert.ok(Math.abs(face.frame.translation.y - (canvas.y.low + canvas.y.high) / 2) <= 1e-12);
-    assert.ok(Math.abs(AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }).z + 1) <= 1e-12);
+    assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }).z + 1) <= 1e-12);
     assert.ok(Math.abs((face.width ?? 0) - canvas.x.size) <= 1e-12 && Math.abs((face.depth ?? 0) - canvas.y.size) <= 1e-12);
   });
 

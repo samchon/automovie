@@ -1,0 +1,16 @@
+import type { IAutoMovieCorePerformShotGateContext } from "@automovie/interface";
+
+/**
+ * The staged lookups and collector one positional target reads.
+ */
+export type ITargetContext = Pick<
+  IAutoMovieCorePerformShotGateContext,
+  | "out"
+  | "nodeIds"
+  | "nodePositions"
+  | "formationPoints"
+  | "formationById"
+  | "skeleton"
+  | "hasActorContext"
+  | "targetAt"
+>;

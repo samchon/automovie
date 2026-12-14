@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { findHumanLateralReachLean } from "./findHumanLateralReachLean";
@@ -27,11 +27,11 @@ describe("findHumanLateralReachLean (#4780)", () => {
     });
 
     assert.ok(
-      lean >= 13.7 && lean - 13.7 <= AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+      lean >= 13.7 && lean - 13.7 <= AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
       `lean=${lean}`,
     );
     const expectedBisections: number = Math.ceil(
-      Math.log2(limit / AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE),
+      Math.log2(limit / AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE),
     );
     assert.equal(reads, 2 + expectedBisections);
   });

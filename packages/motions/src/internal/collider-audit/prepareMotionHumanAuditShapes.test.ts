@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePhysicalShape,
@@ -75,14 +75,14 @@ describe("prepareMotionHumanAuditShapes", () => {
           probe.z >= prepared.bounds[b + 2]! &&
           probe.z <= prepared.bounds[b + 5]!,
       );
-      const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         inv,
-        AutoMovieEngineVector3.subtract(probe, shape.transform.position),
+        AutoMovieCoreVector3.subtract(probe, shape.transform.position),
       );
       for (let f: number = 0; f < faces.length; ++f) {
         const face = faces[f]!;
         const expected: number =
-          face.offset - AutoMovieEngineVector3.dot(face.normal, local);
+          face.offset - AutoMovieCoreVector3.dot(face.normal, local);
         const o: number = f * 4;
         const actual: number =
           planes[o + 3]! -
@@ -104,15 +104,15 @@ describe("prepareMotionHumanAuditShapes", () => {
         prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 0),
       ).pose,
     );
-    const by: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      still[AutoMovieEngineBoneIndex.chest]!.worldPosition,
-      still[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
+    const by: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      still[AutoMovieCoreBoneIndex.chest]!.worldPosition,
+      still[AutoMovieCoreBoneIndex.leftHand]!.worldPosition,
     );
     const tangled: IAutoMovieResolvedBones = still.map((bone) =>
       bone !== undefined && FOREARM.test(bone.bone)
         ? {
             ...bone,
-            worldPosition: AutoMovieEngineVector3.add(bone.worldPosition, by),
+            worldPosition: AutoMovieCoreVector3.add(bone.worldPosition, by),
           }
         : bone,
     );

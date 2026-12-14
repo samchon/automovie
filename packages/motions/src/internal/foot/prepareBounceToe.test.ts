@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareBounceToe } from "./prepareBounceToe";
 
 describe("prepareBounceToe", async () => {
   const body = await humanFixtureBody("m-average");
-  const rotation = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(10);
+  const rotation = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(10);
   const ankle = { x: 0.1, y: 0.09, z: 0 };
 
   test("keeps the entry toe bend plus the rock while the foot rests where it entered", () => {

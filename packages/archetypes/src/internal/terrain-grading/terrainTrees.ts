@@ -1,4 +1,4 @@
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieEnvironmentModule,
@@ -67,7 +67,7 @@ export function terrainTrees(
       }));
     }
     if (errors.length !== prior) continue;
-    const seed: string = AutoMovieEngineRandom.deriveSeed(
+    const seed: string = AutoMovieCoreRandom.deriveSeed(
       String(context.seed ?? 0),
       "trees",
       name,
@@ -117,7 +117,7 @@ export function terrainTrees(
       layout: { kind: "scatter", radius: trees.radius, ground },
       anchor: { x: center.x, y: 0, z: center.y },
       facingDeg: 0,
-      seed: AutoMovieEngineRandom.createRandom(seed).uint32(0),
+      seed: AutoMovieCoreRandom.createRandom(seed).uint32(0),
       variation: {
         scale: { min: scale, max: scale },
         palette: ["#ffffff"],

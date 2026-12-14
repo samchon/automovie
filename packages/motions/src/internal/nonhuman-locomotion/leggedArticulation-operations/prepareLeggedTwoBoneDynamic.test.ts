@@ -1,7 +1,7 @@
 import { qclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionChain, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreMotionChain, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionChain,
   IAutoMovieQuaternion,
@@ -11,7 +11,7 @@ import type {
 
 import { prepareLeggedTwoBoneDynamic } from "./prepareLeggedTwoBoneDynamic";
 
-const IDENTITY: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+const IDENTITY: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
 const ORIGIN: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
   rotation: IDENTITY,
@@ -23,7 +23,7 @@ const AXES = {
 } as const;
 
 describe("prepareLeggedTwoBoneDynamic", () => {
-  test("matches AutoMovieEngineMotionChain twoBone across varying distal offsets and hinge limits", () => {
+  test("matches AutoMovieCoreMotionChain twoBone across varying distal offsets and hinge limits", () => {
     const unlockedPair: readonly [IAutoMovieMotionChain.ILink, IAutoMovieMotionChain.ILink] = [
       { link: "upper", rest: { position: { x: 0, y: 1, z: 0 }, rotation: IDENTITY }, axes: AXES, limit: { type: "free" } },
       { link: "lower", rest: { position: { x: 0, y: -0.45, z: 0.05 }, rotation: IDENTITY }, axes: AXES, limit: { type: "free" } },
@@ -70,7 +70,7 @@ describe("prepareLeggedTwoBoneDynamic", () => {
     for (const pair of [unlockedPair, hingedPair]) {
       const dynamic = prepareLeggedTwoBoneDynamic(pair[0], pair[1]);
       for (const point of points) {
-        const reference = AutoMovieEngineMotionChain.prepareReach({
+        const reference = AutoMovieCoreMotionChain.prepareReach({
           chain: [...pair],
           point,
           solver: { type: "twoBone" },

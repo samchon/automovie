@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -34,7 +34,7 @@ export function prepareHeldSite(
   )(posture).frames.at(-1)!;
   // The hand is fixed over the reader, so its inverse is bound once.
   const inHand: (world: IAutoMovieRigidTransform) => IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareRelative(hand);
+    AutoMovieCoreRigidTransform.prepareRelative(hand);
   const reader: IAutoMovieMotionHumanPropReader = context.prop(effector.prop);
   const prop: IHumanFrameReader = prepareHumanFrame(context, {
     type: "held",
@@ -61,8 +61,8 @@ export function prepareHeldSite(
     {
       ...site,
       value: inHand(
-        AutoMovieEngineRigidTransform.prepareCompose(held)(
-          AutoMovieEngineRigidTransform.prepareRelative(reader.frame(film))(
+        AutoMovieCoreRigidTransform.prepareCompose(held)(
+          AutoMovieCoreRigidTransform.prepareRelative(reader.frame(film))(
             site.value,
           ),
         ),

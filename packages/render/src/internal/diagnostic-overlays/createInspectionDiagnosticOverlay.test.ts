@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { AutoMovieEngineBuiltRoute } from "@automovie/engine";
+import { AutoMovieCoreBuiltRoute } from "@automovie/core";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieArchetypeError,
@@ -170,7 +170,7 @@ describe("createInspectionDiagnosticOverlay", (): void => {
       spaces: [{ id: "hall", kind: "room", parent: null, cells: [] }],
       boundaries: [], openings: [], connectors: [], surfaces: [], walkable: [],
     };
-    const route: IAutoMovieBuiltRoute.IResult = AutoMovieEngineBuiltRoute.plan(environment, {
+    const route: IAutoMovieBuiltRoute.IResult = AutoMovieCoreBuiltRoute.plan(environment, {
       from: { space: "hall", point: { x: 2, y: 0, z: 0 } },
       to: { space: "hall", point: { x: 4, y: 0, z: 0 } },
       at: 1, radius: 0.25, height: 1.7, tolerance: 0,

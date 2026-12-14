@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanComposed,
@@ -111,7 +111,7 @@ export function prepareComposeHumanSegment(
       prepareDisplay(source, narrowed),
   );
   const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       bodies.length,
       (index: number): number => bodies[index]!.time,
     );

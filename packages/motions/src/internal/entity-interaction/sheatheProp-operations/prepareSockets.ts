@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieQuaternion,
@@ -23,20 +23,20 @@ export function prepareSockets(
   withdrawal: number,
 ): (mouth: IAutoMovieAffordance) => (travel: number) => IAutoMovieAffordance[] {
   // The two turns are fixed whole: half a turn about `X`, a quarter about `Z`.
-  const flip: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({
+  const flip: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({
     x: 1,
     y: 0,
     z: 0,
   })(180);
   const quarter: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
   return (
     mouth: IAutoMovieAffordance,
   ): ((travel: number) => IAutoMovieAffordance[]) => {
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(mouth.frame.rotation, flip),
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(mouth.frame.rotation, flip),
     );
-    const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const out: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       mouth.frame.rotation,
       {
         x: 0,
@@ -45,9 +45,9 @@ export function prepareSockets(
       },
     );
     function at(distance: number): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         mouth.frame.translation,
-        AutoMovieEngineVector3.scale(out, distance),
+        AutoMovieCoreVector3.scale(out, distance),
       );
     }
     // The seat, the entry and the slider stay where the mouth puts them.
@@ -77,8 +77,8 @@ export function prepareSockets(
         kind: "slider",
         frame: {
           translation: mouth.frame.translation,
-          rotation: AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(mouth.frame.rotation, quarter),
+          rotation: AutoMovieCoreQuaternion.normalize(
+            AutoMovieCoreQuaternion.multiply(mouth.frame.rotation, quarter),
           ),
           scale: mouth.frame.scale,
         },

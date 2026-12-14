@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionPropLaunch,
@@ -22,6 +22,6 @@ export function prepareBounced(
     prepareHumanCustodyReboundBall(body, sphere);
   return (frame: IAutoMovieRigidTransform): IHumanCustodyReboundBall =>
     ball(
-      sphere.radius - AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre).y,
+      sphere.radius - AutoMovieCoreQuaternion.rotateVector(frame.rotation, sphere.centre).y,
     );
 }

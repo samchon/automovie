@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -89,16 +89,16 @@ export function prepareHumanReachMeasuredPoint(
     const body: IAutoMovieMotionHumanPosture = under ?? posture;
     const root: IAutoMovieVector3 =
       under === undefined ? shoulder : check(under, end).root;
-    const distance: number = AutoMovieEngineVector3.distance(root, end);
+    const distance: number = AutoMovieCoreVector3.distance(root, end);
     const slack: number = reach - distance;
     // The effector rides its root's displacement on the body beneath (a step,
     // a lean), so its travel is the run the limb itself makes.
-    const travel: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
+    const travel: number = AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(
         point,
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           stood,
-          AutoMovieEngineVector3.subtract(root, shoulder),
+          AutoMovieCoreVector3.subtract(root, shoulder),
         ),
       ),
     );

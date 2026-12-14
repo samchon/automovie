@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -156,9 +156,9 @@ export function prepareVaryHumanVariationPlace(
     const spreads: number[] = own(travel);
     const drawn: IAutoMovieVector3 = axes.reduce(
       (sum: IAutoMovieVector3, e: IAutoMovieVector3, i: number) =>
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           sum,
-          AutoMovieEngineVector3.scale(e, spreads[i]! * z[i]!),
+          AutoMovieCoreVector3.scale(e, spreads[i]! * z[i]!),
         ),
       { x: 0, y: 0, z: 0 },
     );

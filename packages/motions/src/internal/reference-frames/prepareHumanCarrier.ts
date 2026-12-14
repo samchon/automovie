@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionFrame } from "@automovie/engine";
+import { AutoMovieCoreMotionFrame } from "@automovie/core";
 import type {
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionHumanActionContext,
@@ -76,7 +76,7 @@ export function prepareHumanCarrier(
   return {
     name: previous.name,
     posture,
-    frame: AutoMovieEngineMotionFrame.prepareSample(scope, { type: "root" })({
+    frame: AutoMovieCoreMotionFrame.prepareSample(scope, { type: "root" })({
       type: "root",
     }),
     ...(plant === undefined ? {} : { support: plant.support }),

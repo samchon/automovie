@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanFollow,
@@ -35,8 +35,8 @@ function verifyOpenedSample(
     ...stance,
     limbs: {
       leftLeg: {
-        point: bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
-        bend: bones[AutoMovieEngineBoneIndex.leftLowerLeg]!.worldPosition,
+        point: bones[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition,
+        bend: bones[AutoMovieCoreBoneIndex.leftLowerLeg]!.worldPosition,
       },
     },
   };

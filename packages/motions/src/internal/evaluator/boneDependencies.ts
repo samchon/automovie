@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
@@ -16,7 +16,7 @@ export function boneDependencies(
   for (
     let bone: AutoMovieHumanoidBone | null = tip;
     bone !== null;
-    bone = body.bones[AutoMovieEngineBoneIndex[bone]]!.parent
+    bone = body.bones[AutoMovieCoreBoneIndex[bone]]!.parent
   ) {
     const channel: AutoMovieMotionHumanChannel = motionHumanChannel(bone);
     if (!channels.includes(channel)) channels.push(channel);

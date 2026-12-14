@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -137,8 +137,8 @@ export function createDoorArchetype(
     if (kind === "sliding" && side === s) continue;
     builder.box(
       side === 1 ? "jamb-left" : "jamb-right",
-      AutoMovieEngineVector3.create(jamb, height + jamb, 0.1),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(jamb, height + jamb, 0.1),
+      AutoMovieCoreVector3.create(
         side * (width / 2 + jamb / 2),
         (height + jamb) / 2,
         0,
@@ -148,14 +148,14 @@ export function createDoorArchetype(
   }
   builder.box(
     "head",
-    AutoMovieEngineVector3.create(width, jamb, 0.1),
-    AutoMovieEngineVector3.create(0, height + jamb / 2, 0),
+    AutoMovieCoreVector3.create(width, jamb, 0.1),
+    AutoMovieCoreVector3.create(0, height + jamb / 2, 0),
     { color: "#d8d2c4" },
   );
   builder.box(
     "leaf",
-    AutoMovieEngineVector3.create(width, height, thick),
-    AutoMovieEngineVector3.create(0, height / 2, 0),
+    AutoMovieCoreVector3.create(width, height, thick),
+    AutoMovieCoreVector3.create(0, height / 2, 0),
     { color: "#b08a60" },
   );
 
@@ -170,7 +170,7 @@ export function createDoorArchetype(
     id: "aperture",
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         (-s * (kind === "sliding" ? 0.1 : thick)) / 2,
         0,
         0,
@@ -185,7 +185,7 @@ export function createDoorArchetype(
    * One face's hardware: the part or parts and the contact a hand takes.
    */
   function face(id: "pull" | "push", z: 1 | -1): void {
-    const out: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 0, z);
+    const out: IAutoMovieVector3 = AutoMovieCoreVector3.create(0, 0, z);
     const on: number = (z * thick) / 2;
     if (hardware === "lever" || hardware === "knob") {
       const off: number = on + z * d.projection!;
@@ -193,23 +193,23 @@ export function createDoorArchetype(
       builder.rod(
         `${id}-stem`,
         BAR,
-        AutoMovieEngineVector3.create(x, y, on),
-        AutoMovieEngineVector3.create(x, y, off),
+        AutoMovieCoreVector3.create(x, y, on),
+        AutoMovieCoreVector3.create(x, y, off),
         { color: "#8a8d91" },
       );
       if (hardware === "lever")
         builder.rod(
           `${id}-grip`,
           BAR,
-          AutoMovieEngineVector3.create(x, y, off),
-          AutoMovieEngineVector3.create(x + s * d.grip!, y, off),
+          AutoMovieCoreVector3.create(x, y, off),
+          AutoMovieCoreVector3.create(x + s * d.grip!, y, off),
           { color: "#8a8d91", round: true },
         );
       else
         builder.ball(
           `${id}-grip`,
           d.grip! / 2,
-          AutoMovieEngineVector3.create(x, y, off),
+          AutoMovieCoreVector3.create(x, y, off),
           {
             color: "#8a8d91",
           },
@@ -221,14 +221,14 @@ export function createDoorArchetype(
         frame:
           hardware === "lever"
             ? AutoMovieArchetypeFrame.facing(
-                AutoMovieEngineVector3.create(x + (s * d.grip!) / 2, y, off),
-                AutoMovieEngineVector3.create(0, 1, 0),
-                AutoMovieEngineVector3.create(s, 0, 0),
+                AutoMovieCoreVector3.create(x + (s * d.grip!) / 2, y, off),
+                AutoMovieCoreVector3.create(0, 1, 0),
+                AutoMovieCoreVector3.create(s, 0, 0),
               )
             : AutoMovieArchetypeFrame.facing(
-                AutoMovieEngineVector3.create(x, y, off),
+                AutoMovieCoreVector3.create(x, y, off),
                 out,
-                AutoMovieEngineVector3.create(0, 1, 0),
+                AutoMovieCoreVector3.create(0, 1, 0),
               ),
         extent: null,
         grip: "power",
@@ -241,14 +241,14 @@ export function createDoorArchetype(
 
     // Push-and-pull hardware and a sliding door's pulls: a plate to push on, or an upright bar to pull.
     if (id === "push" && kind === "hinged") {
-      const plate: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      const plate: IAutoMovieVector3 = AutoMovieCoreVector3.create(
         x,
         CREATE_DOOR_MEASURES_PLATE_HEIGHT,
         on - 0.001,
       );
       builder.box(
         "push-plate",
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           CREATE_DOOR_MEASURES_PLATE.width,
           CREATE_DOOR_MEASURES_PLATE.height,
           0.002,
@@ -263,7 +263,7 @@ export function createDoorArchetype(
         frame: AutoMovieArchetypeFrame.facing(
           plate,
           out,
-          AutoMovieEngineVector3.create(-z, 0, 0),
+          AutoMovieCoreVector3.create(-z, 0, 0),
         ),
         extent: null,
         width: CREATE_DOOR_MEASURES_PLATE.width,
@@ -277,12 +277,12 @@ export function createDoorArchetype(
     builder.rod(
       `${id}-bar`,
       BAR,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         x,
         y - CREATE_DOOR_MEASURES_PULL.length / 2,
         off,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         x,
         y + CREATE_DOOR_MEASURES_PULL.length / 2,
         off,
@@ -295,9 +295,9 @@ export function createDoorArchetype(
       kind: "handle",
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(x, y, off),
+        AutoMovieCoreVector3.create(x, y, off),
         out,
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",
@@ -315,9 +315,9 @@ export function createDoorArchetype(
       id: "latch",
       kind: "knob",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(x, y, (-s * thick) / 2),
-        AutoMovieEngineVector3.create(0, 0, -s),
-        AutoMovieEngineVector3.create(s, 0, 0),
+        AutoMovieCoreVector3.create(x, y, (-s * thick) / 2),
+        AutoMovieCoreVector3.create(0, 0, -s),
+        AutoMovieCoreVector3.create(s, 0, 0),
       ),
       extent: null,
       travel: d.latchTurn!,
@@ -330,9 +330,9 @@ export function createDoorArchetype(
       id: "slide",
       kind: "slider",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(x, y, thick / 2),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(s, 0, 0),
+        AutoMovieCoreVector3.create(x, y, thick / 2),
+        AutoMovieCoreVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(s, 0, 0),
       ),
       extent: null,
       travel: clear,
@@ -343,9 +343,9 @@ export function createDoorArchetype(
       id: "hinge",
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create((s * width) / 2, y, thick / 2),
-        AutoMovieEngineVector3.create(0, s, 0),
-        AutoMovieEngineVector3.create(-s, 0, 0),
+        AutoMovieCoreVector3.create((s * width) / 2, y, thick / 2),
+        AutoMovieCoreVector3.create(0, s, 0),
+        AutoMovieCoreVector3.create(-s, 0, 0),
       ),
       extent: null,
       travel: d.swing!,

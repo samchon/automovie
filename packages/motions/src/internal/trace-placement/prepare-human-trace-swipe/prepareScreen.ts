@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieErrorRange,
@@ -99,23 +99,23 @@ export function prepareScreen(
   if (!extent.success) return humanValidationFailure(context, extent.errors, props.start);
   const distance: number = extent.value;
   const frame: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareCompose(
+    AutoMovieCoreRigidTransform.prepareCompose(
       read.frame(context.offset + props.start),
     )({ position: screen.frame.translation, rotation: screen.frame.rotation });
   const at: (p: IAutoMovieVector3) => IAutoMovieVector3 =
-    AutoMovieEngineRigidTransform.preparePoint(frame);
+    AutoMovieCoreRigidTransform.preparePoint(frame);
   return {
     success: true,
     value: {
       first: at({ x: first, y: 0, z: 0 }),
       last: at({ x: last, y: 0, z: 0 }),
       distance,
-      inward: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+      inward: AutoMovieCoreQuaternion.rotateVector(frame.rotation, {
         x: 0,
         y: -1,
         z: 0,
       }),
-      forward: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+      forward: AutoMovieCoreQuaternion.rotateVector(frame.rotation, {
         x: 0,
         y: 0,
         z: 1,

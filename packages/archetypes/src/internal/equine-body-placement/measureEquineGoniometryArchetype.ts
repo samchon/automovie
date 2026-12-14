@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineGoniometry } from "../../animals/AutoMovieArchetypeEquineGoniometry";
@@ -16,18 +16,18 @@ export function measureEquineGoniometryArchetype(input: AutoMovieArchetypeEquine
       "The equine measurement plane needs a nonzero normal",
     );
 
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
     input.planeNormal,
   );
   const first: IAutoMovieVector3 = project(input.markers[0]);
   const second: IAutoMovieVector3 = project(input.markers[2]);
   const signedDegrees: number =
     Math.atan2(
-      AutoMovieEngineVector3.dot(
+      AutoMovieCoreVector3.dot(
         normal,
-        AutoMovieEngineVector3.cross(first, second),
+        AutoMovieCoreVector3.cross(first, second),
       ),
-      AutoMovieEngineVector3.dot(first, second),
+      AutoMovieCoreVector3.dot(first, second),
     ) *
     (180 / Math.PI);
   const oriented: number =
@@ -53,7 +53,7 @@ export function measureEquineGoniometryArchetype(input: AutoMovieArchetypeEquine
    * axial cancellation.
    */
   function project(marker: Readonly<IAutoMovieVector3>): IAutoMovieVector3 {
-    const displacement: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const displacement: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       marker,
       input.markers[1],
     );
@@ -67,17 +67,17 @@ export function measureEquineGoniometryArchetype(input: AutoMovieArchetypeEquine
         "An equine marker difference exceeds binary64 range",
       );
     const direction: IAutoMovieVector3 =
-      AutoMovieEngineVector3.normalize(displacement);
-    const projected: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      AutoMovieCoreVector3.normalize(displacement);
+    const projected: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
       normal,
-      AutoMovieEngineVector3.cross(direction, normal),
+      AutoMovieCoreVector3.cross(direction, normal),
     );
 
     // An overflowing marker displacement cannot produce a nonzero ray.
-    if (AutoMovieEngineVector3.length(projected) <= 0)
+    if (AutoMovieCoreVector3.length(projected) <= 0)
       throw new RangeError(
         "An equine marker ray has no nonzero planar projection",
       );
-    return AutoMovieEngineVector3.normalize(projected);
+    return AutoMovieCoreVector3.normalize(projected);
   }
 }

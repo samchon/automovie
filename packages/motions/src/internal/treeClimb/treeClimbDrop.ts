@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineGravity,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreGravity,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
@@ -55,12 +55,12 @@ export function treeClimbDrop(
   ground: number,
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-  const g: number = AutoMovieEngineGravity.STANDARD;
+  const g: number = AutoMovieCoreGravity.STANDARD;
   const release: number = plan.end;
   const {
     share,
-  }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  }: ReturnType<typeof AutoMovieCoreMotionSampling.prepareMinimumJerk> =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const freeze: ReturnType<typeof prepareFreeze> =
     prepareFreeze(body);
   const stand: ReturnType<typeof prepareStandPosture> =
@@ -81,9 +81,9 @@ export function treeClimbDrop(
       frozen.pose,
     );
     const left: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.leftToes]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex.leftToes]!.worldPosition;
     const right: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.rightToes]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex.rightToes]!.worldPosition;
     function lowest(
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanFoot.ISocket {
@@ -107,7 +107,7 @@ export function treeClimbDrop(
       root: { ...hang.root, y: hang.root.y - height },
     };
     const feet: IAutoMovieVector3 = {
-      ...AutoMovieEngineVector3.prepareLerp(left, right)(0.5),
+      ...AutoMovieCoreVector3.prepareLerp(left, right)(0.5),
       y: ground,
     };
     const stood: IAutoMovieMotionHumanPosture = {
@@ -143,7 +143,7 @@ export function treeClimbDrop(
         socket,
         anchor: { ...point, y: ground },
         rotation,
-        turn: AutoMovieEngineQuaternion.prepareSlerp(rotation, flat),
+        turn: AutoMovieCoreQuaternion.prepareSlerp(rotation, flat),
         offset: prepareHumanFootOffset(body, side, socket),
         bend,
         remaining,
@@ -156,7 +156,7 @@ export function treeClimbDrop(
       scheduled,
       landed,
       stood,
-      root: AutoMovieEngineVector3.prepareLerp(landed.root, stood.root),
+      root: AutoMovieCoreVector3.prepareLerp(landed.root, stood.root),
       blends,
       feet: { left: foot("left"), right: foot("right") },
     };
@@ -211,7 +211,7 @@ export function treeClimbDrop(
           joints[LEGS[side].toes]?.[0] ?? 0,
         );
         const goal: IAutoMovieHumanLimbGoal = {
-          point: AutoMovieEngineVector3.subtract(
+          point: AutoMovieCoreVector3.subtract(
             {
               ...foot.anchor,
               y:
@@ -220,7 +220,7 @@ export function treeClimbDrop(
                   ? 0
                   : foot.remaining * (1 - share(sinceTouchdown / foot.after))),
             },
-            AutoMovieEngineQuaternion.rotateVector(rotation, offset),
+            AutoMovieCoreQuaternion.rotateVector(rotation, offset),
           ),
           bend: foot.bend,
           rotation,

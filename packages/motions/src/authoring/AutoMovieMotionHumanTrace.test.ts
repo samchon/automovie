@@ -4,13 +4,13 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, qclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -196,7 +196,7 @@ describe("trace along", () => {
     const tip: (time: number) => IAutoMovieVector3 = prepareTip(phases, part);
     // The frame is unturned, so a point of it is its origin plus the point.
     function world(local: IAutoMovieVector3): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(origin, local);
+      return AutoMovieCoreVector3.add(origin, local);
     }
     const middle: IAutoMovieVector3 = tip(
       (phases.time("trace") + phases.time("after")) / 2,
@@ -207,23 +207,23 @@ describe("trace along", () => {
     )!.value;
     const a: IAutoMovieVector3 = world(first);
     const b: IAutoMovieVector3 = world(
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         first,
-        AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.subtract(last, first),
+        AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.subtract(last, first),
           size,
         ),
       ),
     );
-    const run: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
-    const distance: number = AutoMovieEngineVector3.length(run);
-    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const run: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(b, a);
+    const distance: number = AutoMovieCoreVector3.length(run);
+    const direction: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       run,
       1 / distance,
     );
     const progress = (point: IAutoMovieVector3): number =>
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(point, a),
+      AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(point, a),
         direction,
       );
     const middleDistance: number = progress(middle);
@@ -235,7 +235,7 @@ describe("trace along", () => {
         vclose(finished, b) &&
         middleDistance > 0 &&
         middleDistance < distance &&
-        vclose(middle, AutoMovieEngineVector3.addScaled(a, direction, middleDistance)), `the displayed fingertip starts and finishes on the segment (endpoint errors ${(AutoMovieEngineVector3.distance(opened, a) * 1000).toFixed(4)} and ${(AutoMovieEngineVector3.distance(finished, b) * 1000).toFixed(4)} mm)`);
+        vclose(middle, AutoMovieCoreVector3.addScaled(a, direction, middleDistance)), `the displayed fingertip starts and finishes on the segment (endpoint errors ${(AutoMovieCoreVector3.distance(opened, a) * 1000).toFixed(4)} and ${(AutoMovieCoreVector3.distance(finished, b) * 1000).toFixed(4)} mm)`);
     const from: number = phases.time("trace");
     let furthest: number = 0;
     let backward: number = 0;
@@ -247,12 +247,12 @@ describe("trace along", () => {
       const along: number = progress(point);
       backward = Math.max(backward, furthest - along);
       furthest = Math.max(furthest, along);
-      const nearest: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      const nearest: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
         a,
         direction,
         Math.min(distance, Math.max(0, along)),
       );
-      outside = Math.max(outside, AutoMovieEngineVector3.distance(point, nearest));
+      outside = Math.max(outside, AutoMovieCoreVector3.distance(point, nearest));
     }
     assert.ok(outside <= 1e-6 && backward <= 1e-6, `the displayed tip advances along the finite chord (worst miss ${(outside * 1000).toFixed(4)} mm, backward ${(backward * 1000).toFixed(4)} mm)`);
     assert.ok(vclose(tip(phases.time("after")), hand(context.entry.pose).point), "the arm is released at exactly the closing instant");
@@ -359,22 +359,22 @@ describe("trace along", () => {
     ]);
     const reference: IAutoMoviePose = preparePose(keyedPhases, keyed)(0.875);
     const baselineElbow: IAutoMovieVector3 =
-      bones.map(reference)[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition;
-    const pole: IAutoMovieVector3 = AutoMovieEngineVector3.add(baselineElbow, {
+      bones.map(reference)[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition;
+    const pole: IAutoMovieVector3 = AutoMovieCoreVector3.add(baselineElbow, {
       x: -0.012,
       y: 0,
       z: 0.018,
     });
-    const poleStart: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const poleStart: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       hand(reference).point,
       origin,
     );
-    const poleBeat: IAutoMovieVector3 = AutoMovieEngineVector3.add(poleStart, {
+    const poleBeat: IAutoMovieVector3 = AutoMovieCoreVector3.add(poleStart, {
       x: -0.006,
       y: 0,
       z: 0,
     });
-    const poleEnd: IAutoMovieVector3 = AutoMovieEngineVector3.add(poleStart, {
+    const poleEnd: IAutoMovieVector3 = AutoMovieCoreVector3.add(poleStart, {
       x: -0.012,
       y: 0,
       z: 0,
@@ -396,7 +396,7 @@ describe("trace along", () => {
       (use) => use.key === "trace.amplitude",
     )!.value;
     const poleMiddle: IAutoMovieVector3 = world(
-      AutoMovieEngineVector3.prepareLerp(poleStart, poleBeat)(poleSize),
+      AutoMovieCoreVector3.prepareLerp(poleStart, poleBeat)(poleSize),
     );
     let poleMiss: number = 0;
     let wrongSide: boolean = false;
@@ -404,26 +404,26 @@ describe("trace along", () => {
     for (let index: number = 0; index < 100; ++index) {
       const pose: IAutoMoviePose = polePose(0.25 + index / 100);
       const frames = bones.map(pose);
-      const shoulder = frames[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
-      const elbow = frames[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition;
-      const wrist = frames[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
-      const line = AutoMovieEngineVector3.subtract(wrist, shoulder);
-      const toward = AutoMovieEngineVector3.subtract(pole, shoulder);
-      const bent = AutoMovieEngineVector3.subtract(elbow, shoulder);
-      const normal = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.cross(line, toward),
+      const shoulder = frames[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
+      const elbow = frames[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition;
+      const wrist = frames[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
+      const line = AutoMovieCoreVector3.subtract(wrist, shoulder);
+      const toward = AutoMovieCoreVector3.subtract(pole, shoulder);
+      const bent = AutoMovieCoreVector3.subtract(elbow, shoulder);
+      const normal = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.cross(line, toward),
       );
-      poleMiss = Math.max(poleMiss, Math.abs(AutoMovieEngineVector3.dot(normal, bent)));
-      wrongSide ||= AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.cross(line, toward),
-        AutoMovieEngineVector3.cross(line, bent),
+      poleMiss = Math.max(poleMiss, Math.abs(AutoMovieCoreVector3.dot(normal, bent)));
+      wrongSide ||= AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.cross(line, toward),
+        AutoMovieCoreVector3.cross(line, bent),
       ) <= 0;
       const point: IAutoMovieVector3 = hand(pose).point;
       surfaceMiss = Math.max(surfaceMiss, Math.hypot(point.y - poleMiddle.y, point.z - poleMiddle.z));
     }
     assert.ok(vclose(hand(polePose(0.875)).point, poleMiddle) &&
         surfaceMiss <= 1e-6 &&
-        poleMiss <= AutoMovieEngineFilmTolerance.REFINEMENT &&
+        poleMiss <= AutoMovieCoreFilmTolerance.REFINEMENT &&
         !wrongSide, `the displayed tip and directed elbow plane share the stroke (tip miss ${surfaceMiss} m, pole miss ${poleMiss} m)`);
 
     assert.deepEqual(refused(() => along({ path: keyedPath, ratios: [0, 1] })), "parameter:ratios", "a missing beat");
@@ -488,7 +488,7 @@ describe("trace amplitude", () => {
         ],
       }));
     const shoulder = body.poseResolution.prepareBones(["rightUpperArm"])
-      .map(context("novice").entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+      .map(context("novice").entry.pose)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
     const frame: IAutoMovieMotionFrameTarget = {
       type: "world",
       transform: { position: shoulder, rotation: { x: 0, y: 0, z: 0, w: 1 } },
@@ -652,7 +652,7 @@ describe("trace circle", () => {
           type: "world",
           transform: {
             position: { x: root.x, y: centre.y, z: root.z - 0.4 },
-            rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+            rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
               90,
             ),
           },
@@ -706,7 +706,7 @@ describe("trace circle", () => {
     let worst: number = 0;
     let plane: number = 0;
     for (let k: number = 0; k <= 10; ++k) {
-      const p: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const p: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         palm(k === 10 ? lastSecond : from + ((to - from) * k) / 10),
         centre,
       );
@@ -1008,7 +1008,7 @@ describe("trace swipe", () => {
     const hand: ReturnType<typeof AutoMovieMotionHumanHandFrame.prepareOfPose> =
       AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "indexPad");
     const local: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-      AutoMovieEngineRigidTransform.prepareLocalPoint(screen);
+      AutoMovieCoreRigidTransform.prepareLocalPoint(screen);
     function shown(time: number): IAutoMovieMotionHumanHand.IFrame {
       return hand(display(read(time, [], undefined, context.entry.posture)));
     }
@@ -1017,30 +1017,30 @@ describe("trace swipe", () => {
     // The release owns its first instant. Read the end of the stroke just inside it.
     const lastOwned: number = opening + (closing - opening) * (1 - 1e-6);
     const spacing: number = (lastOwned - opening) / 32;
-    const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
+    const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
     const frames: IAutoMovieMotionHumanHand.IFrame[] = Array.from(
       { length: 33 },
       (_, index: number): IAutoMovieMotionHumanHand.IFrame =>
         shown(opening + index * spacing),
     );
     const states: IAutoMovieVector3[] = frames.map(({ point }) => local(point));
-    const fromGap: number = AutoMovieEngineVector3.distance(states[0]!, first);
-    const toGap: number = AutoMovieEngineVector3.distance(states[32]!, last);
-    const screenInward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const fromGap: number = AutoMovieCoreVector3.distance(states[0]!, first);
+    const toGap: number = AutoMovieCoreVector3.distance(states[32]!, last);
+    const screenInward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       screen.rotation,
       { x: 0, y: -1, z: 0 },
     );
     const minFacing: number = Math.cos(
-      (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
+      (AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
     );
     assert.ok(fromGap <= tolerance && toGap <= tolerance, `the index pad meets both endpoints (gaps ${(fromGap * 1000).toFixed(2)} and ${(toGap * 1000).toFixed(2)} mm)`);
     assert.ok(frames.every(({ normal }) =>
-        AutoMovieEngineVector3.dot(normal, screenInward) >= minFacing,
+        AutoMovieCoreVector3.dot(normal, screenInward) >= minFacing,
       ), "the displayed index pad faces the glass through the swipe");
     assert.ok(states.some(({ x }: IAutoMovieVector3): boolean => Math.abs(x) <= tolerance) &&
         states.every(
           ({ x, y, z }: IAutoMovieVector3): boolean =>
-            y >= -AutoMovieEngineFilmTolerance.RIGID &&
+            y >= -AutoMovieCoreFilmTolerance.RIGID &&
             y <= tolerance &&
             Math.abs(z) <= tolerance &&
             x >= last.x - tolerance &&
@@ -1054,11 +1054,11 @@ describe("trace swipe", () => {
           y: 0,
           z: 0,
         };
-        return AutoMovieEngineVector3.distance(point, expected) <= tolerance;
+        return AutoMovieCoreVector3.distance(point, expected) <= tolerance;
       }), "the displayed pad follows the rest-to-rest stroke at every sampled second");
     const released: IAutoMovieVector3 = shown(closing).point;
-    assert.ok(AutoMovieEngineVector3.distance(released, hand(context.entry.pose).point) <=
-        AutoMovieEngineFilmTolerance.REFINEMENT, "the contact track is inactive at the closing instant");
+    assert.ok(AutoMovieCoreVector3.distance(released, hand(context.entry.pose).point) <=
+        AutoMovieCoreFilmTolerance.REFINEMENT, "the contact track is inactive at the closing instant");
     const contacts: readonly IAutoMovieMotionHumanPreparedContact[] =
       motion.contacts.filter(
         (window: IAutoMovieMotionHumanPreparedContact): boolean =>
@@ -1075,9 +1075,9 @@ describe("trace swipe", () => {
         contact.end === closing / motion.end, "one unloaded right-hand contact covers just the sweep");
     const panel: IAutoMovieRigidTransform = {
       ...screen,
-      rotation: AutoMovieEngineQuaternion.multiply(
+      rotation: AutoMovieCoreQuaternion.multiply(
         screen.rotation,
-        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-75),
+        AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-75),
       ),
     };
     const panelContext = motionActionContext(
@@ -1110,7 +1110,7 @@ describe("trace swipe", () => {
       body,
       transport,
     );
-    const panelLocal = AutoMovieEngineRigidTransform.prepareLocalPoint(panel);
+    const panelLocal = AutoMovieCoreRigidTransform.prepareLocalPoint(panel);
     function carried(time: number): IAutoMovieVector3 {
       const posture = readTransport(
         time,
@@ -1126,13 +1126,13 @@ describe("trace swipe", () => {
     const edge: number = 1e-4;
     assert.ok(rest.y > 0, "the travel fixture starts in front of the panel");
     assert.deepEqual(transport.contacts, motion.contacts, "transport leaves the contact unchanged");
-    assert.ok(AutoMovieEngineVector3.distance(carried(opening - edge), first) <= tolerance &&
-        AutoMovieEngineVector3.distance(carried(closing + edge), last) <= tolerance, "the approach and withdrawal join the displayed contact without a jump");
-    assert.ok(AutoMovieEngineVector3.distance(carried(0), rest) <= tolerance &&
-        AutoMovieEngineVector3.distance(carried(phases.end - edge), rest) <= tolerance, "the hand starts and returns to its displayed rest");
+    assert.ok(AutoMovieCoreVector3.distance(carried(opening - edge), first) <= tolerance &&
+        AutoMovieCoreVector3.distance(carried(closing + edge), last) <= tolerance, "the approach and withdrawal join the displayed contact without a jump");
+    assert.ok(AutoMovieCoreVector3.distance(carried(0), rest) <= tolerance &&
+        AutoMovieCoreVector3.distance(carried(phases.end - edge), rest) <= tolerance, "the hand starts and returns to its displayed rest");
     assert.ok(Array.from({ length: 33 }, (_, i) => i / 32).every((u) =>
-        carried(u * opening).y >= -AutoMovieEngineFilmTolerance.RIGID &&
-        carried(closing + u * (phases.end - closing - edge)).y >= -AutoMovieEngineFilmTolerance.RIGID,
+        carried(u * opening).y >= -AutoMovieCoreFilmTolerance.RIGID &&
+        carried(closing + u * (phases.end - closing - edge)).y >= -AutoMovieCoreFilmTolerance.RIGID,
       ), "both free spans stay on the visible side of the glass");
     function refuse(
       change: Partial<AutoMovieMotionHumanTrace.ISwipe<string>>,
@@ -1241,12 +1241,12 @@ describe("trace tool", () => {
         wristToTool,
         TIP,
       );
-      const expected: IAutoMovieVector3 = AutoMovieEngineVector3.add(origin, {
+      const expected: IAutoMovieVector3 = AutoMovieCoreVector3.add(origin, {
         x,
         y: 0,
         z,
       });
-      assert.ok(AutoMovieEngineVector3.distance(actual, expected) <= AutoMovieEngineFilmTolerance.REFINEMENT, `the material tip follows the distance clock at ${elapsed} s`);
+      assert.ok(AutoMovieCoreVector3.distance(actual, expected) <= AutoMovieCoreFilmTolerance.REFINEMENT, `the material tip follows the distance clock at ${elapsed} s`);
     }
     const midway: IAutoMovieRigidTransform = display(start + 0.125);
     display(start);
@@ -1293,12 +1293,12 @@ describe("trace tool", () => {
         wristToTool,
         TIP,
       );
-      const expected: IAutoMovieVector3 = AutoMovieEngineVector3.add(origin, {
+      const expected: IAutoMovieVector3 = AutoMovieCoreVector3.add(origin, {
         x,
         y: 0,
         z,
       });
-      assert.ok(AutoMovieEngineVector3.distance(actual, expected) <= AutoMovieEngineFilmTolerance.REFINEMENT, `the strain-guided material tip follows the path at ${elapsed} s`);
+      assert.ok(AutoMovieCoreVector3.distance(actual, expected) <= AutoMovieCoreFilmTolerance.REFINEMENT, `the strain-guided material tip follows the path at ${elapsed} s`);
     }
     assert.deepEqual(trunkPlacements, 1, "backward reads use the prepared strain keys");
     assert.deepEqual(wristFits, path.points.length, "backward reads add no wrist key fit");
@@ -1340,7 +1340,7 @@ describe("trace tool", () => {
       frame: { position: origin, rotation: IDENTITY },
       points: {},
       motion: (film: number): IAutoMovieRigidTransform => ({
-        position: AutoMovieEngineVector3.add(origin, {
+        position: AutoMovieCoreVector3.add(origin, {
           x: 0,
           y: 0.008 * (film - context.offset - start),
           z: 0,
@@ -1396,12 +1396,12 @@ describe("trace tool", () => {
       const hair: IAutoMovieVector3 = toolPoint(wrist, wristToTool, TIP);
       const frog: IAutoMovieVector3 = toolPoint(wrist, wristToTool, HAIR_FROG);
       const tip: IAutoMovieVector3 = toolPoint(wrist, wristToTool, HAIR_TIP);
-      assert.ok(AutoMovieEngineVector3.distance(
+      assert.ok(AutoMovieCoreVector3.distance(
           hair,
-          AutoMovieEngineVector3.add(sounding, { x, y: 0, z: 0 }),
-        ) <= AutoMovieEngineFilmTolerance.REFINEMENT, `the beat advances the hair by the authored distance at ${ratio}`);
-      assert.ok(AutoMovieEngineMath.preparePointSegmentDistance(frog, tip)(sounding) <=
-          AutoMovieEngineFilmTolerance.RIGID, `finite bow hair stays on the sounding point at ${ratio}`);
+          AutoMovieCoreVector3.add(sounding, { x, y: 0, z: 0 }),
+        ) <= AutoMovieCoreFilmTolerance.REFINEMENT, `the beat advances the hair by the authored distance at ${ratio}`);
+      assert.ok(AutoMovieCoreMath.preparePointSegmentDistance(frog, tip)(sounding) <=
+          AutoMovieCoreFilmTolerance.RIGID, `finite bow hair stays on the sounding point at ${ratio}`);
     }
     assert.deepEqual(traceRefusal(AutoMovieMotionHumanTrace.along(bowContext, { ...request, ratios: [0, 0, 1] }))?.axis, "ratios", "equal consecutive beat ratios are refused");
   }
@@ -1445,10 +1445,10 @@ describe("trace tool", () => {
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const bones = body.poseResolution.prepareBones(["rightHand", "rightLowerArm"])
       .map(display(posture));
-    const wrist: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex.rightHand]!;
+    const wrist: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex.rightHand]!;
     const wristToTool: IAutoMovieRigidTransform = {
       position: { x: 0.025, y: -0.01, z: 0.015 },
-      rotation: AutoMovieEngineQuaternion.inverse(wrist.worldRotation),
+      rotation: AutoMovieCoreQuaternion.inverse(wrist.worldRotation),
     };
     const tool: IAutoMovieMotionHumanProp = {
       subject: "tool",
@@ -1483,7 +1483,7 @@ describe("trace tool", () => {
       phases,
       origin,
       wristToTool,
-      elbow: bones[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition,
+      elbow: bones[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition,
     };
   }
 
@@ -1513,7 +1513,7 @@ describe("trace tool", () => {
         context.entry.posture,
       );
       const wrist: IAutoMovieResolvedBone = demand.map(display(posture))[
-        AutoMovieEngineBoneIndex.rightHand
+        AutoMovieCoreBoneIndex.rightHand
       ]!;
       return { position: wrist.worldPosition, rotation: wrist.worldRotation };
     };
@@ -1525,8 +1525,8 @@ describe("trace tool", () => {
     carried: IAutoMovieRigidTransform,
     point: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineRigidTransform.preparePoint(wrist)(
-      AutoMovieEngineRigidTransform.preparePoint(carried)(point),
+    return AutoMovieCoreRigidTransform.preparePoint(wrist)(
+      AutoMovieCoreRigidTransform.preparePoint(carried)(point),
     );
   }
 

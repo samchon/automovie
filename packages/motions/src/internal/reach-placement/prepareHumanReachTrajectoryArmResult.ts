@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -88,8 +88,8 @@ export function prepareHumanReachTrajectoryArmResult(
       offset,
       (at: IAutoMovieRigidTransform): IAutoMovieQuaternion =>
         align({
-          normal: AutoMovieEngineQuaternion.rotateVector(at.rotation, UP),
-          forward: AutoMovieEngineQuaternion.rotateVector(at.rotation, FORWARD),
+          normal: AutoMovieCoreQuaternion.rotateVector(at.rotation, UP),
+          forward: AutoMovieCoreQuaternion.rotateVector(at.rotation, FORWARD),
         }),
     );
     return { success: true, value: read };
@@ -103,7 +103,7 @@ export function prepareHumanReachTrajectoryArmResult(
     );
     if (!carrying.success) return carrying;
     const offset: IAutoMovieRigidTransform = carrying.value;
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       offset.rotation,
     );
     const lined: ReturnType<typeof heldLine> | undefined =
@@ -122,20 +122,20 @@ export function prepareHumanReachTrajectoryArmResult(
       (at: IAutoMovieRigidTransform): IAutoMovieQuaternion => {
         // The hand's world turn that lays the held point's frame on the
         // effector frame: the frame less the point's turn in the hand.
-        const whole: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(at.rotation, inverse),
+        const whole: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+          AutoMovieCoreQuaternion.multiply(at.rotation, inverse),
         );
         // With a held line, only the line is laid on the frame's +Z: the
         // whole frame's turn, corrected by the least turn that brings the
         // line onto +Z, the turn about the line left to the goal's freedom.
         return line === undefined
             ? whole
-            : AutoMovieEngineQuaternion.normalize(
-                AutoMovieEngineQuaternion.multiply(
+            : AutoMovieCoreQuaternion.normalize(
+                AutoMovieCoreQuaternion.multiply(
                   onto(
-                    AutoMovieEngineQuaternion.rotateVector(whole, line),
-                    AutoMovieEngineQuaternion.rotateVector(at.rotation, FORWARD),
-                    AutoMovieEngineQuaternion.rotateVector(at.rotation, UP),
+                    AutoMovieCoreQuaternion.rotateVector(whole, line),
+                    AutoMovieCoreQuaternion.rotateVector(at.rotation, FORWARD),
+                    AutoMovieCoreQuaternion.rotateVector(at.rotation, UP),
                   ),
                   whole,
                 ),

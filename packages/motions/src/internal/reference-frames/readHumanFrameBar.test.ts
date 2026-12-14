@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTargetSite,
@@ -71,11 +71,11 @@ test("reads the displayed bar midpoint, both inclusive ends and the facing acros
     assert(result.success && result.value !== null);
     close(result.value.position, { x: 0, y: expected, z: 2 });
     close(
-      AutoMovieEngineQuaternion.rotateVector(result.value.rotation, { x: 0, y: 0, z: 1 }),
+      AutoMovieCoreQuaternion.rotateVector(result.value.rotation, { x: 0, y: 0, z: 1 }),
       { x: 0, y: 1, z: 0 },
     );
     close(
-      AutoMovieEngineQuaternion.rotateVector(result.value.rotation, { x: 0, y: 1, z: 0 }),
+      AutoMovieCoreQuaternion.rotateVector(result.value.rotation, { x: 0, y: 1, z: 0 }),
       { x: 0, y: 0, z: -1 },
     );
   }

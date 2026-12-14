@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -45,7 +45,7 @@ export function prepareSinking(
     prepareReadHumanDigitDepth(body, "right");
   const digits: boolean[] = [];
   for (const { bone } of body.skeleton.bones)
-    digits[AutoMovieEngineBoneIndex[bone]] = DIGIT.test(bone);
+    digits[AutoMovieCoreBoneIndex[bone]] = DIGIT.test(bone);
   return (stance) => {
     const hung: IAutoMovieMotionHumanPosture = {
       ...stance,
@@ -60,7 +60,7 @@ export function prepareSinking(
         (j: IAutoMovieJointPose): IAutoMovieJointPose => {
           const a: readonly [number, number, number] | undefined =
             quiet[j.bone];
-          return a === undefined || !digits[AutoMovieEngineBoneIndex[j.bone]]
+          return a === undefined || !digits[AutoMovieCoreBoneIndex[j.bone]]
             ? j
             : { bone: j.bone, flexion: a[0], abduction: a[1], twist: a[2] };
         },
@@ -74,7 +74,7 @@ export function prepareSinking(
       const joint: IAutoMovieJointPose = shaped.joints[i]!;
       if (joint.bone === "leftUpperArm" && left === -1) left = i;
       else if (joint.bone === "rightUpperArm" && right === -1) right = i;
-      const place: number = AutoMovieEngineBoneIndex[joint.bone];
+      const place: number = AutoMovieCoreBoneIndex[joint.bone];
       if (digits[place]) shapedDigits[place] ??= joint;
     }
 
@@ -113,7 +113,7 @@ export function prepareSinking(
           ...again,
           joints: again.joints.map(
             (j: IAutoMovieJointPose): IAutoMovieJointPose =>
-              shapedDigits[AutoMovieEngineBoneIndex[j.bone]] ?? j,
+              shapedDigits[AutoMovieCoreBoneIndex[j.bone]] ?? j,
           ),
         };
       };

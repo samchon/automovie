@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCorePhysics,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -77,11 +77,11 @@ describe("prepareRubEyes", () => {
       ...curled,
     ]);
     const bridgeOf =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
         body.surfaces.regions.noseBridge,
       );
     const fingertipOf =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
         body.surfaces.regions.indexTipRight,
       );
     for (const [second, direction] of [
@@ -95,19 +95,19 @@ describe("prepareRubEyes", () => {
         offset.x * direction > body.measure.hand * 0.1,
         `rub at ${second} seconds must pass across the nose bridge`,
       );
-      close(offset.y, 0, AutoMovieEngineFilmTolerance.REFINEMENT);
-      close(offset.z, 0, AutoMovieEngineFilmTolerance.REFINEMENT);
+      close(offset.y, 0, AutoMovieCoreFilmTolerance.REFINEMENT);
+      close(offset.z, 0, AutoMovieCoreFilmTolerance.REFINEMENT);
     }
     for (const t of [relax, taskEnd, atEyes, taskEnd + 0.1])
       close(
-        AutoMovieEngineVector3.length(relativeTip(t)),
+        AutoMovieCoreVector3.length(relativeTip(t)),
         0,
-        AutoMovieEngineFilmTolerance.REFINEMENT,
+        AutoMovieCoreFilmTolerance.REFINEMENT,
       );
     close(
-      AutoMovieEngineVector3.distance(tip(motion.end), tip(0)),
+      AutoMovieCoreVector3.distance(tip(motion.end), tip(0)),
       0,
-      AutoMovieEngineFilmTolerance.REFINEMENT,
+      AutoMovieCoreFilmTolerance.REFINEMENT,
     );
     const clearance = prepareClearance(body, face, curled);
     const frames: number = Math.ceil(motion.end * 48);
@@ -130,15 +130,15 @@ describe("prepareRubEyes", () => {
     }
 
     function tip(t: number): IAutoMovieVector3 {
-      return fingertipOf(bones(t)[AutoMovieEngineBoneIndex.rightIndexDistal]!)
+      return fingertipOf(bones(t)[AutoMovieCoreBoneIndex.rightIndexDistal]!)
         .point;
     }
 
     function relativeTip(t: number): IAutoMovieVector3 {
       const posed: IAutoMovieResolvedBones = bones(t);
-      const bridge = bridgeOf(posed[AutoMovieEngineBoneIndex.head]!);
-      const finger = fingertipOf(posed[AutoMovieEngineBoneIndex.rightIndexDistal]!);
-      return AutoMovieEngineVector3.subtract(finger.point, bridge.point);
+      const bridge = bridgeOf(posed[AutoMovieCoreBoneIndex.head]!);
+      const finger = fingertipOf(posed[AutoMovieCoreBoneIndex.rightIndexDistal]!);
+      return AutoMovieCoreVector3.subtract(finger.point, bridge.point);
     }
   });
 });
@@ -155,7 +155,7 @@ function prepareClearance(
         fingerShapes.map((other) => ({
           head,
           finger,
-          gap: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+          gap: AutoMovieCorePhysics.preparePhysicalShapePairDistance(
             shape,
             other,
           ),
@@ -176,7 +176,7 @@ function prepareClearance(
           (name) => name === segment.bone,
         );
         if (bone === undefined) return [];
-        const index: number = AutoMovieEngineBoneIndex[bone];
+        const index: number = AutoMovieCoreBoneIndex[bone];
         const offset: IAutoMovieRigidTransform = {
           position: segment.offset,
           rotation: segment.rotation,
@@ -186,7 +186,7 @@ function prepareClearance(
             shapes: segment.shapes,
             frame(bones: IAutoMovieResolvedBones): IAutoMovieRigidTransform {
               const { worldPosition, worldRotation } = bones[index]!;
-              return AutoMovieEngineRigidTransform.prepareCompose({
+              return AutoMovieCoreRigidTransform.prepareCompose({
                 position: worldPosition,
                 rotation: worldRotation,
               })(offset);

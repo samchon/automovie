@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionPropLaunchAimAngle,
@@ -16,7 +16,7 @@ export function aimHumanCustodyAngle(
   filmTime?: number,
 ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
   const { point, elevation, scattered }: IAutoMovieMotionPropLaunchAimAngle = aim;
-  const gravity: number = AutoMovieEngineGravity.STANDARD;
+  const gravity: number = AutoMovieCoreGravity.STANDARD;
   const nominal: IAutoMovieVector3 | undefined =
     humanCustodyAngled(origin, point, elevation, gravity);
   if (nominal === undefined)

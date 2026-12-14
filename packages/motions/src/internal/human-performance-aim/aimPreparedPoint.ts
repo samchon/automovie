@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -13,14 +13,14 @@ export function aimPreparedPoint(
   axis: IAutoMovieVector3,
   radius: number,
 ): IAutoMovieVector3 {
-  const along: number = AutoMovieEngineVector3.dot(axis, offset);
+  const along: number = AutoMovieCoreVector3.dot(axis, offset);
   const square: number =
     radius * radius -
-    (AutoMovieEngineVector3.dot(offset, offset) - along * along);
+    (AutoMovieCoreVector3.dot(offset, offset) - along * along);
   return square < 0
     ? axis
-    : AutoMovieEngineVector3.add(
+    : AutoMovieCoreVector3.add(
         offset,
-        AutoMovieEngineVector3.scale(axis, Math.sqrt(square) - along),
+        AutoMovieCoreVector3.scale(axis, Math.sqrt(square) - along),
       );
 }

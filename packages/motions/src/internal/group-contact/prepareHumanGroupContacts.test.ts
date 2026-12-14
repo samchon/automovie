@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPreparedCurve,
@@ -54,7 +54,7 @@ test("keeps the nearest gap and reports the first penetrating sphere", () => {
     Array.from({ length: 8 }, (_, index) => sphere(`right-${index}`, index + 2)),
   );
   const touching: IGroupPose = groupPose([sphere("touching", 1)]);
-  const skin: number = AutoMovieEngineFilmTolerance.SELF;
+  const skin: number = AutoMovieCoreFilmTolerance.SELF;
   assert.equal(
     requireMotionValue(readGroupContactMargin(axis, "a", source, "b", spaced, [], undefined, 0)).distance,
     1 + skin,
@@ -164,7 +164,7 @@ test("skips distant partner shape ranges once a closer bounds gap is certified",
     undefined,
     0,
   );
-  assert.equal(requireMotionValue(margin).distance, 0.5 + AutoMovieEngineFilmTolerance.SELF);
+  assert.equal(requireMotionValue(margin).distance, 0.5 + AutoMovieCoreFilmTolerance.SELF);
   // All 12 far shapes sit in later 4-shape ranges whose union gap exceeds the
   // certified margin from chunk 0, so their individual bounds are never read.
   assert.equal(farBoundsReads, 0);
@@ -189,7 +189,7 @@ function sphere(id: string, x: number): IGroupShape {
     ...transform,
     position: { x, y: 0, z: 0 },
   };
-  const bounds = AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape);
+  const bounds = AutoMovieCorePhysics.preparePhysicalShapeBounds(shape);
   return { bone: "hips", pose, query: { shape, bounds }, bounds: bounds(pose) };
 }
 

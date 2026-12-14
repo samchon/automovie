@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 import { createSpacecraftArchetype } from "./createSpacecraftArchetype";
 import type { AutoMovieArchetypeSpacecraft } from "../../vehicles/AutoMovieArchetypeSpacecraft";
-import { AutoMovieEngineModelValidation, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreModelValidation, AutoMovieCoreQuaternion } from "@automovie/core";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
@@ -62,7 +62,7 @@ describe("createSpacecraftArchetype staging", (): void => {
 
   test("boards flush from the walkway through the rear aperture onto the deck", (): void => {
     const set = requireArchetypeFixture(createSpacecraftArchetype(PARAMS, 18));
-    assert.ok(AutoMovieEngineModelValidation.validateModel({ model: set }).success);
+    assert.ok(AutoMovieCoreModelValidation.validateModel({ model: set }).success);
     assert.equal(set.id, "civilian-transport");
     const aperture: IAutoMovieAffordance = set.affordance("boardingOpening");
     const walkway: IAutoMovieAffordance = set.affordance("boardingWalkway");
@@ -130,8 +130,8 @@ describe("createSpacecraftArchetype staging", (): void => {
       close(Math.hypot(moved.x - grip.x, moved.y - grip.y, moved.z - grip.z), 0, `${id} fixed`);
       close(rail.aperture!, 0.032, `${id} diameter`);
       close(rail.length!, archetypeExtent(set, "z", [id]).size, `${id} length`);
-      close(AutoMovieEngineQuaternion.rotateVector(rail.frame.rotation, { x: 0, y: 1, z: 0 }).x, 1, `${id} faces the cabin`);
-      close(AutoMovieEngineQuaternion.rotateVector(rail.frame.rotation, { x: 1, y: 0, z: 0 }).z, 1, `${id} along the cabin`);
+      close(AutoMovieCoreQuaternion.rotateVector(rail.frame.rotation, { x: 0, y: 1, z: 0 }).x, 1, `${id} faces the cabin`);
+      close(AutoMovieCoreQuaternion.rotateVector(rail.frame.rotation, { x: 1, y: 0, z: 0 }).z, 1, `${id} along the cabin`);
       assert.ok(archetypeExtent(set, "x", [id]).low - wall > 0.08, `${id} hand clearance`);
       close(archetypeExtent(set, "x", [`${id}-aft-bracket`, `${id}-forward-bracket`]).low, wall, `${id} brackets on the wall`);
     }
@@ -139,7 +139,7 @@ describe("createSpacecraftArchetype staging", (): void => {
 
   test("seats the crew facing its console in a tight cabin, clear of the boarding lane", (): void => {
     const tight = requireArchetypeFixture(createSpacecraftArchetype({ width: 3.4, length: 6, cabinHeight: 2.45, hatchWidth: 1.6, hatchHeight: 2.2 }, 20));
-    assert.ok(AutoMovieEngineModelValidation.validateModel({ model: tight }).success);
+    assert.ok(AutoMovieCoreModelValidation.validateModel({ model: tight }).success);
     const seat: IAutoMovieAffordance = tight.affordance("crewSeat");
     const controls: IAutoMovieAffordance = tight.affordance("controlConsole");
     assert.equal(seat.kind, "seat");

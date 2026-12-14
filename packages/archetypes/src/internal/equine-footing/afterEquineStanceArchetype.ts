@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieModelPart,
@@ -66,16 +66,16 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
     barrel === undefined
       ? frameEquineStanceArchetype(trunkPart)
       : { ...barrel.frame, translation: barrel.from };
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+  const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     trunk.rotation,
-    AutoMovieEngineQuaternion.inverse(body.trunk.rotation),
+    AutoMovieCoreQuaternion.inverse(body.trunk.rotation),
   );
   let state: IEquineStanceRowsState = {
     trunk: {
       rotation,
-      translation: AutoMovieEngineVector3.subtract(
+      translation: AutoMovieCoreVector3.subtract(
         trunk.translation,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           rotation,
           body.trunk.translation,
         ),
@@ -239,12 +239,12 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
 
   /** Build playback from the responses that actually entered the schedule. */
   function finish(): AutoMovieArchetypeRide.IRide<Id, D> {
-    const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
-      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const jerk: AutoMovieCoreMotionSampling.IMinimumJerk =
+      AutoMovieCoreMotionSampling.prepareMinimumJerk();
 
     // The first plan that has not ended at a second.
     const unended: (t: number) => number =
-      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      AutoMovieCoreKeyframeSearch.prepareFirstAfter(
         spans.length,
         (index: number): number => spans[index]!.end,
       );

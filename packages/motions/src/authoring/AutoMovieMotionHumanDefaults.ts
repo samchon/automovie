@@ -1,4 +1,4 @@
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import { AutoMovieCoreRomTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
@@ -57,10 +57,10 @@ export namespace AutoMovieMotionHumanDefaults {
         "the arm planner's solve tolerance, a millimetre (HUMAN_ARM_TRAJECTORY_TOLERANCE)",
       from: [],
     }),
-    entry("contact.turn", AutoMovieEngineRomTolerance, "degrees", {
+    entry("contact.turn", AutoMovieCoreRomTolerance, "degrees", {
       type: "derived",
       formula:
-        "the angle a joint solve resolves to (AutoMovieEngineRomTolerance, HumanArmTrajectoryTerms.TURN)",
+        "the angle a joint solve resolves to (AutoMovieCoreRomTolerance, HumanArmTrajectoryTerms.TURN)",
       from: [],
     }),
     entry("contact.touch", 1e-6, "m", {

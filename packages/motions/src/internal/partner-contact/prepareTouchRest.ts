@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -45,29 +45,29 @@ export function prepareTouchRest(
     const parent = readHumanBone(partner, bone)?.parent;
     for (const one of partner.skeleton.bones)
       if (one.parent === bone || one.bone === parent)
-        neighbors[AutoMovieEngineBoneIndex[one.bone as AutoMovieHumanoidBone]] = true;
+        neighbors[AutoMovieCoreBoneIndex[one.bone as AutoMovieHumanoidBone]] = true;
   }
   const index: number | undefined =
-    bone === undefined ? undefined : AutoMovieEngineBoneIndex[bone];
+    bone === undefined ? undefined : AutoMovieCoreBoneIndex[bone];
   function at(bones: IAutoMovieResolvedBones) {
     const carrier: IAutoMovieResolvedBone | undefined =
       index === undefined ? undefined : bones[index];
     const at: IAutoMovieVector3 | undefined =
       carrier === undefined || surface === undefined
         ? undefined
-        : AutoMovieEngineVector3.add(
+        : AutoMovieCoreVector3.add(
             carrier.worldPosition,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               carrier.worldRotation,
               surface.point,
             ),
           );
     return (
       segment: IAutoMovieMotionHumanColliders.IPlaced,
-      shapes: readonly ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance>[] | undefined,
+      shapes: readonly ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance>[] | undefined,
     ): boolean => {
       if (segment.bone === bone) return true;
-      if (at === undefined || !neighbors[AutoMovieEngineBoneIndex[segment.bone]])
+      if (at === undefined || !neighbors[AutoMovieCoreBoneIndex[segment.bone]])
         return false;
       return shapes?.some((query) => query(segment.pose)(at, at) <= hand) === true;
     };

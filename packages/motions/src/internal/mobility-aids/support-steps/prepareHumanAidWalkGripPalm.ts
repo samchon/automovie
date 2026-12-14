@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -63,7 +63,7 @@ export function prepareHumanAidWalkGripPalm(
       if (!fit.success) return { ...fit, value: null };
       return {
         ...fit,
-        value: place(fit.value.pose)[AutoMovieEngineBoneIndex[hand]]!,
+        value: place(fit.value.pose)[AutoMovieCoreBoneIndex[hand]]!,
       };
     }
     const fit: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = resolve({
@@ -74,7 +74,7 @@ export function prepareHumanAidWalkGripPalm(
     return {
       ...fit.admission,
       success: true,
-      value: place(fit.pose)[AutoMovieEngineBoneIndex[hand]]!,
+      value: place(fit.pose)[AutoMovieCoreBoneIndex[hand]]!,
     };
   };
 }

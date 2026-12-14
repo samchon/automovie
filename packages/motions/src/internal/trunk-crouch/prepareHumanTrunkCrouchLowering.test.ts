@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -19,9 +19,9 @@ describe("prepareHumanTrunkCrouchLowering", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const standing: IAutoMovieMotionHumanPosture = motionActionContext(body, {}).entry.posture;
   const hipsHeight = (posture: IAutoMovieMotionHumanPosture): number => {
-    const hips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const hips: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       posture.root,
-      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), body.rest[AutoMovieEngineBoneIndex.hips]!),
+      AutoMovieCoreQuaternion.rotateVector(humanPostureHeading(posture), body.rest[AutoMovieCoreBoneIndex.hips]!),
     );
     return hips.y;
   };

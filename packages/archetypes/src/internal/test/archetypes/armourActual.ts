@@ -1,10 +1,10 @@
 import type { AutoMovieArchetypeArmour } from "../../../weapons/AutoMovieArchetypeArmour";
 import {
-  AutoMovieEnginePhysicalHullFaces,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysicalHullFaces,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMoviePhysicalHullFaces,
@@ -52,9 +52,9 @@ export namespace armourActual {
           z: positions[index + 2]! * part.transform.scale.z,
         };
         output.push(
-          AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.add(
             part.transform.translation,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               part.transform.rotation,
               local,
             ),
@@ -132,7 +132,7 @@ export namespace armourActual {
     const gauges: number[] = [];
     for (const shape of piece.shapes()) {
       if (!shape.id.startsWith(prefix) || shape.kind !== "hull") continue;
-      const faces: IAutoMoviePhysicalHullFaces.IFace[] = AutoMovieEnginePhysicalHullFaces.build(
+      const faces: IAutoMoviePhysicalHullFaces.IFace[] = AutoMovieCorePhysicalHullFaces.build(
         shape.points,
       ).faces.filter(
         (face: IAutoMoviePhysicalHullFaces.IFace): boolean =>
@@ -191,7 +191,7 @@ export namespace armourActual {
     return Math.min(
       ...shapes.map(
         (shape: IAutoMoviePhysicalShape): number =>
-          AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape)(
+          AutoMovieCorePhysics.preparePhysicalShapeNearest(shape)(
             pose,
             point,
             point,

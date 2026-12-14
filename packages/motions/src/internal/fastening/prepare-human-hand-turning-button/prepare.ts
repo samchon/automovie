@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineAffordanceArticulation,
-  AutoMovieEngineAffordanceValidation,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAffordanceArticulation,
+  AutoMovieCoreAffordanceValidation,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -126,12 +126,12 @@ export function prepare(
   if (!displayed.success) return displayed;
   const state: Readonly<Record<string, number>> = displayed.value;
   const sites: readonly IAutoMovieAffordance[] = prop.affordances!;
-  const from: number | null = AutoMovieEngineAffordanceArticulation.travel(
+  const from: number | null = AutoMovieCoreAffordanceArticulation.travel(
     sites,
     state,
     slider.id,
   );
-  const angleFrom: number | null = AutoMovieEngineAffordanceArticulation.travel(
+  const angleFrom: number | null = AutoMovieCoreAffordanceArticulation.travel(
     sites,
     state,
     hinge.id,
@@ -142,7 +142,7 @@ export function prepare(
     ? slider.travel
     : -(slider.reverse ?? 0);
   const angleTo: number = direction === "close" ? turn.closed : turn.open;
-  const { minimum, maximum } = AutoMovieEngineAffordanceValidation.affordanceTravelRange(
+  const { minimum, maximum } = AutoMovieCoreAffordanceValidation.affordanceTravelRange(
     hinge,
   );
   const low: number = minimum ?? -Infinity;
@@ -157,16 +157,16 @@ export function prepare(
       fix: "set the open and closed angles within the hinge's range",
     }, film);
 
-  const shift: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const shift: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     slider.frame.rotation,
     PREPARE_HUMAN_HAND_TURNING_BUTTON_X,
   );
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     hinge.frame.rotation,
     UP,
   );
   const pivot: IAutoMovieVector3 = hinge.frame.translation;
-  const rotate: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> = AutoMovieEngineQuaternion.prepareAxisAngle(
+  const rotate: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> = AutoMovieCoreQuaternion.prepareAxisAngle(
     axis,
   );
   // The model composes the slider translation after the hinge's own turn
@@ -175,12 +175,12 @@ export function prepare(
     const rotation: IAutoMovieRigidTransform["rotation"] = rotate(
       angleFrom! + (angleTo - angleFrom!) * share,
     );
-    const displacement: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const displacement: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       pivot,
-      AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
+      AutoMovieCoreQuaternion.rotateVector(rotation, pivot),
     );
     return {
-      position: AutoMovieEngineVector3.addScaled(
+      position: AutoMovieCoreVector3.addScaled(
         displacement,
         shift,
         from! + (to - from!) * share,
@@ -194,37 +194,37 @@ export function prepare(
     time,
   );
   if (!located.success) return located;
-  const world: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
-    AutoMovieEngineRigidTransform.prepareCompose(located.value);
+  const world: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose> =
+    AutoMovieCoreRigidTransform.prepareCompose(located.value);
   const material: IAutoMovieRigidTransform = wardrobeAffordanceFrame(thumb);
   function frame(share: number): IAutoMovieRigidTransform {
-    return AutoMovieEngineRigidTransform.prepareCompose(world(motion(share)))(
+    return AutoMovieCoreRigidTransform.prepareCompose(world(motion(share)))(
       material,
     );
   }
   const first: IAutoMovieRigidTransform = frame(0);
   const last: IAutoMovieRigidTransform = frame(1);
-  if (AutoMovieEngineVector3.dot(
-    AutoMovieEngineRigidTransform.prepareDirection(first)(UP),
-    AutoMovieEngineVector3.subtract(wrist, first.position),
+  if (AutoMovieCoreVector3.dot(
+    AutoMovieCoreRigidTransform.prepareDirection(first)(UP),
+    AutoMovieCoreVector3.subtract(wrist, first.position),
   ) <= touch)
     return buttonAffordance(thumb.id, "the thumb face must point toward the approaching hand", film);
-  const radial: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const radial: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     box.transform.position,
     pivot,
   );
-  const radius: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(radial, axis)) +
-    AutoMovieEngineVector3.length(box.halfExtents);
-  const localShift: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalDirection(wardrobeAffordanceFrame(opening))(
-    AutoMovieEngineVector3.scale(shift, to - from),
+  const radius: number = AutoMovieCoreVector3.length(AutoMovieCoreVector3.cross(radial, axis)) +
+    AutoMovieCoreVector3.length(box.halfExtents);
+  const localShift: IAutoMovieVector3 = AutoMovieCoreRigidTransform.prepareLocalDirection(wardrobeAffordanceFrame(opening))(
+    AutoMovieCoreVector3.scale(shift, to - from),
   );
   const angularTravel: number = (Math.abs(angleTo - angleFrom) * Math.PI / 180) * radius;
-  const inOpening: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
-    AutoMovieEngineRigidTransform.prepareRelative(
+  const inOpening: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
+    AutoMovieCoreRigidTransform.prepareRelative(
       wardrobeAffordanceFrame(opening),
     );
-  const bounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds> =
-    AutoMovieEnginePhysics.preparePhysicalShapeBounds(box);
+  const bounds: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeBounds> =
+    AutoMovieCorePhysics.preparePhysicalShapeBounds(box);
   const cleared: ReturnType<typeof prepareHumanHandTurningButtonCertifyOpening> = prepareHumanHandTurningButtonCertifyOpening(
     opening.id,
     width,
@@ -250,7 +250,7 @@ export function prepare(
     angleTo,
     thumb: button,
     index: opposite,
-    indexLocal: AutoMovieEngineRigidTransform.prepareLocalPoint(material)(
+    indexLocal: AutoMovieCoreRigidTransform.prepareLocalPoint(material)(
       index.frame.translation,
     ),
     first,

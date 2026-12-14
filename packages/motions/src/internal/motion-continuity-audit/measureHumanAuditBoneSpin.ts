@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneNames } from "@automovie/engine";
+import { AutoMovieCoreBoneNames } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditMotion,
@@ -29,11 +29,11 @@ export function measureHumanAuditBoneSpin(
     spin: { value: 0, time: 0, where: "none" },
   };
   const between: readonly ((a: IAutoMovieResolvedBones, b: IAutoMovieResolvedBones) => number)[] =
-    AutoMovieEngineBoneNames.map(prepareHumanAuditBoneSpinBetween);
+    AutoMovieCoreBoneNames.map(prepareHumanAuditBoneSpinBetween);
   for (let i: number = 0; i + 1 < times.length; i++) {
     for (let b: number = 0; b < frames[i]!.length; ++b) {
       if (frames[i]![b] === undefined) continue;
-      const bone: AutoMovieHumanoidBone = AutoMovieEngineBoneNames[b]!;
+      const bone: AutoMovieHumanoidBone = AutoMovieCoreBoneNames[b]!;
       const turned: (a: IAutoMovieResolvedBones, b: IAutoMovieResolvedBones) => number = between[b]!;
       const turn: number = turned(frames[i]!, frames[i + 1]!);
       const spin: number = turn / (times[i + 1]! - times[i]!);

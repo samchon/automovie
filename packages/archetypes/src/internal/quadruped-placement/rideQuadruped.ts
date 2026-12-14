@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieResult,
@@ -653,7 +653,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       const ordered = [...distinct].sort(
         ([, left], [, right]) => findingTime(left) - findingTime(right),
       );
-      const after = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      const after = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
         ordered.length,
         (index: number): number => findingTime(ordered[index]![1]),
       );

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /*
@@ -12,13 +12,13 @@ export function preparePrepareMountTransferRestrict(
   reach: number,
 ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
   return (point: IAutoMovieVector3): IAutoMovieVector3 => {
-    const offset = AutoMovieEngineVector3.subtract(point, centre);
-    const distance = AutoMovieEngineVector3.length(offset);
+    const offset = AutoMovieCoreVector3.subtract(point, centre);
+    const distance = AutoMovieCoreVector3.length(offset);
     return distance <= reach
       ? point
-      : AutoMovieEngineVector3.add(
+      : AutoMovieCoreVector3.add(
           centre,
-          AutoMovieEngineVector3.scale(offset, reach / distance),
+          AutoMovieCoreVector3.scale(offset, reach / distance),
         );
   };
 }

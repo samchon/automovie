@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -32,15 +32,15 @@ export function turnEquineHeadReach(
   // A turn of +theta about +X lowers a forward-pointing bar's elevation by theta.
   return toModelEquineHeadReach(
     bars,
-    AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.prepareAxisAngle(UP)(
+    AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreQuaternion.prepareAxisAngle(UP)(
         bearing * DEGREES_PER_RADIAN,
       ),
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.prepareAxisAngle(EQUINE_LATERAL)(
+      AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.prepareAxisAngle(EQUINE_LATERAL)(
           (rise - elevation) * DEGREES_PER_RADIAN,
         ),
-        AutoMovieEngineQuaternion.prepareAxisAngle(UP)(
+        AutoMovieCoreQuaternion.prepareAxisAngle(UP)(
           -from * DEGREES_PER_RADIAN,
         ),
       ),

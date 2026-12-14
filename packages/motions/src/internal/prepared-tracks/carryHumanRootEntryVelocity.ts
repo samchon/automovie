@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPreparedRoot,
   IAutoMovieVector3,
@@ -24,7 +24,7 @@ export function carryHumanRootEntryVelocity(
   const { times, degree, coefficients } = track.position;
   const span: number = times[1]! - times[0]!;
   const rate: (t: number) => number =
-    AutoMovieEngineMotionSampling.prepareCarriedRate(span);
+    AutoMovieCoreMotionSampling.prepareCarriedRate(span);
   const carry: readonly number[] = polynomialThroughReads(
     Array.from({ length: 6 }, (_, sample) => rate((sample * span) / 5)),
     span,

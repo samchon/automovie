@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMotionSample,
@@ -11,14 +11,14 @@ export function prepareHumanCaptureSamples(
   prepared: IAutoMovieHumanPreparedSkin,
   actions: readonly IHumanCaptureAction[],
 ): Map<IHumanCaptureAction, IAutoMovieMotionSample> {
-  const express: ReturnType<typeof AutoMovieEngineKinematics.prepareResolveExpressionJoints> =
-    AutoMovieEngineKinematics.prepareResolveExpressionJoints(
+  const express: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveExpressionJoints> =
+    AutoMovieCoreKinematics.prepareResolveExpressionJoints(
       prepared.skeleton,
       prepared.model.expressionJoints ?? [],
       prepared.model.visemeJoints ?? [],
     );
-  const look: ReturnType<typeof AutoMovieEngineKinematics.prepareResolveLookAt> =
-    AutoMovieEngineKinematics.prepareResolveLookAt(prepared.model.lookAt);
+  const look: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveLookAt> =
+    AutoMovieCoreKinematics.prepareResolveLookAt(prepared.model.lookAt);
   const samples: Map<IHumanCaptureAction, IAutoMovieMotionSample> = new Map();
   for (const action of actions)
     samples.set(action, look(express(action.sample, action.visemes)));

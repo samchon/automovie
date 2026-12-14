@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -21,7 +21,7 @@ test("wraps a power grip round the vase's middle, as wide as the vase", (): void
     const body: IAutoMovieAffordance = vase.affordance("body");
     // The read vase stands 30 cm.
     near(body.frame.translation, { x: 0, y: 0.15, z: 0 });
-    near(AutoMovieEngineQuaternion.rotateVector(body.frame.rotation, { x: 0, y: 1, z: 0 }), { x: -1, y: 0, z: 0 });
+    near(AutoMovieCoreQuaternion.rotateVector(body.frame.rotation, { x: 0, y: 1, z: 0 }), { x: -1, y: 0, z: 0 });
     assert.ok(Math.abs((body.aperture ?? NaN) - diameter) <= 1e-12, `${body.aperture} ${diameter}`);
     assert.equal(body.grip, "power");
   }

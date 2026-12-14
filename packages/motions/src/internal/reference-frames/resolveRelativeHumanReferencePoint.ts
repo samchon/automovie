@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -28,7 +28,7 @@ export function resolveRelativeHumanReferencePoint(
             type: "world",
             transform: {
               position: target.at,
-              rotation: AutoMovieEngineQuaternion.identity(),
+              rotation: AutoMovieCoreQuaternion.identity(),
             },
           }
         : {
@@ -37,11 +37,11 @@ export function resolveRelativeHumanReferencePoint(
             transform: {
               position: target.frame === "performer"
                 ? target.at
-                : AutoMovieEngineVector3.scale(
+                : AutoMovieCoreVector3.scale(
                     target.at,
                     context.body.measure.stature,
                   ),
-              rotation: AutoMovieEngineQuaternion.identity(),
+              rotation: AutoMovieCoreQuaternion.identity(),
             },
           };
     case "none":

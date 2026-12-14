@@ -1,15 +1,15 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
 
 import { bendPrepareArm } from "./bendPrepareArm";
 
 describe("bendPrepareArm", () => {
   const rest: IAutoMovieVector3[] = [];
-  rest[AutoMovieEngineBoneIndex.leftUpperArm] = { x: 0.2, y: 1.4, z: 0 };
-  rest[AutoMovieEngineBoneIndex.rightUpperArm] = { x: -0.2, y: 1.4, z: 0 };
+  rest[AutoMovieCoreBoneIndex.leftUpperArm] = { x: 0.2, y: 1.4, z: 0 };
+  rest[AutoMovieCoreBoneIndex.rightUpperArm] = { x: -0.2, y: 1.4, z: 0 };
   const body = { rest, measure: { upperArm: 0.3 } } as unknown as IAutoMovieMotionHumanBody;
   const shares = { out: 0.1, up: -0.5, forward: 0.3 };
   const standing = { root: { x: 0, y: 0, z: 0 }, yaw: 0 };

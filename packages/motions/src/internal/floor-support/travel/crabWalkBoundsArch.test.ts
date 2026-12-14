@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 
 import type { ICrabWalkBoundsBones } from "./ICrabWalkBoundsBones";
 import { crabWalkBoundsArch } from "./crabWalkBoundsArch";
@@ -11,9 +11,9 @@ describe("crabWalkBoundsArch", () => {
   const trunk = (spine: number, chest: number, upperChest: number): ICrabWalkBoundsBones => {
     const bones: ICrabWalkBoundsBones["bones"][number][] = [];
     const extend = (min: number) => ({ constraint: { flexion: { min, max: 60 }, abduction: null, twist: null } });
-    bones[AutoMovieEngineBoneIndex.spine] = extend(-spine);
-    bones[AutoMovieEngineBoneIndex.chest] = extend(-chest);
-    bones[AutoMovieEngineBoneIndex.upperChest] = extend(-upperChest);
+    bones[AutoMovieCoreBoneIndex.spine] = extend(-spine);
+    bones[AutoMovieCoreBoneIndex.chest] = extend(-chest);
+    bones[AutoMovieCoreBoneIndex.upperChest] = extend(-upperChest);
     return { bones };
   };
 

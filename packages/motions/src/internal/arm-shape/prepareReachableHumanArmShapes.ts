@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
@@ -35,18 +35,18 @@ export function prepareReachableHumanArmShapes(
   const { upper, lower, hand }: IAutoMovieMotionHumanArmGeometry.IFrame["bounds"] =
     at.bounds;
   const upperExtent: number =
-    AutoMovieEngineVector3.length(upper.centre);
+    AutoMovieCoreVector3.length(upper.centre);
   const lowerExtent: number =
-    AutoMovieEngineVector3.length(lower.centre);
-  const handExtent: number = AutoMovieEngineVector3.length(hand.centre);
+    AutoMovieCoreVector3.length(lower.centre);
+  const handExtent: number = AutoMovieCoreVector3.length(hand.centre);
   return (placed: IAutoMovieMotionHumanArmGeometry.IPlaced): number[] => {
     // How far each segment's joint can stand from the shoulder.
-    const toElbow: number = AutoMovieEngineVector3.distance(
+    const toElbow: number = AutoMovieCoreVector3.distance(
       placed.elbow,
       placed.shoulder,
     );
     const toWrist: number =
-      toElbow + AutoMovieEngineVector3.distance(placed.wrist, placed.elbow);
+      toElbow + AutoMovieCoreVector3.distance(placed.wrist, placed.elbow);
     let far: number = 0;
     placed.probes.forEach(
       ([p, r]: readonly [IAutoMovieVector3, number], probe: number): void => {
@@ -61,10 +61,10 @@ export function prepareReachableHumanArmShapes(
         far = Math.max(
           far,
           owner === "upper"
-            ? 0 + AutoMovieEngineVector3.distance(p, placed.shoulder) + r
+            ? 0 + AutoMovieCoreVector3.distance(p, placed.shoulder) + r
             : owner === "lower"
-              ? toElbow + AutoMovieEngineVector3.distance(p, placed.elbow) + r
-              : toWrist + AutoMovieEngineVector3.distance(p, placed.wrist) + r,
+              ? toElbow + AutoMovieCoreVector3.distance(p, placed.elbow) + r
+              : toWrist + AutoMovieCoreVector3.distance(p, placed.wrist) + r,
         );
       },
     );
@@ -75,7 +75,7 @@ export function prepareReachableHumanArmShapes(
     at.shapes.forEach(
       (shape: IAutoMovieMotionHumanArmGeometry.IShape, i: number): void => {
         if (
-          AutoMovieEngineVector3.distance(shape.centre, placed.shoulder) -
+          AutoMovieCoreVector3.distance(shape.centre, placed.shoulder) -
             shape.radius <
           far + reach + ROUNDING
         )

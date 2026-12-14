@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieFitHumanPhysicalStandingPose,
   IAutoMovieRigidTransform,
@@ -35,10 +35,10 @@ export function readHumanPhysicalSoleLowering(
     { ...poses, [`${side}Foot`]: foot },
     `${side}Foot`,
   );
-  const shank: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(knee, ankle),
+  const shank: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(knee, ankle),
   );
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     knee,
     target,
   );
@@ -46,6 +46,6 @@ export function readHumanPhysicalSoleLowering(
   // |offset - drop ŷ| = shank.
   const discriminant: number =
     offset.y * offset.y -
-    (AutoMovieEngineVector3.dot(offset, offset) - shank * shank);
+    (AutoMovieCoreVector3.dot(offset, offset) - shank * shank);
   return discriminant < 0 ? null : offset.y - Math.sqrt(discriminant);
 }

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -69,10 +69,10 @@ export function prepareHumanGuard(
     "leftUpperArm",
     "rightUpperArm",
   ]);
-  const face: number = AutoMovieEngineBoneIndex[regions.face.bone];
+  const face: number = AutoMovieCoreBoneIndex[regions.face.bone];
   const looking: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceNormal
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceNormal(
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfaceNormal
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfaceNormal(
     regions.face,
   );
   const left: IArm = prepareArm(body, "left", lead, style);

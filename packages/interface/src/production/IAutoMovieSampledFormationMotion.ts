@@ -5,7 +5,7 @@ import type { IAutoMovieFormationReform } from "./IAutoMovieFormationReform";
  * One sampled unit state, with the arrangement it is travelling toward.
  *
  * With no cue, or before the first cue,
- * `AutoMovieEnginePopulationFormation.prepareSampleFormationMotion` returns the
+ * `AutoMovieCorePopulationFormation.prepareSampleFormationMotion` returns the
  * identity state (zero translation and facing offset, unit spacing) with
  * `reform` null; between cues it holds the last finished cue's `to` state.
  */

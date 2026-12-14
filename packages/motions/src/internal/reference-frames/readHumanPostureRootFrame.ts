@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
@@ -19,15 +19,15 @@ export function readHumanPostureRootFrame(
     return { position: posture.root, rotation: heading };
   const { about, turn } = posture.rotation;
   return {
-    position: AutoMovieEngineVector3.add(
+    position: AutoMovieCoreVector3.add(
       about,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         turn,
-        AutoMovieEngineVector3.subtract(posture.root, about),
+        AutoMovieCoreVector3.subtract(posture.root, about),
       ),
     ),
-    rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(turn, heading),
+    rotation: AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(turn, heading),
     ),
   };
 }

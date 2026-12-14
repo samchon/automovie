@@ -6,11 +6,11 @@ import {
 } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineGravity,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreGravity,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieRigidTransform,
@@ -33,7 +33,7 @@ describe("AutoMovieMotionCannon.recoil", () => {
     const gun = requireArchetypeFixture(
       AutoMovieArchetypeCannon.create({ kind: "fieldGun" }, 7),
     );
-    const entity = AutoMovieEngineEntity.fromModel(gun);
+    const entity = AutoMovieCoreEntity.fromModel(gun);
     const run: number = gun.dimensions.recoil!;
     const speed: number = (6.1 * POUND * 1439 * FOOT) / gun.dimensions.mass!;
     const recoilDuration: number = (2 * run) / speed;
@@ -132,7 +132,7 @@ describe("AutoMovieMotionCannon.recoil", () => {
     const gun = requireArchetypeFixture(
       AutoMovieArchetypeCannon.create({ kind: "fieldGun" }, 3),
     );
-    const entity = AutoMovieEngineEntity.fromModel(gun);
+    const entity = AutoMovieCoreEntity.fromModel(gun);
     const track = AutoMovieArchetypeCannon.recoil(gun, 1);
 
     const early = AutoMovieMotionCannon.recoil({
@@ -173,7 +173,7 @@ describe("AutoMovieMotionCannon.shot", () => {
     const model = requireArchetypeFixture(
       AutoMovieArchetypeStageRoundProp.create({ model: "sixPounder" }),
     );
-    return AutoMovieEngineEntity.fromModel(model);
+    return AutoMovieCoreEntity.fromModel(model);
   }
 
   test("launches from fieldGun muzzle and bounces across level ground with exact parabolas", () => {
@@ -214,7 +214,7 @@ describe("AutoMovieMotionCannon.shot", () => {
       nclose(atLaunch.transform.position.y, launch.origin.y - radius, 1e-6),
     );
     assert.ok(nclose(atLaunch.velocity.z, 1439 * FOOT, 1e-6));
-    assert.ok(nclose(atLaunch.acceleration.y, -AutoMovieEngineGravity.STANDARD, 1e-9));
+    assert.ok(nclose(atLaunch.acceleration.y, -AutoMovieCoreGravity.STANDARD, 1e-9));
 
     // Exact free-fall parabola before first bounce.
     const firstBounce: number = plan.bounces[0]!.time;
@@ -223,7 +223,7 @@ describe("AutoMovieMotionCannon.shot", () => {
     const expectedY: number =
       launch.origin.y -
       radius -
-      0.5 * AutoMovieEngineGravity.STANDARD * dt * dt;
+      0.5 * AutoMovieCoreGravity.STANDARD * dt * dt;
     assert.ok(nclose(plan.root!(mid).position.y, expectedY, 1e-6));
 
     // At every bounce: bottom of sphere touches ground.height === 0 (never sinks).
@@ -240,7 +240,7 @@ describe("AutoMovieMotionCannon.shot", () => {
 
     // First bounce outgoing vertical speed equals restitution * incoming vertical speed.
     const impactSpeedY: number =
-      AutoMovieEngineGravity.STANDARD * (firstBounce - start);
+      AutoMovieCoreGravity.STANDARD * (firstBounce - start);
     assert.ok(
       nclose(plan.bounces[0]!.velocity.y, restitution * impactSpeedY, 1e-4),
     );
@@ -280,7 +280,7 @@ describe("AutoMovieMotionCannon.shot", () => {
     const ball = sixPounderEntity();
     const placement: IAutoMovieRigidTransform = {
       position: { x: 4, y: 0, z: -3 },
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle(
         { x: 0, y: 1, z: 0 },
       )(90),
     };
@@ -307,7 +307,7 @@ describe("AutoMovieMotionCannon.shot", () => {
     const beforeVx: number = plan.rate(firstBounce - 1e-4)!.velocity.x;
     const afterState = plan.rate(firstBounce + 1e-4)!;
     assert.ok(afterState.velocity.x < beforeVx);
-    assert.ok(AutoMovieEngineVector3.length(afterState.angularVelocity) > 0);
+    assert.ok(AutoMovieCoreVector3.length(afterState.angularVelocity) > 0);
   });
 
   test("refuses invalid duration, speed, calibre, restitution, friction, gravity, and underground muzzle", () => {

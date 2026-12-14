@@ -1,4 +1,4 @@
-import type { AutoMovieEngineGroundImprint } from "@automovie/engine";
+import type { AutoMovieCoreGroundImprint } from "@automovie/core";
 import type {
   IAutoMovieMotionLegged,
   IAutoMovieMotionLeggedMoved,
@@ -20,7 +20,7 @@ import { validateLeggedPreparation } from "../internal/nonhuman-locomotion/valid
  * Every touchdown is an instant (`leftForeOn<k>`) and each diagonal one too
  * (`leftDiagonalOn<k>`), so a rider or walker can time to them; a canter's
  * lead is known per stride. A wheeled entity follows its vehicle kinematics
- * (`AutoMovieEngineMotionVehicle`) instead, and a person walks on the human
+ * (`AutoMovieCoreMotionVehicle`) instead, and a person walks on the human
  * step and base owners.
  */
 export namespace AutoMovieMotionLegged {
@@ -53,7 +53,7 @@ export namespace AutoMovieMotionLegged {
     Gait extends string,
     Effector extends string,
     Link extends string,
-  > extends Pick<AutoMovieEngineGroundImprint.IProps, "ground" | "material"> {
+  > extends Pick<AutoMovieCoreGroundImprint.IProps, "ground" | "material"> {
     /** A successful displayed movement from {@link move}. */
     movement: IAutoMovieMotionLeggedMoved<Gait, Effector, Link>;
 
@@ -121,14 +121,14 @@ export namespace AutoMovieMotionLegged {
    * Without a standing reach interval, use the rest foot. The plant moves
    * by the least offset that fits the stance where such an offset exists
    * (`IAutoMovieMotionStride.IRange`). Between plants it swings by
-   * `AutoMovieEngineMotionStride.preparePlace`. For travel beyond the standing
+   * `AutoMovieCoreMotionStride.preparePlace`. For travel beyond the standing
    * fore-aft range it eases into and out of uniform speed in the first and
    * last eighths. It rises by `sin(pi u)` to its
    * gait's lift (`IAutoMovieGaitTable.IGait.lift`, a share of withers height)
    * or to its elevation on the cannon.
    *
    * The body follows the trajectory, fitted to the ground over the feet's
-   * rest positions (`AutoMovieEngineMotionGroundFit.preparePlacement`), and
+   * rest positions (`AutoMovieCoreMotionGroundFit.preparePlacement`), and
    * bobs once per gait beat, lowest at the reference foot's touchdown. The
    * head nods about `props.neck` within half the gait's nod range. Bob, nod
    * and lift scale with speed over the gait's slowest, so a halt stands
@@ -136,7 +136,7 @@ export namespace AutoMovieMotionLegged {
    * within the softened extension allowed by the bend stop and shoulder width.
    *
    * Each limb reaches its foot by FABRIK under the rig's joint limits
-   * (`AutoMovieEngineMotionChain.prepareReach`; Aristidou and Lasenby,
+   * (`AutoMovieCoreMotionChain.prepareReach`; Aristidou and Lasenby,
    * Graphical Models 73:243-260, 2011). On a chain of three or more free
    * links FABRIK runs only at touchdown, lift-off and swing apex; between
    * them each link follows a cubic Hermite track and the two links above the
@@ -156,19 +156,19 @@ export namespace AutoMovieMotionLegged {
    * share, adding nothing at lift-off or touchdown. The pose is a pure
    * function of film seconds and holds its endpoints outside its plan.
    *
-   * Draw the result with the reader `AutoMovieEngineEntity.prepareDraw(model,
+   * Draw the result with the reader `AutoMovieCoreEntity.prepareDraw(model,
    * prepared)` gives, called with each pose; an archetype whose parts ride
    * more than one link (a harnessed or packed horse's backstrap and croup
    * piece) lays them again through its `reposed(parts)`. A rider or leader
    * reads its sites, `stride` cycle and footfall instants through
-   * `AutoMovieEngineEntity.prepareReader`.
+   * `AutoMovieCoreEntity.prepareReader`.
    *
    * @example
    *   const construction = AutoMovieArchetypeHorse.create({}, 1);
    *   if (!construction.success)
    *     throw new Error(construction.errors.map((error) => error.reason).join("\n"));
    *   const horse = construction.value;
-   *   const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
+   *   const trajectory = AutoMovieCoreMotionTrajectoryPlanner.plan({
    *     start: { x: 0, z: 0, heading: 0 },
    *     legs: [{ kind: "straight", length: 30 }],
    *     cruise: 3.6,
@@ -242,7 +242,7 @@ export namespace AutoMovieMotionLegged {
    * @param props The placed movement, original ground, material and patches.
    * @returns Prepared ground history or null with the contact findings,
    *   followed by the ground model's findings at the original contact indices.
-   * @see AutoMovieEngineGroundImprint.prepare
+   * @see AutoMovieCoreGroundImprint.prepare
    * @evidence contracts/development/common.md#meaningful-documentation Describes the displayed contact, load window, fixed history cut for later moves and unknown normals at impressions.
    * @evidence contracts/development/implementation.md#principled-implementation Uses the placed effector and the movement's own stance interval, with the original Engine imprint kernel determining material response.
    * @evidence contracts/development/implementation.md#efficient-algorithms Binds selected stances by index, reads one pose per loaded touchdown second and delegates sampling to the prepared ground history.
@@ -253,7 +253,7 @@ export namespace AutoMovieMotionLegged {
     Link extends string,
   >(
     props: IImprint<Gait, Effector, Link>,
-  ): ReturnType<typeof AutoMovieEngineGroundImprint.prepare> {
+  ): ReturnType<typeof AutoMovieCoreGroundImprint.prepare> {
     return imprintImplementation<Gait, Effector, Link>(props);
   }
 

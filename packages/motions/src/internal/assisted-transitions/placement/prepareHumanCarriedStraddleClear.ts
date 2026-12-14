@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -25,15 +25,15 @@ export function prepareHumanCarriedStraddleClear(
   bearer: IAutoMovieMotionHumanBody,
 ): (reading: IHumanCarriedCouplingFitRead) => boolean {
   const knees: readonly number[] = HUMAN_CARRIED_STRADDLE_KNEES.map(
-    (knee: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[knee],
+    (knee: AutoMovieHumanoidBone): number => AutoMovieCoreBoneIndex[knee],
   );
   const collide: ReturnType<typeof prepareHumanCollidersReading> =
     prepareHumanCollidersReading(bearer);
   return (reading: IHumanCarriedCouplingFitRead): boolean => {
     const shapes: IAutoMovieResolvedBones = listResolvedBones([
-      reading.theirs[AutoMovieEngineBoneIndex.hips]!,
-      reading.theirs[AutoMovieEngineBoneIndex.leftUpperLeg]!,
-      reading.theirs[AutoMovieEngineBoneIndex.rightUpperLeg]!,
+      reading.theirs[AutoMovieCoreBoneIndex.hips]!,
+      reading.theirs[AutoMovieCoreBoneIndex.leftUpperLeg]!,
+      reading.theirs[AutoMovieCoreBoneIndex.rightUpperLeg]!,
     ]);
     const distance: ReturnType<typeof collide>["segment"] =
       collide(shapes).segment;
@@ -42,7 +42,7 @@ export function prepareHumanCarriedStraddleClear(
         reading.mine[knee]!.worldPosition,
       );
       return (
-        distance(point, point).distance >= -AutoMovieEngineFilmTolerance.SELF
+        distance(point, point).distance >= -AutoMovieCoreFilmTolerance.SELF
       );
     });
   };

@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -74,8 +74,8 @@ export function reachPoint<Instant extends string>(
   const shoulder: IAutoMovieVector3 =
     bones[
       left
-        ? AutoMovieEngineBoneIndex.leftUpperArm
-        : AutoMovieEngineBoneIndex.rightUpperArm
+        ? AutoMovieCoreBoneIndex.leftUpperArm
+        : AutoMovieCoreBoneIndex.rightUpperArm
     ]!.worldPosition;
   const placed: ReturnType<ReturnType<ReturnType<typeof prepareHumanFrame>>["at"]> =
     prepareHumanFrame(context, props.target)().at(time);
@@ -96,14 +96,14 @@ export function reachPoint<Instant extends string>(
       reason: `the target lies behind the ${side} shoulder's frontal plane, where the arm cannot aim`,
       fix: "turn the body toward the target first",
     }, context.offset + time, target), placed);
-  const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(target, shoulder),
+  const direction: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(target, shoulder),
   );
   const margin: IAutoMovieMotionHumanDefault.IValued =
     AutoMovieMotionHumanDefaults.value(context, { key: "reach.margin" });
-  const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const wrist: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     shoulder,
-    AutoMovieEngineVector3.scale(
+    AutoMovieCoreVector3.scale(
       direction,
       marginReach(
         { type: "bend", least: numeric(margin) },
@@ -125,24 +125,24 @@ export function reachPoint<Instant extends string>(
       reason: `the target lies on the line from the head through the ${side} shoulder, where the elbow has no natural pole`,
       fix: "turn the body toward the target first",
     }, context.offset + time, target), placed);
-  const entry: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[hand]]!;
+  const entry: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[hand]]!;
   const rest: IHumanLimbKey["goal"] = {
     point: entry.worldPosition,
     rotation: entry.worldRotation,
     bend: bones[
       left
-        ? AutoMovieEngineBoneIndex.leftLowerArm
-        : AutoMovieEngineBoneIndex.rightLowerArm
+        ? AutoMovieCoreBoneIndex.leftLowerArm
+        : AutoMovieCoreBoneIndex.rightLowerArm
     ]!.worldPosition,
   };
   const aimed: IHumanLimbKey["goal"] = {
     point: wrist,
     // The hand turned so the index finger's rest line, wrist to knuckle,
     // runs along the line to the target.
-    rotation: AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineMath.rotationBetween(
-        AutoMovieEngineVector3.subtract(
-          bones[AutoMovieEngineBoneIndex[finger]]!.worldPosition,
+    rotation: AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreMath.rotationBetween(
+        AutoMovieCoreVector3.subtract(
+          bones[AutoMovieCoreBoneIndex[finger]]!.worldPosition,
           entry.worldPosition,
         ),
         direction,
@@ -152,7 +152,7 @@ export function reachPoint<Instant extends string>(
     bend,
   };
   const lead: number = straight(
-    AutoMovieEngineVector3.distance(entry.worldPosition, wrist),
+    AutoMovieCoreVector3.distance(entry.worldPosition, wrist),
   );
   const rise: number = Math.max(0, time - lead);
   const fall: number | undefined =
@@ -173,19 +173,19 @@ export function reachPoint<Instant extends string>(
   );
   // The aim and the finger shape fade in over the rise and out over the
   // fall, each between two stops (a minimum-jerk ramp).
-  const weight: AutoMovieEngineMotionKeyCurve.IKey[] = [
+  const weight: AutoMovieCoreMotionKeyCurve.IKey[] = [
     ...(rise < time ? [{ time: rise, value: 0 }] : []),
     { time, value: 1 },
     ...(fall !== undefined && fall > time ? [{ time: fall, value: 1 }] : []),
     ...(relax === undefined ? [] : [{ time: relax, value: 0 }]),
   ].map(
-    (key: { time: number; value: number }): AutoMovieEngineMotionKeyCurve.IKey => ({
+    (key: { time: number; value: number }): AutoMovieCoreMotionKeyCurve.IKey => ({
       type: "stop",
       ...key,
     }),
   );
   const input: string = left ? "reach.point.left" : "reach.point.right";
-  const knuckle: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[finger]]!;
+  const knuckle: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[finger]]!;
   const tracked: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(
     {
       start: rise,
@@ -207,14 +207,14 @@ export function reachPoint<Instant extends string>(
       bones: [hand, finger],
       weights: [1, 1],
       // The first phalanx's own line, knuckle to middle joint, in its frame.
-      axis: AutoMovieEngineVector3.normalize(
-        AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(knuckle.worldRotation),
-          AutoMovieEngineVector3.subtract(
+      axis: AutoMovieCoreVector3.normalize(
+        AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.inverse(knuckle.worldRotation),
+          AutoMovieCoreVector3.subtract(
             bones[
               left
-                ? AutoMovieEngineBoneIndex.leftIndexIntermediate
-                : AutoMovieEngineBoneIndex.rightIndexIntermediate
+                ? AutoMovieCoreBoneIndex.leftIndexIntermediate
+                : AutoMovieCoreBoneIndex.rightIndexIntermediate
             ]!.worldPosition,
             knuckle.worldPosition,
           ),

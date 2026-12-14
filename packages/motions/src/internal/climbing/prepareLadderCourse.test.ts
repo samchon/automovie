@@ -1,4 +1,4 @@
-import { AutoMovieEngineTransform } from "@automovie/engine";
+import { AutoMovieCoreTransform } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionEvent,
@@ -29,7 +29,7 @@ const LADDER: IAutoMovieMotionHumanProp = {
     (_: unknown, i: number): IAutoMovieAffordance => ({
       id: `rung${i + 1}`,
       kind: "bar",
-      frame: AutoMovieEngineTransform.of(
+      frame: AutoMovieCoreTransform.of(
         { x: 0, y: 0.3 * (i + 1), z: 0 },
         { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
       ),

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -106,21 +106,21 @@ export function gripDriveTool<Instant extends string>(
   if (!mate.success) return decline(mate);
   warnings.push(...(mate.warnings ?? []));
   const mating: IAutoMovieRigidTransform = mate.value;
-  const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.inverse(
+  const wrist: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.inverse(
     mating,
   );
   // The wrist contact uses the hand's rest basis. Its target must still place
   // the tool's mating frame on the receiver and retreat along the receiver's axis.
   const offset: IAutoMovieRigidTransform = {
     position: wrist.position,
-    rotation: AutoMovieEngineQuaternion.multiply(
+    rotation: AutoMovieCoreQuaternion.multiply(
       wrist.rotation,
       humanHandAlignmentBasis(prepareHandOffset(context.body, side, "wrist")()),
     ),
   };
-  const approach: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(offset.rotation),
-    AutoMovieEngineVector3.scale(UP, -1),
+  const approach: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(offset.rotation),
+    AutoMovieCoreVector3.scale(UP, -1),
   );
   const arm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(
     material.value.posed,

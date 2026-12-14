@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineDefaultJointAxes,
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineSwingTwistRange,
-} from "@automovie/engine";
+  AutoMovieCoreDefaultJointAxes,
+  AutoMovieCoreHumanoidJointAxes,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreSwingTwistRange,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -36,19 +36,19 @@ export function prepareHumanArmSetup(
     hand: `${side}Hand`,
   };
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
-    AutoMovieEngineKinematics.skeletonJointAxes(
+    AutoMovieCoreKinematics.skeletonJointAxes(
       body.skeleton,
-      AutoMovieEngineHumanoidJointAxes,
+      AutoMovieCoreHumanoidJointAxes,
     );
   const lowerBone: IAutoMovieBone = readHumanBone(body, bones.lower)!;
   const lower: IAutoMovieJointConstraint | null =
-    AutoMovieEngineKinematics.getConstraint(
+    AutoMovieCoreKinematics.getConstraint(
       bones.lower,
       lowerBone.constraint ?? null,
     );
   const handBone: IAutoMovieBone = readHumanBone(body, bones.hand)!;
   const hand: IAutoMovieJointConstraint | null =
-    AutoMovieEngineKinematics.getConstraint(
+    AutoMovieCoreKinematics.getConstraint(
       bones.hand,
       handBone.constraint ?? null,
     );
@@ -59,8 +59,8 @@ export function prepareHumanArmSetup(
     return c === null || c[key] !== null;
   }
   function base(bone: AutoMovieHumanoidBone): IAutoMovieJointAxes {
-    return AutoMovieEngineKinematics.normalizeJointAxes(
-      axes[bone] ?? AutoMovieEngineDefaultJointAxes,
+    return AutoMovieCoreKinematics.normalizeJointAxes(
+      axes[bone] ?? AutoMovieCoreDefaultJointAxes,
       `arm axes: ${bone}`,
     );
   }
@@ -69,7 +69,7 @@ export function prepareHumanArmSetup(
   const handBase: IAutoMovieJointAxes = base(bones.hand);
   const upperBone: IAutoMovieBone = readHumanBone(body, bones.upper)!;
   const upperConstraint: IAutoMovieJointConstraint =
-    AutoMovieEngineKinematics.getConstraint(
+    AutoMovieCoreKinematics.getConstraint(
       bones.upper,
       upperBone.constraint ?? null,
     )!;
@@ -81,9 +81,9 @@ export function prepareHumanArmSetup(
       lower,
       hand,
     },
-    joint: AutoMovieEngineSwingTwistRange.prepare(
+    joint: AutoMovieCoreSwingTwistRange.prepare(
       bones.upper,
-      AutoMovieEngineSwingTwistRange.fromAxes(
+      AutoMovieCoreSwingTwistRange.fromAxes(
         bones.upper,
         axes[bones.upper],
       )!,
@@ -106,7 +106,7 @@ export function prepareHumanArmSetup(
       has(hand, "abduction"),
       has(hand, "twist"),
     ],
-    clamp: AutoMovieEngineKinematics.prepareClampJointToSkeleton(
+    clamp: AutoMovieCoreKinematics.prepareClampJointToSkeleton(
       body.skeleton,
       axes,
     ),
@@ -120,8 +120,8 @@ export function prepareHumanArmSetup(
           ? lowerBase
           : bone === bones.hand
             ? handBase
-            : AutoMovieEngineKinematics.normalizeJointAxes(
-                axes[bone] ?? AutoMovieEngineDefaultJointAxes,
+            : AutoMovieCoreKinematics.normalizeJointAxes(
+                axes[bone] ?? AutoMovieCoreDefaultJointAxes,
                 path,
               );
     },

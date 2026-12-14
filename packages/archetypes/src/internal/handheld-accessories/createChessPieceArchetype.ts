@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -52,15 +52,15 @@ export function createChessPieceArchetype(
   builder.rod(
     "base",
     base / 2,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, 0.15 * height, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, 0.15 * height, 0),
     { color },
   );
   builder.rod(
     "body",
     base / 4,
-    AutoMovieEngineVector3.create(0, 0.15 * height, 0),
-    AutoMovieEngineVector3.create(0, 0.8 * height, 0),
+    AutoMovieCoreVector3.create(0, 0.15 * height, 0),
+    AutoMovieCoreVector3.create(0, 0.8 * height, 0),
     {
       color,
     },
@@ -68,7 +68,7 @@ export function createChessPieceArchetype(
   builder.ball(
     "head",
     0.1 * height,
-    AutoMovieEngineVector3.create(0, 0.9 * height, 0),
+    AutoMovieCoreVector3.create(0, 0.9 * height, 0),
     { color },
   );
   builder.affordance({
@@ -76,9 +76,9 @@ export function createChessPieceArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0.85 * height, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0.85 * height, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "precision",
@@ -89,7 +89,7 @@ export function createChessPieceArchetype(
     id: "base",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
     ),
     extent: null,
   });

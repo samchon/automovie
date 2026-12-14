@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -53,7 +53,7 @@ export function createBalanceBeamArchetype(
   const corners: IAutoMovieVector3[] = [-length / 2, length / 2].flatMap(
     (z: number): IAutoMovieVector3[] =>
       section.map(([x, y]: readonly [number, number]): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.create(x, y, z),
+        AutoMovieCoreVector3.create(x, y, z),
       ),
   );
   const builder: AutoMovieArchetypeBuilder<
@@ -76,8 +76,8 @@ export function createBalanceBeamArchetype(
     const z: number = side * length * 0.28;
     builder.box(
       `foot-${name}`,
-      AutoMovieEngineVector3.create(1.06, base, 0.2),
-      AutoMovieEngineVector3.create(0, base / 2, z),
+      AutoMovieCoreVector3.create(1.06, base, 0.2),
+      AutoMovieCoreVector3.create(0, base / 2, z),
       {
         color: "#484e5b",
       },
@@ -85,8 +85,8 @@ export function createBalanceBeamArchetype(
     const leg: number = height - depth - base;
     builder.box(
       `stand-${name}`,
-      AutoMovieEngineVector3.create(0.12, leg, 0.14),
-      AutoMovieEngineVector3.create(0, base + leg / 2, z),
+      AutoMovieCoreVector3.create(0.12, leg, 0.14),
+      AutoMovieCoreVector3.create(0, base + leg / 2, z),
       {
         color: "#636d82",
       },
@@ -96,7 +96,7 @@ export function createBalanceBeamArchetype(
     id: "surface",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, 0),
+      AutoMovieCoreVector3.create(0, height, 0),
     ),
     extent: null,
     width,

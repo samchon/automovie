@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieQuaternion } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -14,7 +14,7 @@ describe("prepareHumanBendSearchStrainOf", () => {
     const factory = prepareHumanBendSearchStrainOf(body, "right");
     assert.ok(factory !== null);
     const strain = factory(undefined);
-    const id: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+    const id: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
     const hanging = body.hanging.right!;
     const neutral: IAutoMovieQuaternion = body.poseResolution.joint({
       bone: "rightUpperArm",

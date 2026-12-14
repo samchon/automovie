@@ -1,4 +1,4 @@
-import { AutoMovieEngineAnkleDorsiflexion } from "@automovie/engine";
+import { AutoMovieCoreAnkleDorsiflexion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditRange,
@@ -52,7 +52,7 @@ export function measureHumanAuditUnloadedRange(
       if (joint.bone === "leftFoot" ? left : right) continue;
       const flexion: number = joint.flexion ?? 0;
       const value: number =
-        flexion - AutoMovieEngineAnkleDorsiflexion.unloaded;
+        flexion - AutoMovieCoreAnkleDorsiflexion.unloaded;
       if (value <= 0) continue;
       faulted = true;
       if (value > out.overshoot.value)

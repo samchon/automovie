@@ -1,4 +1,4 @@
-import { AutoMovieEngineBuiltEnvironmentWorkflow } from "@automovie/engine";
+import { AutoMovieCoreBuiltEnvironmentWorkflow } from "@automovie/core";
 import type {
   IAutoMovieEnvironmentModule,
   IAutoMovieError,
@@ -134,7 +134,7 @@ export function assembleBuilding(
         );
     }
   }
-  const lowered = AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(
+  const lowered = AutoMovieCoreBuiltEnvironmentWorkflow.lowerBuiltEnvironment(
     assembly.environment,
   );
   warnings.push(...(lowered.warnings ?? []));

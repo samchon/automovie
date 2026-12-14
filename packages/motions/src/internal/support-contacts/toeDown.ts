@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -12,8 +12,8 @@ export function toeDown(
 ): IAutoMovieVector3 | undefined {
   return bone === undefined
     ? undefined
-    : AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(bone.worldRotation),
+    : AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(bone.worldRotation),
         { x: 0, y: -1, z: 0 },
       );
 }

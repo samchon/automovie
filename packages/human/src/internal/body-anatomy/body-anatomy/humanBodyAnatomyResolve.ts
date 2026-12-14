@@ -1,4 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import type {
   AutoMovieHumanSex,
   IAutoMovieAffineCoefficients,
@@ -236,14 +236,14 @@ export function humanBodyAnatomyResolve(
     wristSkinBreadth:
       given.wristSkinBreadth ??
       (2 * t.wrist) /
-        AutoMovieEngineGeometry.ellipsePerimeterRamanujan1(
+        AutoMovieCoreGeometry.ellipsePerimeterRamanujan1(
           1,
           WRIST_CIRCULARITY,
         ),
     wristDepth:
       given.wristDepth ??
       (2 * WRIST_CIRCULARITY * t.wrist) /
-        AutoMovieEngineGeometry.ellipsePerimeterRamanujan1(
+        AutoMovieCoreGeometry.ellipsePerimeterRamanujan1(
           1,
           WRIST_CIRCULARITY,
         ),

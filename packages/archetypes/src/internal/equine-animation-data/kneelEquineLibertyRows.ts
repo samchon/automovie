@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
@@ -35,17 +35,17 @@ export function kneelEquineLibertyRows<Id extends string, D extends string>(
     Math.max(0, lengths[0]! ** 2 - (shoulder.y - elbow) ** 2),
   );
   const carpus: IAutoMovieVector3 = {
-    ...AutoMovieEngineVector3.addScaled(shoulder, forward, along * back),
+    ...AutoMovieCoreVector3.addScaled(shoulder, forward, along * back),
     y: height,
   };
   return {
     kind: "placed",
-    anchor: AutoMovieEngineVector3.addScaled(
+    anchor: AutoMovieCoreVector3.addScaled(
       carpus,
       forward,
       along * (lengths[2]! + lengths[3]!),
     ),
     fold: EQUINE_LIBERTY_CONSTANTS_KNEEL_FOLD,
-    direction: AutoMovieEngineVector3.scale(forward, along),
+    direction: AutoMovieCoreVector3.scale(forward, along),
   };
 }

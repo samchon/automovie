@@ -1,4 +1,4 @@
-import { AutoMovieEngineRenderNode } from "@automovie/engine";
+import { AutoMovieCoreRenderNode } from "@automovie/core";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderSurfaceGraphicLegibility } from "../../scene/IAutoMovieRenderSurfaceGraphicLegibility";
@@ -28,7 +28,7 @@ export function measureSurfaceGraphicLegibility(
   viewport: IAutoMovieRenderSurfaceGraphicLegibility.IViewport,
 ): IAutoMovieRenderSurfaceGraphicLegibility {
   const root: THREE.Object3D | undefined = scene.getObjectByName(
-    AutoMovieEngineRenderNode.autoMovieSurfaceGraphicNodeName(node, surface),
+    AutoMovieCoreRenderNode.autoMovieSurfaceGraphicNodeName(node, surface),
   );
   if (root === undefined)
     return {

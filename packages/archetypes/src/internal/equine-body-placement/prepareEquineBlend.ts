@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
@@ -37,7 +37,7 @@ export function prepareEquineBlend<Id extends string, D extends string>(
     preparePoseQuadrupedRestFloor(to),
 ): (u: number) => AutoMovieArchetype<Id, D> {
   type Track = (u: number) => IAutoMovieTransform;
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     toPlacement.rotation,
   );
   const origin: IAutoMovieVector3 = { ...toPlacement.translation };
@@ -66,11 +66,11 @@ export function prepareEquineBlend<Id extends string, D extends string>(
 
   function track(a: IAutoMovieTransform, b: IAutoMovieTransform): Track {
     const rotate: (u: number) => IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareSlerp(a.rotation, b.rotation);
+      AutoMovieCoreQuaternion.prepareSlerp(a.rotation, b.rotation);
     const move: (u: number) => IAutoMovieVector3 =
-      AutoMovieEngineVector3.prepareLerp(a.translation, b.translation);
+      AutoMovieCoreVector3.prepareLerp(a.translation, b.translation);
     const scale: (u: number) => IAutoMovieVector3 =
-      AutoMovieEngineVector3.prepareLerp(a.scale, b.scale);
+      AutoMovieCoreVector3.prepareLerp(a.scale, b.scale);
     return (u: number): IAutoMovieTransform => {
       if (u === 0 || u === 1) return AutoMovieArchetypeFrame.copy(u === 0 ? a : b);
       return { rotation: rotate(u), translation: move(u), scale: scale(u) };
@@ -91,10 +91,10 @@ export function prepareEquineBlend<Id extends string, D extends string>(
     const shifted: IAutoMovieVector3 = { ...origin, y: origin.y + lowest };
     function local(frame: IAutoMovieTransform): IAutoMovieTransform {
       return {
-        rotation: AutoMovieEngineQuaternion.multiply(inverse, frame.rotation),
-        translation: AutoMovieEngineQuaternion.rotateVector(
+        rotation: AutoMovieCoreQuaternion.multiply(inverse, frame.rotation),
+        translation: AutoMovieCoreQuaternion.rotateVector(
           inverse,
-          AutoMovieEngineVector3.subtract(frame.translation, shifted),
+          AutoMovieCoreVector3.subtract(frame.translation, shifted),
         ),
         scale: frame.scale,
       };

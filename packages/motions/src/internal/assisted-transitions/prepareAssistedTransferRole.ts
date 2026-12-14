@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
@@ -171,7 +171,7 @@ export function prepareAssistedTransferRole(
   if (
     context.entry.base.kind !== "seated" ||
     context.entry.base.seat === undefined ||
-    AutoMovieEngineVector3.distance(context.entry.base.seat.at, from.edge) >
+    AutoMovieCoreVector3.distance(context.entry.base.seat.at, from.edge) >
       0.01
   )
     return refuse(
@@ -196,7 +196,7 @@ export function prepareAssistedTransferRole(
   );
   // The feet before the second seat keep the entry's stance width.
   const spacing: number =
-    AutoMovieEngineVector3.distance(soles[0]!, soles[1]!) / 2;
+    AutoMovieCoreVector3.distance(soles[0]!, soles[1]!) / 2;
   const landed: readonly IAutoMovieMotionHumanBase.IHold[] = SIDES.map(
     (foot: AutoMovieHumanSide): IAutoMovieMotionHumanBase.IHold => ({
       effector: { type: "foot", side: foot },
@@ -240,18 +240,18 @@ export function prepareAssistedTransferRole(
   if (!torso.success) return withContactWarnings(torso, { warnings });
   warnings.push(...(torso.warnings ?? []));
   const chest: IAutoMovieRigidTransform = torso.value;
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     chest.rotation,
   );
   const clasp: IAutoMovieMotionFrameTargetOffset = {
     type: "offset",
     of: { type: "link", link: "chest" },
     transform: {
-      position: AutoMovieEngineQuaternion.rotateVector(
+      position: AutoMovieCoreQuaternion.rotateVector(
         inverse,
-        AutoMovieEngineVector3.subtract(params.clasp, chest.position),
+        AutoMovieCoreVector3.subtract(params.clasp, chest.position),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(inverse, IDENTITY),
+      rotation: AutoMovieCoreQuaternion.multiply(inverse, IDENTITY),
     },
   };
   const support: ReturnType<typeof AutoMovieMotionHumanBase.hang> = AutoMovieMotionHumanBase.hang(

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -80,12 +80,12 @@ export function createStartingGateArchetype(
   ] as const)
     builder.box(
       part,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         width + d.partition,
         d.partition,
         d.partition,
       ),
-      AutoMovieEngineVector3.create(0, d.height - d.partition / 2, z),
+      AutoMovieCoreVector3.create(0, d.height - d.partition / 2, z),
       { color: "#d8d8d8" },
     );
 
@@ -94,8 +94,8 @@ export function createStartingGateArchetype(
     const x: number = (k - stalls / 2) * d.pitch;
     builder.box(
       `partition${k}`,
-      AutoMovieEngineVector3.create(d.partition, d.doorHeight, d.depth),
-      AutoMovieEngineVector3.create(x, door, -d.depth / 2),
+      AutoMovieCoreVector3.create(d.partition, d.doorHeight, d.depth),
+      AutoMovieCoreVector3.create(x, door, -d.depth / 2),
       { color: "#2f6b3a" },
     );
     for (const [end, z] of [
@@ -105,8 +105,8 @@ export function createStartingGateArchetype(
       builder.rod(
         `post${k}-${end}`,
         post,
-        AutoMovieEngineVector3.create(x, 0, z),
-        AutoMovieEngineVector3.create(x, d.height, z),
+        AutoMovieCoreVector3.create(x, 0, z),
+        AutoMovieCoreVector3.create(x, d.height, z),
         {
           color: "#d8d8d8",
         },
@@ -124,8 +124,8 @@ export function createStartingGateArchetype(
       const hinge: number = middle + (sign * clear) / 2;
       builder.box(
         `leaf${index}`,
-        AutoMovieEngineVector3.create(leaf, d.doorHeight, d.leafThickness),
-        AutoMovieEngineVector3.create(middle + (sign * leaf) / 2, door, 0),
+        AutoMovieCoreVector3.create(leaf, d.doorHeight, d.leafThickness),
+        AutoMovieCoreVector3.create(middle + (sign * leaf) / 2, door, 0),
         { color: "#c8102e" },
       );
       builder.affordance({
@@ -135,9 +135,9 @@ export function createStartingGateArchetype(
         // The axis turns the leaf, which reaches from its hinge toward the
         // stall's middle, out toward +Z under a positive travel.
         frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(hinge, door, 0),
-          AutoMovieEngineVector3.create(0, sign, 0),
-          AutoMovieEngineVector3.create(-sign, 0, 0),
+          AutoMovieCoreVector3.create(hinge, door, 0),
+          AutoMovieCoreVector3.create(0, sign, 0),
+          AutoMovieCoreVector3.create(-sign, 0, 0),
         ),
         extent: null,
         travel: AutoMovieArchetypeStartingGate.SWING,
@@ -149,8 +149,8 @@ export function createStartingGateArchetype(
     }
     builder.box(
       `rear-leaf${k}`,
-      AutoMovieEngineVector3.create(clear, d.doorHeight, d.leafThickness),
-      AutoMovieEngineVector3.create(middle, door, -d.depth),
+      AutoMovieCoreVector3.create(clear, d.doorHeight, d.leafThickness),
+      AutoMovieCoreVector3.create(middle, door, -d.depth),
       { color: "#c8102e" },
     );
     builder.affordance({
@@ -159,9 +159,9 @@ export function createStartingGateArchetype(
 
       // Hinged at the +X partition and reaching toward -X, it swings back toward -Z.
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(middle + clear / 2, door, -d.depth),
-        AutoMovieEngineVector3.create(0, -1, 0),
-        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieCoreVector3.create(middle + clear / 2, door, -d.depth),
+        AutoMovieCoreVector3.create(0, -1, 0),
+        AutoMovieCoreVector3.create(-1, 0, 0),
       ),
       extent: null,
       travel: AutoMovieArchetypeStartingGate.SWING,
@@ -171,9 +171,9 @@ export function createStartingGateArchetype(
       id: `stall${k}`,
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(middle, 0, -d.depth / 2),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(middle, 0, -d.depth / 2),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
       width: clear,

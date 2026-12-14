@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import type { IKnot } from "./walk-turn/IKnot";
 import type { ISpan } from "./walk-turn/ISpan";
@@ -64,7 +64,7 @@ export class WalkTurn {
         endRate: rates[i + 1]!,
       }),
     );
-    this.spanAt = AutoMovieEngineKeyframeSearch.prepareSegment(
+    this.spanAt = AutoMovieCoreKeyframeSearch.prepareSegment(
       knots.length,
       (index: number): number => knots[index]!.time,
       "next",

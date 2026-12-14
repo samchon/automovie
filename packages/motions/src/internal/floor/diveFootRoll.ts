@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanFoot,
@@ -29,28 +29,28 @@ export function diveFootRoll(
   return (side: AutoMovieHumanSide): DiveFootRoll => {
     const foot: IAutoMovieMotionHumanFoot.IPlacement = feet[side];
     const local: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "ball")();
-    const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const ball: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       foot.ankle,
-      AutoMovieEngineQuaternion.rotateVector(foot.rotation, local),
+      AutoMovieCoreQuaternion.rotateVector(foot.rotation, local),
     );
     const heading: number =
-      humanFootHeading(foot.rotation) * AutoMovieEngineQuaternion.DEG2RAD;
+      humanFootHeading(foot.rotation) * AutoMovieCoreQuaternion.DEG2RAD;
     const along: IAutoMovieVector3 = {
       x: Math.sin(heading),
       y: 0,
       z: Math.cos(heading),
     };
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(up, along);
-    const turned = AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.cross(up, along);
+    const turned = AutoMovieCoreQuaternion.prepareAxisAngle(axis);
     return (degrees: number): IAutoMovieMotionHumanFoot.IPlacement => {
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         turned(degrees),
         foot.rotation,
       );
       return {
-        ankle: AutoMovieEngineVector3.subtract(
+        ankle: AutoMovieCoreVector3.subtract(
           ball,
-          AutoMovieEngineQuaternion.rotateVector(rotation, local),
+          AutoMovieCoreQuaternion.rotateVector(rotation, local),
         ),
         rotation,
       };

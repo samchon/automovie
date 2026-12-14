@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineViewCurves,
-  AutoMovieEngineViewOutline,
-  AutoMovieEngineViewOutlineRead,
-  AutoMovieEngineViewSection,
-  AutoMovieEngineViewSectionConic,
-} from "@automovie/engine";
+  AutoMovieCoreViewCurves,
+  AutoMovieCoreViewOutline,
+  AutoMovieCoreViewOutlineRead,
+  AutoMovieCoreViewSection,
+  AutoMovieCoreViewSectionConic,
+} from "@automovie/core";
 import type {
   IAutoMovieViewCurves,
   IAutoMovieViewOutline,
@@ -23,7 +23,7 @@ export function humanHeadMassPartSectionAt(
   y: number,
 ): IHumanHeadMassPartSectionAtResult {
   const source: IAutoMovieViewCurves.IResult =
-    AutoMovieEngineViewCurves.create(part);
+    AutoMovieCoreViewCurves.create(part);
   function scalar(index: number): number {
     const outline: IAutoMovieViewOutline.IOutline | null =
       source.curves[index]!.outline;
@@ -31,7 +31,7 @@ export function humanHeadMassPartSectionAt(
       throw new Error(
         `Head attachment: ${source.diagnostics.map((d: IAutoMovieViewCurves.IResult["diagnostics"][number]): string => d.detail).join("; ")}`,
       );
-    const valueResult = AutoMovieEngineViewOutlineRead.value(outline, y);
+    const valueResult = AutoMovieCoreViewOutlineRead.value(outline, y);
     if (!valueResult.success)
       throw new Error(`Head attachment: ${humanResultReason(valueResult)}`);
     return valueResult.value;
@@ -52,11 +52,11 @@ export function humanHeadMassPartSectionAt(
     );
   function read(outline: IAutoMovieViewPart.IOutline): number {
     const preparedResult: IAutoMovieViewOutline.IResult =
-      AutoMovieEngineViewOutline.create(outline);
+      AutoMovieCoreViewOutline.create(outline);
     if (!preparedResult.success)
       throw new Error(`Head attachment fullness: ${humanResultReason(preparedResult)}`);
     const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
-    const valueResult = AutoMovieEngineViewOutlineRead.value(prepared, y);
+    const valueResult = AutoMovieCoreViewOutlineRead.value(prepared, y);
     if (!valueResult.success)
       throw new Error(`Head attachment fullness: ${humanResultReason(valueResult)}`);
     return valueResult.value;
@@ -68,7 +68,7 @@ export function humanHeadMassPartSectionAt(
       ? read(part.fullness.departures[q]!)
       : 0;
   }
-  const section: IAutoMovieViewSection.ISection = AutoMovieEngineViewSection.bare(
+  const section: IAutoMovieViewSection.ISection = AutoMovieCoreViewSection.bare(
     { extents },
     [
       common + departure(0),
@@ -77,7 +77,7 @@ export function humanHeadMassPartSectionAt(
       common + departure(3),
     ],
   );
-  const fault: string | null = AutoMovieEngineViewSectionConic.geometryFault(
+  const fault: string | null = AutoMovieCoreViewSectionConic.geometryFault(
     section,
   );
   if (fault !== null)

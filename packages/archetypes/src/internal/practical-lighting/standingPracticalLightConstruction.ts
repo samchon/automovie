@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -38,8 +38,8 @@ export function standingPracticalLightConstruction(
   builder.rod(
     "base",
     d.base! / 2,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, plate, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, plate, 0),
     {
       color: "#b8bbbe",
       share,
@@ -48,8 +48,8 @@ export function standingPracticalLightConstruction(
   builder.rod(
     "stem",
     stem,
-    AutoMovieEngineVector3.create(0, plate, 0),
-    AutoMovieEngineVector3.create(0, d.stem!, 0),
+    AutoMovieCoreVector3.create(0, plate, 0),
+    AutoMovieCoreVector3.create(0, d.stem!, 0),
     {
       color: "#b8bbbe",
       share: 1 - shade - share,
@@ -58,8 +58,8 @@ export function standingPracticalLightConstruction(
   builder.rod(
     "shade",
     d.shade! / 2,
-    AutoMovieEngineVector3.create(0, bottom, 0),
-    AutoMovieEngineVector3.create(0, d.overall!, 0),
+    AutoMovieCoreVector3.create(0, bottom, 0),
+    AutoMovieCoreVector3.create(0, d.overall!, 0),
     {
       color: "#efece4",
       share: shade,
@@ -70,9 +70,9 @@ export function standingPracticalLightConstruction(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, bottom + d.height! / 2, 0),
-      AutoMovieEngineVector3.create(-1, 0, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, bottom + d.height! / 2, 0),
+      AutoMovieCoreVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "precision",
@@ -83,7 +83,7 @@ export function standingPracticalLightConstruction(
     kind: "socket",
     direction: "along",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.stem!, 0),
+      AutoMovieCoreVector3.create(0, d.stem!, 0),
     ),
     extent: null,
   });

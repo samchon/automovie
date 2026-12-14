@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineHumanoidSurfaceRays,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-} from "@automovie/engine";
+  AutoMovieCoreHumanoidSurfaceRays,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
@@ -37,8 +37,8 @@ export function HumanFootOutline(
   side: AutoMovieHumanSide,
 ): readonly IAutoMovieHumanoidSurfaces.IFrame[] {
   const tools: ReturnType<
-    typeof AutoMovieEngineHumanoidSurfaceRays.prepareTools
-  > = AutoMovieEngineHumanoidSurfaceRays.prepareTools(
+    typeof AutoMovieCoreHumanoidSurfaceRays.prepareTools
+  > = AutoMovieCoreHumanoidSurfaceRays.prepareTools(
     body.skeleton,
     body.profile,
   );
@@ -46,12 +46,12 @@ export function HumanFootOutline(
   const heel: IAutoMovieHumanoidSurfaces.IFrame =
     body.surfaces.sockets[`heel${Side}`];
   const floor: number =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       heel,
     )(tools.at(heel.bone)).y;
   const out: IAutoMovieHumanoidSurfaces.IFrame[] = [];
   const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
-    AutoMovieEngineMath.prepareConvexHull2D();
+    AutoMovieCoreMath.prepareConvexHull2D();
   for (const bone of [`${side}Foot`, `${side}Toes`] as const) {
     const segment: IAutoMoviePhysicalSegment | undefined =
       body.profile.segments.find(

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
@@ -25,7 +25,7 @@ describe("preparePinnedHumanArmContact", () => {
     const pose: IAutoMoviePose = motionActionContext(body, {}).entry.pose;
     const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(pose);
     const handWorldRot: IAutoMovieQuaternion =
-      bones[AutoMovieEngineBoneIndex.rightHand]!.worldRotation;
+      bones[AutoMovieCoreBoneIndex.rightHand]!.worldRotation;
     const setup = prepareHumanArmSetup(body, "right");
     const encode = prepareEncodeHumanArm(setup);
     const restArm = prepareHumanArmAnglesAngles("right")(pose);
@@ -51,7 +51,7 @@ describe("preparePinnedHumanArmContact", () => {
           sites: [
             undefined,
             {
-              point: bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+              point: bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
               contact: { x: 0, y: 0, z: 0 },
               disc: 0,
               rotation: handWorldRot,

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -39,27 +39,27 @@ export function prepareHumanHandDigit(
 ) => IAutoMovieVector3 {
   const hand: number =
     side === "left"
-      ? AutoMovieEngineBoneIndex.leftHand
-      : AutoMovieEngineBoneIndex.rightHand;
+      ? AutoMovieCoreBoneIndex.leftHand
+      : AutoMovieCoreBoneIndex.rightHand;
   const [proximal, distal]: readonly [number, number] =
     side === "left"
       ? name === "Thumb"
         ? [
-            AutoMovieEngineBoneIndex.leftThumbProximal,
-            AutoMovieEngineBoneIndex.leftThumbDistal,
+            AutoMovieCoreBoneIndex.leftThumbProximal,
+            AutoMovieCoreBoneIndex.leftThumbDistal,
           ]
         : [
-            AutoMovieEngineBoneIndex.leftIndexProximal,
-            AutoMovieEngineBoneIndex.leftIndexDistal,
+            AutoMovieCoreBoneIndex.leftIndexProximal,
+            AutoMovieCoreBoneIndex.leftIndexDistal,
           ]
       : name === "Thumb"
         ? [
-            AutoMovieEngineBoneIndex.rightThumbProximal,
-            AutoMovieEngineBoneIndex.rightThumbDistal,
+            AutoMovieCoreBoneIndex.rightThumbProximal,
+            AutoMovieCoreBoneIndex.rightThumbDistal,
           ]
         : [
-            AutoMovieEngineBoneIndex.rightIndexProximal,
-            AutoMovieEngineBoneIndex.rightIndexDistal,
+            AutoMovieCoreBoneIndex.rightIndexProximal,
+            AutoMovieCoreBoneIndex.rightIndexDistal,
           ];
   const posing: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   return (
@@ -88,10 +88,10 @@ export function prepareHumanHandDigit(
     ),
   };
     const bones: IAutoMovieResolvedBones = posing(pose);
-    return AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(bones[hand]!.worldRotation),
-        AutoMovieEngineVector3.subtract(
+    return AutoMovieCoreVector3.normalize(
+      AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(bones[hand]!.worldRotation),
+        AutoMovieCoreVector3.subtract(
           bones[distal]!.worldPosition,
           bones[proximal]!.worldPosition,
         ),

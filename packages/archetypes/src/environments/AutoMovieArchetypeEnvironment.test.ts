@@ -1,6 +1,6 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
-import { AutoMovieEngineBuiltEnvironment, AutoMovieEngineFraming } from "@automovie/engine";
+import { AutoMovieCoreBuiltEnvironment, AutoMovieCoreFraming } from "@automovie/core";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltSpace,
@@ -34,7 +34,7 @@ function planDistance(box: IAutoMovieSubjectBox, point: IAutoMovieVector3): numb
  */
 function prepare() {
   const wardrobe = requireArchetypeFixture(AutoMovieArchetypeStorage.create({ kind: "wardrobe" }));
-  const rest: IAutoMoviePropBox = AutoMovieEngineFraming.computeModelRestExtent(wardrobe)!;
+  const rest: IAutoMoviePropBox = AutoMovieCoreFraming.computeModelRestExtent(wardrobe)!;
   // The bedroom spans x 5 to 9 and z 0 to 4 on 0.15 m wall centrelines, so the
   // wardrobe's box meets the inner faces of the +x and -z walls.
   const corner: IAutoMovieVector3 = { x: 9 - 0.075 - rest.max.x, y: 0, z: 0.075 - rest.min.z };
@@ -72,7 +72,7 @@ function prepare() {
     max: { x: corner.x + rest.max.x, y: corner.y + rest.max.y, z: corner.z + rest.max.z },
   };
   const stations = (obstacles: IAutoMovieSubjectBox[]): IAutoMovieSpaceObservationStation[] =>
-    ["ground/living", "ground/bedroom"].flatMap((space) => AutoMovieEngineBuiltEnvironment.spaceObservationStations(building, space, { obstacles }));
+    ["ground/living", "ground/bedroom"].flatMap((space) => AutoMovieCoreBuiltEnvironment.spaceObservationStations(building, space, { obstacles }));
   const furnished: IAutoMovieSpaceObservationStation[] = stations([box]);
   const keys: string[] = furnished.map((station, index) => `station/${index < 10 ? "ground/living" : "ground/bedroom"}/${station.id}`);
   return { environment, building, box, furnished, bare: stations([]), keys, views: AutoMovieRenderInspectionCamera.stationViews(environment) };

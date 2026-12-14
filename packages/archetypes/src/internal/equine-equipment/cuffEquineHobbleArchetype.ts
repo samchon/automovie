@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
@@ -46,7 +46,7 @@ export function cuffEquineHobbleArchetype<Id extends string, D extends string>(
     cannon.transform,
   );
   const length: number = cannon.geometry.shape.height;
-  const down: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const down: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     frame.rotation,
     {
       x: 0,
@@ -55,7 +55,7 @@ export function cuffEquineHobbleArchetype<Id extends string, D extends string>(
     },
   );
   return {
-    translation: AutoMovieEngineVector3.addScaled(
+    translation: AutoMovieCoreVector3.addScaled(
       frame.translation,
       down,
       length / 2 - AutoMovieArchetypeEquineHobble.ABOVE,

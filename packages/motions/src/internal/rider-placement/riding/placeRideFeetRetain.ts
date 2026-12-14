@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineRigidCarrierSample,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreRigidCarrierSample,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
@@ -67,13 +67,13 @@ export function placeRideFeetRetain(input: IPlaceRideFeetRetain): IAutoMovieResu
     socket === "ball" ? goal.contact : socket;
 
   const local: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareRelative(opening.value)({
+    AutoMovieCoreRigidTransform.prepareRelative(opening.value)({
       position: foot.ankle,
       rotation: foot.rotation,
     });
-  const bend: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(foot.rotation),
-    AutoMovieEngineVector3.subtract(goal.bend, foot.ankle),
+  const bend: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(foot.rotation),
+    AutoMovieCoreVector3.subtract(goal.bend, foot.ankle),
   );
   const value: IPlaceRideFeetRetained = {
     side,
@@ -81,7 +81,7 @@ export function placeRideFeetRetain(input: IPlaceRideFeetRetain): IAutoMovieResu
     socket,
     at(
       t: number,
-      sample?: AutoMovieEngineRigidCarrierSample.IRead,
+      sample?: AutoMovieCoreRigidCarrierSample.IRead,
     ): ReturnType<IPlaceRideFeetRetained["at"]> {
       const part: IAutoMovieTransform | undefined = sample?.point(id);
       const current: ReturnType<typeof site> = part !== undefined
@@ -89,15 +89,15 @@ export function placeRideFeetRetain(input: IPlaceRideFeetRetain): IAutoMovieResu
         : t === start ? { success: true, value: opening.value } : site(t);
       if (!current.success && current.value === null) return { ...current, value: null };
       const ankle: IAutoMovieRigidTransform =
-        AutoMovieEngineRigidTransform.prepareCompose(current.value!)(local);
+        AutoMovieCoreRigidTransform.prepareCompose(current.value!)(local);
       const held: IAutoMovieHumanLimbGoal = {
         ...goal,
         point: ankle.position,
         rotation: ankle.rotation,
         contact,
-        bend: AutoMovieEngineVector3.add(
+        bend: AutoMovieCoreVector3.add(
           ankle.position,
-          AutoMovieEngineQuaternion.rotateVector(ankle.rotation, bend),
+          AutoMovieCoreQuaternion.rotateVector(ankle.rotation, bend),
         ),
         planted: current.success,
       };

@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -10,12 +10,12 @@ import { testAffordance } from "../test/motions/testAffordance";
 import { atGripPoint } from "./atGripPoint";
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
-const ID = AutoMovieEngineQuaternion.identity();
+const ID = AutoMovieCoreQuaternion.identity();
 
 describe("atGripPoint", () => {
   test("shifts only the chosen affordance along its local +X axis and overrides aperture without mutating the original", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
-    const rot90Y = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+    const rot90Y = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
     const bar = testAffordance("bar", "handle", { x: 0, y: 1, z: 0 }, rot90Y, {
       aperture: 0.04,
     });

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineEncounterCue } from "../../animals/AutoMovieArchetypeEquineEncounterCue";
@@ -33,9 +33,9 @@ export function bittenEquineEncounter<Id extends string, D extends string>(
     biter.placement,
     neck.from,
   );
-  const link: number = AutoMovieEngineVector3.distance(neck.from, neck.to);
+  const link: number = AutoMovieCoreVector3.distance(neck.from, neck.to);
   const muzzle: number =
-    AutoMovieEngineVector3.distance(head.from, head.to) +
+    AutoMovieCoreVector3.distance(head.from, head.to) +
     head.section.halfDepth;
   let poll: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(
     biter.placement,
@@ -44,18 +44,18 @@ export function bittenEquineEncounter<Id extends string, D extends string>(
   let target: IAutoMovieVector3 = poll;
   for (let pass: number = 0; pass < EQUINE_ENCOUNTER_REFINE; pass++) {
     target = surfaceEquineEncounter(other, region, poll, true).point;
-    const span: number = AutoMovieEngineVector3.distance(root, target);
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(target, root),
+    const span: number = AutoMovieCoreVector3.distance(root, target);
+    const along: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.subtract(target, root),
       1 / span,
     );
-    const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.addScaled(UP, along, -along.y),
+    const up: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.addScaled(UP, along, -along.y),
     );
     const x: number =
       (link * link - muzzle * muzzle + span * span) / (2 * span);
-    poll = AutoMovieEngineVector3.addScaled(
-      AutoMovieEngineVector3.addScaled(root, along, x),
+    poll = AutoMovieCoreVector3.addScaled(
+      AutoMovieCoreVector3.addScaled(root, along, x),
       up,
       Math.sqrt(Math.max(0, link * link - x * x)),
     );

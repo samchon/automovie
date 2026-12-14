@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -69,7 +69,7 @@ export function prepareHumanForceExchangeAnswer(
   const opened: number = at - begins;
   const sum: IAutoMovieVector3 = open.reduce(
     (s: IAutoMovieVector3, f: IAutoMovieMotionHumanSustainedForce) =>
-      AutoMovieEngineVector3.add(s, humanForcePrepareAt(f)(at)),
+      AutoMovieCoreVector3.add(s, humanForcePrepareAt(f)(at)),
     { x: 0, y: 0, z: 0 },
   );
   const force: number = Math.hypot(sum.x, sum.z);
@@ -100,8 +100,8 @@ export function prepareHumanForceExchangeAnswer(
     body,
   )(bones);
   const feet = context.entry.feet;
-  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.add(feet.left.ankle, feet.right.ankle),
+  const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    AutoMovieCoreVector3.add(feet.left.ankle, feet.right.ankle),
     0.5,
   );
   const w: number = stance.frequency;
@@ -133,8 +133,8 @@ export function prepareHumanForceExchangeAnswer(
     const resolve: ReturnType<typeof prepareResolveHumanPosture> =
       prepareResolveHumanPosture(body);
     const place: ReturnType<
-      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
-    > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+      typeof AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace
+    > = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
       stance.model,
     );
     function shown(root: IAutoMovieVector3): IAutoMovieVector3 {
@@ -144,12 +144,12 @@ export function prepareHumanForceExchangeAnswer(
       (HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000) * height,
     );
     return (
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(
           shown(
-            AutoMovieEngineVector3.add(
+            AutoMovieCoreVector3.add(
               entry.root,
-              AutoMovieEngineVector3.scale(right, h),
+              AutoMovieCoreVector3.scale(right, h),
             ),
           ),
           shown(entry.root),
@@ -172,8 +172,8 @@ export function prepareHumanForceExchangeAnswer(
   ) => IAutoMovieMotionHumanPosture {
     const about: ReturnType<typeof prepareHumanTrunkPoseAbout> =
       prepareHumanTrunkPoseAbout();
-    const alongForward: number = AutoMovieEngineVector3.dot(along, forward);
-    const alongRight: number = AutoMovieEngineVector3.dot(along, right);
+    const alongForward: number = AutoMovieCoreVector3.dot(along, forward);
+    const alongRight: number = AutoMovieCoreVector3.dot(along, right);
     function tipped(
       posture: IAutoMovieMotionHumanPosture,
       offset: number,
@@ -195,21 +195,21 @@ export function prepareHumanForceExchangeAnswer(
       if (offset === 0) return tip;
       return {
         ...tip,
-        root: AutoMovieEngineVector3.add(
+        root: AutoMovieCoreVector3.add(
           tip.root,
-          AutoMovieEngineVector3.scale(right, (offset * alongRight) / across),
+          AutoMovieCoreVector3.scale(right, (offset * alongRight) / across),
         ),
       };
     };
   }
 
   // Resisted while the counter-lean's shift stays inside the base behind.
-  const back: IAutoMovieVector3 = AutoMovieEngineVector3.scale(direction, -1);
+  const back: IAutoMovieVector3 = AutoMovieCoreVector3.scale(direction, -1);
   const edge: (direction: IAutoMovieVector3) => number =
     prepareHumanForceExchangeEdge(stance.centre, stance.base);
   const behind: number = edge(back);
   const shift: number =
-    (force * grip) / (mass * AutoMovieEngineGravity.STANDARD);
+    (force * grip) / (mass * AutoMovieCoreGravity.STANDARD);
   const resists: boolean = shift <= behind;
   const outcome: IAutoMovieMotionHumanForce.Outcome =
     stated ?? (resists ? "resist" : "drawn");
@@ -222,7 +222,7 @@ export function prepareHumanForceExchangeAnswer(
         feasible: {
           kind: "range",
           minimum: 0,
-          maximum: (mass * AutoMovieEngineGravity.STANDARD * behind) / grip,
+          maximum: (mass * AutoMovieCoreGravity.STANDARD * behind) / grip,
           unit: "N",
         },
         reason: `a pull of ${force.toFixed(0)} N at ${grip.toFixed(2)} m moves the centre of pressure ${shift.toFixed(3)} m, past the base ${behind.toFixed(3)} m behind`,
@@ -233,8 +233,8 @@ export function prepareHumanForceExchangeAnswer(
       offset: number,
     ) => IAutoMovieMotionHumanPosture = prepareShifted(back, shift !== 0);
     const { share }: ReturnType<
-      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+      typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+    > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
     return {
       success: true,
       value: {

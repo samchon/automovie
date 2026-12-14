@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -55,7 +55,7 @@ export function prepareHumanKissRegion(
   if (!destination.success) return withContactWarnings(destination, origin);
   const mouth: IAutoMovieVector3 = origin.value.position;
   const region: IAutoMovieVector3 = destination.value.position;
-  const travel: number = AutoMovieEngineVector3.distance(mouth, region);
+  const travel: number = AutoMovieCoreVector3.distance(mouth, region);
   // What the lean, the spine and the neck leave short, the legs close: the
   // knees sink toward a region below the standing mouth and the heels rise
   // toward one above it.

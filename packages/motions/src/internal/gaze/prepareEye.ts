@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieJointConstraint,
   IAutoMovieQuaternion,
@@ -29,10 +29,10 @@ export function prepareEye(
     point: IAutoMovieVector3,
     turn: number,
   ): IEyeAim => {
-    const d: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(
+    const d: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreQuaternion.rotateVector(
         headRotation,
-        AutoMovieEngineVector3.subtract(point, bones[index]!.worldPosition),
+        AutoMovieCoreVector3.subtract(point, bones[index]!.worldPosition),
       ),
     );
     // A target behind the eye is sought on the side the gaze turns to,

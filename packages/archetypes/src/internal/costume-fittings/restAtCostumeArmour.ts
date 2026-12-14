@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieVector3,
@@ -16,7 +16,7 @@ export function restAtCostumeArmour(
   bone: AutoMovieHumanoidBone,
 ): AutoMovieArchetype.IAdmission<IAutoMovieVector3> {
   const at: IAutoMovieVector3 | undefined =
-    body.rest[AutoMovieEngineBoneIndex[bone]];
+    body.rest[AutoMovieCoreBoneIndex[bone]];
   return at === undefined
     ? { success: false, value: null, errors: [missingCostumeArmour(bone)] }
     : { success: true, value: at };

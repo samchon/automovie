@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -171,7 +171,7 @@ export function preparePickUp(
   if (!width.success) return beforeCarry.length === 0 ? width : { ...width, warnings: beforeCarry };
   // Where the grip lies as the action enters, the lifted place straight above
   // it, and how far the carrying place lies from there.
-  const raised: IAutoMovieVector3 = AutoMovieEngineVector3.add(taken.position, {
+  const raised: IAutoMovieVector3 = AutoMovieCoreVector3.add(taken.position, {
     x: 0,
     y: lift,
     z: 0,
@@ -222,8 +222,8 @@ export function preparePickUp(
                 name: "lifted",
                 length: {
                   type: "aimed" as const,
-                  reach: AutoMovieEngineVector3.length(
-                    AutoMovieEngineVector3.subtract(carrying.position, raised),
+                  reach: AutoMovieCoreVector3.length(
+                    AutoMovieCoreVector3.subtract(carrying.position, raised),
                   ),
                   target: 0,
                 },
@@ -277,16 +277,16 @@ export function preparePickUp(
             target: carry,
             offset: {
               position: { x: 0, y: 0, z: 0 },
-              rotation: AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineQuaternion.inverse(carrying.rotation),
+              rotation: AutoMovieCoreQuaternion.multiply(
+                AutoMovieCoreQuaternion.inverse(carrying.rotation),
                 taken.rotation,
               ),
             },
             align: "frame",
             freedom: {
               type: "cylinder",
-              axis: AutoMovieEngineQuaternion.rotateVector(
-                AutoMovieEngineQuaternion.inverse(taken.rotation),
+              axis: AutoMovieCoreQuaternion.rotateVector(
+                AutoMovieCoreQuaternion.inverse(taken.rotation),
                 { x: 0, y: 1, z: 0 },
               ),
             },
@@ -346,7 +346,7 @@ export function preparePickUp(
         {
           segments,
           obstacles,
-          allowance: AutoMovieEngineFilmTolerance.SELF,
+          allowance: AutoMovieCoreFilmTolerance.SELF,
         },
       );
       let obstructed: boolean = false;

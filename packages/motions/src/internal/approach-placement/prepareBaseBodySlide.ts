@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysicalProp } from "@automovie/engine";
+import { AutoMovieCorePhysicalProp } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -85,8 +85,8 @@ export function prepareBaseBodySlide<Instant extends string>(
   const rotation: IAutoMovieQuaternion = arrival === undefined && entry.pose.root !== null
     ? entry.pose.root.rotation
     : humanPostureHeading(pose);
-  const prepared: ReturnType<typeof AutoMovieEnginePhysicalProp.slide> =
-    AutoMovieEnginePhysicalProp.slide({
+  const prepared: ReturnType<typeof AutoMovieCorePhysicalProp.slide> =
+    AutoMovieCorePhysicalProp.slide({
       from: {
         position: pose.root,
         rotation,
@@ -123,7 +123,7 @@ export function prepareBaseBodySlide<Instant extends string>(
       readArrival,
     );
   }
-  const slide: AutoMovieEnginePhysicalProp.ISlidePlan = prepared.value;
+  const slide: AutoMovieCorePhysicalProp.ISlidePlan = prepared.value;
   const stopped: boolean = end >= slide.rest;
   const until: number = stopped ? phases.end : end;
   const terminal: IAutoMovieMotionHumanPosture = {

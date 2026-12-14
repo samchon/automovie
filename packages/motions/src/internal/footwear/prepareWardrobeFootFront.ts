@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCorePhysics,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -37,12 +37,12 @@ export function prepareWardrobeFootFront(
       parts.some((part) => part === bone),
     ),
     ({ shapes }) =>
-      shapes.map(AutoMovieEnginePhysics.preparePhysicalShapeBounds),
+      shapes.map(AutoMovieCorePhysics.preparePhysicalShapeBounds),
   );
   return (posture, forward) => {
-    const relative = AutoMovieEngineRigidTransform.prepareRelative({
+    const relative = AutoMovieCoreRigidTransform.prepareRelative({
       position: { x: 0, y: 0, z: 0 },
-      rotation: AutoMovieEngineMath.rotationBetween(
+      rotation: AutoMovieCoreMath.rotationBetween(
         { x: 1, y: 0, z: 0 },
         forward,
       ),

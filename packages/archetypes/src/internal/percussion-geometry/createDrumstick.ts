@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -41,29 +41,29 @@ export function createDrumstick(
   builder.rod(
     "shaft",
     shaftRadius,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, shoulder, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, shoulder, 0),
     { color },
   );
   builder.rod(
     "neck",
     shaftRadius * 0.55,
-    AutoMovieEngineVector3.create(0, shoulder, 0),
-    AutoMovieEngineVector3.create(0, bead, 0),
+    AutoMovieCoreVector3.create(0, shoulder, 0),
+    AutoMovieCoreVector3.create(0, bead, 0),
     {
       color,
     },
   );
-  builder.ball("bead", beadRadius, AutoMovieEngineVector3.create(0, bead, 0), {
+  builder.ball("bead", beadRadius, AutoMovieCoreVector3.create(0, bead, 0), {
     color,
   });
   builder.affordance({
     id: "grip",
     kind: "handle",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0.105, beadRadius),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0.105, beadRadius),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -73,9 +73,9 @@ export function createDrumstick(
     id: "face",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, bead, beadRadius),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, bead, beadRadius),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
   });

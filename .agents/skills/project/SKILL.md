@@ -59,7 +59,7 @@ Elsewhere the product covers only:
 | Package | Owns |
 | --- | --- |
 | `interface` | Pure contracts, with the authoring AST |
-| `engine` | Deterministic computation, admission and universal machinery |
+| `core` | Deterministic computation, admission and universal machinery |
 | `motions` | Action laws for every entity, and what runs them |
 | `human` | The human figure generated from typed parameters by code |
 | `archetypes` | Entity production: geometry, affordances and data tables |
@@ -74,10 +74,10 @@ Elsewhere the product covers only:
 Motion splits three ways:
 
 - `motions` owns every action law and its vocabulary, whatever the entity.
-- `engine` keeps universal primitives and machinery, such as retargeting.
+- `core` keeps universal primitives and machinery, such as retargeting.
 - `archetypes` supplies entities and data, such as gaits, but plans no motion.
 
-The motion SDK is the public motion API of `engine` and `motions`, typed by `interface`. An action template composes that API with entity data. Add a reusable operation it needs at the owning package.
+The motion SDK is the public motion API of `core` and `motions`, typed by `interface`. An action template composes that API with entity data. Add a reusable operation it needs at the owning package.
 
 Dependency and import boundaries:
 

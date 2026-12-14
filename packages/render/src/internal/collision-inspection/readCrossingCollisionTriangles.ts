@@ -1,4 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import type { IAutoMovieSpatialQueryEntry } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -28,7 +28,7 @@ export function readCrossingCollisionTriangles(
     ],
   );
   // One cell retains the submitted triangle order after box screening.
-  return AutoMovieEngineGeometry.collectSpatialQueryCandidates(
+  return AutoMovieCoreGeometry.collectSpatialQueryCandidates(
     surface[POSED_TRIANGLES]?.() ?? buildTriangleHierarchy(surface),
     bounds,
     Infinity,

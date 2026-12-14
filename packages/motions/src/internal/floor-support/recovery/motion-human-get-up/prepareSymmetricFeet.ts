@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -55,24 +55,24 @@ export function prepareSymmetricFeet(
     // Place the feet at GET_UP_POSES.sit's offset from the actual entered
     // hips rather than pitching around entry.root (which shifts hips away
     // from the floor seat when entry.pitch differs from GET_UP_POSES.sit).
-    const hipShift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      entered[AutoMovieEngineBoneIndex.hips]!.worldPosition,
-      sitting[AutoMovieEngineBoneIndex.hips]!.worldPosition,
+    const hipShift: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      entered[AutoMovieCoreBoneIndex.hips]!.worldPosition,
+      sitting[AutoMovieCoreBoneIndex.hips]!.worldPosition,
     );
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(
-          sitting[AutoMovieEngineBoneIndex.leftToes]!.worldPosition,
-          sitting[AutoMovieEngineBoneIndex.rightToes]!.worldPosition,
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.add(
+          sitting[AutoMovieCoreBoneIndex.leftToes]!.worldPosition,
+          sitting[AutoMovieCoreBoneIndex.rightToes]!.worldPosition,
         ),
         0.5,
       ),
       hipShift,
     );
-    const across = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(
-        standing[AutoMovieEngineBoneIndex.leftToes]!.worldPosition,
-        standing[AutoMovieEngineBoneIndex.rightToes]!.worldPosition,
+    const across = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.subtract(
+        standing[AutoMovieCoreBoneIndex.leftToes]!.worldPosition,
+        standing[AutoMovieCoreBoneIndex.rightToes]!.worldPosition,
       ),
       0.5,
     );
@@ -80,14 +80,14 @@ export function prepareSymmetricFeet(
       left: {
         target: {
           kind: "point",
-          at: { ...AutoMovieEngineVector3.add(centre, across), y: 0 },
+          at: { ...AutoMovieCoreVector3.add(centre, across), y: 0 },
           frame: "world",
         },
       },
       right: {
         target: {
           kind: "point",
-          at: { ...AutoMovieEngineVector3.subtract(centre, across), y: 0 },
+          at: { ...AutoMovieCoreVector3.subtract(centre, across), y: 0 },
           frame: "world",
         },
       },

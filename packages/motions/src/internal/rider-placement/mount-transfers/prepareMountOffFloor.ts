@@ -1,12 +1,12 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -73,12 +73,12 @@ export function prepareMountOffFloor(
     left ? posture(end).limbs.leftLeg : posture(end).limbs.rightLeg
   )!;
   const contact: IAutoMovieVector3 = rest.contact!;
-  const anchor: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const anchor: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     rest.point,
-    AutoMovieEngineQuaternion.rotateVector(rest.rotation!, contact),
+    AutoMovieCoreQuaternion.rotateVector(rest.rotation!, contact),
   );
   const readFoot: IHumanPoseBones = preparePoseBones(body, [foot]);
-  const footIndex: number = AutoMovieEngineBoneIndex[foot];
+  const footIndex: number = AutoMovieCoreBoneIndex[foot];
   const resolve = prepareResolveHumanPosture(body);
   const readSeed = prepareReadHumanLimbSeed(body, limb);
   const jointsBetween = bones.map((bone) =>
@@ -86,7 +86,7 @@ export function prepareMountOffFloor(
   );
   const step: number = HUMAN_ARM_TRAJECTORY_STEP;
   const times: readonly number[] =
-    AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
+    AutoMovieCoreMotionSampling.prepareWindowSampleTimes(
       start,
       end,
       1 / step,
@@ -104,9 +104,9 @@ export function prepareMountOffFloor(
           ...at,
           limbs: goalOf({
             ...asked,
-            point: AutoMovieEngineVector3.subtract(
+            point: AutoMovieCoreVector3.subtract(
               anchor,
-              AutoMovieEngineQuaternion.rotateVector(asked.rotation!, contact),
+              AutoMovieCoreQuaternion.rotateVector(asked.rotation!, contact),
             ),
           }),
         },
@@ -117,13 +117,13 @@ export function prepareMountOffFloor(
               ? {
                   leftLeg: {
                     ...previous,
-                    tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+                    tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
                   },
                 }
               : {
                   rightLeg: {
                     ...previous,
-                    tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+                    tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
                   },
                 },
         },
@@ -178,7 +178,7 @@ export function prepareMountOffFloor(
       }
       const from: IAutoMovieSwivelSeed = a.seed;
       const to: IAutoMovieSwivelSeed = b.seed;
-      const swivel: number = AutoMovieEngineMath.wrapDegrees(
+      const swivel: number = AutoMovieCoreMath.wrapDegrees(
         to.swivel - from.swivel,
       );
       const fromToes = a.joints[toes];
@@ -187,15 +187,15 @@ export function prepareMountOffFloor(
         fromToes === undefined || toToes === undefined
           ? undefined
           : jointsBetween[3]!(fromToes, toToes);
-      const rotationAt = AutoMovieEngineQuaternion.prepareSlerp(a.rotation, b.rotation);
-      const bendAt = AutoMovieEngineVector3.prepareLerp(a.bend, b.bend);
+      const rotationAt = AutoMovieCoreQuaternion.prepareSlerp(a.rotation, b.rotation);
+      const bendAt = AutoMovieCoreVector3.prepareLerp(a.bend, b.bend);
       return (u: number): IPrepareMountOffFloorPlaced => {
         const rotation: IAutoMovieQuaternion = rotationAt(u);
         return {
           goal: {
-            point: AutoMovieEngineVector3.subtract(
+            point: AutoMovieCoreVector3.subtract(
               anchor,
-              AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+              AutoMovieCoreQuaternion.rotateVector(rotation, contact),
             ),
             rotation,
             bend: bendAt(u),
@@ -223,7 +223,7 @@ export function prepareMountOffFloor(
     },
   );
   const firstAfter: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       times.length,
       (i: number): number => times[i]!,
     );

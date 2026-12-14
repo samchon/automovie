@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -70,7 +70,7 @@ export function clearPreshape(
   reach: IAutoMovieMotionHumanPreparedPart,
 ): IAutoMovieResult<IDigitKey[], IAutoMovieMotionError, null> {
   const { start, end } = window;
-  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const body: IAutoMovieMotionHumanBody = context.body;
   const limb: IAutoMovieMotionHumanPreparedLimb = armTrack(reach, side);
   const input: IAutoMovieMotionHumanPreparedInput | undefined =
@@ -118,15 +118,15 @@ export function clearPreshape(
       ): IAutoMovieRigidTransform | undefined =>
         closing === undefined
           ? undefined
-          : AutoMovieEngineRigidTransform.prepareRelative(closing)(c.frame),
+          : AutoMovieCoreRigidTransform.prepareRelative(closing)(c.frame),
     );
   const bounded: readonly ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds
+    typeof AutoMovieCorePhysics.preparePhysicalShapeBounds
   >[] = colliders.map(
     (
       c: IAutoMovieCurlChainUntilContact.ICollider,
-    ): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds> =>
-      AutoMovieEnginePhysics.preparePhysicalShapeBounds(c.shape),
+    ): ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeBounds> =>
+      AutoMovieCorePhysics.preparePhysicalShapeBounds(c.shape),
   );
   // The hand where the reach puts it and the part where it is at a second.
   interface IKnot {
@@ -154,7 +154,7 @@ export function clearPreshape(
       return undefined;
     }
     const base: IAutoMovieRigidTransform = observed?.value ?? ORIGIN;
-    const point: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
+    const point: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(
       base,
     )(position(t));
     const frame: IAutoMovieRigidTransform | undefined = reader?.frame(
@@ -169,7 +169,7 @@ export function clearPreshape(
               i: number,
             ): IAutoMovieCurlChainUntilContact.ICollider => ({
               ...c,
-              frame: AutoMovieEngineRigidTransform.prepareCompose(frame)(
+              frame: AutoMovieCoreRigidTransform.prepareCompose(frame)(
                 relatives[i]!,
               ),
             }),
@@ -195,7 +195,7 @@ export function clearPreshape(
       time: t,
       hand: {
         point,
-        rotation: AutoMovieEngineQuaternion.multiply(
+        rotation: AutoMovieCoreQuaternion.multiply(
           base.rotation,
           rotation(t),
         ),

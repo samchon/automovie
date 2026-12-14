@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieQuaternion,
@@ -35,8 +35,8 @@ export function prepareHumanFitTargetsResidual(
   return (r: IHumanFitTargetsReading): IResidualResult => {
     const at: IHumanFitTargetsFrame = frame(r);
     return {
-      point: AutoMovieEngineVector3.length(error(at.point)) * 1000,
-      turn: (AutoMovieEngineVector3.length(turned(at.turn)) * 180) / Math.PI,
+      point: AutoMovieCoreVector3.length(error(at.point)) * 1000,
+      turn: (AutoMovieCoreVector3.length(turned(at.turn)) * 180) / Math.PI,
     };
   };
 }

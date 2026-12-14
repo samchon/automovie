@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -23,7 +23,7 @@ export function mean(
   let w: number = 0;
   let position: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   for (const frame of frames) {
-    position = AutoMovieEngineVector3.add(position, frame.position);
+    position = AutoMovieCoreVector3.add(position, frame.position);
     const q: IAutoMovieQuaternion = frame.rotation;
     const sign: number =
       q.x * first.x + q.y * first.y + q.z * first.z + q.w * first.w < 0
@@ -35,7 +35,7 @@ export function mean(
     w += sign * q.w;
   }
   return {
-    position: AutoMovieEngineVector3.scale(position, 1 / frames.length),
-    rotation: AutoMovieEngineQuaternion.normalize({ x, y, z, w }),
+    position: AutoMovieCoreVector3.scale(position, 1 / frames.length),
+    rotation: AutoMovieCoreQuaternion.normalize({ x, y, z, w }),
   };
 }

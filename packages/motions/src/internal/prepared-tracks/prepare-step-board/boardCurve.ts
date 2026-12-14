@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
 import { polynomialThroughReads } from "../polynomialThroughReads";
@@ -11,7 +11,7 @@ export function boardCurve(keys: readonly IBoardKey[]): IAutoMovieMotionHumanPre
     const from: IBoardKey = keys[index]!;
     const span: number = to.time - from.time;
     for (const axis of ["x", "y", "z"] as const) {
-      const at: (u: number) => number = AutoMovieEngineMath.prepareCubicHermiteValue(
+      const at: (u: number) => number = AutoMovieCoreMath.prepareCubicHermiteValue(
         from.point[axis],
         from.rate[axis],
         to.point[axis],

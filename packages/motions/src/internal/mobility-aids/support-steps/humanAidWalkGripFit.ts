@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEnginePhysics,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCorePhysics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -83,8 +83,8 @@ export function humanAidWalkGripFit(
     >(
       (best, shape): IAutoMoviePhysicalShape =>
         best === undefined ||
-        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(start)(center, center) <
-          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(best)(start)(center, center)
+        AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(start)(center, center) <
+          AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(best)(start)(center, center)
           ? shape
           : best,
       undefined,
@@ -98,13 +98,13 @@ export function humanAidWalkGripFit(
     const hold: ReturnType<typeof prepareHumanMountRiderHold> =
       prepareHumanMountRiderHold(body, side);
     const palmPoint: ReturnType<
-      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+      typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
     > =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
         palm,
       );
     const prepareDistance: ShapeDistance =
-      AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(solid);
+      AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(solid);
     const walk: readonly IWalk[] = stations.map(
       (station: IHumanAidWalkGripStation): IWalk => ({
         station,

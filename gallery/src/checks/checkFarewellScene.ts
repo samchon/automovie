@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -148,7 +148,7 @@ function checkTake(
     assert(Math.abs(meet - at(b, "meet")) < 1e-9);
     assert(Math.abs(rebound - at(b, "rebound")) < 1e-9);
     function gap(seconds: number): number {
-      return AutoMovieEngineVector3.distance(
+      return AutoMovieCoreVector3.distance(
         fist(film, "tia", seconds),
         fist(film, "val", seconds),
       );
@@ -193,7 +193,7 @@ function checkTake(
   for (const { subject } of composition.performers) {
     for (const segment of film.segments(subject))
       continuous(film, subject, segment.entryTime, segment.end);
-    assert(film.bones(subject)(film.end)[AutoMovieEngineBoneIndex.head]);
+    assert(film.bones(subject)(film.end)[AutoMovieCoreBoneIndex.head]);
   }
 }
 
@@ -213,18 +213,18 @@ function checkShoulder(
     .regions.shoulderLeft;
   const radius: number | undefined = shoulder.radius;
   assert(radius !== undefined, "Val's left shoulder supplies a contact radius");
-  const site = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(shoulder)(
-    film.bones("val")(seconds)[AutoMovieEngineBoneIndex[shoulder.bone]]!,
+  const site = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(shoulder)(
+    film.bones("val")(seconds)[AutoMovieCoreBoneIndex[shoulder.bone]]!,
   );
-  const gap: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const gap: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     palm,
     site.point,
   );
-  const normal: number = AutoMovieEngineVector3.dot(gap, site.normal);
-  const tangent: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(
+  const normal: number = AutoMovieCoreVector3.dot(gap, site.normal);
+  const tangent: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(
       gap,
-      AutoMovieEngineVector3.scale(site.normal, normal),
+      AutoMovieCoreVector3.scale(site.normal, normal),
     ),
   );
   assert(Math.abs(normal) <= TOUCH, `the palm is ${normal} m off the shoulder`);
@@ -241,9 +241,9 @@ function checkShoulder(
     assert(
       observed.every(
         (frame) =>
-          AutoMovieEngineVector3.distance(
-            entry[AutoMovieEngineBoneIndex[toe]]!.worldPosition,
-            frame[AutoMovieEngineBoneIndex[toe]]!.worldPosition,
+          AutoMovieCoreVector3.distance(
+            entry[AutoMovieCoreBoneIndex[toe]]!.worldPosition,
+            frame[AutoMovieCoreBoneIndex[toe]]!.worldPosition,
           ) <= TOUCH,
       ),
       toe + " retains its world support at the sampled approach frames",
@@ -271,7 +271,7 @@ function kiss(
   const part: number = at(segment, "part");
   assert(contact < part, name + " holds");
   function gap(seconds: number): number {
-    return AutoMovieEngineVector3.distance(
+    return AutoMovieCoreVector3.distance(
       skin(film, actor, "mouth", seconds),
       skin(film, target, region, seconds),
     );
@@ -328,8 +328,8 @@ function skin(
 ): IAutoMovieVector3 {
   const frame: IAutoMovieHumanoidSurfaces.IFrame = body(film, subject).surfaces
     .regions[region];
-  return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(
-    film.bones(subject)(seconds)[AutoMovieEngineBoneIndex[frame.bone]]!,
+  return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(
+    film.bones(subject)(seconds)[AutoMovieCoreBoneIndex[frame.bone]]!,
   );
 }
 
@@ -359,9 +359,9 @@ function continuous(
       subject,
     )(seconds + STEP);
     for (const site of LANDMARKS) {
-      const distance: number = AutoMovieEngineVector3.distance(
-        prior[AutoMovieEngineBoneIndex[site]]!.worldPosition,
-        next[AutoMovieEngineBoneIndex[site]]!.worldPosition,
+      const distance: number = AutoMovieCoreVector3.distance(
+        prior[AutoMovieCoreBoneIndex[site]]!.worldPosition,
+        next[AutoMovieCoreBoneIndex[site]]!.worldPosition,
       );
       assert(
         distance <= FACE,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineEnvelope,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreEnvelope,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanDigitLine,
@@ -30,7 +30,7 @@ export function humanDigitLineBuild(
     total += leg.length;
     joints.push(total);
   }
-  const smooth = AutoMovieEngineEnvelope.prepareSmooth();
+  const smooth = AutoMovieCoreEnvelope.prepareSmooth();
   function heading(s: number): AutoMovieVector3Tuple {
     let d: AutoMovieVector3Tuple = legs[0]!.direction;
     for (let i: number = 0; i + 1 < legs.length; i++) {
@@ -79,7 +79,7 @@ export function humanDigitLineBuild(
  */
 function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   // A zero vector stays zero.
-  return AutoMovieEngineSolidVector.unit(a) ?? [0, 0, 0];
+  return AutoMovieCoreSolidVector.unit(a) ?? [0, 0, 0];
 }
 
 /**

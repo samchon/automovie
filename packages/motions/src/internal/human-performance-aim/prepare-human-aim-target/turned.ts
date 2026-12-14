@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -9,12 +9,12 @@ export function turned(
   v: IAutoMovieVector3,
 ): IAutoMovieVector3 {
   const left: IAutoMovieVector3 = { x: forward.z, y: 0, z: -forward.x };
-  return AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(left, v.x), {
+  return AutoMovieCoreVector3.add(
+    AutoMovieCoreVector3.add(AutoMovieCoreVector3.scale(left, v.x), {
       x: 0,
       y: v.y,
       z: 0,
     }),
-    AutoMovieEngineVector3.scale(forward, v.z),
+    AutoMovieCoreVector3.scale(forward, v.z),
   );
 }

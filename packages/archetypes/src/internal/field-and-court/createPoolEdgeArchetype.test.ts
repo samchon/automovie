@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createPoolEdgeArchetype } from "./createPoolEdgeArchetype";
@@ -43,10 +43,10 @@ describe("createPoolEdgeArchetype", (): void => {
     const platform = block.affordance("platform");
     near(platform.frame.translation.y, -0.3 + 0.6, "top above the water");
     const front = block.affordance("front").frame.translation;
-    const offset = AutoMovieEngineVector3.subtract(front, platform.frame.translation);
+    const offset = AutoMovieCoreVector3.subtract(front, platform.frame.translation);
     const angle: number = (10 * Math.PI) / 180;
-    near(AutoMovieEngineVector3.dot(offset, AutoMovieEngineVector3.create(0, Math.cos(angle), Math.sin(angle))), 0, "front on the top plane");
-    near(AutoMovieEngineVector3.length(offset), 0.25, "half the top ahead");
+    near(AutoMovieCoreVector3.dot(offset, AutoMovieCoreVector3.create(0, Math.cos(angle), Math.sin(angle))), 0, "front on the top plane");
+    near(AutoMovieCoreVector3.length(offset), 0.25, "half the top ahead");
     assert(front.y < platform.frame.translation.y, "the top falls toward the water");
     assert(front.z <= 0, "the front stays inside the wall's line");
   });

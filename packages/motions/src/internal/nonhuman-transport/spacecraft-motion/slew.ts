@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionAttitude,
-  type AutoMovieEngineMotionProfile,
-  type IAutoMovieEngineKernelError,
-} from "@automovie/engine";
+  AutoMovieCoreMotionAttitude,
+  type AutoMovieCoreMotionProfile,
+  type IAutoMovieCoreKernelError,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionFrameSample,
@@ -16,17 +16,17 @@ import { bindEntityRootMotion } from "../bindEntityRootMotion";
 /**
  * Turn a spacecraft in place between two attitudes at rest.
  *
- * @see AutoMovieEngineMotionAttitude.prepareSlew
+ * @see AutoMovieCoreMotionAttitude.prepareSlew
  */
 export function slew<Link extends string>(
   props: AutoMovieMotionSpacecraft.ISlew<Link>,
-): IAutoMovieResult<IAutoMovieMotionEntityPlan<Link>, IAutoMovieEngineKernelError<AutoMovieEngineMotionProfile.ProfileRefusal>, null> {
+): IAutoMovieResult<IAutoMovieMotionEntityPlan<Link>, IAutoMovieCoreKernelError<AutoMovieCoreMotionProfile.ProfileRefusal>, null> {
   const position: IAutoMovieVector3 = { ...props.position };
-  const turn: ReturnType<typeof AutoMovieEngineMotionAttitude.prepareSlew> = AutoMovieEngineMotionAttitude.prepareSlew(
+  const turn: ReturnType<typeof AutoMovieCoreMotionAttitude.prepareSlew> = AutoMovieCoreMotionAttitude.prepareSlew(
     props.turn,
   );
   if (!turn.success) return turn;
-  const { start, end, at }: AutoMovieEngineMotionAttitude.ISlewPlan = turn.value;
+  const { start, end, at }: AutoMovieCoreMotionAttitude.ISlewPlan = turn.value;
   return bindEntityRootMotion(props.entity, {
     start,
     end,
@@ -35,7 +35,7 @@ export function slew<Link extends string>(
       { label: "slewEnd", time: end },
     ],
     at: (time: number): IAutoMovieMotionFrameSample => {
-      const { rotation, angularVelocity }: AutoMovieEngineMotionAttitude.IState =
+      const { rotation, angularVelocity }: AutoMovieCoreMotionAttitude.IState =
         at(time);
       return {
         transform: { position: { ...position }, rotation },

@@ -1,5 +1,5 @@
 import { vclose } from "@automovie/config";
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -129,7 +129,7 @@ describe("prepareStandPosture", () => {
         placed.find((segment): boolean => segment.bone === "spine")!;
       return Math.min(...arm.shapes.flatMap((a: IAutoMoviePhysicalShape): number[] =>
         spine.shapes.map((b: IAutoMoviePhysicalShape): number =>
-          AutoMovieEnginePhysics.prepareShapePairContact(a, b)(arm.pose, spine.pose).distance,
+          AutoMovieCorePhysics.prepareShapePairContact(a, b)(arm.pose, spine.pose).distance,
         ),
       ));
     }

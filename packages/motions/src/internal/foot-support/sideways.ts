@@ -6,7 +6,7 @@ import { HUMAN_FOOT_RELAX_ROLL_MOST } from "./HUMAN_FOOT_RELAX_ROLL_MOST";
 /**
  * How far a foot must roll past the roll asked of it so the ankle stays within
  * its range: the shank's lean across the foot from the vertical, the hip over
- * the ankle, less the ankle's own roll range (`AutoMovieEngineDefaultHumanoidRom`'s foot
+ * the ankle, less the ankle's own roll range (`AutoMovieCoreDefaultHumanoidRom`'s foot
  * abduction), signed as `humanFootRoll`.
  * Parameter hip: The hip joint, world metres.
  * Parameter ankle: The ankle joint, world metres.

@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -56,7 +56,7 @@ export function flightArc<Instant extends string>(
       reason: `the arc ends at ${end.toFixed(3)} s, not after its take-off at ${start.toFixed(3)} s`,
       fix: "end the arc at an instant after its take-off",
     }, context.offset + end);
-  const g: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
+  const g: number = props.gravity ?? AutoMovieCoreGravity.STANDARD;
   if (g < 0)
     return refuseHumanMotion({
       kind: "parameter",

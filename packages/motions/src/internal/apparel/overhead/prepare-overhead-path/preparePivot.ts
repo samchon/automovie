@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -11,5 +11,5 @@ export function preparePivot(
   local: IAutoMovieVector3,
 ): (frame: IAutoMovieRigidTransform) => IAutoMovieVector3 {
   return (frame: IAutoMovieRigidTransform): IAutoMovieVector3 =>
-    AutoMovieEngineRigidTransform.preparePoint(frame)(local);
+    AutoMovieCoreRigidTransform.preparePoint(frame)(local);
 }

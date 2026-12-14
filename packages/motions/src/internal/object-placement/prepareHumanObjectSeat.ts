@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -87,23 +87,23 @@ export function prepareHumanObjectSeat(
     placement: IAutoMovieMotionHumanObject.IPlacement,
   ): IAutoMovieMotionHumanSeated.ISeat => {
     const world: IAutoMovieRigidTransform = frame(placement);
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.multiply(world.rotation, found.frame.rotation),
+    const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.multiply(world.rotation, found.frame.rotation),
       { x: 0, y: 0, z: 1 },
     );
     const rests: IHumanSeatDeclaredSupport = footrests.value(world);
     const holds: IHumanSeatDeclaredSupport = handholds.value(world);
     return {
-      at: AutoMovieEngineVector3.add(
+      at: AutoMovieCoreVector3.add(
         world.position,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           world.rotation,
           found.frame.translation,
         ),
       ),
       yaw: (Math.atan2(forward.x, forward.z) * 180) / Math.PI,
       ...readHumanObjectSeatTilt(
-        AutoMovieEngineQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(
           world.rotation,
           found.frame.rotation,
         ),

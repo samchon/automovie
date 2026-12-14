@@ -3,7 +3,7 @@ import type { IAutoMovieResult } from "@automovie/interface";
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { createStageShaftTokenArchetype } from "./createStageShaftTokenArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -44,6 +44,6 @@ test("runs an arrow's shaft the whole length, the tip at its end and the nock at
   assert.deepEqual(arrow.affordance("tip").frame.translation, { x: 0, y: length, z: 0 });
   const nock = arrow.affordance("nock");
   assert.deepEqual(nock.frame.translation, { x: 0, y: 0, z: 0 });
-  assert.ok(vclose(AutoMovieEngineQuaternion.rotateVector(nock.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 }, 1e-12));
+  assert.ok(vclose(AutoMovieCoreQuaternion.rotateVector(nock.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 }, 1e-12));
   assert.equal(arrow.affordance("nockGrip").frame.translation.y, arrow.affordance("nockGrip").length);
 });

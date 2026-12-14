@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -36,7 +36,7 @@ export function admitFitGeometry(
     const before: number = errors.length;
     for (const [which, landmark] of goal.at.entries()) {
       for (const point of landmark) {
-        if (bones[AutoMovieEngineBoneIndex[point.bone]] !== undefined) continue;
+        if (bones[AutoMovieCoreBoneIndex[point.bone]] !== undefined) continue;
         errors.push(toHumanMotionError({
           kind: "affordance",
           axis: `angles[${index}].at[${which}]`,
@@ -55,15 +55,15 @@ export function admitFitGeometry(
     const vertex: IAutoMovieVector3 = prepareHumanFitGoalsLandmark(centre)(
       bones,
     );
-    const first: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const first: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       prepareHumanFitGoalsLandmark(a)(bones),
       vertex,
     );
-    const last: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const last: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       prepareHumanFitGoalsLandmark(b)(bones),
       vertex,
     );
-    if (AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(first, last)) > 0) continue;
+    if (AutoMovieCoreVector3.length(AutoMovieCoreVector3.cross(first, last)) > 0) continue;
     errors.push(toHumanMotionError({
       kind: "parameter",
       axis: `angles[${index}].at`,

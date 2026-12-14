@@ -9,7 +9,7 @@ import type { AutoMovieEnvelopeFaceAspect } from "./AutoMovieEnvelopeFaceAspect"
  * between. What is left over is the envelope, which is precisely the population
  * a facade, corner, and roof review is counted over.
  *
- * Produced by `AutoMovieEngineBuiltEnvironment.environmentEnvelopeFaces`,
+ * Produced by `AutoMovieCoreBuiltEnvironment.environmentEnvelopeFaces`,
  * sorted by boundary id in code-unit order. A boundary with no face, with no
  * space or more than one, or whose one space is not in the record yields no
  * record; a space no building unit owns makes the producer throw.

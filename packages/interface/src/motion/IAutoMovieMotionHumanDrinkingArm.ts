@@ -35,7 +35,7 @@ export namespace IAutoMovieMotionHumanDrinkingArm {
 
     /**
      * The forearm's clinical twist, degrees, pronation positive
-     * (`AutoMovieEngineHumanoidRestFrame`); what `room` is measured from, read by the
+     * (`AutoMovieCoreHumanoidRestFrame`); what `room` is measured from, read by the
      * refusal.
      */
     twist: number;

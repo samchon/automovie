@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -32,11 +32,11 @@ describe("prepareSupportInterval precompiled root curves and holds", () => {
     const midHold: IAutoMovieMotionHumanPosture = read(0.5 * (tPlank + tHeld), [], undefined, context.entry.posture);
     const endHold: IAutoMovieMotionHumanPosture = read(tHeld, [], undefined, context.entry.posture);
     assert.ok(
-      AutoMovieEngineVector3.distance(startHold.root, midHold.root) <= AutoMovieEngineFilmTolerance.REFINEMENT,
+      AutoMovieCoreVector3.distance(startHold.root, midHold.root) <= AutoMovieCoreFilmTolerance.REFINEMENT,
       "plank hold root must remain stationary at midpoint",
     );
     assert.ok(
-      AutoMovieEngineVector3.distance(startHold.root, endHold.root) <= AutoMovieEngineFilmTolerance.REFINEMENT,
+      AutoMovieCoreVector3.distance(startHold.root, endHold.root) <= AutoMovieCoreFilmTolerance.REFINEMENT,
       "plank hold root must remain stationary at end",
     );
 
@@ -49,7 +49,7 @@ describe("prepareSupportInterval precompiled root curves and holds", () => {
       structuredClone(read(t, [], undefined, context.entry.posture)),
     );
     for (let i: number = 1; i < forward.length; ++i) {
-      const step: number = AutoMovieEngineVector3.distance(forward[i - 1]!.root, forward[i]!.root);
+      const step: number = AutoMovieCoreVector3.distance(forward[i - 1]!.root, forward[i]!.root);
       assert.ok(step < 0.25, `root jumped ${step} m between frames ${i - 1} and ${i}`);
     }
     for (let i: number = times.length - 1; i >= 0; --i) {

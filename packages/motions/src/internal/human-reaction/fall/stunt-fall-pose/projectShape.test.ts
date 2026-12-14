@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -28,22 +28,22 @@ const LOCAL: IAutoMovieRigidTransform = {
 const NORMALS: readonly IAutoMovieVector3[] = [
   { x: 0, y: 1, z: 0 },
   { x: 0, y: -1, z: 0 },
-  AutoMovieEngineVector3.normalize({ x: 1, y: 1, z: 0.5 }),
-  AutoMovieEngineVector3.normalize({ x: -0.3, y: 0.2, z: -1 }),
+  AutoMovieCoreVector3.normalize({ x: 1, y: 1, z: 0.5 }),
+  AutoMovieCoreVector3.normalize({ x: -0.3, y: 0.2, z: -1 }),
 ];
 
 /** The least height along the normal over the shape's placed defining points. */
 function least(points: readonly IAutoMovieVector3[], normal: IAutoMovieVector3, inflate: number): number {
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(POSE.rotation, LOCAL.rotation);
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(POSE.rotation, LOCAL.rotation);
+  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     POSE.position,
-    AutoMovieEngineQuaternion.rotateVector(POSE.rotation, LOCAL.position),
+    AutoMovieCoreQuaternion.rotateVector(POSE.rotation, LOCAL.position),
   );
   return (
     Math.min(
       ...points.map((p: IAutoMovieVector3): number =>
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.add(centre, AutoMovieEngineQuaternion.rotateVector(rotation, p)),
+        AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.add(centre, AutoMovieCoreQuaternion.rotateVector(rotation, p)),
           normal,
         ),
       ),

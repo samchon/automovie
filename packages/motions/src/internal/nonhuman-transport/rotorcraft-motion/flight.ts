@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionRotorcraft,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreMotionRotorcraft,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 
 import type { AutoMovieMotionRotorcraft } from "../../../entity/AutoMovieMotionRotorcraft";
 import { holdEntityPlan } from "../holdEntityPlan";
@@ -16,8 +16,8 @@ export function flight<Link extends string>(
   props: AutoMovieMotionRotorcraft.IFlight<Link>,
 ): AutoMovieMotionRotorcraft.IResult<Link> {
   const { entity, start, course }: AutoMovieMotionRotorcraft.IFlight<Link> = props;
-  const flight: ReturnType<typeof AutoMovieEngineMotionRotorcraft.prepare> =
-    AutoMovieEngineMotionRotorcraft.prepare(course);
+  const flight: ReturnType<typeof AutoMovieCoreMotionRotorcraft.prepare> =
+    AutoMovieCoreMotionRotorcraft.prepare(course);
   if (!flight.success) {
     const entry = course.waypoints[0];
     return {
@@ -28,7 +28,7 @@ export function flight<Link extends string>(
             entity,
             {
               position: entry.position,
-              rotation: AutoMovieEngineQuaternion.prepareFromEuler()({
+              rotation: AutoMovieCoreQuaternion.prepareFromEuler()({
                 order: "YXZ",
                 x: 0,
                 y: (entry.heading ?? 0) % 360,

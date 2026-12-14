@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineSpace } from "@automovie/engine";
+import { AutoMovieCoreSpace } from "@automovie/core";
 import type { IAutoMovieError } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -24,7 +24,7 @@ test("a saved route previews a moving prefix with its blocking witness", (): voi
   const { act, person, to } = SceneBuild;
   const mesh = {
     area: {
-      outer: AutoMovieEngineSpace.footprintRing([to(-4, -2), to(4, -2), to(4, 8), to(-4, 8)]),
+      outer: AutoMovieCoreSpace.footprintRing([to(-4, -2), to(4, -2), to(4, 8), to(-4, 8)]),
       holes: [],
     },
     obstacles: [{ footprint: [to(-1, 2), to(1, 2), to(1, 4), to(-1, 4)] }],

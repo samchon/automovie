@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -57,8 +57,8 @@ export function createMicrophoneArchetype(
     builder.rod(
       "handle",
       tail / 2,
-      AutoMovieEngineVector3.create(0, axis, 0),
-      AutoMovieEngineVector3.create(neck, axis, 0),
+      AutoMovieCoreVector3.create(0, axis, 0),
+      AutoMovieCoreVector3.create(neck, axis, 0),
       {
         color: "#3a3d42",
       },
@@ -66,7 +66,7 @@ export function createMicrophoneArchetype(
     builder.ball(
       "grille",
       head / 2,
-      AutoMovieEngineVector3.create(neck + head / 2, axis, 0),
+      AutoMovieCoreVector3.create(neck + head / 2, axis, 0),
       {
         color: "#b9bcc0",
       },
@@ -76,9 +76,9 @@ export function createMicrophoneArchetype(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(neck / 2, axis, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(neck / 2, axis, 0),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "power",
@@ -90,9 +90,9 @@ export function createMicrophoneArchetype(
       kind: "socket",
       direction: "along",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(length, axis, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(length, axis, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
     });
@@ -107,8 +107,8 @@ export function createMicrophoneArchetype(
     builder.rod(
       `leg-${k + 1}`,
       legR,
-      AutoMovieEngineVector3.create(0, MICROPHONE_ESTIMATES.hub, 0),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(0, MICROPHONE_ESTIMATES.hub, 0),
+      AutoMovieCoreVector3.create(
         (Math.cos(angle) * d.spread!) / 2,
         legR,
         (-Math.sin(angle) * d.spread!) / 2,
@@ -120,8 +120,8 @@ export function createMicrophoneArchetype(
   builder.rod(
     "lower-tube",
     MICROPHONE_ESTIMATES.lower / 2,
-    AutoMovieEngineVector3.create(0, MICROPHONE_ESTIMATES.hub, 0),
-    AutoMovieEngineVector3.create(0, sleeve, 0),
+    AutoMovieCoreVector3.create(0, MICROPHONE_ESTIMATES.hub, 0),
+    AutoMovieCoreVector3.create(0, sleeve, 0),
     {
       color: "#2b2b2e",
     },
@@ -129,8 +129,8 @@ export function createMicrophoneArchetype(
   builder.rod(
     "upper-tube",
     MICROPHONE_ESTIMATES.upper / 2,
-    AutoMovieEngineVector3.create(0, sleeve - MICROPHONE_ESTIMATES.overlap, 0),
-    AutoMovieEngineVector3.create(0, low, 0),
+    AutoMovieCoreVector3.create(0, sleeve - MICROPHONE_ESTIMATES.overlap, 0),
+    AutoMovieCoreVector3.create(0, low, 0),
     {
       color: "#55595f",
     },
@@ -138,16 +138,16 @@ export function createMicrophoneArchetype(
   builder.rod(
     "boom",
     MICROPHONE_ESTIMATES.upper / 2,
-    AutoMovieEngineVector3.create(0, low, 0),
-    AutoMovieEngineVector3.create(0, low, d.boom!),
+    AutoMovieCoreVector3.create(0, low, 0),
+    AutoMovieCoreVector3.create(0, low, d.boom!),
     {
       color: "#55595f",
     },
   );
   builder.box(
     "clip",
-    AutoMovieEngineVector3.create(0.03, MICROPHONE_ESTIMATES.clip, 0.03),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(0.03, MICROPHONE_ESTIMATES.clip, 0.03),
+    AutoMovieCoreVector3.create(
       0,
       low + MICROPHONE_ESTIMATES.clip / 2,
       d.boom!,
@@ -160,9 +160,9 @@ export function createMicrophoneArchetype(
     id: "height",
     kind: "slider",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, low, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, low, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     travel: d.maxHeight! - low,
@@ -172,7 +172,7 @@ export function createMicrophoneArchetype(
     id: "clip",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, low, d.boom!),
+      AutoMovieCoreVector3.create(0, low, d.boom!),
     ),
     extent: null,
     rides: "height",

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePlanarGeometry,
-  AutoMovieEnginePlanarRegion,
-} from "@automovie/engine";
+  AutoMovieCorePlanarGeometry,
+  AutoMovieCorePlanarRegion,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieGeometryError,
@@ -40,12 +40,12 @@ export function buildingWalkable(
     ...slab.slice(walls.length),
   ];
   if (
-    !AutoMovieEnginePlanarGeometry.polygonInside(outer, walls[0]!) ||
+    !AutoMovieCorePlanarGeometry.polygonInside(outer, walls[0]!) ||
     walls
       .slice(1)
       .some(
         (hole: IAutoMovieProfilePoint[], index: number): boolean =>
-          !AutoMovieEnginePlanarGeometry.polygonInside(
+          !AutoMovieCorePlanarGeometry.polygonInside(
             hole,
             physical[index + 1]!,
           ),
@@ -53,16 +53,16 @@ export function buildingWalkable(
   )
     return refuseBuildingInput(path, setback, `${path} cannot retain a usable floor between its walls`,
       "Reduce the wall thickness or enlarge the room.");
-  const triangulated = AutoMovieEnginePlanarRegion.triangulate(
+  const triangulated = AutoMovieCorePlanarRegion.triangulate(
     { outer, holes },
     `${path} support`,
   );
   if (!triangulated.success) return triangulated;
   const region: IAutoMovieRegionTriangulation = triangulated.value;
   if (
-    AutoMovieEnginePlanarGeometry.pointInPolygon(anchor, outer) &&
+    AutoMovieCorePlanarGeometry.pointInPolygon(anchor, outer) &&
     !holes.some((hole: IAutoMovieProfilePoint[]): boolean =>
-      AutoMovieEnginePlanarGeometry.pointInPolygon(anchor, hole),
+      AutoMovieCorePlanarGeometry.pointInPolygon(anchor, hole),
     )
   )
     return { ...triangulated, value: { rings: [outer, ...holes], anchor } };

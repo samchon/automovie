@@ -1,6 +1,6 @@
 /**
  * The furthest a planted leg's line leans to the side of its foot, degrees:
- * 5° inside the ankle's 25° of inversion and eversion (AutoMovieEngineDefaultHumanoidRom),
+ * 5° inside the ankle's 25° of inversion and eversion (AutoMovieCoreDefaultHumanoidRom),
  * provisional room for the pelvis's drop and list.
  */
 export const WALK_HEADING_ROLL: number = 20;

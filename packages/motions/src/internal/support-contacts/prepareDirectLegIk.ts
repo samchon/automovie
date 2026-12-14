@@ -1,12 +1,12 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineDefaultHumanoidRom,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematicsJointRotation,
-  AutoMovieEngineMotionTwoBone,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreDefaultHumanoidRom,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematicsJointRotation,
+  AutoMovieCoreMotionTwoBone,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -42,7 +42,7 @@ export function prepareDirectLegIk(
   function prepareSide(side: AutoMovieHumanSide) {
     const chainConstants = body.chains[`${side}Leg`];
     if (chainConstants === undefined) return undefined;
-    const twoBone = AutoMovieEngineMotionTwoBone.prepare({
+    const twoBone = AutoMovieCoreMotionTwoBone.prepare({
       mid: chainConstants.lowerOffset,
       end: chainConstants.effectorOffset,
       hinge: {
@@ -55,29 +55,29 @@ export function prepareDirectLegIk(
     if (!twoBone.success) return undefined;
     const { upper, lower, effector } = chainConstants.chain;
     const decompUpper =
-      AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
+      AutoMovieCoreKinematicsJointRotation.prepareDecomposeJointRotation(
         chainConstants.rig.jointBasis(upper, "directLegIk upper"),
-        AutoMovieEngineHumanoidRestFrame[upper],
+        AutoMovieCoreHumanoidRestFrame[upper],
         chainConstants.upperDomain,
       );
     const decompLower =
-      AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
+      AutoMovieCoreKinematicsJointRotation.prepareDecomposeJointRotation(
         chainConstants.rig.jointBasis(lower, "directLegIk lower"),
-        AutoMovieEngineHumanoidRestFrame[lower],
+        AutoMovieCoreHumanoidRestFrame[lower],
         chainConstants.lowerDomain,
       );
     const decompEffector =
-      AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
+      AutoMovieCoreKinematicsJointRotation.prepareDecomposeJointRotation(
         chainConstants.rig.jointBasis(effector, "directLegIk effector"),
-        AutoMovieEngineHumanoidRestFrame[effector],
+        AutoMovieCoreHumanoidRestFrame[effector],
       );
     const invLowerRotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.inverse(chainConstants.lowerRotation);
-    const upperIndex: number = AutoMovieEngineBoneIndex[upper];
-    const lowerIndex: number = AutoMovieEngineBoneIndex[lower];
-    const hipsIndex: number = AutoMovieEngineBoneIndex.hips;
+      AutoMovieCoreQuaternion.inverse(chainConstants.lowerRotation);
+    const upperIndex: number = AutoMovieCoreBoneIndex[upper];
+    const lowerIndex: number = AutoMovieCoreBoneIndex[lower];
+    const hipsIndex: number = AutoMovieCoreBoneIndex.hips;
     const effLockedTwist: boolean =
-      AutoMovieEngineDefaultHumanoidRom[effector]?.twist === null;
+      AutoMovieCoreDefaultHumanoidRom[effector]?.twist === null;
     function withinAxis(
       value: number,
       range: { min: number; max: number } | null | undefined,
@@ -92,7 +92,7 @@ export function prepareDirectLegIk(
       bone: AutoMovieHumanoidBone,
       lockedTolerance: number,
     ): readonly [number, number, number] | null {
-      const rom = AutoMovieEngineDefaultHumanoidRom[bone];
+      const rom = AutoMovieCoreDefaultHumanoidRom[bone];
       const f: number | null = withinAxis(angles.flexion, rom?.flexion, lockedTolerance);
       if (f === null) return null;
       const a: number | null = withinAxis(angles.abduction, rom?.abduction, lockedTolerance);
@@ -111,44 +111,44 @@ export function prepareDirectLegIk(
       const hips: IAutoMovieResolvedBone | undefined = bones[hipsIndex];
       const hip: IAutoMovieResolvedBone | undefined = bones[upperIndex];
       if (hips === undefined || hip === undefined) return false;
-      const toTarget: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const toTarget: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         targetPoint,
         hip.worldPosition,
       );
-      const targetLen: number = AutoMovieEngineVector3.length(toTarget);
-      let pole: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const targetLen: number = AutoMovieCoreVector3.length(toTarget);
+      let pole: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         bendPoint,
         hip.worldPosition,
       );
       if (targetLen > 1e-4) {
-        const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        const axis: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
           toTarget,
           1 / targetLen,
         );
-        const proj: number = AutoMovieEngineVector3.dot(pole, axis);
-        const perp: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+        const proj: number = AutoMovieCoreVector3.dot(pole, axis);
+        const perp: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
           pole,
           axis,
           -proj,
         );
-        if (AutoMovieEngineVector3.length(perp) < 0.03 * targetLen) {
+        if (AutoMovieCoreVector3.length(perp) < 0.03 * targetLen) {
           const lowerBone: IAutoMovieResolvedBone | undefined = bones[lowerIndex];
           if (lowerBone === undefined) return false;
           const hingeWorld: IAutoMovieVector3 =
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               lowerBone.worldRotation,
               chainConstants.hinge,
             );
-          const forwardPole: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+          const forwardPole: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
             axis,
             hingeWorld,
           );
-          if (AutoMovieEngineVector3.length(forwardPole) <= 1e-4) return false;
+          if (AutoMovieCoreVector3.length(forwardPole) <= 1e-4) return false;
           pole = forwardPole;
         }
       }
       const upperRestWorld: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(
           hips.worldRotation,
           chainConstants.upperRotation,
         );
@@ -161,20 +161,20 @@ export function prepareDirectLegIk(
           ...(twist === 0 ? {} : { twist }),
         });
         const qLowerLocal: IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.multiply(invLowerRotation, placed.mid);
+          AutoMovieCoreQuaternion.multiply(invLowerRotation, placed.mid);
         const lowerWorldRot: IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.multiply(upperRestWorld, placed.root),
+          AutoMovieCoreQuaternion.multiply(
+            AutoMovieCoreQuaternion.multiply(upperRestWorld, placed.root),
             placed.mid,
           );
         const effRestWorld: IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(
             lowerWorldRot,
             chainConstants.effectorBaseRotation,
           );
         const qEffLocal: IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.inverse(effRestWorld),
+          AutoMovieCoreQuaternion.multiply(
+            AutoMovieCoreQuaternion.inverse(effRestWorld),
             targetRotation,
           );
         return {

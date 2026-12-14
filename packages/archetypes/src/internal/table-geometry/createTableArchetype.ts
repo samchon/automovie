@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -66,8 +66,8 @@ export function createTableArchetype(
   const slab: number = kind === "pupilDesk" ? TABLE_PUPIL_TOP : 0.04;
   builder.box(
     "top",
-    AutoMovieEngineVector3.create(length, slab, depth),
-    AutoMovieEngineVector3.create(0, height - slab / 2, 0),
+    AutoMovieCoreVector3.create(length, slab, depth),
+    AutoMovieCoreVector3.create(0, height - slab / 2, 0),
     { color: "#a9825a" },
   );
   if (kind === "altar") {
@@ -80,8 +80,8 @@ export function createTableArchetype(
     ] as const)
       builder.box(
         name,
-        AutoMovieEngineVector3.create(wide, height - slab, deep),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(wide, height - slab, deep),
+        AutoMovieCoreVector3.create(
           sx * (length / 2 - TABLE_LEG_INSET - wide / 2),
           (height - slab) / 2,
           0,
@@ -97,8 +97,8 @@ export function createTableArchetype(
       kind === "bar" ? KNEE : TABLE_COUNTER_OVERHANG;
     builder.box(
       "base",
-      AutoMovieEngineVector3.create(length, height - slab, depth - overhang),
-      AutoMovieEngineVector3.create(0, (height - slab) / 2, -overhang / 2),
+      AutoMovieCoreVector3.create(length, height - slab, depth - overhang),
+      AutoMovieCoreVector3.create(0, (height - slab) / 2, -overhang / 2),
       { color: "#d9d5cc", density: 0.3 },
     );
   } else
@@ -111,12 +111,12 @@ export function createTableArchetype(
       builder.rod(
         name,
         TABLE_LEG_RADIUS,
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           sx * (length / 2 - TABLE_LEG_INSET),
           0,
           sz * (depth / 2 - TABLE_LEG_INSET),
         ),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           sx * (length / 2 - TABLE_LEG_INSET),
           height - slab,
           sz * (depth / 2 - TABLE_LEG_INSET),
@@ -128,7 +128,7 @@ export function createTableArchetype(
     id: "top",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, 0),
+      AutoMovieCoreVector3.create(0, height, 0),
     ),
     extent: null,
     width: length,
@@ -138,13 +138,13 @@ export function createTableArchetype(
     id: "stack",
     kind: "stack-top",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, 0),
+      AutoMovieCoreVector3.create(0, height, 0),
     ),
     extent: [
-      AutoMovieEngineVector3.create(-length / 2, 0, -depth / 2),
-      AutoMovieEngineVector3.create(length / 2, 0, -depth / 2),
-      AutoMovieEngineVector3.create(length / 2, 0, depth / 2),
-      AutoMovieEngineVector3.create(-length / 2, 0, depth / 2),
+      AutoMovieCoreVector3.create(-length / 2, 0, -depth / 2),
+      AutoMovieCoreVector3.create(length / 2, 0, -depth / 2),
+      AutoMovieCoreVector3.create(length / 2, 0, depth / 2),
+      AutoMovieCoreVector3.create(-length / 2, 0, depth / 2),
     ],
   });
 
@@ -159,13 +159,13 @@ export function createTableArchetype(
       id,
       kind: "ledge",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           (x * length) / 2,
           height,
           (z * depth) / 2,
         ),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(z, 0, -x),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(z, 0, -x),
       ),
       extent: null,
       length: span,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanHand,
@@ -41,10 +41,10 @@ export function handFacing(
   const fingers: IAutoMovieVector3 = fingerDirection.value(0);
   const palm: IAutoMovieVector3 = palmDirection.value(0);
   if (
-    AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.cross(
-        AutoMovieEngineVector3.normalize(fingers),
-        AutoMovieEngineVector3.normalize(palm),
+    AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.cross(
+        AutoMovieCoreVector3.normalize(fingers),
+        AutoMovieCoreVector3.normalize(palm),
       ),
     ) < PARALLEL
   )

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -30,8 +30,8 @@ export function createStageShaftTokenArchetype(
     builder.rod(
       "shaft",
       r,
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, length - head, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, length - head, 0),
       {
         color: "#b98d5b",
         surface: "wood",
@@ -41,8 +41,8 @@ export function createStageShaftTokenArchetype(
       builder.rod(
         "head",
         d.headWidth! / 2,
-        AutoMovieEngineVector3.create(0, length - head, 0),
-        AutoMovieEngineVector3.create(0, length, 0),
+        AutoMovieCoreVector3.create(0, length - head, 0),
+        AutoMovieCoreVector3.create(0, length, 0),
         {
           color: "#55595f",
           density: PROJECTILE_STEEL_OVER_ASH,
@@ -54,9 +54,9 @@ export function createStageShaftTokenArchetype(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, (length - head) / 2, 0),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, (length - head) / 2, 0),
+        AutoMovieCoreVector3.create(0, 0, -1),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "precision",
@@ -70,9 +70,9 @@ export function createStageShaftTokenArchetype(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, STAGE_SHAFT_TOKEN_PINCH, 0),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, STAGE_SHAFT_TOKEN_PINCH, 0),
+        AutoMovieCoreVector3.create(0, 0, -1),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "precision",
@@ -83,9 +83,9 @@ export function createStageShaftTokenArchetype(
       id: "nock",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, 0, 0),
-        AutoMovieEngineVector3.create(0, -1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(0, 0, 0),
+        AutoMovieCoreVector3.create(0, -1, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
     });
@@ -94,7 +94,7 @@ export function createStageShaftTokenArchetype(
       kind: "surface",
       direction: "along",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, length, 0),
+        AutoMovieCoreVector3.create(0, length, 0),
       ),
       extent: null,
     });

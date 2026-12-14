@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -39,7 +39,7 @@ export function prepareHumanLegReader(
   const w: number = fixed.w;
   const forward: IAutoMovieVector3 = humanFrameForward(humanFootHeading(fixed));
   const rest: IAutoMovieVector3 = {
-    ...body.rest[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!,
+    ...body.rest[AutoMovieCoreBoneIndex[`${side}LowerLeg`]]!,
   };
   const contact: IAutoMovieVector3 | undefined = mayPlant
     ? prepareHumanFootOffset(body, side, "mtp")()
@@ -57,7 +57,7 @@ export function prepareHumanLegReader(
       Object.is(rotation.y, y) &&
       Object.is(rotation.z, z) &&
       Object.is(rotation.w, w)
-        ? AutoMovieEngineVector3.add(
+        ? AutoMovieCoreVector3.add(
             prepareHumanFramePoint({ origin: posture.root, yaw: posture.yaw })(
               rest,
             ),

@@ -1,4 +1,4 @@
-import { AutoMovieEngineCurveMath64 } from "@automovie/engine";
+import { AutoMovieCoreCurveMath64 } from "@automovie/core";
 import type {
   AutoMovieHumanSex,
   AutoMovieVector3Tuple,
@@ -95,7 +95,7 @@ export function humanCanonicalBindOf(params: IAutoMovieHumanParameters): AutoMov
 
   // The trunk joints' forward place: the line from the mid-hip to the neck
   // base, given as the two samples the skeleton law interpolates between.
-  const pelvis: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.mix(
+  const pelvis: AutoMovieVector3Tuple = AutoMovieCoreCurveMath64.mix(
     limbs.leg("left").hip,
     limbs.leg("right").hip,
     0.5,

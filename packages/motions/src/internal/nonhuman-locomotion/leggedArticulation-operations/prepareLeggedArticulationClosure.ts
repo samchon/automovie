@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionChain,
   IAutoMovieQuaternion,
@@ -42,16 +42,16 @@ export function prepareLeggedArticulationClosure(
   const bent: number = n - 2;
   const first: number = n - 4;
   const offset: IAutoMovieVector3 = chain[n - 1]!.rest.position;
-  const length: number = AutoMovieEngineVector3.length(offset);
+  const length: number = AutoMovieCoreVector3.length(offset);
   const restTip: IAutoMovieQuaternion = chain[n - 1]!.rest.rotation;
-  const inverseTip: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverseTip: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     restTip,
   );
   // The pair's span: the sum and difference of its two links' lengths.
-  const upper: number = AutoMovieEngineVector3.length(
+  const upper: number = AutoMovieCoreVector3.length(
     chain[first + 1]!.rest.position,
   );
-  const lower: number = AutoMovieEngineVector3.length(
+  const lower: number = AutoMovieCoreVector3.length(
     chain[bent]!.rest.position,
   );
   const near: number = Math.abs(upper - lower);
@@ -90,13 +90,13 @@ export function prepareLeggedArticulationClosure(
       first === 0 ? parent : frames[first - 1]!;
     const root: IAutoMovieVector3 = frames[first]!.position;
     let attitude: IAutoMovieQuaternion = guide?.distal ?? frames[bent]!.rotation;
-    let target: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    let target: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       tip,
-      AutoMovieEngineQuaternion.rotateVector(attitude, offset),
+      AutoMovieCoreQuaternion.rotateVector(attitude, offset),
     );
     // Bring the bent link's origin into the pair's span by turning the bent
     // link about the foot's joint.
-    const distance: number = AutoMovieEngineVector3.distance(target, root);
+    const distance: number = AutoMovieCoreVector3.distance(target, root);
     if (distance > far || distance < near) {
       const moved: IAutoMovieVector3 | null = onSpan(
         root,
@@ -117,20 +117,20 @@ export function prepareLeggedArticulationClosure(
       // itself, take its remaining turn at the previous joint. The sole
       // attitude and plant stay fixed while the proximal pair retargets the
       // preceding origin.
-      const changed: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.multiply(
+      const changed: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(
             rotation,
-            AutoMovieEngineQuaternion.inverse(allowed),
+            AutoMovieCoreQuaternion.inverse(allowed),
           ),
           inverseTip,
         ),
       );
-      const relocated: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const relocated: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         tip,
-        AutoMovieEngineQuaternion.rotateVector(changed, offset),
+        AutoMovieCoreQuaternion.rotateVector(changed, offset),
       );
-      const span: number = AutoMovieEngineVector3.distance(relocated, root);
+      const span: number = AutoMovieCoreVector3.distance(relocated, root);
       if (near <= span && span <= far) {
         attitude = changed;
         target = relocated;
@@ -147,7 +147,7 @@ export function prepareLeggedArticulationClosure(
     const authored: IAutoMovieVector3 | undefined =
       guide?.distal === undefined ? guide?.bend : undefined;
     const pole: IAutoMovieVector3 = authored ??
-      AutoMovieEngineVector3.subtract(frames[first + 1]!.position, root);
+      AutoMovieCoreVector3.subtract(frames[first + 1]!.position, root);
     const pair: readonly IAutoMovieQuaternion[] | null =
       bending(turns, base, root, target, pole) ??
       (authored === undefined
@@ -165,7 +165,7 @@ export function prepareLeggedArticulationClosure(
       upperFrame,
       rotations[first + 1]!,
     );
-    const bentRest: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const bentRest: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       carried.rotation,
       chain[bent]!.rest.rotation,
     );
@@ -177,9 +177,9 @@ export function prepareLeggedArticulationClosure(
     // the plant fixed, and must fit all three affected joints.
     if (pair !== null && (rotations[first] !== pair[0] ||
         rotations[first + 1] !== pair[1])) {
-      const actual: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const actual: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         carried.position,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           carried.rotation,
           chain[bent]!.rest.position,
         ),
@@ -196,7 +196,7 @@ export function prepareLeggedArticulationClosure(
     rotations[n - 1] = bentAllowed === bentAsked
       ? allowed
       : project[n - 1]!(terminal(
-          AutoMovieEngineQuaternion.multiply(bentRest, bentAllowed),
+          AutoMovieCoreQuaternion.multiply(bentRest, bentAllowed),
           rotation,
         ));
     return rotations;
@@ -205,34 +205,34 @@ export function prepareLeggedArticulationClosure(
     // rigid span. Solve the remaining shoulder/elbow pair on the same
     // two-sphere circle, keeping the projected bend and terminal attitude.
     function holdBend(): boolean {
-      const distal: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const distal: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         bentRest,
         bentAllowed,
       );
-      const span: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        AutoMovieEngineQuaternion.rotateVector(
+      const span: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+        AutoMovieCoreQuaternion.rotateVector(
           carried.rotation,
           chain[bent]!.rest.position,
         ),
-        AutoMovieEngineQuaternion.rotateVector(distal, offset),
+        AutoMovieCoreQuaternion.rotateVector(distal, offset),
       );
       const elbow: IAutoMovieVector3 | null = onSpan(
         root,
         tip,
         carried.position,
-        AutoMovieEngineVector3.length(span),
+        AutoMovieCoreVector3.length(span),
         upper,
       );
       if (elbow === null) return false;
-      const shoulder: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const shoulder: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         between(
-          AutoMovieEngineVector3.subtract(carried.position, root),
-          AutoMovieEngineVector3.subtract(elbow, root),
+          AutoMovieCoreVector3.subtract(carried.position, root),
+          AutoMovieCoreVector3.subtract(elbow, root),
         ),
         upperFrame.rotation,
       );
       const proximal: IAutoMovieQuaternion = relative(
-        AutoMovieEngineQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(
           base.rotation,
           chain[first]!.rest.rotation,
         ),
@@ -241,18 +241,18 @@ export function prepareLeggedArticulationClosure(
       if (project[first]!(proximal) !== proximal) return false;
       const turn: IAutoMovieQuaternion = between(
         span,
-        AutoMovieEngineVector3.subtract(tip, elbow),
+        AutoMovieCoreVector3.subtract(tip, elbow),
       );
       const middle: IAutoMovieQuaternion = relative(
-        AutoMovieEngineQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(
           shoulder,
           chain[first + 1]!.rest.rotation,
         ),
-        AutoMovieEngineQuaternion.multiply(turn, carried.rotation),
+        AutoMovieCoreQuaternion.multiply(turn, carried.rotation),
       );
       if (project[first + 1]!(middle) !== middle) return false;
       const foot: IAutoMovieQuaternion = terminal(
-        AutoMovieEngineQuaternion.multiply(turn, distal),
+        AutoMovieCoreQuaternion.multiply(turn, distal),
         rotation,
       );
       if (project[n - 1]!(foot) !== foot) return false;
@@ -268,13 +268,13 @@ export function prepareLeggedArticulationClosure(
       frame: IAutoMovieRigidTransform,
       actual: IAutoMovieVector3,
     ): boolean {
-      const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const span: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         actual,
         frame.position,
       );
       const radius: number = joint === first + 1
         ? lower
-        : AutoMovieEngineVector3.length(span);
+        : AutoMovieCoreVector3.length(span);
       if (radius === 0) return false;
       const moved: IAutoMovieVector3 | null = onSpan(
         frame.position,
@@ -286,19 +286,19 @@ export function prepareLeggedArticulationClosure(
       if (moved === null) return false;
       const turn: IAutoMovieQuaternion = between(
         span,
-        AutoMovieEngineVector3.subtract(moved, frame.position),
+        AutoMovieCoreVector3.subtract(moved, frame.position),
       );
       const local: IAutoMovieQuaternion = relative(
-        AutoMovieEngineQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(
           parent.rotation,
           chain[joint]!.rest.rotation,
         ),
-        AutoMovieEngineQuaternion.multiply(turn, frame.rotation),
+        AutoMovieCoreQuaternion.multiply(turn, frame.rotation),
       );
       if (project[joint]!(local) !== local) return false;
       const distal: IAutoMovieQuaternion = pivot(moved);
       const bend: IAutoMovieQuaternion = relative(
-        AutoMovieEngineQuaternion.multiply(turn, bentRest),
+        AutoMovieCoreQuaternion.multiply(turn, bentRest),
         distal,
       );
       if (project[bent]!(bend) !== bend) return false;
@@ -311,11 +311,11 @@ export function prepareLeggedArticulationClosure(
     }
 
     function pivot(moved: IAutoMovieVector3): IAutoMovieQuaternion {
-      return AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
+      return AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(
           between(
-            AutoMovieEngineVector3.subtract(tip, target),
-            AutoMovieEngineVector3.subtract(tip, moved),
+            AutoMovieCoreVector3.subtract(tip, target),
+            AutoMovieCoreVector3.subtract(tip, moved),
           ),
           attitude,
         ),
@@ -328,7 +328,7 @@ export function prepareLeggedArticulationClosure(
     rotation: IAutoMovieQuaternion,
   ): IAutoMovieQuaternion {
     return relative(
-      AutoMovieEngineQuaternion.multiply(carry, restTip),
+      AutoMovieCoreQuaternion.multiply(carry, restTip),
       rotation,
     );
   }
@@ -337,9 +337,9 @@ export function prepareLeggedArticulationClosure(
     rest: IAutoMovieQuaternion,
     rotation: IAutoMovieQuaternion,
   ): IAutoMovieQuaternion {
-    return AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(rest),
+    return AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.inverse(rest),
         rotation,
       ),
     );

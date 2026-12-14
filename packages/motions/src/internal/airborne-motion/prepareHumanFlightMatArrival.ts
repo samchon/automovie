@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineGravity,
-  AutoMovieEngineMotionOscillator,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreGravity,
+  AutoMovieCoreMotionOscillator,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -87,7 +87,7 @@ export function prepareHumanFlightMatArrival(
   const opening: ReturnType<typeof site.opening> = site.opening();
   if (!opening.success) return { ...opening, value: null };
   const face: IAutoMovieRigidTransform = opening.value.frame;
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     face.rotation,
     HUMAN_MATERIAL_CONTACT_NORMAL,
   );
@@ -143,10 +143,10 @@ export function prepareHumanFlightMatArrival(
   if (arrival === undefined) return withContactWarnings(flightMatArrivalRefusal("mat", mat.site, "the displayed exterior has no downward arrival on the finite face", offset + through, face.position), opening, contact, measured);
   const { witness: material, incoming }: IMatContact = arrival.material;
   const time: number = arrival.time === span ? through : start + arrival.time;
-  const worldPoint: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-    AutoMovieEngineVector3.add(
+  const worldPoint: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
+    AutoMovieCoreVector3.add(
       face.position,
-      AutoMovieEngineQuaternion.rotateVector(face.rotation, material.point),
+      AutoMovieCoreQuaternion.rotateVector(face.rotation, material.point),
     ),
     normal,
     material.clearance,
@@ -159,7 +159,7 @@ export function prepareHumanFlightMatArrival(
   if (!incomingRead.success) return withContactWarnings(incomingRead, opening, contact, measured);
   const { motion, posture }: IFlightIncoming = incomingRead.value;
   if (motion === undefined) return withContactWarnings(flightMatArrivalRefusal("start", time, "the contact has no incoming motion interval", offset + time, worldPoint), opening, contact, measured, incomingRead);
-  const bone: number = AutoMovieEngineBoneIndex[material.bone];
+  const bone: number = AutoMovieCoreBoneIndex[material.bone];
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> = prepareAssembleHumanPosture(
     body,
   );
@@ -170,7 +170,7 @@ export function prepareHumanFlightMatArrival(
     const placed: IAutoMovieResolvedBone = resolve(assemble(shape).pose)[bone]!;
     return { position: placed.worldPosition, rotation: placed.worldRotation };
   }
-  const local: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareRelative(world(posture))(
+  const local: IAutoMovieVector3 = AutoMovieCoreRigidTransform.prepareRelative(world(posture))(
     {
       position: worldPoint,
       rotation: face.rotation,
@@ -181,13 +181,13 @@ export function prepareHumanFlightMatArrival(
   const velocity: IAutoMovieVector3 = motion(
     (shape: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
       const frame: IAutoMovieRigidTransform = world(shape);
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         frame.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, local),
+        AutoMovieCoreQuaternion.rotateVector(frame.rotation, local),
       );
     },
   );
-  const speed: number = -AutoMovieEngineVector3.dot(velocity, normal);
+  const speed: number = -AutoMovieCoreVector3.dot(velocity, normal);
   const descending: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "mat arrival speed",
     speed,
@@ -205,14 +205,14 @@ export function prepareHumanFlightMatArrival(
       ...error, location: { ...error.location, filmTime: offset + time, point: worldPoint },
     })),
   }, opening, contact, measured, incomingRead);
-  const response: ReturnType<typeof AutoMovieEngineMotionOscillator.prepareSupport> =
-    AutoMovieEngineMotionOscillator.prepareSupport({
+  const response: ReturnType<typeof AutoMovieCoreMotionOscillator.prepareSupport> =
+    AutoMovieCoreMotionOscillator.prepareSupport({
       frequency,
       speed,
       travel,
-      acceleration: AutoMovieEngineGravity.STANDARD * normal.y,
+      acceleration: AutoMovieCoreGravity.STANDARD * normal.y,
     });
-  function finding(source: AutoMovieEngineMotionOscillator.ISupportError): IAutoMovieMotionError {
+  function finding(source: AutoMovieCoreMotionOscillator.ISupportError): IAutoMovieMotionError {
     return toHumanMotionError(
       {
         kind: "reach",
@@ -237,7 +237,7 @@ export function prepareHumanFlightMatArrival(
     errors: response.errors.map(finding),
     ...notices,
   }, opening, contact, measured, incomingRead);
-  const { at }: AutoMovieEngineMotionOscillator.ISupportResponse = response.value;
+  const { at }: AutoMovieCoreMotionOscillator.ISupportResponse = response.value;
 
   // Both actors use the same cubic Hermite fit of the oscillator's position
   // and velocity, as the displayed spring-bed command does for its response.
@@ -249,10 +249,10 @@ export function prepareHumanFlightMatArrival(
   const seconds: number[] = [time];
   const coefficients: number[] = [];
   const propOrigin: IAutoMovieRigidTransform = reader.frame(offset + start);
-  let left: AutoMovieEngineMotionOscillator.ISupportSample = at(0);
+  let left: AutoMovieCoreMotionOscillator.ISupportSample = at(0);
   for (let i: number = 1; i <= count; i++) {
     const elapsed: number = duration * i / count;
-    const right: AutoMovieEngineMotionOscillator.ISupportSample = at(elapsed);
+    const right: AutoMovieCoreMotionOscillator.ISupportSample = at(elapsed);
     const current: number = i === count ? end : time + elapsed;
     const width: number = current - seconds[i - 1]!;
     const slope: number = (right.depth - left.depth) / width;
@@ -274,7 +274,7 @@ export function prepareHumanFlightMatArrival(
   const compressed: (t: number) => IAutoMovieVector3 = prepareReadPreparedVector(
     position,
   );
-  const worldOffset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const worldOffset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     posture.root,
     propOrigin.position,
   );
@@ -296,7 +296,7 @@ export function prepareHumanFlightMatArrival(
         driven: HUMAN_CHANNEL_ORDER,
         read: (t: number): IAutoMovieMotionHumanPosture => ({
           ...posture,
-          root: AutoMovieEngineVector3.add(compressed(t), worldOffset),
+          root: AutoMovieCoreVector3.add(compressed(t), worldOffset),
         }),
       },
       {

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineViewOutline,
-  AutoMovieEngineViewOutlineRead,
-  AutoMovieEngineViewSection,
-} from "@automovie/engine";
+  AutoMovieCoreViewOutline,
+  AutoMovieCoreViewOutlineRead,
+  AutoMovieCoreViewSection,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanEar,
   IAutoMovieHumanHeadDome,
@@ -300,7 +300,7 @@ function insetHelix(
           ),
       );
     const sourceResult: IAutoMovieViewOutline.IResult =
-      AutoMovieEngineViewOutline.create({
+      AutoMovieCoreViewOutline.create({
         knots: path.map(
           (
             point: [number, number, number],
@@ -316,9 +316,9 @@ function insetHelix(
       throw new Error(`Helix height source: ${humanResultReason(sourceResult)}`);
     const source: IAutoMovieViewOutline.IOutline = sourceResult.value;
     return Math.max(
-      ...[...stations, ...AutoMovieEngineViewOutline.criticalStations(source)].map(
+      ...[...stations, ...AutoMovieCoreViewOutline.criticalStations(source)].map(
         (station: number): number => {
-          const valueResult = AutoMovieEngineViewOutlineRead.value(
+          const valueResult = AutoMovieCoreViewOutlineRead.value(
             source,
             station,
           );
@@ -384,7 +384,7 @@ function part(
         extents: e,
         height: h,
         profile,
-        shoulder: AutoMovieEngineViewSection.ELLIPSE,
+        shoulder: AutoMovieCoreViewSection.ELLIPSE,
       },
       host,
       seed,

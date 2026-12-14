@@ -195,7 +195,7 @@ export namespace IAutoMoviePhysicalBalance {
 
     /**
      * The capture point's shift for the body's angular momentum, world metres
-     * (`AutoMovieEnginePhysicalStanceSwing.spin`); absent leaves it at the
+     * (`AutoMovieCorePhysicalStanceSwing.spin`); absent leaves it at the
      * pendulum's.
      */
     spin?: IAutoMovieVector3;

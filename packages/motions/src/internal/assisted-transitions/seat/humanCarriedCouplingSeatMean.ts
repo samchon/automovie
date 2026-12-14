@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -7,8 +7,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 export function humanCarriedCouplingSeatMean(points: readonly IAutoMovieVector3[]): IAutoMovieVector3 {
   const sum: IAutoMovieVector3 = points.reduce(
     (a: IAutoMovieVector3, b: IAutoMovieVector3) =>
-      AutoMovieEngineVector3.add(a, b),
+      AutoMovieCoreVector3.add(a, b),
     { x: 0, y: 0, z: 0 },
   );
-  return AutoMovieEngineVector3.scale(sum, 1 / Math.max(1, points.length));
+  return AutoMovieCoreVector3.scale(sum, 1 / Math.max(1, points.length));
 }

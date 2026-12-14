@@ -1,7 +1,7 @@
 import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 
 import { prepareStraight } from "./prepareStraight";
@@ -9,8 +9,8 @@ import { prepareStraight } from "./prepareStraight";
 describe("prepareStraight", () => {
   test("linearly interpolates ankle positions and slerps rotations from start to end", () => {
     const identity = { x: 0, y: 0, z: 0, w: 1 };
-    const halfRight = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
-    const quarterRight = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(45);
+    const halfRight = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+    const quarterRight = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(45);
 
     const straight = prepareStraight(
       { ankle: { x: 0.1, y: 0.08, z: 0 }, rotation: identity },

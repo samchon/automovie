@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEnginePicture } from "@automovie/engine";
+import { AutoMovieCorePicture } from "@automovie/core";
 import type {
   IAutoMovieCaptureCell,
   IAutoMovieCaptureCellRecord,
@@ -50,7 +50,7 @@ function text(value: string): Uint8Array {
 }
 
 function sha256(bytes: Uint8Array): string {
-  return AutoMovieEnginePicture.digestAutoMovieBytes(bytes).slice("sha256:".length);
+  return AutoMovieCorePicture.digestAutoMovieBytes(bytes).slice("sha256:".length);
 }
 
 /** The played contact of one entry at a film and a shot second. */

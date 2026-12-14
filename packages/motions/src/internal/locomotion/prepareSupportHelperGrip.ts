@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -63,10 +63,10 @@ export function prepareSupportHelperGrip(
   const requested: readonly AutoMovieHumanoidBone[] = [other.bone];
   const bones: ReturnType<IAutoMovieMotionHumanPerformerReader["prepareBones"]> =
     partner.prepareBones(requested);
-  const index: number = AutoMovieEngineBoneIndex[other.bone];
+  const index: number = AutoMovieCoreBoneIndex[other.bone];
   const pointOn: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
     other,
   );
   const limb: "leftArm" | "rightArm" =
@@ -103,9 +103,9 @@ export function prepareSupportHelperGrip(
       return posture;
     const bone: IAutoMovieResolvedBone = bones(context.offset + t)[index]!;
     const point: IAutoMovieVector3 = pointOn(bone);
-    const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const wrist: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       point,
-      AutoMovieEngineQuaternion.rotateVector(goal.rotation, own.point),
+      AutoMovieCoreQuaternion.rotateVector(goal.rotation, own.point),
     );
     return written(posture, { ...goal, point: wrist });
   };

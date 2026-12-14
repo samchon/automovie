@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
@@ -31,7 +31,7 @@ export function packQuadrupedEquipmentBearing(
     y: rig.back - rig.barrel.halfDepth,
     z: 0,
   };
-  const outward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const outward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     rail,
     centre,
   );
@@ -42,9 +42,9 @@ export function packQuadrupedEquipmentBearing(
     pack.railRadius,
   );
   if (station === null) return false;
-  const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.add(centre, station.point),
-    AutoMovieEngineVector3.scale(station.normal, pack.railRadius),
+  const at: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+    AutoMovieCoreVector3.add(centre, station.point),
+    AutoMovieCoreVector3.scale(station.normal, pack.railRadius),
   );
   if (!plan.rod(
     `pack-${side}-bearing`,

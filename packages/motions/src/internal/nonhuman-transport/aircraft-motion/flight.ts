@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionFlight } from "@automovie/engine";
+import { AutoMovieCoreMotionFlight } from "@automovie/core";
 
 import type { AutoMovieMotionAircraft } from "../../../entity/AutoMovieMotionAircraft";
 import { bindFlight } from "./bindFlight";
@@ -17,7 +17,7 @@ export function flight<Link extends string>(
   const { entity, course, propeller }: AutoMovieMotionAircraft.IFlight<Link> = props;
   return bindFlight(
     entity,
-    AutoMovieEngineMotionFlight.prepare(course),
+    AutoMovieCoreMotionFlight.prepare(course),
     propeller,
     (plan) => preparePropellerTurn(course, plan),
     "$input.course",

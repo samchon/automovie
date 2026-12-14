@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { rigEquineArchetype } from "../quadruped-anatomy/rigEquineArchetype";
@@ -16,13 +16,13 @@ describe("trickEquineSaddle", (): void => {
 
   test("raises the horn over the pommel, gripped at its top", (): void => {
     const horn = horse.affordance("horn");
-    assert.ok(AutoMovieEngineVector3.distance(horn.frame.translation, { x: 0, y: top + 0.03 + EQUINE_SADDLE_TRICK.horn, z: pommel }) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(horn.frame.translation, { x: 0, y: top + 0.03 + EQUINE_SADDLE_TRICK.horn, z: pommel }) <= 1e-9);
     assert.equal(horn.kind, "handle");
   });
 
   test("sets a handhold on each side of the horn at the seat's edges", (): void => {
-    assert.ok(AutoMovieEngineVector3.distance(horse.affordance("leftHandhold").frame.translation, { x: EQUINE_SADDLE_SEAT_WIDTH / 2, y: top, z: pommel }) <= 1e-9);
-    assert.ok(AutoMovieEngineVector3.distance(horse.affordance("rightHandhold").frame.translation, { x: -EQUINE_SADDLE_SEAT_WIDTH / 2, y: top, z: pommel }) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(horse.affordance("leftHandhold").frame.translation, { x: EQUINE_SADDLE_SEAT_WIDTH / 2, y: top, z: pommel }) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(horse.affordance("rightHandhold").frame.translation, { x: -EQUINE_SADDLE_SEAT_WIDTH / 2, y: top, z: pommel }) <= 1e-9);
   });
 
   test("hangs a foot strap a strap's length below the tree outside each flank", (): void => {
@@ -31,7 +31,7 @@ describe("trickEquineSaddle", (): void => {
       ["rightStrap", -1],
     ] satisfies ["leftStrap" | "rightStrap", number][]) {
       const strap = horse.affordance(id);
-      assert.ok(AutoMovieEngineVector3.distance(strap.frame.translation, { x: sign * (rig.barrel.halfWidth + 0.03), y: top - EQUINE_SADDLE_TRICK.strap, z: pommel }) <= 1e-9, id);
+      assert.ok(AutoMovieCoreVector3.distance(strap.frame.translation, { x: sign * (rig.barrel.halfWidth + 0.03), y: top - EQUINE_SADDLE_TRICK.strap, z: pommel }) <= 1e-9, id);
       assert.equal(strap.kind, "stirrup");
       assert.equal(strap.length, EQUINE_SADDLE_TRICK.strap);
     }
@@ -39,7 +39,7 @@ describe("trickEquineSaddle", (): void => {
 
   test("stretches the hippodrome strap across the seat at the hitch, its height over the tree", (): void => {
     const hippodrome = horse.affordance("hippodrome");
-    assert.ok(AutoMovieEngineVector3.distance(hippodrome.frame.translation, { x: 0, y: top, z: rig.hitch.z }) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(hippodrome.frame.translation, { x: 0, y: top, z: rig.hitch.z }) <= 1e-9);
     assert.equal(hippodrome.width, EQUINE_SADDLE_SEAT_WIDTH);
     assert.equal(hippodrome.length, EQUINE_SADDLE_TRICK.hippodrome);
   });

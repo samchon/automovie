@@ -1,4 +1,4 @@
-import { AutoMovieEngineSound } from "@automovie/engine";
+import { AutoMovieCoreSound } from "@automovie/core";
 import type {
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDialogueSpeakerBinding,
@@ -37,22 +37,22 @@ export function planDialogueMouths(
     if (bound.length !== 1) continue;
 
     const jaw: number[] = Array.from(
-      AutoMovieEngineSound.dialogueFrameLevels(
+      AutoMovieCoreSound.dialogueFrameLevels(
         clock,
         entry.line,
         entry.samples,
       ),
-      AutoMovieEngineSound.dialogueEnvelopeJaw,
+      AutoMovieCoreSound.dialogueEnvelopeJaw,
     );
     const chunks: readonly IAutoMovieProductionPhonemeChunk[] =
       entry.receipt.phonemeChunks ?? [];
     let ranges: IAutoMovieDialogueMouthTrack.ILine["ranges"] = null;
     if (chunks.length !== 0) {
       const joined: IAutoMovieDialogueVisemeCompilation =
-        AutoMovieEngineSound.joinDialogueVisemes({
+        AutoMovieCoreSound.joinDialogueVisemes({
           line: entry.line,
           bindings: bound,
-          visemes: AutoMovieEngineSound.phonemesToVisemes({ chunks }),
+          visemes: AutoMovieCoreSound.phonemesToVisemes({ chunks }),
           sourceSampleRate: entry.receipt.sourceSampleRate,
           fps,
         });

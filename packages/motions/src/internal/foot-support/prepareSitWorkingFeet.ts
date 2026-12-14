@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -71,13 +71,13 @@ export function prepareSitWorkingFeet(
     hip: IAutoMovieVector3,
   ): readonly AutoMovieFootShift[] | undefined {
     const [shortest, longest] = sitPlaceBand(body, side);
-    const away: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(ankle, hip);
-    const ahead: number = AutoMovieEngineVector3.dot(away, forward);
-    const lateral: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const away: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(ankle, hip);
+    const ahead: number = AutoMovieCoreVector3.dot(away, forward);
+    const lateral: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       away,
-      AutoMovieEngineVector3.scale(forward, ahead),
+      AutoMovieCoreVector3.scale(forward, ahead),
     );
-    const outside: number = AutoMovieEngineVector3.dot(lateral, lateral);
+    const outside: number = AutoMovieCoreVector3.dot(lateral, lateral);
     const farSquared: number = longest * longest - outside;
     if (farSquared < 0) return undefined;
 
@@ -142,13 +142,13 @@ export function prepareSitWorkingFeet(
       shift = nearest;
   }
   if (shift === undefined) return undefined;
-  const displacement: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const displacement: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     forward,
     shift,
   );
   const feet: Feet = {
-    left: AutoMovieEngineVector3.add(initial.left, displacement),
-    right: AutoMovieEngineVector3.add(initial.right, displacement),
+    left: AutoMovieCoreVector3.add(initial.left, displacement),
+    right: AutoMovieCoreVector3.add(initial.right, displacement),
   };
   const yaw: number = entry.posture.yaw;
   const legs: ReturnType<ReturnType<typeof prepareStandingLegs>> =
@@ -166,14 +166,14 @@ export function prepareSitWorkingFeet(
   };
   const gait = walkWalking(WALK_FROUDE.slow);
   const speed: number = Math.sqrt(
-    gait.froude * AutoMovieEngineGravity.STANDARD * hipHeight,
+    gait.froude * AutoMovieCoreGravity.STANDARD * hipHeight,
   );
   const step: number =
     Math.max(Math.abs(shift), gait.step(gait.froude) * hipHeight) / speed;
   const duration: number = sides.length * step;
   const earliest: AutoMovieHumanSide =
-    AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(initial.right, initial.left),
+    AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(initial.right, initial.left),
       displacement,
     ) > 0
       ? "right"

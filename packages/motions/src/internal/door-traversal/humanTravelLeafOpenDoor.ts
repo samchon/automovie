@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -99,7 +99,7 @@ export function humanTravelLeafOpenDoor(
     0,
   );
   if (!handleAt.success) return withContactWarnings(handleAt, handAt);
-  const reach: number = AutoMovieEngineVector3.distance(
+  const reach: number = AutoMovieCoreVector3.distance(
     handAt.value.position,
     handleAt.value.position,
   );

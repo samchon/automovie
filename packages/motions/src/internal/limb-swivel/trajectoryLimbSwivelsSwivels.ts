@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMath,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
@@ -104,7 +104,7 @@ export function trajectoryLimbSwivelsSwivels(
     steps: number,
   ) => Places<IAutoMovieSwivelNear> {
     const fixed: Pick<IAutoMovieSwivelNear, "tolerance" | "prescribed"> = {
-      tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+      tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
       ...(prescribed ? { prescribed: true } : {}),
     };
     return (seeds, steps) => {
@@ -228,7 +228,7 @@ export function trajectoryLimbSwivelsSwivels(
         if (seed !== undefined)
           continued[place] = {
             ...seed,
-            tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+            tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
             prescribed: true,
           };
       }
@@ -243,7 +243,7 @@ export function trajectoryLimbSwivelsSwivels(
         )
           continued[place] = {
             ...seed,
-            tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+            tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
             ...(steps === 1 ? {} : { steps }),
           };
       }
@@ -275,7 +275,7 @@ export function trajectoryLimbSwivelsSwivels(
           continued[place] = {
             swivel: seed.swivel,
             branch: seed.branch,
-            tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+            tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
           };
       }
     }
@@ -411,7 +411,7 @@ export function trajectoryLimbSwivelsSwivels(
   //
   // The bound and the stride's length are `trajectorySwivelStrides`': each
   // swivel and forearm twist of a laid knot within the engine's stated
-  // resolution of a swivel (`AutoMovieEngineRomTolerance`) of the dense
+  // resolution of a swivel (`AutoMovieCoreRomTolerance`) of the dense
   // trajectory, which a far miss within `TRAJECTORY_SWIVEL_STRIDES_ACCEPT` keeps where
   // the swivel is locally quadratic over the stride. So a stride stands
   // where every arm keeps its branch, lands inside the bracket its fit
@@ -468,7 +468,7 @@ export function trajectoryLimbSwivelsSwivels(
               ...seed,
               swivel:
                 seed.swivel +
-                AutoMovieEngineMath.shortestDegrees(seed.swivel - was.swivel) *
+                AutoMovieCoreMath.shortestDegrees(seed.swivel - was.swivel) *
                   ratio,
               ...(seed.twist === undefined || was.twist === undefined
                 ? {}
@@ -665,10 +665,10 @@ export function trajectoryLimbSwivelsSwivels(
       const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
       const prior: IAutoMovieHumanLimbGoal | undefined =
         stops[k] && k > 0 && goal !== undefined
-          ? goals(AutoMovieEngineMath.adjacentFloat64(times[k]!, false)).limbs[limb]
+          ? goals(AutoMovieCoreMath.adjacentFloat64(times[k]!, false)).limbs[limb]
           : undefined;
       const jump: boolean = goal !== undefined && prior !== undefined &&
-        AutoMovieEngineVector3.distance(prior.point, goal.point) > AutoMovieEngineFilmTolerance.SITE;
+        AutoMovieCoreVector3.distance(prior.point, goal.point) > AutoMovieCoreFilmTolerance.SITE;
       const knot: IFit = fit(
           times[k]!,
           posture,
@@ -698,7 +698,7 @@ export function trajectoryLimbSwivelsSwivels(
   const rates: readonly TrajectoryLimbSwivelKnotsRates[] =
     trajectoryLimbSwivelKnotsRates(knots, limbs);
   const segmentAt: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareSegment(
+    AutoMovieCoreKeyframeSearch.prepareSegment(
       times.length,
       (index: number): number => times[index]!,
       "next",
@@ -871,7 +871,7 @@ function recorded<T>(
  * degrees: the largest of its arms'; infinite where an arm's goal begins or
  * ends, an arm changes branch or gains or loses its twist, or a swivel lands
  * near the edge of the bracket its fit, continued from the last knot across
- * `steps` grid frames, refines within (`AutoMovieEngineHingedArmSwivel.reach`),
+ * `steps` grid frames, refines within (`AutoMovieCoreHingedArmSwivel.reach`),
  * where the optimum may lie further off.
  */
 function missed(
@@ -902,15 +902,15 @@ function missed(
     const from: IAutoMovieSwivelSeed | undefined = last.placed[place];
     if (
       from === undefined ||
-      Math.abs(AutoMovieEngineMath.shortestDegrees(seed.swivel - from.swivel)) >=
-        AutoMovieEngineHingedArmSwivel.reach({ steps }) -
-          2 * AutoMovieEngineHingedArmSwivel.RESOLUTION
+      Math.abs(AutoMovieCoreMath.shortestDegrees(seed.swivel - from.swivel)) >=
+        AutoMovieCoreHingedArmSwivel.reach({ steps }) -
+          2 * AutoMovieCoreHingedArmSwivel.RESOLUTION
     )
       return Infinity;
     worst = Math.max(
       worst,
       Math.abs(
-        AutoMovieEngineMath.shortestDegrees(seed.swivel - expected.swivel),
+        AutoMovieCoreMath.shortestDegrees(seed.swivel - expected.swivel),
       ),
       seed.twist === undefined ? 0 : Math.abs(seed.twist - expected.twist!),
     );
@@ -938,7 +938,7 @@ function along(from: IFit, to: IFit, ratio: number, t: number): IFit {
             ...seed,
             swivel:
               seed.swivel +
-              AutoMovieEngineMath.shortestDegrees(next.swivel - seed.swivel) *
+              AutoMovieCoreMath.shortestDegrees(next.swivel - seed.swivel) *
                 ratio,
             ...(seed.twist === undefined || next.twist === undefined
               ? {}

@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysicalHullFaces } from "@automovie/engine";
+import { AutoMovieCorePhysicalHullFaces } from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMoviePhysicalShape,
@@ -112,7 +112,7 @@ function localShape(
     ...base,
     kind: "hull",
     points,
-    hull: AutoMovieEnginePhysicalHullFaces.build(
+    hull: AutoMovieCorePhysicalHullFaces.build(
       points.map((point) => ({ ...point })),
     ),
   });
@@ -128,7 +128,7 @@ function localShape(
       ...base,
       kind: "hull",
       points,
-      hull: cell.hull ?? AutoMovieEnginePhysicalHullFaces.build(
+      hull: cell.hull ?? AutoMovieCorePhysicalHullFaces.build(
         points.map((point) => ({ ...point })),
       ),
     };

@@ -1,19 +1,19 @@
-import { AutoMovieEngineWind } from "@automovie/engine";
+import { AutoMovieCoreWind } from "@automovie/core";
 
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
 
 /**
  * Stage a branch, stalk or blade of grass bending in the shot's wind.
  *
- * @see AutoMovieEngineWind.prepare
- * @see AutoMovieEngineWind.sway
+ * @see AutoMovieCoreWind.prepare
+ * @see AutoMovieCoreWind.sway
  */
 export function vegetation(
   props: AutoMovieMotionProp.IVegetation,
-): ReturnType<typeof AutoMovieEngineWind.sway> {
-  const wind: ReturnType<typeof AutoMovieEngineWind.prepare> =
-    AutoMovieEngineWind.prepare(props.wind);
+): ReturnType<typeof AutoMovieCoreWind.sway> {
+  const wind: ReturnType<typeof AutoMovieCoreWind.prepare> =
+    AutoMovieCoreWind.prepare(props.wind);
   return wind.success
-    ? AutoMovieEngineWind.sway(props.branch, wind.value)
+    ? AutoMovieCoreWind.sway(props.branch, wind.value)
     : wind;
 }

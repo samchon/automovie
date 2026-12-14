@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieClinicalAxis,
   AutoMovieHumanoidBone,
@@ -209,7 +209,7 @@ test("the cheek reach points the palm up toward the temple", async (): Promise<v
       .getWorldPosition(new THREE.Vector3()).sub(wrist);
     assert.ok(axis.y > 0);
     assert.ok(
-      Math.hypot(axis.x, axis.z) <= AutoMovieEngineFilmTolerance.REFINEMENT,
+      Math.hypot(axis.x, axis.z) <= AutoMovieCoreFilmTolerance.REFINEMENT,
       String(axis.toArray()),
     );
   } finally {

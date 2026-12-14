@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  type AutoMovieCorePhysicsGjkTypes,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -59,23 +59,23 @@ export function humanFitExteriorPrepare(
         part: segment.part,
         pose,
         shape,
-        bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(pose),
-        solid: AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(pose),
+        bounds: AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(pose),
+        solid: AutoMovieCorePhysics.preparePhysicalShapeGjkSolid(shape)(pose),
       });
   }
   // The cold query admits both cores at every call. A fixed obstacle's core is
   // admitted on its first close pair and a moving core once for its pose; the
   // query itself keeps the cold simplex (Jolt 7f019b7 `GJKClosestPoint.h`
   // separates fixed support data from the threshold query the same way).
-  const gjk: AutoMovieEnginePhysicsGjkTypes.IAdmittedQueries =
-    AutoMovieEnginePhysics.preparePhysicalShapeGjkAdmitted(influence);
+  const gjk: AutoMovieCorePhysicsGjkTypes.IAdmittedQueries =
+    AutoMovieCorePhysics.preparePhysicalShapeGjkAdmitted(influence);
   const admitted: Map<
     number,
-    AutoMovieEnginePhysicsGjkTypes.IAdmittedSolid | undefined
+    AutoMovieCorePhysicsGjkTypes.IAdmittedSolid | undefined
   > = new Map();
   const admitObstacle = (
     obstacle: IObstacle,
-  ): AutoMovieEnginePhysicsGjkTypes.IAdmittedSolid | undefined => {
+  ): AutoMovieCorePhysicsGjkTypes.IAdmittedSolid | undefined => {
     if (!admitted.has(obstacle.index))
       admitted.set(obstacle.index, gjk.admit(obstacle.solid));
     return admitted.get(obstacle.index);
@@ -115,8 +115,8 @@ export function humanFitExteriorPrepare(
           : undefined;
       return segment.shapes.map(
         (shape: IAutoMoviePhysicalShape, i: number): IMovingShape => ({
-          bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
-          solid: AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape),
+          bounds: AutoMovieCorePhysics.preparePhysicalShapeBounds(shape),
+          solid: AutoMovieCorePhysics.preparePhysicalShapeGjkSolid(shape),
           held: selected.map(({ groups, obstacle }: IHeldMember): IMovingShape["held"][number] => ({
             groups,
             measure: prepareMeasurePair(segment.bone, shape, s, i, obstacle),
@@ -180,7 +180,7 @@ export function humanFitExteriorPrepare(
 
           // A positive GJK query target lets zero-radius cores find a
           // separator. An uncertified bound reaches the signed query.
-          const solid: AutoMovieEnginePhysicsGjkTypes.IAdmittedSolid | undefined =
+          const solid: AutoMovieCorePhysicsGjkTypes.IAdmittedSolid | undefined =
             gjk.admit(solidOf(pose));
           for (const { obstacle, measure } of close) {
             if (gjk.query(solid, admitObstacle(obstacle)).lower >= influence)

@@ -1,4 +1,4 @@
-import { AutoMovieEngineSha256DigestPattern } from "@automovie/engine";
+import { AutoMovieCoreSha256DigestPattern } from "@automovie/core";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinEye,
@@ -41,7 +41,7 @@ export function decodeHumanSkin(
   const metadata: Record<string, string> = header.__metadata__;
   if (metadata?.version !== String(PREPARED_SKIN_VERSION))
     throw new Error("Unsupported prepared skin version");
-  if (metadata.identity !== identity || !AutoMovieEngineSha256DigestPattern.test(identity))
+  if (metadata.identity !== identity || !AutoMovieCoreSha256DigestPattern.test(identity))
     throw new Error("Incompatible prepared skin identity");
 
   let offset: number = start;

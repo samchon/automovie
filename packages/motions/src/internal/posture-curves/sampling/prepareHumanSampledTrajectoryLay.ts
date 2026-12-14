@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -90,7 +90,7 @@ export function prepareHumanSampledTrajectoryLayResult(
   }
   const last: IPiece = pieces[pieces.length - 1]!;
   // A break belongs to the piece it starts, whose first knot is the value there.
-  const find: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+  const find: (t: number) => number = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
     pieces.length,
     (index: number): number => pieces[index]!.end,
   );

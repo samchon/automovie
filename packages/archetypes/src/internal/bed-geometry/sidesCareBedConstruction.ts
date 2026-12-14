@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { CareBedConstructionBuilder } from "./CareBedConstructionBuilder";
@@ -26,9 +26,9 @@ export function sidesCareBedConstruction(
       id,
       kind: "seat",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create((sign * width) / 2, height, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(0, 0, -sign),
+        AutoMovieCoreVector3.create((sign * width) / 2, height, 0),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, 0, -sign),
       ),
       extent: null,
       width: length,

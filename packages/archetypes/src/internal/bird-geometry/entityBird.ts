@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieEffector,
@@ -24,7 +24,7 @@ export function entityBird(
     AutoMovieArchetypeBird.Dimension
   >,
 ): IAutoMovieEntity {
-  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(bird);
+  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(bird);
   const legs: Set<string> = new Set();
   const effectors: IAutoMovieEffector[] = [];
   for (const side of ["left", "right"] as const) {
@@ -39,7 +39,7 @@ export function entityBird(
     });
     const frame: IAutoMovieTransform = bird.affordance(id).frame;
     const rotation: IAutoMovieTransform["rotation"] =
-      AutoMovieEngineQuaternion.inverse(frame.rotation);
+      AutoMovieCoreQuaternion.inverse(frame.rotation);
     const down: IAutoMovieVector3 = { x: 0, y: -frame.translation.y, z: 0 };
     effectors.push({
       id,
@@ -48,7 +48,7 @@ export function entityBird(
       side,
       chain,
       contact: {
-        position: AutoMovieEngineQuaternion.rotateVector(rotation, down),
+        position: AutoMovieCoreQuaternion.rotateVector(rotation, down),
         rotation,
       },
     });

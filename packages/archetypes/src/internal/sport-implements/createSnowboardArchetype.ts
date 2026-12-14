@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -61,10 +61,10 @@ export function createSnowboardArchetype(
       number,
       number,
     ]): IAutoMovieVector3[] => [
-      AutoMovieEngineVector3.create(-width / 2, rise, z),
-      AutoMovieEngineVector3.create(width / 2, rise, z),
-      AutoMovieEngineVector3.create(-width / 2, rise + SNOWBOARD_FORM.thickness, z),
-      AutoMovieEngineVector3.create(width / 2, rise + SNOWBOARD_FORM.thickness, z),
+      AutoMovieCoreVector3.create(-width / 2, rise, z),
+      AutoMovieCoreVector3.create(width / 2, rise, z),
+      AutoMovieCoreVector3.create(-width / 2, rise + SNOWBOARD_FORM.thickness, z),
+      AutoMovieCoreVector3.create(width / 2, rise + SNOWBOARD_FORM.thickness, z),
     ],
   );
   for (let i: number = 1; i < rings.length; ++i)
@@ -75,7 +75,7 @@ export function createSnowboardArchetype(
     id: "deck",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, SNOWBOARD_FORM.thickness, 0),
+      AutoMovieCoreVector3.create(0, SNOWBOARD_FORM.thickness, 0),
     ),
     extent: null,
     width: SNOWBOARD_SIZE.waist,
@@ -90,8 +90,8 @@ export function createSnowboardArchetype(
     const z: number = (sign * SNOWBOARD_SIZE.stance) / 2;
     builder.box(
       id,
-      AutoMovieEngineVector3.create(SNOWBOARD_SIZE.waist, padHeight, padDepth),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(SNOWBOARD_SIZE.waist, padHeight, padDepth),
+      AutoMovieCoreVector3.create(
         0,
         SNOWBOARD_FORM.thickness + padHeight / 2,
         z,
@@ -102,7 +102,7 @@ export function createSnowboardArchetype(
       id,
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           0,
           SNOWBOARD_FORM.thickness + padHeight,
           z,
@@ -121,7 +121,7 @@ export function createSnowboardArchetype(
       id,
       kind: "socket",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create((sign * SNOWBOARD_SIZE.waist) / 2, 0, 0),
+        AutoMovieCoreVector3.create((sign * SNOWBOARD_SIZE.waist) / 2, 0, 0),
       ),
       extent: null,
     });

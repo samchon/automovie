@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
@@ -28,7 +28,7 @@ export function prepareSwingHumanChain(
   const links: readonly ILink[] = chain.map(
     (bone: AutoMovieHumanoidBone, i: number): ILink => ({
       carried: rests[i]!,
-      rest: body.bones[AutoMovieEngineBoneIndex[bone]]!.rest.rotation,
+      rest: body.bones[AutoMovieCoreBoneIndex[bone]]!.rest.rotation,
       clamp: prepareClampPreparedJoint(body, bone),
     }),
   );
@@ -39,15 +39,15 @@ export function prepareSwingHumanChain(
     let parent: IAutoMovieQuaternion = driver;
     return links.map(
       ({ carried, rest, clamp }: ILink, i: number): IAutoMovieJointPose => {
-        const world: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        const world: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
           pose.segments[i]!.swing,
-          AutoMovieEngineQuaternion.multiply(driver, carried),
+          AutoMovieCoreQuaternion.multiply(driver, carried),
         );
         const joint: IAutoMovieJointPose = clamp(
-          AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineQuaternion.inverse(
-                AutoMovieEngineQuaternion.multiply(parent, rest),
+          AutoMovieCoreQuaternion.normalize(
+            AutoMovieCoreQuaternion.multiply(
+              AutoMovieCoreQuaternion.inverse(
+                AutoMovieCoreQuaternion.multiply(parent, rest),
               ),
               world,
             ),

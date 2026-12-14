@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -44,14 +44,14 @@ export function createInfantArchetype(
   const half: number = 0.06;
   builder.box(
     "bundle",
-    AutoMovieEngineVector3.create(0.14, body, 2 * half),
-    AutoMovieEngineVector3.create(0, body / 2, 0),
+    AutoMovieCoreVector3.create(0.14, body, 2 * half),
+    AutoMovieCoreVector3.create(0, body / 2, 0),
     {
       color: "#e9e1d3",
       share: 0.75,
     },
   );
-  builder.ball("head", r, AutoMovieEngineVector3.create(0, body + r, 0), {
+  builder.ball("head", r, AutoMovieCoreVector3.create(0, body + r, 0), {
     color: "#e7c1a3",
     share: 0.25,
   });
@@ -60,9 +60,9 @@ export function createInfantArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",
@@ -74,9 +74,9 @@ export function createInfantArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, body, -half),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, body, -half),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     width: 0.08,
@@ -86,9 +86,9 @@ export function createInfantArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, body * 0.55, -half),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, body * 0.55, -half),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     width: 0.12,
@@ -97,9 +97,9 @@ export function createInfantArchetype(
     id: "mouth",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, body + r * 0.8, r * 0.9),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, body + r * 0.8, r * 0.9),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
   });
@@ -107,7 +107,7 @@ export function createInfantArchetype(
     id: "head",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, body + r, 0),
+      AutoMovieCoreVector3.create(0, body + r, 0),
     ),
     extent: null,
   });

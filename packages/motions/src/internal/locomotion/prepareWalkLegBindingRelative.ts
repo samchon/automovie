@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieQuaternion,
@@ -24,20 +24,20 @@ export function prepareWalkLegBindingRelative(
   a: Pick<IAutoMovieMotionHumanColliders.IPlaced, "pose">,
   b: Pick<IAutoMovieMotionHumanColliders.IPlaced, "pose">,
 ): (probe: IAutoMovieVector3) => IAutoMovieVector3 {
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     b.pose.rotation,
   );
-  const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const offset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     inverse,
-    AutoMovieEngineVector3.subtract(a.pose.position, b.pose.position),
+    AutoMovieCoreVector3.subtract(a.pose.position, b.pose.position),
   );
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+  const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     inverse,
     a.pose.rotation,
   );
   return (probe: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       offset,
-      AutoMovieEngineQuaternion.rotateVector(rotation, probe),
+      AutoMovieCoreQuaternion.rotateVector(rotation, probe),
     );
 }

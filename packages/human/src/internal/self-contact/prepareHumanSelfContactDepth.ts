@@ -1,4 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import type {
   IAutoMovieMeshQueryHierarchy,
   IAutoMovieVector3,
@@ -285,10 +285,10 @@ export function prepareHumanSelfContactDepth(
     // https://github.com/gkjohnson/three-mesh-bvh/blob/6b3a1aaff80b1a84c2f06f7a2ec3cae0160b1425/src/core/cast/closestPointToPoint.js#L21-L47
     function visit(node: IAutoMovieMeshQueryHierarchy<IHumanContactBucket>): void {
       if (node.type === "branch") {
-        const left: number = AutoMovieEngineGeometry.boundMeshQueryPoint(
+        const left: number = AutoMovieCoreGeometry.boundMeshQueryPoint(
           node.left, point, best2,
         );
-        const right: number = AutoMovieEngineGeometry.boundMeshQueryPoint(
+        const right: number = AutoMovieCoreGeometry.boundMeshQueryPoint(
           node.right, point, best2,
         );
         if (left <= right) {
@@ -301,7 +301,7 @@ export function prepareHumanSelfContactDepth(
         return;
       }
       for (const bucket of node.triangles) {
-        if (AutoMovieEngineGeometry.boundMeshQueryPoint(bucket, point, best2) > best2)
+        if (AutoMovieCoreGeometry.boundMeshQueryPoint(bucket, point, best2) > best2)
           continue;
         for (const t of bucket.faces) {
           const distance2: number = closestHumanTrianglePoint(

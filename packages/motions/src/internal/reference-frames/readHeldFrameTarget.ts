@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -54,7 +54,7 @@ export function readHeldFrameTarget(
   const bone: IAutoMovieResolvedBone =
     preparePoseBones(context.body, [link.link])(
       context.entry.pose,
-    )[AutoMovieEngineBoneIndex[link.link]]!;
+    )[AutoMovieCoreBoneIndex[link.link]]!;
   const hand: IAutoMovieRigidTransform = {
     position: bone.worldPosition,
     rotation: bone.worldRotation,
@@ -73,7 +73,7 @@ export function readHeldFrameTarget(
     value: {
       type: "offset",
       of: link,
-      transform: AutoMovieEngineRigidTransform.prepareRelative(hand)(item.value),
+      transform: AutoMovieCoreRigidTransform.prepareRelative(hand)(item.value),
     },
   };
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanArmGeometry,
@@ -440,7 +440,7 @@ function holdPace(
       for (const p of HUMAN_ARM_TRAJECTORY_SPEED)
         most = Math.max(
           most,
-          AutoMovieEngineVector3.length(
+          AutoMovieCoreVector3.length(
             travel(before.probes[p]![0], after.probes[p]![0]),
           ) /
             (context.times[k]! - context.times[k - 1]!),

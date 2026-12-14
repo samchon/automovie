@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionFrame,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionFrame,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -15,14 +15,14 @@ export function prepareHumanFrameDifference(
   offset: number,
   at: (film: number, t: number, input?: HumanPostureAt) => ReturnType<HumanFrameAtResult>,
 ): IPreparedHumanFrameReader["sample"] {
-  const step: number = AutoMovieEngineMotionFrame.STEP;
-  const difference: ReturnType<typeof AutoMovieEngineMotionFrame.prepareDifference> =
-    AutoMovieEngineMotionFrame.prepareDifference(step);
+  const step: number = AutoMovieCoreMotionFrame.STEP;
+  const difference: ReturnType<typeof AutoMovieCoreMotionFrame.prepareDifference> =
+    AutoMovieCoreMotionFrame.prepareDifference(step);
   // A provider may reuse storage on its next read.
   function copy(frame: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
     return {
-      position: AutoMovieEngineVector3.copy(frame.position),
-      rotation: AutoMovieEngineQuaternion.copy(frame.rotation),
+      position: AutoMovieCoreVector3.copy(frame.position),
+      rotation: AutoMovieCoreQuaternion.copy(frame.rotation),
     };
   }
   return (t: number, input?: HumanPostureAt): ReturnType<IPreparedHumanFrameReader["sample"]> => {

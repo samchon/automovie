@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanContactWindow,
@@ -19,7 +19,7 @@ export function prepareLocal(
 ): Local {
   if (support.kind === "ground" && support.frame !== undefined) {
     const fromWorld: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-      AutoMovieEngineRigidTransform.prepareLocalPoint(
+      AutoMovieCoreRigidTransform.prepareLocalPoint(
         prepareHumanGroundFrame(support),
       );
     return (_: number, point: IAutoMovieVector3): IAutoMovieVector3 => fromWorld(
@@ -32,9 +32,9 @@ export function prepareLocal(
     motion.support(support);
   return (t: number, point: IAutoMovieVector3): IAutoMovieVector3 => {
     const frame: IAutoMovieRigidTransform = read(t);
-    return AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(frame.rotation),
-      AutoMovieEngineVector3.subtract(point, frame.position),
+    return AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(frame.rotation),
+      AutoMovieCoreVector3.subtract(point, frame.position),
     );
   };
 }

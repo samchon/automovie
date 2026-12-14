@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineImplicitSkinning,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineSkinning,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreImplicitSkinning,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreSkinning,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -153,7 +153,7 @@ export function prepareHumanImplicitContact(input: {
       r: number,
     ): IAutoMovieImplicitRegion | null => {
       const { segment, joined } = carrierSegment(bone, members[r]!);
-      return AutoMovieEngineImplicitSkinning.fitRegion(
+      return AutoMovieCoreImplicitSkinning.fitRegion(
         p,
         normals,
         members[r]!,
@@ -196,17 +196,17 @@ export function prepareHumanImplicitContact(input: {
   };
 
   // The baked contacts, each sampled as the instance poses the skin.
-  const follow = AutoMovieEngineKinematics.prepareResolveHelperFollow(
+  const follow = AutoMovieCoreKinematics.prepareResolveHelperFollow(
     skeleton,
     input.jointAxes,
     input.restFrames,
   );
-  const resolve = AutoMovieEngineKinematics.prepareResolvePose(
+  const resolve = AutoMovieCoreKinematics.prepareResolvePose(
     skeleton,
     input.jointAxes,
     input.restFrames,
   );
-  const readMorphs = AutoMovieEngineSkinning.prepareMorphTargetWeights(
+  const readMorphs = AutoMovieCoreSkinning.prepareMorphTargetWeights(
     mesh.targets ?? [],
   );
   const targets: IAutoMovieMeshMorphTarget[] = [];
@@ -216,15 +216,15 @@ export function prepareHumanImplicitContact(input: {
       ?.max;
     if (pairs.length === 0 || limit === undefined || !(limit > 0)) continue;
     input.onProgress?.(`bind.${baked.bone}`);
-    const project: AutoMovieEngineImplicitSkinning.IProjectMeshContact =
-      AutoMovieEngineImplicitSkinning.prepareMeshContact(
+    const project: AutoMovieCoreImplicitSkinning.IProjectMeshContact =
+      AutoMovieCoreImplicitSkinning.prepareMeshContact(
         { ...mesh, contact: { ...base, pairs } },
         restBones,
         helpers,
         input.jointAxes,
       ).instantiate();
     input.onProgress?.(`bake.${baked.bone}`);
-    const kept = AutoMovieEngineImplicitSkinning.bakeInBetweens({
+    const kept = AutoMovieCoreImplicitSkinning.bakeInBetweens({
       from: 0,
       to: limit,
       tolerance: TOLERANCE,
@@ -500,7 +500,7 @@ function declarePairs(skeleton: Pick<IAutoMovieSkeleton, "bones">): {
  * Own: each side stops half the contact tolerance short of the crease, so the
  * two sides stay within `REFINEMENT` of each other and read as touching.
  */
-const CLEARANCE: number = AutoMovieEngineFilmTolerance.REFINEMENT / 2;
+const CLEARANCE: number = AutoMovieCoreFilmTolerance.REFINEMENT / 2;
 
 /**
  * Own: baked in-betweens interpolate the contact within half the clearance,

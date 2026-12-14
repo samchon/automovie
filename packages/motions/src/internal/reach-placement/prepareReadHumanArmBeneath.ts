@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -39,11 +39,11 @@ export function prepareReadHumanArmBeneath(
   const body: IAutoMovieMotionHumanBody = context.body;
   const left: boolean = side === "left";
   const elbowIndex: number = left
-    ? AutoMovieEngineBoneIndex.leftLowerArm
-    : AutoMovieEngineBoneIndex.rightLowerArm;
+    ? AutoMovieCoreBoneIndex.leftLowerArm
+    : AutoMovieCoreBoneIndex.rightLowerArm;
   const handIndex: number = left
-    ? AutoMovieEngineBoneIndex.leftHand
-    : AutoMovieEngineBoneIndex.rightHand;
+    ? AutoMovieCoreBoneIndex.leftHand
+    : AutoMovieCoreBoneIndex.rightHand;
   const beneath: (t: number) => IHumanLimbBeneath | undefined =
     prepareHumanLimbBeneath(context, left ? "leftArm" : "rightArm");
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
@@ -69,7 +69,7 @@ export function prepareReadHumanArmBeneath(
           ? hand.worldRotation
           : goal.frame === undefined
             ? goal.rotation
-            : AutoMovieEngineQuaternion.multiply(
+            : AutoMovieCoreQuaternion.multiply(
                 goal.frame.rotation,
                 goal.rotation,
               ),

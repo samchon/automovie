@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineRigidTransform,
-  type AutoMovieEnginePhysicsFaceContactTypes,
-} from "@automovie/engine";
+  AutoMovieCoreRigidTransform,
+  type AutoMovieCorePhysicsFaceContactTypes,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieGeometryError,
@@ -51,7 +51,7 @@ export function prepareHumanMaterialContactRegions(
   );
   if (!contact.success)
     return { success: false, value: null, errors: contact.errors.map(finding), warnings };
-  const bind: AutoMovieEnginePhysicsFaceContactTypes.PrepareShape = contact.value;
+  const bind: AutoMovieCorePhysicsFaceContactTypes.PrepareShape = contact.value;
   type Queries = readonly ReturnType<typeof bind>[];
   function region(
     names: readonly AutoMovieHumanoidBone[],
@@ -70,7 +70,7 @@ export function prepareHumanMaterialContactRegions(
     ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
       const segments: IHumanColliderPlacementPlaced<Queries>[] = placed(bones);
       if (segments.length === 0) return undefined;
-      const relative: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> = AutoMovieEngineRigidTransform.prepareRelative(
+      const relative: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> = AutoMovieCoreRigidTransform.prepareRelative(
         frame,
       );
       let best: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
@@ -78,7 +78,7 @@ export function prepareHumanMaterialContactRegions(
         const inFace: IAutoMovieRigidTransform = relative(pose);
         for (const query of prepared) {
           const candidate:
-            | AutoMovieEnginePhysicsFaceContactTypes.IContact
+            | AutoMovieCorePhysicsFaceContactTypes.IContact
             | undefined = query(inFace);
           if (
             candidate !== undefined &&

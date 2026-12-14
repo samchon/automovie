@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -10,5 +10,5 @@ export function readHumanBone(
   body: Pick<IAutoMovieMotionHumanBody, "bones">,
   bone: AutoMovieHumanoidBone,
 ): IAutoMovieBone | undefined {
-  return body.bones[AutoMovieEngineBoneIndex[bone]];
+  return body.bones[AutoMovieCoreBoneIndex[bone]];
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineText } from "@automovie/engine";
+import { AutoMovieCoreText } from "@automovie/core";
 import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
@@ -27,7 +27,7 @@ export function prepareTravelPeers(
     const saved: Map<string, IAutoMovieMotionHumanActionContext.ITravelPeer | null> =
       prepared ??= new Map();
     for (const name of [...new Set(names)].sort(
-      AutoMovieEngineText.compareCodeUnits,
+      AutoMovieCoreText.compareCodeUnits,
     )) {
       if (name === subject) continue;
       const cached: IAutoMovieMotionHumanActionContext.ITravelPeer | null | undefined =

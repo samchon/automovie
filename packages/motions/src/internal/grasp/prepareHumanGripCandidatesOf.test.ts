@@ -2,9 +2,9 @@ import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -27,7 +27,7 @@ function bar(
   wrist: IAutoMovieVector3,
   offset: IAutoMovieVector3,
 ): IAutoMovieMotionHumanGrasp.ITarget {
-  const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(wrist, offset);
+  const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(wrist, offset);
   return {
     point,
     approach: { x: 0, y: 1, z: 0 },
@@ -49,7 +49,7 @@ function bar(
         },
         frame: {
           position: point,
-          rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
+          rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
         },
       },
     ],
@@ -101,7 +101,7 @@ describe("prepareHumanGripCandidatesOf", () => {
         const closed = family.closed(wrist);
         assert.ok(closed !== null);
         // At an identity wrist the rest-frame line is the bar's own offset and axis.
-        assert.ok(vclose(closed.line.point, AutoMovieEngineVector3.subtract(below.point, wrist.point), EPSILON));
+        assert.ok(vclose(closed.line.point, AutoMovieCoreVector3.subtract(below.point, wrist.point), EPSILON));
         assert.ok(vclose(closed.line.axis, below.axis, EPSILON));
 
         // The closure is prepared once: further candidates read no pose resolution
@@ -126,7 +126,7 @@ describe("prepareHumanGripCandidatesOf", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const wrist: IAutoMovieMotionHumanHand.IWrist = {
       point: { x: 0.7, y: 1.4, z: 0 },
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
     };
     const target = bar(wrist.point, { x: 0, y: -0.035, z: -0.05 });
     const closed = prepareHumanGripCandidatesOf(body, {

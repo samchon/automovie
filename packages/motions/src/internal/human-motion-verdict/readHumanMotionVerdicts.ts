@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieMotionHumanAudit,
@@ -288,7 +288,7 @@ export function readHumanMotionVerdicts(
               who,
               rate,
             ).overshoot,
-            AutoMovieEngineFilmTolerance.RANGE,
+            AutoMovieCoreFilmTolerance.RANGE,
           ],
         ] as const)
           findings.push(
@@ -326,7 +326,7 @@ export function readHumanMotionVerdicts(
         place,
         "range",
         measureHumanAuditJointRange(posed, who, rate).overshoot,
-        AutoMovieEngineFilmTolerance.RANGE,
+        AutoMovieCoreFilmTolerance.RANGE,
       ),
       ...measured(
         who,
@@ -358,7 +358,7 @@ export function readHumanMotionVerdicts(
         places[one]!,
         "partner",
         partner.value.worst,
-        AutoMovieEngineFilmTolerance.SELF,
+        AutoMovieCoreFilmTolerance.SELF,
       ),
     );
   }

@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   AutoMovieHumanDigit,
   IAutoMovieAffordance,
@@ -121,7 +121,7 @@ export function handDriveHeld<Instant extends string>(
             (stop: {
               time: number;
               value: number;
-            }): AutoMovieEngineMotionKeyCurve.IKey => ({
+            }): AutoMovieCoreMotionKeyCurve.IKey => ({
               type: "stop",
               time: stop.time,
               value: stop.value,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineSpace } from "@automovie/engine";
+import { AutoMovieCoreSpace } from "@automovie/core";
 import type {
   AutoMovieRingPlacement,
   IAutoMovieArchetypeError,
@@ -32,18 +32,18 @@ export function admitTerrainRoute(
 ): IAutoMovieResult<null, IAutoMovieArchetypeError> {
   const obstructions: IAutoMovieVector3[][] = footprint.holes.flatMap(
     (outer: IAutoMovieFootprintRing): IAutoMovieVector3[][] =>
-      AutoMovieEngineSpace.footprintConvexPieces({ outer, holes: [] }),
+      AutoMovieCoreSpace.footprintConvexPieces({ outer, holes: [] }),
   );
   const contains: (x: number, z: number) => boolean =
-    AutoMovieEngineSpace.prepareFootprintContains(footprint);
+    AutoMovieCoreSpace.prepareFootprintContains(footprint);
   const height: (x: number, z: number) => number =
-    AutoMovieEngineSpace.prepareSurfaceHeightAt({ height: rule });
+    AutoMovieCoreSpace.prepareSurfaceHeightAt({ height: rule });
   const outerRim: (point: IAutoMovieVector3) => number =
     prepareTerrainRimDistance(footprint.outer);
   const holeRims: ((point: IAutoMovieVector3) => number)[] =
     footprint.holes.map(prepareTerrainRimDistance);
   const outerPlacement: (x: number, z: number) => AutoMovieRingPlacement =
-    AutoMovieEngineSpace.prepareFootprintRingPlacement(footprint.outer);
+    AutoMovieCoreSpace.prepareFootprintRingPlacement(footprint.outer);
   for (const [index, point] of path.points.entries()) {
     if (!contains(point.x, point.z))
       return refuse(`waypoints[${index}]`, point,

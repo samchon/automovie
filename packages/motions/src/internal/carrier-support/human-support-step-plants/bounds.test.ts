@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBounds } from "./IBounds";
@@ -44,7 +44,7 @@ describe("bounds", () => {
     // A half turn about up swaps left with right and back with front.
     const surface: ISurface = {
       origin: { x: 1, y: 0, z: 2 },
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
       width: 1,
       depth: 1,
     };

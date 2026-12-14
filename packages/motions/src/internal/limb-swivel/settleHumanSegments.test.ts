@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionError,
@@ -57,15 +57,15 @@ async function carrier(): Promise<{
     "rightLowerArm",
     "rightHand",
   ]).map(preparePosedHumanFrame(body)(posture));
-  const chest: IAutoMovieResolvedBone = at[AutoMovieEngineBoneIndex.chest]!;
-  const hand: IAutoMovieResolvedBone = at[AutoMovieEngineBoneIndex.rightHand]!;
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const chest: IAutoMovieResolvedBone = at[AutoMovieCoreBoneIndex.chest]!;
+  const hand: IAutoMovieResolvedBone = at[AutoMovieCoreBoneIndex.rightHand]!;
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     chest.worldRotation,
   );
   function local(point: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(
+    return AutoMovieCoreQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(point, chest.worldPosition),
+      AutoMovieCoreVector3.subtract(point, chest.worldPosition),
     );
   }
   const reads: { count: number } = { count: 0 };
@@ -118,8 +118,8 @@ async function carrier(): Promise<{
         carry: {
           frame: "chest",
           position: local(hand.worldPosition),
-          elbow: local(at[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition),
-          rotation: AutoMovieEngineQuaternion.multiply(
+          elbow: local(at[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition),
+          rotation: AutoMovieCoreQuaternion.multiply(
             inverse,
             hand.worldRotation,
           ),

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStartingBlock } from "../../sport/AutoMovieArchetypeStartingBlock";
@@ -17,7 +17,7 @@ const PARAMS: AutoMovieArchetypeStartingBlock.IParams = { model: "PBS-01", setba
 /** A point on a placed box, from its local offset. */
 function corner(part: IAutoMovieModelPart, local: IAutoMovieVector3): IAutoMovieVector3 {
   assert.ok(part.transform !== null, part.id);
-  const turned = AutoMovieEngineQuaternion.rotateVector(part.transform.rotation, local);
+  const turned = AutoMovieCoreQuaternion.rotateVector(part.transform.rotation, local);
   const { x, y, z } = part.transform.translation;
   return { x: x + turned.x, y: y + turned.y, z: z + turned.z };
 }
@@ -53,7 +53,7 @@ test("pushes each foot off its plate's face, looking forward and up at the set a
   for (const [id, side] of [["front", -1], ["rear", 1]] satisfies [string, number][]) {
     const pedal = block.affordances.find((contact) => contact.id === id);
     assert.ok(pedal !== undefined && pedal.kind === "pedal");
-    const out = AutoMovieEngineQuaternion.rotateVector(pedal.frame.rotation, { x: 0, y: 1, z: 0 });
+    const out = AutoMovieCoreQuaternion.rotateVector(pedal.frame.rotation, { x: 0, y: 1, z: 0 });
     assert.ok(Math.hypot(out.x, out.y - Math.sin(tilt), out.z - Math.cos(tilt)) <= ROUNDING, id);
     assert.ok(Math.sign(pedal.frame.translation.x) === side && Math.abs(Math.abs(pedal.frame.translation.x) - (0.075 + 0.115) / 2) <= ROUNDING);
     assert.deepEqual([pedal.width, pedal.depth], [0.115, 0.19]);

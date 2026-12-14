@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineFilmTolerance, AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance, AutoMovieCorePhysics } from "@automovie/core";
 import type { IAutoMovieQuaternion, IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -107,7 +107,7 @@ describe("rideQuadruped", (): void => {
       const placement = { position: at.placement.translation, rotation: at.placement.rotation };
       for (const shape of posed.shapes())
         if (shape.id === "leftHindPastern" || shape.id === "rightHindPastern")
-          heights[shape.id].push({ seconds, y: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(placement).min.y });
+          heights[shape.id].push({ seconds, y: AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(placement).min.y });
     }
     // The swings: runs above the stance's ground by more than a planted foot's slip, the last cut by the take's end.
     function apexes(rows: readonly { seconds: number; y: number }[]): { height: number; share: number }[] {
@@ -115,7 +115,7 @@ describe("rideQuadruped", (): void => {
       const found: { height: number; share: number }[] = [];
       let start: number = -1;
       rows.forEach((row, k: number): void => {
-        const up: boolean = row.y > ground + AutoMovieEngineFilmTolerance.SLIP;
+        const up: boolean = row.y > ground + AutoMovieCoreFilmTolerance.SLIP;
         if (up && start < 0) start = k;
         if (!up && start > 0) {
           const run = rows.slice(start, k);
@@ -133,7 +133,7 @@ describe("rideQuadruped", (): void => {
     assert.ok(trailing.length >= 4 && leading.length >= 4, `${trailing.length} and ${leading.length} swings`);
     for (const swing of trailing) {
       assert.ok(swing.share >= 0.4 && swing.share <= 0.6, `trailing apex at ${swing.share}`);
-      assert.ok(Math.abs(swing.height - lift) <= AutoMovieEngineFilmTolerance.SLIP, `trailing apex ${swing.height} m`);
+      assert.ok(Math.abs(swing.height - lift) <= AutoMovieCoreFilmTolerance.SLIP, `trailing apex ${swing.height} m`);
     }
     const highest: number = Math.max(...trailing.map((swing): number => swing.height));
     for (const swing of leading) assert.ok(swing.height <= highest + lift / 5, `leading apex ${swing.height} m`);

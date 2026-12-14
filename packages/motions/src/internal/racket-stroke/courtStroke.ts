@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -135,14 +135,14 @@ export function courtStroke(
     [profile.step[0], 0, profile.step[1]],
     size * manner.extent,
   );
-  const moves: boolean = AutoMovieEngineVector3.length(step) > 0;
+  const moves: boolean = AutoMovieCoreVector3.length(step) > 0;
   const lead: AutoMovieHumanSide = profile.sameFoot ? side : other;
   function footprint(
     foot: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanFoot.IPlacement {
     const from: IAutoMovieMotionHumanFoot.IPlacement = context.entry.feet[foot];
     return moves && foot === lead
-      ? { ...from, ankle: AutoMovieEngineVector3.add(from.ankle, step) }
+      ? { ...from, ankle: AutoMovieCoreVector3.add(from.ankle, step) }
       : from;
   }
   const landings: Readonly<
@@ -158,7 +158,7 @@ export function courtStroke(
   }
   function lift(t: number): number {
     return airborne(t)
-      ? AutoMovieEngineGravity.STANDARD * 0.5 * (t - takeoff) * (landing - t)
+      ? AutoMovieCoreGravity.STANDARD * 0.5 * (t - takeoff) * (landing - t)
       : 0;
   }
   const extent: (s: number) => number = clock.envelope(
@@ -206,7 +206,7 @@ export function courtStroke(
     const weight: number = extent(t);
     const u: number = turn(t);
 
-    const horizontal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const horizontal: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       step,
       0.5 * transfer(t),
     );
@@ -214,7 +214,7 @@ export function courtStroke(
     return turned(
       {
         ...posture,
-        root: AutoMovieEngineVector3.add(posture.root, {
+        root: AutoMovieCoreVector3.add(posture.root, {
           ...horizontal,
           y: lift(t) - sink * (compression(t) + absorb),
         }),
@@ -278,16 +278,16 @@ export function courtStroke(
     ...feet,
   ];
 
-  const face: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+  const face: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
     local(profile.face, 1),
   );
   const rawAxis: IAutoMovieVector3 = local(profile.axis, 1);
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(
+  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(
       rawAxis,
-      AutoMovieEngineVector3.scale(
+      AutoMovieCoreVector3.scale(
         face,
-        AutoMovieEngineVector3.dot(rawAxis, face),
+        AutoMovieCoreVector3.dot(rawAxis, face),
       ),
     ),
   );
@@ -299,15 +299,15 @@ export function courtStroke(
     "strokeEnd",
   ]);
   function straight(t: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.scale(drive, through(t) - 1);
+    return AutoMovieCoreVector3.scale(drive, through(t) - 1);
   }
   const dominant: IAutoMovieVector3 = local(profile.reach, arm);
   const finish: IAutoMovieVector3 | undefined =
     profile.finish === undefined
       ? undefined
-      : AutoMovieEngineVector3.subtract(
+      : AutoMovieCoreVector3.subtract(
           local(profile.finish, arm),
-          AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.add(
             dominant,
             straight(clock.time("strokeEnd")),
           ),
@@ -346,7 +346,7 @@ export function courtStroke(
   ).progress;
   const correction: IAutoMovieVector3 =
     options.contact === undefined
-      ? AutoMovieEngineVector3.create(0, 0, 0)
+      ? AutoMovieCoreVector3.create(0, 0, 0)
       : contactCorrection(options.contact);
 
   function contactCorrection(contact: IAutoMovieVector3): IAutoMovieVector3 {
@@ -354,18 +354,18 @@ export function courtStroke(
     // offsets the arm solver inverts for the held implement.
     const reach: IAutoMovieVector3 =
       profile.paired === true
-        ? AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.add(dominant, partner),
+        ? AutoMovieCoreVector3.scale(
+            AutoMovieCoreVector3.add(dominant, partner),
             0.5,
           )
         : racket === undefined
           ? dominant
-          : AutoMovieEngineVector3.add(dominant, racket.faceOffset);
-    const nominal: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          : AutoMovieCoreVector3.add(dominant, racket.faceOffset);
+    const nominal: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       centre(postureAt(entry, strike)),
       reach,
     );
-    return AutoMovieEngineVector3.subtract(contact, nominal);
+    return AutoMovieCoreVector3.subtract(contact, nominal);
   }
   function handPoint(
     posture: IAutoMovieMotionHumanPosture,
@@ -380,15 +380,15 @@ export function courtStroke(
     const path: IAutoMovieVector3 =
       finish === undefined
         ? through
-        : AutoMovieEngineVector3.add(
+        : AutoMovieCoreVector3.add(
             through,
-            AutoMovieEngineVector3.scale(finish, eased),
+            AutoMovieCoreVector3.scale(finish, eased),
           );
-    return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(centre(posture), place),
-      AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.add(centre(posture), place),
+      AutoMovieCoreVector3.add(
         path,
-        AutoMovieEngineVector3.scale(correction, extent(t) * (1 - eased)),
+        AutoMovieCoreVector3.scale(correction, extent(t) * (1 - eased)),
       ),
     );
   }

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanPerformanceAim,
@@ -74,8 +74,8 @@ export function preparePersonAim(
     );
   const bones: ReturnType<typeof prepareHumanPerformanceBones> =
     prepareHumanPerformanceBones(self, target.subject, [region.bone]);
-  const place: ReturnType<typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace> =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+  const place: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace> =
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       region,
     );
   return (t: number): ReturnType<HumanAimReader> => {
@@ -88,7 +88,7 @@ export function preparePersonAim(
     // two performers aiming at each other would each read the posture
     // still being solved.
     const placed: IAutoMovieHumanoidSurfaces.IPlaceResult = place(
-      bones(perceived.value)[AutoMovieEngineBoneIndex[region.bone]]!,
+      bones(perceived.value)[AutoMovieCoreBoneIndex[region.bone]]!,
     );
     return {
       ...perceived,

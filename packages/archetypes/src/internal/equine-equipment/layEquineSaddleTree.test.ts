@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
@@ -54,7 +54,7 @@ describe("layEquineSaddleTree", (): void => {
     const seat = model.affordance("seat");
     const back: number = PROPS.centre - PROPS.length / 2 + RISE;
     const front: number = PROPS.bar - RISE;
-    assert.ok(AutoMovieEngineVector3.distance(seat.frame.translation, { x: 0, y: PROPS.top, z: front }) <= 1e-12);
+    assert.ok(AutoMovieCoreVector3.distance(seat.frame.translation, { x: 0, y: PROPS.top, z: front }) <= 1e-12);
     assert.ok(seat.depth !== undefined && Math.abs(seat.depth - (front - back)) <= 1e-12);
     assert.equal(seat.width, EQUINE_SADDLE_TREE_WIDTHS.broad);
     assert.equal(seat.astride, true);
@@ -69,7 +69,7 @@ describe("layEquineSaddleTree", (): void => {
       ["cantle", PROPS.centre - PROPS.length / 2],
     ] satisfies ["pommel" | "cantle", number][]) {
       const grip = model.affordance(id);
-      assert.ok(AutoMovieEngineVector3.distance(grip.frame.translation, { x: 0, y: PROPS.top + EQUINE_SADDLE_TREE_STOCK.gripRise, z }) <= 1e-12, id);
+      assert.ok(AutoMovieCoreVector3.distance(grip.frame.translation, { x: 0, y: PROPS.top + EQUINE_SADDLE_TREE_STOCK.gripRise, z }) <= 1e-12, id);
       assert.equal(grip.aperture, 2 * EQUINE_SADDLE_TREE_STOCK.gripRadius);
       assert.equal(grip.length, 2 * EQUINE_SADDLE_TREE_STOCK.gripHalf);
     }

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineGeometry,
-  AutoMovieEnginePhysicalHullFaces,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGeometry,
+  AutoMovieCorePhysicalHullFaces,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieMesh,
@@ -59,25 +59,25 @@ export function createShrub(
   const up: number = (height - base) / 2;
   const sector: number = (2 * Math.PI) / STEMS;
   const surface: IAutoMovieVector3[] = [
-    AutoMovieEngineVector3.create(0, base, 0),
-    AutoMovieEngineVector3.create(0, height, 0),
+    AutoMovieCoreVector3.create(0, base, 0),
+    AutoMovieCoreVector3.create(0, height, 0),
   ];
   const joints: string[] = [];
   const bearings: IAutoMovieVector3[] = [];
   for (let k: number = 0; k < STEMS; k++) {
     const from: number = k * sector;
     const points: IAutoMovieVector3[] = [
-      AutoMovieEngineVector3.create(0, middle - up, 0),
-      AutoMovieEngineVector3.create(0, middle + up, 0),
+      AutoMovieCoreVector3.create(0, middle - up, 0),
+      AutoMovieCoreVector3.create(0, middle + up, 0),
     ];
     for (let i: number = 1; i < LATITUDES; i++) {
       const polar: number = (Math.PI * i) / LATITUDES;
       points.push(
-        AutoMovieEngineVector3.create(0, middle - up * Math.cos(polar), 0),
+        AutoMovieCoreVector3.create(0, middle - up * Math.cos(polar), 0),
       );
       for (let j: number = 0; j <= LONGITUDES; j++) {
         const turn: number = from + (sector * j) / LONGITUDES;
-        const point: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+        const point: IAutoMovieVector3 = AutoMovieCoreVector3.create(
           across * Math.sin(polar) * Math.sin(turn),
           middle - up * Math.cos(polar),
           across * Math.sin(polar) * Math.cos(turn),
@@ -95,12 +95,12 @@ export function createShrub(
       y: 0,
       z: Math.cos(bearing),
     };
-    const foot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const foot: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       STEM_SPREAD * across * axis.x,
       0,
       STEM_SPREAD * across * axis.z,
     );
-    const heart: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const heart: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       HEART * across * axis.x,
       middle,
       HEART * across * axis.z,
@@ -112,8 +112,8 @@ export function createShrub(
   }
 
   const hull: IAutoMoviePhysicalHullFaces.IHull =
-    AutoMovieEnginePhysicalHullFaces.build(surface);
-  const mesh: IAutoMovieMesh = AutoMovieEngineGeometry.buildPolyhedron(
+    AutoMovieCorePhysicalHullFaces.build(surface);
+  const mesh: IAutoMovieMesh = AutoMovieCoreGeometry.buildPolyhedron(
     hull.faces.map(
       (face: IAutoMoviePhysicalHullFaces.IFace): readonly IAutoMovieVector3[] => face.loop,
     ),

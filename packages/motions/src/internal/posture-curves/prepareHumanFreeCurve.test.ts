@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRomTolerance,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRomTolerance,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -44,14 +44,14 @@ test("fits a tuck's free legs as a pure function of the phase, on the goals as a
   const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(body);
   const rest: IAutoMovieResolvedBones = body.poseResolution.resolveMap(resolve(NEUTRAL).pose);
   const length: number =
-    rest[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition.y -
-    rest[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition.y;
+    rest[AutoMovieCoreBoneIndex.leftUpperLeg]!.worldPosition.y -
+    rest[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition.y;
   // Both feet free, drawn up toward the hips and out again,
   // y = hip − L (0.9 − 0.35 sin πu), z = hip + 0.2 sin πu, the knees forward.
   function at(share: number): IAutoMovieMotionHumanPosture {
     const tuck: number = Math.sin(Math.PI * share);
     function leg(side: "left" | "right"): IAutoMovieHumanLimbGoal {
-      const h: IAutoMovieVector3 = rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
+      const h: IAutoMovieVector3 = rest[AutoMovieCoreBoneIndex[`${side}UpperLeg`]]!.worldPosition;
       return {
         point: { x: h.x, y: h.y - length * (0.9 - 0.35 * tuck), z: h.z + 0.2 * tuck },
         bend: { x: h.x, y: h.y - 0.45 * length, z: h.z + 0.6 },
@@ -71,22 +71,22 @@ test("fits a tuck's free legs as a pure function of the phase, on the goals as a
   // The fit's acceptance radius: the leg's length times the ROM tolerance in
   // radians. The bend goal leaves one swivel, so a knee lies within a
   // millimetre of a cold fit's.
-  const radius: number = (length * AutoMovieEngineRomTolerance * Math.PI) / 180;
+  const radius: number = (length * AutoMovieCoreRomTolerance * Math.PI) / 180;
   SHARES.forEach((share: number, i: number): void => {
     const shown: IAutoMovieResolvedBones = body.poseResolution.resolveMap(forward[i]!);
     const cold: IAutoMovieResolvedBones = body.poseResolution.resolveMap(resolve(at(share)).pose);
     for (const side of ["left", "right"] as const) {
       assert.ok(
         distance(
-          shown[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition,
+          shown[AutoMovieCoreBoneIndex[`${side}Foot`]]!.worldPosition,
           at(share).limbs[`${side}Leg`]!.point,
         ) <= radius,
         `${side} ankle at ${share}`,
       );
       assert.ok(
         distance(
-          shown[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
-          cold[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
+          shown[AutoMovieCoreBoneIndex[`${side}LowerLeg`]]!.worldPosition,
+          cold[AutoMovieCoreBoneIndex[`${side}LowerLeg`]]!.worldPosition,
         ) <= 1e-3,
         `${side} knee at ${share}`,
       );

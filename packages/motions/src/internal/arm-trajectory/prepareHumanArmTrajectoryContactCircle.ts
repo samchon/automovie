@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHingedArmSwivel,
   IAutoMovieHingedChainGeometry,
@@ -97,7 +97,7 @@ export function prepareHumanArmTrajectoryContactCircle(
   const { hinge, sign, neutral, rigAngle, range }: IHumanArmSwivelChain =
     swivel;
   const upperRotation: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.multiply(
+    AutoMovieCoreQuaternion.multiply(
       frame.parent.rotation,
       setup.rest.upper.rotation,
     );
@@ -143,7 +143,7 @@ export function prepareHumanArmTrajectoryContactCircle(
   const held: ReturnType<typeof prepareHumanContactFreedomHeld> =
     prepareHumanContactFreedomHeld(site.freedom);
   const turning = site.freedom?.type === "slab" && site.freedom.turn !== undefined
-    ? AutoMovieEngineQuaternion.prepareAxisAngle(site.freedom.normal)
+    ? AutoMovieCoreQuaternion.prepareAxisAngle(site.freedom.normal)
     : undefined;
   const slid: ReturnType<typeof prepareHumanContactFreedomPoint> =
     prepareHumanContactFreedomPoint(site.point, site.rotation, site.freedom);
@@ -154,8 +154,8 @@ export function prepareHumanArmTrajectoryContactCircle(
     after === undefined
       ? undefined
       : prepareReadHumanArmTravelStep(before, after);
-  const swing: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-    AutoMovieEngineQuaternion.prepareAxisAngle(hinge);
+  const swing: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
+    AutoMovieCoreQuaternion.prepareAxisAngle(hinge);
   // The swivel of the hand's own chain, whose end offset is the rest's.
   const handChain: ReturnType<IHumanArmSwivelChain["chain"]> = swivel.chain(
     setup.rest.hand.translation,
@@ -180,7 +180,7 @@ export function prepareHumanArmTrajectoryContactCircle(
   // circle (Tolani, Goswami and Badler 2000, section 3.2), so a candidate's
   // elbow lies at least the chord 2 r sin(offset / 2) from the branch's
   // centre, up to the chart's draw-back near the antipode, which moves the
-  // elbow at most the upper arm's length times `AutoMovieEngineRomTolerance` (`slack`).
+  // elbow at most the upper arm's length times `AutoMovieCoreRomTolerance` (`slack`).
   // The step is a rigid reading of the elbow's place in this frame
   // (`readHumanArmTravelStep`), so the candidate's step is at least
   // that chord, less the centre's own step and the slack: past the offset
@@ -188,8 +188,8 @@ export function prepareHumanArmTrajectoryContactCircle(
   // leave as the circle places it is refused by its elbow's step before its
   // forward kinematics, probes and pairs are read.
   const slack: number =
-    AutoMovieEngineVector3.length(setup.rest.lower.translation) *
-    AutoMovieEngineRomTolerance *
+    AutoMovieCoreVector3.length(setup.rest.lower.translation) *
+    AutoMovieCoreRomTolerance *
     rad;
   function beyond(branch: IBranch, swivel: number): boolean {
     if (branch.circle === undefined) return false;
@@ -208,15 +208,15 @@ export function prepareHumanArmTrajectoryContactCircle(
       priorAt?.(reference);
     const chainBefore: ReturnType<typeof resolve> = resolve(reference);
     const contact: IAutoMovieVector3 = pad(chainBefore);
-    const above: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const above: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       chainBefore.upper,
       setup.rest.lower.rotation,
     );
-    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(above),
-      AutoMovieEngineVector3.subtract(contact, chainBefore.elbow),
+    const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(above),
+      AutoMovieCoreVector3.subtract(contact, chainBefore.elbow),
     );
-    const link: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const link: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       swing(-rigAngle(reference[3]!)!),
       local,
     );
@@ -227,7 +227,7 @@ export function prepareHumanArmTrajectoryContactCircle(
     const wanted: IAutoMovieQuaternion = shoulderOf(reference);
     // The branches that put the elbow-to-contact link's end at a point.
     function branchesOf(
-      chain: ReturnType<typeof AutoMovieEngineHingedArmSwivel.prepare>,
+      chain: ReturnType<typeof AutoMovieCoreHingedArmSwivel.prepare>,
       point: IAutoMovieVector3,
       hand?: IAutoMovieQuaternion,
     ): IBranch[] {
@@ -274,11 +274,11 @@ export function prepareHumanArmTrajectoryContactCircle(
     function handBranches(hand: IAutoMovieQuaternion): IBranch[] {
       return branchesOf(
         handChain,
-        AutoMovieEngineVector3.subtract(
+        AutoMovieCoreVector3.subtract(
           // The site's point as that hand moves it round a ball; a slide along
           // a bar starts at the site itself.
           slid(site.point, hand),
-          AutoMovieEngineQuaternion.rotateVector(hand, site.contact),
+          AutoMovieCoreQuaternion.rotateVector(hand, site.contact),
         ),
         hand,
       );
@@ -296,7 +296,7 @@ export function prepareHumanArmTrajectoryContactCircle(
     }
     // Travel relative to the arm's base in the interval's original direction.
     function stepped(before: IAutoMovieVector3, here: IAutoMovieVector3): number {
-      return AutoMovieEngineVector3.length(
+      return AutoMovieCoreVector3.length(
         forward ? travel!(before, here) : travel!(here, before),
       );
     }
@@ -313,7 +313,7 @@ export function prepareHumanArmTrajectoryContactCircle(
             return {
               ...branch,
               circle: {
-                radius: AutoMovieEngineVector3.distance(centre, opposite) / 2,
+                radius: AutoMovieCoreVector3.distance(centre, opposite) / 2,
                 step: stepped(prior.elbow, centre),
               },
             };
@@ -368,7 +368,7 @@ export function prepareHumanArmTrajectoryContactCircle(
       }
       const palm: IAutoMovieVector3 = pad(chain);
       if (
-        AutoMovieEngineVector3.distance(palm, slid(palm, chain.hand)) > reach
+        AutoMovieCoreVector3.distance(palm, slid(palm, chain.hand)) > reach
       )
         return reject();
       // A site that declares its contact's freedom holds the hand's frame in
@@ -383,7 +383,7 @@ export function prepareHumanArmTrajectoryContactCircle(
         humanArmTrajectoryPairsAngle(
           chain.hand,
           held(site.rotation, chain.hand),
-        ) > AutoMovieEngineRomTolerance
+        ) > AutoMovieCoreRomTolerance
       )
         return reject();
       // The elbow and wrist probes are the joint origins. Check their exact
@@ -455,7 +455,7 @@ export function prepareHumanArmTrajectoryContactCircle(
           for (
             let turn: number = 0;
             turn < 360;
-            turn += AutoMovieEngineHingedArmSwivel.STEP
+            turn += AutoMovieCoreHingedArmSwivel.STEP
           )
             samples.push(check(branch, branch.center + turn, lastClamped));
           let gap: number = 0;
@@ -481,7 +481,7 @@ export function prepareHumanArmTrajectoryContactCircle(
               const chain: ReturnType<typeof resolve> = resolve(q);
               const palm: IAutoMovieVector3 = pad(chain);
               const withinDisc: boolean =
-                AutoMovieEngineVector3.distance(palm, slid(palm, chain.hand)) <=
+                AutoMovieCoreVector3.distance(palm, slid(palm, chain.hand)) <=
                 site.disc;
               const dist: number = Math.min(mid, samples.length - mid);
               branchRuns.push({ q, withinDisc, dist });
@@ -510,7 +510,7 @@ export function prepareHumanArmTrajectoryContactCircle(
       for (
         let offset: number = 0;
         offset <= 180;
-        offset += AutoMovieEngineHingedArmSwivel.STEP
+        offset += AutoMovieCoreHingedArmSwivel.STEP
       ) {
         for (let b: number = 0; b < candidates.length; ++b) {
           const branch: IBranch = candidates[b]!;
@@ -539,9 +539,9 @@ export function prepareHumanArmTrajectoryContactCircle(
     const asked: IAutoMovieQuaternion = site.rotation;
     for (const angles of sampleHumanContactTurnSector(site.freedom)) {
       const turns: IBranch[] = angles
-        .map((angle) => AutoMovieEngineQuaternion.multiply(asked, turning(angle)))
+        .map((angle) => AutoMovieCoreQuaternion.multiply(asked, turning(angle)))
         .filter((hand) => hands.every((priorHand) =>
-          humanArmTrajectoryPairsAngle(hand, priorHand) > AutoMovieEngineRomTolerance,
+          humanArmTrajectoryPairsAngle(hand, priorHand) > AutoMovieCoreRomTolerance,
         ))
         .map((hand) => ({ hand, change: humanArmTrajectoryPairsAngle(fromHand, hand) }))
         .sort((a, b) => a.change - b.change)

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanMeeting,
   IAutoMovieVector3,
@@ -22,6 +22,6 @@ export function prepareHumanMeetingKindFacing(
   return (forward: IAutoMovieVector3): IAutoMovieVector3 => {
     // The body's left is +X when it faces +Z.
     const left: IAutoMovieVector3 = { x: forward.z, y: 0, z: -forward.x };
-    return right ? left : AutoMovieEngineVector3.scale(left, -1);
+    return right ? left : AutoMovieCoreVector3.scale(left, -1);
   };
 }

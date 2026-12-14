@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type { AutoMovieAffordanceKind } from "@automovie/interface";
 
 import type { IHumanObjectTravelTolerance } from "./IHumanObjectTravelTolerance";
@@ -8,12 +8,12 @@ import type { IHumanObjectTravelTolerance } from "./IHumanObjectTravelTolerance"
  * articulate.
  */
 export const HUMAN_OBJECT_TRAVEL_TOLERANCES: Readonly<Partial<Record<AutoMovieAffordanceKind, IHumanObjectTravelTolerance>>> = {
-  hinge: { within: AutoMovieEngineFilmTolerance.SITE_ATTITUDE, unit: "deg" },
-  knob: { within: AutoMovieEngineFilmTolerance.SITE_ATTITUDE, unit: "deg" },
-  wheel: { within: AutoMovieEngineFilmTolerance.SITE_ATTITUDE, unit: "deg" },
-  crank: { within: AutoMovieEngineFilmTolerance.SITE_ATTITUDE, unit: "deg" },
-  slider: { within: AutoMovieEngineFilmTolerance.SITE, unit: "m" },
-  button: { within: AutoMovieEngineFilmTolerance.SITE, unit: "m" },
-  pedal: { within: AutoMovieEngineFilmTolerance.SITE, unit: "m" },
-  trigger: { within: AutoMovieEngineFilmTolerance.SITE, unit: "m" },
+  hinge: { within: AutoMovieCoreFilmTolerance.SITE_ATTITUDE, unit: "deg" },
+  knob: { within: AutoMovieCoreFilmTolerance.SITE_ATTITUDE, unit: "deg" },
+  wheel: { within: AutoMovieCoreFilmTolerance.SITE_ATTITUDE, unit: "deg" },
+  crank: { within: AutoMovieCoreFilmTolerance.SITE_ATTITUDE, unit: "deg" },
+  slider: { within: AutoMovieCoreFilmTolerance.SITE, unit: "m" },
+  button: { within: AutoMovieCoreFilmTolerance.SITE, unit: "m" },
+  pedal: { within: AutoMovieCoreFilmTolerance.SITE, unit: "m" },
+  trigger: { within: AutoMovieCoreFilmTolerance.SITE, unit: "m" },
 };

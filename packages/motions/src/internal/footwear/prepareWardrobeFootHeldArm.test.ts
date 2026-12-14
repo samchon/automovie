@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -35,9 +35,9 @@ test("finds a turn and elbow swivel when the entered wrist twist is blocked", as
   delete posture.limbs.rightArm;
   const entry = motionActionContext(body, {}, { posture }).entry;
   const readWrist = preparePoseBones(body, ["rightHand"]);
-  const index = AutoMovieEngineBoneIndex.rightHand;
+  const index = AutoMovieCoreBoneIndex.rightHand;
   const wrist = readWrist(entry.pose)[index]!;
-  const elbow: NonNullable<ReturnType<typeof readWrist>[number]> = preparePoseBones(body, ["rightLowerArm"])(entry.pose)[AutoMovieEngineBoneIndex.rightLowerArm]!;
+  const elbow: NonNullable<ReturnType<typeof readWrist>[number]> = preparePoseBones(body, ["rightLowerArm"])(entry.pose)[AutoMovieCoreBoneIndex.rightLowerArm]!;
   const contact = { x: 0, y: 0, z: 0 };
   const normal = { x: 0, y: 0, z: 1 };
   const goal: IAutoMovieHumanLimbGoal = {
@@ -54,6 +54,6 @@ test("finds a turn and elbow swivel when the entered wrist twist is blocked", as
   );
   assert.ok(admitted);
   const turned = Math.abs(angle(admitted.pose));
-  assert.ok(12 < turned && turned <= 40 + AutoMovieEngineRomTolerance);
-  assert.ok(AutoMovieEngineVector3.distance(admitted.wrist.point, goal.point) <= AutoMovieEngineFilmTolerance.SITE);
+  assert.ok(12 < turned && turned <= 40 + AutoMovieCoreRomTolerance);
+  assert.ok(AutoMovieCoreVector3.distance(admitted.wrist.point, goal.point) <= AutoMovieCoreFilmTolerance.SITE);
 });

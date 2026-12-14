@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -17,8 +17,8 @@ test("reads the toe joint from the rest skeleton as a fresh point", async () => 
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const read = prepareHumanFootOffset(body, "left", "mtp");
   const expected: IAutoMovieVector3 = minus(
-    body.rest[AutoMovieEngineBoneIndex.leftToes]!,
-    body.rest[AutoMovieEngineBoneIndex.leftFoot]!,
+    body.rest[AutoMovieCoreBoneIndex.leftToes]!,
+    body.rest[AutoMovieCoreBoneIndex.leftFoot]!,
   );
   assert.deepEqual(read(), expected);
   assert.deepEqual(read(30), expected);
@@ -29,7 +29,7 @@ test("keeps a foot-owned socket fixed and swings a toe-owned one rigidly about t
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   for (const side of ["left", "right"] as const) {
     const suffix: "Left" | "Right" = side === "left" ? "Left" : "Right";
-    const foot: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+    const foot: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
     for (const point of ["heel", "sole", "ball", "toe"] as const) {
       const socket = body.surfaces.sockets[`${point}${suffix}`];
       const read = prepareHumanFootOffset(body, side, point);
@@ -38,7 +38,7 @@ test("keeps a foot-owned socket fixed and swings a toe-owned one rigidly about t
         assert.deepEqual(read(25), socket.point);
         continue;
       }
-      const joint: IAutoMovieVector3 = minus(body.rest[AutoMovieEngineBoneIndex[socket.bone]]!, foot);
+      const joint: IAutoMovieVector3 = minus(body.rest[AutoMovieCoreBoneIndex[socket.bone]]!, foot);
       const flat: IAutoMovieVector3 = read(0);
       assert.ok(length(minus(flat, { x: joint.x + socket.point.x, y: joint.y + socket.point.y, z: joint.z + socket.point.z })) <= 1e-12);
       // Toe flexion turns the socket about its joint without changing its reach.

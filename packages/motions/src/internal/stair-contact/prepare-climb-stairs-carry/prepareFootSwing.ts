@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 import { blend as humanSupportCarryBlend } from "../../carrier-support/human-support-carry/blend";
 import type { FootCarry } from "./FootCarry";
@@ -9,7 +9,7 @@ import type { IBorne } from "./IBorne";
  */
 export function prepareFootSwing(before: IBorne, next: IBorne): FootCarry {
   const ease: (u: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+    AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
   const span: number = next.start - before.end;
   return (ratio, anchor, now) =>
     ratio >= next.start

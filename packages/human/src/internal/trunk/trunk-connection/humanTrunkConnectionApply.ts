@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineConstructionViews,
-  AutoMovieEngineViewOutline,
-} from "@automovie/engine";
+  AutoMovieCoreConstructionViews,
+  AutoMovieCoreViewOutline,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanTrunkConnection,
@@ -75,7 +75,7 @@ export function humanTrunkConnectionApply(
       connection.boundary.frameCurvatures;
 
     // Keep the actual asymmetric origin; back+anterior radius would recenter it.
-    const oldX: IAutoMovieViewPart.IOutline = AutoMovieEngineViewOutline.scale(
+    const oldX: IAutoMovieViewPart.IOutline = AutoMovieCoreViewOutline.scale(
       view.axis.origin.x,
       1000,
       1000,
@@ -93,7 +93,7 @@ export function humanTrunkConnectionApply(
         ),
       },
     };
-    const evaluated = AutoMovieEngineConstructionViews.frame(axis);
+    const evaluated = AutoMovieCoreConstructionViews.frame(axis);
     if (!evaluated.success) throw new Error(humanResultReason(evaluated));
     const common: IAutoMovieViewPart.IOutline = original.fullness.shoulder;
     const shoulders: IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline> =

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -47,7 +47,7 @@ test("strikes with the head's +Z face and grips the handle at its butt", (): voi
   const length: number = figure(hammer.dimensions, "length");
   const face: IAutoMovieAffordance = hammer.affordance("face");
   near(face.frame.translation, { x: 0, y: length - 0.015, z: 0.055 });
-  near(AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 });
+  near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 });
   near(hammer.affordance("grip").frame.translation, { x: 0, y: 0.06, z: 0 });
   assert.equal(hammer.affordance("grip").grip, "power");
 });

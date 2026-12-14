@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -40,8 +40,8 @@ export function createRakeArchetype(
   const tines: number = 0.08;
   builder.box(
     "head",
-    AutoMovieEngineVector3.create(d.width, 0.03, 0.03),
-    AutoMovieEngineVector3.create(0, 0.015, 0),
+    AutoMovieCoreVector3.create(d.width, 0.03, 0.03),
+    AutoMovieCoreVector3.create(0, 0.015, 0),
     {
       color: "#5c6066",
       share: 0.35,
@@ -49,8 +49,8 @@ export function createRakeArchetype(
   );
   builder.box(
     "tines",
-    AutoMovieEngineVector3.create(d.width, hoe ? 0.1 : 0.01, tines),
-    AutoMovieEngineVector3.create(0, hoe ? -0.02 : 0.005, tines / 2 + 0.015),
+    AutoMovieCoreVector3.create(d.width, hoe ? 0.1 : 0.01, tines),
+    AutoMovieCoreVector3.create(0, hoe ? -0.02 : 0.005, tines / 2 + 0.015),
     { color: "#5c6066", share: 0.15 },
   );
   builder.affordance({
@@ -58,9 +58,9 @@ export function createRakeArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0.005, tines + 0.015),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0.005, tines + 0.015),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     width: d.width,
@@ -68,8 +68,8 @@ export function createRakeArchetype(
   builder.rod(
     "handle",
     0.014,
-    AutoMovieEngineVector3.create(0, 0.03, 0),
-    AutoMovieEngineVector3.create(0, d.length, 0),
+    AutoMovieCoreVector3.create(0, 0.03, 0),
+    AutoMovieCoreVector3.create(0, d.length, 0),
     {
       color: "#b98d5b",
       share: 0.5,
@@ -80,9 +80,9 @@ export function createRakeArchetype(
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, (0.03 + d.length) / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, (0.03 + d.length) / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "two-hand",

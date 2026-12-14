@@ -9,10 +9,10 @@ import { readPlayedHumanActionEvents } from "./readPlayedHumanActionEvents";
 
 import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEveryday,
@@ -178,16 +178,16 @@ describe("readPlayedHumanActionEvents seat contact", () => {
     second: number,
   ): IAutoMovieVector3 {
     const socket: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets.seat;
-    return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       socket,
-    )(performance.bones("actor")(second)[AutoMovieEngineBoneIndex[socket.bone]]!);
+    )(performance.bones("actor")(second)[AutoMovieCoreBoneIndex[socket.bone]]!);
   }
 
   function headRotation(
     performance: AutoMovieMotionHumanPerformance,
     second: number,
   ): IAutoMovieQuaternion {
-    return performance.bones("partner")(second)[AutoMovieEngineBoneIndex.head]!
+    return performance.bones("partner")(second)[AutoMovieCoreBoneIndex.head]!
       .worldRotation;
   }
 
@@ -471,7 +471,7 @@ describe("readPlayedHumanActionEvents seat contact", () => {
       const before: IAutoMovieQuaternion = headRotation(take, response - 0.03);
       const during: IAutoMovieQuaternion = headRotation(take, response + 0.22);
       const after: IAutoMovieQuaternion = headRotation(take, response + 0.34);
-      assert.ok(AutoMovieEngineQuaternion.angle(before, during) > 0.2 &&
+      assert.ok(AutoMovieCoreQuaternion.angle(before, during) > 0.2 &&
           qclose(before, after), scene.label + " scheduled head layer visibly applies only in its window");
       const samples: readonly number[] = [
         Math.max(0, end - 0.007),

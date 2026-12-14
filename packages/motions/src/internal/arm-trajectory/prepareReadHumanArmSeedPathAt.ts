@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import { prepareLerp as humanArmConnectPrepareLerp } from "./solver/human-arm-connect/prepareLerp";
 
@@ -14,7 +14,7 @@ export function prepareReadHumanArmSeedPathAt(
     (q: readonly number[]): number => q[q.length - 1]!,
   );
   const last: number = path.length - 1;
-  const reached = AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+  const reached = AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
     path.length,
     (index: number): number => ratios[index]!,
   );

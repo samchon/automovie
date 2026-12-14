@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineImplicitSkinning,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineSkinning,
-} from "@automovie/engine";
+  AutoMovieCoreImplicitSkinning,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreSkinning,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
@@ -31,13 +31,13 @@ export function prepareRenderContact(
   geometries: readonly THREE.BufferGeometry[],
 ): IPreparedRenderContact {
   const rest: readonly IAutoMovieResolvedBone[] =
-    AutoMovieEngineKinematics.prepareResolvePose(skeleton)({
+    AutoMovieCoreKinematics.prepareResolvePose(skeleton)({
       skeleton: skeleton.id,
       root: null,
       joints: [],
     });
-  const factory: AutoMovieEngineImplicitSkinning.IMeshContact =
-    AutoMovieEngineImplicitSkinning.prepareMeshContact(
+  const factory: AutoMovieCoreImplicitSkinning.IMeshContact =
+    AutoMovieCoreImplicitSkinning.prepareMeshContact(
       source,
       rest,
       skeleton.helpers,
@@ -73,8 +73,8 @@ export function prepareRenderContact(
     owned?: THREE.BufferGeometry[],
   ): void {
     const read: ReturnType<
-      typeof AutoMovieEngineSkinning.prepareMorphTargetWeights
-    > = AutoMovieEngineSkinning.prepareMorphTargetWeights(targets);
+      typeof AutoMovieCoreSkinning.prepareMorphTargetWeights
+    > = AutoMovieCoreSkinning.prepareMorphTargetWeights(targets);
     const slots: [number[], number[], number[]][] = [];
     // Each split piece owns a local list of influences. Expressions write
     // the same weight to every copy. Read one occurrence per source target.
@@ -116,7 +116,7 @@ export function prepareRenderContact(
     function instantiate(
       axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
     ): ReturnType<IContactBinding> {
-      const project: AutoMovieEngineImplicitSkinning.IProjectMeshContact =
+      const project: AutoMovieCoreImplicitSkinning.IProjectMeshContact =
         factory.instantiate(axes);
       return (
         pose: IAutoMoviePose,
@@ -141,7 +141,7 @@ export function prepareRenderContact(
           vertices,
           positions,
           normalVertices,
-        }: AutoMovieEngineImplicitSkinning.IDisplacement = project(
+        }: AutoMovieCoreImplicitSkinning.IDisplacement = project(
           resolved,
           driven,
           pose.helpers,

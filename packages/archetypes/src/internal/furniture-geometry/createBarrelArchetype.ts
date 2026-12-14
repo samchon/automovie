@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -66,8 +66,8 @@ export function createBarrelArchetype(
   builder.rod(
     kind,
     radius,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, height, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, height, 0),
     { color: kind === "keg" ? "#b9bec4" : "#4a6b8a", surface: "steel" },
   );
   for (const [id, sign] of [
@@ -79,9 +79,9 @@ export function createBarrelArchetype(
       kind: "handle",
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(sign * radius, height, 0),
-        AutoMovieEngineVector3.create(sign, 0, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(sign * radius, height, 0),
+        AutoMovieCoreVector3.create(sign, 0, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "two-hand",
@@ -90,7 +90,7 @@ export function createBarrelArchetype(
   for (let k: number = 0; k < SIDES; k++) {
     const angle: number = (2 * Math.PI * k) / SIDES;
     outline.push(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         radius * Math.cos(angle),
         0,
         radius * Math.sin(angle),
@@ -101,7 +101,7 @@ export function createBarrelArchetype(
     id: "top",
     kind: "stack-top",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, 0),
+      AutoMovieCoreVector3.create(0, height, 0),
     ),
     extent: outline,
   });

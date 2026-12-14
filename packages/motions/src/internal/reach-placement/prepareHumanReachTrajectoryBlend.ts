@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieQuaternion,
@@ -34,7 +34,7 @@ export function prepareHumanReachTrajectoryBlend(): (
     const rotation: IAutoMovieQuaternion | undefined =
       a.rotation === undefined || b.rotation === undefined
         ? (b.rotation ?? a.rotation)
-        : AutoMovieEngineQuaternion.prepareSlerp(a.rotation, b.rotation)(
+        : AutoMovieCoreQuaternion.prepareSlerp(a.rotation, b.rotation)(
             weight,
           );
     const contact: IAutoMovieVector3 | undefined =
@@ -42,10 +42,10 @@ export function prepareHumanReachTrajectoryBlend(): (
         ? weight < 0.5
           ? a.contact
           : b.contact
-        : AutoMovieEngineVector3.prepareLerp(a.contact, b.contact)(weight);
+        : AutoMovieCoreVector3.prepareLerp(a.contact, b.contact)(weight);
     return {
-      point: AutoMovieEngineVector3.prepareLerp(a.point, b.point)(weight),
-      bend: AutoMovieEngineVector3.prepareLerp(a.bend, b.bend)(weight),
+      point: AutoMovieCoreVector3.prepareLerp(a.point, b.point)(weight),
+      bend: AutoMovieCoreVector3.prepareLerp(a.bend, b.bend)(weight),
       ...(rotation === undefined ? {} : { rotation }),
       ...(contact === undefined ? {} : { contact }),
       ...(a.bendPlaced === true && b.bendPlaced === true

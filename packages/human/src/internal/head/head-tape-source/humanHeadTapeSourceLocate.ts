@@ -10,7 +10,7 @@ import type { IHumanHeadTapeSourceResidual } from "./IHumanHeadTapeSourceResidua
  * Safeguarded value-only plane inverse, preserving exact original anchor
  * stations.
  *
- * It keeps its own Illinois search instead of `AutoMovieEngineMath`'s bracketed
+ * It keeps its own Illinois search instead of `AutoMovieCoreMath`'s bracketed
  * crossing because it stops on a different quantity and returns more: it
  * accepts the first station whose own plane residual lies within the plane's
  * allowance, and returns that reading's native source with it. The engine's

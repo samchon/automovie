@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 
 import type { Handover } from "./Handover";
@@ -8,7 +8,7 @@ export function prepareHandover(
   grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
 ): Handover {
   const firstAfter: (time: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       grips.length,
       (index: number): number => grips[index]!.start,
     );

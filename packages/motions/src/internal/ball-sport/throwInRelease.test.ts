@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieMotionClock, IAutoMovieVector3 } from "@automovie/interface";
 
 import { motionClock } from "../phase-clock/motionClock";
@@ -38,7 +38,7 @@ describe("throwInRelease", () => {
     assert.equal(launch.prop, "ball");
     assert.equal(launch.time, 1.2);
     // Level range R = 8 m at 45 deg satisfies v^2 / g = R, with vy = vz = sqrt(g * R / 2).
-    const component: number = Math.sqrt((AutoMovieEngineGravity.STANDARD * 8) / 2);
+    const component: number = Math.sqrt((AutoMovieCoreGravity.STANDARD * 8) / 2);
     assert.ok(Math.abs(launch.velocity.x) <= 1e-9);
     assert.ok(Math.abs(launch.velocity.y - component) <= 1e-6);
     assert.ok(Math.abs(launch.velocity.z - component) <= 1e-6);
@@ -56,7 +56,7 @@ describe("throwInRelease", () => {
     assert.ok(result !== undefined && result !== null);
     const { velocity } = result.launches[0]!;
     // Under gravity alone the ball stands at p + v t - g t^2 / 2 at time t.
-    const g: number = AutoMovieEngineGravity.STANDARD;
+    const g: number = AutoMovieCoreGravity.STANDARD;
     assert.ok(Math.abs(releasePoint.x + velocity.x * time - target.x) <= 1e-9);
     assert.ok(
       Math.abs(releasePoint.y + velocity.y * time - (g * time * time) / 2 - target.y) <= 1e-9,

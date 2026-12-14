@@ -1,4 +1,4 @@
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import { AutoMovieCoreHingedArmSwivel } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieMotionHumanComposed,
@@ -18,7 +18,7 @@ export function placedAt(
     ? undefined
     : {
         ...seed,
-        tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+        tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
         ...(limb === "leftLeg" || limb === "rightLeg"
           ? {}
           : { prescribed: true }),

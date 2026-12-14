@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPosture,
@@ -22,10 +22,10 @@ export function crabWalkBoundsArch(
   body: ICrabWalkBoundsBones,
   degrees: number,
 ): IAutoMovieResult<IAutoMovieMotionHumanPosture["joints"], IAutoMovieMotionError, null> {
-  const spine: number = extension(body.bones[AutoMovieEngineBoneIndex.spine]);
-  const chest: number = extension(body.bones[AutoMovieEngineBoneIndex.chest]);
+  const spine: number = extension(body.bones[AutoMovieCoreBoneIndex.spine]);
+  const chest: number = extension(body.bones[AutoMovieCoreBoneIndex.chest]);
   const upperChest: number = extension(
-    body.bones[AutoMovieEngineBoneIndex.upperChest],
+    body.bones[AutoMovieCoreBoneIndex.upperChest],
   );
   const room: number = spine + chest + upperChest;
   if (degrees > room)

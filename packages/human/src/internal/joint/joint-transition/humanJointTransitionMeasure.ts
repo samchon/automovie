@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanJointTransition,
@@ -23,12 +23,12 @@ export function humanJointTransitionMeasure(
   const n: AutoMovieVector3Tuple = input.normal;
   const a: AutoMovieVector3Tuple = Math.abs(n[0]) < 0.9 ? FORWARD : LEFT;
   const u: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    AutoMovieEngineSolidVector.sub(
+    AutoMovieCoreSolidVector.sub(
       a,
-      AutoMovieEngineSolidVector.scale(n, AutoMovieEngineSolidVector.dot(a, n)),
+      AutoMovieCoreSolidVector.scale(n, AutoMovieCoreSolidVector.dot(a, n)),
     ),
   );
-  const v: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(n, u);
+  const v: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(n, u);
   const most: number = Math.max(input.least, input.most);
   // Half width per metre of rho that holds the stretch bound (derived): the
   // step's peak slope SLOPE/h times the blend's angular slope 4 tan(theta/4)
@@ -51,10 +51,10 @@ export function humanJointTransitionMeasure(
         points[3 * i + 1]! - input.at[1],
         points[3 * i + 2]! - input.at[2],
       ];
-      if (Math.abs(AutoMovieEngineSolidVector.dot(r, n)) > HUMAN_SKIN_STEP_LEVEL * widest)
+      if (Math.abs(AutoMovieCoreSolidVector.dot(r, n)) > HUMAN_SKIN_STEP_LEVEL * widest)
         continue;
-      const x: number = AutoMovieEngineSolidVector.dot(r, u);
-      const y: number = AutoMovieEngineSolidVector.dot(r, v);
+      const x: number = AutoMovieCoreSolidVector.dot(r, u);
+      const y: number = AutoMovieCoreSolidVector.dot(r, v);
       const k: number =
         Math.floor(
           ((Math.atan2(y, x) + 2 * Math.PI) / (2 * Math.PI)) * HUMAN_JOINT_TRANSITION_SECTORS,

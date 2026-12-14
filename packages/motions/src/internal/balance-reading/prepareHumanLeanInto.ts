@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
@@ -198,7 +198,7 @@ export function prepareHumanLeanInto(
       // The least reaching pitch, the upper end of the engine's bisection.
       return {
         success: true,
-        value: AutoMovieEngineMath.bracketedBisection(
+        value: AutoMovieCoreMath.bracketedBisection(
           (degrees: number): boolean => beyond(degrees) > 0,
           low,
           high,
@@ -272,7 +272,7 @@ export function prepareHumanLeanInto(
       const reach: IAutoMovieMotionHumanReach.ICheck = check(unleaned, first);
       const farthest: number = Math.max(
         reach.distance,
-        AutoMovieEngineVector3.distance(last, reach.root),
+        AutoMovieCoreVector3.distance(last, reach.root),
       );
       const origin: IAutoMovieVector3 = { ...line.origin };
       const travel: number | undefined = line.travel;

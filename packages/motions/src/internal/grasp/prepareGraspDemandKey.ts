@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionLaw,
@@ -41,7 +41,7 @@ export function prepareGraspDemandKey(
 ): (
   demand: IAutoMovieMotionHumanActionLaw.IDemand,
 ) => IAutoMovieMotionHumanGrasp.IKey {
-  const hand: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+  const hand: number = AutoMovieCoreBoneIndex[`${side}Hand`];
   const socket: IAutoMovieVector3 = humanHandPrepareOffset(
     body,
     side,
@@ -55,9 +55,9 @@ export function prepareGraspDemandKey(
     demand: IAutoMovieMotionHumanActionLaw.IDemand,
   ): IAutoMovieMotionHumanGrasp.IKey => {
     const wrist: IAutoMovieMotionHumanHand.IWrist = {
-      point: AutoMovieEngineVector3.subtract(
+      point: AutoMovieCoreVector3.subtract(
         demand.frame.point,
-        AutoMovieEngineQuaternion.rotateVector(demand.frame.rotation, socket),
+        AutoMovieCoreQuaternion.rotateVector(demand.frame.rotation, socket),
       ),
       rotation: demand.frame.rotation,
     };

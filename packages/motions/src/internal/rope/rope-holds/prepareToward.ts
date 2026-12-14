@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { UP } from "../../reference-frames/UP";
@@ -13,19 +13,19 @@ export function prepareToward(
   line: IRopeLineLine,
 ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
   return (point: IAutoMovieVector3): IAutoMovieVector3 => {
-    const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const d: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       point,
       line.low,
     );
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       d,
-      AutoMovieEngineVector3.scale(
+      AutoMovieCoreVector3.scale(
         line.axis,
-        AutoMovieEngineVector3.dot(d, line.axis),
+        AutoMovieCoreVector3.dot(d, line.axis),
       ),
     );
-    return AutoMovieEngineVector3.length(across) > 1e-6
-      ? AutoMovieEngineVector3.normalize(across)
+    return AutoMovieCoreVector3.length(across) > 1e-6
+      ? AutoMovieCoreVector3.normalize(across)
       : UP;
   };
 }

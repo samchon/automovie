@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -33,18 +33,18 @@ export function prepareWardrobeFootHandEnvelope(
       bone === wristBone ||
       (bone.startsWith(hand) &&
         HUMAN_ARM_CLEARANCE_DIGITS.test(bone) &&
-        AutoMovieEngineBoneIndex[bone as AutoMovieHumanoidBone] !== undefined),
+        AutoMovieCoreBoneIndex[bone as AutoMovieHumanoidBone] !== undefined),
   );
   const bones: IAutoMovieResolvedBones = preparePoseBones(
     body,
     [wristBone, ...segments.map(({ bone }) => bone as AutoMovieHumanoidBone)],
   )(pose);
-  const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
-    bones[AutoMovieEngineBoneIndex[wristBone]]!,
+  const wrist: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(
+    bones[AutoMovieCoreBoneIndex[wristBone]]!,
   );
-  const local = AutoMovieEngineRigidTransform.prepareRelative(wrist);
+  const local = AutoMovieCoreRigidTransform.prepareRelative(wrist);
   const place = prepareHumanColliderPlacementPlace(segments, ({ shapes }) =>
-    shapes.map(AutoMovieEnginePhysics.preparePhysicalShapeBounds),
+    shapes.map(AutoMovieCorePhysics.preparePhysicalShapeBounds),
   );
   const parts = place(bones).map(({ bone, pose: world, prepared }) => ({
     digit: bone !== wristBone,
@@ -56,10 +56,10 @@ export function prepareWardrobeFootHandEnvelope(
     shoe: IAutoMovieRigidTransform,
     placed?: IAutoMovieRigidTransform,
   ): number {
-    const relative = AutoMovieEngineRigidTransform.prepareRelative(shoe);
+    const relative = AutoMovieCoreRigidTransform.prepareRelative(shoe);
     const carry = placed === undefined
       ? undefined
-      : AutoMovieEngineRigidTransform.prepareCompose(relative(placed));
+      : AutoMovieCoreRigidTransform.prepareCompose(relative(placed));
     let top: number = 0;
     for (const part of parts) {
       if (!part.digit) continue;
@@ -72,13 +72,13 @@ export function prepareWardrobeFootHandEnvelope(
     return top;
   }
   function lowest(rotation: IAutoMovieQuaternion, axis?: IAutoMovieVector3): number {
-    const carry = AutoMovieEngineRigidTransform.prepareCompose({
+    const carry = AutoMovieCoreRigidTransform.prepareCompose({
       position: { x: 0, y: 0, z: 0 },
       rotation: axis === undefined
         ? rotation
-        : AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.inverse(
-              AutoMovieEngineMath.rotationBetween({ x: 1, y: 0, z: 0 }, axis),
+        : AutoMovieCoreQuaternion.multiply(
+            AutoMovieCoreQuaternion.inverse(
+              AutoMovieCoreMath.rotationBetween({ x: 1, y: 0, z: 0 }, axis),
             ),
             rotation,
           ),

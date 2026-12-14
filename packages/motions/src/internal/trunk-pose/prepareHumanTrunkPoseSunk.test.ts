@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -12,9 +12,9 @@ import { prepareHumanTrunkPoseSunk } from "./prepareHumanTrunkPoseSunk";
 describe("prepareHumanTrunkPoseSunk", async () => {
   const body = await humanFixtureBody("m-average");
   const sunk = prepareHumanTrunkPoseSunk(body);
-  const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  const rest: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.hips]!;
   const hipsOf = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(posture.root, AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), rest));
+    AutoMovieCoreVector3.add(posture.root, AutoMovieCoreQuaternion.rotateVector(humanPostureHeading(posture), rest));
 
   test("returns a posture in place at no depth, back or inclination", () => {
     const standing = prepareStandStance(body)({ x: 0, y: 0, z: 0 }, 0, {});
@@ -29,7 +29,7 @@ describe("prepareHumanTrunkPoseSunk", async () => {
     for (const inclination of [0, 20, 45]) {
       const lowered = sunk(standing, 0.12, inclination, 0.05);
       // At yaw 90 the body's -Z (back) is world -X.
-      assert.ok(vclose(hipsOf(lowered), AutoMovieEngineVector3.add(hipsOf(standing), { x: -0.05, y: -0.12, z: 0 }), 1e-9));
+      assert.ok(vclose(hipsOf(lowered), AutoMovieCoreVector3.add(hipsOf(standing), { x: -0.05, y: -0.12, z: 0 }), 1e-9));
       assert.deepEqual(lowered.limbs, standing.limbs);
     }
   });

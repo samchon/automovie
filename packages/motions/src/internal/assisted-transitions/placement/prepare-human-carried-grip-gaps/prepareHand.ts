@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanBody,
@@ -27,10 +27,10 @@ export function prepareHand(
   surface: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion],
   fingers: IAutoMovieVector3 | undefined,
 ): Gap {
-  const index: number = AutoMovieEngineBoneIndex[surface.bone];
+  const index: number = AutoMovieCoreBoneIndex[surface.bone];
   const place: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
     surface,
   );
   return ({ fit, mine, theirs }: IHumanCarriedCouplingFitRead): number => {
@@ -38,13 +38,13 @@ export function prepareHand(
     const local: IAutoMovieMotionHumanCarriedCouplingPose.IHold = place(bone);
     return reach(theirs, {
       point: fit.place(local.point),
-      normal: AutoMovieEngineQuaternion.rotateVector(fit.turn, local.normal),
+      normal: AutoMovieCoreQuaternion.rotateVector(fit.turn, local.normal),
       ...(fingers === undefined
         ? {}
         : {
-            forward: AutoMovieEngineQuaternion.rotateVector(
+            forward: AutoMovieCoreQuaternion.rotateVector(
               fit.turn,
-              AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.rotateVector(
                 bone.worldRotation,
                 fingers,
               ),

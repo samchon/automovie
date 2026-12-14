@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 
 import { meetingMeshKey } from "../test/motions/meetingMeshKey";
 
@@ -19,7 +19,7 @@ describe("requireHumanMeetingMeshBone", (): void => {
   test("refuses a joint the key pose lacks, offering the joints it has in index order", async (): Promise<void> => {
     const pose = await meetingMeshKey(["rightHand", "hips"]);
     const offered: string[] =
-      AutoMovieEngineBoneIndex.hips < AutoMovieEngineBoneIndex.rightHand
+      AutoMovieCoreBoneIndex.hips < AutoMovieCoreBoneIndex.rightHand
         ? ["hips", "rightHand"]
         : ["rightHand", "hips"];
     {

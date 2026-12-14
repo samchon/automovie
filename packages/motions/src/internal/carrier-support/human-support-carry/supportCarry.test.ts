@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPosture,
@@ -20,14 +20,14 @@ import { yawOf } from "./yawOf";
 const ROUNDING: number = 1e-9;
 
 /** The quarter turn to the left about world up. */
-const QUARTER = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+const QUARTER = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
   90,
 );
 
 /** A bench at x = 1 m that moves to x = 3 m and turns a quarter by 2 s. */
 function bench(second: number): IAutoMovieRigidTransform {
   return second === 0
-    ? { position: { x: 1, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity() }
+    ? { position: { x: 1, y: 0, z: 0 }, rotation: AutoMovieCoreQuaternion.identity() }
     : { position: { x: 3, y: 0, z: 0 }, rotation: QUARTER };
 }
 
@@ -126,12 +126,12 @@ describe("posture", () => {
         leftArm: {
           point: { x: 1, y: 1, z: 0 },
           bend: { x: 1, y: 1, z: 0 },
-          rotation: AutoMovieEngineQuaternion.identity(),
+          rotation: AutoMovieCoreQuaternion.identity(),
         },
       },
     });
     assert.ok(
-      AutoMovieEngineQuaternion.angle(carried.limbs.leftArm!.rotation!, QUARTER) <=
+      AutoMovieCoreQuaternion.angle(carried.limbs.leftArm!.rotation!, QUARTER) <=
         ROUNDING,
     );
   });
@@ -139,14 +139,14 @@ describe("posture", () => {
 
 describe("yawOf", () => {
   test("reads the turn about world up in degrees", () => {
-    const about = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    const about = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
     for (const degrees of [0, 90, -135, 179])
       assert.ok(Math.abs(yawOf(about(degrees)) - degrees) <= ROUNDING);
   });
 
   test("ignores a pitch that keeps the heading", () => {
     // Pitching about +x tilts +z within the y-z plane, so its heading stays 0.
-    const pitched = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30);
+    const pitched = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30);
     assert.ok(Math.abs(yawOf(pitched)) <= ROUNDING);
   });
 });

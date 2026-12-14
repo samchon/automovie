@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieVehicle,
   IAutoMovieVehicleAckermann,
@@ -16,7 +16,7 @@ export function prepareLoad<Link extends string>(
     vehicle.resistance;
   if (resistance === undefined) return (): number => 0;
   // The rolling part is the same at every speed.
-  const rolling: number = AutoMovieEngineGravity.STANDARD * resistance.rolling;
+  const rolling: number = AutoMovieCoreGravity.STANDARD * resistance.rolling;
   return (speed: number): number =>
     speed === 0 ? 0 : rolling + resistance.drag * speed * speed;
 }

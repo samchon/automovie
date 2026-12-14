@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBeat,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBeat,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieGeometryError,
@@ -36,22 +36,22 @@ export function emitBuildingRoom(
   const warnings: IAutoMovieGeometryError[] = [];
   const name: string = `${level.id}/${room.id}`;
   const region: IBuildingPlansRegion = room.floor ?? room.region;
-  const origin: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const origin: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     room.support.anchor.x,
     level.elevation,
     room.support.anchor.y,
   );
-  const world: IAutoMovieTransform = AutoMovieEngineTransform.of(
-    AutoMovieEngineBeat.placeTransformedPoint(root, origin),
+  const world: IAutoMovieTransform = AutoMovieCoreTransform.of(
+    AutoMovieCoreBeat.placeTransformedPoint(root, origin),
     root.rotation,
   );
   anchors[name] = world;
   const rings: IAutoMovieVector3[][] = room.support.rings.map(
     (ring: IAutoMovieProfilePoint[]): IAutoMovieVector3[] =>
       ring.map((point: IAutoMovieProfilePoint): IAutoMovieVector3 =>
-        AutoMovieEngineBeat.placeTransformedPoint(
+        AutoMovieCoreBeat.placeTransformedPoint(
           root,
-          AutoMovieEngineVector3.create(point.x, level.elevation, point.y),
+          AutoMovieCoreVector3.create(point.x, level.elevation, point.y),
         ),
       ),
   );
@@ -89,8 +89,8 @@ export function emitBuildingRoom(
       color,
     ],
   ];
-  const rotation: IAutoMovieTransform["rotation"] = AutoMovieEngineQuaternion.prepareAxisAngle(
-    AutoMovieEngineVector3.create(1, 0, 0),
+  const rotation: IAutoMovieTransform["rotation"] = AutoMovieCoreQuaternion.prepareAxisAngle(
+    AutoMovieCoreVector3.create(1, 0, 0),
   )(90);
   for (const [kind, y, plate, swatch] of slabs) {
     const id: string = `${name}/${kind}`;
@@ -109,8 +109,8 @@ export function emitBuildingRoom(
       kind,
       parent,
       space: name,
-      transform: AutoMovieEngineTransform.of(
-        AutoMovieEngineVector3.create(0, y, 0),
+      transform: AutoMovieCoreTransform.of(
+        AutoMovieCoreVector3.create(0, y, 0),
         rotation,
       ),
       model: model.value.id,

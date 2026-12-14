@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieComposition,
   IAutoMovieMotionHumanPerformance,
@@ -45,7 +45,7 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
     FamilyCaseKit.attempt(out, name, () => perform(walk().node));
   if (cut === null) return out;
   const leaving: IAutoMovieVector3 =
-    cut.bones("a")(cut.end)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    cut.bones("a")(cut.end)[AutoMovieCoreBoneIndex.hips]!.worldPosition;
   const to: IAutoMovieVector3 = { x: leaving.x, y: 0, z: leaving.z + 0.9 };
   const performance: IAutoMovieMotionHumanPerformance.IView | null =
     FamilyCaseKit.attempt(out, name, () =>
@@ -63,7 +63,7 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
   const touchdown: number = FamilyCaseKit.event(performance, "touchdown");
   const settled: number = FamilyCaseKit.event(performance, "settled");
   const landed: IAutoMovieVector3 =
-    performance.bones("a")(settled)[AutoMovieEngineBoneIndex.hips]!
+    performance.bones("a")(settled)[AutoMovieCoreBoneIndex.hips]!
       .worldPosition;
   const feet: (t: number) => number = FamilyCaseKit.prepareLowest(
     performance,

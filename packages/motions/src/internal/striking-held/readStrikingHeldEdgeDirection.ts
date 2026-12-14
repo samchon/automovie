@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /** Read a unit direction across the working axis, using the supplied frame alternatives when parallel. */
@@ -14,15 +14,15 @@ export function readStrikingHeldEdgeDirection(
       { x: 0, y: 0, z: 1 },
     ]),
   ]) {
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       candidate,
-      AutoMovieEngineVector3.scale(
+      AutoMovieCoreVector3.scale(
         axis,
-        AutoMovieEngineVector3.dot(candidate, axis),
+        AutoMovieCoreVector3.dot(candidate, axis),
       ),
     );
-    if (AutoMovieEngineVector3.length(across) > 1e-6)
-      return AutoMovieEngineVector3.normalize(across);
+    if (AutoMovieCoreVector3.length(across) > 1e-6)
+      return AutoMovieCoreVector3.normalize(across);
   }
   return { x: 1, y: 0, z: 0 };
 }

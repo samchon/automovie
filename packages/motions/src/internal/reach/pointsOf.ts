@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieVector3,
@@ -29,7 +29,7 @@ export function pointsOf(trace: ITraced): IAutoMovieMotionHumanEffectorGoal[] {
         of: trace.frame,
         transform: {
           position: point,
-          rotation: AutoMovieEngineQuaternion.identity(),
+          rotation: AutoMovieCoreQuaternion.identity(),
         },
       },
     });

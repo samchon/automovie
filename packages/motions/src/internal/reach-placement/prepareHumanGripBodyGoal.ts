@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -96,11 +96,11 @@ export function prepareHumanGripBodyGoal<Instant extends string>(
     body,
     side,
   );
-  const roll: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> = AutoMovieEngineQuaternion.prepareAxisAngle(
+  const roll: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> = AutoMovieCoreQuaternion.prepareAxisAngle(
     { x: 0, y: 1, z: 0 },
   );
   const normalLimit: number = Math.cos(
-    (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
+    (AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
   );
   const warnings: IAutoMovieMotionError[] = [...(observed.warnings ?? [])];
   let first: IAutoMovieMotionError | undefined;
@@ -150,34 +150,34 @@ export function prepareHumanGripBodyGoal<Instant extends string>(
     warnings.push(...(tested.warnings ?? []));
     const fitted: IAutoMovieSeededChainFit = tested.value;
     if (fitted.seed === null) continue;
-    const index: number = AutoMovieEngineBoneIndex[wrist];
+    const index: number = AutoMovieCoreBoneIndex[wrist];
     let shown: IAutoMovieResolvedBone = readHand(fitted.pose)[index]!;
-    const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const contact: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       key.point,
-      AutoMovieEngineQuaternion.rotateVector(key.rotation!, palm.point),
+      AutoMovieCoreQuaternion.rotateVector(key.rotation!, palm.point),
     );
-    let displayed: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    let displayed: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       shown.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(shown.worldRotation, palm.point),
+      AutoMovieCoreQuaternion.rotateVector(shown.worldRotation, palm.point),
     );
     // Score the same own-body contact correction as the retained wrist key.
     if (key.restsOwn !== undefined && key.contact !== undefined &&
-        AutoMovieEngineVector3.distance(displayed, contact) > AutoMovieEngineFilmTolerance.REFINEMENT) {
+        AutoMovieCoreVector3.distance(displayed, contact) > AutoMovieCoreFilmTolerance.REFINEMENT) {
       const refined: IAutoMovieSeededChainFit = close(fitted, key, []);
       if (refined !== fitted) {
         shown = readHand(refined.pose)[index]!;
-        displayed = AutoMovieEngineVector3.add(
+        displayed = AutoMovieCoreVector3.add(
           shown.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(shown.worldRotation, palm.point),
+          AutoMovieCoreQuaternion.rotateVector(shown.worldRotation, palm.point),
         );
       }
     }
     if (
-      AutoMovieEngineVector3.distance(displayed, contact) <=
-        AutoMovieEngineFilmTolerance.SITE &&
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineQuaternion.rotateVector(shown.worldRotation, palm.normal),
-        AutoMovieEngineQuaternion.rotateVector(key.rotation!, palm.normal),
+      AutoMovieCoreVector3.distance(displayed, contact) <=
+        AutoMovieCoreFilmTolerance.SITE &&
+      AutoMovieCoreVector3.dot(
+        AutoMovieCoreQuaternion.rotateVector(shown.worldRotation, palm.normal),
+        AutoMovieCoreQuaternion.rotateVector(key.rotation!, palm.normal),
       ) >= normalLimit
     )
       return withContactWarnings({ success: true, value: goal }, { warnings });

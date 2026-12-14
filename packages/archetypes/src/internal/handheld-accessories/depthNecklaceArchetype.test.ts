@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 
 import { depthNecklaceArchetype } from "./depthNecklaceArchetype";
 
@@ -18,7 +18,7 @@ describe("depthNecklaceArchetype", (): void => {
     ] satisfies [number, number][]) {
       const a: number = depthNecklaceArchetype(length, b);
       assert.ok(a > b);
-      assert.ok(Math.abs(AutoMovieEngineGeometry.ellipsePerimeterRamanujan1(a, b) - length) <= 1e-12);
+      assert.ok(Math.abs(AutoMovieCoreGeometry.ellipsePerimeterRamanujan1(a, b) - length) <= 1e-12);
     }
   });
 

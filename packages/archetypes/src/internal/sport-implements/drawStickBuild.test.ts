@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { drawStickBuild } from "./drawStickBuild";
 import { STICK_BUILD_BANDS } from "./STICK_BUILD_BANDS";
@@ -11,7 +11,7 @@ const KINDS = ["iceHockey", "fieldHockey", "lacrosse", "cricketBat"] satisfies (
 
 function built(kind: (typeof KINDS)[number], id?: string) {
   const { builder, d } = requireArchetypeFixture(drawStickBuild(kind, { id }, 4));
-  builder.box("shaft", AutoMovieEngineVector3.create(0.03, 1, 0.03), AutoMovieEngineVector3.create(0, 0.5, 0), {
+  builder.box("shaft", AutoMovieCoreVector3.create(0.03, 1, 0.03), AutoMovieCoreVector3.create(0, 0.5, 0), {
     color: "#000000",
   });
   const mass: number | undefined = d.mass;

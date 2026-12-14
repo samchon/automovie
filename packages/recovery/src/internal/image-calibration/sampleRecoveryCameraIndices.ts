@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 /**
  * Draw a reproducible ordered subset without replacement from a discrete
@@ -31,7 +31,7 @@ export function sampleRecoveryCameraIndices(
     const selected: number =
       at +
       Math.floor(
-        AutoMovieEngineMath.seededValue(seed, domain, trial, at) *
+        AutoMovieCoreMath.seededValue(seed, domain, trial, at) *
           (population - at),
       );
     const previous: number = indices[at]!;

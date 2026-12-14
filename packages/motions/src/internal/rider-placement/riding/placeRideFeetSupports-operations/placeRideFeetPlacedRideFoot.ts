@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -63,11 +63,11 @@ export function placeRideFeetPlacedRideFoot(
       if (point !== undefined) return point;
       const frame: IAutoMovieRigidTransform = support.frame(t);
       return {
-        point: AutoMovieEngineVector3.add(
+        point: AutoMovieCoreVector3.add(
           frame.position,
-          AutoMovieEngineQuaternion.rotateVector(frame.rotation, rest.point),
+          AutoMovieCoreQuaternion.rotateVector(frame.rotation, rest.point),
         ),
-        normal: AutoMovieEngineQuaternion.rotateVector(
+        normal: AutoMovieCoreQuaternion.rotateVector(
           frame.rotation,
           rest.normal,
         ),

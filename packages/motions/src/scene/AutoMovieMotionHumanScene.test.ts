@@ -19,10 +19,10 @@ import {
 } from "@automovie/archetypes";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 
 import {
   AutoMovieMotionHumanAuthoring,
@@ -170,7 +170,7 @@ describe("AutoMovieMotionHumanScene recipes", () => {
     const grip: ReturnType<typeof AutoMovieMotionHumanObject.prepareGrip> =
       AutoMovieMotionHumanObject.prepareGrip(body, { side: "left" });
     function relative(time: number): IAutoMovieVector3 {
-      return AutoMovieEngineRigidTransform.prepareRelative(grip(bones(time)))(
+      return AutoMovieCoreRigidTransform.prepareRelative(grip(bones(time)))(
         readParcel(time),
       ).position;
     }
@@ -333,10 +333,10 @@ describe("AutoMovieMotionHumanScene recipes", () => {
         composition: chain.node,
       });
     const shoulder: IAutoMovieVector3 =
-      neutral.bones(mover.subject)(0)[AutoMovieEngineBoneIndex.rightUpperArm]!
+      neutral.bones(mover.subject)(0)[AutoMovieCoreBoneIndex.rightUpperArm]!
         .worldPosition;
     const { bottle: mug } = pickUpBottle(body, shoulder, 0.035, "mug", "handle");
-    const mark: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const mark: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       mug.frame.position,
       { x: 0.08, y: 0, z: -0.04 },
     );
@@ -386,7 +386,7 @@ describe("AutoMovieMotionHumanScene recipes", () => {
       take.prop(mug.subject);
     assert.ok(vclose(readMug(0).position, mug.frame.position, GRIP_ERROR), "the vessel starts at its staged point");
     for (const time of [take.end, placed, release])
-      assert.ok(AutoMovieEngineVector3.distance(readMug(time).position, mark) <= 0.01, `the vessel rests within 10 mm of the mark at ${time} s`);
+      assert.ok(AutoMovieCoreVector3.distance(readMug(time).position, mark) <= 0.01, `the vessel rests within 10 mm of the mark at ${time} s`);
 
     const missing = stage(
       {

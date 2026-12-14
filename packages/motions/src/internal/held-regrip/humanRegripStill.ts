@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -38,7 +38,7 @@ export function humanRegripStill(
     side === "left" ? "leftHand" : "rightHand";
   const placed: IAutoMovieResolvedBone = preparePoseBones(context.body, [bone])(
     context.entry.pose,
-  )[AutoMovieEngineBoneIndex[bone]]!;
+  )[AutoMovieCoreBoneIndex[bone]]!;
   const hand: IAutoMovieRigidTransform = {
     position: placed.worldPosition,
     rotation: placed.worldRotation,
@@ -47,7 +47,7 @@ export function humanRegripStill(
     context.entry.posture.limbs;
   const goal: IAutoMovieHumanLimbGoal = {
     ...((side === "left" ? leftArm : rightArm) ?? {
-      bend: AutoMovieEngineVector3.add(hand.position, { x: 0, y: -1, z: 0 }),
+      bend: AutoMovieCoreVector3.add(hand.position, { x: 0, y: -1, z: 0 }),
     }),
     point: hand.position,
     rotation: hand.rotation,

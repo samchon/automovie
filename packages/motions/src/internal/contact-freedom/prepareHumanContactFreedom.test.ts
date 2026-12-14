@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionFrameTarget,
@@ -19,7 +19,7 @@ import { prepareHumanContactFreedom } from "./prepareHumanContactFreedom";
 describe("prepareHumanContactFreedom", async () => {
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(await humanFixtureBody("m-average"), {});
   function quarter(axis: IAutoMovieVector3): IAutoMovieQuaternion {
-    return AutoMovieEngineQuaternion.prepareAxisAngle(axis)(90);
+    return AutoMovieCoreQuaternion.prepareAxisAngle(axis)(90);
   }
   // A frame turned a quarter about +X: its +Y is world +Z.
   const tilted: IAutoMovieMotionFrameTarget = {
@@ -42,7 +42,7 @@ describe("prepareHumanContactFreedom", async () => {
     ];
     for (const request of requests) {
       const read: ReturnType<typeof prepareHumanContactFreedom> = prepareHumanContactFreedom(source, request);
-      const result: ReturnType<typeof read> = read(0.5, { x: 0, y: 0, z: 0 }, AutoMovieEngineQuaternion.identity());
+      const result: ReturnType<typeof read> = read(0.5, { x: 0, y: 0, z: 0 }, AutoMovieCoreQuaternion.identity());
       assert.ok(!result.success);
       assert.equal(result.value, null);
       assert.equal(result.errors[0]!.axis, "carrier.handle");
@@ -72,7 +72,7 @@ describe("prepareHumanContactFreedom", async () => {
     const read: ReturnType<typeof prepareHumanContactFreedom> = prepareHumanContactFreedom(context, { type: "path", along: tilted, length: 2 });
     // The run's +X stays world +X under the frame's turn; the contact sits
     // 0.4 m ahead of its centre.
-    const cylinder: IAutoMovieMotionContactFreedom | undefined = requireMotionValue(read(0, { x: 0.4, y: 0, z: 1 }, AutoMovieEngineQuaternion.identity()));
+    const cylinder: IAutoMovieMotionContactFreedom | undefined = requireMotionValue(read(0, { x: 0.4, y: 0, z: 1 }, AutoMovieCoreQuaternion.identity()));
     if (cylinder?.type !== "cylinder") return assert.fail(cylinder?.type);
     assert.ok(vclose(cylinder.axis, { x: 1, y: 0, z: 0 }, 1e-12));
     assert.ok(Math.abs(cylinder.slide!.back - 1.4) < 1e-12 && Math.abs(cylinder.slide!.ahead - 0.6) < 1e-12);

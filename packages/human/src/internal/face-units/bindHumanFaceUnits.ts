@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieSingularDecomposition,
   IAutoMovieSingularMatrixBudget,
@@ -213,8 +213,8 @@ export function bindHumanFaceUnits(
   // A power of two above every sample's index, so a distance in nanometres
   // times it plus the index stays an exact float64 below 2^53 for any
   // distance under a metre.
-  const sampleSpan: number = AutoMovieEngineMath.pow(2, Math.ceil(Math.log2(sampleCount + 1)));
-  if (1e9 * sampleSpan >= AutoMovieEngineMath.pow(2, 53))
+  const sampleSpan: number = AutoMovieCoreMath.pow(2, Math.ceil(Math.log2(sampleCount + 1)));
+  if (1e9 * sampleSpan >= AutoMovieCoreMath.pow(2, 53))
     throw new Error(`Too many samples to key: ${sampleCount}`);
   const admitted = (c: number, a: number): boolean => {
     if ((c & 1) !== 0 && (a & ((c & 2) !== 0 ? 2 : 1)) === 0) return false;
@@ -530,7 +530,7 @@ export function bindHumanFaceUnits(
         // The covariance is positive semidefinite: its singular pairs are its
         // eigenpairs, the largest two spanning the support's tangent plane.
         const plane: IAutoMovieSingularDecomposition =
-          AutoMovieEngineMath.decomposeSingularMatrix(covariance, PLANE_BUDGET);
+          AutoMovieCoreMath.decomposeSingularMatrix(covariance, PLANE_BUDGET);
         // QSHEP3D's root mean square distance of the support, its column
         // scale for the linear terms.
         let spread: number = 0;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionGoal,
@@ -139,10 +139,10 @@ test("carries a hand's reach margin and recourse into its arm and refuses them w
   const { context, phases } = await scene();
   const shoulder: IAutoMovieVector3 = context.body.poseResolution
     .prepareBones(["rightUpperArm"])
-    .map(context.entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+    .map(context.entry.pose)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
   const ahead = (z: number): IAutoMovieMotionFrameTarget => ({
     type: "world",
-    transform: { position: { x: shoulder.x, y: shoulder.y, z: shoulder.z + z }, rotation: AutoMovieEngineQuaternion.identity() },
+    transform: { position: { x: shoulder.x, y: shoulder.y, z: shoulder.z + z }, rotation: AutoMovieCoreQuaternion.identity() },
   });
   const WHOLE: IAutoMovieMotionGoal.IMargin = { type: "share", share: 1 };
   function reach(margin: IAutoMovieMotionGoal.IMargin | undefined): number {

@@ -2,9 +2,9 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanBody,
@@ -124,9 +124,9 @@ describe("prepareHumanArmSeedContinuation", () => {
     )(c.rest[0]!).hand;
     const axis: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
     const turn = (degrees: number): IAutoMovieQuaternion =>
-      AutoMovieEngineQuaternion.multiply(
+      AutoMovieCoreQuaternion.multiply(
         hand,
-        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(degrees),
+        AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(degrees),
       );
     const asked: IHumanArmTrajectoryModelContext = {
       ...context,
@@ -150,9 +150,9 @@ describe("prepareHumanArmSeedContinuation", () => {
         x: q.map((row: readonly number[]): number[] => [...row]),
         met:
           ++corrections < 50 ||
-          AutoMovieEngineVector3.dot(
-            AutoMovieEngineQuaternion.rotateVector(turn(15), axis),
-            AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreVector3.dot(
+            AutoMovieCoreQuaternion.rotateVector(turn(15), axis),
+            AutoMovieCoreQuaternion.rotateVector(
               trial.sites[0]![1]!.rotation!,
               axis,
             ),

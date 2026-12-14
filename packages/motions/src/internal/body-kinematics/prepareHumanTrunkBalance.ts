@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -44,7 +44,7 @@ export function prepareHumanTrunkBalance(
   body: IAutoMovieMotionHumanBody,
   support?: IPrepareHumanTrunkBalanceSupport,
 ): IAutoMovieResult<Balance, IAutoMovieMotionError, null> {
-  if (body.bones[AutoMovieEngineBoneIndex.spine] === undefined)
+  if (body.bones[AutoMovieCoreBoneIndex.spine] === undefined)
     return humanPhysicsUnsupported(
       "trunk",
       "the body has no lumbar joint for the requested trunk correction",
@@ -62,16 +62,16 @@ export function prepareHumanTrunkBalance(
   ];
   const readPose: IHumanPoseBones = preparePoseBones(body, names);
   const mean: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMean
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMean(model);
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassMean
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassMean(model);
   const indices: readonly number[] = model.segments.map(
     (segment: IAutoMovieResolveCenterOfMass.ISegment): number =>
-      AutoMovieEngineBoneIndex[segment.bone],
+      AutoMovieCoreBoneIndex[segment.bone],
   );
   const pointsOf: readonly ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPoint
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPoint
   >[] = model.segments.map((segment: IAutoMovieResolveCenterOfMass.ISegment) =>
-    AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPoint(segment),
+    AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPoint(segment),
   );
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body, names);
@@ -83,7 +83,7 @@ export function prepareHumanTrunkBalance(
   const moved: Partial<Record<AutoMovieHumanoidBone, true>> = {};
   for (const bone of jacobian.moves[0] ?? []) moved[bone] = true;
   const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
-    AutoMovieEngineMath.prepareConvexHull2D();
+    AutoMovieCoreMath.prepareConvexHull2D();
   const value: Balance = (
     posture: IAutoMovieMotionHumanPosture,
     weight: number,
@@ -100,13 +100,13 @@ export function prepareHumanTrunkBalance(
     );
     if (hull.length < 3) return posture;
     const pivot: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.spine]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex.spine]!.worldPosition;
     const joint: ReturnType<typeof jacobian.read> = jacobian.read(
       posture,
       bones,
     );
-    const inHull: ReturnType<typeof AutoMovieEngineMath.preparePointInHull> =
-      AutoMovieEngineMath.preparePointInHull(hull);
+    const inHull: ReturnType<typeof AutoMovieCoreMath.preparePointInHull> =
+      AutoMovieCoreMath.preparePointInHull(hull);
     const motion: IAutoMovieMotionHumanJacobian.IMotion = joint.motions[0]!;
     const placed: IAutoMovieVector3[] = pointsOf.map(
       (
@@ -135,21 +135,21 @@ export function prepareHumanTrunkBalance(
     );
     const spun: IAutoMovieVector3 = { x: spunX, y: spunY, z: spunZ };
     if (inHull(centre)) return posture;
-    const angular: number = AutoMovieEngineVector3.length(motion.angular);
+    const angular: number = AutoMovieCoreVector3.length(motion.angular);
     if (angular === 0) return posture;
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       motion.angular,
       1 / angular,
     );
-    const radial: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const radial: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       spun,
       axis,
-      -AutoMovieEngineVector3.dot(spun, axis),
+      -AutoMovieCoreVector3.dot(spun, axis),
     );
     const arc: IArc = {
-      fixed: AutoMovieEngineVector3.subtract(centre, radial),
+      fixed: AutoMovieCoreVector3.subtract(centre, radial),
       radial,
-      tangent: AutoMovieEngineVector3.cross(axis, radial),
+      tangent: AutoMovieCoreVector3.cross(axis, radial),
     };
     const clamped: IAutoMovieJointPose = joint.clamped[0]!;
     const flexion: number = clamped.flexion ?? 0;
@@ -169,8 +169,8 @@ export function prepareHumanTrunkBalance(
         trial.twist !== clamped.twist
       )
         continue;
-      const place: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-        AutoMovieEngineVector3.addScaled(
+      const place: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
+        AutoMovieCoreVector3.addScaled(
           arc.fixed,
           arc.radial,
           Math.cos(radians),

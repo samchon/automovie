@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -70,10 +70,10 @@ function course(
   if (!midpoint.success) return midpoint;
   const local = midpoint.value;
   const seated: IAutoMovieRigidTransform = reader.frame(wornAt);
-  const socket: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(seated)(
+  const socket: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(seated)(
     local,
   );
-  const axis: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareDirection(socket)(
+  const axis: IAutoMovieVector3 = AutoMovieCoreRigidTransform.prepareDirection(socket)(
     { x: 0, y: 0, z: 1 },
   );
   const requested: readonly AutoMovieHumanoidBone[] = closure === undefined
@@ -85,26 +85,26 @@ function course(
   const crown: IAutoMovieVector3 = prepareStrikingRegion(context.body, "crown")(
     bones,
   ).point;
-  const neck: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+  const neck: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
     prepareStrikingRegion(context.body, "nape")(bones).point,
     prepareStrikingRegion(context.body, "throat")(bones).point,
   )(0.5);
-  const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(crown, neck),
+  const up: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(crown, neck),
   );
-  const film: number = AutoMovieEngineFilmTolerance.RIGID;
-  if (AutoMovieEngineVector3.dot(axis, up) < Math.cos(AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI / 180))
+  const film: number = AutoMovieCoreFilmTolerance.RIGID;
+  if (AutoMovieCoreVector3.dot(axis, up) < Math.cos(AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI / 180))
     return refuseHumanMotion(wardrobeFinding("opening", opening, "the worn aperture must face up the displayed neck axis"), wornAt, socket.position);
   const colliders: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
     prepareHumanCollidersPlaced(context.body, requested)(bones);
-  const project: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
-    AutoMovieEngineRigidTransform.prepareRelative(socket);
+  const project: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
+    AutoMovieCoreRigidTransform.prepareRelative(socket);
   let high: number = -Infinity;
   for (const { bone, pose, shapes: parts } of colliders) {
     if (bone !== "head") continue;
     const at: IAutoMovieRigidTransform = project(pose);
     for (const shape of parts) {
-      const { min, max }: IAutoMoviePhysicalShapeBounds.IResult = AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(
+      const { min, max }: IAutoMoviePhysicalShapeBounds.IResult = AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(
         at,
       );
       if (Math.max(-min.x, max.x) > aperture.width! / 2 + film ||
@@ -114,20 +114,20 @@ function course(
     }
   }
   if (high <= 0) return refuseHumanMotion(wardrobeFinding("opening", opening, "the displayed collar must start below the crown"), wornAt, socket.position);
-  const inSocket: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.inverse(
+  const inSocket: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.inverse(
     local,
   );
   const low: number = Math.min(0, ...shapes.map((shape: IAutoMoviePhysicalShape): number =>
-    AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(inSocket).min.z,
+    AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(inSocket).min.z,
   ));
   const value: IRemovalCourse = {
     target: { type: "site", entity: garment, site: held.site },
-    handle: AutoMovieEngineRigidTransform.preparePoint(seated)(
+    handle: AutoMovieCoreRigidTransform.preparePoint(seated)(
       grip.value.frame.translation,
     ),
     seated,
     raised: {
-      position: AutoMovieEngineVector3.addScaled(
+      position: AutoMovieCoreVector3.addScaled(
         seated.position,
         axis,
         high - low + film,

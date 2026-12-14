@@ -1,13 +1,13 @@
 import {
-  AutoMovieEngineConstructionViews,
-  AutoMovieEngineLoftSectionNative,
-  AutoMovieEngineLoftViewRead,
-  AutoMovieEngineLoftViewSource,
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineViewOutline,
-  AutoMovieEngineViewOutlineRead,
-  AutoMovieEngineViewParameter,
-} from "@automovie/engine";
+  AutoMovieCoreConstructionViews,
+  AutoMovieCoreLoftSectionNative,
+  AutoMovieCoreLoftViewRead,
+  AutoMovieCoreLoftViewSource,
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreViewOutline,
+  AutoMovieCoreViewOutlineRead,
+  AutoMovieCoreViewParameter,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionView,
@@ -73,11 +73,11 @@ export function humanMassSourceRebase(
       "A mass connection requires a positive source-owned embedding from station zero",
       "$input.connection.embed", connection.embed, "a positive root-to-wall embedding from station zero",
     );
-  const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+  const n: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
     [record.axis.v.x, record.axis.v.y, record.axis.v.z],
     [record.axis.u.x, record.axis.u.y, record.axis.u.z],
   );
-  const oldOrigin: AutoMovieVector3Tuple = AutoMovieEngineConstructionViews.point(
+  const oldOrigin: AutoMovieVector3Tuple = AutoMovieCoreConstructionViews.point(
     record.axis.origin,
   );
   const scale: number = Math.max(
@@ -119,7 +119,7 @@ export function humanMassSourceRebase(
     oldOrigin[0] < connection.rootInterval[1]
   ) {
     const prepared: IAutoMovieLoftViewSource.IResult | null =
-      AutoMovieEngineLoftViewSource.create(original);
+      AutoMovieCoreLoftViewSource.create(original);
     if (prepared === null)
       return fail(
         "The original mass root field is unavailable",
@@ -127,12 +127,12 @@ export function humanMassSourceRebase(
       );
     if (prepared.warnings !== undefined) warnings.push(...prepared.warnings);
     if (!prepared.success) return { ...prepared, warnings };
-    const values: ReturnType<typeof AutoMovieEngineLoftViewRead.values> =
-      AutoMovieEngineLoftViewRead.values(prepared.value, 0);
+    const values: ReturnType<typeof AutoMovieCoreLoftViewRead.values> =
+      AutoMovieCoreLoftViewRead.values(prepared.value, 0);
     if (values.warnings !== undefined) warnings.push(...values.warnings);
     if (!values.success) return { ...values, warnings };
-    const shape: ReturnType<typeof AutoMovieEngineLoftSectionNative.point> =
-      AutoMovieEngineLoftSectionNative.point(values.value);
+    const shape: ReturnType<typeof AutoMovieCoreLoftSectionNative.point> =
+      AutoMovieCoreLoftSectionNative.point(values.value);
     if (shape.warnings !== undefined) warnings.push(...shape.warnings);
     if (!shape.success) return { ...shape, warnings };
     const rootShape: typeof shape.value = shape.value;
@@ -143,11 +143,11 @@ export function humanMassSourceRebase(
       const sampled: ReturnType<typeof rootShape> = rootShape(phi);
       if (!sampled.success) return sampled;
       const local: typeof sampled.value = sampled.value;
-      const point: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+      const point: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
         rootFrame.origin,
-        AutoMovieEngineSolidVector.add(
-          AutoMovieEngineSolidVector.scale(rootFrame.u, local[0]),
-          AutoMovieEngineSolidVector.scale(rootFrame.v, local[1]),
+        AutoMovieCoreSolidVector.add(
+          AutoMovieCoreSolidVector.scale(rootFrame.u, local[0]),
+          AutoMovieCoreSolidVector.scale(rootFrame.v, local[1]),
         ),
       );
       const chords: ReturnType<IAutoMovieHumanGlutealParent.IParent["chord"]> =
@@ -209,7 +209,7 @@ export function humanMassSourceRebase(
     radial: boolean,
   ): IAutoMovieResult<IAutoMovieViewPart.IOutline, IAutoMovieGeometryError, null> {
     const sourceResult: IAutoMovieViewOutline.IResult =
-      AutoMovieEngineViewOutline.create(outline, radial ? { top: oldTop } : {});
+      AutoMovieCoreViewOutline.create(outline, radial ? { top: oldTop } : {});
     if (sourceResult.warnings !== undefined) warnings.push(...sourceResult.warnings);
     if (!sourceResult.success) return { ...sourceResult, warnings };
     const source: IAutoMovieViewOutline.IOutline = sourceResult.value;
@@ -222,12 +222,12 @@ export function humanMassSourceRebase(
         "$input.definition.part.fullness", parameter, "a physical-station outline",
       );
     const span: number =
-      AutoMovieEngineViewParameter.at(parameter, newTop) -
-      AutoMovieEngineViewParameter.at(parameter, 0);
+      AutoMovieCoreViewParameter.at(parameter, newTop) -
+      AutoMovieCoreViewParameter.at(parameter, 0);
     const knots: IAutoMovieViewPart.IKnot[] = [];
     for (const knot of source.knots) {
-      const read: ReturnType<typeof AutoMovieEngineViewOutlineRead.at> =
-        AutoMovieEngineViewOutlineRead.at(source, knot.station);
+      const read: ReturnType<typeof AutoMovieCoreViewOutlineRead.at> =
+        AutoMovieCoreViewOutlineRead.at(source, knot.station);
       if (read.warnings !== undefined) warnings.push(...read.warnings);
       if (!read.success) return { ...read, warnings };
       knots.push({
@@ -253,7 +253,7 @@ export function humanMassSourceRebase(
       knots,
     };
     const checkResult: IAutoMovieViewOutline.IResult =
-      AutoMovieEngineViewOutline.create(result, radial ? { top: newTop } : {});
+      AutoMovieCoreViewOutline.create(result, radial ? { top: newTop } : {});
     if (checkResult.warnings !== undefined) warnings.push(...checkResult.warnings);
     if (!checkResult.success) return { ...checkResult, warnings };
     const check: IAutoMovieViewOutline.IOutline = checkResult.value;
@@ -261,12 +261,12 @@ export function humanMassSourceRebase(
       for (const s of [
         0,
         delta,
-        ...AutoMovieEngineViewOutline.criticalStations(check).filter(
+        ...AutoMovieCoreViewOutline.criticalStations(check).filter(
           (s: number): boolean => s < delta,
         ),
       ]) {
-        const value: ReturnType<typeof AutoMovieEngineViewOutlineRead.value> =
-          AutoMovieEngineViewOutlineRead.value(check, s);
+        const value: ReturnType<typeof AutoMovieCoreViewOutlineRead.value> =
+          AutoMovieCoreViewOutlineRead.value(check, s);
         if (value.warnings !== undefined) warnings.push(...value.warnings);
         if (!value.success) return { ...value, warnings };
         if (knots[0]!.value > 0 ? value.value <= 0 : value.value >= 0)
@@ -289,8 +289,8 @@ export function humanMassSourceRebase(
     ...record.axis,
     origin: humanConstructionViewPoint(connection.root),
   };
-  const frame: ReturnType<typeof AutoMovieEngineConstructionViews.frame> =
-    AutoMovieEngineConstructionViews.frame(axis);
+  const frame: ReturnType<typeof AutoMovieCoreConstructionViews.frame> =
+    AutoMovieCoreConstructionViews.frame(axis);
   if (frame.warnings !== undefined) warnings.push(...frame.warnings);
   if (!frame.success) return { ...frame, warnings };
   const up: ReturnType<typeof convert> = convert(original.front.positive, true);

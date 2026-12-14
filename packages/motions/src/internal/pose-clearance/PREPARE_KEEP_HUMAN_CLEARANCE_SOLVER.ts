@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionChain } from "@automovie/engine";
+import { AutoMovieCoreMotionChain } from "@automovie/core";
 import type { IAutoMovieMotionChainFabrik } from "@automovie/interface";
 
 /**
@@ -7,6 +7,6 @@ import type { IAutoMovieMotionChainFabrik } from "@automovie/interface";
  */
 export const PREPARE_KEEP_HUMAN_CLEARANCE_SOLVER: IAutoMovieMotionChainFabrik = {
   type: "fabrik",
-  iterations: AutoMovieEngineMotionChain.AIM_ITERATIONS,
-  tolerance: AutoMovieEngineMotionChain.REACH_TOLERANCE,
+  iterations: AutoMovieCoreMotionChain.AIM_ITERATIONS,
+  tolerance: AutoMovieCoreMotionChain.REACH_TOLERANCE,
 };

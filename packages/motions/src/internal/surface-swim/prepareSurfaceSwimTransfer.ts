@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -51,21 +51,21 @@ export function prepareSurfaceSwimTransfer(
         ? "distress"
         : undefined;
   const { rotation: _turn, ...inherited } = state.posture;
-  const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  const rest: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.hips]!;
   const displayed = state.pose.root;
   const hips: IAutoMovieVector3 =
     (!priorSwim && mode === undefined) || displayed === null
       ? inherited.root
-      : AutoMovieEngineVector3.add(
+      : AutoMovieCoreVector3.add(
           displayed.translation,
-          AutoMovieEngineQuaternion.rotateVector(displayed.rotation, rest),
+          AutoMovieCoreQuaternion.rotateVector(displayed.rotation, rest),
         );
   // At a horizontal pitch, axial roll changes the displayed Euler yaw.
   // Recover the stroke heading from the swimmer's longitudinal axis.
   const pitch = mode === undefined ? 0 : SURFACE_SWIM_PITCH[mode];
   const axis: IAutoMovieVector3 | undefined =
     displayed !== null && Math.abs(pitch) === 90
-      ? AutoMovieEngineQuaternion.rotateVector(displayed.rotation, {
+      ? AutoMovieCoreQuaternion.rotateVector(displayed.rotation, {
           x: 0,
           y: Math.sign(pitch),
           z: 0,
@@ -76,7 +76,7 @@ export function prepareSurfaceSwimTransfer(
     yaw:
       axis === undefined
         ? inherited.yaw
-        : Math.atan2(axis.x, axis.z) / AutoMovieEngineQuaternion.DEG2RAD,
+        : Math.atan2(axis.x, axis.z) / AutoMovieCoreQuaternion.DEG2RAD,
     pitch: 0,
     roll: 0,
     root: { ...inherited.root, x: hips.x, z: hips.z },
@@ -93,17 +93,17 @@ export function prepareSurfaceSwimTransfer(
     prepareMixHumanPostureShapeFrom(start);
   const begin = displayed?.rotation ?? turnHumanPosture(start).rotation;
   const yaw: number = start.yaw;
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
   );
   const mouth: ReturnType<typeof prepareHumanTrunkRegion> =
     prepareHumanTrunkRegion({ body, region: "mouth" });
   const level: number = mouth(start).point.y;
   const reversing: boolean = SURFACE_SWIM_PITCH[mode] * SURFACE_SWIM_PITCH[params.kind] < 0;
-  const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const turn = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   // Opposite horizontal headings turn on the surface and roll into the next stroke.
   const along: IAutoMovieQuaternion = reversing
-    ? AutoMovieEngineQuaternion.multiply(turn(180), begin)
+    ? AutoMovieCoreQuaternion.multiply(turn(180), begin)
     : begin;
 
   return {
@@ -126,27 +126,27 @@ export function prepareSurfaceSwimTransfer(
           const blended: ReturnType<typeof mix> = mix(target, u);
           const pointed = turnHumanPosture(target);
           const facing: IAutoMovieQuaternion =
-            AutoMovieEngineQuaternion.prepareSlerp(along, pointed.rotation)(u);
+            AutoMovieCoreQuaternion.prepareSlerp(along, pointed.rotation)(u);
           const aimed: IAutoMovieQuaternion = reversing
-            ? AutoMovieEngineQuaternion.multiply(turn(-180 * (1 - u)), facing)
+            ? AutoMovieCoreQuaternion.multiply(turn(-180 * (1 - u)), facing)
             : facing;
-          const targetHips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          const targetHips: IAutoMovieVector3 = AutoMovieCoreVector3.add(
             pointed.position,
-            AutoMovieEngineQuaternion.rotateVector(pointed.rotation, rest),
+            AutoMovieCoreQuaternion.rotateVector(pointed.rotation, rest),
           );
-          const hinge: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          const hinge: IAutoMovieVector3 = AutoMovieCoreVector3.add(
             hips,
-            AutoMovieEngineVector3.scale(
-              AutoMovieEngineVector3.subtract(targetHips, hips),
+            AutoMovieCoreVector3.scale(
+              AutoMovieCoreVector3.subtract(targetHips, hips),
               u,
             ),
           );
-          const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          const root: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
             hinge,
-            AutoMovieEngineQuaternion.rotateVector(aimed, rest),
+            AutoMovieCoreQuaternion.rotateVector(aimed, rest),
           );
           const rotation: IAutoMovieQuaternion =
-            AutoMovieEngineQuaternion.multiply(aimed, inverse);
+            AutoMovieCoreQuaternion.multiply(aimed, inverse);
           const projected: IAutoMovieMotionHumanPosture = {
             ...blended,
             root,

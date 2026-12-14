@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanArmGeometry,
@@ -261,28 +261,28 @@ function prepareFrame(
     let step: number[];
     if (read === undefined) step = previous.map((v: number): number => -v);
     else {
-      const made: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const made: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         contact(placedCurrent, read.contact),
         contact(placed(here), read.contact),
       );
       // On the reach the goal's motion counts by the ratio of the reach made,
       // the carry's own weight, so the correction starts from zero with the
       // reach and is the whole motion by the hold.
-      const target: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      const target: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
         read.error,
         t >= ready ? 1 : progress(t),
       );
       step = prepareSolveHumanArmDifferentialStep(setup, read.contact)(frame)(
         current,
-        AutoMovieEngineVector3.subtract(target, made),
+        AutoMovieCoreVector3.subtract(target, made),
       );
       // The goal's own travel over this frame, not what is left to close:
       // a lag the steps leave would otherwise raise its own speed limit.
       if (aimed !== undefined)
         tracked = Math.max(
           tracked,
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(target, aimed),
+          AutoMovieCoreVector3.length(
+            AutoMovieCoreVector3.subtract(target, aimed),
           ),
         );
       aimed = target;
@@ -362,8 +362,8 @@ function probeTravel(
   for (const i of PROBES)
     most = Math.max(
       most,
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(p.probes[i]![0], q.probes[i]![0]),
+      AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(p.probes[i]![0], q.probes[i]![0]),
       ),
     );
   return most;
@@ -376,9 +376,9 @@ function contact(
   placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
   offset: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
+  return AutoMovieCoreVector3.add(
     placed.wrist,
-    AutoMovieEngineQuaternion.rotateVector(placed.hand, offset),
+    AutoMovieCoreQuaternion.rotateVector(placed.hand, offset),
   );
 }
 

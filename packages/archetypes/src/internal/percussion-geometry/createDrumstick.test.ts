@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createDrumstick } from "./createDrumstick";
@@ -37,7 +37,7 @@ describe("createDrumstick", (): void => {
     near(face.frame.translation.z, archetypeExtent(stick, "z", ["bead"]).high, 1e-12, "face on the bead's +Z");
     near(grip.frame.translation.z, face.frame.translation.z, 1e-12, "grip offset like the face");
     near(grip.frame.translation.x, face.frame.translation.x, 1e-12, "grip in line with the face");
-    near(AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, AutoMovieEngineVector3.create(0, 1, 0)).z, 1, 1e-12, "face toward +Z");
+    near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, AutoMovieCoreVector3.create(0, 1, 0)).z, 1, 1e-12, "face toward +Z");
     assert(grip.frame.translation.y < archetypeExtent(stick, "y", ["shaft"]).high, "grip on the shaft");
     near(grip.aperture,DIAMETER, 1e-6, "grip aperture");
     near(stick.body.mass, 0.05, 1e-12, "mass");

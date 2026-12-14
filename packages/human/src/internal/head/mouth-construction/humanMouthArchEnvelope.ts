@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanToothPlacement,
@@ -37,9 +37,9 @@ export function humanMouthArchEnvelope(
     const crown: IHumanToothCrownSections = humanToothCrownSections(tooth);
     const r: number = (1 + crown.shoulder) / 2;
     for (const [above, half, labial, lingual] of crown.held) {
-      const centre: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+      const centre: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
         tooth.neck,
-        AutoMovieEngineSolidVector.scale(crown.axis, above),
+        AutoMovieCoreSolidVector.scale(crown.axis, above),
       );
       const reaches: [number, number][] = [
         [half, 0],
@@ -52,11 +52,11 @@ export function humanMouthArchEnvelope(
         [-r * half, -r * lingual],
       ];
       for (const [a, b] of reaches) {
-        const p: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+        const p: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
           centre,
-          AutoMovieEngineSolidVector.add(
-            AutoMovieEngineSolidVector.scale(crown.u, a),
-            AutoMovieEngineSolidVector.scale(crown.v, b),
+          AutoMovieCoreSolidVector.add(
+            AutoMovieCoreSolidVector.scale(crown.u, a),
+            AutoMovieCoreSolidVector.scale(crown.v, b),
           ),
         );
         for (let k: number = 0; k < RIM; ++k) {
@@ -70,7 +70,7 @@ export function humanMouthArchEnvelope(
       }
     }
   }
-  const hull: IAutoMovieVector3[] = AutoMovieEngineMath.prepareConvexHull2D()(
+  const hull: IAutoMovieVector3[] = AutoMovieCoreMath.prepareConvexHull2D()(
     points,
   );
   return (x: number): number => {

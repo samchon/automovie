@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanTrunkReachGap } from "./IHumanTrunkReachGap";
@@ -25,7 +25,7 @@ export function prepareHumanTrunkReachLower(
 ): (gap: IHumanTrunkReachGap) => number | null {
   const squared: number = reach * reach;
   return (gap: IHumanTrunkReachGap): number | null => {
-    const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const v: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       gap.target,
       gap.shoulder,
     );

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -36,23 +36,23 @@ export function prepareFeetFirstWaterMarkers(
   }
   const lever: number = Math.max(
     ...FEET_FIRST_WATER_BODY.map((bone) => levers.get(bone)!),
-    ...FEET_FIRST_WATER_FEET.map((name) => levers.get(sites[name].bone)! + AutoMovieEngineVector3.length(sites[name].point)),
+    ...FEET_FIRST_WATER_FEET.map((name) => levers.get(sites[name].bone)! + AutoMovieCoreVector3.length(sites[name].point)),
   );
   return { success: true, value: { bones, lever, height, socket } };
 
   function socket(shown: IAutoMovieResolvedBones, name: FeetFirstFootSocket): IAutoMovieVector3 {
     const site: IAutoMovieMotionHumanBody["surfaces"]["sockets"][FeetFirstFootSocket] =
       sites[name];
-    const bone: IAutoMovieResolvedBone = shown[AutoMovieEngineBoneIndex[site.bone]]!;
-    return AutoMovieEngineVector3.add(
+    const bone: IAutoMovieResolvedBone = shown[AutoMovieCoreBoneIndex[site.bone]]!;
+    return AutoMovieCoreVector3.add(
       bone.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, site.point),
+      AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, site.point),
     );
   }
 
   function height(shown: IAutoMovieResolvedBones): number {
     return Math.min(
-      ...FEET_FIRST_WATER_BODY.map((bone) => shown[AutoMovieEngineBoneIndex[bone]]!.worldPosition.y),
+      ...FEET_FIRST_WATER_BODY.map((bone) => shown[AutoMovieCoreBoneIndex[bone]]!.worldPosition.y),
       ...FEET_FIRST_WATER_FEET.map((name) => socket(shown, name).y),
     );
   }
@@ -62,9 +62,9 @@ export function prepareFeetFirstWaterMarkers(
     let name: AutoMovieHumanoidBone = marker;
     while (name !== "hips") {
       const bone: IAutoMovieMotionHumanBody["bones"][number] =
-        body.bones[AutoMovieEngineBoneIndex[name]]!;
+        body.bones[AutoMovieCoreBoneIndex[name]]!;
       if (bone.parent === null) return undefined;
-      length += AutoMovieEngineVector3.length(bone.rest.translation);
+      length += AutoMovieCoreVector3.length(bone.rest.translation);
       name = bone.parent;
     }
     return length;

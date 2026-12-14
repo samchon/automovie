@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -49,35 +49,35 @@ export function createWaterPoloGoalArchetype(
   ] as const) {
     builder.box(
       `post-${side}`,
-      AutoMovieEngineVector3.create(d.bar, d.height, d.bar),
-      AutoMovieEngineVector3.create(sign * post, d.height / 2, -d.bar / 2),
+      AutoMovieCoreVector3.create(d.bar, d.height, d.bar),
+      AutoMovieCoreVector3.create(sign * post, d.height / 2, -d.bar / 2),
       { color: WATER_POLO_GOAL_FRAME },
     );
     builder.box(
       `float-${side}`,
-      AutoMovieEngineVector3.create(0.14, 0.13, d.depth + d.bar),
-      AutoMovieEngineVector3.create(sign * (post + 0.08), -0.03, -d.depth / 2),
+      AutoMovieCoreVector3.create(0.14, 0.13, d.depth + d.bar),
+      AutoMovieCoreVector3.create(sign * (post + 0.08), -0.03, -d.depth / 2),
       { color: WATER_POLO_GOAL_FRAME },
     );
     builder.rod(
       `top-stay-${side}`,
       0.017,
-      AutoMovieEngineVector3.create(sign * post, top, -d.bar),
-      AutoMovieEngineVector3.create(sign * post, 0.66, -d.depth),
+      AutoMovieCoreVector3.create(sign * post, top, -d.bar),
+      AutoMovieCoreVector3.create(sign * post, 0.66, -d.depth),
       { color: WATER_POLO_GOAL_FRAME },
     );
     builder.rod(
       `rear-stay-${side}`,
       0.017,
-      AutoMovieEngineVector3.create(sign * post, 0.03, -d.depth),
-      AutoMovieEngineVector3.create(sign * post, 0.66, -d.depth),
+      AutoMovieCoreVector3.create(sign * post, 0.03, -d.depth),
+      AutoMovieCoreVector3.create(sign * post, 0.66, -d.depth),
       { color: WATER_POLO_GOAL_FRAME },
     );
   }
   builder.box(
     "crossbar",
-    AutoMovieEngineVector3.create(d.width + 2 * d.bar, d.bar, d.bar),
-    AutoMovieEngineVector3.create(0, top, -d.bar / 2),
+    AutoMovieCoreVector3.create(d.width + 2 * d.bar, d.bar, d.bar),
+    AutoMovieCoreVector3.create(0, top, -d.bar / 2),
     { color: WATER_POLO_GOAL_FRAME },
   );
   buildWaterPoloGoalNet(builder, d, half);
@@ -85,7 +85,7 @@ export function createWaterPoloGoalArchetype(
     id: "mouth",
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
     ),
     extent: null,
     width: d.width,

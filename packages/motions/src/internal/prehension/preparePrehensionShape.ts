@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
@@ -31,8 +31,8 @@ export function preparePrehensionShape(
     prepareHumanShapeBlend(shapes.entry, shapes.open);
   const closing: ReturnType<typeof prepareHumanShapeBlend> =
     prepareHumanShapeBlend(shapes.open, shapes.closed);
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (
     ratio: number,
   ): Partial<

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
@@ -105,7 +105,7 @@ export function prepareHeldThrow(
   const shoulderBone = `${side}UpperArm` as const;
   const shoulder: IAutoMovieVector3 = context.body.poseResolution
     .prepareBones([shoulderBone])
-    .map(context.entry.pose)[AutoMovieEngineBoneIndex[shoulderBone]]!
+    .map(context.entry.pose)[AutoMovieCoreBoneIndex[shoulderBone]]!
     .worldPosition;
   const resolvedAttitude: ReturnType<typeof resolveThrowAttitude> =
     resolveThrowAttitude(

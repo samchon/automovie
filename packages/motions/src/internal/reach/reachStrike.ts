@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
@@ -136,8 +136,8 @@ export function reachStrike<Instant extends string>(
     })(time);
   if (!measure.success) return withContactWarnings(measure, driven, goal);
   const frame: IAutoMovieRigidTransform = measure.value.frame;
-  const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, props.through),
+  const direction: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreQuaternion.rotateVector(frame.rotation, props.through),
   );
   const travel: number = measure.value.measured.travel;
   // The limb's three channels recruited proximal to distal as the
@@ -241,7 +241,7 @@ export function reachStrike<Instant extends string>(
   if (!touching.success) return withContactWarnings(touching, driven, goal, measure, coordination, preparation, driving);
   const contactRoot: IAutoMovieVector3 = check(touching.value, ZERO).root;
   function ride(posture: IAutoMovieMotionHumanPosture, point: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.subtract(
+    return AutoMovieCoreVector3.subtract(
       check(posture, point).root,
       contactRoot,
     );
@@ -270,17 +270,17 @@ export function reachStrike<Instant extends string>(
     posture: IAutoMovieMotionHumanPosture,
     goal: IAutoMovieHumanLimbGoal,
   ): IStrikePosition["chamber"] {
-    const localOrigin: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const localOrigin: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       surfaceOf(goal),
       ride(posture, goal.point),
     );
-    const settled: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const settled: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       mark,
-      AutoMovieEngineVector3.add(localOrigin, adjustment(windup) ?? ZERO),
+      AutoMovieCoreVector3.add(localOrigin, adjustment(windup) ?? ZERO),
     );
     const prior: IAutoMovieVector3 =
-      AutoMovieEngineVector3.scale(direction, profile.along(windup - time));
-    if (AutoMovieEngineVector3.distance(prior, settled) === 0) return undefined;
+      AutoMovieCoreVector3.scale(direction, profile.along(windup - time));
+    if (AutoMovieCoreVector3.distance(prior, settled) === 0) return undefined;
     return prepareStrikeChamber(
       settled,
       direction,
@@ -300,16 +300,16 @@ export function reachStrike<Instant extends string>(
   ): IAutoMovieHumanLimbGoal {
     const drive: IAutoMovieVector3 = chamber !== undefined && t <= time
       ? chamber(t)
-      : AutoMovieEngineVector3.scale(direction, profile.along(t - time));
+      : AutoMovieCoreVector3.scale(direction, profile.along(t - time));
     const offset: IAutoMovieVector3 | undefined = adjustment(t);
     const shift: IAutoMovieVector3 =
-      offset === undefined ? drive : AutoMovieEngineVector3.add(drive, offset);
+      offset === undefined ? drive : AutoMovieCoreVector3.add(drive, offset);
     // The middle joint swivels from its wind-up bend toward the
     // contact's by its channel's share, a hint the fit bends toward.
     const bend: IAutoMovieVector3 =
       initial === undefined
         ? goal.bend
-        : AutoMovieEngineVector3.prepareLerp(
+        : AutoMovieCoreVector3.prepareLerp(
             initial.bend,
             goal.bend,
           )(swivelled(t));
@@ -319,7 +319,7 @@ export function reachStrike<Instant extends string>(
     const rotation: IAutoMovieQuaternion | undefined =
       attitude === undefined || goal.rotation === undefined
         ? goal.rotation
-        : AutoMovieEngineQuaternion.prepareSlerp(
+        : AutoMovieCoreQuaternion.prepareSlerp(
             attitude,
             goal.rotation,
           )(turned(t));
@@ -328,18 +328,18 @@ export function reachStrike<Instant extends string>(
     const wrist: IAutoMovieVector3 =
       rotation === undefined
         ? goal.point
-        : AutoMovieEngineVector3.subtract(
+        : AutoMovieCoreVector3.subtract(
             surface,
-            AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+            AutoMovieCoreQuaternion.rotateVector(rotation, contact),
           );
     const { elbow: _rule, ...hinted } = goal;
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(wrist, shift);
+    const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(wrist, shift);
     const carried: IAutoMovieVector3 = ride(posture, point);
     return {
       ...(initial === undefined ? goal : hinted),
-      point: AutoMovieEngineVector3.add(point, carried),
-      bend: AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(bend, shift),
+      point: AutoMovieCoreVector3.add(point, carried),
+      bend: AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.add(bend, shift),
         carried,
       ),
       ...(rotation === undefined ? {} : { rotation }),
@@ -356,7 +356,7 @@ export function reachStrike<Instant extends string>(
   const shoulderBone: AutoMovieHumanoidBone = left
     ? "leftShoulder"
     : "rightShoulder";
-  const shoulderIndex: number = AutoMovieEngineBoneIndex[shoulderBone];
+  const shoulderIndex: number = AutoMovieCoreBoneIndex[shoulderBone];
   const readShoulderBones: ReturnType<typeof preparePoseBones> | undefined =
     carryEntry ? preparePoseBones(context.body, [shoulderBone]) : undefined;
   const readShoulder = (pose: IAutoMoviePose): IAutoMovieResolvedBone =>
@@ -365,7 +365,7 @@ export function reachStrike<Instant extends string>(
     ? readShoulder(context.entry.pose)
     : undefined;
   const yawAxis: (angle: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const entryYaw: number = context.entry.posture.yaw;
   function entryAt(
     posture: IAutoMovieMotionHumanPosture,
@@ -386,13 +386,13 @@ export function reachStrike<Instant extends string>(
         ? { x: 0, y: 0, z: 0, w: 1 }
         : yawAxis((turn * Math.PI) / 180);
     const move = (p: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         now.worldPosition,
         turn === 0
-          ? AutoMovieEngineVector3.subtract(p, entryShoulder.worldPosition)
-          : AutoMovieEngineQuaternion.rotateVector(
+          ? AutoMovieCoreVector3.subtract(p, entryShoulder.worldPosition)
+          : AutoMovieCoreQuaternion.rotateVector(
               delta,
-              AutoMovieEngineVector3.subtract(p, entryShoulder.worldPosition),
+              AutoMovieCoreVector3.subtract(p, entryShoulder.worldPosition),
             ),
       );
     return {
@@ -402,8 +402,8 @@ export function reachStrike<Instant extends string>(
       ...(rawEntry.rotation === undefined || turn === 0
         ? {}
         : {
-            rotation: AutoMovieEngineQuaternion.normalize(
-              AutoMovieEngineQuaternion.multiply(delta, rawEntry.rotation),
+            rotation: AutoMovieCoreQuaternion.normalize(
+              AutoMovieCoreQuaternion.multiply(delta, rawEntry.rotation),
             ),
           }),
     };
@@ -506,7 +506,7 @@ export function reachStrike<Instant extends string>(
         const offset: IAutoMovieVector3 | undefined = adjustment(key.time);
         return offset === undefined ? key : {
           ...key,
-          goal: { ...key.goal, point: AutoMovieEngineVector3.subtract(key.goal.point, offset) },
+          goal: { ...key.goal, point: AutoMovieCoreVector3.subtract(key.goal.point, offset) },
         };
       });
       return correction.add(prepareStrikePosition(committed, position));
@@ -541,9 +541,9 @@ export function reachStrike<Instant extends string>(
   function surfaceOf(goal: IAutoMovieHumanLimbGoal): IAutoMovieVector3 {
     return goal.rotation === undefined || goal.contact === undefined
       ? goal.point
-      : AutoMovieEngineVector3.add(
+      : AutoMovieCoreVector3.add(
           goal.point,
-          AutoMovieEngineQuaternion.rotateVector(goal.rotation, goal.contact),
+          AutoMovieCoreQuaternion.rotateVector(goal.rotation, goal.contact),
         );
   }
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -51,8 +51,8 @@ test("hinges each door on its outer edge at the pull height, swinging it and its
     const hinge = wardrobe.affordance(`${side}Door`);
     near(hinge.frame.translation, { x: sign * 0.5, y: 1.1, z: 0.3 });
     // The hinge axis is the frame's +Y: up on the left, down on the right, so both open outward.
-    near(AutoMovieEngineQuaternion.rotateVector(hinge.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: sign, z: 0 });
-    near(AutoMovieEngineQuaternion.rotateVector(hinge.frame.rotation, { x: 1, y: 0, z: 0 }), { x: -sign, y: 0, z: 0 });
+    near(AutoMovieCoreQuaternion.rotateVector(hinge.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: sign, z: 0 });
+    near(AutoMovieCoreQuaternion.rotateVector(hinge.frame.rotation, { x: 1, y: 0, z: 0 }), { x: -sign, y: 0, z: 0 });
     assert.deepEqual([hinge.travel, hinge.parts], [110, [`door-${side}`, `pull-${side}`]]);
   }
 });

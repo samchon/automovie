@@ -14,7 +14,7 @@ import type { IHumanJoinLoopAddressStep } from "./IHumanJoinLoopAddressStep";
  * A world point's address on a part's chart: the station at which the point lies in the path's section plane, mm, and its polar
  * angle in that station's frame, rad.
  *
- * The section plane's normal is `v x u` (`AutoMovieEngineLoftFrame`), and a point `d` ahead of a section along it lies about `d` of
+ * The section plane's normal is `v x u` (`AutoMovieCoreLoftFrame`), and a point `d` ahead of a section along it lies about `d` of
  * station ahead, so the first step is that distance and lands on a straight path; round a turn the distance to the plane is
  * brought to zero by the secant through the last two stations, which does not depend on how tight the turn is (stepped by the
  * distance alone, a made turn whose tightest radius is 1.6 times the point's distance had not landed in 64 steps).

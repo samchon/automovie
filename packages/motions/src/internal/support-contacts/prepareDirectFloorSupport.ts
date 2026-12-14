@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -97,9 +97,9 @@ export function prepareDirectFloorSupport(
     sharedShapes ?? prepareBodyFloorShapes(body);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     bodyShapes.resolve;
-  const refinement: number = AutoMovieEngineFilmTolerance.REFINEMENT;
+  const refinement: number = AutoMovieCoreFilmTolerance.REFINEMENT;
   const angleRefinement: number =
-    (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180;
+    (AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180;
   const n: number = variables.length;
   const units: number[] = variables.map(
     (v: IAutoMovieMotionHumanJacobian.IVariable): number =>
@@ -485,7 +485,7 @@ export function prepareDirectFloorSupport(
     const lateralAxis: IAutoMovieVector3 =
       preferred.roll >= 0
         ? sideRight
-        : AutoMovieEngineVector3.scale(sideRight, -1);
+        : AutoMovieCoreVector3.scale(sideRight, -1);
 
     /** World contact position of a contact index from resolved bones. */
     function contactPoint(
@@ -493,12 +493,12 @@ export function prepareDirectFloorSupport(
       k: number,
     ): IAutoMovieVector3 {
       const target: IAutoMovieMotionHumanBodyFitTypes.ITarget = forms[k]!.target;
-      const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[target.bone]]!;
+      const bone: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[target.bone]]!;
       return target.point === undefined
         ? bone.worldPosition
-        : AutoMovieEngineVector3.add(
+        : AutoMovieCoreVector3.add(
             bone.worldPosition,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               bone.worldRotation,
               target.point,
             ),
@@ -532,13 +532,13 @@ export function prepareDirectFloorSupport(
             !target.axes.includes("z")
           )
             continue;
-          const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[target.bone]]!;
+          const bone: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[target.bone]]!;
           const actual: IAutoMovieVector3 =
             target.point === undefined
               ? bone.worldPosition
-              : AutoMovieEngineVector3.add(
+              : AutoMovieCoreVector3.add(
                   bone.worldPosition,
-                  AutoMovieEngineQuaternion.rotateVector(
+                  AutoMovieCoreQuaternion.rotateVector(
                     bone.worldRotation,
                     target.point,
                   ),
@@ -648,21 +648,21 @@ export function prepareDirectFloorSupport(
           continue;
         const floorGap: number = candidate.evaluation.r.parts[floors[k]!]!;
         if (Math.abs(floorGap) > refinement * 2) continue;
-        const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[target.bone]]!;
-        const currentNormal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        const bone: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[target.bone]]!;
+        const currentNormal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
           bone.worldRotation,
           target.normal.local,
         );
-        const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+        const cross: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
           currentNormal,
           target.normal.world,
         );
-        const sine: number = AutoMovieEngineVector3.length(cross);
+        const sine: number = AutoMovieCoreVector3.length(cross);
         if (sine <= angleRefinement / 3) continue;
         const angle: number =
-          (Math.atan2(sine, AutoMovieEngineVector3.dot(currentNormal, target.normal.world)) * 180) /
+          (Math.atan2(sine, AutoMovieCoreVector3.dot(currentNormal, target.normal.world)) * 180) /
           Math.PI;
-        const sign: number = AutoMovieEngineVector3.dot(cross, sideRight) >= 0
+        const sign: number = AutoMovieCoreVector3.dot(cross, sideRight) >= 0
           ? -1
           : 1;
         const existing: readonly [number, number, number] = joints[target.bone] ?? [0, 0, 0];
@@ -724,8 +724,8 @@ export function prepareDirectFloorSupport(
         const side: AutoMovieHumanSide = part === "leftFoot" ? "left" : "right";
         const limb: AutoMovieHumanLimb = `${side}Leg`;
         const actual: IAutoMovieVector3 = contactPoint(bones, k);
-        const eff: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
-        const mid: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!;
+        const eff: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
+        const mid: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[`${side}LowerLeg`]]!;
         let shiftX: number = 0;
         let shiftZ: number = 0;
         if (
@@ -741,14 +741,14 @@ export function prepareDirectFloorSupport(
         let rotation: IAutoMovieQuaternion = eff.worldRotation;
         if (target.normal !== undefined) {
           const normalBone: IAutoMovieResolvedBone =
-            bones[AutoMovieEngineBoneIndex[target.bone]]!;
-          const currentNormal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+            bones[AutoMovieCoreBoneIndex[target.bone]]!;
+          const currentNormal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
             normalBone.worldRotation,
             target.normal.local,
           );
-          rotation = AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineMath.rotationBetween(currentNormal, target.normal.world),
+          rotation = AutoMovieCoreQuaternion.normalize(
+            AutoMovieCoreQuaternion.multiply(
+              AutoMovieCoreMath.rotationBetween(currentNormal, target.normal.world),
               eff.worldRotation,
             ),
           );
@@ -760,7 +760,7 @@ export function prepareDirectFloorSupport(
             z: eff.worldPosition.z + shiftZ,
           },
           rotation,
-          bend: AutoMovieEngineVector3.addScaled(mid.worldPosition, forward, 0.18),
+          bend: AutoMovieCoreVector3.addScaled(mid.worldPosition, forward, 0.18),
         };
         dropped.push(limb);
       }
@@ -801,7 +801,7 @@ export function prepareDirectFloorSupport(
         const lower = groupStats(current.evaluation, lowerIndices, lateral);
         const dy: number = upper.y - lower.y;
         if (!Number.isFinite(dy) || Math.abs(dy) <= refinement / 4) break;
-        const span: number = AutoMovieEngineVector3.dot(
+        const span: number = AutoMovieCoreVector3.dot(
           { x: upper.x - lower.x, y: 0, z: upper.z - lower.z },
           lateral ? lateralAxis : forward,
         );
@@ -1053,7 +1053,7 @@ export function prepareDirectFloorSupport(
             closed.r.bones,
             handIndex,
           );
-          const forwardDrift: number = AutoMovieEngineVector3.dot(
+          const forwardDrift: number = AutoMovieCoreVector3.dot(
             { x: afterPt.x - beforePt.x, y: 0, z: afterPt.z - beforePt.z },
             forward,
           );

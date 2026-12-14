@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanEntryState,
@@ -73,11 +73,11 @@ export function prepareJumpPush(props: IJumpPushProps): IJumpPushPush {
         };
   const reachingTurn: IAutoMovieQuaternion = HumanFootRotation(heading, 0);
   const reachingRotation: (u: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareSlerp(free.rotation, reachingTurn);
+    AutoMovieCoreQuaternion.prepareSlerp(free.rotation, reachingTurn);
   const spinTurn: ((angleDeg: number) => IAutoMovieQuaternion) | undefined =
     spinAxis === undefined
       ? undefined
-      : AutoMovieEngineQuaternion.prepareAxisAngle(spinAxis);
+      : AutoMovieCoreQuaternion.prepareAxisAngle(spinAxis);
   const reachingPoint: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
     prepareHumanFrameFixedPoint(heading, tuck);
   // The reaching foot's velocity and spin are one rigid motion, carried for
@@ -86,7 +86,7 @@ export function prepareJumpPush(props: IJumpPushProps): IJumpPushPush {
   // slower than 1 cm/s is one the foot was turning about, and is passed.
   let reachingCarry: number = P;
   for (const point of ["heel", "ball"] as const) {
-    const arm: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const arm: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       free.rotation,
       prepareHumanFootOffset(body, reaching, point)(),
     );
@@ -95,7 +95,7 @@ export function prepareJumpPush(props: IJumpPushProps): IJumpPushPush {
       reachingCarry = Math.min(
         reachingCarry,
         Math.max(0, free.ankle.y + arm.y) /
-          (AutoMovieEngineMotionSampling.carriedRatePeak() * falling),
+          (AutoMovieCoreMotionSampling.carriedRatePeak() * falling),
       );
   }
   // The reaching ankle's entry acceleration fades over the same carry, so
@@ -105,7 +105,7 @@ export function prepareJumpPush(props: IJumpPushProps): IJumpPushPush {
   const carried: boolean = carry > JUMP_CARRY;
   // The take-off foot's pitch rate about its lateral axis, degrees per
   // second, positive lifting the toes.
-  const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const lateral: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     support.rotation,
     {
       x: 1,
@@ -128,7 +128,7 @@ export function prepareJumpPush(props: IJumpPushProps): IJumpPushPush {
   const listed: readonly [number, number, number] =
     entry.posture.joints.hips ?? level;
   const listing: readonly [number, number, number] = entry.velocity.joints[
-    AutoMovieEngineBoneIndex.hips
+    AutoMovieCoreBoneIndex.hips
   ] ?? [0, 0, 0];
   const pelvisDelta: readonly [number, number, number] = [
     level[0] - listed[0],
@@ -139,14 +139,14 @@ export function prepareJumpPush(props: IJumpPushProps): IJumpPushPush {
   const yawDelta: number = heading - fromYaw;
   const turning: number = (entry.velocity.angular.y * 180) / Math.PI;
   const minimumJerk: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const pushRate: (t: number) => number =
-    AutoMovieEngineMotionSampling.prepareCarriedRate(P);
+    AutoMovieCoreMotionSampling.prepareCarriedRate(P);
   const carriedRate: (t: number) => number =
-    AutoMovieEngineMotionSampling.prepareCarriedRate(carry);
+    AutoMovieCoreMotionSampling.prepareCarriedRate(carry);
   const carriedAcceleration: (t: number) => number =
-    AutoMovieEngineMotionSampling.prepareCarriedAcceleration(carry);
+    AutoMovieCoreMotionSampling.prepareCarriedAcceleration(carry);
   const sample: IJumpPushPush["sample"] = (t: number): IJumpPushPhase => {
     const ratio: number = minimumJerk.share(t / P);
     // What an entry rate adds to a push-off path that starts at rest: the
@@ -254,7 +254,7 @@ export function prepareJumpPush(props: IJumpPushProps): IJumpPushPush {
         ? carriedAcceleration(t)
         : 0;
       const into: IAutoMovieVector3 = reachingPoint(root);
-      const path: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const path: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         withdrawn(into, ratio),
         passing(into, ratio),
       );
@@ -268,8 +268,8 @@ export function prepareJumpPush(props: IJumpPushProps): IJumpPushPush {
         rotation:
           spinTurn === undefined
             ? turned
-            : AutoMovieEngineQuaternion.normalize(
-                AutoMovieEngineQuaternion.multiply(
+            : AutoMovieCoreQuaternion.normalize(
+                AutoMovieCoreQuaternion.multiply(
                   spinTurn((spinRate * k * 180) / Math.PI),
                   turned,
                 ),

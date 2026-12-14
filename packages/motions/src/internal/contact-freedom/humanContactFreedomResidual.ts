@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionContactFreedom,
   IAutoMovieVector3,
@@ -33,14 +33,14 @@ export function humanContactFreedomResidual(
       return humanContactFreedomAcross(freedom.axis);
     case "hook":
       return [
-        AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.cross(freedom.axis, freedom.across),
+        AutoMovieCoreVector3.normalize(
+          AutoMovieCoreVector3.cross(freedom.axis, freedom.across),
         ),
       ];
     case "ring":
       // Free about the axis and about the rim: only the turn about the
       // centre's direction is held.
-      return [AutoMovieEngineVector3.normalize(freedom.inward)];
+      return [AutoMovieCoreVector3.normalize(freedom.inward)];
     case "cone":
       // A line free within its cone turns every way within its bounds.
       return [];

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionChain } from "@automovie/engine";
+import { AutoMovieCoreMotionChain } from "@automovie/core";
 
 import type { AutoMovieMotionSnake } from "../../../entity/AutoMovieMotionSnake";
 
@@ -10,8 +10,8 @@ import type { AutoMovieMotionSnake } from "../../../entity/AutoMovieMotionSnake"
  */
 export function serpentine(
   props: AutoMovieMotionSnake.ISerpentine,
-): ReturnType<typeof AutoMovieEngineMotionChain.wave> {
-  return AutoMovieEngineMotionChain.wave({
+): ReturnType<typeof AutoMovieCoreMotionChain.wave> {
+  return AutoMovieCoreMotionChain.wave({
     ...props,
     type: "serpenoid",
     plane: { x: 1, y: 0, z: 0 },

@@ -23,7 +23,7 @@ export interface IAutoMovieRetargetContactProps {
   /**
    * Contact tolerance above the ground counted as stance, in source model
    * units. Defaults to `0.02`, the same band
-   * {@link AutoMovieEngineMotionPlanting.preparePlantStanceFeet} and
+   * {@link AutoMovieCoreMotionPlanting.preparePlantStanceFeet} and
    * {@link validateGroundContact} use. It doubles as the residual budget: a
    * pinned effector that ends further than `tolerance * rootScale` from its
    * contact is reported as a plausibility warning.

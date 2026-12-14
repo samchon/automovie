@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -47,7 +47,7 @@ export function prepareGripFrame(
 ): (shoe: IAutoMovieRigidTransform) => IAutoMovieResult<IWardrobeFootGripFrame, IAutoMovieMotionError, null> {
   const { body, entry }: typeof context = context;
   // Choose the heel counter side that faces the working shoulder.
-  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const toward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     preparePickUpPostureShoulder(context, hand)(entry.posture),
     preparePickUpPostureShoulder(
       context,
@@ -84,9 +84,9 @@ export function prepareGripFrame(
       const wrist: IAutoMovieMotionHumanHand.IWrist = cleared?.value ?? nominal;
       const value: IPreparedHeelGrip = {
         localFrame: {
-          position: AutoMovieEngineVector3.add(
+          position: AutoMovieCoreVector3.add(
             wrist.point,
-            AutoMovieEngineQuaternion.rotateVector(wrist.rotation, site),
+            AutoMovieCoreQuaternion.rotateVector(wrist.rotation, site),
           ),
           rotation: wrist.rotation,
         },
@@ -106,8 +106,8 @@ export function prepareGripFrame(
   const heelLeft = bindSide("heelLeft");
   const heelRight = bindSide("heelRight");
   return (shoe: IAutoMovieRigidTransform): IAutoMovieResult<IWardrobeFootGripFrame, IAutoMovieMotionError, null> => {
-    const left: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineQuaternion.rotateVector(shoe.rotation, {
+    const left: number = AutoMovieCoreVector3.dot(
+      AutoMovieCoreQuaternion.rotateVector(shoe.rotation, {
         x: 1,
         y: 0,
         z: 0,
@@ -118,7 +118,7 @@ export function prepareGripFrame(
     const bound = (id === "heelLeft" ? heelLeft : heelRight)();
     if (!bound.success) return bound;
     const value: IWardrobeFootGripFrame = {
-      frame: AutoMovieEngineRigidTransform.prepareCompose(shoe)(
+      frame: AutoMovieCoreRigidTransform.prepareCompose(shoe)(
         bound.value.localFrame,
       ),
       site: id,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -24,32 +24,32 @@ export function prepareAimHumanHand(
 ): (rotation: IAutoMovieQuaternion) => IAutoMovieQuaternion {
   const to: IAutoMovieVector3 = { x: 0, y: toward === "up" ? 1 : -1, z: 0 };
   return (rotation: IAutoMovieQuaternion): IAutoMovieQuaternion => {
-    const from: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(rotation, digit),
+    const from: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreQuaternion.rotateVector(rotation, digit),
     );
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(from, to);
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.cross(from, to);
     const cos: number = Math.max(
       -1,
-      Math.min(1, AutoMovieEngineVector3.dot(from, to)),
+      Math.min(1, AutoMovieCoreVector3.dot(from, to)),
     );
     const arc: IAutoMovieQuaternion =
-    AutoMovieEngineVector3.length(axis) > 1e-9
-      ? AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
-          (Math.atan2(AutoMovieEngineVector3.length(axis), cos) * 180) /
+    AutoMovieCoreVector3.length(axis) > 1e-9
+      ? AutoMovieCoreQuaternion.prepareAxisAngle(axis)(
+          (Math.atan2(AutoMovieCoreVector3.length(axis), cos) * 180) /
             Math.PI,
         )
       : cos > 0
-        ? AutoMovieEngineQuaternion.identity()
-        : AutoMovieEngineQuaternion.prepareAxisAngle(
-            AutoMovieEngineVector3.cross(
+        ? AutoMovieCoreQuaternion.identity()
+        : AutoMovieCoreQuaternion.prepareAxisAngle(
+            AutoMovieCoreVector3.cross(
               from,
               Math.abs(from.x) < 0.9
                 ? { x: 1, y: 0, z: 0 }
                 : { x: 0, y: 0, z: 1 },
             ),
           )(180);
-    return AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(arc, rotation),
+    return AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(arc, rotation),
     );
   };
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
@@ -30,32 +30,32 @@ export function EquineMane(
   >,
   rig: AutoMovieArchetypeEquine.IRig,
 ): void {
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(rig.poll, rig.neck),
+  const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(rig.poll, rig.neck),
   );
-  const out: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(
+  const out: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(
       { x: 0, y: 1, z: 0 },
-      AutoMovieEngineVector3.scale(along, along.y),
+      AutoMovieCoreVector3.scale(along, along.y),
     ),
   );
 
   // The hair the hand closes on: a rod of the handful's diameter along the
   // crest, its axis perpendicular to the grip's +Y so the span across the grip
   // is the aperture.
-  const middle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const middle: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     rig.crest,
-    AutoMovieEngineVector3.scale(out, EQUINE_MANE_HANDFUL / 2),
+    AutoMovieCoreVector3.scale(out, EQUINE_MANE_HANDFUL / 2),
   );
-  const half: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const half: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     along,
     EQUINE_MANE_RUN / 2,
   );
   builder.rod(
     "mane",
     EQUINE_MANE_HANDFUL / 2,
-    AutoMovieEngineVector3.subtract(middle, half),
-    AutoMovieEngineVector3.add(middle, half),
+    AutoMovieCoreVector3.subtract(middle, half),
+    AutoMovieCoreVector3.add(middle, half),
     { color: EQUINE_MANE_HAIR, share: 0 },
   );
   builder.affordance({

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { EdgeReader } from "./prepare-nearest-stagger-bearing/EdgeReader";
@@ -32,7 +32,7 @@ export function prepareNearestStaggerBearing(
   );
   const contains: ((point: IAutoMovieVector3) => boolean) | undefined =
     fixed.length >= 3
-      ? AutoMovieEngineMath.preparePointInHull(fixed)
+      ? AutoMovieCoreMath.preparePointInHull(fixed)
       : undefined;
   return (point: IAutoMovieVector3): IAutoMovieVector3 => {
     if (contains?.(point) === true) return point;
@@ -40,7 +40,7 @@ export function prepareNearestStaggerBearing(
     let gap: number = Infinity;
     for (const edge of edges) {
       const q: IAutoMovieVector3 = edge(point);
-      const d: number = AutoMovieEngineVector3.distance(point, q);
+      const d: number = AutoMovieCoreVector3.distance(point, q);
       if (d < gap) {
         gap = d;
         best = q;

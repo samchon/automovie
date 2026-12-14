@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysicalProp } from "@automovie/engine";
+import { AutoMovieCorePhysicalProp } from "@automovie/core";
 
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
 import { bindPropResult } from "./bindPropResult";
@@ -6,13 +6,13 @@ import { bindPropResult } from "./bindPropResult";
 /**
  * Stage a leaf, card or sheet of paper falling from a release frame.
  *
- * @see AutoMovieEnginePhysicalProp.flutter
+ * @see AutoMovieCorePhysicalProp.flutter
  */
 export function flutter<Link extends string>(
-  props: AutoMovieMotionProp.IRootMotion<Link, AutoMovieEnginePhysicalProp.IFlutter>,
+  props: AutoMovieMotionProp.IRootMotion<Link, AutoMovieCorePhysicalProp.IFlutter>,
 ): AutoMovieMotionProp.IRootResult<Link> {
-  const fall: ReturnType<typeof AutoMovieEnginePhysicalProp.flutter> =
-    AutoMovieEnginePhysicalProp.flutter(props.motion);
+  const fall: ReturnType<typeof AutoMovieCorePhysicalProp.flutter> =
+    AutoMovieCorePhysicalProp.flutter(props.motion);
   const { entity, motion } = props;
   return bindPropResult(
     entity,

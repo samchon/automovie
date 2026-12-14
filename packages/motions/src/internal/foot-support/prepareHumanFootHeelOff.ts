@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieQuaternion,
@@ -35,9 +35,9 @@ export function prepareHumanFootHeelOff(
     reached: IAutoMovieQuaternion,
     anchor: IAutoMovieVector3,
   ): IAutoMovieMotionHumanFoot.IHeelOffResult => ({
-    ankle: AutoMovieEngineVector3.subtract(
+    ankle: AutoMovieCoreVector3.subtract(
       anchor,
-      AutoMovieEngineQuaternion.rotateVector(reached, contact),
+      AutoMovieCoreQuaternion.rotateVector(reached, contact),
     ),
     toes: Math.max(0, humanFootPitch(asked) - humanFootPitch(reached)),
   });

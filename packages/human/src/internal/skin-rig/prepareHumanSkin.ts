@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanSkinPreparationStageName,
   AutoMovieQuaternionTuple,
@@ -124,7 +124,7 @@ export function prepareHumanSkin(
     jaw,
     skeletonId,
   );
-  const resolveRest: ReturnType<typeof AutoMovieEngineKinematics.prepareResolvePose> = AutoMovieEngineKinematics.prepareResolvePose(
+  const resolveRest: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> = AutoMovieCoreKinematics.prepareResolvePose(
     rig.skeleton,
     rig.jointAxes,
     rig.restFrames,
@@ -583,7 +583,7 @@ export function prepareHumanSkin(
           head: restBones.find((b: IAutoMovieResolvedBone): boolean => b.bone === "head")!,
           eyes: restBones,
           resolve: resolveRest,
-          follow: AutoMovieEngineKinematics.prepareResolveHelperFollow(
+          follow: AutoMovieCoreKinematics.prepareResolveHelperFollow(
             skeleton,
             rig.jointAxes,
             rig.restFrames,

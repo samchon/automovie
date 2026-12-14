@@ -54,7 +54,7 @@ import { prepareHumanSurfacePatchTarget } from "../internal/seeded-variation/pre
  * read as the placed performance shows them. A place, a surface and a held prop
  * are first resolved to a frame any entity reader can answer
  * (`IAutoMovieMotionFrameTarget.IEntity`), and every read then goes through the
- * engine's one frame evaluator (`AutoMovieEngineMotionFrame`), so a human law
+ * engine's one frame evaluator (`AutoMovieCoreMotionFrame`), so a human law
  * and a non-human one read the same frame the same way.
  *
  * Use it to know where something is before a command aims at it: a goal's
@@ -286,7 +286,7 @@ export namespace AutoMovieMotionHumanFrame {
 
   /**
    * Read whether a target's +Y points straight up at a second, within the
-   * film's angle refinement (`AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE`,
+   * film's angle refinement (`AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE`,
    * 0.5°): a surface level enough to rest a thing on or strike flat.
    *
    * Modeled on Unity `Vector3.Angle` between the frame's up and the world's.
@@ -372,7 +372,7 @@ export namespace AutoMovieMotionHumanFrame {
    * action's start; `delay` reads another performer that many seconds earlier
    * (a reaction time), the acting performer never. Skill and seed change
    * nothing here. The frames follow the engine's rigid-transform composition
-   * (`AutoMovieEngineMotionFrame`); a reflection is the Householder reflection
+   * (`AutoMovieCoreMotionFrame`); a reflection is the Householder reflection
    * made proper.
    *
    * @param context The action's context.

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineGeometry,
-  type AutoMovieEngineImplicitSkinning,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineSkinning,
-} from "@automovie/engine";
+  AutoMovieCoreGeometry,
+  type AutoMovieCoreImplicitSkinning,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreSkinning,
+} from "@automovie/core";
 import type {
   AutoMovieViseme,
   IAutoMovieHumanOralAnatomy,
@@ -43,36 +43,36 @@ export function prepareHumanTongueContacts(
   prepared: IAutoMovieHumanPreparedSkin,
   mouth: IAutoMovieHumanOralAnatomy,
   tongue: IAutoMovieMesh,
-  project: AutoMovieEngineImplicitSkinning.IMeshPlacement,
+  project: AutoMovieCoreImplicitSkinning.IMeshPlacement,
   radius: number,
 ): void {
   const lining: IAutoMovieMesh = humanSpeechLining(prepared);
   const { skeleton, model, jointAxes, restFrames, restBones }: IAutoMovieHumanPreparedSkin = prepared;
-  const resolve: ReturnType<typeof AutoMovieEngineKinematics.prepareResolvePose> =
-    AutoMovieEngineKinematics.prepareResolvePose(skeleton, jointAxes, restFrames);
-  const express: ReturnType<typeof AutoMovieEngineKinematics.prepareResolveExpressionJoints> =
-    AutoMovieEngineKinematics.prepareResolveExpressionJoints(
+  const resolve: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> =
+    AutoMovieCoreKinematics.prepareResolvePose(skeleton, jointAxes, restFrames);
+  const express: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveExpressionJoints> =
+    AutoMovieCoreKinematics.prepareResolveExpressionJoints(
       skeleton, model.expressionJoints ?? [], model.visemeJoints ?? [],
     );
-  const follow: ReturnType<typeof AutoMovieEngineKinematics.prepareResolveHelperFollow> =
-    AutoMovieEngineKinematics.prepareResolveHelperFollow(skeleton, jointAxes, restFrames);
+  const follow: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveHelperFollow> =
+    AutoMovieCoreKinematics.prepareResolveHelperFollow(skeleton, jointAxes, restFrames);
   const neutral: IAutoMovieMotionSample = {
     pose: { skeleton: skeleton.id, root: null, joints: [] }, expression: null,
   };
   function reader(mesh: IAutoMovieMesh): (
     pose: IAutoMoviePose, bones: readonly IAutoMovieResolvedBone[], target: string | number,
-    reconstruct?: AutoMovieEngineImplicitSkinning.IMeshPlacement,
+    reconstruct?: AutoMovieCoreImplicitSkinning.IMeshPlacement,
   ) => Float64Array {
-    const skin: AutoMovieEngineImplicitSkinning.IMeshPlacement["skin"] = mesh === tongue
+    const skin: AutoMovieCoreImplicitSkinning.IMeshPlacement["skin"] = mesh === tongue
       ? project.skin
-      : AutoMovieEngineSkinning.prepareSkinMeshInto(mesh, restBones, skeleton.helpers, jointAxes);
+      : AutoMovieCoreSkinning.prepareSkinMeshInto(mesh, restBones, skeleton.helpers, jointAxes);
     const output: Float64Array = new Float64Array(mesh.positions.length);
     const targets: readonly IAutoMovieMeshMorphTarget[] = mesh.targets ?? [];
-    const morph: ReturnType<typeof AutoMovieEngineSkinning.prepareMorphTargetWeights> =
-      AutoMovieEngineSkinning.prepareMorphTargetWeights(targets);
+    const morph: ReturnType<typeof AutoMovieCoreSkinning.prepareMorphTargetWeights> =
+      AutoMovieCoreSkinning.prepareMorphTargetWeights(targets);
     return (
       pose: IAutoMoviePose, bones: readonly IAutoMovieResolvedBone[], target: string | number,
-      reconstruct?: AutoMovieEngineImplicitSkinning.IMeshPlacement,
+      reconstruct?: AutoMovieCoreImplicitSkinning.IMeshPlacement,
     ): Float64Array => {
       const driven: (number | undefined)[] = morph(pose);
       const index: number = typeof target === "number" ? target
@@ -121,7 +121,7 @@ export function prepareHumanTongueContacts(
       matrices,
       point: points[contact.point], target: places[contact.place],
       radius,
-      query: AutoMovieEngineGeometry.createSignedMeshQuery(
+      query: AutoMovieCoreGeometry.createSignedMeshQuery(
         { positions: Array.from(posed), indices: lining.indices, normals: null, uvs: null, skin: null },
         { boundary: "open" },
       ),

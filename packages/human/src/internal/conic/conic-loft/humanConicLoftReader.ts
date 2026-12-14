@@ -1,4 +1,4 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
+import { AutoMovieCoreNaturalSpline } from "@automovie/core";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieNaturalCubicSpline,
@@ -10,10 +10,10 @@ export function humanConicLoftReader(
 ): (s: number) => number[] {
   const splines: IAutoMovieNaturalCubicSpline[] = family.values.map(
     (field: number[]): IAutoMovieNaturalCubicSpline =>
-      AutoMovieEngineNaturalSpline.create(family.knots, field),
+      AutoMovieCoreNaturalSpline.create(family.knots, field),
   );
   return (s: number): number[] =>
     splines.map((spline: IAutoMovieNaturalCubicSpline): number =>
-      AutoMovieEngineNaturalSpline.evaluate(spline, s),
+      AutoMovieCoreNaturalSpline.evaluate(spline, s),
     );
 }

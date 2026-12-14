@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -30,18 +30,18 @@ export function createWatchArchetype(
   // The strap flat along Z, the case on its middle.
   builder.box(
     "strap",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       WORN_PROP_DRAW_STRAP,
       WORN_PROP_DRAW_THIN,
       d.depth,
     ),
-    AutoMovieEngineVector3.create(0, WORN_PROP_DRAW_THIN / 2, 0),
+    AutoMovieCoreVector3.create(0, WORN_PROP_DRAW_THIN / 2, 0),
     { color: "#2c2f33" },
   );
   builder.box(
     "case",
-    AutoMovieEngineVector3.create(d.width, d.height, d.width),
-    AutoMovieEngineVector3.create(0, WORN_PROP_DRAW_THIN + d.height / 2, 0),
+    AutoMovieCoreVector3.create(d.width, d.height, d.width),
+    AutoMovieCoreVector3.create(0, WORN_PROP_DRAW_THIN + d.height / 2, 0),
     { color: "#b9bcc0" },
   );
   builder.affordance({
@@ -49,9 +49,9 @@ export function createWatchArchetype(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, WORN_PROP_DRAW_THIN + d.height / 2, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, WORN_PROP_DRAW_THIN + d.height / 2, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "precision",
@@ -62,7 +62,7 @@ export function createWatchArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, WORN_PROP_DRAW_THIN + d.height, 0),
+      AutoMovieCoreVector3.create(0, WORN_PROP_DRAW_THIN + d.height, 0),
     ),
     extent: null,
     width: d.width,
@@ -72,9 +72,9 @@ export function createWatchArchetype(
     id: "wear",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
   });

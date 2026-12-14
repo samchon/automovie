@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -58,8 +58,8 @@ export function createSkateboardArchetype(
   const top: number = under + d.thickness;
   builder.box(
     "deck",
-    AutoMovieEngineVector3.create(width, d.thickness, length),
-    AutoMovieEngineVector3.create(0, under + d.thickness / 2, 0),
+    AutoMovieCoreVector3.create(width, d.thickness, length),
+    AutoMovieCoreVector3.create(0, under + d.thickness / 2, 0),
     {
       color: "#c8a77a",
     },
@@ -71,12 +71,12 @@ export function createSkateboardArchetype(
     const z: number = sign * base;
     builder.box(
       `truck-${end}`,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         width - 2 * SKATEBOARD_ESTIMATES.wheel,
         d.truck,
         SKATEBOARD_ESTIMATES.baseplate,
       ),
-      AutoMovieEngineVector3.create(0, radius + d.truck / 2, z),
+      AutoMovieCoreVector3.create(0, radius + d.truck / 2, z),
       { color: "#9aa1a8" },
     );
     for (const [side, x] of [
@@ -86,19 +86,19 @@ export function createSkateboardArchetype(
       builder.rod(
         `wheel-${end}-${side}`,
         radius,
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           x * (width / 2 - SKATEBOARD_ESTIMATES.wheel),
           radius,
           z,
         ),
-        AutoMovieEngineVector3.create(x * (width / 2), radius, z),
+        AutoMovieCoreVector3.create(x * (width / 2), radius, z),
         { color: "#f2efe6" },
       );
       builder.affordance({
         id: `wheel-${end}-${side}`,
         kind: "ledge",
         frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(
             x * (width / 2 - SKATEBOARD_ESTIMATES.wheel / 2),
             0,
             z,
@@ -112,7 +112,7 @@ export function createSkateboardArchetype(
       id: end === "front" ? "frontStance" : "rearStance",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, top, z),
+        AutoMovieCoreVector3.create(0, top, z),
       ),
       extent: null,
       width,
@@ -123,7 +123,7 @@ export function createSkateboardArchetype(
     id: "deck",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, top, 0),
+      AutoMovieCoreVector3.create(0, top, 0),
     ),
     extent: null,
     width,
@@ -137,9 +137,9 @@ export function createSkateboardArchetype(
       id,
       kind: "ledge",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, top, (sign * length) / 2),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(sign, 0, 0),
+        AutoMovieCoreVector3.create(0, top, (sign * length) / 2),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(sign, 0, 0),
       ),
       extent: null,
       length: width,
@@ -148,7 +148,7 @@ export function createSkateboardArchetype(
     id: "tailStrike",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, under, length / 2),
+      AutoMovieCoreVector3.create(0, under, length / 2),
     ),
     extent: null,
     length: width,
@@ -158,7 +158,7 @@ export function createSkateboardArchetype(
     id: "tailStance",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, top, length / 2 - radius),
+      AutoMovieCoreVector3.create(0, top, length / 2 - radius),
     ),
     extent: null,
     width,

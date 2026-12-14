@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMath,
-} from "@automovie/engine";
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMath,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
@@ -109,7 +109,7 @@ export function prepareHumanLegSeeds(
     (knot: IKnot, k: number): ISegment => prepareSegment(knots, knot, k),
   );
   const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       knots.length,
       (index: number): number => knots[index]!.time,
     );
@@ -175,7 +175,7 @@ function prepareJoin(
     seed.swivel,
     rate(knots, k, leg),
     seed.swivel +
-      AutoMovieEngineMath.shortestDegrees(next.swivel - seed.swivel),
+      AutoMovieCoreMath.shortestDegrees(next.swivel - seed.swivel),
     rate(knots, k + 1, leg),
     h,
   );
@@ -329,7 +329,7 @@ function continued(
 ): IAutoMovieSwivelNear {
   return {
     ...seed,
-    tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+    tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
     ...(steps === 1 ? {} : { steps }),
   };
 }
@@ -358,7 +358,7 @@ function predict(
             ...seed,
             swivel:
               seed.swivel +
-              (AutoMovieEngineMath.shortestDegrees(seed.swivel - before.swivel) *
+              (AutoMovieCoreMath.shortestDegrees(seed.swivel - before.swivel) *
                 ((j - last.frame) * step)) /
                 ((last.frame - prior.frame) * step),
           };
@@ -393,9 +393,9 @@ function missed(
       expected === undefined ||
       expected.branch !== seed.branch ||
       before === undefined ||
-      Math.abs(AutoMovieEngineMath.shortestDegrees(seed.swivel - before.swivel)) >=
-        AutoMovieEngineHingedArmSwivel.reach({ steps }) -
-          2 * AutoMovieEngineHingedArmSwivel.RESOLUTION
+      Math.abs(AutoMovieCoreMath.shortestDegrees(seed.swivel - before.swivel)) >=
+        AutoMovieCoreHingedArmSwivel.reach({ steps }) -
+          2 * AutoMovieCoreHingedArmSwivel.RESOLUTION
     )
       return Infinity;
     const bound: number =
@@ -406,7 +406,7 @@ function missed(
     worst = Math.max(
       worst,
       (Math.abs(
-        AutoMovieEngineMath.shortestDegrees(seed.swivel - expected.swivel),
+        AutoMovieCoreMath.shortestDegrees(seed.swivel - expected.swivel),
       ) *
         TRAJECTORY_SWIVEL_STRIDES_ACCEPT) /
         bound,
@@ -428,8 +428,8 @@ function missed(
  */
 const ROOTED: number =
   4 *
-  (AutoMovieEngineHingedArmSwivel.STEP -
-    2 * AutoMovieEngineHingedArmSwivel.RESOLUTION);
+  (AutoMovieCoreHingedArmSwivel.STEP -
+    2 * AutoMovieCoreHingedArmSwivel.RESOLUTION);
 
 /**
  * A leg's swivel rates at a knot on its own branch, from its neighbours on the
@@ -452,11 +452,11 @@ function rate(knots: readonly IKnot[], k: number, leg: Leg): IRates {
   const back: number | undefined =
     before === undefined || before.branch !== seed.branch || h0! <= 0
       ? undefined
-      : AutoMovieEngineMath.shortestDegrees(seed.swivel - before.swivel) / h0!;
+      : AutoMovieCoreMath.shortestDegrees(seed.swivel - before.swivel) / h0!;
   const ahead: number | undefined =
     after === undefined || after.branch !== seed.branch || h1! <= 0
       ? undefined
-      : AutoMovieEngineMath.shortestDegrees(after.swivel - seed.swivel) / h1!;
+      : AutoMovieCoreMath.shortestDegrees(after.swivel - seed.swivel) / h1!;
   return {
     velocity:
       back !== undefined && ahead !== undefined

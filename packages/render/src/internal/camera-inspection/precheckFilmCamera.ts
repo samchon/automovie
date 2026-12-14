@@ -1,4 +1,4 @@
-import { AutoMovieEnginePlayback } from "@automovie/engine";
+import { AutoMovieCorePlayback } from "@automovie/core";
 import type {
   IAutoMovieCameraError,
   IAutoMoviePlaybackEntry,
@@ -55,7 +55,7 @@ export async function precheckFilmCamera<Source>(
           // A focus reader may inspect world matrices or supply world bounds.
           // Settle them before that reader, as the capture host does.
           updateInspectionTransforms(placement);
-          const local: number = AutoMovieEnginePlayback.playbackEntryTime(entry, filmTime);
+          const local: number = AutoMovieCorePlayback.playbackEntryTime(entry, filmTime);
           const { scene, camera }: IAutoMovieRenderFilmProduction<Source> = production;
           const index: number = countEncodedFrames(film.fps, filmTime);
           const sample: IAutoMovieRenderDrawScene.IPlacedSample = {

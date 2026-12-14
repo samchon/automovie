@@ -2,9 +2,9 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   AutoMovieHumanoidSocket,
@@ -78,9 +78,9 @@ describe("AutoMovieMotionHumanBase.support instep", () => {
       return {
         type: "world",
         transform: {
-          position: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+          position: AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
             socket,
-          )(bones[AutoMovieEngineBoneIndex[socket.bone]]!),
+          )(bones[AutoMovieCoreBoneIndex[socket.bone]]!),
           rotation: { x: 0, y: 0, z: 0, w: 1 },
         },
       };

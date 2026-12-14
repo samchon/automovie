@@ -31,8 +31,8 @@ F1 is an experimental specimen only. Under [parameterization and formulas](../..
 | Rule | Owner | Basis |
 | --- | --- | --- |
 | A digit and an arm run into their parent and merge where they cross | `AutoMovieHumanRootMerge` | Source: HM08's arrangement of a limb's lines and a web's |
-| The crossing marched by arclength where a child lies along its parent | `AutoMovieEngineSolidIntersectionWalk` | Source: OpenCascade's walking intersection |
-| Chords that give way where they do not fit | `AutoMovieEngineSolidJoinClamp` | Source: Blender's clamped bevel overlap. The shrink, spread and lean shares are ESTIMATES, checked on 23 changed persons |
+| The crossing marched by arclength where a child lies along its parent | `AutoMovieCoreSolidIntersectionWalk` | Source: OpenCascade's walking intersection |
+| Chords that give way where they do not fit | `AutoMovieCoreSolidJoinClamp` | Source: Blender's clamped bevel overlap. The shrink, spread and lean shares are ESTIMATES, checked on 23 changed persons |
 | Each child's chords, reaches and places | `buildHumanArmRootChords` (preset: `HUMAN_F1_ARM_ROOT_CHORDS_PARAMS` in `AutoMovieHumanF1ArmRoot`), `IHumanDigitRootSetParams` / `scaleHumanDigitRootChords` (preset: `AutoMovieHumanF1DigitRoots`) | `ESTIMATE`, within what the surfaces' curvatures admit |
 | Proximal arm curvature at the shoulder's split quarter | `blendHumanCurvatureMatch`, `humanCurvatureMatchSpec`, `AutoMovieHumanConicSection.matchShoulders` (preset in `AutoMovieHumanF1Arm`) | `Derived` geometric-mean conic law; station window (`[24, 36, 42, 65] mm`) is an `ESTIMATE` |
 | Axillary floor between the arm and trunk rails | `AutoMovieHumanRootMerge`, `createHumanArmscyeContact`, `createHumanArmscyeSurface` (preset: `HUMAN_F1_ARMSCYE_PARAMS`) | `Derived` from the retained trunk and arm surfaces and their receiving rails; landmarks `Own`, fairing and enclosure `ESTIMATE` |

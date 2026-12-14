@@ -1,3 +1,3 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 
-export type CertifyHumanHandSequenceDistance = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance>;
+export type CertifyHumanHandSequenceDistance = ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapePairDistance>;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
+import { AutoMovieCoreDefaultHumanoidRom } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareHeading } from "./prepareHeading";
@@ -11,7 +11,7 @@ describe("prepareHeading", () => {
   const normal: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const reach: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   const lateral: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-  const range = AutoMovieEngineDefaultHumanoidRom.leftHand!.abduction!;
+  const range = AutoMovieCoreDefaultHumanoidRom.leftHand!.abduction!;
   const ulnar: number = Math.max(Math.abs(range.min), Math.abs(range.max));
   const radial: number = Math.min(Math.abs(range.min), Math.abs(range.max));
   function along(degrees: number): IAutoMovieVector3 {

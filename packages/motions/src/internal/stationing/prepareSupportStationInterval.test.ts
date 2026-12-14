@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -133,16 +133,16 @@ test("retains both material palm stations through a prepared interval", async ()
   assert.equal(placed[0], opening);
   assert.equal(placed.at(-1), closing);
   assert.ok(
-    AutoMovieEngineVector3.distance(
+    AutoMovieCoreVector3.distance(
       points(nominal(0, end / 2))[0]!,
       stations[0]!,
-    ) > AutoMovieEngineFilmTolerance.SITE,
+    ) > AutoMovieCoreFilmTolerance.SITE,
   );
   for (const posture of placed)
     points(posture).forEach((point, index) =>
       assert.ok(
-        AutoMovieEngineVector3.distance(point, stations[index]!) <=
-          AutoMovieEngineFilmTolerance.SITE,
+        AutoMovieCoreVector3.distance(point, stations[index]!) <=
+          AutoMovieCoreFilmTolerance.SITE,
       ),
     );
   assert.deepEqual(

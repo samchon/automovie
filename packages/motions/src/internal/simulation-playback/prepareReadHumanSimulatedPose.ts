@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieBone,
   IAutoMovieJointPose,
@@ -26,7 +26,7 @@ import { linked } from "./prepare-read-human-simulated-pose/linked";
  * A rig bone's world rotation is its parent's times its rest rotation times its
  * articulation (`resolvePoseBone`). A bone on a three-axis joint takes the
  * articulation `inverse(rest) * inverse(parent) * world`, lowered to clinical
- * angles by the rig's codec (`AutoMovieEngineKinematics.poseJointCodec`) exactly: the angles compose back
+ * angles by the rig's codec (`AutoMovieCoreKinematics.poseJointCodec`) exactly: the angles compose back
  * to the solved rotation. A joint with fewer axes is read in its reduced
  * coordinates, as a generalized-coordinate model keeps it: a revolute joint's
  * transform is a function of its own coordinates alone (Featherstone 2008,
@@ -86,7 +86,7 @@ export function prepareReadHumanSimulatedPose(
       linked(body, profile, bone, undefined),
     );
   const order: readonly number[] = body.skeleton.bones.map(
-    ({ bone }: IAutoMovieBone): number => AutoMovieEngineBoneIndex[bone],
+    ({ bone }: IAutoMovieBone): number => AutoMovieCoreBoneIndex[bone],
   );
   return (
     kinematic: IAutoMoviePose,
@@ -96,7 +96,7 @@ export function prepareReadHumanSimulatedPose(
     if (!owned.includes(true)) return kinematic;
     const joints: (IAutoMovieJointPose | undefined)[] = [];
     for (const joint of kinematic.joints)
-      joints[AutoMovieEngineBoneIndex[joint.bone]] = joint;
+      joints[AutoMovieCoreBoneIndex[joint.bone]] = joint;
     const replaced: (IAutoMovieJointPose | undefined)[] = [];
     const world: (IAutoMovieQuaternion | undefined)[] = [];
     let root: IAutoMovieTransform | null = kinematic.root;
@@ -105,7 +105,7 @@ export function prepareReadHumanSimulatedPose(
         link;
       const parent: IAutoMovieQuaternion =
         above === undefined
-          ? (kinematic.root?.rotation ?? AutoMovieEngineQuaternion.identity())
+          ? (kinematic.root?.rotation ?? AutoMovieCoreQuaternion.identity())
           : world[above]!;
       const solved:
         | IAutoMoviePhysicalFrame["bodies"][string][string]
@@ -120,7 +120,7 @@ export function prepareReadHumanSimulatedPose(
         record: IAutoMovieJointPose | undefined,
       ): IAutoMovieQuaternion {
         return record === undefined
-          ? AutoMovieEngineQuaternion.identity()
+          ? AutoMovieCoreQuaternion.identity()
           : codec.rotation(index, [
               record.flexion ?? neutral[0],
               record.abduction ?? neutral[1],
@@ -130,19 +130,19 @@ export function prepareReadHumanSimulatedPose(
       if (solved !== undefined && bone.parent === null) {
         // The root bone keeps its articulation; the root transform carries
         // the solver's placement: world = rootRotation * rest * articulation.
-        const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        const local: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
           bone.rest.rotation,
           articulation(joints[index]),
         );
         const rotation: IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(
             solved.rotation,
-            AutoMovieEngineQuaternion.inverse(local),
+            AutoMovieCoreQuaternion.inverse(local),
           );
         root = {
-          translation: AutoMovieEngineVector3.subtract(
+          translation: AutoMovieCoreVector3.subtract(
             solved.position,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               rotation,
               bone.rest.translation,
             ),
@@ -158,9 +158,9 @@ export function prepareReadHumanSimulatedPose(
       ) {
         const record: IAutoMovieJointPose = joint.mobile(frame);
         replaced[index] = record;
-        world[index] = AutoMovieEngineQuaternion.multiply(
+        world[index] = AutoMovieCoreQuaternion.multiply(
           parent,
-          AutoMovieEngineQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(
             bone.rest.rotation,
             articulation(record),
           ),
@@ -175,12 +175,12 @@ export function prepareReadHumanSimulatedPose(
         // A fewer-axis joint in its sequential chart, read in reduced
         // coordinates: the solved joint rotation admitted to the joint's own
         // set, its locked angles at rest, and laid on the displayed parent.
-        const shown: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.multiply(
+        const shown: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(
             world[joint.parent]!,
             joint.joint.parentFrame.rotation,
           ),
-          AutoMovieEngineQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(
             joint.project(
               joint.relative({
                 [joint.joint.parent]: frame[joint.joint.parent]!,
@@ -193,10 +193,10 @@ export function prepareReadHumanSimulatedPose(
         const [flexion, abduction, twist]: [number, number, number] =
           codec.angles(
             index,
-            AutoMovieEngineQuaternion.multiply(
+            AutoMovieCoreQuaternion.multiply(
               inverse,
-              AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineQuaternion.inverse(parent),
+              AutoMovieCoreQuaternion.multiply(
+                AutoMovieCoreQuaternion.inverse(parent),
                 shown,
               ),
             ),
@@ -205,10 +205,10 @@ export function prepareReadHumanSimulatedPose(
         world[index] = shown;
       } else if (solved !== undefined) {
         const relative: IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(
             inverse,
-            AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineQuaternion.inverse(parent),
+            AutoMovieCoreQuaternion.multiply(
+              AutoMovieCoreQuaternion.inverse(parent),
               solved.rotation,
             ),
           );
@@ -217,9 +217,9 @@ export function prepareReadHumanSimulatedPose(
         replaced[index] = { bone: bone.bone, flexion, abduction, twist };
         world[index] = solved.rotation;
       } else
-        world[index] = AutoMovieEngineQuaternion.multiply(
+        world[index] = AutoMovieCoreQuaternion.multiply(
           parent,
-          AutoMovieEngineQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(
             bone.rest.rotation,
             articulation(joints[index]),
           ),
@@ -234,7 +234,7 @@ export function prepareReadHumanSimulatedPose(
       joints: [
         ...kinematic.joints.map(
           (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
-            replaced[AutoMovieEngineBoneIndex[joint.bone]] ?? joint,
+            replaced[AutoMovieCoreBoneIndex[joint.bone]] ?? joint,
         ),
         ...order.flatMap((index: number): readonly IAutoMovieJointPose[] => {
           const joint: IAutoMovieJointPose | undefined = replaced[index];

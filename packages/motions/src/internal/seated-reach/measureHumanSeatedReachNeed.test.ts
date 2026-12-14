@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionMeetingRole,
@@ -18,8 +18,8 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 describe("measureHumanSeatedReachNeed", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const bones: ({ worldPosition: IAutoMovieVector3; worldRotation: IAutoMovieQuaternion } | undefined)[] = [];
-  const set = (bone: keyof typeof AutoMovieEngineBoneIndex, p: IAutoMovieVector3): void => {
-    bones[AutoMovieEngineBoneIndex[bone]] = { worldPosition: p, worldRotation: IDENTITY };
+  const set = (bone: keyof typeof AutoMovieCoreBoneIndex, p: IAutoMovieVector3): void => {
+    bones[AutoMovieCoreBoneIndex[bone]] = { worldPosition: p, worldRotation: IDENTITY };
   };
   set("hips", { x: 0, y: 0.5, z: 0 });
   set("spine", { x: 0, y: 0.65, z: 0 });
@@ -63,17 +63,17 @@ describe("measureHumanSeatedReachNeed", async () => {
     const result = measureHumanSeatedReachNeed(role, shoulder, target, limit);
     assert.ok(result.share > 0 && result.share < 1, `share=${result.share}`);
     const lean = prepareHumanSeatedReachLean(role, result.joints, shoulder);
-    assert.ok(AutoMovieEngineVector3.distance(lean(result.share), target) <= limit + 1e-7);
-    assert.ok(AutoMovieEngineVector3.distance(lean(Math.max(0, result.share - 1e-4)), target) > limit - 1e-7);
+    assert.ok(AutoMovieCoreVector3.distance(lean(result.share), target) <= limit + 1e-7);
+    assert.ok(AutoMovieCoreVector3.distance(lean(Math.max(0, result.share - 1e-4)), target) > limit - 1e-7);
   });
 
   test("returns the closest approach share when the target stays beyond reach along the full arc", () => {
     const target: IAutoMovieVector3 = { x: -0.2, y: 1.0, z: 3.0 };
     const result = measureHumanSeatedReachNeed(role, shoulder, target, 0.5);
     const lean = prepareHumanSeatedReachLean(role, result.joints, shoulder);
-    const best: number = AutoMovieEngineVector3.distance(lean(result.share), target);
+    const best: number = AutoMovieCoreVector3.distance(lean(result.share), target);
     assert.ok(best > 0.5);
-    assert.ok(best <= AutoMovieEngineVector3.distance(lean(0), target) + 1e-6);
-    assert.ok(best <= AutoMovieEngineVector3.distance(lean(1), target) + 1e-6);
+    assert.ok(best <= AutoMovieCoreVector3.distance(lean(0), target) + 1e-6);
+    assert.ok(best <= AutoMovieCoreVector3.distance(lean(1), target) + 1e-6);
   });
 });

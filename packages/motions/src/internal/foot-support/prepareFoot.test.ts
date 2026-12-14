@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -24,7 +24,7 @@ describe("prepareFoot", async () => {
     if (placed.type !== "placed") return;
     assert.deepEqual(
       placed.placement.ankle,
-      prepareHumanFramePoint({ origin: { ...entry.posture.root, y: 0.05 }, yaw: 30 })(body.rest[AutoMovieEngineBoneIndex.leftFoot]!),
+      prepareHumanFramePoint({ origin: { ...entry.posture.root, y: 0.05 }, yaw: 30 })(body.rest[AutoMovieCoreBoneIndex.leftFoot]!),
     );
     assert.deepEqual(placed.placement.rotation, HumanFootRotation(30 + STAND_TOE_OUT, 0));
     assert.deepEqual(placed.contact, prepareHumanFootOffset(body, "left", "mtp")());

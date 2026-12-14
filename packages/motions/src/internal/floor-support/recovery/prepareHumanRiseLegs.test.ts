@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -14,7 +14,7 @@ import { prepareHumanRiseFoot } from "./prepareHumanRiseFoot";
 import { prepareHumanRiseLegs } from "./prepareHumanRiseLegs";
 
 describe("prepareHumanRiseLegs", () => {
-  const heading = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const heading = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const stance: IAutoMovieMotionHumanRise.Stance = {
     left: { ankle: { x: 0.1, y: 0.08, z: 0 }, rotation: heading(0) },
     right: { ankle: { x: -0.1, y: 0.08, z: 0 }, rotation: heading(-10) },
@@ -49,7 +49,7 @@ describe("prepareHumanRiseLegs", () => {
       const point: IAutoMovieVector3 = degrees === 0 ? stance.right.ankle : right(degrees).ankle;
       assert.ok(Math.abs(written.joints.rightToes![0] - degrees) <= 1e-9, `${t}`);
       assert.equal(written.limbs.rightLeg!.planted, true);
-      assert.ok(AutoMovieEngineVector3.distance(written.limbs.rightLeg!.point, point) <= 1e-9, `${t}`);
+      assert.ok(AutoMovieCoreVector3.distance(written.limbs.rightLeg!.point, point) <= 1e-9, `${t}`);
       assert.equal(written.joints.leftToes, undefined);
     }
   });

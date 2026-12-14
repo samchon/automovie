@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -39,15 +39,15 @@ export function prepareRestOn(
     side === "left"
       ? body.surfaces.regions.thighFrontLeft
       : body.surfaces.regions.thighFrontRight;
-  const thighAt: number = AutoMovieEngineBoneIndex[frame.bone];
+  const thighAt: number = AutoMovieCoreBoneIndex[frame.bone];
   const lowerLeg: number =
     side === "left"
-      ? AutoMovieEngineBoneIndex.leftLowerLeg
-      : AutoMovieEngineBoneIndex.rightLowerLeg;
+      ? AutoMovieCoreBoneIndex.leftLowerLeg
+      : AutoMovieCoreBoneIndex.rightLowerLeg;
   const upperArm: number =
     side === "left"
-      ? AutoMovieEngineBoneIndex.leftUpperArm
-      : AutoMovieEngineBoneIndex.rightUpperArm;
+      ? AutoMovieCoreBoneIndex.leftUpperArm
+      : AutoMovieCoreBoneIndex.rightUpperArm;
   const headingOf: ReturnType<typeof prepareHeading> = prepareHeading(side);
   const laidOn: ReturnType<typeof seatedHandsThighsPrepareLaid> = seatedHandsThighsPrepareLaid(
     body,
@@ -66,21 +66,21 @@ export function prepareRestOn(
     slide: number,
   ): IAutoMovieHumanLimbGoal => {
     const thigh: IAutoMovieResolvedBone = bones[thighAt]!;
-    const region: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const region: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       thigh.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(thigh.worldRotation, frame.point),
+      AutoMovieCoreQuaternion.rotateVector(thigh.worldRotation, frame.point),
     );
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       thigh.worldRotation,
       frame.normal,
     );
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const along: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       bones[lowerLeg]!.worldPosition,
       thigh.worldPosition,
     );
     const toward: IAutoMovieVector3 =
-      AutoMovieEngineVector3.normalize(along);
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      AutoMovieCoreVector3.normalize(along);
+    const point: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       region,
       toward,
       slide,
@@ -92,25 +92,25 @@ export function prepareRestOn(
     // splayed thigh the fingers asked the forearm for a twist beyond its
     // range, which the fit met at the range's end with the forearm folded
     // into the trunk.
-    const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const reach: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       point,
       bones[upperArm]!.worldPosition,
     );
-    const laidReach: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const laidReach: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       reach,
       normal,
-      -AutoMovieEngineVector3.dot(reach, normal),
+      -AutoMovieCoreVector3.dot(reach, normal),
     );
-    const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const outward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       humanPostureHeading(posture),
       { x: side === "left" ? 1 : -1, y: 0, z: 0 },
     );
-    const rawFingers: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    const rawFingers: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
       headingOf(
         along,
         laidReach,
         normal,
-        AutoMovieEngineVector3.subtract(thigh.worldPosition, posture.root),
+        AutoMovieCoreVector3.subtract(thigh.worldPosition, posture.root),
       ),
     );
     // Only when narrow or raised knees pull the arm's reach sharply inward
@@ -118,37 +118,37 @@ export function prepareRestOn(
     // steer the fingers back toward the thigh axis so the medial index tips stay
     // clear of each other, leaving ordinary seated thigh rests untouched.
     const fingerSpan: number = body.measure.hand * 0.65;
-    const rawOut: number = AutoMovieEngineVector3.dot(rawFingers, outward);
-    const palmOut: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(point, posture.root),
+    const rawOut: number = AutoMovieCoreVector3.dot(rawFingers, outward);
+    const palmOut: number = AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(point, posture.root),
       outward,
     );
     const indexMidlineMargin: number = 0.025 + body.measure.handBreadth * 0.4;
     const tipOut: number = palmOut + fingerSpan * rawOut;
     let fingers: IAutoMovieVector3 = rawFingers;
     if (toward.y > 0.15 && rawOut < -0.15 && tipOut < indexMidlineMargin) {
-      const laidAlong: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      const laidAlong: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
         along,
         normal,
-        -AutoMovieEngineVector3.dot(along, normal),
+        -AutoMovieCoreVector3.dot(along, normal),
       );
-      const alongLen: number = AutoMovieEngineVector3.length(laidAlong);
+      const alongLen: number = AutoMovieCoreVector3.length(laidAlong);
       if (alongLen > 1e-9) {
-        const alongUnit: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        const alongUnit: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
           laidAlong,
           1 / alongLen,
         );
-        const alongOut: number = AutoMovieEngineVector3.dot(alongUnit, outward);
+        const alongOut: number = AutoMovieCoreVector3.dot(alongUnit, outward);
         const neededOut: number = (indexMidlineMargin - palmOut) / fingerSpan;
         if (alongOut > rawOut + 1e-6) {
           const blend: number = Math.min(
             1,
             Math.max(0, (neededOut - rawOut) / (alongOut - rawOut)),
           );
-          fingers = AutoMovieEngineVector3.normalize(
-            AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.scale(rawFingers, 1 - blend),
-              AutoMovieEngineVector3.scale(alongUnit, blend),
+          fingers = AutoMovieCoreVector3.normalize(
+            AutoMovieCoreVector3.add(
+              AutoMovieCoreVector3.scale(rawFingers, 1 - blend),
+              AutoMovieCoreVector3.scale(alongUnit, blend),
             ),
           );
         }
@@ -156,7 +156,7 @@ export function prepareRestOn(
     }
     const rotation: IAutoMovieQuaternion = rotate({
       fingers,
-      palm: AutoMovieEngineVector3.scale(normal, -1),
+      palm: AutoMovieCoreVector3.scale(normal, -1),
     });
     return targetGoal({
       surface: "palm",

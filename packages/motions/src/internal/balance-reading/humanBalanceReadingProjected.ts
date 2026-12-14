@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
@@ -17,9 +17,9 @@ export function humanBalanceReadingProjected(
   let rear: number = Infinity;
   let front: number = -Infinity;
   for (const p of placed.base) {
-    const along: number = AutoMovieEngineVector3.dot(p, forward);
+    const along: number = AutoMovieCoreVector3.dot(p, forward);
     rear = Math.min(rear, along);
     front = Math.max(front, along);
   }
-  return AutoMovieEngineVector3.dot(placed.centre, forward) - (rear + front) / 2;
+  return AutoMovieCoreVector3.dot(placed.centre, forward) - (rear + front) / 2;
 }

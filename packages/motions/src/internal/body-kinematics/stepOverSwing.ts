@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineAnkleDorsiflexion,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAnkleDorsiflexion,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
@@ -111,23 +111,23 @@ export function stepOverSwing(
   const turnLead: ReturnType<typeof prepareHumanFootRotation> =
     prepareHumanFootRotation(leadHeading, 0);
   const dorsalLimit: number =
-    AutoMovieEngineAnkleDorsiflexion.unloaded - WALK_LEG_ANKLE;
+    AutoMovieCoreAnkleDorsiflexion.unloaded - WALK_LEG_ANKLE;
   const plantarLimit: number = WALK_LEG_ANKLE - WALK_LEG_PLANTAR;
-  const limit: number = AutoMovieEngineFilmTolerance.RIGID;
+  const limit: number = AutoMovieCoreFilmTolerance.RIGID;
   // Round entry to both passive ankle limits on the safe side of the clamp.
   const lesserPitch: (a: number, b: number) => number =
-    AutoMovieEngineMotionSampling.prepareSmoothMinimum(
-      4 * AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+    AutoMovieCoreMotionSampling.prepareSmoothMinimum(
+      4 * AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
     );
   const lesserLift: (a: number, b: number) => number =
-    AutoMovieEngineMotionSampling.prepareSmoothMinimum(
-      AutoMovieEngineFilmTolerance.REFINEMENT / 2,
+    AutoMovieCoreMotionSampling.prepareSmoothMinimum(
+      AutoMovieCoreFilmTolerance.REFINEMENT / 2,
     );
   // Each pair can add at most one positional refinement when the limiting
   // socket changes. The two joins stay within the rigid bound at a plant.
   const lesser: (a: number, b: number) => number =
-    AutoMovieEngineMotionSampling.prepareSmoothMinimum(
-      4 * AutoMovieEngineFilmTolerance.REFINEMENT,
+    AutoMovieCoreMotionSampling.prepareSmoothMinimum(
+      4 * AutoMovieCoreFilmTolerance.REFINEMENT,
     );
   return { touchdown, correct: prepareCorrection };
 
@@ -180,7 +180,7 @@ export function stepOverSwing(
         const turn: number =
           Math.sin((Math.PI * (t - leaves)) / (lands - leaves)) ** 2;
         rotation = HumanFootRotation(
-          direction.heading + AutoMovieEngineMath.wrapDegrees(yaw - direction.heading) * turn,
+          direction.heading + AutoMovieCoreMath.wrapDegrees(yaw - direction.heading) * turn,
           direction.pitch,
         );
       }
@@ -223,7 +223,7 @@ export function stepOverSwing(
       // floor, so the ball and not the ankle meets the landing.
       let start: IAutoMovieVector3 = goal.point;
       if (onto > 0 && ranged.pitch < 0)
-        start = AutoMovieEngineVector3.prepareLerp(
+        start = AutoMovieCoreVector3.prepareLerp(
           goal.point,
           landingRocker(goal.point, ranged.pitch, ranged.rotation).ankle,
         )(onto);
@@ -268,10 +268,10 @@ export function stepOverSwing(
         // Measure the vertical correction with the passive ankle and toes
         // following the fitted shank. The complete span's allowance then
         // keeps the horizontal swing on one course.
-        const target: number = limit - AutoMovieEngineFilmTolerance.REFINEMENT / 2;
+        const target: number = limit - AutoMovieCoreFilmTolerance.REFINEMENT / 2;
         for (let pass = 0; pass < SWING_CLEARANCE_PASSES; ++pass) {
           const rise: number = -lesserLift(0, target - deficit);
-          if (rise <= AutoMovieEngineFilmTolerance.REFINEMENT / 64) break;
+          if (rise <= AutoMovieCoreFilmTolerance.REFINEMENT / 64) break;
           height += rise;
           deficit = clearance({ ...start, y: height });
         }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import type {
   AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
@@ -27,7 +27,7 @@ test("registering HM08 onto itself reproduces every untruncated MPFB2 weight row
   const landmarks: Map<AutoMovieSkinJoint, AutoMovieVector3Tuple> = new Map();
   for (const joint of data.palette) landmarks.set(joint, data.landmarks[joint]!);
   const source: (p: readonly number[]) => IAutoMovieSignedMeshQueryHit =
-    AutoMovieEngineGeometry.createSignedMeshQuery({positions, indices, normals:null, uvs:null, skin:null}, {boundary:"open"});
+    AutoMovieCoreGeometry.createSignedMeshQuery({positions, indices, normals:null, uvs:null, skin:null}, {boundary:"open"});
   const query: ReturnType<typeof prepareHumanBodyWeightQuery> = prepareHumanBodyWeightQuery(data, landmarks, 2);
   const row: Map<AutoMovieSkinJoint, number> = new Map();
   assert.equal(positions.length, 13380*3);
@@ -65,7 +65,7 @@ test("HM08 registered to its mesh landmarks keeps the ring finger on its own pha
   const start: number = 2326 * 3;
   const point: AutoMovieVector3Tuple = [positions[start]!, positions[start + 1]!, positions[start + 2]!];
   const nearest: (p: readonly number[]) => IAutoMovieSignedMeshQueryHit =
-    AutoMovieEngineGeometry.createSignedMeshQuery({
+    AutoMovieCoreGeometry.createSignedMeshQuery({
       positions: Array.from(positions),
       indices: Array.from(new Uint16Array(Uint8Array.from(Buffer.from(data.indices, "base64")).buffer)),
       normals: null, uvs: null, skin: null,
@@ -87,7 +87,7 @@ test("the transferred knee rows reflect across the body and reach every seam cop
   const landmarks: Map<AutoMovieSkinJoint, AutoMovieVector3Tuple> = new Map();
   for (const joint of data.palette) landmarks.set(joint, data.landmarks[joint]!);
   const nearest: (p: readonly number[]) => IAutoMovieSignedMeshQueryHit =
-    AutoMovieEngineGeometry.createSignedMeshQuery({
+    AutoMovieCoreGeometry.createSignedMeshQuery({
       positions: Array.from(vertices),
       indices: Array.from(triangles),
       normals: null,
@@ -139,7 +139,7 @@ test("the destination owns the face mask at the shoulder boundary", (): void => 
   for (const joint of data.palette) landmarks.set(joint, data.landmarks[joint]!);
   // The source row at 1540 has 71.35% on upperChest and 0.07% on head.
   const point: number[] = positions.slice(3 * 1540, 3 * 1541);
-  const normal: number[] = AutoMovieEngineGeometry.createSignedMeshQuery({
+  const normal: number[] = AutoMovieCoreGeometry.createSignedMeshQuery({
     positions, indices, uvs: null, normals: null, skin: null,
   }, { boundary: "open" })(point).normal;
   const hips: number = data.palette.indexOf("hips");

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -22,8 +22,8 @@ export function cylinderSiegeClearance(
   first: number,
   last: number,
 ): number {
-  const length: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(to, from),
+  const length: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(to, from),
   );
   if (length <= 0 || radius < 0)
     throw new RangeError("Siege support needs an actual cylinder");
@@ -48,13 +48,13 @@ export function cylinderSiegeClearance(
       }
   }
   const rest: ReturnType<typeof AutoMovieArchetypeFrame.upright> = {
-    translation: AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(from, to),
+    translation: AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(from, to),
       0.5,
     ),
-    rotation: AutoMovieEngineMath.rotationBetween(
+    rotation: AutoMovieCoreMath.rotationBetween(
       { x: 0, y: 1, z: 0 },
-      AutoMovieEngineVector3.subtract(to, from),
+      AutoMovieCoreVector3.subtract(to, from),
     ),
     scale: { x: 1, y: 1, z: 1 },
   };
@@ -67,7 +67,7 @@ export function cylinderSiegeClearance(
       ),
       rest,
     );
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       current.rotation,
       { x: 0, y: 1, z: 0 },
     );

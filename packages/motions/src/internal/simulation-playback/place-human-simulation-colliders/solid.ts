@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMoviePhysicalMaterial,
   IAutoMoviePhysicalProfile,
@@ -18,7 +18,7 @@ export function solid(
 ): IAutoMoviePhysicalSimulationInput.IBody {
   const origin: IAutoMovieRigidTransform = {
     position: { x: 0, y: 0, z: 0 },
-    rotation: AutoMovieEngineQuaternion.identity(),
+    rotation: AutoMovieCoreQuaternion.identity(),
   };
   const profile: IAutoMoviePhysicalProfile = {
     id,
@@ -31,7 +31,7 @@ export function solid(
         neutral: origin,
         centerOfMass: { x: 0, y: 0, z: 0 },
         inertia: { x: 1, y: 1, z: 1 },
-        inertiaRotation: AutoMovieEngineQuaternion.identity(),
+        inertiaRotation: AutoMovieCoreQuaternion.identity(),
         shapes: shapes.map(
           (shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape => ({
             ...shape,

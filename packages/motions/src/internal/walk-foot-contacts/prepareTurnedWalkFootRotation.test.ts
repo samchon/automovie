@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 
@@ -27,5 +27,5 @@ test("pitches a print's own rotation about its own side axis", () => {
     rotation,
   });
   assert.equal(turned(0), rotation);
-  assert.deepEqual(turned(12), AutoMovieEngineQuaternion.multiply(rotation, WALK_FOOT_PITCH_ROTATION(12)));
+  assert.deepEqual(turned(12), AutoMovieCoreQuaternion.multiply(rotation, WALK_FOOT_PITCH_ROTATION(12)));
 });

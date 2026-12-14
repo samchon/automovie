@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieHumanFootColumnLaw } from "@automovie/interface";
 
 /**
@@ -26,8 +26,8 @@ export function humanFootColumnLawFit(
   const t: number[] = [0, 0, 0];
   heights.forEach((h: number, i: number): void => {
     const x: number = h - mean;
-    for (let k: number = 0; k <= 4; k++) s[k]! += AutoMovieEngineMath.pow(x, k);
-    for (let k: number = 0; k <= 2; k++) t[k]! += values[i]! * AutoMovieEngineMath.pow(x, k);
+    for (let k: number = 0; k <= 4; k++) s[k]! += AutoMovieCoreMath.pow(x, k);
+    for (let k: number = 0; k <= 2; k++) t[k]! += values[i]! * AutoMovieCoreMath.pow(x, k);
   });
   const slope: number = s[2]! > 0 ? t[1]! / s[2]! : 0;
   const det: number =

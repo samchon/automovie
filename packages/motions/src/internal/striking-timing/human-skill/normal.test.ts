@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 import type { IAutoMovieRandom } from "@automovie/interface";
 
 import { normal } from "./normal";
@@ -19,7 +19,7 @@ const ROUNDING: number = 256 * Number.EPSILON;
 function indexed(samples: readonly number[]): IAutoMovieRandom & { reads: number[] } {
   const reads: number[] = [];
   return {
-    ...AutoMovieEngineRandom.createRandom("0000000000000000"),
+    ...AutoMovieCoreRandom.createRandom("0000000000000000"),
     reads,
     float: (index: number): number => {
       const sample: number | undefined = samples[index];

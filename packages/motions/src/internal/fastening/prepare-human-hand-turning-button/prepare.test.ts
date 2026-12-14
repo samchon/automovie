@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieAffordanceCoupling,
@@ -225,8 +225,8 @@ function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
 
 function posed(actual: IAutoMovieRigidTransform, expected: IPose): void {
   near(actual.position, expected.position);
-  near(AutoMovieEngineQuaternion.rotateVector(actual.rotation, UP), expected.normal);
-  near(AutoMovieEngineQuaternion.rotateVector(actual.rotation, ACROSS), expected.across);
+  near(AutoMovieCoreQuaternion.rotateVector(actual.rotation, UP), expected.normal);
+  near(AutoMovieCoreQuaternion.rotateVector(actual.rotation, ACROSS), expected.across);
 }
 
 function refused(axis: string, value: unknown, run: () => Parameters<typeof readMotionFinding>[0]): void {

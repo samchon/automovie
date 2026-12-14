@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineConstructionViews,
-  AutoMovieEngineViewSection,
-} from "@automovie/engine";
+  AutoMovieCoreConstructionViews,
+  AutoMovieCoreViewSection,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanSectionSite,
   IAutoMovieHumanSectionSource,
@@ -46,7 +46,7 @@ export function humanSiteControlsPrepare(
     );
   let frame: IAutoMovieViewAxis.IAxis | undefined = sharedFrame?.value;
   if (frame === undefined) {
-    const evaluated = AutoMovieEngineConstructionViews.frame(input.axis);
+    const evaluated = AutoMovieCoreConstructionViews.frame(input.axis);
     if (!evaluated.success) return fail("axis", humanResultReason(evaluated));
     frame = evaluated.value;
   }
@@ -115,7 +115,7 @@ export function humanSiteControlsPrepare(
         extents: [number, number, number, number],
         girth: number,
       ): IAutoMovieViewSection.ISolved =>
-        AutoMovieEngineViewSection.solve(name, { extents }, girth));
+        AutoMovieCoreViewSection.solve(name, { extents }, girth));
     const solved: IAutoMovieViewSection.ISolved = solve(
       `${producer} ${site.site}`,
       [site.edges[0], site.edges[1], -site.edges[2], -site.edges[3]],

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -67,7 +67,7 @@ export function walkLevelSupport(
       read.prop.fixed !== true ||
       read.prop.motion !== undefined ||
       read.prop.hasArticulations === true ||
-      AutoMovieEngineQuaternion.rotateVectorY(
+      AutoMovieCoreQuaternion.rotateVectorY(
         carrier.frame.rotation,
         {
           x: 0,

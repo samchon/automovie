@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -20,8 +20,8 @@ describe("prepareHumanFrameShoulder", async () => {
   test("places a shoulder at its upper arm's origin with the chest's axes", () => {
     for (const [side, arm] of [["left", "leftUpperArm"], ["right", "rightUpperArm"]] as const)
       assert.deepEqual(prepareHumanFrameShoulder(context, side)(posture), {
-        position: all[AutoMovieEngineBoneIndex[arm]]!.worldPosition,
-        rotation: all[AutoMovieEngineBoneIndex.chest]!.worldRotation,
+        position: all[AutoMovieCoreBoneIndex[arm]]!.worldPosition,
+        rotation: all[AutoMovieCoreBoneIndex.chest]!.worldRotation,
       });
   });
 });

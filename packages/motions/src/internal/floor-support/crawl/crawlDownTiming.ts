@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -57,10 +57,10 @@ export function crawlDownTiming(
         tracked.reduce(
           (sum: number, bone: AutoMovieHumanoidBone): number =>
             sum +
-            AutoMovieEngineVector3.length(
-              AutoMovieEngineVector3.subtract(
-                bones[i]![AutoMovieEngineBoneIndex[bone]]!.worldPosition,
-                bones[i - 1]![AutoMovieEngineBoneIndex[bone]]!.worldPosition,
+            AutoMovieCoreVector3.length(
+              AutoMovieCoreVector3.subtract(
+                bones[i]![AutoMovieCoreBoneIndex[bone]]!.worldPosition,
+                bones[i - 1]![AutoMovieCoreBoneIndex[bone]]!.worldPosition,
               ),
             ),
           0,

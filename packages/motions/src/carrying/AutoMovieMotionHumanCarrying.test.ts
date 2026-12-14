@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameSample,
@@ -137,7 +137,7 @@ describe("carrying rigid load", () => {
           halfLength: halfWidth + 0.12,
           transform: {
             position: ZERO,
-            rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+            rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
               x: 0,
               y: 0,
               z: 1,
@@ -155,7 +155,7 @@ describe("carrying rigid load", () => {
     const to: IAutoMovieVector3 = { x: 0, y: 0, z: 0.24 };
     const arrival: IAutoMovieRigidTransform = {
       position: { ...prop.frame.position, z: prop.frame.position.z + to.z },
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
         8,
       ),
     };

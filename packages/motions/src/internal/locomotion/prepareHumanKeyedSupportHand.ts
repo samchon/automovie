@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -45,7 +45,7 @@ export function prepareHumanKeyedSupportHand(
   const entries = keys.map((key: IKey) => {
     const posed: IAutoMoviePose = pose(key);
     const resolved: IAutoMovieResolvedBones = bones(posed);
-    const hand: IAutoMovieResolvedBone = resolved[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+    const hand: IAutoMovieResolvedBone = resolved[AutoMovieCoreBoneIndex[`${side}Hand`]]!;
     return { key, posed, resolved, hand };
   });
   const first: IAutoMovieResolvedBone | undefined = entries[0]?.hand;
@@ -54,8 +54,8 @@ export function prepareHumanKeyedSupportHand(
     (first !== undefined &&
       entries.some(
         ({ hand }): boolean =>
-          AutoMovieEngineQuaternion.angle(first.worldRotation, hand.worldRotation) >
-          AutoMovieEngineFilmTolerance.SITE_ATTITUDE * AutoMovieEngineQuaternion.DEG2RAD,
+          AutoMovieCoreQuaternion.angle(first.worldRotation, hand.worldRotation) >
+          AutoMovieCoreFilmTolerance.SITE_ATTITUDE * AutoMovieCoreQuaternion.DEG2RAD,
       ));
   // A second independent arm fit can choose the opposite elbow swivel
   // on adjacent keys. Keep the arm that the body fit put on this contact.
@@ -84,8 +84,8 @@ export function prepareHumanKeyedSupportHand(
         pose: posed,
         ...(fitted !== undefined && fitted !== null ? { fitted } : pivotPalm ? { retainFittedWrist: true } : { fixedWrist: true }),
         goal: {
-          point: AutoMovieEngineVector3.subtract(anchor, AutoMovieEngineQuaternion.rotateVector(rotation, local)),
-          bend: resolved[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
+          point: AutoMovieCoreVector3.subtract(anchor, AutoMovieCoreQuaternion.rotateVector(rotation, local)),
+          bend: resolved[AutoMovieCoreBoneIndex[`${side}LowerArm`]]!.worldPosition,
           rotation,
           contact: local,
           reach: "exact",

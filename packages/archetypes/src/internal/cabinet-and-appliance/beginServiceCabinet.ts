@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMachine } from "../../architecture/AutoMovieArchetypeMachine";
@@ -65,8 +65,8 @@ export function beginServiceCabinet<Id extends string>(
   const depth: number = d.depth!;
   builder.box(
     "cabinet",
-    AutoMovieEngineVector3.create(width, height, depth),
-    AutoMovieEngineVector3.create(0, height / 2, 0),
+    AutoMovieCoreVector3.create(width, height, depth),
+    AutoMovieCoreVector3.create(0, height / 2, 0),
     {
       color,
       density: 0.4,

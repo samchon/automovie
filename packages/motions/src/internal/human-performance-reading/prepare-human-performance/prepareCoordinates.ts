@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
@@ -72,7 +72,7 @@ export function prepareCoordinates(
   }
   const timeAt = (index: number): number => breaks[index]!;
   const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(breaks.length, timeAt);
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(breaks.length, timeAt);
   return (t: number): readonly number[] =>
     trajectories[after(t)]!.position(t);
 }

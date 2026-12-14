@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -26,7 +26,7 @@ describe("frameQuadrupedFootingPlane", (): void => {
     const plane = { origin: { x: 0, y: 1, z: 0 }, slope: { x: 0.75, z: 0 } };
     const { normal, frame } = frameQuadrupedFootingPlane(plane);
     assert.ok(near(normal, { x: -0.6, y: 0.8, z: 0 }));
-    assert.ok(near(AutoMovieEngineQuaternion.rotateVector(frame.rotation, normal), { x: 0, y: 1, z: 0 }));
+    assert.ok(near(AutoMovieCoreQuaternion.rotateVector(frame.rotation, normal), { x: 0, y: 1, z: 0 }));
     // A point on the plane stands at height zero; one a metre along the
     // normal stands at height one.
     for (const [x, z] of [

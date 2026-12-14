@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineRandom,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreRandom,
+} from "@automovie/core";
 import type { IAutoMovieRandom } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -22,8 +22,8 @@ export function ofSeaArchetype(options: AutoMovieArchetypeSea.IOptions): AutoMov
       reason: `a significant wave height of ${height} m is no sea`,
       fix: "give the significant height in metres, 0 or more",
     });
-  const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(
-    AutoMovieEngineRandom.deriveSeed(String(options.seed), "archetype", "sea"),
+  const random: IAutoMovieRandom = AutoMovieCoreRandom.createRandom(
+    AutoMovieCoreRandom.deriveSeed(String(options.seed), "archetype", "sea"),
   );
   const heading: number =
     options.heading === undefined ? random.float(0) * 360 : options.heading;
@@ -32,12 +32,12 @@ export function ofSeaArchetype(options: AutoMovieArchetypeSea.IOptions): AutoMov
   const components: AutoMovieArchetypeSea.IComponent[] = [];
   if (height > 0) {
     const peak: number =
-      (0.877 * AutoMovieEngineGravity.STANDARD * Math.sqrt(0.0246)) /
+      (0.877 * AutoMovieCoreGravity.STANDARD * Math.sqrt(0.0246)) /
       (2 * Math.PI * 1.075 * Math.sqrt(height));
     const { minimum, maximum } = AutoMovieArchetypeSea.BAND;
     const width: number = (maximum - minimum) / AutoMovieArchetypeSea.COMPONENTS;
     const scale: number =
-      (1.075 * 1.075) / (0.0246 * AutoMovieEngineGravity.STANDARD);
+      (1.075 * 1.075) / (0.0246 * AutoMovieCoreGravity.STANDARD);
 
     // E(f) df becomes u19.5^4/g^2 times a dimensionless function of r=f/peak.
     // Taking its square root first leaves H as one final linear factor.
@@ -52,7 +52,7 @@ export function ofSeaArchetype(options: AutoMovieArchetypeSea.IOptions): AutoMov
               Math.exp(-0.74 / (0.877 * relative) ** 4),
           ));
       const wave: number =
-        ((2 * Math.PI) / Math.sqrt(AutoMovieEngineGravity.STANDARD)) *
+        ((2 * Math.PI) / Math.sqrt(AutoMovieCoreGravity.STANDARD)) *
         frequency;
       components.push({
         frequency,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -29,63 +29,63 @@ export function prepareSwingEquineFlightClock(
   const to: AutoMovieArchetypeQuadrupedFooting.ISurface =
     floorEquineFlightClock(closing);
   const carriedAt: (along: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(from.point, to.point);
+    AutoMovieCoreVector3.prepareLerp(from.point, to.point);
   const groundAt: (along: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(
-      AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.prepareLerp(
+      AutoMovieCoreVector3.add(
         lifted.placement.translation,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           lifted.placement.rotation,
           from.point,
         ),
       ),
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         landed.placement.translation,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           landed.placement.rotation,
           to.point,
         ),
       ),
     );
   const normalAt: (along: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(
-      AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreVector3.prepareLerp(
+      AutoMovieCoreQuaternion.rotateVector(
         lifted.placement.rotation,
         from.normal,
       ),
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         landed.placement.rotation,
         to.normal,
       ),
     );
   const orientationAt: (along: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareSlerp(
-      opening.orientation ?? AutoMovieEngineQuaternion.identity(),
-      closing.orientation ?? AutoMovieEngineQuaternion.identity(),
+    AutoMovieCoreQuaternion.prepareSlerp(
+      opening.orientation ?? AutoMovieCoreQuaternion.identity(),
+      closing.orientation ?? AutoMovieCoreQuaternion.identity(),
     );
   const lateral: boolean = opening.x !== undefined && closing.x !== undefined;
   return (current: AutoMovieArchetypeTrajectory.IState, along: number): IEquineFlightClockAim => {
     const carried: IAutoMovieVector3 = carriedAt(along);
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       current.placement.rotation,
     );
-    const ground: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const ground: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.subtract(
         groundAt(along),
         current.placement.translation,
       ),
     );
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(inverse, normalAt(along)),
+    const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreQuaternion.rotateVector(inverse, normalAt(along)),
     );
-    const contact: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const contact: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       carried,
       normal,
       Math.max(
         0,
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(ground, carried),
+        AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.subtract(ground, carried),
           normal,
         ),
       ),

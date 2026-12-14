@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 
 import type { IState } from "./IState";
 
@@ -9,15 +9,15 @@ import type { IState } from "./IState";
 export function crossingLimit(launch: IState, lowK: number, highK: number, drop: number): number {
   const up: number = Math.max(0, launch.velocity.y);
   const fastest: number = Math.max(
-    AutoMovieEngineVector3.length(launch.velocity),
-    Math.sqrt(AutoMovieEngineGravity.STANDARD / lowK),
+    AutoMovieCoreVector3.length(launch.velocity),
+    Math.sqrt(AutoMovieCoreGravity.STANDARD / lowK),
   );
-  const depth: number = drop + up * up / (2 * AutoMovieEngineGravity.STANDARD);
+  const depth: number = drop + up * up / (2 * AutoMovieCoreGravity.STANDARD);
   // Below this downward speed, vertical acceleration is at least g/2. Once
   // reached, the same bound prevents the speed from dropping back through it.
   const down: number = Math.min(
-    Math.sqrt(depth * AutoMovieEngineGravity.STANDARD),
-    AutoMovieEngineGravity.STANDARD / (2 * highK * fastest),
+    Math.sqrt(depth * AutoMovieCoreGravity.STANDARD),
+    AutoMovieCoreGravity.STANDARD / (2 * highK * fastest),
   );
-  return (up + 2 * down) / AutoMovieEngineGravity.STANDARD + depth / down;
+  return (up + 2 * down) / AutoMovieCoreGravity.STANDARD + depth / down;
 }

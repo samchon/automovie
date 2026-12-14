@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieHumanoidSurfaces,
@@ -111,7 +111,7 @@ export namespace VariationStrikes {
     }
     function offsets(run: IStruck[]): IAutoMovieVector3[] {
       return run.map((s: IStruck): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.subtract(s.point, s.centre),
+        AutoMovieCoreVector3.subtract(s.point, s.centre),
       );
     }
     const wide: number = VariationSeries.dispersion(offsets(novice));
@@ -271,11 +271,11 @@ function prepareStrikes(
   const bones = performance.bones("b")(0.4);
   const placed = prepareHumanColliderPlacement(struck)(bones);
   // Each placed collider's distance reader to a world point, prepared once.
-  const distances: readonly AutoMovieEnginePhysics.SegmentDistance[] =
+  const distances: readonly AutoMovieCorePhysics.SegmentDistance[] =
     placed.flatMap(
-      ({ pose, shapes }): AutoMovieEnginePhysics.SegmentDistance[] =>
-        shapes.map((shape): AutoMovieEnginePhysics.SegmentDistance =>
-          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(
+      ({ pose, shapes }): AutoMovieCorePhysics.SegmentDistance[] =>
+        shapes.map((shape): AutoMovieCorePhysics.SegmentDistance =>
+          AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(
             pose,
           ),
         ),
@@ -286,16 +286,16 @@ function prepareStrikes(
   )(bones).point;
   // At rest, where the region's radius is defined.
   const offsetOf: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceOffset
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceOffset(
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfaceOffset
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfaceOffset(
     struck.skeleton,
     struck.profile,
     "abdomen",
   );
   function rest(region: AutoMovieHumanoidRegion): IAutoMovieVector3 {
     const frame = struck.surfaces.regions[region];
-    return AutoMovieEngineVector3.add(
-      struck.rest[AutoMovieEngineBoneIndex[frame.bone]]!,
+    return AutoMovieCoreVector3.add(
+      struck.rest[AutoMovieCoreBoneIndex[frame.bone]]!,
       frame.point,
     );
   }
@@ -319,8 +319,8 @@ function prepareStrikes(
       for (const distance of distances)
       gap = Math.min(gap, distance(point, point));
       const frame: IAutoMovieHumanoidSurfaces.IFrame = offsetOf(tangent);
-      const still: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        struck.rest[AutoMovieEngineBoneIndex[frame.bone]]!,
+      const still: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+        struck.rest[AutoMovieCoreBoneIndex[frame.bone]]!,
         frame.point,
       );
       let nearest: AutoMovieHumanoidRegion = "abdomen";
@@ -328,8 +328,8 @@ function prepareStrikes(
       for (const region of Object.keys(
         struck.surfaces.regions,
       ) as AutoMovieHumanoidRegion[]) {
-        const d: number = AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(rest(region), still),
+        const d: number = AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(rest(region), still),
         );
         if (d < least) {
           least = d;
@@ -398,7 +398,7 @@ function defended(
     })!;
     const value: IDefendedReadResult = {
       carried: punch.motion.aimed,
-      audit: AutoMovieEngineVector3.subtract(record.planned, record.offset),
+      audit: AutoMovieCoreVector3.subtract(record.planned, record.offset),
       point: prepareStrikingRegion(
         struck,
         "abdomen",
@@ -418,10 +418,10 @@ function defended(
   const expected: IAutoMovieHumanoidSurfaces.ITangent = sampled.value;
   const carried: IAutoMovieHumanoidSurfaces.ITangent | undefined =
     moved.carried;
-  const apart: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.subtract(moved.audit, plain.audit),
-      AutoMovieEngineVector3.subtract(moved.point, plain.point),
+  const apart: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(
+      AutoMovieCoreVector3.subtract(moved.audit, plain.audit),
+      AutoMovieCoreVector3.subtract(moved.point, plain.point),
     ),
   );
   const covered = VariationSeries.perform(

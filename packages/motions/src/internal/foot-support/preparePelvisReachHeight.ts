@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -37,7 +37,7 @@ export function preparePelvisReachHeight(
   yaw: number,
   ankles: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
 ) => number {
-  const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  const rest: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.hips]!;
   const hipJoints = prepareHipJoints(body);
   const drop = prepareDrop(
     PELVIS_REACH_STRAIGHT * (body.measure.thigh + body.measure.shank),
@@ -48,9 +48,9 @@ export function preparePelvisReachHeight(
     ankles: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
   ): number => {
     const heading: IAutoMovieQuaternion = humanFrameTurn(yaw);
-    const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const root: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       hips,
-      AutoMovieEngineQuaternion.rotateVector(heading, rest),
+      AutoMovieCoreQuaternion.rotateVector(heading, rest),
     );
     const joints: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
       root,

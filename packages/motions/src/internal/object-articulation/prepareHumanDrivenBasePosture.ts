@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPosture,
@@ -85,7 +85,7 @@ export function prepareHumanDrivenBasePosture({
         > =
           weight !== 1
             ? humanPostureHeadingAngles(
-                AutoMovieEngineQuaternion.prepareSlerp(
+                AutoMovieCoreQuaternion.prepareSlerp(
                   humanPostureHeading(posture),
                   turned.rotation,
                 )(weight),
@@ -98,7 +98,7 @@ export function prepareHumanDrivenBasePosture({
           root:
             weight === 1
               ? turned.position
-              : AutoMovieEngineVector3.prepareLerp(
+              : AutoMovieCoreVector3.prepareLerp(
                   posture.root,
                   turned.position,
                 )(weight),

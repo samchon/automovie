@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMoviePhysicalShapeBounds,
@@ -29,7 +29,7 @@ export function certifyOpening(
   const [back, front] = direction === "close" ? [first, last] : [last, first];
   if (back.max.z > 0 || front.min.z < 0)
     return prepareHumanHandTurningButtonBlocked(id, "the turning box must start and finish wholly on opposite sides of the placket", filmTime);
-  const film: number = AutoMovieEngineFilmTolerance.RIGID;
+  const film: number = AutoMovieCoreFilmTolerance.RIGID;
   const speed: number = Math.max(travel.x, travel.y, travel.z);
   let bounds: IAutoMoviePhysicalShapeBounds.IResult = first;
   for (let start: number = 0; start < 1;) {
@@ -44,7 +44,7 @@ export function certifyOpening(
       const span: number = end - start;
       if (axial > travel.z * span || (across >= travel.x * span && along >= travel.y * span)) break;
       end = start + span / 2;
-      if (end === start || speed * (end - start) <= AutoMovieEngineFilmTolerance.REFINEMENT)
+      if (end === start || speed * (end - start) <= AutoMovieCoreFilmTolerance.REFINEMENT)
         return prepareHumanHandTurningButtonBlocked(id, "continuous clearance of the turning box cannot be established at the aperture", filmTime);
     }
     start = end;

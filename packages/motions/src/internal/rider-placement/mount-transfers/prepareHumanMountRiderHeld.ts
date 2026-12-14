@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -64,7 +64,7 @@ export function prepareHumanMountRiderHeld(
       rein ??
       rotationOf({
         fingers,
-        palm: AutoMovieEngineVector3.scale(grip.normal, -1),
+        palm: AutoMovieCoreVector3.scale(grip.normal, -1),
       });
     let point: IAutoMovieVector3 = target;
     let rotation: IAutoMovieQuaternion = turned;
@@ -72,14 +72,14 @@ export function prepareHumanMountRiderHeld(
     let bend: IAutoMovieVector3 = hang;
     if (s < 1) {
       const hand: IHumanMountRiderFree = free();
-      point = AutoMovieEngineVector3.prepareLerp(hand.position, target)(s);
-      rotation = AutoMovieEngineQuaternion.prepareSlerp(
+      point = AutoMovieCoreVector3.prepareLerp(hand.position, target)(s);
+      rotation = AutoMovieCoreQuaternion.prepareSlerp(
         hand.rotation,
         turned,
       )(s);
       // The elbow leaves where the posture shows it, so a hand taken from or given back to its rest keeps its elbow's side at the end it is free.
       if (hand.pole !== undefined)
-        bend = AutoMovieEngineVector3.prepareLerp(hand.pole, hang)(s);
+        bend = AutoMovieCoreVector3.prepareLerp(hand.pole, hang)(s);
     }
     const closing: IAutoMovieMotionHumanPosture["joints"] = {};
     for (const bone of Object.keys(closed) as AutoMovieHumanoidBone[]) {

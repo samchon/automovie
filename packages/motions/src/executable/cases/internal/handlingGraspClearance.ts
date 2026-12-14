@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePhysicalShapeCapsule,
@@ -38,7 +38,7 @@ export function handlingGraspClearance(
     body.colliders.segments.filter(({ bone }) => ARM.has(bone)),
     ({ shapes }) =>
       shapes.map((shape) =>
-        AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, glass),
+        AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, glass),
       ),
   );
   const count: number = Math.max(1, Math.ceil(48 * (end - start)));
@@ -61,13 +61,13 @@ export function handlingGraspClearance(
     everydayVerdicts.within(
       "grasp arm against the body",
       skin,
-      AutoMovieEngineFilmTolerance.SELF,
+      AutoMovieCoreFilmTolerance.SELF,
       "mm",
     ),
     everydayVerdicts.within(
       "grasp arm against the glass",
       rigid,
-      AutoMovieEngineFilmTolerance.RIGID,
+      AutoMovieCoreFilmTolerance.RIGID,
       "mm",
     ),
   ];

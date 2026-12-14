@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionKeyCurve,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionKeyCurve,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -47,18 +47,18 @@ export function poseRoot<Instant extends string>(
   // The keys in the world, fixed once.
   const placed: readonly IAutoMovieRigidTransform[] = props.keys.map(
     (key: IAutoMovieMotionHumanPose.IRootKey<Instant>): IAutoMovieRigidTransform => ({
-      position: AutoMovieEngineVector3.add(
+      position: AutoMovieCoreVector3.add(
         base.position,
-        AutoMovieEngineQuaternion.rotateVector(base.rotation, key.root.position),
+        AutoMovieCoreQuaternion.rotateVector(base.rotation, key.root.position),
       ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(base.rotation, key.root.rotation),
+      rotation: AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(base.rotation, key.root.rotation),
       ),
     }),
   );
   // A key's declared velocity, turned from the keys' frame into the world.
   function toWorld(velocity: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(base.rotation, velocity);
+    return AutoMovieCoreQuaternion.rotateVector(base.rotation, velocity);
   }
   const last: number = times.length - 1;
   const keys: IHumanRootTrackKeys = {
@@ -68,7 +68,7 @@ export function poseRoot<Instant extends string>(
       (
         key: IAutoMovieRigidTransform,
         k: number,
-      ): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+      ): AutoMovieCoreMotionKeyCurve.IVectorKey => {
         const velocity: IAutoMovieVector3 | undefined =
           props.keys[k]!.velocity;
         const after: IAutoMovieVector3 | undefined =
@@ -92,7 +92,7 @@ export function poseRoot<Instant extends string>(
       (
         key: IAutoMovieRigidTransform,
         k: number,
-      ): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+      ): AutoMovieCoreMotionKeyCurve.IRotationKey => ({
         type: k === 0 || k === last ? "stop" : "pass",
         time: times[k]!,
         value: key.rotation,

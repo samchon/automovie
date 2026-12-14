@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { composeHumanGripRotation } from "./composeHumanGripRotation";
@@ -12,9 +12,9 @@ export function placeHumanHeldProp(
   offset: IAutoMovieRigidTransform,
 ): IAutoMovieRigidTransform {
   return {
-    position: AutoMovieEngineVector3.add(
+    position: AutoMovieCoreVector3.add(
       hand.position,
-      AutoMovieEngineQuaternion.rotateVector(hand.rotation, offset.position),
+      AutoMovieCoreQuaternion.rotateVector(hand.rotation, offset.position),
     ),
     rotation: composeHumanGripRotation(hand.rotation, offset.rotation),
   };

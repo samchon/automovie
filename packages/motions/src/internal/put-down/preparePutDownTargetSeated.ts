@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -39,7 +39,7 @@ export function preparePutDownTargetSeated(
   if (via === undefined) {
     if (rested === undefined) return { success: true, value: {
       position: { x: 0, y: 0, z: 0 },
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
     } };
     const receiver: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
       context,
@@ -52,11 +52,11 @@ export function preparePutDownTargetSeated(
     return {
       ...origin,
       value: {
-        position: AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(origin.value.rotation),
+        position: AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.inverse(origin.value.rotation),
           rested,
         ),
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
     };
   }
@@ -71,11 +71,11 @@ export function preparePutDownTargetSeated(
   )(context.offset);
   if (!source.success) return source;
   const inverse: IAutoMovieRigidTransform["rotation"] =
-    AutoMovieEngineQuaternion.inverse(source.value.rotation);
+    AutoMovieCoreQuaternion.inverse(source.value.rotation);
   const seated: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineQuaternion.rotateVector(
+    position: AutoMovieCoreQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.scale(source.value.position, -1),
+      AutoMovieCoreVector3.scale(source.value.position, -1),
     ),
     rotation: inverse,
   };

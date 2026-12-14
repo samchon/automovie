@@ -3,10 +3,10 @@ import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -51,18 +51,18 @@ describe("reachPoint", async () => {
       const frameAt = prepareReadPreparedLimbFrame(limb);
       const aimed = frameAt(0.6);
       const bones = body.poseResolution.resolveMap(context.entry.pose);
-      const shoulder = bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
-      const hand = bones[AutoMovieEngineBoneIndex.rightHand]!;
-      const knuckle = bones[AutoMovieEngineBoneIndex.rightIndexProximal]!;
-      const restFingerLocal = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(hand.worldRotation),
-        AutoMovieEngineVector3.subtract(knuckle.worldPosition, hand.worldPosition),
+      const shoulder = bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
+      const hand = bones[AutoMovieCoreBoneIndex.rightHand]!;
+      const knuckle = bones[AutoMovieCoreBoneIndex.rightIndexProximal]!;
+      const restFingerLocal = AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(hand.worldRotation),
+        AutoMovieCoreVector3.subtract(knuckle.worldPosition, hand.worldPosition),
       );
-      const aimedFingerDir = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineQuaternion.rotateVector(aimed.rotation, restFingerLocal),
+      const aimedFingerDir = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreQuaternion.rotateVector(aimed.rotation, restFingerLocal),
       );
-      const expectedDir = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(targetPoint, shoulder),
+      const expectedDir = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.subtract(targetPoint, shoulder),
       );
       assert.ok(vclose(aimedFingerDir, expectedDir, 1e-6));
     }

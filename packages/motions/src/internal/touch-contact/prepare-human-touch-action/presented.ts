@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -33,7 +33,7 @@ export function presented(
       of: { type: "root" },
       transform: {
         position: readHumanPresentedPalm(context.body, side),
-        rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+        rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
           x: 0,
           y: 1,
           z: 0,

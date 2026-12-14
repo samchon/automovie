@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -31,7 +31,7 @@ import type { ISettling as IEaseHumanArmsSettling } from "./ISettling";
 /**
  * The hands an action is entered with off where its trajectory lays them at
  * its start: each wrist farther than the skin the tangle audit allows
- * (`AutoMovieEngineFilmTolerance.SELF`) from the trajectory's, with that
+ * (`AutoMovieCoreFilmTolerance.SELF`) from the trajectory's, with that
  * side's arm and digit joints as entered, to settle from.
  * Parameter body: The body.
  * Returns: For the action's posture at its start, its arms written, and the
@@ -52,14 +52,14 @@ export function prepareSettling(
   }[] = [
     {
       side: "left",
-      handAt: AutoMovieEngineBoneIndex.leftHand,
+      handAt: AutoMovieCoreBoneIndex.leftHand,
       upper: "leftUpperArm",
       lower: "leftLowerArm",
       hand: "leftHand",
     },
     {
       side: "right",
-      handAt: AutoMovieEngineBoneIndex.rightHand,
+      handAt: AutoMovieCoreBoneIndex.rightHand,
       upper: "rightUpperArm",
       lower: "rightLowerArm",
       hand: "rightHand",
@@ -88,10 +88,10 @@ export function prepareSettling(
     const joints: IAutoMovieMotionHumanPosture["joints"] = {};
     for (const { side, handAt, upper, lower, hand } of arms) {
       if (
-        AutoMovieEngineVector3.distance(
+        AutoMovieCoreVector3.distance(
           trajectory[handAt]!.worldPosition,
           entry[handAt]!.worldPosition,
-        ) <= AutoMovieEngineFilmTolerance.SELF
+        ) <= AutoMovieCoreFilmTolerance.SELF
       )
         continue;
       sides[side] = true;

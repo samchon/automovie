@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMovieCurlChainUntilContact,
   IAutoMovieVector3,
@@ -24,7 +24,7 @@ export function prepareHumanGraspSpan(
     let hi: number = -Infinity;
     for (const c of colliders) {
       const [low, high]: readonly [number, number] =
-        AutoMovieEnginePhysics.preparePhysicalShapeSpan(c.shape)(c.frame, axis);
+        AutoMovieCorePhysics.preparePhysicalShapeSpan(c.shape)(c.frame, axis);
       lo = Math.min(lo, low);
       hi = Math.max(hi, high);
     }

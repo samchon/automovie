@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeWaterPoloGoal } from "../../sport/AutoMovieArchetypeWaterPoloGoal";
 import { WATER_POLO_GOAL_NET } from "./WATER_POLO_GOAL_NET";
@@ -22,15 +22,15 @@ export function buildWaterPoloGoalNet(
     builder.rod(
       `net-top-${i}`,
       twine,
-      AutoMovieEngineVector3.create(x, d.height, -d.bar),
-      AutoMovieEngineVector3.create(x, rear, -d.depth),
+      AutoMovieCoreVector3.create(x, d.height, -d.bar),
+      AutoMovieCoreVector3.create(x, rear, -d.depth),
       { color: WATER_POLO_GOAL_NET },
     );
     builder.rod(
       `net-back-${i}`,
       twine,
-      AutoMovieEngineVector3.create(x, 0, -d.depth),
-      AutoMovieEngineVector3.create(x, rear, -d.depth),
+      AutoMovieCoreVector3.create(x, 0, -d.depth),
+      AutoMovieCoreVector3.create(x, rear, -d.depth),
       { color: WATER_POLO_GOAL_NET },
     );
   }
@@ -39,8 +39,8 @@ export function buildWaterPoloGoalNet(
     builder.rod(
       `net-cross-${i}`,
       twine,
-      AutoMovieEngineVector3.create(-half, rear * u, -d.depth),
-      AutoMovieEngineVector3.create(half, rear * u, -d.depth),
+      AutoMovieCoreVector3.create(-half, rear * u, -d.depth),
+      AutoMovieCoreVector3.create(half, rear * u, -d.depth),
       { color: WATER_POLO_GOAL_NET },
     );
     for (const [side, sign] of [
@@ -50,12 +50,12 @@ export function buildWaterPoloGoalNet(
       builder.rod(
         `net-${side}-${i}`,
         twine,
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           sign * half,
           d.height * u,
           -d.bar,
         ),
-        AutoMovieEngineVector3.create(sign * half, rear * u, -d.depth),
+        AutoMovieCoreVector3.create(sign * half, rear * u, -d.depth),
         { color: WATER_POLO_GOAL_NET },
       );
   }

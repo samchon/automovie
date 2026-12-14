@@ -4,10 +4,10 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieAffordance,
@@ -47,7 +47,7 @@ describe("music bow violin plan", () => {
       id,
       length === undefined ? "surface" : "bar",
       translation,
-      AutoMovieEngineQuaternion.identity(),
+      AutoMovieCoreQuaternion.identity(),
       length === undefined ? {} : { length },
     );
   }
@@ -84,9 +84,9 @@ describe("music bow violin plan", () => {
     );
     const wrist: IAutoMovieResolvedBone =
       body.poseResolution.prepareBones(["rightHand"]).map(posed.entry.pose)[
-        AutoMovieEngineBoneIndex.rightHand
+        AutoMovieCoreBoneIndex.rightHand
       ]!;
-    const halfTurn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
+    const halfTurn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
       { x: 0, y: 0, z: 1 },
     )(180);
     const bow: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
@@ -108,12 +108,12 @@ describe("music bow violin plan", () => {
         ],
       },
       {
-        position: AutoMovieEngineVector3.add(wrist.worldPosition, {
+        position: AutoMovieCoreVector3.add(wrist.worldPosition, {
           x: 0.12,
           y: -0.025,
           z: 0.09,
         }),
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
         fixed: true,
       },
     );
@@ -129,8 +129,8 @@ describe("music bow violin plan", () => {
       carried: {
         right: {
           position: { x: 0, y: 0, z: 0 },
-          rotation: AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.inverse(wrist.worldRotation),
+          rotation: AutoMovieCoreQuaternion.multiply(
+            AutoMovieCoreQuaternion.inverse(wrist.worldRotation),
             halfTurn,
           ),
         },
@@ -240,7 +240,7 @@ describe("music conduct plan", () => {
       subject: params.baton,
       frame: {
         position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
       points: {
         tip: { point: { x: 0, y: 0, z: 0.1 }, normal: { x: 0, y: 1, z: 0 } },

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
@@ -263,7 +263,7 @@ export function createEquineTeamArchetype(
       };
       const draft: IAutoMovieVector3 = partEquineTeamArchetype(horse, EQUINE_HARNESS_ENDS.draft[side]);
       const rest: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(firstCoupling, local);
-      const length: number = AutoMovieEngineVector3.distance(draft, rest);
+      const length: number = AutoMovieCoreVector3.distance(draft, rest);
       if (length <= 0) {
         errors.push(refuse("trace", length, "the fitted trace has no length"));
         return [];
@@ -271,7 +271,7 @@ export function createEquineTeamArchetype(
       const lay: Lay = prepareSlackEquineHarness(
         length,
         EQUINE_TEAM_SAG_POINTS,
-        AutoMovieEngineFilmTolerance.REFINEMENT,
+        AutoMovieCoreFilmTolerance.REFINEMENT,
       );
       const base: IAutoMovieVector3 = { ...local, z: local.z - guideTravel };
       const row = guides.get(base.z);
@@ -392,7 +392,7 @@ export function createEquineTeamArchetype(
           if (posed.success) lines.push({ id, radius: AutoMovieArchetypeCart.TRACE, points: posed.value });
           else errors.push(...posed.errors.map(locate));
           const rear: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(coupling, base);
-          if (AutoMovieEngineVector3.distance(rear, to) > 0)
+          if (AutoMovieCoreVector3.distance(rear, to) > 0)
             lines.push({
               id: `draft-link-${k}-${side}`,
               radius: AutoMovieArchetypeCart.TRACE,

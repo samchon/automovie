@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -91,7 +91,7 @@ function prepareHammerCustody(
     launch,
   );
   if (!thrown.success) return [second, thrown];
-  const speed: number = AutoMovieEngineVector3.length(
+  const speed: number = AutoMovieCoreVector3.length(
     thrown.value.launches[0]!.velocity,
   );
   const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(

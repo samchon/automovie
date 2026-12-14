@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineBoneNames,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreBoneNames,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieResolvedBone,
@@ -22,7 +22,7 @@ export function prepareOmit(
     ({ side, start, end }: IHumanPropCatchHandsApproach): IReserved => ({
       start,
       end,
-      parts: AutoMovieEngineBoneNames.map(
+      parts: AutoMovieCoreBoneNames.map(
         (bone: AutoMovieHumanoidBone): boolean =>
           catchSphereHandPart(bone, side),
       ),
@@ -41,7 +41,7 @@ export function prepareOmit(
           ({ start, end, parts }: IReserved): boolean =>
             start <= t &&
             t < end &&
-            parts[AutoMovieEngineBoneIndex[bone.bone]]!,
+            parts[AutoMovieCoreBoneIndex[bone.bone]]!,
         )
           ? undefined
           : bone,

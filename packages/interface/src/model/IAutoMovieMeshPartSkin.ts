@@ -10,7 +10,7 @@ import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
  * `P_j` is joint part `j`'s current model-space placement and `B_j` its stored
  * bind, as glTF stores a skin's inverse bind matrices and a skeleton its
  * bones' `rest`. The bind is stored because posing rewrites a part's
- * `transform` (`AutoMovieEngineEntity.prepareDraw`, an archetype's `reposed`),
+ * `transform` (`AutoMovieCoreEntity.prepareDraw`, an archetype's `reposed`),
  * so a posed model no longer holds its rest. A joint part's static scale
  * cancels in `P_j(t)·B_j⁻¹`, so every blended transform is rigid. The
  * part-skinned part itself stays where the model has it: it rides no link

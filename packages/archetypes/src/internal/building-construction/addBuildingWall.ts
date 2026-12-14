@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBuiltEnvironment,
-  AutoMovieEngineGeometry,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBuiltEnvironment,
+  AutoMovieCoreGeometry,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieEnvironmentModule,
   IAutoMovieError,
@@ -43,10 +43,10 @@ export function addBuildingWall(
   const dz: number = wall.to.y - wall.from.y;
   const width: number = Math.hypot(dx, dz);
   const local: IAutoMovieTransform = buildingFrame(
-    AutoMovieEngineVector3.create(wall.from.x, level.elevation, wall.from.y),
-    AutoMovieEngineQuaternion.prepareAxisAngle(
-      AutoMovieEngineVector3.create(0, 1, 0),
-    )(Math.atan2(-dz, dx) / AutoMovieEngineQuaternion.DEG2RAD),
+    AutoMovieCoreVector3.create(wall.from.x, level.elevation, wall.from.y),
+    AutoMovieCoreQuaternion.prepareAxisAngle(
+      AutoMovieCoreVector3.create(0, 1, 0),
+    )(Math.atan2(-dz, dx) / AutoMovieCoreQuaternion.DEG2RAD),
   );
   const world: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
     context.frame,
@@ -84,16 +84,16 @@ export function addBuildingWall(
     if (!placed.success) return { ...placed, warnings };
   }
   const cut: ReturnType<
-    typeof AutoMovieEngineBuiltEnvironment.boundaryWallCut
-  > = AutoMovieEngineBuiltEnvironment.boundaryWallCut(assembly.environment, id);
+    typeof AutoMovieCoreBuiltEnvironment.boundaryWallCut
+  > = AutoMovieCoreBuiltEnvironment.boundaryWallCut(assembly.environment, id);
   const solid: number = cut.width - trim.from - trim.to;
   const center: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
     local,
     buildingFrame(
-      AutoMovieEngineVector3.create(trim.from + solid / 2, level.height / 2, 0),
+      AutoMovieCoreVector3.create(trim.from + solid / 2, level.height / 2, 0),
     ),
   );
-  const mesh = AutoMovieEngineGeometry.buildWall({
+  const mesh = AutoMovieCoreGeometry.buildWall({
     width: solid,
     height: cut.height,
     depth: cut.depth,

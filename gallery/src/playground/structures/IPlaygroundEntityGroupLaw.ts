@@ -1,13 +1,13 @@
 import type {
-  AutoMovieEngineMotionCrowd,
-  AutoMovieEngineMotionFlight,
-  AutoMovieEngineMotionPath,
-  AutoMovieEngineMotionTraffic,
-} from "@automovie/engine";
+  AutoMovieCoreMotionCrowd,
+  AutoMovieCoreMotionFlight,
+  AutoMovieCoreMotionPath,
+  AutoMovieCoreMotionTraffic,
+} from "@automovie/core";
 import type { IAutoMovieMotionTrajectory, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieMotionRail } from "@automovie/motions";
 
-type Flock = Omit<AutoMovieEngineMotionCrowd.IFlock, "goal" | "obstacles">;
+type Flock = Omit<AutoMovieCoreMotionCrowd.IFlock, "goal" | "obstacles">;
 
 /** A public group law and the subjects that play its plans in input order. */
 export type IPlaygroundEntityGroupLaw = {
@@ -21,7 +21,7 @@ interface IInputs {
   "AutoMovieMotionFlock.school": Omit<Flock, "floor" | "ceiling"> & IFishSchoolWaterline;
   "AutoMovieMotionFlock.swarm": Omit<Flock, "orientation">;
   "AutoMovieMotionRail.train": ITrain;
-  "AutoMovieMotionTraffic.street": Omit<AutoMovieEngineMotionTraffic.IProps, "lanes" | "signals"> & ITrafficLanes;
+  "AutoMovieMotionTraffic.street": Omit<AutoMovieCoreMotionTraffic.IProps, "lanes" | "signals"> & ITrafficLanes;
   "AutoMovieMotionVehicle.tow": ITowTrajectory;
 }
 
@@ -36,7 +36,7 @@ interface IFlockGoal {
 }
 
 interface IBirdFlockGuide {
-  guide: AutoMovieEngineMotionFlight.IProps;
+  guide: AutoMovieCoreMotionFlight.IProps;
 }
 
 interface IFishSchoolWaterline {
@@ -50,7 +50,7 @@ interface ITrainCar {
 }
 
 interface ITrain {
-  path: AutoMovieEngineMotionPath.IProps;
+  path: AutoMovieCoreMotionPath.IProps;
   run: AutoMovieMotionRail.ITrip["run"];
   cars: readonly ITrainCar[];
 }
@@ -60,7 +60,7 @@ interface ITrafficLane {
 }
 
 interface ITrafficLanes {
-  lanes: readonly (Omit<AutoMovieEngineMotionTraffic.ILane, "path"> & ITrafficLane)[];
+  lanes: readonly (Omit<AutoMovieCoreMotionTraffic.ILane, "path"> & ITrafficLane)[];
 }
 
 interface ITowTrajectory {

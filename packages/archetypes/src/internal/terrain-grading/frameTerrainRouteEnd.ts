@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineSpace,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreSpace,
+} from "@automovie/core";
 import type {
   IAutoMovieHeightRule,
   IAutoMovieTransform,
@@ -38,12 +38,12 @@ export function frameTerrainRouteEnd(
   return {
     translation: {
       ...point,
-      y: AutoMovieEngineSpace.prepareSurfaceHeightAt({ height: rule })(
+      y: AutoMovieCoreSpace.prepareSurfaceHeightAt({ height: rule })(
         point.x,
         point.z,
       ),
     },
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+    rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
       yaw,
     ),
     scale: { x: 1, y: 1, z: 1 },

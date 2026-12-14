@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineViewAxis,
-} from "@automovie/engine";
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreViewAxis,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanToothPlacement,
@@ -49,12 +49,12 @@ export function humanGingiva(
   // The axis's points, each end carried past its last molar by half its width.
   const points: AutoMovieVector3Tuple[] = arch.map(centre);
   function past(end: AutoMovieVector3Tuple, inner: AutoMovieVector3Tuple, reach: number): AutoMovieVector3Tuple {
-    const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.unit(
-      AutoMovieEngineSolidVector.sub(end, inner),
+    const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.unit(
+      AutoMovieCoreSolidVector.sub(end, inner),
     )!;
-    return AutoMovieEngineSolidVector.add(
+    return AutoMovieCoreSolidVector.add(
       end,
-      AutoMovieEngineSolidVector.scale(d, reach),
+      AutoMovieCoreSolidVector.scale(d, reach),
     );
   }
   const firstReach: number = arch[0]!.crown.width / 2;
@@ -68,7 +68,7 @@ export function humanGingiva(
   for (let i: number = 1; i < path.length; ++i)
     stations.push(
       stations[i - 1]! +
-        AutoMovieEngineSolidVector.distance(path[i]!, path[i - 1]!),
+        AutoMovieCoreSolidVector.distance(path[i]!, path[i - 1]!),
     );
   const knots: IAutoMovieViewAxis.IAxisKnot[] = path.map(
     (point: AutoMovieVector3Tuple, i: number): IAutoMovieViewAxis.IAxisKnot => ({
@@ -110,7 +110,7 @@ export function humanGingiva(
   const count: number = Math.max(2, Math.ceil(end / step));
   return {
     name,
-    axis: AutoMovieEngineViewAxis.minimal(knots, [0, 1, 0], step / 4),
+    axis: AutoMovieCoreViewAxis.minimal(knots, [0, 1, 0], step / 4),
     stations: Array.from(
       { length: count + 1 },
       (_: unknown, i: number): number => i === count ? end : (end * i) / count,

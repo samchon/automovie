@@ -2,9 +2,9 @@ import { nclose, qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
@@ -118,8 +118,8 @@ function excursion(): IAutoMovieMotionHumanPreparedTrack {
       { type: "stop", time: 1.25, value: { x: 0, y: 0, z: 0 } },
     ],
     rotation: [
-      { type: "stop", time: 0, value: AutoMovieEngineQuaternion.identity() },
-      { type: "stop", time: 2, value: AutoMovieEngineQuaternion.identity() },
+      { type: "stop", time: 0, value: AutoMovieCoreQuaternion.identity() },
+      { type: "stop", time: 2, value: AutoMovieCoreQuaternion.identity() },
     ],
   });
 }
@@ -173,7 +173,7 @@ function spheres(source: Person): Person {
     (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanColliders.ISegment => ({
       bone,
       offset: { x: 0, y: 0, z: 0 },
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
       shapes: [
         {
           kind: "sphere",
@@ -182,7 +182,7 @@ function spheres(source: Person): Person {
           radius: 0.1,
           transform: {
             position: { x: 0, y: 0, z: 0 },
-            rotation: AutoMovieEngineQuaternion.identity(),
+            rotation: AutoMovieCoreQuaternion.identity(),
           },
         },
       ],
@@ -246,7 +246,7 @@ describe("prepareStationaryHumanDisplay", () => {
     for (const time of [2, 2.5, 3]) {
       const displayed: IAutoMovieResolvedBones = demand.map(frame(time).pose);
       for (const foot of feet) {
-        const index: number = AutoMovieEngineBoneIndex[foot];
+        const index: number = AutoMovieCoreBoneIndex[foot];
         assert.ok(vclose(held[index]!.worldPosition, displayed[index]!.worldPosition));
         assert.ok(qclose(held[index]!.worldRotation, displayed[index]!.worldRotation));
       }
@@ -274,7 +274,7 @@ describe("prepareStationaryHumanDisplay", () => {
       ["hips"],
     );
     const known: IAutoMovieResolvedBones | undefined = display({ start: 2.5, end: 3.25 })?.();
-    assert.ok(known?.[AutoMovieEngineBoneIndex.hips] !== undefined && reads === 1, "one pose on the proven window");
+    assert.ok(known?.[AutoMovieCoreBoneIndex.hips] !== undefined && reads === 1, "one pose on the proven window");
     assert.ok(display({ start: 2.25, end: 3.25 }) === undefined &&
         display({ start: 2.5, end: 3.5 }) === undefined &&
         reads === 1, "both window boundaries must be covered");

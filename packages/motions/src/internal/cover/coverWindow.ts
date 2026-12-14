@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -84,8 +84,8 @@ export function coverWindow(
 
   // The lane runs along the room's side of the window wall, a step off it.
   const gap: number = body.measure.chestDepth + body.measure.footLength;
-  const here: number = AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(context.entry.posture.root, face.center),
+  const here: number = AutoMovieCoreVector3.dot(
+    AutoMovieCoreVector3.subtract(context.entry.posture.root, face.center),
     face.axis,
   );
   const pitch: IAutoMovieMotionHumanDefault.INumbered =

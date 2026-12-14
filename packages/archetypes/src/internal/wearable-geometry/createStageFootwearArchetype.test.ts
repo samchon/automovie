@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieResult, IAutoMovieAffordance } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -37,7 +37,7 @@ describe("createStageFootwearArchetype", (): void => {
       assert.ok(
         vclose(wear.frame.translation, { x: 0, y: wall, z: -half + STAGE_FOOTWEAR_HEEL_SEAT }),
       );
-      assert.ok(vclose(AutoMovieEngineQuaternion.rotateVector(wear.frame.rotation, UP), UP));
+      assert.ok(vclose(AutoMovieCoreQuaternion.rotateVector(wear.frame.rotation, UP), UP));
       for (const [id, sign] of [
         ["heelLeft", 1],
         ["heelRight", -1],
@@ -52,7 +52,7 @@ describe("createStageFootwearArchetype", (): void => {
           id,
         );
         assert.ok(
-          vclose(AutoMovieEngineQuaternion.rotateVector(heel.frame.rotation, UP), {
+          vclose(AutoMovieCoreQuaternion.rotateVector(heel.frame.rotation, UP), {
             x: sign,
             y: 0,
             z: 0,

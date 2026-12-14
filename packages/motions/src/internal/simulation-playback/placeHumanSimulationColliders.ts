@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysicalHullFaces,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCorePhysicalHullFaces,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMoviePhysicalMaterial,
@@ -110,11 +110,11 @@ export function placeHumanSimulationColliders(
         material: material.id,
         transform: {
           position: { x: 0, y: 0, z: 0 },
-          rotation: AutoMovieEngineQuaternion.identity(),
+          rotation: AutoMovieCoreQuaternion.identity(),
         },
         kind: "hull",
         points: prismPoints,
-        hull: AutoMovieEnginePhysicalHullFaces.build(prismPoints),
+        hull: AutoMovieCorePhysicalHullFaces.build(prismPoints),
       },
     ];
     const swept: readonly IAutoMoviePhysicalShapeBounds.IResult[] = bounds(

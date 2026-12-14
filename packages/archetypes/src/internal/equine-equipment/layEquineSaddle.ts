@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -54,7 +54,7 @@ export function layEquineSaddle(
   ] as const) {
     layEquineStirrup(builder, {
       side,
-      tread: AutoMovieEngineVector3.create(
+      tread: AutoMovieCoreVector3.create(
         sign * (barrel.section.halfWidth + 0.03),
         top - d.stirrupDrop,
         bar,

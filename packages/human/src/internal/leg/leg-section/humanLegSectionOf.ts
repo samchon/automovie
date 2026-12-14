@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanLegAxis,
@@ -43,14 +43,14 @@ export function humanLegSectionOf(
     (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
       const z: number =
         p[2] >= 0 ? p[2] : HUMAN_LEG_SECTION_CONTACT * Math.tanh(p[2] / HUMAN_LEG_SECTION_CONTACT);
-      const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+      const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
         [p[0], p[1], z],
         frame.origin,
       );
       return [
-        AutoMovieEngineSolidVector.dot(d, frame.u),
-        AutoMovieEngineSolidVector.dot(d, frame.v),
-        AutoMovieEngineSolidVector.dot(d, frame.n),
+        AutoMovieCoreSolidVector.dot(d, frame.u),
+        AutoMovieCoreSolidVector.dot(d, frame.v),
+        AutoMovieCoreSolidVector.dot(d, frame.n),
       ];
     },
   );

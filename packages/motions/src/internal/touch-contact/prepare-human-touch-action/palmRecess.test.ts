@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -27,7 +27,7 @@ describe("palmRecess", () => {
           `${build} ${side} recess ${(recess * 1000).toFixed(2)} mm stays within hand thickness`,
         );
         const palm: IAutoMovieMotionHumanHand.IFrame = prepareOffset(body, side, "palm", "flat")();
-        const seated: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+        const seated: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
           palm.point,
           palm.normal,
           -recess,
@@ -37,7 +37,7 @@ describe("palmRecess", () => {
           if (segment.bone !== `${side}Hand`) continue;
           const pose = { position: segment.offset, rotation: segment.rotation };
           for (const shape of segment.shapes) {
-            const d: number = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(pose)(
+            const d: number = AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(pose)(
               seated,
               seated,
             );
@@ -45,7 +45,7 @@ describe("palmRecess", () => {
           }
         }
         assert.ok(
-          minDistance <= AutoMovieEngineFilmTolerance.REFINEMENT,
+          minDistance <= AutoMovieCoreFilmTolerance.REFINEMENT,
           `${build} ${side} palm centre stays ${(minDistance * 1000).toFixed(2)} mm from hand skin`,
         );
       }

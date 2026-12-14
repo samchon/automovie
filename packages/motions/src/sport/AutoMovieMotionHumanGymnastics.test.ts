@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
@@ -86,8 +86,8 @@ describe("AutoMovieMotionHumanGymnastics handstand", () => {
       `holds ${event("relax") - event("inverted")} s`,
     );
     const bones = take.bones("g");
-    const y = (t: number, bone: keyof typeof AutoMovieEngineBoneIndex): number =>
-      bones(t)[AutoMovieEngineBoneIndex[bone]]!.worldPosition.y;
+    const y = (t: number, bone: keyof typeof AutoMovieCoreBoneIndex): number =>
+      bones(t)[AutoMovieCoreBoneIndex[bone]]!.worldPosition.y;
     for (const t of [event("inverted"), (event("inverted") + event("relax")) / 2, event("relax")]) {
       assert.ok(
         y(t, "head") < y(t, "hips") &&

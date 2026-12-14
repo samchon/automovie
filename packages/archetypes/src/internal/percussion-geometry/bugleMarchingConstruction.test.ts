@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -62,6 +62,6 @@ describe("bugleMarchingConstruction", (): void => {
     const mouthpiece = b.affordance("mouthpiece");
     near(mouthpiece.frame.translation.x, archetypeExtent(b, "x").low, "mouthpiece at the back");
     near(mouthpiece.frame.translation.z, BELL / 2, "mouthpiece on the upper run");
-    near(AutoMovieEngineQuaternion.rotateVector(mouthpiece.frame.rotation, AutoMovieEngineVector3.create(0, 1, 0)).x, -1, "toward the lips");
+    near(AutoMovieCoreQuaternion.rotateVector(mouthpiece.frame.rotation, AutoMovieCoreVector3.create(0, 1, 0)).x, -1, "toward the lips");
   });
 });

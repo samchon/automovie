@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -28,13 +28,13 @@ export function prepareQuadrupedEarsArchetype(
   const left: IAutoMovieVector3 =
     // An infinite norm marks overflow of this hypot; the engine rescales it.
     norm === 0 || norm === Infinity
-      ? AutoMovieEngineVector3.normalize(direction)
+      ? AutoMovieCoreVector3.normalize(direction)
       : {
           x: direction.x / norm,
           y: direction.y / norm,
           z: direction.z / norm,
         };
-  if (AutoMovieEngineVector3.length(left) === 0)
+  if (AutoMovieCoreVector3.length(left) === 0)
     throw new RangeError("Ear plates require a nonzero authored direction");
   const solid: IPrimitiveMassArchetype | null =
     primitiveMassArchetype({
@@ -70,14 +70,14 @@ export function prepareQuadrupedEarsArchetype(
         },
         rootRadius,
       );
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       root,
-      AutoMovieEngineVector3.scale(direction, length / 2),
+      AutoMovieCoreVector3.scale(direction, length / 2),
     );
     plans.push({
       id,
       centre,
-      rotation: AutoMovieEngineMath.rotationBetween(
+      rotation: AutoMovieCoreMath.rotationBetween(
         { x: 0, y: 1, z: 0 },
         direction,
       ),

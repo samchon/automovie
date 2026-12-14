@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -34,7 +34,7 @@ export function gripPrepareCylinder(
   const align = prepareHumanHandAlignment(socket);
   const contact: IAutoMovieVector3 = { ...socket.point };
   return (centre, orientation, slide) => {
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       orientation,
       { x: 1, y: 0, z: 0 },
     );
@@ -47,19 +47,19 @@ export function gripPrepareCylinder(
         -half,
         Math.min(
           half,
-          AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.subtract(slide.shoulder, centre),
+          AutoMovieCoreVector3.dot(
+            AutoMovieCoreVector3.subtract(slide.shoulder, centre),
             axis,
           ),
         ),
       );
-      target = AutoMovieEngineVector3.add(
+      target = AutoMovieCoreVector3.add(
         centre,
-        AutoMovieEngineVector3.scale(axis, along),
+        AutoMovieCoreVector3.scale(axis, along),
       );
     }
     const rotation: IAutoMovieQuaternion = align({
-      normal: AutoMovieEngineQuaternion.rotateVector(orientation, {
+      normal: AutoMovieCoreQuaternion.rotateVector(orientation, {
         x: 0,
         y: -1,
         z: 0,
@@ -67,17 +67,17 @@ export function gripPrepareCylinder(
       forward: axis,
     });
     return {
-      point: AutoMovieEngineVector3.subtract(
+      point: AutoMovieCoreVector3.subtract(
         target,
-        AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+        AutoMovieCoreQuaternion.rotateVector(rotation, contact),
       ),
       rotation,
       contact: { ...contact },
       freedom: {
         type: "cylinder",
-        axis: AutoMovieEngineVector3.normalize(
-          AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.inverse(rotation),
+        axis: AutoMovieCoreVector3.normalize(
+          AutoMovieCoreQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.inverse(rotation),
             axis,
           ),
         ),

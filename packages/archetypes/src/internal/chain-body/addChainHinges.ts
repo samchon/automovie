@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -38,7 +38,7 @@ export function addChainHinges<Id extends string, Dimension extends string>(
 }
 
 /** The hinges' axis. */
-const UP: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 1, 0);
+const UP: IAutoMovieVector3 = AutoMovieCoreVector3.create(0, 1, 0);
 
 /** Along the body toward the tail. */
-const BACK: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 0, -1);
+const BACK: IAutoMovieVector3 = AutoMovieCoreVector3.create(0, 0, -1);

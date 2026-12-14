@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanCrotchBinding,
@@ -28,7 +28,7 @@ export function humanCrotchBindingRelease(
   // The crotch's distance down the thigh from the hip's centre, metres; the
   // release starts there (`below + half` is its middle) and its full width
   // fits between the crotch and the knee ramp's start (derived).
-  const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+  const r: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
     [hip[0], crotch, 0],
     hip,
   );
@@ -36,9 +36,9 @@ export function humanCrotchBindingRelease(
   const room: number = (length - below - knee) / 2;
   const half: number = Math.max(least, Math.min(ramp, room));
   return {
-    at: AutoMovieEngineSolidVector.add(
+    at: AutoMovieCoreSolidVector.add(
       hip,
-      AutoMovieEngineSolidVector.scale(along, below + half),
+      AutoMovieCoreSolidVector.scale(along, below + half),
     ),
     half,
   };

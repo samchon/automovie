@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 /**
  * Prepare the frame grid's instants nearest given seconds, as knots.
@@ -13,7 +13,7 @@ export function prepareSnapHumanArmTrajectory(
   grid: readonly number[],
 ): (times: readonly number[]) => number[] {
   const segment: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareSegment(
+    AutoMovieCoreKeyframeSearch.prepareSegment(
       grid.length,
       (index: number): number => grid[index]!,
       "next",

@@ -1,7 +1,7 @@
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieVector3,
@@ -97,7 +97,7 @@ test("the named shoulder follows the raised upper-arm origin and requires its si
   const initial = context.entry.posture;
   const raised = { ...initial, root: { ...initial.root, y: initial.root.y + 0.3 } };
   const bones = rig.poseResolution.resolveMap(context.entry.pose);
-  const upperArm = bones[AutoMovieEngineBoneIndex.rightUpperArm];
+  const upperArm = bones[AutoMovieCoreBoneIndex.rightUpperArm];
   assert(upperArm);
   const read = prepareHumanFrameReader(context, {
     type: "place", name: "shoulder", side: "right",

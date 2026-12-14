@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
 import { barEquineLibertyRows } from "./barEquineLibertyRows";
@@ -14,7 +14,7 @@ describe("barEquineLibertyRows", (): void => {
     geometry: shape,
     transform: {
       translation: { x: 0.2, y: 0.5, z: 0.1 },
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
       scale: { x: 1, y: 1, z: 1 },
     },
   });
@@ -23,8 +23,8 @@ describe("barEquineLibertyRows", (): void => {
     // A quarter turn about +z carries local +y to world -x.
     const [first, second] = barEquineLibertyRows(part({ type: "primitive", shape: { type: "cylinder", radius: 0.03, height: 0.4 } }));
     assert.ok(first !== undefined && second !== undefined);
-    assert.ok(AutoMovieEngineVector3.distance(first, { x: 0.4, y: 0.5, z: 0.1 }) <= 1e-12);
-    assert.ok(AutoMovieEngineVector3.distance(second, { x: 0, y: 0.5, z: 0.1 }) <= 1e-12);
+    assert.ok(AutoMovieCoreVector3.distance(first, { x: 0.4, y: 0.5, z: 0.1 }) <= 1e-12);
+    assert.ok(AutoMovieCoreVector3.distance(second, { x: 0, y: 0.5, z: 0.1 }) <= 1e-12);
   });
 
   test("collapses a solid without a bar's height onto its centre", (): void => {

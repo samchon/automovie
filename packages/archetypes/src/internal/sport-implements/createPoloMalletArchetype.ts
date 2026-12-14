@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -50,15 +50,15 @@ export function createPoloMalletArchetype(
   builder.rod(
     "head",
     r,
-    AutoMovieEngineVector3.create(-d.headLength / 2 + r, r, 0),
-    AutoMovieEngineVector3.create(d.headLength / 2 - r, r, 0),
+    AutoMovieCoreVector3.create(-d.headLength / 2 + r, r, 0),
+    AutoMovieCoreVector3.create(d.headLength / 2 - r, r, 0),
     { color: "#d9c7a0", density: 1.2, round: true },
   );
   builder.rod(
     "shaft",
     POLO_MALLET_CANE / 2,
-    AutoMovieEngineVector3.create(0, 2 * r, 0),
-    AutoMovieEngineVector3.create(0, d.length - POLO_MALLET_GRIP_LENGTH, 0),
+    AutoMovieCoreVector3.create(0, 2 * r, 0),
+    AutoMovieCoreVector3.create(0, d.length - POLO_MALLET_GRIP_LENGTH, 0),
     {
       color: "#c8a86b",
     },
@@ -66,22 +66,22 @@ export function createPoloMalletArchetype(
   builder.rod(
     "grip",
     d.gripDiameter / 2,
-    AutoMovieEngineVector3.create(0, d.length - POLO_MALLET_GRIP_LENGTH, 0),
-    AutoMovieEngineVector3.create(0, d.length, 0),
+    AutoMovieCoreVector3.create(0, d.length - POLO_MALLET_GRIP_LENGTH, 0),
+    AutoMovieCoreVector3.create(0, d.length, 0),
     {
       color: "#2b2622",
     },
   );
   const top: number = d.length;
-  const corners: readonly ReturnType<typeof AutoMovieEngineVector3.create>[] = [
-    AutoMovieEngineVector3.create(0, top, 0),
-    AutoMovieEngineVector3.create(
+  const corners: readonly ReturnType<typeof AutoMovieCoreVector3.create>[] = [
+    AutoMovieCoreVector3.create(0, top, 0),
+    AutoMovieCoreVector3.create(
       POLO_MALLET_SLING / 2,
       top - POLO_MALLET_SLING / 2,
       0,
     ),
-    AutoMovieEngineVector3.create(0, top - POLO_MALLET_SLING, 0),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(0, top - POLO_MALLET_SLING, 0),
+    AutoMovieCoreVector3.create(
       -POLO_MALLET_SLING / 2,
       top - POLO_MALLET_SLING / 2,
       0,
@@ -97,13 +97,13 @@ export function createPoloMalletArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         d.length - POLO_MALLET_GRIP_LENGTH / 2,
         0,
       ),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -115,9 +115,9 @@ export function createPoloMalletArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, top - POLO_MALLET_SLING / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, top - POLO_MALLET_SLING / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -129,9 +129,9 @@ export function createPoloMalletArchetype(
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, r, 0),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, r, 0),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -140,9 +140,9 @@ export function createPoloMalletArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, r, r),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, r, r),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width: d.headLength,

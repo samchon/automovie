@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineSkinning } from "@automovie/engine";
+import { AutoMovieCoreKinematics, AutoMovieCoreSkinning } from "@automovie/core";
 import type {
   AutoMovieSkinJoint,
   IAutoMovieHelperBone,
@@ -73,7 +73,7 @@ function build(
   for (const bone of rig.skeleton.bones)
     for (const axis of ["x", "y", "z"] as const)
       bone.rest.translation[axis] *= scale;
-  const restBones: IAutoMovieResolvedBone[] = AutoMovieEngineKinematics.prepareResolvePose(
+  const restBones: IAutoMovieResolvedBone[] = AutoMovieCoreKinematics.prepareResolvePose(
     rig.skeleton, rig.jointAxes, rig.restFrames,
   )({ skeleton: rig.skeleton.id, root: null, joints: [] });
   return {
@@ -200,9 +200,9 @@ test("upper-arm helpers cancel only their share of twist under a simultaneous sw
   const { body, rig } = build(1);
   const neutral: IAutoMoviePose = { skeleton: rig.skeleton.id, root: null, joints: [] };
   const rest: IAutoMovieResolvedBone[] =
-    AutoMovieEngineKinematics.prepareResolvePose(rig.skeleton)(neutral);
-  const read: ReturnType<typeof AutoMovieEngineSkinning.prepareHelperLocals> =
-    AutoMovieEngineSkinning.prepareHelperLocals(body.helpers, rest);
+    AutoMovieCoreKinematics.prepareResolvePose(rig.skeleton)(neutral);
+  const read: ReturnType<typeof AutoMovieCoreSkinning.prepareHelperLocals> =
+    AutoMovieCoreSkinning.prepareHelperLocals(body.helpers, rest);
   function rotation(q: IAutoMovieQuaternion): Quaternion {
     return new Quaternion(q.x, q.y, q.z, q.w);
   }
@@ -234,7 +234,7 @@ test("each body solver reproduces all its example turns, slides and scales after
   const { body, rig } = build(1);
   assert.equal(body.drivers.length, 14);
   for (const driver of body.drivers) {
-    const follow: (pose: IAutoMoviePose) => IAutoMoviePose = AutoMovieEngineKinematics.prepareResolveHelperFollow(
+    const follow: (pose: IAutoMoviePose) => IAutoMoviePose = AutoMovieCoreKinematics.prepareResolveHelperFollow(
       { bones: rig.skeleton.bones, helpers: body.helpers, drivers: [driver] },
       rig.jointAxes, rig.restFrames,
     );
@@ -261,7 +261,7 @@ test("each body solver reproduces all its example turns, slides and scales after
 test("combined driver output at a bent joint is independent of the preceding pose", (): void => {
   const { body, rig } = build(1);
   const follow: (pose: IAutoMoviePose) => IAutoMoviePose =
-    AutoMovieEngineKinematics.prepareResolveHelperFollow(
+    AutoMovieCoreKinematics.prepareResolveHelperFollow(
       { bones: rig.skeleton.bones, helpers: body.helpers, drivers: body.drivers },
       rig.jointAxes,
       rig.restFrames,
@@ -296,7 +296,7 @@ test("combined driver output at a bent joint is independent of the preceding pos
 test("two exponential examples interpolate continuously and monotonically along their swing arc", (): void => {
   const { body, rig } = build(1);
   const follow: (pose: IAutoMoviePose) => IAutoMoviePose =
-    AutoMovieEngineKinematics.prepareResolveHelperFollow({
+    AutoMovieCoreKinematics.prepareResolveHelperFollow({
       bones: rig.skeleton.bones,
       helpers: body.helpers,
       drivers: [{
@@ -713,14 +713,14 @@ test("central hips law composes additively with thigh weights and preserves thig
 test("upper-chest inter-shoulder frame is invariant to spine subdivision and preserves shoulder strain radii", (): void => {
   const { rig, body }: IBody = build(1);
   const seg: IHumanBodySegment = body.segments.left.upperChest;
-  const leftArm: IAutoMovieResolvedBone = AutoMovieEngineKinematics.prepareResolvePose(
+  const leftArm: IAutoMovieResolvedBone = AutoMovieCoreKinematics.prepareResolvePose(
     rig.skeleton,
     rig.jointAxes,
     rig.restFrames,
   )({ skeleton: rig.skeleton.id, root: null, joints: [] }).find(
     (bone: IAutoMovieResolvedBone): boolean => bone.bone === "leftUpperArm",
   )!;
-  const rightArm: IAutoMovieResolvedBone = AutoMovieEngineKinematics.prepareResolvePose(
+  const rightArm: IAutoMovieResolvedBone = AutoMovieCoreKinematics.prepareResolvePose(
     rig.skeleton,
     rig.jointAxes,
     rig.restFrames,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
@@ -47,7 +47,7 @@ test("works the ground with the tines' +Z face across the head's width", (): voi
   const rake = requireArchetypeFixture(createRakeArchetype({ width: 0.36 }, 1));
   const face: IAutoMovieAffordance = rake.affordance("face");
   near(face.frame.translation, { x: 0, y: 0.005, z: 0.095 });
-  near(AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 });
+  near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 });
   assert.equal(face.width, 0.36);
   assert.equal(rake.name, "a garden rake");
 });

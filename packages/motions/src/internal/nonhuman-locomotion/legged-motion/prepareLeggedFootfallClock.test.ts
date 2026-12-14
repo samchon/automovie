@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionCycle, AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
+import { AutoMovieCoreMotionCycle, AutoMovieCoreMotionTrajectoryPlanner } from "@automovie/core";
 import type { IAutoMovieMotionCycle } from "@automovie/interface";
 
 import type { ILeggedStride } from "../leggedStrides-operations/ILeggedStride";
@@ -9,7 +9,7 @@ import { prepareLeggedFootfallClock } from "./prepareLeggedFootfallClock";
 
 /** A 6 m straight at a steady 1 m/s, which ends moving at 6 s. */
 const PLAN = (() => {
-  const planned = AutoMovieEngineMotionTrajectoryPlanner.plan({
+  const planned = AutoMovieCoreMotionTrajectoryPlanner.plan({
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: 6 }],
     cruise: 1,
@@ -22,7 +22,7 @@ const PLAN = (() => {
 
 /** A gait's clock of strides `length` metres long. */
 function clock(length: number): IAutoMovieMotionCycle.IPlannedDistance {
-  const cycle = AutoMovieEngineMotionCycle.prepareFromDistance({
+  const cycle = AutoMovieCoreMotionCycle.prepareFromDistance({
     name: "gait",
     profile: PLAN.profile!,
     strides: [{ speed: 1, length }],

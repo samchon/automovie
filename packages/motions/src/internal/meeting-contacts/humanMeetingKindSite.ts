@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanMeetingKindSite,
@@ -18,7 +18,7 @@ export function humanMeetingKindSite(
 ): IAutoMovieVector3 {
   const region: IAutoMovieMotionMeetingRole["body"]["surfaces"]["regions"][AutoMovieHumanoidRegion] =
     role.body.surfaces.regions[contact.region];
-  return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+  return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
     region,
-  )(role.bones[AutoMovieEngineBoneIndex[region.bone]]!);
+  )(role.bones[AutoMovieCoreBoneIndex[region.bone]]!);
 }

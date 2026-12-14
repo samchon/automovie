@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -161,12 +161,12 @@ function plan(
     readHumanHeldPoint(held)(mark, context.offset + time);
   warnings.push(...(gripToMark.warnings ?? []));
   if (!gripToMark.success) return { ...gripToMark, ...notices() };
-  const roll: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.multiply(
+  const roll: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.multiply(
       held.frame.rotation,
       marker.frame.rotation,
     ),
-    AutoMovieEngineVector3.create(1, 0, 0),
+    AutoMovieCoreVector3.create(1, 0, 0),
   );
   const tool: IAutoMovieMotionHumanStrikingHeld.ITool = {
     ...read.value,
@@ -187,11 +187,11 @@ function plan(
   const support: IAutoMovieMotionHumanStrikingBlade.ISupport | null = supporting.value;
   const yaw: number = context.entry.posture.yaw;
   const sign: number = hand === "left" ? 1 : -1;
-  const origin: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 0, 0);
+  const origin: IAutoMovieVector3 = AutoMovieCoreVector3.create(0, 0, 0);
   const framed: ReturnType<typeof prepareHumanFramePoint> =
     prepareHumanFramePoint({ origin, yaw });
   function world([x, y, z]: IHumanStagePropBeatVector): IAutoMovieVector3 {
-    return framed(AutoMovieEngineVector3.create(sign * x, y, z));
+    return framed(AutoMovieCoreVector3.create(sign * x, y, z));
   }
   const line: IAutoMovieVector3 = world([0, 0, 1]);
   const advance: IAutoMovieMotionHumanStrikingAdvance.Advance =
@@ -221,9 +221,9 @@ function plan(
     path: (ratio: number): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
       const u: number = Math.min(1, Math.max(0, ratio));
       const pose: IHumanStagePropBeatPose = beat.sample(u);
-      const grip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const grip: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         shoulder,
-        AutoMovieEngineVector3.scale(world(pose.grip), arm),
+        AutoMovieCoreVector3.scale(world(pose.grip), arm),
       );
       const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
         handAt(world(pose.axis), world(pose.roll))(origin);
@@ -233,10 +233,10 @@ function plan(
       const centred: IAutoMovieVector3 =
         supported === undefined
           ? grip
-          : AutoMovieEngineVector3.subtract(
+          : AutoMovieCoreVector3.subtract(
               grip,
-              AutoMovieEngineVector3.scale(
-                AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieCoreVector3.scale(
+                AutoMovieCoreQuaternion.rotateVector(
                   frame.rotation,
                   supported,
                 ),
@@ -244,12 +244,12 @@ function plan(
               ),
             );
       if (at === undefined) return { point: centred, rotation: frame.rotation };
-      const markGrip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const markGrip: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         at,
         frame.point,
       );
       return {
-        point: AutoMovieEngineVector3.prepareLerp(centred, markGrip)(u * u),
+        point: AutoMovieCoreVector3.prepareLerp(centred, markGrip)(u * u),
         rotation: frame.rotation,
       };
     },
@@ -276,13 +276,13 @@ function supportPoint(
   tool: IAutoMovieMotionHumanStrikingHeld.ITool,
   support: IAutoMovieMotionHumanStrikingBlade.ISupport,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(tool.axis, support.offset.x),
-      AutoMovieEngineVector3.scale(tool.edge, support.offset.y),
+  return AutoMovieCoreVector3.add(
+    AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.scale(tool.axis, support.offset.x),
+      AutoMovieCoreVector3.scale(tool.edge, support.offset.y),
     ),
-    AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.cross(tool.axis, tool.edge),
+    AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.cross(tool.axis, tool.edge),
       support.offset.z,
     ),
   );
@@ -401,11 +401,11 @@ function supportGrip(
     ...read,
     value: {
       offset: {
-        x: AutoMovieEngineVector3.dot(point, tool.axis),
-        y: AutoMovieEngineVector3.dot(point, tool.edge),
-        z: AutoMovieEngineVector3.dot(
+        x: AutoMovieCoreVector3.dot(point, tool.axis),
+        y: AutoMovieCoreVector3.dot(point, tool.edge),
+        z: AutoMovieCoreVector3.dot(
           point,
-          AutoMovieEngineVector3.cross(tool.axis, tool.edge),
+          AutoMovieCoreVector3.cross(tool.axis, tool.edge),
         ),
       },
       handle: "axis",

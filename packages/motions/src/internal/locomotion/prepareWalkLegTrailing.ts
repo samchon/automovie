@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
@@ -24,13 +24,13 @@ export function prepareWalkLegTrailing(
       yaw,
     })({ x: 0, y: 0, z: 1 });
     return (hip: IAutoMovieVector3, ankle: IAutoMovieVector3): number =>
-      // The hip-to-ankle line's components and its length (`AutoMovieEngineVector3.distance`
+      // The hip-to-ankle line's components and its length (`AutoMovieCoreVector3.distance`
       // is the length of the difference), read without a vector record.
       ((Math.atan2(
         -((ankle.x - hip.x) * forward.x + (ankle.z - hip.z) * forward.z),
         -(ankle.y - hip.y),
       ) -
-        bend(AutoMovieEngineVector3.distance(ankle, hip))) *
+        bend(AutoMovieCoreVector3.distance(ankle, hip))) *
         180) /
       Math.PI;
   };

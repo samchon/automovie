@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformanceState,
@@ -124,9 +124,9 @@ export function admitHumanSharedCarry(
       )(episode.start);
     const first: IAutoMovieRigidTransform = episode.frame(episode.start);
     if (
-        AutoMovieEngineVector3.distance(previous.position, first.position) >
+        AutoMovieCoreVector3.distance(previous.position, first.position) >
           1e-6 ||
-        AutoMovieEngineQuaternion.angle(previous.rotation, first.rotation) >
+        AutoMovieCoreQuaternion.angle(previous.rotation, first.rotation) >
           0.001
       )
         return sharedCarryFailure(

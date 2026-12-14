@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineAir,
-  AutoMovieEngineEntity,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreAir,
+  AutoMovieCoreEntity,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieEntity,
@@ -209,14 +209,14 @@ function gusts(seed: string, reads: { reads: number } = { reads: 0 }): IAutoMovi
 
 /** The tip slope of a cylindrical cantilever under uniform drag at `speed`. */
 function slope(branch: Hinge["branch"], speed: number): number {
-  const load: number = AutoMovieEngineAir.DENSITY * branch.radius * speed ** 2;
+  const load: number = AutoMovieCoreAir.DENSITY * branch.radius * speed ** 2;
   const inertia: number = (Math.PI * branch.radius ** 4) / 4;
   return Math.atan((load * branch.length ** 3) / (6 * branch.stiffness * inertia));
 }
 
 /** A rotation of `degrees` about `axis`. */
 function turn(degrees: number, axis: IAutoMovieVector3): IAutoMovieQuaternion {
-  return AutoMovieEngineQuaternion.prepareAxisAngle(axis)(degrees);
+  return AutoMovieCoreQuaternion.prepareAxisAngle(axis)(degrees);
 }
 
 /** A rest frame at a point, tilted about +Z. */
@@ -245,13 +245,13 @@ function admitted(result: ReturnType<typeof prepareVegetationPose<Link>>): Plan 
 
 /** The displayed link frames of a plan at a film second. */
 function display(plan: Plan): (t: number) => Frames {
-  const shown = AutoMovieEngineEntity.prepare(plan.entity);
+  const shown = AutoMovieCoreEntity.prepare(plan.entity);
   return (t: number): Frames => shown.pose(plan.pose(t)).links;
 }
 
 /** The world tip of a branch frame, along its +X. */
 function tip(frame: IAutoMovieRigidTransform, length: number): IAutoMovieVector3 {
-  return AutoMovieEngineRigidTransform.preparePoint(frame)({ x: length, y: 0, z: 0 });
+  return AutoMovieCoreRigidTransform.preparePoint(frame)({ x: length, y: 0, z: 0 });
 }
 
 /** Assert two points agree within `tolerance` on every axis. */

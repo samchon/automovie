@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -10,5 +10,5 @@ export function distanceFromRoot(
   root: IAutoMovieVector3,
   reach: number,
 ): number {
-  return AutoMovieEngineMath.preparePointSegmentDistance(a, b)(root) - reach;
+  return AutoMovieCoreMath.preparePointSegmentDistance(a, b)(root) - reach;
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanFoot,
@@ -84,10 +84,10 @@ export function prepareWalkFootStance(
     prepareHumanFootPivot(body, side, "heel");
   const mtpPivot: ReturnType<typeof prepareHumanFootPivot> =
     prepareHumanFootPivot(body, side, "mtp");
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const leaving: (t: number) => number =
-    AutoMovieEngineMotionSampling.prepareCarriedRate(1);
+    AutoMovieCoreMotionSampling.prepareCarriedRate(1);
   return (
     flat,
     heading,

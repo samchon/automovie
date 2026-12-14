@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -45,8 +45,8 @@ export function createCleaningArchetype(
   });
   builder.box(
     kind,
-    AutoMovieEngineVector3.create(d.width, d.thickness, d.length),
-    AutoMovieEngineVector3.create(0, d.thickness / 2, 0),
+    AutoMovieCoreVector3.create(d.width, d.thickness, d.length),
+    AutoMovieCoreVector3.create(0, d.thickness / 2, 0),
     { color: kind === "cloth" ? "#4f86c6" : "#f2d24b" },
   );
   builder.affordance({
@@ -54,7 +54,7 @@ export function createCleaningArchetype(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.thickness / 2, 0),
+      AutoMovieCoreVector3.create(0, d.thickness / 2, 0),
     ),
     extent: null,
     grip: kind === "cloth" ? "precision" : "power",
@@ -65,9 +65,9 @@ export function createCleaningArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width: d.width,

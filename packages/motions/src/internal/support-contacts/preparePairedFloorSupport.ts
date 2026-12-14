@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -128,7 +128,7 @@ export function preparePairedFloorSupport(
     const mid: IAutoMovieVector3 =
       handsFloor && (hands[0]!.target.axes?.length ?? 3) === 0
         ? preferred.root
-        : AutoMovieEngineVector3.prepareLerp(
+        : AutoMovieCoreVector3.prepareLerp(
             hands[0]!.target.goal,
             hands[1]!.target.goal,
           )(0.5);
@@ -148,12 +148,12 @@ export function preparePairedFloorSupport(
     // The right targets of each bone, in their order.
     const mirrors: IAutoMovieMotionHumanBodyFitTypes.ITarget[][] = [];
     for (const r of right) {
-      const index: number = AutoMovieEngineBoneIndex[r.bone];
+      const index: number = AutoMovieCoreBoneIndex[r.bone];
       mirrors[index] = [...(mirrors[index] ?? []), r];
     }
     for (const l of left) {
       const r: IAutoMovieMotionHumanBodyFitTypes.ITarget | undefined = mirrors[
-        AutoMovieEngineBoneIndex[humanArmMirrorOpposite(l.bone)]
+        AutoMovieCoreBoneIndex[humanArmMirrorOpposite(l.bone)]
       ]?.find((t: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean =>
         sameAxes(t.axes, l.axes),
       );
@@ -170,17 +170,17 @@ export function preparePairedFloorSupport(
           (r.normal.world.x !== 0 || r.normal.world.z !== 0))
       )
         return undefined;
-      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         l.goal,
         mid,
       );
-      const mirrored: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      const mirrored: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
         l.goal,
         across,
-        -2 * AutoMovieEngineVector3.dot(offset, across),
+        -2 * AutoMovieCoreVector3.dot(offset, across),
       );
       if (
-        AutoMovieEngineVector3.distance(mirrored, r.goal) >
+        AutoMovieCoreVector3.distance(mirrored, r.goal) >
         HUMAN_BODY_FIT_TOLERANCE
       )
         return undefined;
@@ -204,11 +204,11 @@ export function preparePairedFloorSupport(
         joints[humanArmMirrorOpposite(bone)] = angles;
       } else if (!bone.startsWith("right")) joints[bone] = [angles[0], 0, 0];
     }
-    const root: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const root: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       half.root,
       across,
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(mid, half.root),
+      AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(mid, half.root),
         across,
       ),
     );

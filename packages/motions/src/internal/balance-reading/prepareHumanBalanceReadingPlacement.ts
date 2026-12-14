@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -28,7 +28,7 @@ import { plantedBearingPoints } from "./plantedBearingPoints";
 export function prepareHumanBalanceReadingPlacement(
   body: IAutoMovieMotionHumanBody,
   frames?: IHumanPoseBones,
-  mass?: AutoMovieEngineKinematics.IPreparedMassModel,
+  mass?: AutoMovieCoreKinematics.IPreparedMassModel,
   sides?: readonly AutoMovieHumanSide[],
   support: "displayed" | "planted" = "displayed",
 ): (posture: IAutoMovieMotionHumanPosture) => IHumanBalanceReadingPlaced {
@@ -39,7 +39,7 @@ export function prepareHumanBalanceReadingPlacement(
     prepareReadHumanFoot(body);
   const place: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 =
     mass === undefined
-      ? AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+      ? AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
           body.massModel,
         )
       : mass.place;

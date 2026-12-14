@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -29,24 +29,24 @@ export function turnEquineBodyPose(
   shift: IAutoMovieVector3,
   heading?: IAutoMovieQuaternion,
 ): AutoMovieArchetypeFrame.IMotion {
-  const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(roll),
-    AutoMovieEngineQuaternion.prepareAxisAngle(EQUINE_LATERAL)(-pitch),
+  const local: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(roll),
+    AutoMovieCoreQuaternion.prepareAxisAngle(EQUINE_LATERAL)(-pitch),
   );
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+  const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
     heading === undefined
       ? local
-      : AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.multiply(heading, local),
-          AutoMovieEngineQuaternion.inverse(heading),
+      : AutoMovieCoreQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(heading, local),
+          AutoMovieCoreQuaternion.inverse(heading),
         ),
   );
   return {
     rotation,
-    translation: AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.subtract(
+    translation: AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.subtract(
         pivot,
-        AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
+        AutoMovieCoreQuaternion.rotateVector(rotation, pivot),
       ),
       shift,
     ),

@@ -1,4 +1,4 @@
-import type { AutoMovieEngineKinematics } from "@automovie/engine";
+import type { AutoMovieCoreKinematics } from "@automovie/core";
 
 import type {
   prepareHumanHandGoal,
@@ -14,7 +14,7 @@ export interface ICling {
   surface: {
     index: number;
     read: ReturnType<
-      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal
+      typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal
     >;
   } | undefined;
   left: boolean;

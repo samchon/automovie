@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEntryState,
@@ -28,7 +28,7 @@ export function turnCenter(
   if (path.length === 0) return center;
   if (props.path?.length !== 1) return undefined;
   const to: IAutoMovieVector3 = props.path[0]!;
-  const site: number = AutoMovieEngineFilmTolerance.SITE;
+  const site: number = AutoMovieCoreFilmTolerance.SITE;
   return path.length <= site ||
     Math.hypot(to.x - center.x, to.z - center.z) <= site
     ? center

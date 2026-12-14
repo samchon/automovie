@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanComposed,
   IAutoMovieMotionHumanInterruptRow,
@@ -44,7 +44,7 @@ export function prepareHumanTransition(
   if (kind === "redirect" || blend === 0)
     return { kind, duration: blend, source, cut };
   const codec: IAutoMoviePoseJointCodec.ICodec =
-    AutoMovieEngineKinematics.preparePoseJointCodec(
+    AutoMovieCoreKinematics.preparePoseJointCodec(
       humanRig(person.performer.body),
     );
   const posed: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose =
@@ -53,7 +53,7 @@ export function prepareHumanTransition(
   // An overlay ending at the cut still belongs to the outgoing pose.
   const outgoing: number = Math.max(
     source.entryTime,
-    AutoMovieEngineMath.adjacentFloat64(cut, false),
+    AutoMovieCoreMath.adjacentFloat64(cut, false),
   );
   const left: IAutoMoviePoseState = prepareContinueHumanFrameWithCodec(
     (
@@ -86,7 +86,7 @@ export function prepareHumanTransition(
         sourceRoot: left.pose.root?.translation,
         targetRoot: entered.pose.root?.translation,
       },
-      AutoMovieEngineMotionSampling.prepareInertializePose(
+      AutoMovieCoreMotionSampling.prepareInertializePose(
         left,
         entered,
         blend,

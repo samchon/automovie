@@ -1,4 +1,4 @@
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import { AutoMovieCoreHingedArmSwivel } from "@automovie/core";
 import type { IAutoMovieSwivelNear } from "@automovie/interface";
 
 import type { Between } from "./Between";
@@ -15,6 +15,6 @@ export function prepareTurned(
   return (w: number): IAutoMovieSwivelNear => ({
     branch,
     swivel: swivel + w * delta,
-    tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+    tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
   });
 }

@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createPellArchetype } from "./createPellArchetype";
@@ -14,7 +14,7 @@ test("faces the target out of the post's front at half its height and caps it at
     assert.ok(height !== undefined && diameter !== undefined);
     const target = pell.affordance("target");
     assert.deepEqual(target.frame.translation, { x: 0, y: height / 2, z: diameter / 2 });
-    assert.ok(vclose(AutoMovieEngineQuaternion.rotateVector(target.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 }, 1e-12));
+    assert.ok(vclose(AutoMovieCoreQuaternion.rotateVector(target.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 }, 1e-12));
     assert.equal(target.depth, height);
     assert.deepEqual(pell.affordance("top").frame.translation, { x: 0, y: height, z: 0 });
     assert.equal(pell.properties.mass, pell.dimensions.mass);

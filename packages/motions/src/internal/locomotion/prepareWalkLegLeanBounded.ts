@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
@@ -30,7 +30,7 @@ export function prepareWalkLegLeanBounded(
       hip: IAutoMovieVector3,
       ankle: IAutoMovieVector3,
     ): number | undefined => {
-      const d: number = AutoMovieEngineVector3.distance(ankle, hip);
+      const d: number = AutoMovieCoreVector3.distance(ankle, hip);
       return d > span ? undefined : at(hip, ankle, d);
     };
   };
