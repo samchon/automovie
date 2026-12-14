@@ -201,7 +201,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         act("stand", { hold: 4 }),
         act(
           "walk",
-          { to: to(0.5, 0.42) },
+          { to: to(0.54, 0.57), face: 335 },
           {
             sync: {
               of: "door-beckon",
@@ -210,7 +210,7 @@ export const SCENES_PLACES: readonly IScene[] = [
             },
           },
         ),
-        act("shoulderPat", { target: at("ada", "shoulderLeft") }),
+        act("shoulderPat", { hand: "left", target: at("ada", "shoulderLeft") }),
       ]),
     ],
     [object("door", "createDoor", "hinged", 0, 1)],

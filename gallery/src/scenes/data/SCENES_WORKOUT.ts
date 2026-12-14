@@ -230,7 +230,10 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           push: TAKE_OFF.push,
           to: { type: "site", entity: "box", site: "surface" },
         }),
-        act("land", { recover: TAKE_OFF.recover }),
+        act("land", {
+          recover: TAKE_OFF.recover,
+          on: { kind: "prop", subject: "box", point: "surface" },
+        }),
       ]),
       person("kai", "f1", 2.4, 0, 0, [
         act("hipThrust", {
@@ -255,11 +258,14 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       ]),
     ],
     [
-      object("box", "createPlyoBox", "wood", BOX.x, BOX.z, 0, 0, {
-        height: BOX.height,
-        width: BOX.side,
-        depth: BOX.side,
-      }),
+      {
+        ...object("box", "createPlyoBox", "wood", BOX.x, BOX.z, 0, 0, {
+          height: BOX.height,
+          width: BOX.side,
+          depth: BOX.side,
+        }),
+        fixed: true,
+      },
       { ...object("bench", "createBench", "flat", 2.4, -0.6, 270), fixed: true },
       { ...object("wall", "createWall", "full", -2.4, -0.6), fixed: true },
     ],
@@ -627,17 +633,19 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           raise: 1.2, acquire: 2.5, contract: 6, deepen: 0.8, hold: 1.8, release: 1.4,
         }, { anchor: "pnf" }),
       ]),
-      person("gia", "f1", 0, 1.3, 180, [
+      person("gia", "f1", -1.1, 0.4, 90, [
         act(
           "approach",
-          { target: at("fly", "calfRight"), at: 0.05 },
-          // The helper approaches the calf as the first raised-leg hold begins.
+          { target: at("fly", "calfRight"), at: 0.08 },
+          // The helper approaches the raised calf from the stretched leg's side
+          // as the first raised-leg hold begins, clear of the supine opposite leg.
           { sync: { of: "pnf", event: "reachEnd1" } },
         ),
         act("touch", {
           target: at("fly", "calfRight"),
+          hand: "right",
           kind: "hold",
-          hold: 10,
+          hold: 7.5,
         }),
       ]),
     ],

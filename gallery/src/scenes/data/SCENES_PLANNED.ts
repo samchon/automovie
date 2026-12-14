@@ -212,10 +212,10 @@ function armoured(knight: string): IPlaygroundComposition.IObject[] {
 }
 
 /**
- * The knights' feet apart at the start, metres: the sabre bout's distance,
- * out of reach until a step closes it.
+ * The knights' feet apart at the start, metres: wide enough for two longswords
+ * (0.96 m blades) after ser's armoured step and cutting advance.
  */
-const KNIGHT_GAP: number = 1.55;
+const KNIGHT_GAP: number = 1.65;
 
 /** The armoured step ser closes by before his cut, metres. */
 const KNIGHT_STEP: number = 0.35;
@@ -298,7 +298,7 @@ const CASE_STANCE: number = 0.7;
  * How far each rear door is swung out, degrees: the scene's choice, wide
  * enough to carry a case between the two leaves.
  */
-const REAR_DOOR_SWING: number = 60;
+const REAR_DOOR_SWING: number = 45;
 
 /** Center the working arm on the actual hinge arc's chord from the clear side. */
 const VAN_OPEN: Car = ArchetypeRegistry.requireValue(VAN.articulate({
@@ -320,9 +320,10 @@ function vanDoorStance(
   const sign = side === "left" ? 1 : -1;
   const inward: IAutoMovieVector3 = { x: sign * along.z, y: 0, z: -sign * along.x };
   const middle = AutoMovieEngineVector3.addScaled(closed, AutoMovieEngineVector3.subtract(open, closed), 0.5);
-  // Author 0.31 m of clearance and put the working shoulder on the chord's middle.
+  // Author 0.40 m of clearance on the clear side of the outward-bulging hinge arc
+  // and put the working shoulder on the chord's middle.
   const mark = AutoMovieEngineVector3.addScaled(
-    AutoMovieEngineVector3.addScaled(middle, inward, 0.31),
+    AutoMovieEngineVector3.addScaled(middle, inward, 0.4),
     along,
     -0.18,
   );
@@ -630,6 +631,11 @@ export const SCENES_PLANNED: readonly IScene[] = [
           },
           { anchor: "kn-head" },
         ),
+        act("stageBladeFootwork", {
+          style: "armoured",
+          direction: "back",
+          distance: KNIGHT_STEP,
+        }),
         act("enGarde", { blade: "swordS", duration: 0.6 }),
         act(
           "parry",

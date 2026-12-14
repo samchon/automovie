@@ -784,7 +784,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           to: { ...HAMMER_A, y: SceneBuild.COUNTER_TOP },
         }),
       ]),
-      person("w2", "f1", -0.05, 0.12, 0, [
+      person("w2", "f1", -0.05, 0, 0, [
         taken("hammerB", "hammer"),
         act("useTool", { tool: "hammer", prop: "hammerB", on: work(-0.15) }),
         act("putDown", {
