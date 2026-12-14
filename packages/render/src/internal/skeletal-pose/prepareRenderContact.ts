@@ -17,6 +17,7 @@ import * as THREE from "three";
 import { CONTACT_BINDING } from "./CONTACT_BINDING";
 import type { IContactBinding } from "./IContactBinding";
 import type { IContactMesh } from "./IContactMesh";
+import type { IContactRestUpdate } from "./IContactRestUpdate";
 import type { IPreparedRenderContact } from "./IPreparedRenderContact";
 import type { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { createContactGeometry } from "./createContactGeometry";
@@ -71,7 +72,7 @@ export function prepareRenderContact(
   function bind(
     meshes: readonly PosedSkinnedMesh[],
     owned?: THREE.BufferGeometry[],
-  ): void {
+  ): IContactRestUpdate {
     const read: ReturnType<
       typeof AutoMovieCoreSkinning.prepareMorphTargetWeights
     > = AutoMovieCoreSkinning.prepareMorphTargetWeights(targets);
@@ -109,6 +110,11 @@ export function prepareRenderContact(
       source.skin?.strain !== undefined && source.normals !== null
         ? new Float64Array(source.positions.length)
         : undefined;
+    // Rest write bases start at the authored shape; a rest-shape update
+    // rebases them while the prepared factory keeps measuring the bake it
+    // was built from, the drag-time bone-local approximation of #5154.
+    let restPositions: ArrayLike<number> = source.positions;
+    let restNormals: ArrayLike<number> | null = source.normals;
     const dirty: Set<THREE.BufferAttribute> = new Set();
     (meshes[0]! as IContactMesh)[CONTACT_BINDING] = instantiate;
 
@@ -148,9 +154,9 @@ export function prepareRenderContact(
           expressions.length === 0 ? undefined : resolvedWeights,
         );
         if (previous.length !== 0 || vertices.length !== 0) {
-          write(previous, "position", source.positions);
-          if (shaded) write(shaded, "normal", source.normals!);
-          write(vertices, "position", source.positions, positions);
+          write(previous, "position", restPositions);
+          if (shaded && restNormals !== null) write(shaded, "normal", restNormals);
+          write(vertices, "position", restPositions, positions);
           if (normalVertices) write(normalVertices, "normal", normals!);
           shaded = normalVertices;
           previous = vertices;
@@ -160,6 +166,11 @@ export function prepareRenderContact(
         onContact?.(performance.now() - start, regions, vertices.length);
       };
     }
+
+    return (positions: ArrayLike<number>, normalsUpdate: ArrayLike<number> | null): void => {
+      restPositions = positions;
+      if (normalsUpdate !== null) restNormals = normalsUpdate;
+    };
 
     function write(
       vertices: Int32Array,

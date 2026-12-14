@@ -14,6 +14,7 @@ import type {
   IAutoMovieModelPart,
   IAutoMoviePose,
   IAutoMovieRestFrame,
+  IAutoMovieSkeleton,
   IAutoMovieSkinRollHelper,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -23,6 +24,7 @@ import type { IAutoMovieRenderModelInstance } from "../../scene/IAutoMovieRender
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/IAutoMovieRenderPreparedModel";
 import type { IAutoMovieRenderRollHelper } from "../../scene/IAutoMovieRenderRollHelper";
+import type { IAutoMovieRenderShapeUpdate } from "../../scene/IAutoMovieRenderShapeUpdate";
 import { bindCollisionAssembly } from "../collision-inspection/bindCollisionAssembly";
 import { INSPECTION_IDENTITY_KEY } from "../inspection-identity/INSPECTION_IDENTITY_KEY";
 import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
@@ -36,6 +38,9 @@ import { prepareApplyPose } from "../skeletal-pose/prepareApplyPose";
 import { prepareRenderContact } from "../skeletal-pose/prepareRenderContact";
 import { applyReliefWeightShading } from "../surface-shaders/applyReliefWeightShading";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import type { IPreparedShapePart } from "./IPreparedShapePart";
+import type { IPreparedShapePiece } from "./IPreparedShapePiece";
+import type { IPreparedShapeRig } from "./IPreparedShapeRig";
 import type { IPartSkinBinding } from "./IPartSkinBinding";
 import { attachMorphRegionMesh } from "./attachMorphRegionMesh";
 import { bindPartSkins } from "./bindPartSkins";
@@ -45,6 +50,7 @@ import { buildSkinSkeleton } from "./buildSkinSkeleton";
 import { carriesVisemeTargets } from "./carriesVisemeTargets";
 import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
 import { placeUndrawnModelPart } from "./placeUndrawnModelPart";
+import { prepareApplyShape } from "./prepareApplyShape";
 import { splitMeshMorphRegions } from "./splitMeshMorphRegions";
 
 /**
@@ -271,6 +277,7 @@ export function prepareSceneModel(
       const skeletons: Map<string, THREE.Skeleton> = new Map();
       const parts: Map<string, THREE.Object3D> = new Map();
       const partSkins: IPartSkinBinding[] = [];
+      const shapeParts: Map<string, IPreparedShapePart> = new Map();
 
       try {
         for (const tpl of templates) {
@@ -343,7 +350,23 @@ export function prepareSceneModel(
                   attachMorphRegionMesh(mesh, region.geometry, region.driven),
               ),
             ];
-            tpl.contact?.(skinned, ownedContactGeometries);
+            const restUpdate: ReturnType<IPreparedRenderContact> | undefined =
+              tpl.contact?.(skinned, ownedContactGeometries);
+            const shapePieces: IPreparedShapePiece[] = skinned.map(
+              (
+                piece: PosedSkinnedMesh,
+                k: number,
+              ): IPreparedShapePiece => ({
+                mesh: piece,
+                geometry:
+                  k === 0 ? tpl.geometry : tpl.regions[k - 1]!.geometry,
+              }),
+            );
+            shapeParts.set(tpl.part.id, {
+              pieces: shapePieces,
+              ...shapeSource(tpl),
+              contact: restUpdate,
+            });
             for (const drawn of skinned) {
               if (!tpl.dualQuaternion && !tpl.eightSlot) continue;
               const depth: THREE.MeshDepthMaterial =
@@ -381,6 +404,12 @@ export function prepareSceneModel(
           } else {
             group.add(mesh);
           }
+          if (!isAutoMovieSkinnedMesh(mesh) || tpl.skin === null)
+            shapeParts.set(tpl.part.id, {
+              pieces: [{ mesh, geometry: tpl.geometry }],
+              ...shapeSource(tpl),
+              contact: undefined,
+            });
         }
         bindPartSkins(
           group,
@@ -417,10 +446,35 @@ export function prepareSceneModel(
         ...(carriesVisemeTargets(model) ? { visemeTargets: true } : {}),
       };
 
-      const applyFn: IAutoMovieRenderModelInstance["applyPose"] | null =
+      let applyFn: IAutoMovieRenderModelInstance["applyPose"] | null =
         model.skeleton === null
           ? null
           : prepareApplyPose(built, model.skeleton, jointAxes, restFrames);
+      const shapeRig: IPreparedShapeRig | null =
+        model.skeleton === null
+          ? null
+          : {
+              skeleton: model.skeleton,
+              bones,
+              frames: skeletonHelpers,
+              rollHelpers,
+              skeletons: [...skeletons.values()],
+              rebind: (patched: IAutoMovieSkeleton): void => {
+                applyFn = prepareApplyPose(
+                  built,
+                  patched,
+                  jointAxes,
+                  restFrames,
+                );
+              },
+            };
+      const shapeFn: (shape: IAutoMovieRenderShapeUpdate) => void =
+        prepareApplyShape(
+          group,
+          shapeParts,
+          ownedContactGeometries,
+          shapeRig,
+        );
 
       let instanceDisposed: boolean = false;
       const instance: IAutoMovieRenderModelInstance = {
@@ -443,6 +497,11 @@ export function prepareSceneModel(
               `model "${model.id}" has no skeleton to apply a pose to`,
             );
           return applyFn(pose, onContact);
+        },
+        applyShape(shape: IAutoMovieRenderShapeUpdate): void {
+          if (instanceDisposed)
+            throw new Error("IAutoMovieRenderModelInstance has been disposed");
+          shapeFn(shape);
         },
         dispose(): void {
           if (instanceDisposed) return;
@@ -499,4 +558,24 @@ interface IPreparedRegionTemplate {
 interface IUndrawnPartTemplate {
   part: IAutoMovieModelPart;
   geometry: null;
+}
+
+/**
+ * The scatter input of one drawn part: its source vertex count and indices.
+ * A mesh source scatters from its authored arrays; any other source scatters
+ * along the built geometry, without an index remap.
+ */
+function shapeSource(
+  tpl: IPreparedPartTemplate,
+): Pick<IPreparedShapePart, "vertices" | "indices"> {
+  return {
+    vertices:
+      tpl.part.geometry.type === "mesh"
+        ? tpl.part.geometry.mesh.positions.length / 3
+        : tpl.geometry.getAttribute("position").count,
+    indices:
+      tpl.part.geometry.type === "mesh"
+        ? tpl.part.geometry.mesh.indices
+        : (tpl.geometry.index?.array ?? null),
+  };
 }
