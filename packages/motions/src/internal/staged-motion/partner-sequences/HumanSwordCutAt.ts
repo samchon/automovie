@@ -592,6 +592,9 @@ export function HumanSwordCutAt(
             ),
           ),
         );
+        const stay: boolean = isTakenSwordAttack(context.params);
+        const soloArc: boolean = untargeted && !feinting && stop === 1 &&
+          s.support === null && !stay;
         const timed: ReturnType<typeof humanSwordTimingTimed> = humanSwordTimingTimed(
           context,
           feinting ? strokeLength * stop : strokeLength,
@@ -599,9 +602,12 @@ export function HumanSwordCutAt(
           feinting ? 0 : 1,
           0,
           armTravel,
-          isTakenSwordAttack(context.params)
+          stay
             ? 0
-            : humanSwordTimingTravel(s.tool, path(feinting ? stop : 2), entered),
+            : soloArc
+              ? humanSwordTimingTravel(s.tool, path(2), landed) +
+                humanSwordTimingTravel(s.tool, landed, path(0))
+              : humanSwordTimingTravel(s.tool, path(feinting ? stop : 2), entered),
         );
         if (!timed.success) return timed;
         const clock: IAutoMovieMotionClock = timed.value;
@@ -669,10 +675,11 @@ export function HumanSwordCutAt(
             advance: a.advance,
             travel: a.travel,
             line: a.line,
-            stay: isTakenSwordAttack(context.params),
+            stay,
             stop,
           },
           armTravel,
+          soloArc,
         );
         return withContactWarnings(planned, timed, followed);
       }

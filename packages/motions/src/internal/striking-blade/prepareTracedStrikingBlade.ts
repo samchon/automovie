@@ -21,6 +21,7 @@ export function prepareTracedStrikingBlade(
   context: IAutoMovieMotionHumanActionContext,
   stroke: IAutoMovieMotionHumanStrikingBlade.IStroke,
   travel: number,
+  soloArc: boolean = false,
 ): ReturnType<StrikingBladePlan> {
   // Recover two-handed strokes along their on-guard line just like one-handed
   // strokes so chained polearm/longsword actions stay on guard rather than
@@ -49,11 +50,27 @@ export function prepareTracedStrikingBlade(
       ),
       reach,
     );
+  // An untargeted gesture specifies its chamber, passage and finish. Trace
+  // the central quarter through the decisive cue and transport the joints
+  // between keys. Interpolating a synthetic hand orientation throughout
+  // the approach and return can force a change of elbow branch. Each
+  // transport retains the same clearance, speed and joint admission.
+  const passage: number = soloArc ? clock.time("stroke") : ready;
+  const finish: number = soloArc ? clock.time("strokeEnd") : end;
+  const half: number = Math.min(passage - ready, finish - passage) / 4;
+  const keyed: boolean = soloArc && half > 0 && end > finish;
   const value: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
     context,
     side: tool.side,
     plan: goals,
-    span: { start: 0, ready, relax: end, end },
+    span: { start: 0, ready, relax: keyed ? ready : end, end: keyed ? ready : end },
+    ...(keyed ? {
+      transports: [
+        { start: ready, ready: passage - half, relax: passage + half, end: passage + half },
+        { start: passage + half, ready: finish, relax: finish, end: finish },
+        { start: finish, ready: end, relax: end, end },
+      ],
+    } : {}),
     pace: (): number => fastest,
   });
   return { ...prepared, value };

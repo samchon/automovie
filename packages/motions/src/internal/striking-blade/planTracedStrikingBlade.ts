@@ -14,6 +14,7 @@ export function planTracedStrikingBlade(
   context: IAutoMovieMotionHumanActionContext,
   stroke: IAutoMovieMotionHumanStrikingBlade.IStroke,
   travel: number,
+  soloArc: boolean = false,
 ): ReturnType<typeof planStrikingBlade> {
   return prepareTracedStrikingBlade(
     (context, stroke, along) =>
@@ -27,5 +28,6 @@ export function planTracedStrikingBlade(
     context,
     stroke,
     travel,
+    soloArc,
   );
 }
