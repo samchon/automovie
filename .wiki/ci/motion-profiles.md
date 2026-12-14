@@ -4,7 +4,7 @@ The [December 14 handover](../optimization/handover.md) tracks PR #5016 revision
 
 ## Verified CI run on `c5ba8d2a2a` (`motion-profile` 49209680086: `733 completing`, `refused = 334`, Draft PR `#5136`)
 
-[Motion profile 49209680086](https://github.com/samchon/automovie/actions/runs/49209680086) ran on pushed head `c5ba8d2a2a` (Draft PR `#5136`) and produced [combined artifact 16717255521](https://github.com/samchon/automovie/actions/runs/49209680086/artifacts/16717255521) (204,763 B). Companion `test-run` [49209679905](https://github.com/samchon/automovie/actions/runs/49209679905) is running.
+[Motion profile 49209680086](https://github.com/samchon/automovie/actions/runs/49209680086) ran on pushed head `c5ba8d2a2a` (Draft PR `#5136`) and produced [combined artifact 16717255521](https://github.com/samchon/automovie/actions/runs/49209680086/artifacts/16717255521) (204,763 B). Companion [test-run 49209679905](https://github.com/samchon/automovie/actions/runs/49209679905) completed in 27.5 min with 13/14 packages 100% green (`gallery` flipped 100% green at 18/18 files and 92/92 tests with `SCENES_EVERYDAY.test.ts` 4 -> 0) plus `Run the integration scenarios` PASS, and `packages/motions` 7,447/7,458 (99.85%) with repo-wide failures down 16 -> 11 (`65 -> 64 -> 42 -> 40 -> 31 -> 16 -> 11`, `StageFight` 3 -> 2 confirming `stageHeadbutt` PASS; remaining 11 across 7 files: `WeaponStageBlade` 3, `StageFight` 2, `Grappling` 2, `FloorStretch` 1, `Firearm` 1, `Court` 1, `MatCircuit:62` 1).
 
 | Metric | Prod `6e5eef9ea8` (49115520550) | Pass 1 `22f5fc378e` (49131861870) | Prev `544f579587` (49195899926) | Open `a1d45d6ff0` (49203782725) | Head `c5ba8d2a2a` (49209680086) |
 | --- | ---: | ---: | ---: | ---: | ---: |
