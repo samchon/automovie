@@ -392,10 +392,15 @@ export function prepareHumanRideSeatedRide(
         now,
         sample,
       );
+      const seat: IAutoMovieVector3 =
+        saddleStrayed === undefined
+          ? { x: 0, y: 0, z: 0 }
+          : saddleStrayed(film, now, sample);
       const leant: IAutoMovieMotionHumanPosture = posture(
         grips,
         now,
         reach.lean(t),
+        seat,
       );
       const carried: IAutoMovieMotionHumanPosture = carrying(leant)(now);
 
@@ -445,10 +450,6 @@ export function prepareHumanRideSeatedRide(
         if (held === null) delete limbs[limb];
         else limbs[limb] = held;
       }
-      const seat: IAutoMovieVector3 =
-        saddleStrayed === undefined
-          ? { x: 0, y: 0, z: 0 }
-          : saddleStrayed(film, now, sample);
       const riding: IAutoMovieMotionHumanPosture = {
         ...carried,
         limbs,
