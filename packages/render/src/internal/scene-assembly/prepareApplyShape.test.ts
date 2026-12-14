@@ -10,11 +10,17 @@ import type {
 
 import type { IAutoMovieRenderModelInstance } from "../../scene/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/IAutoMovieRenderPreparedModel";
+import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/IAutoMovieRenderShapeMorphDelta";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
+import { createSparseMorphUniforms } from "../skeletal-pose/createSparseMorphUniforms";
+import { evaluateSparseMorphPosition } from "../skeletal-pose/evaluateSparseMorphPosition";
+import { syncSparseMorphUniforms } from "../skeletal-pose/syncSparseMorphUniforms";
 import { createMorphRegionTubeModel } from "../test/render/createMorphRegionTubeModel";
 import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
+import type { ISparseMorphLayout } from "./ISparseMorphLayout";
 import { isMorphRegionMesh } from "./isMorphRegionMesh";
 import { prepareSceneModel } from "./prepareSceneModel";
+import { readSparseMorphLayout } from "./readSparseMorphLayout";
 
 const IDENTITY_ROTATION: IAutoMovieTransform["rotation"] = {
   x: 0,
@@ -26,7 +32,7 @@ const UNIT_SCALE: IAutoMovieTransform["scale"] = { x: 1, y: 1, z: 1 };
 
 /** Widened rest shape: radius half again as wide, lifted 0.1 m. */
 function widenedPositions(mesh: IAutoMovieMesh): number[] {
-  const positions: number[] = mesh.positions.slice();
+  const positions: number[] = Array.from(mesh.positions);
   for (let v: number = 0; v < positions.length; v += 3) {
     positions[v] = positions[v]! * 1.5;
     positions[v + 1] = positions[v + 1]! + 0.1;
@@ -46,6 +52,33 @@ function radialNormals(positions: number[]): number[] {
   return normals;
 }
 
+/**
+ * Independent area-weighted normal oracle computed through Three.js's own
+ * indexed `BufferGeometry.computeVertexNormals` over the source topology.
+ *
+ * On an open triangulated tube with asymmetric quad diagonals `(a,c,b),(b,c,d)`,
+ * open boundary rings (ring 0 and ring 16) have unequal incident triangle counts
+ * on either side of each meridian, tilting exact area-weighted normals slightly
+ * from radial while interior rings (rings 1..15) remain exact radial.
+ */
+function threeAreaWeightedNormalOracle(
+  positions: ArrayLike<number>,
+  indices: ArrayLike<number>,
+): Float32Array {
+  const geo: THREE.BufferGeometry = new THREE.BufferGeometry();
+  geo.setAttribute(
+    "position",
+    new THREE.BufferAttribute(Float32Array.from(positions), 3),
+  );
+  geo.setIndex(Array.from(indices));
+  geo.computeVertexNormals();
+  const out: Float32Array = Float32Array.from(
+    geo.getAttribute("normal").array as Float32Array,
+  );
+  geo.dispose();
+  return out;
+}
+
 /** The drawn pieces of the tube part: the part mesh and its region pieces. */
 function piecesOf(instance: IAutoMovieRenderModelInstance): PosedSkinnedMesh[] {
   const part: PosedSkinnedMesh = instance.model.parts.get(
@@ -57,7 +90,7 @@ function piecesOf(instance: IAutoMovieRenderModelInstance): PosedSkinnedMesh[] {
 /** Every piece's rest position buffer reads the update at its source vertex. */
 function compareRest(
   instance: IAutoMovieRenderModelInstance,
-  positions: number[],
+  positions: ArrayLike<number>,
 ): void {
   for (const piece of piecesOf(instance)) {
     const attribute:
@@ -143,9 +176,18 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       // Rest buffers hold the update at every copy of every source vertex.
       compareRest(a, update);
 
-      // Omitted normals recompute area weighted: the tube's normals stay
-      // radial and unit, at every copy including the seam duplicates.
-      const normals: number[] = radialNormals(update);
+      // Omitted normals recompute area weighted over the source topology:
+      // compare every vertex (boundary rings, interior rings, and seam
+      // duplicates across split morph pieces) against Three.js's own
+      // computeVertexNormals oracle, and verify interior rings stay exact radial.
+      const oracleNormals: Float32Array = threeAreaWeightedNormalOracle(
+        update,
+        mesh.indices!,
+      );
+      const radial: number[] = radialNormals(update);
+      const seenBySource: Map<number, [number, number, number]> = new Map();
+      const sides: number = 16;
+      const rings: number = 17;
       for (const piece of piecesOf(a)) {
         const attribute:
           | THREE.BufferAttribute
@@ -155,18 +197,35 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
           piece.geometry.userData.automovieSourceVertices;
         for (let local: number = 0; local < attribute.count; ++local) {
           const source: number = map?.[local] ?? local;
-          const length: number = Math.hypot(
-            attribute.getX(local),
-            attribute.getY(local),
-            attribute.getZ(local),
-          );
-          assert.ok(Math.abs(length - 1) < 1e-4, `normal length ${source}`);
-          assert.ok(Math.abs(attribute.getY(local)) < 1e-6);
+          const nx: number = attribute.getX(local);
+          const ny: number = attribute.getY(local);
+          const nz: number = attribute.getZ(local);
+          const length: number = Math.hypot(nx, ny, nz);
+          assert.ok(Math.abs(length - 1) < 1e-5, `normal length ${source}`);
+          assert.ok(Math.abs(ny) < 1e-6, `normal y ${source}`);
           assert.ok(
-            Math.abs(attribute.getX(local) - normals[3 * source]!) < 1e-4 &&
-              Math.abs(attribute.getZ(local) - normals[3 * source + 2]!) < 1e-4,
-            `normal direction ${source}`,
+            Math.abs(nx - oracleNormals[3 * source]!) < 1e-5 &&
+              Math.abs(ny - oracleNormals[3 * source + 1]!) < 1e-5 &&
+              Math.abs(nz - oracleNormals[3 * source + 2]!) < 1e-5,
+            `area-weighted normal oracle ${source}`,
           );
+          const ring: number = Math.floor(source / sides);
+          if (ring > 0 && ring < rings - 1) {
+            assert.ok(
+              Math.abs(nx - radial[3 * source]!) < 1e-4 &&
+                Math.abs(nz - radial[3 * source + 2]!) < 1e-4,
+              `interior radial normal direction ${source}`,
+            );
+          }
+          // Seam duplicates across split pieces must receive identical normals.
+          const prev: [number, number, number] | undefined =
+            seenBySource.get(source);
+          if (prev === undefined) seenBySource.set(source, [nx, ny, nz]);
+          else {
+            assert.equal(nx, prev[0], `seam duplicate normal x ${source}`);
+            assert.equal(ny, prev[1], `seam duplicate normal y ${source}`);
+            assert.equal(nz, prev[2], `seam duplicate normal z ${source}`);
+          }
         }
       }
 
@@ -226,8 +285,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
         (piece: PosedSkinnedMesh): THREE.BufferGeometry => piece.geometry,
       );
       const second: number[] = widenedPositions(mesh).map(
-        (x: number, i: number): number =>
-          i % 3 === 1 ? x : x * 1.1,
+        (x: number, i: number): number => (i % 3 === 1 ? x : x * 1.1),
       );
       a.applyShape({ positions: new Map([["tube", second]]) });
       piecesOf(a).forEach((piece: PosedSkinnedMesh, k: number): void => {
@@ -382,8 +440,279 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     }
   });
 
+  test("transports sparse CSR morph deltas in place with sibling isolation and <=1e-6 m parity", (): void => {
+    const model: IAutoMovieModel = createMorphRegionTubeModel();
+    const geometry = model.parts[0]!.geometry;
+    assert.equal(geometry.type, "mesh");
+    const mesh: IAutoMovieMesh = geometry.mesh;
+    const scaleFactor: number = 1.5;
+    const widened: number[] = widenedPositions(mesh);
+
+    // Scale both targets' deltas by 1.5x to simulate tangent-frame transport.
+    const scaledTargets: IAutoMovieRenderShapeMorphDelta[] = mesh.targets!.map(
+      (target): IAutoMovieRenderShapeMorphDelta => ({
+        name: target.name,
+        indices: target.indices ?? null,
+        positions: Float32Array.from(
+          target.positions,
+          (v: number): number => v * scaleFactor,
+        ),
+        normals: null,
+      }),
+    );
+
+    const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const live: IAutoMovieRenderModelInstance = template.instantiate();
+    const sibling: IAutoMovieRenderModelInstance = template.instantiate();
+
+    // Independent reference model built from scratch with widened positions + scaled targets.
+    const refModel: IAutoMovieModel = createMorphRegionTubeModel();
+    const refGeo = refModel.parts[0]!.geometry;
+    assert.equal(refGeo.type, "mesh");
+    refGeo.mesh.positions = widened.slice();
+    refGeo.mesh.targets = refGeo.mesh.targets!.map((target, idx) => ({
+      ...target,
+      positions: Float32Array.from(scaledTargets[idx]!.positions),
+    }));
+    const refTemplate: IAutoMovieRenderPreparedModel =
+      prepareSceneModel(refModel);
+    const reference: IAutoMovieRenderModelInstance = refTemplate.instantiate();
+
+    try {
+      const bentPose: IAutoMoviePose = {
+        skeleton: "tube-rig",
+        root: null,
+        joints: [{ bone: "spine", flexion: 60, abduction: null, twist: null }],
+      };
+      live.applyPose(bentPose);
+      sibling.applyPose(bentPose);
+      reference.applyPose(bentPose);
+
+      live.applyShape({
+        positions: new Map([["tube", widened]]),
+        morphDeltas: new Map([["tube", scaledTargets]]),
+      });
+
+      // Every morphed piece on `live` detached its CSR layout from `sibling`
+      // while sharing immutable offset textures.
+      const livePieces: PosedSkinnedMesh[] = piecesOf(live);
+      const siblingPieces: PosedSkinnedMesh[] = piecesOf(sibling);
+      const refPieces: PosedSkinnedMesh[] = piecesOf(reference);
+      let morphedPieceCount: number = 0;
+      const uniforms = createSparseMorphUniforms();
+
+      live.model.object.updateMatrixWorld(true);
+      reference.model.object.updateMatrixWorld(true);
+
+      const pLive: THREE.Vector3 = new THREE.Vector3();
+      const pRef: THREE.Vector3 = new THREE.Vector3();
+      const pMorph: THREE.Vector3 = new THREE.Vector3();
+
+      for (let k: number = 0; k < livePieces.length; ++k) {
+        const lp: PosedSkinnedMesh = livePieces[k]!;
+        const sp: PosedSkinnedMesh = siblingPieces[k]!;
+        const rp: PosedSkinnedMesh = refPieces[k]!;
+        const lLayout: ISparseMorphLayout | undefined = readSparseMorphLayout(
+          lp.geometry,
+        );
+        const sLayout: ISparseMorphLayout | undefined = readSparseMorphLayout(
+          sp.geometry,
+        );
+        if (lLayout !== undefined && sLayout !== undefined) {
+          morphedPieceCount += 1;
+          assert.notStrictEqual(lLayout, sLayout);
+          assert.notStrictEqual(
+            lLayout.posEntryTexture,
+            sLayout.posEntryTexture,
+          );
+          assert.strictEqual(
+            lLayout.posOffsetTexture,
+            sLayout.posOffsetTexture,
+          );
+          // Uniform sync binds the detached instance entry texture (GPU path).
+          syncSparseMorphUniforms(
+            uniforms,
+            lp.geometry,
+            lp.morphTargetInfluences,
+          );
+          assert.strictEqual(
+            uniforms.automovieMorphPosEntries.value,
+            lLayout.posEntryTexture,
+          );
+          // Verify GPU-order sparse morph evaluation matches the reference layout.
+          const posAttr = lp.geometry.getAttribute("position");
+          const rLayout: ISparseMorphLayout | undefined = readSparseMorphLayout(
+            rp.geometry,
+          );
+          assert.ok(rLayout !== undefined);
+          for (let v: number = 0; v < posAttr.count; ++v) {
+            const pLiveMorphed = evaluateSparseMorphPosition(
+              lLayout,
+              v,
+              posAttr.getX(v),
+              posAttr.getY(v),
+              posAttr.getZ(v),
+              lp.morphTargetInfluences ?? [],
+              pMorph,
+            ).clone();
+            const pRefMorphed = evaluateSparseMorphPosition(
+              rLayout,
+              v,
+              rp.geometry.getAttribute("position").getX(v),
+              rp.geometry.getAttribute("position").getY(v),
+              rp.geometry.getAttribute("position").getZ(v),
+              rp.morphTargetInfluences ?? [],
+              pMorph,
+            );
+            assert.ok(
+              pLiveMorphed.distanceTo(pRefMorphed) <= 1e-6,
+              `sparse morph parity piece ${k} vertex ${v}`,
+            );
+          }
+        }
+        // Full posed+morphed CPU parity <= 1e-6 m against fresh preparation.
+        const count: number = lp.geometry.getAttribute("position").count;
+        for (let v: number = 0; v < count; ++v) {
+          lp.getVertexPosition(v, pLive);
+          rp.getVertexPosition(v, pRef);
+          assert.ok(
+            pLive.distanceTo(pRef) <= 1e-6,
+            `concurrent pose+morph+shape parity piece ${k} vertex ${v}`,
+          );
+        }
+      }
+      assert.ok(morphedPieceCount >= 2);
+
+      // Morph-deltas-only update still invalidates CPU pose cache without
+      // rewriting rest positions.
+      const doubleTargets: IAutoMovieRenderShapeMorphDelta[] = mesh.targets!.map(
+        (target): IAutoMovieRenderShapeMorphDelta => ({
+          name: target.name,
+          indices: target.indices ?? null,
+          positions: Float32Array.from(
+            target.positions,
+            (v: number): number => v * 2.0,
+          ),
+          normals: null,
+        }),
+      );
+      const beforeOnlyDelta: THREE.Vector3 = new THREE.Vector3();
+      const afterOnlyDelta: THREE.Vector3 = new THREE.Vector3();
+      const morphedPiece: PosedSkinnedMesh = livePieces.find(
+        (p: PosedSkinnedMesh): boolean =>
+          readSparseMorphLayout(p.geometry) !== undefined,
+      )!;
+      const targetVertex: number = 0;
+      morphedPiece.getVertexPosition(targetVertex, beforeOnlyDelta);
+      live.applyShape({
+        morphDeltas: new Map([["tube", doubleTargets]]),
+      });
+      morphedPiece.getVertexPosition(targetVertex, afterOnlyDelta);
+      assert.ok(
+        beforeOnlyDelta.distanceTo(afterOnlyDelta) > 1e-4,
+        "morphDeltas-only update must invalidate cached posed vertices",
+      );
+
+      // Sibling remains untouched by live's morph delta edits.
+      compareRest(sibling, mesh.positions);
+    } finally {
+      live.dispose();
+      sibling.dispose();
+      reference.dispose();
+      template.dispose(true);
+      refTemplate.dispose(true);
+    }
+  });
+
+  test("runs 1,000 consecutive slider updates with zero GPU resource leaks and clean disposal", (): void => {
+    const model: IAutoMovieModel = createMorphRegionTubeModel();
+    const geometry = model.parts[0]!.geometry;
+    assert.equal(geometry.type, "mesh");
+    const mesh: IAutoMovieMesh = geometry.mesh;
+    const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const live: IAutoMovieRenderModelInstance = template.instantiate();
+    const sibling: IAutoMovieRenderModelInstance = template.instantiate();
+
+    const posBuffer: Float32Array = Float32Array.from(mesh.positions);
+    const deltaBuffers: Float32Array[] = mesh.targets!.map((target) =>
+      Float32Array.from(target.positions),
+    );
+    const morphUpdates: IAutoMovieRenderShapeMorphDelta[] = mesh.targets!.map(
+      (target, idx): IAutoMovieRenderShapeMorphDelta => ({
+        name: target.name,
+        indices: target.indices ?? null,
+        positions: deltaBuffers[idx]!,
+        normals: null,
+      }),
+    );
+
+    try {
+      let initialGeometries: THREE.BufferGeometry[] = [];
+      let initialPositionAttrs: THREE.BufferAttribute[] = [];
+      let initialLayouts: (ISparseMorphLayout | undefined)[] = [];
+      let initialTextures: (THREE.DataTexture | undefined)[] = [];
+
+      for (let step: number = 0; step < 1000; ++step) {
+        const s: number = 0.85 + 0.3 * ((step % 20) / 19);
+        for (let i: number = 0; i < mesh.positions.length; i += 3) {
+          posBuffer[i] = mesh.positions[i]! * s;
+          posBuffer[i + 1] = mesh.positions[i + 1]! * (0.95 + 0.1 * ((step % 10) / 9));
+          posBuffer[i + 2] = mesh.positions[i + 2]! * s;
+        }
+        for (let t: number = 0; t < mesh.targets!.length; ++t) {
+          const src: ArrayLike<number> = mesh.targets![t]!.positions;
+          const dst: Float32Array = deltaBuffers[t]!;
+          for (let i: number = 0; i < src.length; ++i) dst[i] = src[i]! * s;
+        }
+        live.applyShape({
+          positions: new Map([["tube", posBuffer]]),
+          morphDeltas: new Map([["tube", morphUpdates]]),
+          restTransforms: {
+            spine: {
+              translation: { x: 0, y: 0.95 + 0.1 * ((step % 10) / 9), z: 0 },
+              rotation: IDENTITY_ROTATION,
+              scale: UNIT_SCALE,
+            },
+          },
+        });
+        if (step === 0) {
+          const pieces: PosedSkinnedMesh[] = piecesOf(live);
+          initialGeometries = pieces.map((p) => p.geometry);
+          initialPositionAttrs = pieces.map(
+            (p) => p.geometry.getAttribute("position") as THREE.BufferAttribute,
+          );
+          initialLayouts = pieces.map((p) => readSparseMorphLayout(p.geometry));
+          initialTextures = initialLayouts.map((l) => l?.posEntryTexture);
+        } else if (step % 100 === 99) {
+          const pieces: PosedSkinnedMesh[] = piecesOf(live);
+          pieces.forEach((p: PosedSkinnedMesh, k: number): void => {
+            assert.strictEqual(p.geometry, initialGeometries[k]);
+            assert.strictEqual(
+              p.geometry.getAttribute("position"),
+              initialPositionAttrs[k],
+            );
+            const layout: ISparseMorphLayout | undefined =
+              readSparseMorphLayout(p.geometry);
+            assert.strictEqual(layout, initialLayouts[k]);
+            assert.strictEqual(layout?.posEntryTexture, initialTextures[k]);
+          });
+        }
+      }
+
+      // Disposing the 1,000-step instance leaves sibling intact.
+      live.dispose();
+      assert.equal(live.disposed, true);
+      assert.equal(template.liveInstanceCount, 1);
+      compareRest(sibling, mesh.positions);
+    } finally {
+      live.dispose();
+      sibling.dispose();
+      template.dispose(true);
+    }
+  });
+
   test("refuses malformed updates and skeleton-less rigs before rewriting", (): void => {
-    const model: IAutoMovieModel = createSkinnedTubeModel();
+    const model: IAutoMovieModel = createMorphRegionTubeModel();
     const geometry = model.parts[0]!.geometry;
     assert.equal(geometry.type, "mesh");
     const mesh: IAutoMovieMesh = geometry.mesh;
@@ -421,7 +750,43 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
           }),
         /missing bone "leftUpperArm"/,
       );
-      // An empty update is a no-op: nothing detaches.
+      assert.throws(
+        () =>
+          a.applyShape({
+            morphDeltas: new Map([
+              [
+                "tube",
+                [
+                  {
+                    name: "nonexistent",
+                    indices: null,
+                    positions: new Float32Array(mesh.positions.length),
+                  },
+                ],
+              ],
+            ]),
+          }),
+        /missing morph target "nonexistent"/,
+      );
+      assert.throws(
+        () =>
+          a.applyShape({
+            morphDeltas: new Map([
+              [
+                "tube",
+                [
+                  {
+                    name: "lower",
+                    indices: [0, 1],
+                    positions: new Float32Array(3),
+                  },
+                ],
+              ],
+            ]),
+          }),
+        /expected 6/,
+      );
+      // Rejected calls never detached geometry; empty update is a no-op.
       const before: THREE.BufferGeometry = piecesOf(a)[0]!.geometry;
       a.applyShape({});
       assert.strictEqual(piecesOf(a)[0]!.geometry, before);
@@ -465,6 +830,15 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     try {
       assert.throws(
         () => rigid.applyShape({ restTransforms: { hips: rest } }),
+        /no skeleton/,
+      );
+      assert.throws(
+        () =>
+          rigid.applyShape({
+            restFrames: {
+              leftUpperArm: { abduction: { sign: 1, neutral: 10 } },
+            },
+          }),
         /no skeleton/,
       );
       // Positions still rewrite on a skeleton-less model.

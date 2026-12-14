@@ -139,6 +139,7 @@ export type * from "./IAutoMovieRenderSemanticMaskHandle";
 export * from "./IAutoMovieRenderShadowRetirement";
 export * from "./IAutoMovieRenderShadowRetirementHost";
 export * from "./IAutoMovieRenderShadowTextureHost";
+export type * from "./IAutoMovieRenderShapeMorphDelta";
 export type * from "./IAutoMovieRenderShapeUpdate";
 export type * from "./IAutoMovieRenderSkinReadback";
 export * from "./IAutoMovieRenderSoftBodyObject";

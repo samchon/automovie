@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanoidBone,
   AutoMovieSkinHelperBone,
+  IAutoMovieRestFrame,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 import type * as THREE from "three";
@@ -34,8 +35,14 @@ export interface IPreparedShapeRig {
   readonly skeletons: readonly THREE.Skeleton[];
 
   /**
-   * Rebind the pose writer over a patched skeleton definition, so resolved
-   * joint centres and helper frames follow the new rest translations.
+   * Rebind the pose writer over a patched skeleton definition and optional
+   * updated clinical rest frames, so resolved joint centres and helper frames
+   * follow the new rest translations and proportions.
    */
-  rebind(skeleton: IAutoMovieSkeleton): void;
+  rebind(
+    skeleton: IAutoMovieSkeleton,
+    restFrames?: Readonly<
+      Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
+    >,
+  ): void;
 }

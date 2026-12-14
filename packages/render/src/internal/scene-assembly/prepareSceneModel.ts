@@ -44,6 +44,7 @@ import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import type { IPreparedShapePart } from "./IPreparedShapePart";
 import type { IPreparedShapePiece } from "./IPreparedShapePiece";
 import type { IPreparedShapeRig } from "./IPreparedShapeRig";
+import type { ISparseMorphLayout } from "./ISparseMorphLayout";
 import type { IPartSkinBinding } from "./IPartSkinBinding";
 import { attachMorphRegionMesh } from "./attachMorphRegionMesh";
 import { bindPartSkins } from "./bindPartSkins";
@@ -223,6 +224,7 @@ export function prepareSceneModel(
           `IAutoMovieRenderPreparedModel "${model.id}" has been disposed`,
         );
       const ownedContactGeometries: THREE.BufferGeometry[] = [];
+      const ownedMorphLayouts: ISparseMorphLayout[] = [];
       const ownedSkeletons: THREE.Skeleton[] = [];
       const ownedShadowMaterials: THREE.Material[] = [];
 
@@ -454,6 +456,7 @@ export function prepareSceneModel(
           },
         );
       } catch (error: unknown) {
+        for (const layout of ownedMorphLayouts) layout.dispose();
         for (const geo of ownedContactGeometries) geo.dispose();
         for (const mat of ownedShadowMaterials) mat.dispose();
         for (const skel of ownedSkeletons) skel.dispose();
@@ -493,12 +496,17 @@ export function prepareSceneModel(
               frames: skeletonHelpers,
               rollHelpers,
               skeletons: [...skeletons.values()],
-              rebind: (patched: IAutoMovieSkeleton): void => {
+              rebind: (
+                patched: IAutoMovieSkeleton,
+                nextRestFrames?: Readonly<
+                  Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
+                >,
+              ): void => {
                 applyFn = prepareApplyPose(
                   built,
                   patched,
                   jointAxes,
-                  restFrames,
+                  nextRestFrames ?? restFrames,
                 );
               },
             };
@@ -507,6 +515,7 @@ export function prepareSceneModel(
           group,
           shapeParts,
           ownedContactGeometries,
+          ownedMorphLayouts,
           shapeRig,
         );
 
@@ -542,6 +551,7 @@ export function prepareSceneModel(
           instanceDisposed = true;
           liveInstances.delete(instance);
           group.removeFromParent();
+          for (const layout of ownedMorphLayouts) layout.dispose();
           for (const geo of ownedContactGeometries) geo.dispose();
           for (const mat of ownedShadowMaterials) mat.dispose();
           for (const skel of ownedSkeletons) skel.dispose();
@@ -601,7 +611,11 @@ interface IUndrawnPartTemplate {
  */
 function shapeSource(
   tpl: IPreparedPartTemplate,
-): Pick<IPreparedShapePart, "vertices" | "indices"> {
+): Pick<IPreparedShapePart, "vertices" | "indices" | "targetNames"> {
+  const targetNames: Set<string> = new Set();
+  if (tpl.part.geometry.type === "mesh")
+    for (const target of tpl.part.geometry.mesh.targets ?? [])
+      targetNames.add(target.name);
   return {
     vertices:
       tpl.part.geometry.type === "mesh"
@@ -611,5 +625,6 @@ function shapeSource(
       tpl.part.geometry.type === "mesh"
         ? tpl.part.geometry.mesh.indices
         : (tpl.geometry.index?.array ?? null),
+    targetNames,
   };
 }

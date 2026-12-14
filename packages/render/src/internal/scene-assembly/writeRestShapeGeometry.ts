@@ -30,6 +30,7 @@ import { readBufferAttribute } from "./readBufferAttribute";
  * @param positions New rest positions in source vertex order.
  * @param normals New rest normals in source vertex order, or null to recompute.
  * @param owned The instance's owned geometries; detached clones join it.
+ * @param normalScratch Optional reusable scratch buffer of length `3 * part.vertices`.
  * @returns The rest normals written, for the contact write base.
  */
 export function writeRestShapeGeometry(
@@ -37,9 +38,11 @@ export function writeRestShapeGeometry(
   positions: ArrayLike<number>,
   normals: ArrayLike<number> | null,
   owned: THREE.BufferGeometry[],
+  normalScratch?: Float64Array,
 ): ArrayLike<number> {
   const resolved: ArrayLike<number> =
-    normals ?? areaWeightedNormals(positions, part.indices, part.vertices);
+    normals ??
+    areaWeightedNormals(positions, part.indices, part.vertices, normalScratch);
   for (const piece of part.pieces) {
     const geometry: THREE.BufferGeometry = ownPieceGeometry(piece, owned);
     const position: THREE.BufferAttribute = readBufferAttribute(
@@ -49,15 +52,7 @@ export function writeRestShapeGeometry(
     position.setUsage(THREE.DynamicDrawUsage);
     const sourceVertices: Int32Array | undefined =
       geometry.userData.automovieSourceVertices;
-    for (let local: number = 0; local < position.count; ++local) {
-      const v: number = sourceVertices?.[local] ?? local;
-      position.setXYZ(
-        local,
-        positions[3 * v]!,
-        positions[3 * v + 1]!,
-        positions[3 * v + 2]!,
-      );
-    }
+    scatterAttribute(position, positions, sourceVertices);
     position.clearUpdateRanges();
     position.needsUpdate = true;
 
@@ -74,15 +69,7 @@ export function writeRestShapeGeometry(
       geometry.setAttribute("normal", normal);
     } else normal = readBufferAttribute(geometry, "normal");
     normal.setUsage(THREE.DynamicDrawUsage);
-    for (let local: number = 0; local < normal.count; ++local) {
-      const v: number = sourceVertices?.[local] ?? local;
-      normal.setXYZ(
-        local,
-        resolved[3 * v]!,
-        resolved[3 * v + 1]!,
-        resolved[3 * v + 2]!,
-      );
-    }
+    scatterAttribute(normal, resolved, sourceVertices);
     normal.clearUpdateRanges();
     normal.needsUpdate = true;
 
@@ -90,6 +77,39 @@ export function writeRestShapeGeometry(
     geometry.boundingSphere = null;
   }
   return resolved;
+}
+
+function scatterAttribute(
+  attribute: THREE.BufferAttribute,
+  source: ArrayLike<number>,
+  sourceVertices: Int32Array | undefined,
+): void {
+  const count: number = attribute.count;
+  const raw: THREE.TypedArray = attribute.array;
+  if (raw instanceof Float32Array && attribute.itemSize === 3) {
+    if (sourceVertices === undefined) {
+      for (let i: number = 0; i < count * 3; ++i) raw[i] = source[i]!;
+      return;
+    }
+    for (let local: number = 0; local < count; ++local) {
+      const v: number = sourceVertices[local]!;
+      const dst: number = 3 * local;
+      const src: number = 3 * v;
+      raw[dst] = source[src]!;
+      raw[dst + 1] = source[src + 1]!;
+      raw[dst + 2] = source[src + 2]!;
+    }
+    return;
+  }
+  for (let local: number = 0; local < count; ++local) {
+    const v: number = sourceVertices?.[local] ?? local;
+    attribute.setXYZ(
+      local,
+      source[3 * v]!,
+      source[3 * v + 1]!,
+      source[3 * v + 2]!,
+    );
+  }
 }
 
 /**
@@ -134,36 +154,53 @@ function areaWeightedNormals(
   positions: ArrayLike<number>,
   indices: ArrayLike<number> | null,
   count: number,
+  scratch?: Float64Array,
 ): Float64Array {
-  const sum: Float64Array = new Float64Array(3 * count);
-  const at = (f: number, k: number): number =>
-    indices === null ? 3 * f + k : indices[3 * f + k]!;
-  const triangles: number =
-    (indices === null ? count : indices.length) / 3;
+  const length: number = 3 * count;
+  const sum: Float64Array =
+    scratch !== undefined && scratch.length === length
+      ? scratch
+      : new Float64Array(length);
+  sum.fill(0);
+  const triangles: number = (indices === null ? count : indices.length) / 3;
   for (let f: number = 0; f < triangles; ++f) {
-    const a: number = 3 * at(f, 0);
-    const b: number = 3 * at(f, 1);
-    const c: number = 3 * at(f, 2);
-    const x: number = positions[b]! - positions[a]!;
-    const y: number = positions[b + 1]! - positions[a + 1]!;
-    const z: number = positions[b + 2]! - positions[a + 2]!;
-    const u: number = positions[c]! - positions[a]!;
-    const v: number = positions[c + 1]! - positions[a + 1]!;
-    const w: number = positions[c + 2]! - positions[a + 2]!;
+    const f3: number = 3 * f;
+    const a: number = 3 * (indices === null ? f3 : indices[f3]!);
+    const b: number = 3 * (indices === null ? f3 + 1 : indices[f3 + 1]!);
+    const c: number = 3 * (indices === null ? f3 + 2 : indices[f3 + 2]!);
+    const ax: number = positions[a]!;
+    const ay: number = positions[a + 1]!;
+    const az: number = positions[a + 2]!;
+    const x: number = positions[b]! - ax;
+    const y: number = positions[b + 1]! - ay;
+    const z: number = positions[b + 2]! - az;
+    const u: number = positions[c]! - ax;
+    const v: number = positions[c + 1]! - ay;
+    const w: number = positions[c + 2]! - az;
     const nx: number = y * w - z * v;
     const ny: number = z * u - x * w;
     const nz: number = x * v - y * u;
-    for (const corner of [a, b, c]) {
-      sum[corner] = sum[corner]! + nx;
-      sum[corner + 1] = sum[corner + 1]! + ny;
-      sum[corner + 2] = sum[corner + 2]! + nz;
-    }
+    sum[a] = sum[a]! + nx;
+    sum[a + 1] = sum[a + 1]! + ny;
+    sum[a + 2] = sum[a + 2]! + nz;
+    sum[b] = sum[b]! + nx;
+    sum[b + 1] = sum[b + 1]! + ny;
+    sum[b + 2] = sum[b + 2]! + nz;
+    sum[c] = sum[c]! + nx;
+    sum[c + 1] = sum[c + 1]! + ny;
+    sum[c + 2] = sum[c + 2]! + nz;
   }
-  for (let v: number = 0; v < sum.length; v += 3) {
-    const length: number = Math.hypot(sum[v]!, sum[v + 1]!, sum[v + 2]!) || 1;
-    sum[v] = sum[v]! / length;
-    sum[v + 1] = sum[v + 1]! / length;
-    sum[v + 2] = sum[v + 2]! / length;
+  for (let v: number = 0; v < length; v += 3) {
+    const sx: number = sum[v]!;
+    const sy: number = sum[v + 1]!;
+    const sz: number = sum[v + 2]!;
+    const mag: number = Math.hypot(sx, sy, sz);
+    if (mag > 0) {
+      const inv: number = 1 / mag;
+      sum[v] = sx * inv;
+      sum[v + 1] = sy * inv;
+      sum[v + 2] = sz * inv;
+    }
   }
   return sum;
 }

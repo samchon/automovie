@@ -1,0 +1,35 @@
+import type {
+  IAutoMovieHumanF1NativeLaw,
+  IAutoMovieHumanSegmentFrame,
+} from "@automovie/interface";
+
+import type { IHumanModeAUpdate } from "./IHumanModeAUpdate";
+
+/**
+ * One interactive slider-frame request for a prepared real-time parametric
+ * human shape session (#5154).
+ *
+ * Omitting all fields evaluates the exact neutral identity fast path,
+ * reproducing the master rest positions, normals and morph targets
+ * bit-identically.
+ */
+export interface IHumanParametricShapeRequest {
+  /** Optional Mode-A owner-keyed wall-scaling update. */
+  readonly modeA?: IHumanModeAUpdate;
+
+  /** Optional Mode-B shape basis weights by component name. */
+  readonly modeB?: ReadonlyMap<string, number> | Readonly<Record<string, number>>;
+
+  /**
+   * Optional live anatomical segment frames in millimetres. When omitted and
+   * `nativeFields` is provided, segment frames are extracted directly via
+   * `extractHumanNativeSkeleton(nativeFields)`.
+   */
+  readonly skeletonFrames?: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
+
+  /**
+   * Optional complete native fields for fast skeleton chain extraction when
+   * `skeletonFrames` is not supplied explicitly.
+   */
+  readonly nativeFields?: IAutoMovieHumanF1NativeLaw.IFields;
+}

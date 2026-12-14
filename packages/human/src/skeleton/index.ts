@@ -17,6 +17,7 @@ export * from "./AutoMovieHumanNeutralKnuckle";
 export * from "./AutoMovieHumanNeutralShoulder";
 export * from "./AutoMovieHumanNeutralThumbCmc";
 export * from "./AutoMovieHumanNeutralTurn";
+export * from "./AutoMovieHumanParametricShape";
 export * from "./AutoMovieHumanPelvicShare";
 export * from "./AutoMovieHumanPhysicalStandingPose";
 export * from "./AutoMovieHumanPoseChannels";

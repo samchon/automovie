@@ -1,27 +1,29 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieRestFrame,
   IAutoMovieTransform,
 } from "@automovie/interface";
+
+import type { IAutoMovieRenderShapeMorphDelta } from "./IAutoMovieRenderShapeMorphDelta";
 
 /**
  * One in-place rest-shape update of an
  * {@link IAutoMovieRenderModelInstance}, as a parametric human editor applies
  * while a slider drags (#5154).
  *
- * Vertex connectivity, skin indices and weights, UVs and morph target deltas
- * stay fixed; only rest positions, rest normals and bone rest frames move.
- * The update detaches the instance's pieces from the shared template geometry
- * on first use and rewrites their position and normal buffers in place, so
- * sibling instances keep the prepared template's shape. Both buffers take
- * `DynamicDrawUsage` for repeated `bufferSubData` uploads.
+ * Vertex connectivity, skin indices and weights, UVs and morph target sparsity
+ * structure stay fixed; rest positions, rest normals, bone rest frames,
+ * clinical rest frames and optional tangent-frame transported morph deltas
+ * update in place. The first update detaches each rewritten piece from the
+ * shared template geometry (and its mutable CSR morph delta textures when
+ * `morphDeltas` is supplied), so sibling instances keep the prepared
+ * template's shape. Later updates overwrite those owned buffers in place with
+ * `DynamicDrawUsage` and zero GPU allocations.
  *
- * Morph target deltas are relative to the rest shape and are not transported;
- * a slider that reshapes vertices a live expression moves must rewrite those
- * deltas through its own transport before they stay calibrated. Contact
- * projection keeps the prepared rest-surface factory of the template during a
- * drag (the bone-local approximation the issue admits) while its position and
- * normal write bases rebase onto the new rest; an exact contact re-bake is the
- * commit-time path of #5150.
+ * Contact projection keeps the prepared rest-surface factory of the template
+ * during a drag (the bone-local approximation the issue admits) while its
+ * position and normal write bases rebase onto the new rest; an exact contact
+ * re-bake is the commit-time path of #5150.
  */
 export interface IAutoMovieRenderShapeUpdate {
   /**
@@ -55,5 +57,26 @@ export interface IAutoMovieRenderShapeUpdate {
    */
   readonly restTransforms?: Partial<
     Record<AutoMovieHumanoidBone, IAutoMovieTransform>
+  >;
+
+  /**
+   * Optional updated clinical rest frames (e.g. neutral arm abduction or elbow
+   * flexion offsets derived from new limb proportions) forwarded to the
+   * rebound pose writer.
+   */
+  readonly restFrames?: Readonly<
+    Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
+  >;
+
+  /**
+   * Optional tangent-frame transported morph target deltas by part id. On
+   * first use each morphed piece detaches an instance-owned CSR sparse morph
+   * layout sharing immutable offset tables with the template and owning only
+   * mutable delta entry textures; repeated updates overwrite those entry
+   * buffers in place with zero GPU allocations.
+   */
+  readonly morphDeltas?: ReadonlyMap<
+    string,
+    readonly IAutoMovieRenderShapeMorphDelta[]
   >;
 }

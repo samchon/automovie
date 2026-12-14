@@ -1,18 +1,22 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
+  IAutoMovieRestFrame,
   IAutoMovieSkeleton,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/IAutoMovieRenderShapeMorphDelta";
 import type { IAutoMovieRenderShapeUpdate } from "../../scene/IAutoMovieRenderShapeUpdate";
 import { invalidateSkinnedPose } from "../skeletal-pose/invalidateSkinnedPose";
 import { readHelperSkinBone } from "../skeletal-pose/readHelperSkinBone";
 import { writeRestBoneInverses } from "../skeletal-pose/writeRestBoneInverses";
 import type { IPreparedShapePart } from "./IPreparedShapePart";
 import type { IPreparedShapeRig } from "./IPreparedShapeRig";
+import type { ISparseMorphLayout } from "./ISparseMorphLayout";
 import { writeRestShapeGeometry } from "./writeRestShapeGeometry";
+import { writeShapeMorphDeltas } from "./writeShapeMorphDeltas";
 
 /** Rest local transform of a helper's stretch bone: the frame's own origin. */
 const IDENTITY_REST: IAutoMovieTransform = {
@@ -23,20 +27,22 @@ const IDENTITY_REST: IAutoMovieTransform = {
 
 /**
  * Bind one instance's rest-shape writer: the pieces each part scatters into,
- * the owned geometries detached clones join, and the rig whose inverse binds
- * and pose writer follow bone rest frames (#5154).
+ * the owned geometries detached clones join, the owned CSR morph layouts
+ * detached delta updates join, and the rig whose inverse binds and pose writer
+ * follow bone rest frames (#5154).
  *
- * An update rewrites positions and normals through
- * {@link writeRestShapeGeometry}, rebases each contact binding's write bases
- * onto them and refreshes inverse binds through
+ * An update validates every field before mutating any state, rewrites rest
+ * positions and normals through {@link writeRestShapeGeometry}, writes
+ * optional tangent-frame transported morph deltas through
+ * {@link writeShapeMorphDeltas}, rebases each contact binding's write bases
+ * onto the new rest and refreshes inverse binds through
  * {@link writeRestBoneInverses}, then invalidates every skinned pose exactly
- * as `applyPose` does. Morph target deltas are relative to the rest shape and
- * are not transported; the contact factory keeps its prepared bake during a
- * drag, the bone-local approximation the issue admits.
+ * as `applyPose` does.
  *
  * @param root The instance root every rig chain terminates at.
  * @param parts The rewrite target of each drawn part, by part id.
  * @param owned The instance's owned geometries; detached clones join it.
+ * @param ownedMorphLayouts The instance's owned sparse morph layouts; detached delta layouts join it.
  * @param rig The rig-side inputs, or null for a model without a skeleton.
  * @returns The instance's `applyShape`.
  */
@@ -44,6 +50,7 @@ export function prepareApplyShape(
   root: THREE.Object3D,
   parts: ReadonlyMap<string, IPreparedShapePart>,
   owned: THREE.BufferGeometry[],
+  ownedMorphLayouts: ISparseMorphLayout[],
   rig: IPreparedShapeRig | null,
 ): (shape: IAutoMovieRenderShapeUpdate) => void {
   const restByBone: Map<AutoMovieHumanoidBone, IAutoMovieTransform> | null =
@@ -56,6 +63,10 @@ export function prepareApplyShape(
             ): [AutoMovieHumanoidBone, IAutoMovieTransform] => [b.bone, b.rest],
           ),
         );
+  let activeRestFrames:
+    | Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>>
+    | undefined;
+  const normalScratchByPart: Map<string, Float64Array> = new Map();
 
   return (shape: IAutoMovieRenderShapeUpdate): void => {
     // Refuse every malformed update before anything rewrites, so a rejected
@@ -76,6 +87,16 @@ export function prepareApplyShape(
             `rest-shape update references missing bone "${bone}"`,
           );
     }
+    if (shape.restFrames !== undefined && rig === null)
+      throw new Error(
+        "rest-shape update carries clinical rest frames, but the model has no skeleton",
+      );
+    if (shape.normals !== undefined)
+      for (const id of shape.normals.keys())
+        if (shape.positions === undefined || !shape.positions.has(id))
+          throw new Error(
+            `rest-shape update carries normals for part "${id}" without positions`,
+          );
     if (shape.positions !== undefined) {
       for (const [id, positions] of shape.positions) {
         const part: IPreparedShapePart | undefined = parts.get(id);
@@ -94,16 +115,27 @@ export function prepareApplyShape(
             `rest-shape update part "${id}" carries ${normals.length} normal components against ${positions.length} position components`,
           );
       }
-      if (shape.normals !== undefined)
-        for (const id of shape.normals.keys())
-          if (!shape.positions.has(id))
-            throw new Error(
-              `rest-shape update carries normals for part "${id}" without positions`,
-            );
     }
+    if (shape.morphDeltas !== undefined) {
+      for (const [id, deltas] of shape.morphDeltas) {
+        const part: IPreparedShapePart | undefined = parts.get(id);
+        if (part === undefined)
+          throw new Error(
+            `rest-shape update morphDeltas references missing part "${id}"`,
+          );
+        validateMorphDeltas(id, part, deltas);
+      }
+    }
+
     let rewritten: boolean = false;
-    if (shape.restTransforms !== undefined) {
-      rewriteRig(rig!, restByBone!, shape.restTransforms);
+    if (shape.restTransforms !== undefined || shape.restFrames !== undefined) {
+      if (shape.restFrames !== undefined) activeRestFrames = shape.restFrames;
+      rewriteRig(
+        rig!,
+        restByBone!,
+        shape.restTransforms ?? {},
+        activeRestFrames,
+      );
       rewritten = true;
     }
     if (shape.positions !== undefined)
@@ -111,13 +143,28 @@ export function prepareApplyShape(
         const part: IPreparedShapePart = parts.get(id)!;
         const normals: ArrayLike<number> | null =
           shape.normals?.get(id) ?? null;
+        let scratch: Float64Array | undefined;
+        if (normals === null) {
+          scratch = normalScratchByPart.get(id);
+          if (scratch === undefined) {
+            scratch = new Float64Array(3 * part.vertices);
+            normalScratchByPart.set(id, scratch);
+          }
+        }
         const written: ArrayLike<number> = writeRestShapeGeometry(
           part,
           positions,
           normals,
           owned,
+          scratch,
         );
         part.contact?.(positions, written);
+        rewritten = true;
+      }
+    if (shape.morphDeltas !== undefined)
+      for (const [id, deltas] of shape.morphDeltas) {
+        const part: IPreparedShapePart = parts.get(id)!;
+        writeShapeMorphDeltas(part, deltas, owned, ownedMorphLayouts);
         rewritten = true;
       }
     if (rewritten) invalidateSkinnedPose(root);
@@ -128,6 +175,9 @@ export function prepareApplyShape(
     rests: Map<AutoMovieHumanoidBone, IAutoMovieTransform>,
     restTransforms: Partial<
       Record<AutoMovieHumanoidBone, IAutoMovieTransform>
+    >,
+    restFrames?: Readonly<
+      Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
     >,
   ): void {
     // The rest translation is the bone's persistent local position; poses
@@ -169,6 +219,35 @@ export function prepareApplyShape(
         return rest === b.rest ? b : { ...b, rest };
       }),
     };
-    target.rebind(patched);
+    target.rebind(patched, restFrames);
+  }
+}
+
+function validateMorphDeltas(
+  partId: string,
+  part: IPreparedShapePart,
+  deltas: readonly IAutoMovieRenderShapeMorphDelta[],
+): void {
+  for (const delta of deltas) {
+    if (!part.targetNames.has(delta.name))
+      throw new Error(
+        `rest-shape update part "${partId}" references missing morph target "${delta.name}"`,
+      );
+    const expected: number =
+      delta.indices === undefined || delta.indices === null
+        ? 3 * part.vertices
+        : 3 * delta.indices.length;
+    if (delta.positions.length !== expected)
+      throw new Error(
+        `rest-shape update part "${partId}" morph target "${delta.name}" carries ${delta.positions.length} position delta components, expected ${expected}`,
+      );
+    if (
+      delta.normals !== undefined &&
+      delta.normals !== null &&
+      delta.normals.length !== expected
+    )
+      throw new Error(
+        `rest-shape update part "${partId}" morph target "${delta.name}" carries ${delta.normals.length} normal delta components, expected ${expected}`,
+      );
   }
 }

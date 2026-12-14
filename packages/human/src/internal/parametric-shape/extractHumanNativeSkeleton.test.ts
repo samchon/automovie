@@ -5,11 +5,13 @@ import type {
   IAutoMovieHumanF1NativeLaw,
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
-import { beforeAll, describe, test } from "vitest";
+import { describe, test } from "vitest";
 
 import { AutoMovieHumanF1 } from "../../generation/AutoMovieHumanF1";
-import { AutoMovieHumanF1NativeLaw } from "../../generation/AutoMovieHumanF1NativeLaw";
+import type { IHumanJawRig } from "../skin-rig/IHumanJawRig";
+import { deriveHumanSkinSkeleton } from "../skin-rig/deriveHumanSkinSkeleton";
 import { extractHumanNativeSkeleton } from "./extractHumanNativeSkeleton";
+import { syncHumanParametricSkeleton } from "./syncHumanParametricSkeleton";
 
 /**
  * Complete synthetic material inputs with round numbers, after
@@ -71,6 +73,34 @@ function createSyntheticFields(): IAutoMovieHumanF1NativeLaw.IFields {
   };
 }
 
+/**
+ * Lightweight pass-through `IPrepared` stub that exercises the complete real
+ * `AutoMovieHumanF1.nativeFrom` skeleton chain (`chain` -> `hipSupport` ->
+ * `resolve` -> `frames`) without running full B-rep loft construction.
+ */
+function createSkeletonCapturePrepared(
+  fields: IAutoMovieHumanF1NativeLaw.IFields,
+): IAutoMovieHumanF1NativeLaw.IPrepared {
+  return {
+    fields,
+    calibration: {
+      nativeSourceReadAttempts: 0,
+      originalProjection: {
+        point0ReadAttempts: 0,
+        axis2ReadAttempts: 0,
+      },
+      milliseconds: 0,
+    },
+    apply: (
+      _next: IAutoMovieHumanF1NativeLaw.IFields,
+      bone: IAutoMovieHumanF1.IAssembly,
+    ): IAutoMovieHumanF1.IAssembly => bone,
+    tapeFamilies: (): IAutoMovieHumanF1NativeLaw.ITapeFamilies => {
+      throw new Error("tapeFamilies is unused by skeleton extraction tests");
+    },
+  };
+}
+
 /** Worst joint-centre error in millimetres between two frames. */
 function originErrorMm(
   a: IAutoMovieHumanSegmentFrame,
@@ -96,17 +126,10 @@ function axesError(
 }
 
 describe("extractHumanNativeSkeleton", () => {
-  let prepared: IAutoMovieHumanF1NativeLaw.IPrepared;
-  beforeAll(() => {
-    const original: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble();
-    prepared = AutoMovieHumanF1NativeLaw.prepare(
-      original,
-      AutoMovieHumanF1.constructionFrom(original).sources,
-    );
-  });
-
   test("reproduces the full native path's rest frames within a micrometre", () => {
     const base: IAutoMovieHumanF1NativeLaw.IFields = createSyntheticFields();
+    const prepared: IAutoMovieHumanF1NativeLaw.IPrepared =
+      createSkeletonCapturePrepared(base);
     // Modest perturbations exercise the same scaling paths while keeping the
     // deep anatomy well inside its admitted domain.
     const variants: IAutoMovieHumanF1NativeLaw.IFields[] = [
@@ -160,8 +183,12 @@ describe("extractHumanNativeSkeleton", () => {
 
       // Identical segment key sets.
       assert.deepEqual(
-        [...extraction.frames.keys()].sort(),
-        [...assembly.frames.keys()].sort(),
+        [...extraction.frames.keys()].sort((a: string, b: string): number =>
+          a.localeCompare(b),
+        ),
+        [...assembly.frames.keys()].sort((a: string, b: string): number =>
+          a.localeCompare(b),
+        ),
       );
 
       for (const [name, frame] of extraction.frames) {
@@ -187,7 +214,10 @@ describe("extractHumanNativeSkeleton", () => {
     }
     // Both compositions are the same arithmetic in the same order; the worst
     // observed error is pure forwarding of identical numbers.
-    assert.ok(worstOrigin === 0, `expected bit-identical origins, got ${worstOrigin}`);
+    assert.ok(
+      worstOrigin === 0,
+      `expected bit-identical origins, got ${worstOrigin}`,
+    );
     assert.ok(worstAxes === 0, `expected bit-identical axes, got ${worstAxes}`);
   });
 
@@ -230,7 +260,14 @@ describe("extractHumanNativeSkeleton", () => {
     };
     const before = extractHumanNativeSkeleton(base);
     const after = extractHumanNativeSkeleton(tissueOnly);
-    assert.deepEqual([...after.frames.keys()].sort(), [...before.frames.keys()].sort());
+    assert.deepEqual(
+      [...after.frames.keys()].sort((a: string, b: string): number =>
+        a.localeCompare(b),
+      ),
+      [...before.frames.keys()].sort((a: string, b: string): number =>
+        a.localeCompare(b),
+      ),
+    );
     for (const [name, frame] of before.frames) {
       const other: IAutoMovieHumanSegmentFrame = after.frames.get(name)!;
       assert.ok(
@@ -238,5 +275,83 @@ describe("extractHumanNativeSkeleton", () => {
         `tissue-only edits must leave ${name} bit-identical`,
       );
     }
+  });
+
+  test("synchronizes 55-bone restTransforms and head-tracked jaw pivot within 1e-6 m", () => {
+    const base: IAutoMovieHumanF1NativeLaw.IFields = createSyntheticFields();
+    const taller: IAutoMovieHumanF1NativeLaw.IFields = {
+      ...base,
+      lengths: {
+        ...base.lengths,
+        pelvisToThorax: 465,
+        thoraxToHead: 225,
+        thigh: 425,
+      },
+    };
+    const baseRest = extractHumanNativeSkeleton(base);
+    const tallerRest = extractHumanNativeSkeleton(taller);
+    const baseHead: IAutoMovieHumanSegmentFrame = baseRest.frames.get("head")!;
+    const syntheticJaw: IHumanJawRig = {
+      pivot: [
+        baseHead.origin[0] / 1000 + 0.01,
+        baseHead.origin[1] / 1000 - 0.03,
+        0,
+      ],
+      incisor: [
+        baseHead.origin[0] / 1000 + 0.08,
+        baseHead.origin[1] / 1000 - 0.07,
+        0,
+      ],
+      facialJaw: [
+        baseHead.origin[0] / 1000 + 0.01,
+        baseHead.origin[1] / 1000 - 0.03,
+        0,
+      ],
+      headTurn: 0,
+      reach: 0.08,
+      flexionLimit: 35,
+      channels: [],
+    };
+
+    const neutralSync = syncHumanParametricSkeleton(
+      baseRest.frames,
+      syntheticJaw,
+      baseRest.frames,
+    );
+    const directNeutral = deriveHumanSkinSkeleton(baseRest.frames, syntheticJaw);
+    assert.equal(
+      Object.keys(neutralSync.restTransforms).length,
+      directNeutral.skeleton.bones.length,
+    );
+    for (const bone of directNeutral.skeleton.bones) {
+      const synced = neutralSync.restTransforms[bone.bone]!;
+      assert.equal(synced.translation.x, bone.rest.translation.x);
+      assert.equal(synced.translation.y, bone.rest.translation.y);
+      assert.equal(synced.translation.z, bone.rest.translation.z);
+    }
+
+    const tallerSync = syncHumanParametricSkeleton(
+      tallerRest.frames,
+      syntheticJaw,
+      baseRest.frames,
+    );
+    // Pelvis-to-thorax increase lifts spine/chest/upperChest/neck/head, and the
+    // jaw follows the head frame rigidly so its local rest offset under `head`
+    // stays invariant within 1e-6 m.
+    const baseJawLocal = neutralSync.restTransforms.jaw!.translation;
+    const tallerJawLocal = tallerSync.restTransforms.jaw!.translation;
+    const jawDrift: number = Math.hypot(
+      tallerJawLocal.x - baseJawLocal.x,
+      tallerJawLocal.y - baseJawLocal.y,
+      tallerJawLocal.z - baseJawLocal.z,
+    );
+    assert.ok(jawDrift < 1e-6, `jaw local offset drifted by ${jawDrift} m`);
+    // Longer thigh lowers hips-relative knee / lifts hips in standing frame.
+    const baseHipsY: number = neutralSync.restTransforms.hips!.translation.y;
+    const tallerHipsY: number = tallerSync.restTransforms.hips!.translation.y;
+    assert.ok(
+      Math.abs(tallerHipsY - baseHipsY) > 0.01,
+      "thigh length change must move standing hips rest height",
+    );
   });
 });
