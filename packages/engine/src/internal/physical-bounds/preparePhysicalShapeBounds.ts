@@ -26,11 +26,11 @@ export function preparePhysicalShapeBounds(
     const hasOffset: boolean = ox !== 0 || oy !== 0 || oz !== 0;
     return (pose) => {
       const origin: IAutoMovieVector3 = pose.position;
+      const rot: IAutoMovieRigidTransform["rotation"] = pose.rotation;
       let cx: number = origin.x;
       let cy: number = origin.y;
       let cz: number = origin.z;
       if (hasOffset) {
-        const rot: IAutoMovieRigidTransform["rotation"] = pose.rotation;
         const qx: number = rot.x;
         const qy: number = rot.y;
         const qz: number = rot.z;
