@@ -1,6 +1,30 @@
 # What the motion profiles establish
 
-The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs, and [Campaign #5135](../optimization/campaign-5135.md) tracks Draft PR #5136 on `campaign/post-5016-convergence`. Use the verified CI run on `ba78e6fff8` below alongside `23603862c7`, `7158595b65`, `c5ba8d2a2a`, `a1d45d6ff0`, `544f579587`, `93802c6318`, `48ffa6eac2`, `e23c112407`, `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep every checkpoint strictly separated.
+The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs, and [Campaign #5135](../optimization/campaign-5135.md) tracks Draft PR #5136 on `campaign/post-5016-convergence`. Use the verified CI run on `2fb3c99b9d` below alongside `ba78e6fff8`, `23603862c7`, `7158595b65`, `c5ba8d2a2a`, `a1d45d6ff0`, `544f579587`, `93802c6318`, `48ffa6eac2`, `e23c112407`, `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep every checkpoint strictly separated.
+
+## Verified CI run on `2fb3c99b9d` (`motion-profile` 49224613933: `790 completing`, `753 measured`, `refused = 275`, 2.63x prep vs prod, Draft PR `#5136` Wave 5)
+
+[Motion profile 49224613933](https://github.com/samchon/automovie/actions/runs/49224613933) ran on pushed head `2fb3c99b9d` (Draft PR `#5136` Wave 5) and produced [combined artifact 16723670080](https://github.com/samchon/automovie/actions/runs/49224613933/artifacts/16723670080) (190,077 B). Companion `build`, `test-build` and `e2e` all passed; companion `test-run` [49224614283](https://github.com/samchon/automovie/actions/runs/49224614283) already finished `packages/motions` at 7,462/7,467 (99.93%, 5 fails across 4 files; `AutoMovieMotionHumanGrappling.test.ts` 12/12 flipped PASS in CI) while Step 10 finishes.
+
+| Metric | Prod `6e5eef9ea8` (49115520550) | Pass 1 `22f5fc378e` (49131861870) | Open `a1d45d6ff0` (49203782725) | Wave 4 `ba78e6fff8` (49221543581) | Wave 5 `2fb3c99b9d` (49224613933) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Total rows | 1,038 | 1,030 | 1,077 | 1,077 | 1,077 |
+| Measured (within budget) | 439 | 571 | 683 | 723 | 753 |
+| Slow | 32 | 23 | 48 | 57 | 37 |
+| Completing (`measured + slow`) | 471 | 594 | 731 | 780 | 790 |
+| Refused | 385 | 394 | 337 | 294 | 275 |
+| Timeout | 26 | 25 | 9 | 3 | 12 |
+| Error | 2 | 0 | 0 | 0 | 0 |
+| Missing | 154 | 17 | 0 | 0 | 0 |
+
+Matched CI aggregates on `2fb3c99b9d`:
+- vs `6e5eef9ea8` (Prod -> Wave 5, n = 449): prep 2.63x, sample 1.26x, elapsed 2.51x.
+- vs `ba78e6fff8` (Wave 4 -> Wave 5, n = 765): prep 1.24x, sample 1.12x, elapsed 1.23x (`1,844.00 -> 1,491.68 s`).
+
+Key outcomes on `2fb3c99b9d`:
+- All-time records: `790 / 1,077` completing (+319 vs prod), `753` measured (+30 vs Wave 4), `slow` cut 57 -> 37 (-20), and `refused` down to `275` (-19 vs Wave 4, -110 vs prod).
+- 25 newly completing (`a-bicycle-ride` 4/4, `goodnight` 4/4, `cardio-corner` 4/4, `mob` 4/4, `reload-drill` 4/4, `walking-with-crutch` 3/3, `pursuit:0,1,3`, `victory-lap:0,3`, `doorway:3`, `trial:hammerTurn`) plus 22 `slow -> measured` (`cannon-crew` 4/4, `mounted-archery` 3/3, `firing-range` 4/4, `chariot` 4/4, `standoff` 4/4, `driving-a-screw:0..2` 4x faster).
+- Caught regressions: 15 `measured -> refused` from `5443697d5b` (`prepareStroke`: `cafe:0..3`, `night-out:0..3`, `throwing-circle:0,1,3`, `upper-hat:0..3`) plus 9 `refused -> timeout` (`rideMotorcycle`, `a-motorcycle-ride:0,1,3`, `bar-fight:0,1`, `chokehold:0,1,3`).
 
 ## Verified CI run on `ba78e6fff8` (`motion-profile` 49221543581: `780 completing`, `refused = 294`, `timeout = 3`, Draft PR `#5136` Wave 4)
 
