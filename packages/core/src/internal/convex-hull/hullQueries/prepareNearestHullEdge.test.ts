@@ -33,6 +33,6 @@ describe("prepareNearestHullEdge", () => {
 
   test("throws when an empty hull is read", () => {
     const reader = prepareNearestHullEdge([]);
-    assert.throws(() => reader(p(0, 0)));
+    assert.throws(() => reader(p(0, 0)), /nonempty hull/);
   });
 });
