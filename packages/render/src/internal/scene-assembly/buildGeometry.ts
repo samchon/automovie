@@ -123,13 +123,20 @@ export function buildGeometry(
           geo.setAttribute("skinIndex1", new THREE.Uint16BufferAttribute(idx1, 4));
           geo.setAttribute("skinWeight1", new THREE.Float32BufferAttribute(w1, 4));
         } else {
+          // A typed binding uploads in place: the base attribute stores its
+          // array by reference, exactly the dtype the shader contract reads,
+          // where the typed subclasses would copy it element by element.
           geo.setAttribute(
             "skinIndex",
-            new THREE.Uint16BufferAttribute(influences.boneIndices, 4),
+            influences.boneIndices instanceof Uint16Array
+              ? new THREE.BufferAttribute(influences.boneIndices, 4)
+              : new THREE.Uint16BufferAttribute(influences.boneIndices, 4),
           );
           geo.setAttribute(
             "skinWeight",
-            new THREE.Float32BufferAttribute(influences.weights, 4),
+            influences.weights instanceof Float32Array
+              ? new THREE.BufferAttribute(influences.weights, 4)
+              : new THREE.Float32BufferAttribute(influences.weights, 4),
           );
         }
       }
@@ -144,8 +151,8 @@ export function buildGeometry(
         if (mesh.sourceTargets !== undefined)
           geo.userData.automovieSourceTargets = mesh.sourceTargets;
         geo.morphAttributes.position = targets.map(
-          (target: IAutoMovieMeshMorphTarget): THREE.Float32BufferAttribute => {
-            const attribute: THREE.Float32BufferAttribute = morphAttribute(
+          (target: IAutoMovieMeshMorphTarget): THREE.BufferAttribute => {
+            const attribute: THREE.BufferAttribute = morphAttribute(
               target,
               target.positions,
               length,
@@ -163,8 +170,8 @@ export function buildGeometry(
           geo.morphAttributes.normal = targets.map(
             (
               target: IAutoMovieMeshMorphTarget,
-            ): THREE.Float32BufferAttribute => {
-              const attribute: THREE.Float32BufferAttribute =
+            ): THREE.BufferAttribute => {
+              const attribute: THREE.BufferAttribute =
                 target.normals === null
                   ? new THREE.Float32BufferAttribute(length, 3)
                   : morphAttribute(target, target.normals, length);
@@ -188,11 +195,15 @@ export function buildGeometry(
 /** Write the target directly into its upload buffer, one triple per vertex. */
 function morphAttribute(
   target: IAutoMovieMeshMorphTarget,
-  deltas: number[],
+  deltas: number[] | Float32Array,
   length: number,
-): THREE.Float32BufferAttribute {
-  const vertices: readonly number[] | null = target.indices ?? null;
-  if (vertices === null) return new THREE.Float32BufferAttribute(deltas, 3);
+): THREE.BufferAttribute {
+  const vertices: readonly number[] | Uint32Array | null = target.indices ?? null;
+  // A dense typed target uploads in place; anything else converts once.
+  if (vertices === null)
+    return deltas instanceof Float32Array
+      ? new THREE.BufferAttribute(deltas, 3)
+      : new THREE.Float32BufferAttribute(deltas, 3);
   const attribute: THREE.Float32BufferAttribute =
     new THREE.Float32BufferAttribute(length, 3);
   vertices.forEach((v: number, k: number): void => {

@@ -7,6 +7,7 @@ import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinPreparationStage,
   IAutoMovieMark,
+  IAutoMovieMesh,
 } from "@automovie/interface";
 import {
   AutoMovieRenderPreparedModel,
@@ -30,9 +31,12 @@ import { buildHumanCaptureContactMatrix } from "../capture/buildHumanCaptureCont
 import { buildHumanCaptureVisemeMatrix } from "../capture/buildHumanCaptureVisemeMatrix";
 import { humanCaptureSkinOptions } from "../capture/humanCaptureSkinOptions";
 import { humanCaptureSphereDistance } from "../capture/humanCaptureSphereDistance";
+import type { IHumanCaptureSkinFallback } from "../capture/IHumanCaptureSkinFallback";
 import { loadHumanCaptureSkin } from "../capture/loadHumanCaptureSkin";
 import { poseFromCaptureMatrix } from "../capture/poseFromCaptureMatrix";
 import { AutoMovieHumanF1 } from "../generation/AutoMovieHumanF1";
+import { HUMAN_F1_CONSTRUCTION_PARAMS } from "../internal/native-body/f1/HUMAN_F1_CONSTRUCTION_PARAMS";
+import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 
 /*
  * The Human figure as the subjects a draw-only page offers: every person the
@@ -75,60 +79,75 @@ export function subjects(): Readonly<
 
 const RASTER: number = 960;
 
-/** Inputs retained while the capture host loads the skin. */
-interface IMatrixInputs {
-  skin: Promise<IAutoMovieHumanPreparedSkin>;
-  mouth: IAutoMovieHumanOralAnatomy;
-}
+/** The level of detail every drawn subject's skin is realized and pieced at. */
+const SKIN_CHORD: number = 0.001;
 
 /**
- * Release the construction and its intermediate surfaces before assembling
- * render geometry. Only the loader needs the realized mesh and frames.
+ * Start the skin load from its pre-realization spec alone, so a warm cache
+ * hit runs no construction or realization in the page at all. The fallback
+ * closure holds the only reference to the construction inputs, and it dies
+ * with the loader: a hit never pays for them.
  */
 function loadMatrixInputs(
   person: string,
   pose: string,
   phase: (name: string) => void,
-): IMatrixInputs {
+): Promise<IAutoMovieHumanPreparedSkin> {
+  const spec: IHumanSkinPreparationSpec = {
+    revision: person,
+    chord: SKIN_CHORD,
+    piecesChord: SKIN_CHORD,
+    ...humanCaptureSkinOptions(pose),
+    construction: HUMAN_F1_CONSTRUCTION_PARAMS,
+  };
+  return loadHumanCaptureSkin(spec, {
+    entry: "src/executable/prepareHumanSkinArchive.ts",
+    fallback: (): IHumanCaptureSkinFallback =>
+      constructSkinInputs(spec, phase),
+  });
+}
+
+/** Realize the body and pieces once, when only the page itself can prepare. */
+function constructSkinInputs(
+  spec: IHumanSkinPreparationSpec,
+  phase: (name: string) => void,
+): IHumanCaptureSkinFallback {
+  const person: string = spec.revision;
   phase("construction");
   const placed: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble();
   const declared: IAutoMovieHumanF1.IConstruction =
-    AutoMovieHumanF1.constructionFrom(placed);
+    AutoMovieHumanF1.constructionFrom(
+      placed,
+      spec.construction.sampling.layerMm,
+      undefined,
+      spec.construction,
+    );
   phase("realization");
   const real: IAutoMovieConstructionRealization.IRealization =
     AutoMovieCoreConstruction.realize(
       { name: `${person}.body`, root: declared.root, fills: declared.fills },
-      { chord: 0.001, sources: declared.sources },
+      { chord: spec.chord, sources: declared.sources },
     );
   phase("pieces");
   const eyes: IAutoMovieHumanF1.IPiece[] = AutoMovieHumanF1.eyePieces(
     placed,
     real.chains,
-    0.001,
+    spec.piecesChord,
   );
   if (declared.mouth === undefined)
     throw new Error(`${person} declares no mouth to prepare its skin with`);
   const mouth: IAutoMovieHumanOralAnatomy = declared.mouth.mouth;
   const mouthPieces: IAutoMovieHumanF1.IPiece[] =
     AutoMovieHumanF1.mouthPieces(declared);
-  // A failed source can leave a drawable host without the missing anatomy.
-  // Report omissions before the cache can supply an otherwise valid skin.
-  console.info("human.skin.stage " + JSON.stringify({
-    phase: "geometry",
-    diagnostics: real.diagnostics,
-    pieces: [...eyes, ...mouthPieces].map(
-      (piece: IAutoMovieHumanF1.IPiece): IHumanCapturePieceReport => ({
-        name: piece.name,
-        triangles: piece.indices.length / 3,
-        diagnostics: piece.diagnostics,
-      }),
-    ),
-  }));
   return {
-    mouth,
-    skin: loadHumanCaptureSkin(real.mesh, placed.frames, {
-      revision: person,
-      ...humanCaptureSkinOptions(pose),
+    mesh: real.mesh,
+    frames: placed.frames,
+    options: {
+      revision: spec.revision,
+      ...(spec.method === undefined ? {} : { method: spec.method }),
+      ...(spec.correctives === undefined ? {} : { correctives: spec.correctives }),
+      ...(spec.contact === undefined ? {} : { contact: spec.contact }),
+      ...(spec.bodyRig === undefined ? {} : { bodyRig: spec.bodyRig }),
       onContactProgress: (part: string): void => phase(`contact.${part}`),
       onStage: (stage: IAutoMovieHumanSkinPreparationStage): void =>
         console.info("human.skin.stage " + JSON.stringify(stage)),
@@ -136,7 +155,51 @@ function loadMatrixInputs(
       mouthPieces,
       mouth,
       faceLandmarks: AutoMovieHumanF1.faceLandmarks(declared),
-    }),
+      diagnostics: real.diagnostics,
+      pieceDiagnostics: Object.fromEntries(
+        [...eyes, ...mouthPieces].map(
+          (piece: IAutoMovieHumanF1.IPiece): [string, readonly string[]] => [
+            piece.name,
+            piece.diagnostics,
+          ],
+        ),
+      ),
+    },
+  };
+}
+
+/**
+ * Report the construction the resolved skin came from: the realization's
+ * geometry diagnostics and each declared piece's admission. A failed source
+ * can leave a drawable host without the missing anatomy, and a cache hit
+ * must report the same omissions as a cold preparation.
+ */
+function reportSkinGeometry(prepared: IAutoMovieHumanPreparedSkin): void {
+  console.info("human.skin.stage " + JSON.stringify({
+    phase: "geometry",
+    diagnostics: prepared.constructionDiagnostics,
+    pieces: [
+      ...prepared.eyeMeshes.map(
+        (eye): IHumanCapturePieceReport => pieceReport(prepared, eye.name, eye.mesh),
+      ),
+      ...prepared.mouthMeshes.map(
+        (part): IHumanCapturePieceReport => pieceReport(prepared, part.name, part.mesh),
+      ),
+    ],
+  }));
+}
+
+/** One piece's report line: name, triangle count and admission diagnostics. */
+function pieceReport(
+  prepared: IAutoMovieHumanPreparedSkin,
+  name: string,
+  mesh: IAutoMovieMesh,
+): IHumanCapturePieceReport {
+  // Preparation always indexes the declared pieces.
+  return {
+    name,
+    triangles: mesh.indices!.length / 3,
+    diagnostics: prepared.pieceDiagnostics[name] ?? [],
   };
 }
 
@@ -145,16 +208,24 @@ async function buildPoseMatrix(
   pose: string,
 ): Promise<IAutoMovieRenderDrawScene> {
   const start: number = performance.now();
-  // Realization runs before both cold and cached skin loads. Mark phase
-  // entry so a timeout still identifies the last operation that started.
+  // A warm cache load runs no realization at all; a cold one realizes inside
+  // the loader's fallback. Mark phase entry so a timeout still identifies
+  // the last operation that started.
   function phase(name: string): void {
     console.info("human.skin.stage " + JSON.stringify({
       phase: name,
       subjectElapsedMs: performance.now() - start,
     }));
   }
-  const { skin, mouth }: IMatrixInputs = loadMatrixInputs(person, pose, phase);
-  const prepared: IAutoMovieHumanPreparedSkin = await skin;
+  const prepared: IAutoMovieHumanPreparedSkin = await loadMatrixInputs(
+    person,
+    pose,
+    phase,
+  );
+  // The skin carries the construction's provenance, so a cache hit reports
+  // the same geometry diagnostics a cold preparation would.
+  reportSkinGeometry(prepared);
+  const mouth: IAutoMovieHumanOralAnatomy = prepared.mouth;
   phase("render");
   const template: IAutoMovieRenderPreparedModel =
     AutoMovieRenderPreparedModel.prepare(prepared.model);

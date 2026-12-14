@@ -9,21 +9,24 @@
  * `radius` outside.
  */
 export interface IAutoMovieImplicitRegion {
-  /** Centres, `[x, y, z, ...]`, rest metres. */
-  centres: number[];
+  /** Centres, `[x, y, z, ...]`, rest metres. A decoded skin may carry a `Float64Array` view. */
+  centres: number[] | Float64Array;
 
-  /** The weight of each centre's cubic. */
-  alphas: number[];
+  /** The weight of each centre's cubic. A decoded skin may carry a `Float64Array` view. */
+  alphas: number[] | Float64Array;
 
-  /** The vector weight of each centre's cubic gradient, `[x, y, z, ...]`. */
-  betas: number[];
+  /**
+   * The vector weight of each centre's cubic gradient, `[x, y, z, ...]`.
+   * A decoded skin may carry a `Float64Array` view.
+   */
+  betas: number[] | Float64Array;
 
   /** The compact support's radius, metres. */
   radius: number;
 
   /**
    * Rest bounds where the field is nonzero, `[minX, minY, minZ, maxX, maxY,
-   * maxZ]`, metres.
+   * maxZ]`, metres. A decoded skin may carry a `Float64Array` view.
    */
-  bounds: number[];
+  bounds: number[] | Float64Array;
 }

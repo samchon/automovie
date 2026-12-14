@@ -51,7 +51,8 @@ export function validateMeshTargets(
         target.name,
       );
     names.add(target.name);
-    const indices: number[] | null = target.indices ?? null;
+    const indices: readonly number[] | Uint32Array | null =
+      target.indices ?? null;
     if (indices !== null)
       indices.forEach((index: number, k: number): void => {
         if (!Number.isInteger(index) || index < 0 || index >= vertexCount)

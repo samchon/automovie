@@ -216,7 +216,7 @@ test("baked contact excludes sub-threshold rest offsets from sparse supports", (
   assert.ok(contacts.length > 0);
   for (const target of contacts) {
     assert.ok(target.indices !== null && target.indices !== undefined);
-    const p: number[] = target.positions;
+    const p: readonly number[] | Float32Array = target.positions;
     for (let k: number = 0; k < p.length; k += 3) {
       const shift: number = Math.hypot(p[k]!, p[k + 1]!, p[k + 2]!);
       assert.ok(

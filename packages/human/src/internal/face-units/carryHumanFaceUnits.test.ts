@@ -178,7 +178,7 @@ describe("carryHumanFaceUnits", (): void => {
       );
       const target = carried.get(source.name);
       const at: Map<number, number> = new Map(
-        (target?.indices ?? []).map((v: number, r: number) => [v, r]),
+        Array.from(target?.indices ?? [], (v: number, r: number): [number, number] => [v, r]),
       );
       for (let v: number = 0; v < count; ++v) {
         const d: number[] = [0, 0, 0];

@@ -1,3 +1,4 @@
+import type { IAutoMovieConstructionDiagnostic } from "../construction/IAutoMovieConstructionDiagnostic";
 import type { IAutoMovieMesh } from "../model/IAutoMovieMesh";
 import type { IAutoMovieModel } from "../model/IAutoMovieModel";
 import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
@@ -6,6 +7,7 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieHumanMaterialCoordinate } from "./IAutoMovieHumanMaterialCoordinate";
+import type { IAutoMovieHumanOralAnatomy } from "./IAutoMovieHumanOralAnatomy";
 import type { IAutoMovieHumanPreparedSkinEye } from "./IAutoMovieHumanPreparedSkinEye";
 import type { IAutoMovieHumanPreparedSkinJaw } from "./IAutoMovieHumanPreparedSkinJaw";
 import type { IAutoMovieHumanPreparedSkinMouthPart } from "./IAutoMovieHumanPreparedSkinMouthPart";
@@ -90,6 +92,25 @@ export interface IAutoMovieHumanPreparedSkin {
   readonly discardedWeightStats: Readonly<
     Record<string, IAutoMovieHumanSkinDiscardSummary>
   >;
+
+  /**
+   * The oral anatomy the skin was opened along, retained so a loaded skin
+   * still supplies the capture flow's mouth matrices without regenerating
+   * anatomy.
+   */
+  readonly mouth: IAutoMovieHumanOralAnatomy;
+
+  /**
+   * The realization's geometry diagnostics, retained so a loaded skin still
+   * reports the construction it came from.
+   */
+  readonly constructionDiagnostics: readonly IAutoMovieConstructionDiagnostic[];
+
+  /**
+   * Each declared eye or mouth piece's construction diagnostics by piece
+   * name, retained with the same provenance as `constructionDiagnostics`.
+   */
+  readonly pieceDiagnostics: Readonly<Record<string, readonly string[]>>;
 
   /** The material coordinate of one `bodyMesh` vertex, built on request. */
   coordinate(vertex: number): IAutoMovieHumanMaterialCoordinate;

@@ -19,7 +19,7 @@ export function humanSpeechLining(prepared: IAutoMovieHumanPreparedSkin): IAutoM
   vertices.forEach((v: number, i: number): void => {
     local.set(v, i);
   });
-  function gather(values: number[], stride: number): number[] {
+  function gather(values: ArrayLike<number>, stride: number): number[] {
     const result: number[] = new Array(vertices.length * stride);
     vertices.forEach((v: number, i: number): void => {
       for (let k: number = 0; k < stride; ++k)
@@ -30,7 +30,7 @@ export function humanSpeechLining(prepared: IAutoMovieHumanPreparedSkin): IAutoM
   const targets: IAutoMovieMeshMorphTarget[] = [];
   for (const target of body.targets ?? []) {
     if (target.name !== "jaw_open_corrective" && !target.name.startsWith("viseme_")) continue;
-    const sparse: number[] | undefined = target.indices ?? undefined;
+    const sparse: readonly number[] | Uint32Array | undefined = target.indices ?? undefined;
     let positions: number[];
     if (sparse === undefined) positions = gather(target.positions, 3);
     else {

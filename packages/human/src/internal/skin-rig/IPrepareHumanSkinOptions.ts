@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanFaceLandmarks,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanSkinPreparationStage,
@@ -77,4 +78,16 @@ export interface IPrepareHumanSkinOptions {
    * onto the skin: its targets and its `head` and `jaw` weights.
    */
   faceLandmarks: IAutoMovieHumanFaceLandmarks;
+
+  /**
+   * The realization's geometry diagnostics, retained on the prepared skin as
+   * provenance so a loaded skin still reports the construction it came from.
+   */
+  diagnostics?: readonly IAutoMovieConstructionDiagnostic[];
+
+  /**
+   * Each declared eye or mouth piece's construction diagnostics by piece
+   * name, retained with the same provenance.
+   */
+  pieceDiagnostics?: Readonly<Record<string, readonly string[]>>;
 }

@@ -181,7 +181,12 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     const end: number = right.coordinate(lip).station;
     assert.ok(Math.abs(end - 1) < 1e-12, `upper lip station ${end}`);
     assert.deepEqual(right.bodyMesh.indices, source.indices);
-    assert.deepEqual(right.bodyMesh.positions, source.positions);
+    // Preparation quantizes base attributes to single precision for the
+    // compact archive; compare against the exactly quantized source.
+    assert.deepEqual(
+      right.bodyMesh.positions,
+      source.positions.map((v: number): number => Math.fround(v)),
+    );
     const a: IAutoMovieHumanSkinInstance = left.instantiate();
     const b: IAutoMovieHumanSkinInstance = right.instantiate();
     try {
@@ -255,7 +260,11 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();
     const globe: Float64Array = instance.partPositions("eye.globe");
     for (let i: number = 0; i < positions.length; ++i)
-      assert.ok(Math.abs(globe[i]! - positions[i]!) < 1e-12);
+      // Preparation quantizes base attributes to single precision for the
+      // compact archive: a metre-scale coordinate moves by at most half a
+      // binary32 ulp, about 1.2e-7 m. The rigid placement itself reproduces
+      // the input within 2.3e-10 m, so 2e-7 admits exactly the quantization.
+      assert.ok(Math.abs(globe[i]! - positions[i]!) < 2e-7);
     instance.dispose();
   });
 
@@ -315,13 +324,16 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.equal(tongueHelpers.size, 11);
     assert.equal(prepared.tongueMotions.length > 0, true);
     for (const part of prepared.mouthMeshes) {
-      assert.equal(part.mesh.positions[0], 0.09);
+      // Preparation quantizes base attributes to single precision for the
+      // compact archive; the authored coordinate survives as its binary32 value.
+      assert.equal(part.mesh.positions[0], Math.fround(0.09));
       const skin = part.mesh.skin!;
       assert.equal(skin.joints[0], part.bone);
-      for (let v: number = 0; v < skin.weights.length / 4; ++v)
-        assert.ok(
-          Math.abs(skin.weights.slice(4 * v, 4 * v + 4).reduce((a, b) => a + b) - 1) < 1e-12,
-        );
+      for (let v: number = 0; v < skin.weights.length / 4; ++v) {
+        let sum: number = 0;
+        for (let k: number = 0; k < 4; ++k) sum += skin.weights[4 * v + k]!;
+        assert.ok(Math.abs(sum - 1) < 1e-6);
+      }
       if (part.name === "mouth.tongue")
         assert.ok(skin.joints.slice(1).every((j) => tongueHelpers.has(j)));
       else {
@@ -996,7 +1008,10 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         assert.ok(skin.joints[skin.boneIndices[k]!] !== undefined);
         sum += skin.weights[k]!;
       }
-      assert.ok(Math.abs(sum - 1) < 1e-12);
+      // Weights quantize to binary32 once at preparation for the compact
+      // archive. Eight slots round by at most one half-ulp each, under 5e-7
+      // in total; admission tolerates 1e-6.
+      assert.ok(Math.abs(sum - 1) < 1e-6);
     }
     const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();
     const loaded: IAutoMovieHumanSkinInstance = restored.instantiate();
@@ -1035,6 +1050,10 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     // changed 16 quantized leg contacts by at most 0.061 micrometres.
     // Neither change moved a target outside contact. Carrying the face units
     // by degree-one moving least squares (#5089) changed only the targets.
+    // The compact archive (#5148) quantizes once at preparation: normals and
+    // target deltas hold binary32 values and weights hash from their binary32
+    // values, so those three pins moved while the integer bone indices and
+    // physical aliases kept theirs.
     // Integer values hash exactly. Round normals and deltas to 1e-9 and weights
     // to 1e-7 before hashing.
     const tube: ReturnType<typeof createHumanSkinTubeMesh> =
@@ -1079,14 +1098,21 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     );
     const mesh: IAutoMovieMesh = prepared.bodyMesh;
     assert.equal(mesh.positions.length, rest.length);
+    // Preparation quantizes base attributes to single precision for the
+    // compact archive: a metre-scale coordinate moves by at most half a
+    // binary32 ulp, about 1.2e-7 m, far below any micrometre clearance.
     for (let i: number = 0; i < rest.length; ++i)
       assert.ok(
-        Math.abs(mesh.positions[i]! - rest[i]!) < 1e-12,
-        `Rest coordinate ${i} changed by at least 1e-12 m`,
+        Math.abs(mesh.positions[i]! - rest[i]!) < 2e-7,
+        `Rest coordinate ${i} changed by at least 2e-7 m`,
       );
-    const rounded = (values: readonly number[], step: number): number[] =>
-      values.map((value: number): number => Math.round(value / step));
-    const digest = (values: readonly number[]): string =>
+    const rounded = (values: ArrayLike<number>, step: number): number[] => {
+      const out: number[] = new Array<number>(values.length);
+      for (let i: number = 0; i < values.length; ++i)
+        out[i] = Math.round(values[i]! / step);
+      return out;
+    };
+    const digest = (values: ArrayLike<number>): string =>
       createHash("sha256")
         .update(Buffer.from(Float64Array.from(values).buffer))
         .digest("hex");
@@ -1116,15 +1142,15 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       {
         vertices: 11128,
         normals:
-          "08ff8bb2869d814926bff466792c0b7d4c1e0b2445565c79524c64b26ffcf9d4",
+          "90093bf70e3bd311f0a8268fb9a533beeb1801b89c6fcc5d96d0181227350a46",
         boneIndices:
           "3011584aafa9f2166dffbfefd9fb711754034f625a2484adedc4dc0bb0c41ea2",
         weights:
-          "7aed0a1cf1a80139134cedca146e1543f772bc3fdad605d13503a36e0b0a7816",
+          "15f204d36ad6f6212e47e203fb1e2dcc2cac944caedbc4d6553b8795867ecf6e",
         physical:
           "678b0d265c8a7bfdb5c30fee45e046289917306f3966c12998dd77fa12cb4632",
         targets:
-          "11d718a38cecf92bab04d3f5065b4a83b384bea495af352c87f204a2aaabbca8",
+          "b9d701599c10ab416426d39148071b2e0ab1b3b275821bd070a4a384899eea55",
       },
     );
   });

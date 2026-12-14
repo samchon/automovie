@@ -72,7 +72,8 @@ describe("prepareSkinJacobians", () => {
         [0, 1, 2],
         new Float64Array(27),
       );
-      const delta: readonly number[] = source.targets![0]!.positions;
+      const delta: readonly number[] | Float32Array =
+        source.targets![0]!.positions;
       for (let v: number = 0; v < 3; ++v)
         for (let row: number = 0; row < 3; ++row) {
           let carried: number = 0;
