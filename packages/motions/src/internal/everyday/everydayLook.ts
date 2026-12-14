@@ -1,8 +1,10 @@
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanLook,
   IAutoMovieResult,
@@ -21,9 +23,10 @@ import { LOOK_HOLD } from "./LOOK_HOLD";
  * something seen or heard, after the performer's reaction time: the
  * orienting response of a bystander.
  *
- * Preserves the performer's entered base (whether an active standing stance,
- * seated, kneeling, or carried) rather than resetting a standing performer to
- * quiet attention-pose.
+ * Preserves the performer's entered base when seated, kneeling, carried,
+ * holding a prop, or standing in an active posture (bent knees, pitched/leaning
+ * trunk, or raised arm), while letting a neutral or resting upright standing
+ * entry settle its free arms cleanly on `Base.stand`.
  */
 export function everydayLook(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLook.IParams>,
@@ -33,6 +36,8 @@ export function everydayLook(
     context.params.recruit ?? "auto";
   const standing: boolean =
     context.carrier === undefined && context.entry.base.kind === "standing";
+  const preserveEnteredStanding: boolean =
+    standing && isActiveStandingLookEntry(context.body, context.entry);
   const hanging: readonly AutoMovieHumanSide[] = standing
     ? (["left", "right"] as const).filter(
         (side: AutoMovieHumanSide): boolean =>
@@ -57,7 +62,7 @@ export function everydayLook(
   if (!oriented.success) return withContactWarnings(oriented, focus);
   const { phases, timing }: AutoMovieMotionHumanLook.IOriented = oriented.value;
   const action: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    // A look holds no contact beyond the entered base, so it can be cut anywhere.
+    // A look holds no contact beyond the base, so it can be cut anywhere.
     interrupts: {
       any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
       walk: [
@@ -81,7 +86,10 @@ export function everydayLook(
     // recruits it.
     overlay: true,
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    base:
+      standing && !preserveEnteredStanding
+        ? AutoMovieMotionHumanBase.stand(context, { phases })
+        : AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
       AutoMovieMotionHumanLook.at(context, {
         phases,
@@ -103,3 +111,77 @@ export function everydayLook(
   });
   return withContactWarnings(action, focus, oriented);
 }
+
+/**
+ * Whether a standing entry holds a prop or an active athletic/raised posture
+ * (bent knees, pitched/leaning trunk, or forward/outward raised upper arm)
+ * that `Base.stand` would erase into neutral attention-pose.
+ *
+ * Unrelaxed straight-down arms (`[0, 0, 0]`) or pocketed/behind-hip resting
+ * arms return false so `Base.stand` settles them clear of the hips/thighs.
+ */
+function isActiveStandingLookEntry(
+  body: IAutoMovieMotionHumanBody,
+  entry: IAutoMovieMotionHumanActionContext["entry"],
+): boolean {
+  if (entry.holds.left !== undefined || entry.holds.right !== undefined)
+    return true;
+  if (
+    Math.abs(entry.posture.pitch ?? 0) > ACTIVE_TRUNK_DEGREES ||
+    Math.abs(entry.posture.roll ?? 0) > ACTIVE_TRUNK_DEGREES
+  )
+    return true;
+  for (const bone of ["spine", "chest"] as const) {
+    const actual: readonly [number, number, number] = readEntryJoint(entry, bone);
+    const neutral: readonly [number, number, number] =
+      body.upright.joints[bone] ?? ZERO_ANGLES;
+    if (
+      Math.abs(actual[0] - neutral[0]) > ACTIVE_TRUNK_DEGREES ||
+      Math.abs(actual[1] - neutral[1]) > ACTIVE_TRUNK_DEGREES
+    )
+      return true;
+  }
+  for (const bone of ["leftLowerLeg", "rightLowerLeg"] as const) {
+    const actual: readonly [number, number, number] = readEntryJoint(entry, bone);
+    if (Math.abs(actual[0]) > ACTIVE_KNEE_DEGREES) return true;
+  }
+  for (const side of ["left", "right"] as const) {
+    const upper: readonly [number, number, number] = readEntryJoint(
+      entry,
+      `${side}UpperArm`,
+    );
+    const flexion: number = wrapSignedDegrees(upper[0]);
+    const abduction: number = wrapSignedDegrees(upper[1]);
+    // Ignore Euler-wrapped behind-hip/pocket orientations (|abduction| > 90)
+    // and straight-down unrelaxed arms near 0 deg; preserve genuinely raised
+    // forward or abducted arms.
+    if (
+      Math.abs(abduction) <= 90 &&
+      ((flexion > ACTIVE_ARM_FLEXION_DEGREES && flexion <= 145) ||
+        abduction > ACTIVE_ARM_ABDUCTION_DEGREES)
+    )
+      return true;
+  }
+  return false;
+}
+
+function readEntryJoint(
+  entry: IAutoMovieMotionHumanActionContext["entry"],
+  bone: AutoMovieHumanoidBone,
+): readonly [number, number, number] {
+  const posed = entry.pose.joints.find((j) => j.bone === bone);
+  if (posed !== undefined)
+    return [posed.flexion ?? 0, posed.abduction ?? 0, posed.twist ?? 0];
+  return entry.posture.joints[bone] ?? ZERO_ANGLES;
+}
+
+function wrapSignedDegrees(angle: number): number {
+  const wrapped: number = ((angle + 180) % 360 + 360) % 360 - 180;
+  return wrapped === -180 ? 180 : wrapped;
+}
+
+const ZERO_ANGLES: readonly [number, number, number] = [0, 0, 0];
+const ACTIVE_TRUNK_DEGREES: number = 10;
+const ACTIVE_KNEE_DEGREES: number = 22;
+const ACTIVE_ARM_FLEXION_DEGREES: number = 20;
+const ACTIVE_ARM_ABDUCTION_DEGREES: number = 25;
