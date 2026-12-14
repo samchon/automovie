@@ -1,6 +1,33 @@
 # What the motion profiles establish
 
-The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs, and [Campaign #5135](../optimization/campaign-5135.md) tracks Draft PR #5136 on `campaign/post-5016-convergence`. Use the verified CI run on `6e5df8b59b` below alongside `e91a538aea`, `c609104e24`, `2fb3c99b9d`, `ba78e6fff8`, `23603862c7`, `7158595b65`, `c5ba8d2a2a`, `a1d45d6ff0`, `544f579587`, `93802c6318`, `48ffa6eac2`, `e23c112407`, `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep every checkpoint strictly separated.
+The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs, and [Campaign #5135](../optimization/campaign-5135.md) tracks Draft PR #5136 on `campaign/post-5016-convergence`. Use the verified CI run on `da56f387a5` below alongside `6e5df8b59b`, `e91a538aea`, `c609104e24`, `2fb3c99b9d`, `ba78e6fff8`, `23603862c7`, `7158595b65`, `c5ba8d2a2a`, `a1d45d6ff0`, `544f579587`, `93802c6318`, `48ffa6eac2`, `e23c112407`, `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep every checkpoint strictly separated.
+
+## Verified CI run on `da56f387a5` (`motion-profile` 49254408226: `921 completing` [85.5%], `869 measured`, `timeout = 2`, Draft PR `#5136` Wave 9)
+
+[Motion profile 49254408226](https://github.com/samchon/automovie/actions/runs/49254408226) ran on pushed head `da56f387a5` (Draft PR `#5136` Wave 9) in 12.0 min. Companion `test-build` [49254408162](https://github.com/samchon/automovie/actions/runs/49254408162) (1.9 min), `build` [49254408249](https://github.com/samchon/automovie/actions/runs/49254408249) (2.9 min) and `e2e` [49254408362](https://github.com/samchon/automovie/actions/runs/49254408362) (6.1 min) all passed; companion [test-run 49254408126](https://github.com/samchon/automovie/actions/runs/49254408126) is still finishing.
+
+| Metric | Prod `6e5eef9ea8` (49115520550) | Pass 1 `22f5fc378e` (49131861870) | Open `a1d45d6ff0` (49203782725) | Wave 8 `6e5df8b59b` (49245939856) | Wave 9 `da56f387a5` (49254408226) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Total rows | 1,038 | 1,030 | 1,077 | 1,077 | 1,077 |
+| Measured (within budget) | 439 | 571 | 683 | 855 | 869 |
+| Slow | 32 | 23 | 48 | 58 | 52 |
+| Completing (`measured + slow`) | 471 | 594 | 731 | 913 | 921 |
+| Refused | 385 | 394 | 337 | 154 | 154 |
+| Timeout | 26 | 25 | 9 | 10 | 2 |
+| Error | 2 | 0 | 0 | 0 | 0 |
+| Missing | 154 | 17 | 0 | 0 | 0 |
+| Prep < 10 ms / < 100 ms | 33 / 104 | 67 / 174 | 78 / 229 | 81 / 243 | 88 / 245 |
+
+Matched CI aggregates on `da56f387a5`:
+- vs `6e5eef9ea8` (Prod -> Wave 9, n = 465): prep `1,610.30 -> 593.08 s` (2.72x), sample `71.50 -> 59.93 s` (1.19x), elapsed `1,684.52 -> 655.23 s` (2.57x).
+- vs `6e5df8b59b` (Wave 8 -> Wave 9, n = 898): prep `2,528.00 -> 2,231.36 s` (1.13x), sample `160.20 -> 164.65 s` (0.97x), elapsed `2,693.03 -> 2,400.99 s` (1.12x).
+
+Key outcomes on `da56f387a5`:
+- All-time records: `921 / 1,077` completing (85.5%, `869 measured` + `52 slow`, +8 net vs Wave 8 / +450 vs prod), `timeout` slashed to `2` (`kitchen-and-yard:1,2`, -8 vs Wave 8 / -24 vs prod = -92%), `refused = 154` (-231 vs prod), `error = 0`, `missing = 0`, record `<10 ms` / `<100 ms` prep = `88 / 245`.
+- 23 newly completing: all 6 Wave 8 `LOST` recovered (`fixture:signOfCross`, `human:hostageHold`, `scene:gymnastics-floor:2`, `scene:load-the-washer:0`, `scene:meeting:2`, `scene:reload-drill:2`) plus `a-motorcycle-ride:2,3` (now 4/4, `:0` `119.11 -> 9.89 s`, `human:rideMotorcycle` 2.24 s), `drop-test:0..3` (4/4), `partner-dance:0..3` (4/4), `rowing:0..3` (4/4), `shoulder-greeting:2`, `sparring:3`.
+- 11 `slow -> measured`: `a-motorcycle-ride:0` (`119.11 -> 9.89 s`), `line-volley:0` (`10.95 -> 7.54 s`), `line-volley:3` (`10.71 -> 7.08 s`), `chariot:2` (`10.98 -> 2.78 s`), `cavalry-charge:0` (`52.35 -> 35.47 s`), `cloth-and-rope:2,3`, `driving-a-screw:2`, `park-a-cart:1`, `volleyball:1`, `human:taken`.
+- 15 `LOST` regressions (routed to `timing` and `limbs`): `collect-and-shoot:0..3` (4), `boxing-class:2,3`, `boxing-counters:2`, `sparring:0,2`, `longsword-duel:2`, `load-the-washer:1`, `mounted-archery:0,1`, `farewell:1` (10.3 mm), `stage-brawl:1`.
+- `bar-fight:0..3`: 0 timeouts (`:0` `timeout -> refused`), all 4 refused on `joe.grab#1` arm/finger overlap.
 
 ## Verified CI run on `6e5df8b59b` (`motion-profile` 49245939856: `913 completing` [84.8%], `855 measured`, `refused = 154`, Draft PR `#5136` Wave 8)
 
