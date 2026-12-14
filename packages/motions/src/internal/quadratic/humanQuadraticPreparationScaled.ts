@@ -43,16 +43,20 @@ export function humanQuadraticPreparationScaled(
       ? equilibrateHumanQuadraticProgram(problem, admitted, lo, last, scaling)
       : last;
   const core: IHumanQuadraticPreparationCore = prepared.core;
-  const hi: Float64Array = new Float64Array(core.m);
-  const weight: Float64Array = new Float64Array(core.m);
-  problem.rows.forEach(
-    (row: IAutoMovieMotionHumanQuadraticProgram.IRow, r: number): void => {
-      lo[r] = row.l * core.e[r]!;
-      hi[r] = row.u * core.e[r]!;
-      weight[r] =
-        row.weight === undefined ? -1 : (core.c * row.weight) / core.e[r]!;
-    },
-  );
+  const m: number = core.m;
+  const hi: Float64Array = new Float64Array(m);
+  const weight: Float64Array = new Float64Array(m);
+  const rows: readonly IAutoMovieMotionHumanQuadraticProgram.IRow[] =
+    problem.rows;
+  const e: Float64Array = core.e;
+  const c: number = core.c;
+  for (let r: number = 0; r < m; ++r) {
+    const row: IAutoMovieMotionHumanQuadraticProgram.IRow = rows[r]!;
+    const er: number = e[r]!;
+    lo[r] = row.l * er;
+    hi[r] = row.u * er;
+    weight[r] = row.weight === undefined ? -1 : (c * row.weight) / er;
+  }
   return { scaled: { ...core, lo, hi, weight }, prepared };
 }
 

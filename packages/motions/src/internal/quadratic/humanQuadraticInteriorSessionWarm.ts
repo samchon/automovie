@@ -28,21 +28,33 @@ export function humanQuadraticInteriorSessionWarm(
   bound: Float64Array,
 ): IStart | undefined {
   const ends: number = live.length;
-  if (point.x.length !== s.n || point.t.length !== ends) return undefined;
-  const x: Float64Array = point.x.map(
-    (v: number, i: number): number => v / s.d[i]!,
-  );
+  const n: number = s.n;
+  const m: number = s.m;
+  if (point.x.length !== n || point.t.length !== ends) return undefined;
+  const x: Float64Array = new Float64Array(n);
+  const sd: Float64Array = s.d;
+  const px: Float64Array = point.x;
+  for (let i: number = 0; i < n; ++i) x[i] = px[i]! / sd[i]!;
   const t: Float64Array = new Float64Array(ends);
   const lambda: Float64Array = new Float64Array(ends);
   const e: Float64Array = new Float64Array(ends);
   const nu: Float64Array = new Float64Array(ends);
-  const value: Float64Array = new Float64Array(s.m);
-  for (let r: number = 0; r < s.m; ++r) {
-    let sum: number = 0;
-    const end: number = s.start[r + 1]!;
-    for (let a: number = s.start[r]!; a < end; ++a)
-      sum += s.vals[a]! * x[s.cols[a]!]!;
-    value[r] = sum;
+  const value: Float64Array = new Float64Array(m);
+  const rowStart: Int32Array = s.start;
+  const cols: Int32Array = s.cols;
+  const vals: Float64Array = s.vals;
+  const singleton: Int32Array = s.singleton;
+  for (let r: number = 0; r < m; ++r) {
+    const single: number = singleton[r]!;
+    if (single >= 0) {
+      value[r] = vals[single]! * x[cols[single]!]!;
+    } else {
+      let sum: number = 0;
+      const end: number = rowStart[r + 1]!;
+      for (let a: number = rowStart[r]!; a < end; ++a)
+        sum += vals[a]! * x[cols[a]!]!;
+      value[r] = sum;
+    }
   }
 
   // The slacks at the new bounds and the multipliers on this scaling.
