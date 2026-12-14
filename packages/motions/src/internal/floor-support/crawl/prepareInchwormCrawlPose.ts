@@ -15,6 +15,9 @@ import { prepareHumanFootPivot } from "../../foot-support/prepareHumanFootPivot"
 import {
   prepareHumanFootOffset,
 } from "../../jump/prepareHumanFootOffset";
+import { prepareStrikingTrunkBones } from "../../striking-body/prepareStrikingTrunkBones";
+import { prepareDirectArmIk } from "../../support-contacts/prepareDirectArmIk";
+import { prepareDirectLegIk } from "../../support-contacts/prepareDirectLegIk";
 import type { ICrawlChain } from "./ICrawlChain";
 import type { ICrawlChainShape } from "./ICrawlChainShape";
 import { INCHWORM_KNEE_FLEXION } from "./INCHWORM_KNEE_FLEXION";
@@ -72,8 +75,23 @@ export function prepareInchwormCrawlPose(
     prepareCrawlRootForHips(body);
   const posed: ReturnType<typeof prepareCrawlTrunkPosture> =
     prepareCrawlTrunkPosture(body, yaw);
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body);
+  const trunkBones = prepareStrikingTrunkBones(body, [
+    "hips",
+    "spine",
+    "chest",
+    "upperChest",
+    "leftUpperLeg",
+    "leftLowerLeg",
+    "rightUpperLeg",
+    "rightLowerLeg",
+    "leftShoulder",
+    "leftUpperArm",
+    "rightShoulder",
+    "rightUpperArm",
+  ]);
+  const directLeg = prepareDirectLegIk(body);
+  const directArm = prepareDirectArmIk(body, 15);
+  let resolve: ReturnType<typeof prepareResolveHumanPosture> | undefined;
   return (
     feet: Record<AutoMovieHumanSide, number>,
     wrists: Record<AutoMovieHumanSide, number>,
@@ -135,8 +153,41 @@ export function prepareInchwormCrawlPose(
       left: palm("left"),
       right: palm("right"),
     });
+    const bones = trunkBones({ ...placed, limbs: {} });
+    const directJoints: IAutoMovieMotionHumanPosture["joints"] = {
+      ...placed.joints,
+    };
+    const remainingLimbs: IAutoMovieMotionHumanPosture["limbs"] = {};
+    let hasRemaining: boolean = false;
+    for (const side of sides) {
+      const legGoal = placed.limbs[`${side}Leg`];
+      if (
+        legGoal !== undefined &&
+        (legGoal.rotation === undefined ||
+          legGoal.bend === undefined ||
+          !directLeg(side, bones, legGoal.point, legGoal.rotation, legGoal.bend, directJoints))
+      ) {
+        remainingLimbs[`${side}Leg`] = legGoal;
+        hasRemaining = true;
+      }
+      const armGoal = placed.limbs[`${side}Arm`];
+      if (
+        armGoal !== undefined &&
+        (armGoal.rotation === undefined ||
+          armGoal.bend === undefined ||
+          !directArm(side, bones, armGoal.point, armGoal.rotation, armGoal.bend, directJoints))
+      ) {
+        remainingLimbs[`${side}Arm`] = armGoal;
+        hasRemaining = true;
+      }
+    }
+    if (!hasRemaining) return { pitch: posture.pitch, roll: 0, joints: directJoints };
     const joints: IAutoMovieMotionHumanLieDown.IPose["joints"] = {};
-    for (const j of resolve(placed).pose.joints)
+    for (const j of (resolve ??= prepareResolveHumanPosture(body))({
+      ...placed,
+      joints: directJoints,
+      limbs: remainingLimbs,
+    }).pose.joints)
       joints[j.bone] = [j.flexion ?? 0, j.abduction ?? 0, j.twist ?? 0];
     return { pitch: posture.pitch, roll: 0, joints };
   };

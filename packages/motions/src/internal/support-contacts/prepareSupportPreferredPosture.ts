@@ -13,8 +13,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanCollidersLowest } from "../collider-placement/bounds/prepareHumanCollidersLowest";
 import { ROPE_TRAVERSE_MONKEY } from "../jump-rope/ROPE_TRAVERSE_MONKEY";
 import type { IForm } from "./IForm";
@@ -45,8 +45,8 @@ export function prepareSupportPreferredPosture(
   place: SupportContactPlace,
 ) => IAutoMovieMotionHumanPosture {
   const form: SupportContactForm = prepareSupportContactForm(body, false);
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body);
+  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
+    prepareAssembleHumanPosture(body);
   const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   const lowestOf: ReturnType<typeof prepareHumanCollidersLowest> =
     prepareHumanCollidersLowest(body);
@@ -101,7 +101,7 @@ export function prepareSupportPreferredPosture(
       joints: { ...base.joints, ...body.relaxed, ...preferred.joints },
       limbs: {},
     };
-    const frames: IAutoMovieResolvedBones = bonesOf(resolve(shape).pose);
+    const frames: IAutoMovieResolvedBones = bonesOf(assemble(shape).pose);
     const lowest: number = lowestOf(frames);
     const forms: readonly IForm[] = stance.contacts.map(
       (contact: ISupportContactPlaced): IForm => ({

@@ -15,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
+import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { ISupportContactPoint } from "./ISupportContactPoint";
@@ -53,10 +54,20 @@ export function prepareSupportContactPoints(
     ({ bone }: ITargetPoint): AutoMovieHumanoidBone => bone,
   );
   const frames: IHumanPoseBones = preparePoseBones(body, requested);
+  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
+    prepareAssembleHumanPosture(body);
   let resolve: ReturnType<typeof prepareResolveHumanPosture> | undefined;
   return (posture: IAutoMovieMotionHumanPosture, displayed?: IAutoMoviePose): IAutoMovieVector3[] => {
+    const hasLimbs: boolean =
+      posture.limbs.leftLeg !== undefined ||
+      posture.limbs.rightLeg !== undefined ||
+      posture.limbs.leftArm !== undefined ||
+      posture.limbs.rightArm !== undefined;
     const bones: IAutoMovieResolvedBones = frames(
-      displayed ?? (resolve ??= prepareResolveHumanPosture(body, requested))(posture).pose,
+      displayed ??
+        (hasLimbs
+          ? (resolve ??= prepareResolveHumanPosture(body, requested))(posture).pose
+          : assemble(posture).pose),
     );
     return targets.map(({ index, point }: ITargetPoint): IAutoMovieVector3 => {
       const bone: IAutoMovieResolvedBone = bones[index]!;

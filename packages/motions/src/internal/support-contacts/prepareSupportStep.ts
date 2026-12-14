@@ -87,6 +87,11 @@ export function prepareSupportStep(
   ]);
   let fullBones: ReturnType<typeof preparePoseBones> | undefined;
   let fullResolve: ReturnType<typeof prepareResolveHumanPosture> | undefined;
+  // Deterministic within-plan deduplication of already-solved fixed-floor lift
+  // keys keyed by value (kept support parts + rounded anchor/swing coordinates
+  // + boundary orientation). Every reused candidate is still validated against
+  // the full body-fit merit inside `solve(...)`.
+  const solvedLifts: Map<string, IAutoMovieMotionHumanPosture> = new Map();
   return (props: ISupportStepProps): IStepResult => {
     const { kept, added, stance } = props;
     // The floor places so far, which the places of the key before and of the
@@ -410,6 +415,25 @@ export function prepareSupportStep(
               : foot.level(toeGoal.goal),
         );
       }
+      const liftKey: string | undefined =
+        boundary === undefined
+          ? undefined
+          : `${Math.round(boundary.yaw)}:${Math.round(boundary.pitch)}:${Math.round(boundary.roll)}|${kept
+              .map((c: ISupportContactPlaced): string => {
+                const pt = oldPlace(c);
+                return pt === null
+                  ? c.part
+                  : `${c.part}:${Math.round(pt.x * 200)},${Math.round(pt.z * 200)}`;
+              })
+              .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0))
+              .join(",")}|${swings
+              .map(
+                (s: IAutoMovieMotionHumanBodyFitTypes.ITarget): string =>
+                  `${s.bone}:${Math.round(s.goal.x * 200)},${Math.round(s.goal.y * 200)},${Math.round(s.goal.z * 200)}`,
+              )
+              .join(";")}`;
+      const repeatedLift: IAutoMovieMotionHumanPosture | undefined =
+        liftKey === undefined ? undefined : solvedLifts.get(liftKey);
       // Lifting straight up from or into a deep crouch / tucked half-plank hits
       // the hip ROM ceiling if `liftFeet` tries to lift with pelvis locked; hand
       // `boundary` directly to reduced-DOF swing closure to skip a jammed seed.
@@ -420,11 +444,13 @@ export function prepareSupportStep(
           (boundary.joints.leftUpperLeg?.[0] ?? 0) >= 100 ||
           (boundary.joints.rightUpperLeg?.[0] ?? 0) >= 100);
       const fitted: ReturnType<SupportKeySolve> = solve(
-        boundary === undefined
-          ? preferred
-          : deepCrouchLift
-            ? boundary
-            : liftFeet(boundary, edge!, cleared, swings),
+        repeatedLift !== undefined
+          ? boundary!
+          : boundary === undefined
+            ? preferred
+            : deepCrouchLift
+              ? boundary
+              : liftFeet(boundary, edge!, cleared, swings),
         start,
         kept,
         oldPlace,
@@ -434,10 +460,14 @@ export function prepareSupportStep(
         false,
         undefined,
         time,
+        repeatedLift,
       );
       warnings.push(...(fitted.warnings ?? []));
       if (!fitted.success) return { ...fitted, ...(warnings.length === 0 ? {} : { warnings }) };
       const posture: IAutoMovieMotionHumanPosture = fitted.value;
+      if (liftKey !== undefined && repeatedLift === undefined) {
+        solvedLifts.set(liftKey, posture);
+      }
       keys.push({
         posture,
         time,
