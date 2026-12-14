@@ -1,5 +1,4 @@
 import type {
-  AutoMovieVector3Tuple,
   IAutoMovieFairSolidMesh,
   IAutoMovieGeometryError,
   IAutoMovieResult,
@@ -8,7 +7,6 @@ import type {
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IFairSolidMeshCellsEntryItem } from "./IFairSolidMeshCellsEntryItem";
-import type { IFairSolidMeshHeapEntry } from "./IFairSolidMeshHeapEntry";
 
 export function fairSolidMesh(
   mesh: IAutoMovieSolidMesh.IMesh,
@@ -30,130 +28,192 @@ export function fairSolidMesh(
       );
     radius = Math.max(radius, region.radius);
   }
-  function at(v: number): AutoMovieVector3Tuple {
-    return [
-      mesh.positions[3 * v]!,
-      mesh.positions[3 * v + 1]!,
-      mesh.positions[3 * v + 2]!,
-    ];
-  }
 
   // Only vertices within a generous ball of some source matter: a path shorter than the radius stays inside the ball of that radius, and
   // the two fixed rings lie within two edges more, which the ball's margin of three radii covers on any mesh whose edges near a region
-  // are shorter than a radius. The sources are hashed in cells as wide as the largest reach, so each vertex reads 27 cells.
+  // are shorter than a radius. The sources are hashed in cells as wide as the largest reach, so each vertex reads 27 cells. The cells
+  // key their integer coordinates in nested numeric maps, never strings: integer keys compare exactly, and vertex positions are read
+  // in place instead of being copied into tuples.
   const cell: number = 3 * radius;
-  function key(p: readonly number[]): string {
-    return p.map((x: number): number => Math.floor(x / cell)).join(",");
-  }
-  const cells: Map<string, IFairSolidMeshCellsEntryItem[]> = new Map();
+  type ICellRows = Map<
+    number,
+    Map<number, Map<number, IFairSolidMeshCellsEntryItem[]>>
+  >;
+  const cells: ICellRows = new Map();
   for (const region of regions)
     for (const v of region.vertices) {
-      const p: AutoMovieVector3Tuple = at(v);
-      const k: string = key(p);
-      if (!cells.has(k)) cells.set(k, []);
-      cells.get(k)!.push({ p, reach: 3 * region.radius });
+      const p: [number, number, number] = [
+        mesh.positions[3 * v]!,
+        mesh.positions[3 * v + 1]!,
+        mesh.positions[3 * v + 2]!,
+      ];
+      const cx: number = Math.floor(p[0] / cell);
+      const cy: number = Math.floor(p[1] / cell);
+      const cz: number = Math.floor(p[2] / cell);
+      let row:
+        | Map<number, Map<number, IFairSolidMeshCellsEntryItem[]>>
+        | undefined = cells.get(cx);
+      if (row === undefined) cells.set(cx, (row = new Map()));
+      let slab: Map<number, IFairSolidMeshCellsEntryItem[]> | undefined =
+        row.get(cy);
+      if (slab === undefined) row.set(cy, (slab = new Map()));
+      const entry: IFairSolidMeshCellsEntryItem[] = slab.get(cz) ?? [];
+      if (entry.length === 0) slab.set(cz, entry);
+      entry.push({ p, reach: 3 * region.radius });
     }
   function near(v: number): boolean {
-    const p: AutoMovieVector3Tuple = at(v);
-    const c: number[] = p.map((x: number): number => Math.floor(x / cell));
-    for (let i: number = -1; i <= 1; ++i)
-      for (let j: number = -1; j <= 1; ++j)
-        for (let k: number = -1; k <= 1; ++k)
-          for (const s of cells.get(`${c[0]! + i},${c[1]! + j},${c[2]! + k}`) ??
-            [])
+    const x: number = mesh.positions[3 * v]!;
+    const y: number = mesh.positions[3 * v + 1]!;
+    const z: number = mesh.positions[3 * v + 2]!;
+    const cx: number = Math.floor(x / cell);
+    const cy: number = Math.floor(y / cell);
+    const cz: number = Math.floor(z / cell);
+    for (let i: number = -1; i <= 1; ++i) {
+      const row:
+        | Map<number, Map<number, IFairSolidMeshCellsEntryItem[]>>
+        | undefined = cells.get(cx + i);
+      if (row === undefined) continue;
+      for (let j: number = -1; j <= 1; ++j) {
+        const slab: Map<number, IFairSolidMeshCellsEntryItem[]> | undefined =
+          row.get(cy + j);
+        if (slab === undefined) continue;
+        for (let k: number = -1; k <= 1; ++k) {
+          const entry: IFairSolidMeshCellsEntryItem[] | undefined = slab.get(
+            cz + k,
+          );
+          if (entry === undefined) continue;
+          for (const s of entry)
             if (
-              Math.hypot(p[0] - s.p[0], p[1] - s.p[1], p[2] - s.p[2]) < s.reach
+              Math.hypot(x - s.p[0]!, y - s.p[1]!, z - s.p[2]!) < s.reach
             )
               return true;
+        }
+      }
+    }
     return false;
   }
 
-  // Coincident vertices read as one: each near vertex's representative is the first near vertex at its exact position.
-  const representative: Map<number, number> = new Map();
+  // Coincident vertices read as one: each near vertex's representative is the first near vertex at its exact position. Representatives
+  // are read through dense typed arrays indexed by vertex, so the scans over every vertex and every triangle corner stay numeric.
+  const representative: Int32Array = new Int32Array(count).fill(-1);
   const members: Map<number, number[]> = new Map();
-  const byPosition: Map<string, number> = new Map();
+  const byPosition: Map<number, Map<number, Map<number, number>>> = new Map();
   for (let v: number = 0; v < count; ++v) {
     if (!near(v)) continue;
-    const position: string = at(v).join(",");
-    const first: number | undefined = byPosition.get(position);
+    const x: number = mesh.positions[3 * v]!;
+    const y: number = mesh.positions[3 * v + 1]!;
+    const z: number = mesh.positions[3 * v + 2]!;
+    let column: Map<number, Map<number, number>> | undefined =
+      byPosition.get(x);
+    if (column === undefined) byPosition.set(x, (column = new Map()));
+    let depth: Map<number, number> | undefined = column.get(y);
+    if (depth === undefined) column.set(y, (depth = new Map()));
+    const first: number | undefined = depth.get(z);
     const r: number = first ?? v;
     if (first === undefined) {
-      byPosition.set(position, v);
+      depth.set(z, v);
       members.set(v, []);
     }
-    representative.set(v, r);
+    representative[v] = r;
     members.get(r)!.push(v);
   }
 
-  // Each representative's neighbours along the edges of the triangles whose three vertices are near.
-  const neighbours: Map<number, Set<number>> = new Map();
+  // Each representative's neighbours along the edges of the triangles whose three vertices are near, kept in first-met order.
+  const neighbours: Map<number, number[]> = new Map();
+  function link(p: number, q: number): void {
+    let list: number[] | undefined = neighbours.get(p);
+    if (list === undefined) neighbours.set(p, (list = []));
+    if (!list.includes(q)) list.push(q);
+  }
   for (let t: number = 0; t < mesh.indices.length; t += 3) {
-    const a: number | undefined = representative.get(mesh.indices[t]!);
-    const b: number | undefined = representative.get(mesh.indices[t + 1]!);
-    const c: number | undefined = representative.get(mesh.indices[t + 2]!);
-    if (a === undefined || b === undefined || c === undefined) continue;
+    const a: number = representative[mesh.indices[t]!]!;
+    const b: number = representative[mesh.indices[t + 1]!]!;
+    const c: number = representative[mesh.indices[t + 2]!]!;
+    if (a < 0 || b < 0 || c < 0) continue;
     if (a === b || b === c || c === a) continue;
-    for (const { p, q } of [
-      { p: a, q: b },
-      { p: b, q: c },
-      { p: c, q: a },
-    ]) {
-      if (!neighbours.has(p)) neighbours.set(p, new Set());
-      if (!neighbours.has(q)) neighbours.set(q, new Set());
-      neighbours.get(p)!.add(q);
-      neighbours.get(q)!.add(p);
-    }
+    link(a, b);
+    link(b, a);
+    link(b, c);
+    link(c, b);
+    link(c, a);
+    link(a, c);
   }
   function length(p: number, q: number): number {
-    const x: AutoMovieVector3Tuple = at(p);
-    const y: AutoMovieVector3Tuple = at(q);
-    return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
+    return Math.hypot(
+      mesh.positions[3 * p]! - mesh.positions[3 * q]!,
+      mesh.positions[3 * p + 1]! - mesh.positions[3 * q + 1]!,
+      mesh.positions[3 * p + 2]! - mesh.positions[3 * q + 2]!,
+    );
   }
 
-  // Each region by Dijkstra's search along the edges from all its sources at once, on a binary heap of `[distance, vertex]`.
-  const free: Set<number> = new Set();
+  // Each region by Dijkstra's search along the edges from all its sources at once, on a binary heap held in parallel typed arrays
+  // that sift exactly as the entry pairs they replace. The settled distances index vertices densely instead of a keyed map.
+  const freeList: number[] = [];
+  const inFree: Uint8Array = new Uint8Array(count);
+  const best: Float64Array = new Float64Array(count).fill(Infinity);
+  const heapDistance: number[] = [];
+  const heapVertex: number[] = [];
+  function push(d: number, v: number): void {
+    heapDistance.push(d);
+    heapVertex.push(v);
+    for (let i: number = heapDistance.length - 1; i > 0; ) {
+      const parent: number = (i - 1) >> 1;
+      if (heapDistance[parent]! <= heapDistance[i]!) break;
+      const hd: number = heapDistance[parent]!;
+      const hv: number = heapVertex[parent]!;
+      heapDistance[parent] = heapDistance[i]!;
+      heapVertex[parent] = heapVertex[i]!;
+      heapDistance[i] = hd;
+      heapVertex[i] = hv;
+      i = parent;
+    }
+  }
+  function pop(): [number, number] {
+    const topD: number = heapDistance[0]!;
+    const topV: number = heapVertex[0]!;
+    const lastD: number = heapDistance.pop()!;
+    const lastV: number = heapVertex.pop()!;
+    if (heapDistance.length > 0) {
+      heapDistance[0] = lastD;
+      heapVertex[0] = lastV;
+      for (let i: number = 0; ; ) {
+        const l: number = 2 * i + 1;
+        const r: number = 2 * i + 2;
+        let least: number = i;
+        if (l < heapDistance.length && heapDistance[l]! < heapDistance[least]!)
+          least = l;
+        if (r < heapDistance.length && heapDistance[r]! < heapDistance[least]!)
+          least = r;
+        if (least === i) break;
+        const hd: number = heapDistance[least]!;
+        const hv: number = heapVertex[least]!;
+        heapDistance[least] = heapDistance[i]!;
+        heapVertex[least] = heapVertex[i]!;
+        heapDistance[i] = hd;
+        heapVertex[i] = hv;
+        i = least;
+      }
+    }
+    return [topD, topV];
+  }
   for (const region of regions) {
-    const distance: Map<number, number> = new Map();
-    const heap: IFairSolidMeshHeapEntry[] = [];
-    function push(d: number, v: number): void {
-      heap.push({ distance: d, vertex: v });
-      for (let i: number = heap.length - 1; i > 0; ) {
-        const parent: number = (i - 1) >> 1;
-        if (heap[parent]!.distance <= heap[i]!.distance) break;
-        [heap[parent], heap[i]] = [heap[i]!, heap[parent]!];
-        i = parent;
-      }
-    }
-    function pop(): IFairSolidMeshHeapEntry {
-      const top: IFairSolidMeshHeapEntry = heap[0]!;
-      const last: IFairSolidMeshHeapEntry = heap.pop()!;
-      if (heap.length > 0) {
-        heap[0] = last;
-        for (let i: number = 0; ; ) {
-          const [l, r]: number[] = [2 * i + 1, 2 * i + 2];
-          let least: number = i;
-          if (l < heap.length && heap[l]!.distance < heap[least]!.distance) least = l;
-          if (r < heap.length && heap[r]!.distance < heap[least]!.distance) least = r;
-          if (least === i) break;
-          [heap[least], heap[i]] = [heap[i]!, heap[least]!];
-          i = least;
-        }
-      }
-      return top;
-    }
+    best.fill(Infinity);
     for (const v of region.vertices) {
-      const source: number = representative.get(v)!;
-      distance.set(source, 0);
+      const source: number = representative[v]!;
+      best[source] = 0;
       push(0, source);
     }
-    while (heap.length > 0) {
-      const { distance: d, vertex: v } = pop();
-      if (d > distance.get(v)!) continue;
-      free.add(v);
+    while (heapDistance.length > 0) {
+      const [d, v] = pop();
+      if (d > best[v]!) continue;
+      if (!inFree[v]) {
+        inFree[v] = 1;
+        freeList.push(v);
+      }
       for (const w of neighbours.get(v) ?? []) {
         const next: number = d + length(v, w);
-        if (next < region.radius && next < (distance.get(w) ?? Infinity)) {
-          distance.set(w, next);
+        if (next < region.radius && next < best[w]!) {
+          best[w] = next;
           push(next, w);
         }
       }
@@ -161,19 +221,31 @@ export function fairSolidMesh(
   }
 
   // The two fixed rings: the first holds the fill's position at its rim, the second, with the first, its tangent plane there.
-  function ring(inside: Set<number>): Set<number> {
-    const out: Set<number> = new Set();
+  // Membership is stamped in dense byte arrays; each ring keeps the order its vertices are first met in.
+  function ring(
+    inside: readonly number[],
+    within: (w: number) => boolean,
+  ): number[] {
+    const out: number[] = [];
+    const outMark: Uint8Array = new Uint8Array(count);
     for (const v of inside)
-      for (const w of neighbours.get(v) ?? []) if (!inside.has(w)) out.add(w);
+      for (const w of neighbours.get(v) ?? [])
+        if (!within(w) && !outMark[w]) {
+          outMark[w] = 1;
+          out.push(w);
+        }
     return out;
   }
-  const first: Set<number> = ring(free);
-  const rows: Set<number> = new Set([...free, ...first]);
-  const second: Set<number> = ring(rows);
-  const local: Set<number> = new Set([...rows, ...second]);
+  const inFirst: Uint8Array = new Uint8Array(count);
+  const first: number[] = ring(freeList, (w: number): boolean => !!inFree[w]);
+  for (const v of first) inFirst[v] = 1;
+  const inRows = (w: number): boolean => !!inFree[w] || !!inFirst[w];
+  const second: number[] = ring([...freeList, ...first], inRows);
   if (
-    second.size === 0 ||
-    [...rows].some((v: number): boolean => !neighbours.has(v))
+    second.length === 0 ||
+    [...freeList, ...first].some(
+      (v: number): boolean => !neighbours.has(v),
+    )
   )
     return refuseGeometry(
       "mesh",
@@ -182,18 +254,20 @@ export function fairSolidMesh(
     );
 
   // Dense local numbering: the regions' vertices first, then the first ring, then the second.
-  const order: number[] = [...free, ...first, ...second];
-  const index: Map<number, number> = new Map();
+  const order: number[] = [...freeList, ...first, ...second];
+  const index: Int32Array = new Int32Array(count).fill(-1);
   order.forEach((v: number, i: number): void => {
-    index.set(v, i);
+    index[v] = i;
   });
-  const [nFree, nRows, nLocal]: number[] = [free.size, rows.size, local.size];
+  const nFree: number = freeList.length;
+  const nRows: number = nFree + first.length;
+  const nLocal: number = order.length;
 
   // The umbrella's rows at the regions and their first ring: each vertex's neighbours along the mesh's edges, all weighted one.
   const start: Int32Array = new Int32Array(nRows + 1);
   const columns: number[] = [];
   for (let i: number = 0; i < nRows; ++i) {
-    for (const w of neighbours.get(order[i]!)!) columns.push(index.get(w)!);
+    for (const w of neighbours.get(order[i]!)!) columns.push(index[w]!);
     start[i + 1] = columns.length;
   }
   const column: Int32Array = Int32Array.from(columns);
@@ -220,10 +294,17 @@ export function fairSolidMesh(
   }
 
   // Preconditioned conjugate gradients per coordinate on the displacement, from none, to a residual a ten-billionth of the first.
-  const positions: Float64Array[] = [0, 1, 2].map(
-    (axis: number): Float64Array =>
-      Float64Array.from(order, (v: number): number => at(v)[axis]!),
-  );
+  const positions: Float64Array[] = [
+    new Float64Array(nLocal),
+    new Float64Array(nLocal),
+    new Float64Array(nLocal),
+  ];
+  for (let i: number = 0; i < nLocal; ++i) {
+    const v: number = order[i]!;
+    positions[0]![i] = mesh.positions[3 * v]!;
+    positions[1]![i] = mesh.positions[3 * v + 1]!;
+    positions[2]![i] = mesh.positions[3 * v + 2]!;
+  }
   const full: Float64Array = new Float64Array(nLocal);
   const gradient: Float64Array = new Float64Array(nLocal);
   const [r, s, p, q, d]: Float64Array[] = Array.from(
