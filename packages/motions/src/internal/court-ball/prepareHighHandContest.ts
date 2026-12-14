@@ -15,6 +15,9 @@ import {
   AutoMovieMotionHumanBase,
 } from "../../authoring/AutoMovieMotionHumanBase";
 import {
+  AutoMovieMotionHumanCut,
+} from "../../authoring/AutoMovieMotionHumanCut";
+import {
   AutoMovieMotionHumanFrame,
 } from "../../authoring/AutoMovieMotionHumanFrame";
 import {
@@ -119,7 +122,19 @@ export function prepareHighHandContest(
       ...(watch === undefined ? [] : [{ ...watch, value: { ...watch.value, events: [] } }]),
     ],
     decisive: "stroke",
-    interrupts: COURT_CONTEST_CUTS,
+    interrupts: {
+      ...COURT_CONTEST_CUTS,
+      // Let any follow-up action cut from `relax` so chained athletic beats
+      // flow directly from the contested pose without dropping back to rest.
+      any: [
+        {
+          window: { start: "relax", end: 1 },
+          kind: "inertialize",
+          entry: 0,
+          blend: AutoMovieMotionHumanCut.blend("smooth"),
+        },
+      ],
+    },
   });
   return clock.warnings === undefined ? prepared : {
     ...prepared,
