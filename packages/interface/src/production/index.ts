@@ -5,6 +5,7 @@ export type * from "./AutoMovieGrammarStyleIntent";
 export type * from "./AutoMovieProductionPngColor";
 export type * from "./AutoMovieSubjectKind";
 export type * from "./AutoMovieViseme";
+export type * from "./IAutoMoviePreparationHost";
 export type * from "./IAutoMovieAcousticResponseProfile";
 export type * from "./IAutoMovieAcousticResponseProfileAdoptedResponse";
 export type * from "./IAutoMovieAcousticResponseProfileDerivedRoomAnalysis";
