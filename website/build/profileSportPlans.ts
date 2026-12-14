@@ -85,10 +85,94 @@ function climbing(cases: HumanCases): void {
   stage(cases, act("apparatusHold", { ...approach, apparatus: "bar" }), rail);
   const mount = act("deadHang", approach);
   stage(cases, act("hang", { grips, hold: 1 }), rail, [mount]);
-  stage(cases, act("swing", {
-    grips: [{ side: "left", target: grips.left }, { side: "right", target: grips.right }],
-    amplitude: 15, seconds: 2,
-  }), rail, [mount]);
+  cases.set("swing", {
+    motions: ["swing"],
+    actionCount: 1,
+    prepare: () => {
+      const body = PlaygroundBodies.get("m1").body;
+      const standing = admitted(AutoMovieMotionHumanPerformance.prepare({
+        seed: "swing-entry",
+        performers: [{
+          subject: "a", body, at: origin.position, yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        }],
+        composition: { type: "sequence", parts: [] },
+      }));
+      const basePosture = standing.posture("a")(0);
+      const raised: IAutoMovieMotionHumanPosture = {
+        ...basePosture,
+        root: { x: 0, y: 2, z: 0 },
+        joints: { ...basePosture.joints, leftUpperArm: [155, 0, 0] },
+        limbs: {},
+      };
+      const raisedPose = AutoMovieMotionHumanPosture.prepareDisplay(body)(raised);
+      const raisedBones = body.poseResolution.resolveMap(raisedPose);
+      const palm = body.surfaces.sockets.gripLeft;
+      const mark = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(palm)(
+        raisedBones[AutoMovieEngineBoneIndex[palm.bone]]!,
+      );
+      const center = AutoMovieEngineKinematics.prepareAutoMovieMassModel(body.massModel).pose(
+        raisedBones,
+      ).centre;
+      const opening = Math.atan2(mark.z - center.z, mark.y - center.y) / AutoMovieEngineQuaternion.DEG2RAD;
+      const amplitude = 20;
+      const pitch = amplitude - opening;
+      const root = AutoMovieEngineVector3.add(
+        mark,
+        AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(pitch),
+          AutoMovieEngineVector3.subtract(raised.root, mark),
+        ),
+      );
+      const posture: IAutoMovieMotionHumanPosture = { ...raised, root, pitch };
+      const entryPose = AutoMovieMotionHumanPosture.prepareDisplay(body)(posture);
+      const bones = body.poseResolution.resolveMap(entryPose);
+      const swingBar: IAutoMovieMotionHumanProp = {
+        subject: "bar",
+        fixed: true,
+        frame: { position: mark, rotation: origin.rotation },
+        points: {
+          grip: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
+        },
+        affordances: [],
+      };
+      const params: AutoMovieMotionHumanApparatus.ISwing = {
+        grips: [{ side: "left", target: point("bar", "grip") }],
+        amplitude,
+        seconds: 2,
+      };
+      const film = admitted(AutoMovieMotionHumanPerformance.prepare({
+        seed: "swing",
+        performers: [{
+          subject: "a", body, at: origin.position, yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        }],
+        props: [swingBar],
+        composition: AutoMovieMotionHumanChain.subject("a").play({
+          name: "swing",
+          params,
+          template: (ctx: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanApparatus.ISwing>) =>
+            AutoMovieMotionHumanApparatus.swing({
+              ...ctx,
+              entry: {
+                ...ctx.entry,
+                pose: entryPose,
+                posture,
+                base: { kind: "hanging" },
+                feet: { left: footAt(bones, "left", false), right: footAt(bones, "right", false) },
+                supports: [{
+                  part: "leftHand",
+                  kind: "grip",
+                  support: { kind: "prop", subject: "bar", point: "grip", carries: false },
+                }],
+              },
+            }),
+        }).node,
+      }));
+      const readPose = film.pose("a");
+      return { duration: film.end, read: readPose };
+    },
+  });
   const next = { left: point("rail", "nextLeft"), right: point("rail", "nextRight") };
   stage(cases, act("shimmy", {
     grips, next, lead: "left", shift: 0.125, leadReach: 0.25,

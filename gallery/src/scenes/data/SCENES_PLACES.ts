@@ -122,7 +122,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         // fingers have opened.
         act(
           "pickUp",
-          { prop: "bag", handle: "strap", lift: 0.1 },
+          { prop: "bag", handle: "handle", lift: 0.1 },
           {
             sync: {
               of: "ll-set",

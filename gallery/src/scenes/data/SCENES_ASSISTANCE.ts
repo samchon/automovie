@@ -33,7 +33,7 @@ interface IAidStage {
 
 /** The three recorded floor-aid props and the body that fits each stage mark. */
 const AIDS: readonly IAidStage[] = [
-  { kind: "cane", body: "m1", x: -0.29, z: 0.16, height: 0.9, load: 0.15 },
+  { kind: "cane", body: "m1", x: -0.29, z: 0.16, height: 0.94, load: 0.15 },
   { kind: "walker", body: "m1", x: 0, z: 0.13, height: 0.9, load: 0.22 },
   { kind: "crutch", body: "f1", x: -0.22, z: 0.15, height: 0.96, load: 0.19 },
 ];
