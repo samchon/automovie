@@ -42,7 +42,9 @@ The two-action trial preparation times were 53.3 ms for gestureClap, 72.2 for pl
 
 Kitchen-and-yard first refused on the wipe in three takes and on a carried arm's vanished swivel arc in the other. The stirrer approaches the far edge of the circular stroke. Time the wrist translation and the arc of the working point about the wrist. Position the pan in line with the working shoulder, leave room behind the counter and put the carried cases down with their original hands. Keep the apple and the one-hand reception. The apple's stalk is a second collider. The existing one-hand flight contract requires one rigid sphere, a matching spherical launch, and contact with the receiving hand. Removing the stalk from collision checks or substituting a ball would change the case.
 
-Wardrobe-change first refused on a 16.9 mm cross-body grip miss in three takes and a 6.3 mm hand-to-thigh overlap in the other. A lower seat alone left a 17.1 mm miss. A higher rear pull on a shoe nearer the desk edge reduced the error on the first take to 11.4 mm, still above the 10 mm bound. Check the seated entry separately from the later passage and preserve both body variants.
+Wardrobe-change reported a grip miss in three takes and a hand collision in the other. The original first take releases the shoe at 2.300 s. At 2.689 s the free hand misses its withdrawal waypoint by 16.9 mm. The other body's probe 369 belongs to the held shoe. Its sweep enters the left thigh by 6.3 mm in the interval starting at 0 s. The arm alone has 9.3 and 13.9 mm of room on the two entered poses.
+
+Moving the withdrawal ahead of the shoulder exposed a 31.1 mm sweep into the thigh on the first body. Picking up the shoe after sitting left a 42.3 mm sweep on that body and put the grip 0.6 mm beyond the other body's reach. Turning the shoe outward on the desk left a 24.5 mm sweep on one body and a 9.88° hand orientation error on the other. None of those experiments passed. Retain the original scene and the 10 mm path tolerance. A route must clear the entire attached shoe before crossing the thigh and return the free wrist within reach after release.
 
 ## Original refusals
 
