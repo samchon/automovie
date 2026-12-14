@@ -18,6 +18,7 @@ describe("triangleIndicesOf", () => {
   test("refuses partial positions and indices outside the admitted vertices", () => {
     assert.throws(() => triangleIndicesOf(mesh([0, 0], null), "Cloth"), /Cloth needs positions in whole xyz triples/);
     assert.throws(() => triangleIndicesOf(mesh(new Array<number>(9).fill(0), [0, 1, 3]), "Cloth"), /Cloth indexes a vertex/);
+    assert.throws(() => triangleIndicesOf(mesh(new Array<number>(9).fill(0), [0, 1, -1]), "Cloth"), /Cloth indexes a vertex the mesh does not carry/);
     assert.throws(() => triangleIndicesOf(mesh(new Array<number>(9).fill(0), [0, 1]), "Cloth"), /Cloth needs triangle indices in threes/);
     // Four unindexed vertices leave a partial triangle.
     assert.throws(() => triangleIndicesOf(mesh(new Array<number>(12).fill(0), null), "Cloth"), /Cloth needs triangle indices in threes/);

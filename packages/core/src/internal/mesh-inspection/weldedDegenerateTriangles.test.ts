@@ -12,6 +12,14 @@ describe("weldedDegenerateTriangles", () => {
     );
   });
 
+  test("lists a repeated index and a reversed sound triangle apart, and refuses a missing vertex", () => {
+    // Vertex 3 duplicates vertex 1: triangles 1 (0, 0, 2) and 2 (1, 3, 2) collapse.
+    const positions: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0];
+    const mesh = { positions, normals: null, uvs: null, indices: [0, 1, 2, 0, 0, 2, 1, 3, 2, 2, 1, 0], skin: null };
+    assert.deepEqual(weldedDegenerateTriangles(mesh), [1, 2]);
+    assert.throws(() => weldedDegenerateTriangles({ ...mesh, indices: [0, 1, 4] }), /does not carry/);
+  });
+
   test("returns nothing for a sound nonindexed triangle", () => {
     assert.deepEqual(
       weldedDegenerateTriangles({ positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], normals: null, uvs: null, indices: null, skin: null }),
