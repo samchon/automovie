@@ -1,7 +1,8 @@
 import { AutoMovieCliInspect, type AutoMovieCliInspectTypes } from "automovie";
 import { build } from "esbuild";
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
+import { existsSync } from "node:fs";
 import { readFile, rm, truncate } from "node:fs/promises";
 import { createRequire } from "node:module";
 import * as path from "node:path";
@@ -53,7 +54,10 @@ export async function test_integration_human_skin_store(): Promise<void> {
       "Sec-Fetch-Site": "same-origin",
       Origin: new URL(page.url).origin,
     };
-    const url: string = `${page.url}__automovie/human-skin/v1/${key}`;
+    // The middleware routes live on the server root, not under the page's
+    // entry document.
+    const base: string = new URL(page.url).origin;
+    const url: string = `${base}/__automovie/human-skin/v1/${key}`;
     assert.equal((await fetch(url, { headers })).status, 204);
     const bytes: Uint8Array<ArrayBuffer> = new Uint8Array(randomBytes(128));
     const put: RequestInit = { method: "PUT", headers, body: bytes };
@@ -87,6 +91,187 @@ export async function test_integration_human_skin_store(): Promise<void> {
     const recovered: Response = await fetch(url, { headers });
     assert.equal(recovered.status, 200);
     assert.deepEqual(new Uint8Array(await recovered.arrayBuffer()), bytes);
+    // Cold preparation is a write, so it carries the PUT guards. This
+    // production installs no esbuild, so preparation is a clean refusal the
+    // browser falls back from, never a stored or partial archive.
+    const prepareUrl: string = `${base}/__automovie/human-skin/prepare`;
+    const spec = { subject: "integration", resolution: 1 };
+    const identity: string = `sha256:${createHash("sha256")
+      .update(JSON.stringify(spec))
+      .digest("hex")}`;
+    const postPrepare = (
+      fields: Record<string, unknown>,
+      extra?: Record<string, string>,
+    ): Promise<Response> =>
+      fetch(prepareUrl, {
+        method: "POST",
+        headers: { ...headers, ...extra },
+        body: JSON.stringify({
+          version: "v1",
+          identity,
+          entry: "src/executable/subjects.ts",
+          spec,
+          ...fields,
+        }),
+      });
+    assert.equal(
+      (
+        await fetch(prepareUrl, {
+          method: "POST",
+          headers: { "Sec-Fetch-Site": "same-origin" },
+          body: "{}",
+        })
+      ).status,
+      403,
+    );
+    assert.equal((await fetch(prepareUrl, { headers })).status, 405);
+    assert.equal((await postPrepare({ version: "v0" })).status, 400);
+    assert.equal(
+      (await postPrepare({ identity: `sha256:${"z".repeat(64)}` })).status,
+      400,
+    );
+    assert.equal((await postPrepare({ entry: "../escape.ts" })).status, 400);
+    const incapable: Response = await postPrepare({});
+    assert.equal(incapable.status, 501);
+    assert.equal(typeof (await incapable.json()).error, "string");
+    assert.equal(
+      (
+        await fetch(`${base}/__automovie/human-skin/v1/${identity.slice(7)}`, {
+          headers,
+        })
+      ).status,
+      204,
+    );
+    // End to end through a host whose production installs esbuild, the CLI
+    // package stands in as the production and its synthetic fixture as the
+    // preparation entry: a spawned node child bundles and executes the entry
+    // outside Chromium, the host verifies and publishes the archive, and
+    // independent preparations of one input are bit-identical.
+    const cliRoot: string = path.join(repositoryRoot(), "packages", "cli");
+    const childVersions: readonly string[] = ["v999999998", "v999999999"];
+    const childStore = (version: string): string =>
+      path.join(
+        cliRoot,
+        "node_modules",
+        ".cache",
+        "automovie",
+        "human-skin",
+        version,
+        identity.slice(7),
+      );
+    const childPage: AutoMovieCliInspectTypes.ServedPage =
+      await AutoMovieCliInspect.servePage({
+        root: cliRoot,
+        module: "src/index.ts",
+        port: null,
+        props: null,
+        vite: {
+          createServer: (config: object): Promise<unknown> =>
+            vite.createServer({
+              ...config,
+              optimizeDeps: { noDiscovery: true, include: [] },
+            }),
+        },
+      });
+    try {
+      const childHeaders: Record<string, string> = {
+        "Sec-Fetch-Site": "same-origin",
+        Origin: new URL(childPage.url).origin,
+      };
+      const entry: string = path.relative(
+        cliRoot,
+        path.join(
+          cliRoot,
+          "src",
+          "internal",
+          "test",
+          "skin",
+          "prepareHumanSkinFixture.ts",
+        ),
+      );
+      const omit: string = path.relative(
+        cliRoot,
+        path.join(
+          cliRoot,
+          "src",
+          "internal",
+          "test",
+          "skin",
+          "omitHumanSkinFixture.ts",
+        ),
+      );
+      const expected: Buffer = Buffer.concat([
+        Buffer.from(identity, "utf8"),
+        createHash("sha256").update(identity, "utf8").digest(),
+      ]);
+      const childBase: string = new URL(childPage.url).origin;
+      const childPrepareUrl: string = `${childBase}/__automovie/human-skin/prepare`;
+      const childPost = (fields: Record<string, unknown>): Promise<Response> =>
+        fetch(childPrepareUrl, {
+          method: "POST",
+          headers: childHeaders,
+          body: JSON.stringify({
+            version: childVersions[1],
+            identity,
+            entry,
+            spec,
+            ...fields,
+          }),
+        });
+      // A failing entry answers 500 and an entry without a prepare export
+      // 501; neither stores anything.
+      assert.equal((await childPost({ spec: { mode: "fail" } })).status, 500);
+      assert.equal(existsSync(childStore(childVersions[1])), false);
+      assert.equal((await childPost({ entry: omit })).status, 501);
+      assert.equal(existsSync(childStore(childVersions[1])), false);
+      const cold: Response = await childPost({});
+      assert.equal(cold.status, 200);
+      assert.deepEqual(await cold.json(), {
+        identity,
+        bytes: expected.byteLength,
+        source: "prepared",
+      });
+      assert.deepEqual(await readFile(childStore(childVersions[1])), expected);
+      const repeat: Response = await childPost({});
+      assert.deepEqual(await repeat.json(), {
+        identity,
+        bytes: expected.byteLength,
+        source: "hit",
+      });
+      await rm(childStore(childVersions[1]), { force: true });
+      assert.equal((await childPost({})).status, 200);
+      assert.deepEqual(await readFile(childStore(childVersions[1])), expected);
+      // The browser path serves what the child stored.
+      const nodeServed: Response = await fetch(
+        `${childBase}/__automovie/human-skin/${childVersions[1]}/${identity.slice(7)}`,
+        { headers: childHeaders },
+      );
+      assert.equal(nodeServed.status, 200);
+      assert.deepEqual(
+        new Uint8Array(await nodeServed.arrayBuffer()),
+        new Uint8Array(expected),
+      );
+      // Version isolation: under another version the same identity prepares
+      // anew rather than hitting the stored archive.
+      const isolated: Response = await childPost({
+        version: childVersions[0],
+      });
+      assert.deepEqual(await isolated.json(), {
+        identity,
+        bytes: expected.byteLength,
+        source: "prepared",
+      });
+    } finally {
+      try {
+        await childPage.close();
+      } finally {
+        for (const version of childVersions)
+          await rm(path.dirname(childStore(version)), {
+            recursive: true,
+            force: true,
+          });
+      }
+    }
     const script: string = (await build({
       entryPoints: [
         path.resolve(__dirname, "../../internal/skin/loadHumanSkinTube.ts"),
