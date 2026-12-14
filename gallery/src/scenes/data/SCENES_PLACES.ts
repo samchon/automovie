@@ -201,7 +201,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         act("stand", { hold: 4 }),
         act(
           "walk",
-          { to: to(0.54, 0.57), face: 335 },
+          { to: to(0.52, 0.61), face: 315 },
           {
             sync: {
               of: "door-beckon",
