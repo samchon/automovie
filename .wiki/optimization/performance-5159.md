@@ -1,0 +1,59 @@
+# Motion, tests and human skin in PR #5159
+
+[PR #5159](https://github.com/samchon/automovie/pull/5159) combines the motion and test changes with [PR #5160](https://github.com/samchon/automovie/pull/5160) on `perf/motion-production`. The first combined head was `546d5aa0c1`. Its [motion profile](https://github.com/samchon/automovie/actions/runs/49350451597) and [test run](https://github.com/samchon/automovie/actions/runs/49350451626) were still running at the December 15, 2026 02:45 KST checkpoint. The results below predate that merge.
+
+## Motion results
+
+The [profile for PR head `00d42951b4`](https://github.com/samchon/automovie/actions/runs/49342522051) failed. The [combined artifact](https://github.com/samchon/automovie/actions/runs/49342522051/artifacts/16785833655) contains 1,093 distinct indices across 16 shards. Every row records checkout revision `13dffcd75d`.
+
+| ID prefix | Measured within budget | Slow | Refused |
+| --- | ---: | ---: | ---: |
+| `scene` | 539 | 53 | 107 |
+| `trial` | 147 | 0 | 0 |
+| `fixture` | 120 | 1 | 0 |
+| `human` | 77 | 4 | 0 |
+| `entity` | 44 | 0 | 0 |
+| `archive` | 1 | 0 | 0 |
+| Total | 928 | 58 | 107 |
+
+No row timed out. All refusals came from scenes. The six slowest rows by elapsed time were four `cavalry-charge` takes and two `rowing` takes. Compare the same ID, composition digest and frame rate across revisions. Separate refusals that now finish from changes to the cost of cases that finished in both runs.
+
+[The profiler](../../website/build/profileServe.ts) marks a case slow when mean sampling time exceeds the frame interval or preparation plus sampling exceeds a positive film duration. The [100 ms preparation target](handover.md#can-ordinary-actions-prepare-in-under-100-ms) measures a different cost. Only 57 of the 147 `trial` rows prepared in under 100 ms. The rows for `plank`, `pushUp` and `sidePlank` took 130.3, 140.7 and 250.0 ms respectively.
+
+Check the next profile for the effects of grasp reuse and reduced support frames in `621a5984c1`, grip and support transitions in `70d108b72d` and seated clearance in `896708fd38`. The later grip changes in `53f21e7085` require a run that includes that commit.
+
+## Unit and integration results
+
+Compare the same `Run the unit suites` step. The jobs include setup time and run concurrently.
+
+| PR head | Unit step | Unit and integration jobs |
+| --- | ---: | --- |
+| `31080deb99` | 12 min 32 s | [Passed](https://github.com/samchon/automovie/actions/runs/49335518967) |
+| `00d42951b4` | 10 min 20 s | [Passed](https://github.com/samchon/automovie/actions/runs/49342521974) |
+
+The difference was 132 seconds. The second run predates the folded delegator suites in `1c26f77f0d`, restored assertions in `c028e649dc`, texture closure tests in `0a2f85a297` and shared construction realizations in `4170b1dff3`. Check those changes together for coverage and runtime. The separate [website check](https://github.com/samchon/automovie/actions/runs/49342521934) failed on `00d42951b4`. The [combined website run](https://github.com/samchon/automovie/actions/runs/49350451747) includes the fixture and entry point changes in `ccade843c1` and `087473b6c0`.
+
+The [test program type check](https://github.com/samchon/automovie/actions/runs/49350455570) failed on `546d5aa0c1` at line 19 of `measureRenderTextureClosure.test.ts`. The [core test changes](core-tests.md) in `318c94aa28` supply the missing `a` and `hex` fields. A later run must verify the correction.
+
+## Skin preparation and rendering
+
+The merge through `1cc650835d` brought in the [human campaign](https://github.com/samchon/automovie/issues/5152). The [handover](https://github.com/samchon/automovie/pull/5160#issuecomment-7705096619) links the plans for [geometry and GPU morphs](https://github.com/samchon/automovie/pull/5160#issuecomment-7706298717) and [parallel preparation and editing](https://github.com/samchon/automovie/pull/5160#issuecomment-7706299667). The per-face chord table and fixed topology in `092446e2ff` postdate the combined head. Measure the realized vertex count against the 40,000 to 80,000 target. The following targets still require measurements on the integrated implementation.
+
+| Work | Acceptance measurement |
+| --- | --- |
+| [Geometry](https://github.com/samchon/automovie/issues/5146), [parallel preparation](https://github.com/samchon/automovie/issues/5150) and [hot loops](https://github.com/samchon/automovie/issues/5151) | Cold preparation at most 25 s. Compare one worker and multiple workers bit for bit. |
+| [Cache](https://github.com/samchon/automovie/issues/5147) and [archive](https://github.com/samchon/automovie/issues/5148) | Warm preparation at most 2 s and archive at most 15 MiB. Verify the format version and digest after encoding changes. |
+| [Sparse GPU morphs](https://github.com/samchon/automovie/issues/5149) | At most 15 MiB of morph memory and at most 0.000001 m of GPU versus CPU position error. |
+| [Parametric edits](https://github.com/samchon/automovie/issues/5154) | At most 16.6 ms per edit at 60 fps. Verify the fixed master across parameter changes. |
+
+After motion and unit work passes verification, compare the four F1 sets `body-closeups`, `combined-matrix`, `expression-matrix` and `mouth-matrix` at 960 × 960 against a clean baseline from `origin/master`. Any visual regression remains open.
+
+## Source comparisons
+
+The local checkouts under `D:/github/contributions` supply the following implementation references. Each link pins the inspected revision.
+
+| Implementation | Design consequence |
+| --- | --- |
+| [MuJoCo `mj_forwardSkip`](https://github.com/google-deepmind/mujoco/blob/da8449a12f4ced1b41fbb8418b863ef437037957/src/engine/engine_forward.c#L2628-L2675) separates position, velocity and acceleration work. | Reuse a stage only while its inputs hold. In `621a5984c1`, the reduced support search still needs parent rotations for the Jacobian and both ends of each active pair. Full admission and fallback retain the whole body. |
+| [ozz-animation `UpdateCache`](https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d99f606eda849acb0b1204f7a3dc20bca1/src/animation/runtime/sampling_job.cc#L188-L240) restores nearby keyframes on seeks and marks overwritten entries stale. | Compare out-of-order and sequential pose reads at identical times. Cached track state must leave the sampled pose unchanged. |
+| [Three.js `WebGLMorphtargets`](https://github.com/mrdoob/three.js/blob/7817146e973c0c02deb8f854665f920e9d36a277/src/renderers/webgl/WebGLMorphtargets.js) allocates a floating-point RGBA texture layer for every target. | The dense buffer costs 16 × width × height × target count bytes, including row padding. Compare that allocation with the full sparse layout, including indices, offsets and deltas. Measure the archive separately. |

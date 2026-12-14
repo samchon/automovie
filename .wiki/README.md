@@ -1,8 +1,19 @@
-# PR #5016 working notes
+# AutoMovie performance
 
-## Handover
+## PR #5159
 
-Start with the [December 14 handover](optimization/handover.md), the [100 ms investigation](optimization/handover.md#can-ordinary-actions-prepare-in-under-100-ms) and the [next session brief](optimization/handover.md#next-session-brief). It separates the source changes, the checks that ran on each revision and the work left for verification. Compare the current [PR head](https://github.com/samchon/automovie/pull/5016) with the checkout before using a CI result.
+Start with the [measurements and open work](optimization/performance-5159.md) for [PR #5159](https://github.com/samchon/automovie/pull/5159). It includes the human skin work from [PR #5160](https://github.com/samchon/automovie/pull/5160). Match each result to its revision before comparing runs.
+
+| Question | Start here |
+| --- | --- |
+| Which cases missed their budgets? | [Motion results](optimization/performance-5159.md#motion-results) and [the 100 ms investigation](optimization/handover.md#can-ordinary-actions-prepare-in-under-100-ms) |
+| Which tests ran on each revision? | [Unit and integration results](optimization/performance-5159.md#unit-and-integration-results) and [core test coverage](optimization/core-tests.md) |
+| What remains for the human model? | [Skin preparation and rendering](optimization/performance-5159.md#skin-preparation-and-rendering) and [readback and clone identity](oss/render-readback-and-clone-identity.md) |
+| Which upstream implementations inform the design? | [Source comparisons](optimization/performance-5159.md#source-comparisons), [sampling](oss/precompute-sampling.md) and the [open-source index](oss/README.md) |
+
+## Earlier work
+
+The [December 14 handover](optimization/handover.md) and [next session brief](optimization/handover.md#next-session-brief) describe [PR #5016](https://github.com/samchon/automovie/pull/5016).
 
 | Question | Start here |
 | --- | --- |
@@ -17,4 +28,4 @@ Start with the [December 14 handover](optimization/handover.md), the [100 ms inv
 
 The [earlier page index and owner handovers](campaign-history.md) retain prior machine settings, assignments and audit records. The [result migration](result-refactor-handoff.md) has its own handoff. Use the current [repository instructions](../AGENTS.md) for this checkout.
 
-The branch tracks this ignored directory for handovers. Add new pages with `git add -f`. The campaign plans to remove the directory in the final commit before merge.
+Git ignores new files under `.wiki`. Track each new page explicitly with `git add -f -- .wiki/<path>`.
