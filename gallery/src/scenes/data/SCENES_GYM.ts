@@ -225,13 +225,15 @@ export const SCENES_GYM: readonly IScene[] = [
         }),
       ]),
       ...[-40, 0, 40].map(
-        (angle: number, i: number): SceneBuild.Performer =>
-          person(
+        (angle: number, i: number): SceneBuild.Performer => {
+          const radius: number = i === 2 ? 0.72 : 0.74;
+          const yaw: number = i === 2 ? -46 : -angle;
+          return person(
             `m${i + 1}`,
             ["f1", "m1", "f2"][i]!,
-            0.74 * Math.sin((angle * Math.PI) / 180),
-            1 - 0.74 * Math.cos((angle * Math.PI) / 180),
-            -angle,
+            radius * Math.sin((angle * Math.PI) / 180),
+            1 - radius * Math.cos((angle * Math.PI) / 180),
+            yaw,
             [
               act("jab", { at: at("coa", "face") }),
               act("cross", { at: at("coa", "face") }),
@@ -249,7 +251,8 @@ export const SCENES_GYM: readonly IScene[] = [
                 },
               }),
             ],
-          ),
+          );
+        },
       ),
     ],
   ),
