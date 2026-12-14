@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { archetypeModelSweep } from "../test/archetypes/archetypeModelSweep";
 import { createBoatArchetype } from "./createBoatArchetype";
 import { requireArchetypeFixture } from "./requireArchetypeFixture";
@@ -40,9 +41,22 @@ test("builds each kind from its own named hull, and a launch from its bands what
 test("draws each rowboat and canoe as one read hull whole, in one of that hull's layups, over 200 seeds", (): void => {
   const IN: number = 0.0254;
   const LB: number = 0.45359237;
-  const figures = (kind: AutoMovieArchetypeBoat.Kind, names: readonly AutoMovieArchetypeBoat.Dimension[]) => (seed: number): number[] => {
-    const dimensions = requireArchetypeFixture(createBoatArchetype({ kind }, seed)).dimensions;
-    return names.map((name): number => dimensions[name]!);
+  type Boat = NonNullable<ReturnType<typeof createBoatArchetype>["value"]>;
+  const middle = (boat: Boat, part: string): number => {
+    const extent = archetypeExtent(boat, "z", [part]);
+    return (extent.low + extent.high) / 2;
+  };
+  // Each figure measured on the built hull: stem to stern post or transom, twice the gunwale rail's reach, the rail over the bottom board, the stem's rise, the body's mass.
+  const MEASURES = {
+    length: (boat: Boat): number => middle(boat, "stem") - middle(boat, boat.parts.some((part): boolean => part.id === "transom") ? "transom" : "sternpost"),
+    beam: (boat: Boat): number => 2 * boat.affordance("gunwale").frame.translation.x,
+    depth: (boat: Boat): number => boat.affordance("gunwale").frame.translation.y - archetypeExtent(boat, "y", ["bottom"]).low,
+    endHeight: (boat: Boat): number => archetypeExtent(boat, "y", ["stem"]).size,
+    mass: (boat: Boat): number => boat.body.mass,
+  } satisfies Partial<Record<AutoMovieArchetypeBoat.Dimension, (boat: Boat) => number>>;
+  const figures = (kind: AutoMovieArchetypeBoat.Kind, names: readonly (keyof typeof MEASURES)[]) => (seed: number): number[] => {
+    const boat: Boat = requireArchetypeFixture(createBoatArchetype({ kind }, seed));
+    return names.map((name): number => MEASURES[name](boat));
   };
   const canoe = (length: number, beam: number, depth: number, ends: number, masses: readonly number[]): number[][] =>
     masses.map((mass): number[] => [length * IN, beam * IN, depth * IN, ends * IN, mass * LB]);

@@ -30,6 +30,31 @@ test("the shorter bar limits the bend blend to 20 cm on each side", (): void => 
   assert.ok(nclose(stations[3]!.across, 0.4) && nclose(stations[3]!.along, 0.5));
 });
 
+test("long bars blend across the thinner semi-axis and reach half-way widths between", (): void => {
+  // Bars of 4 m leave the 25 cm thinner semi-axis as the reach, not 1.6 m.
+  const stations: ReturnType<typeof stationsQuadrupedSkin> = stationsQuadrupedSkin(
+    [a, { x: 0, y: 4, z: 0 }, { x: 0, y: 8, z: 0 }],
+    [first, second],
+  );
+  const expected: readonly [number, number, number, number][] = [
+    [0, 0, 0.4, 0.3],
+    [3.75, 0, 0.4, 0.3],
+    [3.875, 0.25, 0.4, 0.4],
+    [4, 0.5, 0.4, 0.5],
+    [4.125, 0.75, 0.325, 0.5],
+    [4.25, 1, 0.25, 0.5],
+    [8, 1, 0.25, 0.5],
+  ];
+  assert.equal(stations.length, expected.length);
+  for (const [index, { centre, across, along, influences }] of stations.entries()) {
+    const [y, weight, wide, deep] = expected[index]!;
+    assert.ok(nclose(centre.y, y) && nclose(across, wide) && nclose(along, deep));
+    const weights: Map<number, number> = new Map(influences);
+    assert.equal(weights.get(4) ?? 0, weight);
+    assert.equal(weights.get(2) ?? 0, 1 - weight);
+  }
+});
+
 test("external attachments blend at the endpoints without extending the chain", (): void => {
   const stations: ReturnType<typeof stationsQuadrupedSkin> = stationsQuadrupedSkin([a, b], [first], 0, 7);
   assert.deepEqual(stations[0]!.influences, [[0, 0.5], [2, 0.5]]);
