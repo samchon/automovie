@@ -1,6 +1,29 @@
 # What the motion profiles establish
 
-The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs. Use the verified CI run on `544f579587` below alongside `93802c6318`, `48ffa6eac2`, `e23c112407`, `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep `6e5eef9ea8`, `22f5fc378e`, `7c10358af6`, `a4d0fae56b`, `e23c112407`, `48ffa6eac2`, `93802c6318`, `544f579587` and the earlier `b8e97626e7` run strictly separated as distinct checkpoints.
+The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs. Use the verified CI run on `a1d45d6ff0` below alongside `544f579587`, `93802c6318`, `48ffa6eac2`, `e23c112407`, `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep `6e5eef9ea8`, `22f5fc378e`, `7c10358af6`, `a4d0fae56b`, `e23c112407`, `48ffa6eac2`, `93802c6318`, `544f579587`, `a1d45d6ff0` and the earlier `b8e97626e7` run strictly separated as distinct checkpoints.
+
+## Verified CI run on `a1d45d6ff0` (`motion-profile` 49203782725: `731 completing`, `refused = 337`, Campaign `#5135` opening baseline)
+
+[Motion profile 49203782725](https://github.com/samchon/automovie/actions/runs/49203782725) ran on pushed head `a1d45d6ff0` and produced [combined artifact 16714376519](https://github.com/samchon/automovie/actions/runs/49203782725/artifacts/16714376519) (205,854 B).
+
+| Metric | Prod `6e5eef9ea8` (49115520550) | Pass 1 `22f5fc378e` (49131861870) | Conquest `e23c112407` (49165603395) | Prev `544f579587` (49195899926) | Head `a1d45d6ff0` (49203782725) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Total rows | 1,038 | 1,030 | 1,033 | 1,076 | 1,077 |
+| Measured (within budget) | 439 | 571 | 644 | 679 | 683 |
+| Slow | 32 | 23 | 21 | 49 | 48 |
+| Completing (`measured + slow`) | 471 | 594 | 665 | 728 | 731 |
+| Refused | 385 | 394 | 350 | 340 | 337 |
+| Timeout | 26 | 25 | 9 | 8 | 9 |
+| Error | 2 | 0 | 3 | 0 | 0 |
+| Missing | 154 | 17 | 6 | 0 | 0 |
+| Prep < 10 ms / < 100 ms | 33 / 104 | 67 / 174 | 74 / 215 | 78 / 229 | 78 / 229 |
+
+Matched CI aggregates on `a1d45d6ff0`:
+- vs `6e5eef9ea8` (n = 465): prep `1,610.30 → 691.48 s` (2.33×), sample `71.50 → 60.51 s` (1.18×), elapsed `1,684.52 → 754.47 s` (2.23×).
+
+Key outcomes on `a1d45d6ff0`:
+- New peak completion (`731 / 1,077`, +260 vs prod, +3 vs `544f579587`) and lowest refusals (`337`, -48 vs prod), with `fixture:ready` entering as `measured` (30.8 ms prep / 37.4 ms total), `car-trip:0,1,3` (3 takes), `into-a-car:2,3` (2 takes) and `barbell-platform:2` flipping `refused → measured`, and `park-a-cart:0` and `chariot:0` flipping `slow → measured`.
+- Campaign `#5135` opening targets: remaining 9 timeouts (`sword-drill:0..3`, `knife-drill:0,1,3`, `kitchen-and-yard:0,3`), Day-1 `mounted-archery:0..2` (`quiverDraw` leg channel conflict with `rideSeated`), and the top 15 refusal dominoes covering 213/337 (63.2%) of all refusals (top 19 cover 239/337 = 70.9%).
 
 ## Verified CI run on `544f579587` (`motion-profile` 49195899926: `728 completing`, `refused = 340`, `missing = 0`, `error = 0`)
 
