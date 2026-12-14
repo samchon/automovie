@@ -43,20 +43,21 @@ describe("createCueArchetype", (): void => {
   });
 
   test("draws every butt and shaft pairing and the mass across the makers' band", (): void => {
-    const pairs: Set<string | null> = new Set();
-    for (let seed: number = 0; seed < 200; ++seed) pairs.add(requireArchetypeFixture(createCueArchetype({}, seed)).name);
+    type Cue = NonNullable<ReturnType<typeof createCueArchetype>["value"]>;
+    const cues: Cue[] = Array.from({ length: archetypeBandSweep.SEEDS }, (_: unknown, seed: number): Cue => requireArchetypeFixture(createCueArchetype({}, seed)));
+    const pairs: Set<string | null> = new Set(cues.map((cue: Cue): string | null => cue.name));
     assert.equal(pairs.has(null), false);
     assert.equal(pairs.size, 12);
     assert.deepEqual(
-      archetypeBandSweep([
+      archetypeBandSweep.measure([
         {
           name: "cue mass",
           minimum: 18 * OUNCE,
           maximum: 21 * OUNCE,
           source: "Viking and McDermott",
-          measure: (s: number): number => requireArchetypeFixture(createCueArchetype({}, s)).body.mass,
+          measure: (cue: Cue): number => cue.body.mass,
         },
-      ]),
+      ], (seed: number): Cue => cues[seed]!),
       [],
     );
   });

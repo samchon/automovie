@@ -32,30 +32,31 @@ describe("AutoMovieArchetypeArrow", (): void => {
   test("draws inside cited Mary Rose length, diameter and specimen mass bands", (): void => {
     const make = (seed: number) =>
       requireArchetypeFixture(AutoMovieArchetypeArrow.create({}, seed));
+    type Arrow = ReturnType<typeof make>;
     assert.deepEqual(
-      archetypeBandSweep([
+      archetypeBandSweep.measure([
         {
           name: "arrow length",
           minimum: 0.715,
           maximum: 0.854,
           source: "Aston and Spencer",
-          measure: (seed: number): number => archetypeExtent(make(seed), "y").size,
+          measure: (arrow: Arrow): number => archetypeExtent(arrow, "y").size,
         },
         {
           name: "arrow diameter",
           minimum: 0.011,
           maximum: 0.013,
           source: "Aston and Spencer",
-          measure: (seed: number): number => make(seed).affordance("shaft").aperture!,
+          measure: (arrow: Arrow): number => arrow.affordance("shaft").aperture!,
         },
         {
           name: "arrow mass",
           minimum: 0.05,
           maximum: 0.0625,
           source: "Aston and Spencer",
-          measure: (seed: number): number => make(seed).body.mass,
+          measure: (arrow: Arrow): number => arrow.body.mass,
         },
-      ]),
+      ], make),
       [],
     );
   });

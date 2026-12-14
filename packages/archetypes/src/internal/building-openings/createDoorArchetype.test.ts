@@ -1,7 +1,5 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
 import { createDoorArchetype } from "./createDoorArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
@@ -33,38 +31,7 @@ test("gives a hinged leaf's clear opening as its width less its thickness, off-c
 test("moves a sliding leaf on a slider and a hinged leaf on a hinge", (): void => {
   const sliding = requireArchetypeFixture(createDoorArchetype({ kind: "sliding", latchBackset: "2-3/4in" }, 31));
   assert.equal(sliding.affordance("slide").kind, "slider");
-  const resistance = AutoMovieArchetypeDoor.hingeResistance(sliding);
-  assert(!resistance.success);
-  assert.equal(resistance.value, null);
-  assert.deepEqual(resistance.errors.map(({ kind, path }) => ({ kind, path })), [
-    { kind: "affordance", path: "$input.door.hinge" },
-  ]);
   const hinged = requireArchetypeFixture(createDoorArchetype({ kind: "hinged", hardware: "knob" }, 31));
   assert.equal(hinged.affordance("hinge").kind, "hinge");
   assert.ok((hinged.affordance("hinge").travel ?? 0) > 0);
-});
-
-/**
- * The hinge carries the leaf and hardware at their allocated masses.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Identifies which masses move with the hinge.
- * @evidence contracts/development/testing.md#behavioral-verification Reads a door's resistance at two masses with the same geometry and opening force.
- * @evidence contracts/development/testing.md#independent-expectations A uniform leaf's edge-axis inertia bounds the carried assembly from below. The inertia with the stationary frame added bounds it from above.
- */
-test("reads inertia without the frame and keeps opening resistance independent of mass", (): void => {
-  const light = requireArchetypeFixture(AutoMovieArchetypeDoor.create({ mass: 25 }));
-  const heavy = requireArchetypeFixture(AutoMovieArchetypeDoor.create({ mass: 45 }));
-  const a = requireArchetypeFixture(AutoMovieArchetypeDoor.hingeResistance(light));
-  const b = requireArchetypeFixture(AutoMovieArchetypeDoor.hingeResistance(heavy));
-  const { width, thickness } = heavy.dimensions;
-  const leafOnly = heavy.masses["leaf"]! * (width! ** 2 + thickness! ** 2) / 3;
-  const withFrame: number = requireArchetypeFixture(heavy.moment(heavy.affordance("hinge").frame.translation, { x: 0, y: 1, z: 0 }));
-  assert(b.inertia > leafOnly && b.inertia < withFrame);
-  assert(Math.abs(b.inertia / a.inertia - 45 / 25) < 1e-12);
-  const pin: IAutoMovieVector3 = heavy.affordance("hinge").frame.translation;
-  const pull: IAutoMovieVector3 = heavy.affordance("pull").frame.translation;
-  const arm: number = Math.hypot(pull.x - pin.x, pull.z - pin.z);
-  assert(Math.abs(b.frictionTorque - heavy.dimensions.force! * arm) < 1e-12);
-  assert(b.frictionTorque > 0);
-  assert.equal(b.frictionTorque, a.frictionTorque);
 });

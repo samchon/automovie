@@ -7,6 +7,7 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
 import { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
+import { archetypeDrawOnce } from "../test/archetypes/archetypeDrawOnce";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 import { requireArchetypeFixture } from "./requireArchetypeFixture";
@@ -33,13 +34,16 @@ describe("createHolsterArchetype", (): void => {
       source,
       measure,
     });
+    const carrier = archetypeDrawOnce((kind: "default" | "scabbard" | "sheath" | "quiver", seed: number) =>
+      requireArchetypeFixture(AutoMovieArchetypeHolster.create(kind === "default" ? {} : { kind }, seed)),
+    );
     assert.deepEqual(
       archetypeBandSweep([
-        row("holster ride", -1.5 * INCH, 1.5 * INCH, "Safariland ride heights", (s) => requireArchetypeFixture(AutoMovieArchetypeHolster.create({}, s)).affordance("socket").frame.translation.y),
-        row("scabbard length", 0.606 + 0.015, 1.04 + 0.015, FIT, (s) => archetypeExtent(requireArchetypeFixture(AutoMovieArchetypeHolster.create({ kind: "scabbard" }, s)), "y").size),
-        row("sheath length", 0.178 + 0.015, 0.36 + 0.015, FIT, (s) => archetypeExtent(requireArchetypeFixture(AutoMovieArchetypeHolster.create({ kind: "sheath" }, s)), "y").size),
-        row("quiver depth", 18 * INCH, 22.5 * INCH, "back quivers, 18 to 22.5 in", (s) => requireArchetypeFixture(AutoMovieArchetypeHolster.create({ kind: "quiver" }, s)).affordance("socket").frame.translation.y),
-        row("quiver mass", 0.62, 1.5 * POUND, "20 in back quivers", (s) => requireArchetypeFixture(AutoMovieArchetypeHolster.create({ kind: "quiver" }, s)).body.mass),
+        row("holster ride", -1.5 * INCH, 1.5 * INCH, "Safariland ride heights", (s) => carrier("default", s).affordance("socket").frame.translation.y),
+        row("scabbard length", 0.606 + 0.015, 1.04 + 0.015, FIT, (s) => archetypeExtent(carrier("scabbard", s), "y").size),
+        row("sheath length", 0.178 + 0.015, 0.36 + 0.015, FIT, (s) => archetypeExtent(carrier("sheath", s), "y").size),
+        row("quiver depth", 18 * INCH, 22.5 * INCH, "back quivers, 18 to 22.5 in", (s) => carrier("quiver", s).affordance("socket").frame.translation.y),
+        row("quiver mass", 0.62, 1.5 * POUND, "20 in back quivers", (s) => carrier("quiver", s).body.mass),
       ]),
       [],
     );

@@ -21,14 +21,24 @@ function vessel(kind: "bowl" | "ashtray" | "saucepan" | "stockpot" | "vase", see
 const WALLS: readonly string[] = ["wallFront", "wallBack", "wallLeft", "wallRight"];
 
 test("draws a pot or a vase from its bands, and a bowl or an ashtray whole from one read model", (): void => {
-  const rows: archetypeBandSweep.IRow[] = [];
-  for (const kind of ["saucepan", "stockpot", "vase"] satisfies ("saucepan" | "stockpot" | "vase")[])
+  type Kind = "saucepan" | "stockpot" | "vase";
+  type Figures = NonNullable<ReturnType<typeof drawVesselConstruction>["value"]>["d"];
+  const kinds: readonly Kind[] = ["saucepan", "stockpot", "vase"];
+  const rows: archetypeBandSweep.IRow<Readonly<Record<Kind, Figures>>>[] = [];
+  for (const kind of kinds)
     for (const dimension of ["diameter", "height", "mass"] satisfies ("diameter" | "height" | "mass")[]) {
       const band = VESSEL_BANDS[kind][dimension];
       assert(band !== undefined, `${kind} ${dimension}`);
-      rows.push({ name: `${kind} ${dimension}`, minimum: band.minimum, maximum: band.maximum, source: band.source, measure: (seed: number): number => requireArchetypeFixture(drawVesselConstruction(kind, {}, seed)).d[dimension] });
+      rows.push({ name: `${kind} ${dimension}`, minimum: band.minimum, maximum: band.maximum, source: band.source, measure: (samples: Readonly<Record<Kind, Figures>>): number => samples[kind][dimension] });
     }
-  assert.deepEqual(archetypeBandSweep(rows), []);
+  assert.deepEqual(
+    archetypeBandSweep.measure(rows, (seed: number): Readonly<Record<Kind, Figures>> => ({
+      saucepan: requireArchetypeFixture(drawVesselConstruction("saucepan", {}, seed)).d,
+      stockpot: requireArchetypeFixture(drawVesselConstruction("stockpot", {}, seed)).d,
+      vase: requireArchetypeFixture(drawVesselConstruction("vase", {}, seed)).d,
+    })),
+    [],
+  );
   assert.deepEqual(requireArchetypeFixture(drawVesselConstruction("bowl", {})).d, VESSEL_MODELS.bowl?.ikea365);
   assert.deepEqual(requireArchetypeFixture(drawVesselConstruction("ashtray", { model: "harris" }, 4)).d, VESSEL_MODELS.ashtray?.harris);
 });

@@ -12,15 +12,24 @@ import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefuse
 const KINDS: readonly CreateScenicContainerKind[] = ["coilBasket", "woodenFishBasket", "plankCoffer", "moldedCrate", "cargoPod"];
 
 test("draws every kind's width, depth, height and weight inside its band", (): void => {
-  const rows: archetypeBandSweep.IRow[] = [];
+  type Drawn = NonNullable<ReturnType<typeof drawScenicContainerConstruction>["value"]>;
+  type Samples = ReadonlyMap<CreateScenicContainerKind, Drawn>;
+  const rows: archetypeBandSweep.IRow<Samples>[] = [];
   for (const kind of KINDS)
     for (const dimension of ["width", "depth", "height", "mass"] satisfies ("width" | "depth" | "height" | "mass")[])
       rows.push({
         name: `${kind} ${dimension}`,
         ...SCENIC_CONTAINER_BANDS[kind][dimension],
-        measure: (seed: number): number => requireArchetypeFixture(drawScenicContainerConstruction(kind, {}, seed)).dimensions[dimension],
+        measure: (samples: Samples): number => samples.get(kind)!.dimensions[dimension],
       });
-  assert.deepEqual(archetypeBandSweep(rows), []);
+  assert.deepEqual(
+    archetypeBandSweep.measure(
+      rows,
+      (seed: number): Samples =>
+        new Map(KINDS.map((kind: CreateScenicContainerKind): [CreateScenicContainerKind, Drawn] => [kind, requireArchetypeFixture(drawScenicContainerConstruction(kind, {}, seed))])),
+    ),
+    [],
+  );
 });
 
 test("takes a fixed value as given and the band's midpoint without a seed", (): void => {

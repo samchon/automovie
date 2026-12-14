@@ -3,6 +3,7 @@ import type { IAutoMovieResult } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
+import { archetypeDrawOnce } from "../test/archetypes/archetypeDrawOnce";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { assertArchetypeSurfaces } from "../test/archetypes/assertArchetypeSurfaces";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
@@ -15,9 +16,9 @@ type Projectile = Extract<ReturnType<typeof createProjectileArchetype>, IAutoMov
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 
-function make(kind: AutoMovieArchetypeProjectile.Kind, seed: number): Projectile {
-  return requireArchetypeFixture(createProjectileArchetype({ kind }, seed));
-}
+const make: (kind: AutoMovieArchetypeProjectile.Kind, seed: number) => Projectile = archetypeDrawOnce(
+  (kind: AutoMovieArchetypeProjectile.Kind, seed: number): Projectile => requireArchetypeFixture(createProjectileArchetype({ kind }, seed)),
+);
 
 function length(kind: AutoMovieArchetypeProjectile.Kind, axis: "x" | "y"): (seed: number) => number {
   return (seed: number): number => archetypeExtent(make(kind, seed), axis).size;

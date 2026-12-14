@@ -56,4 +56,15 @@ describe("createRowingMachineArchetype", (): void => {
     assert.equal(handle.grip, "power");
     assert(handle.frame.translation.z > erg.affordance("seat").frame.translation.z, "the handle ahead of the seat");
   });
+
+  // Axial slides subtract each slider's travel only from Z.
+  test("slides the seat and the handle along the rail by their own travel, the footrests fixed", (): void => {
+    const rowing = requireArchetypeFixture(createRowingMachineArchetype({ legs: "standard" }));
+    const shifted = requireArchetypeFixture(rowing.articulate({ seatTravel: 0.3, handleTravel: 0.55 }));
+    for (const [site, travel] of [["seat", 0.3], ["leftGrip", 0.55], ["rightGrip", 0.55], ["leftFoot", 0], ["rightFoot", 0]] as const) {
+      const from = rowing.affordance(site).frame.translation;
+      const to = shifted.affordance(site).frame.translation;
+      assert.ok(Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z + travel) < 1e-9, site);
+    }
+  });
 });

@@ -3,6 +3,7 @@ import type { IAutoMovieResult } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
+import { archetypeDrawOnce } from "../test/archetypes/archetypeDrawOnce";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBall } from "../../sport/AutoMovieArchetypeBall";
@@ -13,9 +14,11 @@ import { requireArchetypeFixture } from "./requireArchetypeFixture";
 const MM: number = 1e-3;
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 
-function ball(kind: AutoMovieArchetypeBall.Kind, seed: number): Extract<ReturnType<typeof createBallArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"] {
-  return requireArchetypeFixture(createBallArchetype({ kind }, seed));
-}
+type Ball = Extract<ReturnType<typeof createBallArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
+
+const ball: (kind: AutoMovieArchetypeBall.Kind, seed: number) => Ball = archetypeDrawOnce(
+  (kind: AutoMovieArchetypeBall.Kind, seed: number): Ball => requireArchetypeFixture(createBallArchetype({ kind }, seed)),
+);
 
 describe("createBallArchetype", (): void => {
   test("draws each ball inside its rule's size; a girth bounds a diameter as girth over pi", (): void => {
