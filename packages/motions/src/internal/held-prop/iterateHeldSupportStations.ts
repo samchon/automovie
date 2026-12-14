@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanGrasp } from "@automovie/interface";
 
 import { GRASP_USE_TILTS } from "../grasp/GRASP_USE_TILTS";
@@ -25,9 +25,9 @@ export function* iterateHeldSupportStations(
   for (const station of [-0.25, 0.25, -0.5, 0.5]) {
     const grip: IAutoMovieMotionHumanGrasp.ITarget = {
       ...middle,
-      point: AutoMovieEngineVector3.add(
+      point: AutoMovieCoreVector3.add(
         middle.point,
-        AutoMovieEngineVector3.scale(middle.axis, station * length),
+        AutoMovieCoreVector3.scale(middle.axis, station * length),
       ),
     };
     for (const tilt of GRASP_USE_TILTS) yield { grip, station, tilt, turns };

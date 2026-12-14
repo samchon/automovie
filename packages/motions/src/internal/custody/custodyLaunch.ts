@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -196,7 +196,7 @@ export function custodyLaunch<Instant extends string>(
   const flight: IPlannedAim = preparedFlight.value;
   const spin: number = inherited === undefined
     ? 0
-    : AutoMovieEngineVector3.length(inherited.value.angularVelocity);
+    : AutoMovieCoreVector3.length(inherited.value.angularVelocity);
   const launch: IAutoMovieMotionPropLaunch = {
     prop: props.prop,
     time: release,
@@ -208,9 +208,9 @@ export function custodyLaunch<Instant extends string>(
     ...(inherited === undefined || sphere !== undefined || spin === 0 ? {} : {
       attitude: {
         kind: "spin",
-        axis: AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(frame.rotation),
-          AutoMovieEngineVector3.scale(inherited.value.angularVelocity, 1 / spin),
+        axis: AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.inverse(frame.rotation),
+          AutoMovieCoreVector3.scale(inherited.value.angularVelocity, 1 / spin),
         ),
         rate: (spin * 180) / Math.PI,
         rotation: frame.rotation,

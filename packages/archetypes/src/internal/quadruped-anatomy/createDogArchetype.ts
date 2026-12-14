@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -109,7 +109,7 @@ export function createDogArchetype(
         const base: IAutoMovieVector3 =
           attachQuadrupedHeadAttachmentArchetype(
             rig,
-            AutoMovieEngineVector3.create(
+            AutoMovieCoreVector3.create(
               ((side === "left" ? 1 : -1) *
                 measures.eyes *
                 AutoMovieArchetypeUnits.CENTIMETRE) /

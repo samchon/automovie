@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineMotionBound,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCoreMotionBound,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -36,7 +36,7 @@ export function prepare(
   measure: (props: IAutoMovieMotionHumanFlight.IWaterEntry) => IAutoMovieResult<IAutoMovieMotionHumanFlight.IWaterEntryPrepared, IAutoMovieMotionError, null>,
 ): IAutoMovieResult<IPrepareHumanFlightDiveLineupPreparedDive, IAutoMovieMotionError, null> {
   const { body }: IAutoMovieMotionHumanActionContext = context;
-  const { release, water, gravity = AutoMovieEngineGravity.STANDARD } = props;
+  const { release, water, gravity = AutoMovieCoreGravity.STANDARD } = props;
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> = prepareAssembleHumanPosture(
     body,
   );
@@ -63,7 +63,7 @@ export function prepare(
   const prepared = prepareHumanFlightDiveLineupDirect(entry.posture);
   if (!prepared.success) return withContactWarnings(prepared, arrived, measured);
   const shape = prepared.value;
-  const finalOffset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const finalOffset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     shape.root,
     entry.hips,
   );
@@ -98,10 +98,10 @@ export function prepare(
     let length: number = 0;
     let bone: AutoMovieHumanoidBone = marker;
     while (bone !== "hips") {
-      const index: number = AutoMovieEngineBoneIndex[bone];
+      const index: number = AutoMovieCoreBoneIndex[bone];
       const parent: AutoMovieHumanoidBone | null = body.bones[index]!.parent;
       if (parent === null) break;
-      length += AutoMovieEngineVector3.distance(body.rest[index]!, body.rest[AutoMovieEngineBoneIndex[parent]]!);
+      length += AutoMovieCoreVector3.distance(body.rest[index]!, body.rest[AutoMovieCoreBoneIndex[parent]]!);
       bone = parent;
     }
     return length;
@@ -114,26 +114,26 @@ export function prepare(
       Math.abs(velocity.y - gravity * (start - release)),
       Math.abs(velocity.y - gravity * (span.end - release)),
     );
-    const speed: number = AutoMovieEngineMotionBound.chainSpeed(
+    const speed: number = AutoMovieCoreMotionBound.chainSpeed(
       vertical,
       [angular],
       [longest],
     )!;
     // Conservative advancement with the FCL angular lever bound already
-    // implemented by AutoMovieEngineMotionBound.chainSpeed.
+    // implemented by AutoMovieCoreMotionBound.chainSpeed.
     for (let time: number = start;;) {
       const shown: IAutoMovieResolvedBones = bonesAt(
         assemble(span.at(time)).pose,
       );
       const point = PREPARE_HUMAN_FLIGHT_DIVE_LINEUP_MARKERS.reduce(
         (lowest, bone) => {
-          const marker = shown[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+          const marker = shown[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
           return marker.y < lowest.y ? marker : lowest;
         },
-        shown[AutoMovieEngineBoneIndex[PREPARE_HUMAN_FLIGHT_DIVE_LINEUP_MARKERS[0]!]]!.worldPosition,
+        shown[AutoMovieCoreBoneIndex[PREPARE_HUMAN_FLIGHT_DIVE_LINEUP_MARKERS[0]!]]!.worldPosition,
       );
       const gap: number = point.y - water;
-      if (gap <= AutoMovieEngineFilmTolerance.REFINEMENT)
+      if (gap <= AutoMovieCoreFilmTolerance.REFINEMENT)
         return prepareHumanFlightDiveLineupRefuse("line-up", time, "a displayed marker reaches the water before the dry line-up", context.offset + time, point);
       if (time === span.end) return undefined;
       const next: number = Math.min(span.end, time + gap / (2 * speed));

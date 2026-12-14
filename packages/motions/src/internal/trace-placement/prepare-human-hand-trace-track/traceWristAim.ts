@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -31,17 +31,17 @@ export function traceWristAim(
   for (let pass: number = 0; pass < 16; ++pass) {
     const placed: ReturnType<typeof aim> = observe(point);
     if (!placed.success) return placed;
-    const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const error: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       target,
       placed.value,
     );
-    const miss: number = AutoMovieEngineVector3.length(error);
+    const miss: number = AutoMovieCoreVector3.length(error);
     if (miss >= gap) break;
     closest = point;
     reading = placed.value;
     gap = miss;
     if (gap <= tolerance) break;
-    point = AutoMovieEngineVector3.add(point, error);
+    point = AutoMovieCoreVector3.add(point, error);
   }
   // A projected wrist can rotate the lever as fast as a positional
   // correction moves it. If the unit-gain iteration stalls, use Newton's
@@ -51,7 +51,7 @@ export function traceWristAim(
     // The current point is the best observation already made, including
     // the elbow chosen before the last derivative trial.
     const shown: IAutoMovieVector3 = reading;
-    const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const error: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       target,
       shown,
     );
@@ -65,18 +65,18 @@ export function traceWristAim(
     const zDerivative: ReturnType<typeof aimDerivative> = aimDerivative("z");
     if (!zDerivative.success) return zDerivative;
     const z: IAutoMovieVector3 = zDerivative.value;
-    const yz: IAutoMovieVector3 = AutoMovieEngineVector3.cross(y, z);
-    const determinant: number = AutoMovieEngineVector3.dot(x, yz);
+    const yz: IAutoMovieVector3 = AutoMovieCoreVector3.cross(y, z);
+    const determinant: number = AutoMovieCoreVector3.dot(x, yz);
     if (Math.abs(determinant) < Math.sqrt(Number.EPSILON)) break;
     const update: IAutoMovieVector3 = {
-      x: AutoMovieEngineVector3.dot(error, yz) / determinant,
-      y: AutoMovieEngineVector3.dot(error, AutoMovieEngineVector3.cross(z, x)) / determinant,
-      z: AutoMovieEngineVector3.dot(error, AutoMovieEngineVector3.cross(x, y)) / determinant,
+      x: AutoMovieCoreVector3.dot(error, yz) / determinant,
+      y: AutoMovieCoreVector3.dot(error, AutoMovieCoreVector3.cross(z, x)) / determinant,
+      z: AutoMovieCoreVector3.dot(error, AutoMovieCoreVector3.cross(x, y)) / determinant,
     };
-    const next: IAutoMovieVector3 = AutoMovieEngineVector3.add(point, update);
+    const next: IAutoMovieVector3 = AutoMovieCoreVector3.add(point, update);
     const advanced: ReturnType<typeof aim> = observe(next);
     if (!advanced.success) return advanced;
-    const miss: number = AutoMovieEngineVector3.distance(
+    const miss: number = AutoMovieCoreVector3.distance(
       advanced.value,
       target,
     );
@@ -94,8 +94,8 @@ export function traceWristAim(
       const moved: IAutoMovieVector3 = mapped.value;
       return {
         success: true,
-        value: AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.subtract(moved, shown),
+        value: AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.subtract(moved, shown),
           1 / step,
         ),
       };

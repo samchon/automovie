@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -74,11 +74,11 @@ export function prepareWalkPoleCarriage(
     // The carrying hand's height above the floor hanging at rest, where
     // the walk's swing carries it.
     const hanging: number =
-      context.body.rest[AutoMovieEngineBoneIndex[wrist]]!.y -
+      context.body.rest[AutoMovieCoreBoneIndex[wrist]]!.y -
       context.body.rest[
         ofLeft
-          ? AutoMovieEngineBoneIndex.leftFoot
-          : AutoMovieEngineBoneIndex.rightFoot
+          ? AutoMovieCoreBoneIndex.leftFoot
+          : AutoMovieCoreBoneIndex.rightFoot
       ]!.y +
       context.body.measure.ankleHeight;
     if (pole.length <= hanging) continue;
@@ -112,20 +112,20 @@ export function prepareWalkPoleCarriage(
           }),
     });
     const hand: IAutoMovieResolvedBone =
-      bones[AutoMovieEngineBoneIndex[wrist]]!;
+      bones[AutoMovieCoreBoneIndex[wrist]]!;
     const grip: IAutoMovieVector3 = local(
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         hand.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           hand.worldRotation,
           pole.hands[0]!.socket,
         ),
       ),
     );
     const shoulders: IWalkPoleCarriageHold["shoulders"] = {
-      left: local(bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition),
+      left: local(bones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition),
       right: local(
-        bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+        bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition,
       ),
     };
 
@@ -135,9 +135,9 @@ export function prepareWalkPoleCarriage(
       pole.fulcrum * Math.cos(radians(WALK_POLE_CARRIAGE_CARRY));
     const across: number =
       level > 0 ? degrees(Math.asin(Math.min(1, Math.abs(grip.x) / level))) : 0;
-    const fulcrum: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const fulcrum: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       grip,
-      AutoMovieEngineVector3.scale(
+      AutoMovieCoreVector3.scale(
         prepareLine(carrying)(WALK_POLE_CARRIAGE_CARRY, across),
         pole.fulcrum,
       ),

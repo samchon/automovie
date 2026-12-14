@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieMotionPose } from "@automovie/interface";
 
 import type { AutoMovieMotionCloth } from "../../../entity/AutoMovieMotionCloth";
@@ -13,7 +13,7 @@ export function capsuleExchange<Link extends string>(
   if (!prepared.success) return prepared;
   const { times, frames, rootAt }: typeof prepared.value = prepared.value;
   const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       times.length,
       (index: number): number => times[index]!,
     );

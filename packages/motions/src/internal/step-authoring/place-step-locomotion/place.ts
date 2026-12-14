@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionPlan,
@@ -27,7 +27,7 @@ export function place(
   // refer to the enclosing phase clock, even when the last track ends early.
   const finish: number = arrives ? end : arrival;
   const stageAt: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       stages.length,
       (index: number): number => stages[index]!.start,
     );

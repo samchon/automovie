@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanDigit,
   AutoMovieHumanSide,
@@ -133,7 +133,7 @@ export function opposedPads(
 
   function samples(bone: AutoMovieHumanoidBone): number[] {
     const joint = body.skeleton.bones.find((record) => record.bone === bone);
-    const flexion = AutoMovieEngineKinematics.getConstraint(
+    const flexion = AutoMovieCoreKinematics.getConstraint(
       bone,
       joint?.constraint ?? null,
     )?.flexion;
@@ -239,31 +239,31 @@ function fitOpposed(
     joints: merged(flat.joints, digits),
   };
   const startBones: IAutoMovieResolvedBones = placeTips(start);
-  const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
-    startBones[AutoMovieEngineBoneIndex[`${side}Hand`]]!,
+  const wrist: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(
+    startBones[AutoMovieCoreBoneIndex[`${side}Hand`]]!,
   );
-  let axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineQuaternion.rotateVector(wrist.rotation, seed.axis),
+  let axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreQuaternion.rotateVector(wrist.rotation, seed.axis),
   );
-  let centre: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareCompose(
+  let centre: IAutoMovieVector3 = AutoMovieCoreRigidTransform.prepareCompose(
     wrist,
   )({
     position: seed.contact,
-    rotation: AutoMovieEngineQuaternion.identity(),
+    rotation: AutoMovieCoreQuaternion.identity(),
   }).position;
   if (bend !== undefined) {
     const pad =
       body.surfaces.regions[
         side === "right" ? "indexPadRight" : "indexPadLeft"
       ];
-    const bone: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
-      startBones[AutoMovieEngineBoneIndex[pad.bone]]!,
+    const bone: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(
+      startBones[AutoMovieCoreBoneIndex[pad.bone]]!,
     );
-    axis = AutoMovieEngineQuaternion.rotateVector(bone.rotation, pad.normal);
-    centre = AutoMovieEngineVector3.addScaled(
-      AutoMovieEngineRigidTransform.prepareCompose(bone)({
+    axis = AutoMovieCoreQuaternion.rotateVector(bone.rotation, pad.normal);
+    centre = AutoMovieCoreVector3.addScaled(
+      AutoMovieCoreRigidTransform.prepareCompose(bone)({
         position: pad.point,
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       }).position,
       axis,
       width / 2,
@@ -273,13 +273,13 @@ function fitOpposed(
   // The pads asked `opening` beyond the box's half width on either side, each
   // facing against its face's outward normal, and the distance between the
   // planes tangent to both reached capsules.
-  const thumbNormal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(axis, 1);
-  const indexNormal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(axis, -1);
+  const thumbNormal: IAutoMovieVector3 = AutoMovieCoreVector3.scale(axis, 1);
+  const indexNormal: IAutoMovieVector3 = AutoMovieCoreVector3.scale(axis, -1);
   const spread: number = bend === undefined ? 1 : 2;
   function reached(opening: number): IReached {
     function on(normal: IAutoMovieVector3): IAutoMovieHumanDigitGoal {
       return {
-        point: AutoMovieEngineVector3.addScaled(
+        point: AutoMovieCoreVector3.addScaled(
           centre,
           normal,
           width / 2 + opening * spread,
@@ -298,29 +298,29 @@ function fitOpposed(
     );
     const a: ICapsule = capsuleOf(`${side}ThumbDistal`);
     const b: ICapsule = capsuleOf(`${side}IndexDistal`);
-    const between: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const between: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       a.centre,
       b.centre,
     );
     // The one direction square to both capsule axes; parallel axes leave the
     // line between the capsules, square to them.
-    let normal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    let normal: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
       a.axis,
       b.axis,
     );
-    if (AutoMovieEngineVector3.length(normal) < PARALLEL)
-      normal = AutoMovieEngineVector3.addScaled(
+    if (AutoMovieCoreVector3.length(normal) < PARALLEL)
+      normal = AutoMovieCoreVector3.addScaled(
         between,
         a.axis,
-        -AutoMovieEngineVector3.dot(between, a.axis),
+        -AutoMovieCoreVector3.dot(between, a.axis),
       );
-    normal = AutoMovieEngineVector3.normalize(normal);
-    if (AutoMovieEngineVector3.dot(normal, between) < 0)
-      normal = AutoMovieEngineVector3.scale(normal, -1);
+    normal = AutoMovieCoreVector3.normalize(normal);
+    if (AutoMovieCoreVector3.dot(normal, between) < 0)
+      normal = AutoMovieCoreVector3.scale(normal, -1);
     const upper: number =
-      AutoMovieEngineVector3.dot(normal, a.centre) - a.radius;
+      AutoMovieCoreVector3.dot(normal, a.centre) - a.radius;
     const lower: number =
-      AutoMovieEngineVector3.dot(normal, b.centre) + b.radius;
+      AutoMovieCoreVector3.dot(normal, b.centre) + b.radius;
     return { pose, normal, upper, lower, a, b };
   }
 
@@ -338,7 +338,7 @@ function fitOpposed(
   // two pads define its width. The final fit still checks the whole body.
   let pinched: IReached = reached(peakOpening);
   if (gapOf(pinched) < goal) return { success: true, value: undefined };
-  AutoMovieEngineMath.bracketedBisection(
+  AutoMovieCoreMath.bracketedBisection(
     (opening: number): boolean => {
       const trial: IReached = reached(opening);
       if (gapOf(trial) < goal) return true;
@@ -357,24 +357,24 @@ function fitOpposed(
   // centred between the two capsules, its depth axis along the palm's
   // forward direction.
   const level: number = (pinched.upper + pinched.lower) / 2;
-  const mid: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+  const mid: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
     pinched.a.centre,
     pinched.b.centre,
   )(0.5);
-  const origin: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const origin: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     mid,
     pinched.normal,
-    level - AutoMovieEngineVector3.dot(pinched.normal, mid),
+    level - AutoMovieCoreVector3.dot(pinched.normal, mid),
   );
-  const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const facing: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     wrist.rotation,
     palmFacing,
   );
-  const forward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.addScaled(
+  const forward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.addScaled(
       facing,
       pinched.normal,
-      -AutoMovieEngineVector3.dot(facing, pinched.normal),
+      -AutoMovieCoreVector3.dot(facing, pinched.normal),
     ),
   );
   const rotation: IAutoMovieQuaternion = prepareAlignHumanHandSurface({
@@ -393,37 +393,37 @@ function fitOpposed(
   // distance that clears every other part of the hand, bisected within the
   // face's own half width that way, where the pads still bear on it.
   const index: IAutoMovieVector3 = capsuleOf(`${side}IndexIntermediate`).centre;
-  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const toward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     pinched.b.centre,
     index,
   );
-  const distal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.addScaled(
+  const distal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.addScaled(
       toward,
       pinched.normal,
-      -AutoMovieEngineVector3.dot(toward, pinched.normal),
+      -AutoMovieCoreVector3.dot(toward, pinched.normal),
     ),
   );
   const reach: number =
     Math.abs(
-      AutoMovieEngineVector3.dot(
+      AutoMovieCoreVector3.dot(
         distal,
-        AutoMovieEngineQuaternion.rotateVector(rotation, Y),
+        AutoMovieCoreQuaternion.rotateVector(rotation, Y),
       ),
     ) *
       selected.halfExtents.y +
     Math.abs(
-      AutoMovieEngineVector3.dot(
+      AutoMovieCoreVector3.dot(
         distal,
-        AutoMovieEngineQuaternion.rotateVector(rotation, Z),
+        AutoMovieCoreQuaternion.rotateVector(rotation, Z),
       ),
     ) *
       selected.halfExtents.z;
-  const inSelected: ReturnType<typeof AutoMovieEngineRigidTransform.prepareParent> =
-    AutoMovieEngineRigidTransform.prepareParent(selected.transform);
+  const inSelected: ReturnType<typeof AutoMovieCoreRigidTransform.prepareParent> =
+    AutoMovieCoreRigidTransform.prepareParent(selected.transform);
   function placed(slide: number): IAutoMovieRigidTransform {
     return inSelected({
-      position: AutoMovieEngineVector3.addScaled(origin, distal, slide),
+      position: AutoMovieCoreVector3.addScaled(origin, distal, slide),
       rotation,
     });
   }
@@ -446,18 +446,18 @@ function fitOpposed(
     { axis: Z, extent: selected.halfExtents.z },
   ]
     .flatMap((face): { normal: IAutoMovieVector3; extent: number }[] => {
-      const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const out: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         rotation,
         face.axis,
       );
       return [
         { normal: out, extent: face.extent },
-        { normal: AutoMovieEngineVector3.scale(out, -1), extent: face.extent },
+        { normal: AutoMovieCoreVector3.scale(out, -1), extent: face.extent },
       ];
     })
     .reduce((a, b) =>
-      AutoMovieEngineVector3.dot(b.normal, distal) >
-      AutoMovieEngineVector3.dot(a.normal, distal)
+      AutoMovieCoreVector3.dot(b.normal, distal) >
+      AutoMovieCoreVector3.dot(a.normal, distal)
         ? b
         : a,
     );
@@ -469,8 +469,8 @@ function fitOpposed(
     ...pinchBones.map((bone: AutoMovieHumanoidBone): number => {
       const phalanx: ICapsule = capsuleOf(bone);
       return (
-        AutoMovieEngineVector3.dot(phalanx.centre, resting.normal) +
-        Math.abs(AutoMovieEngineVector3.dot(phalanx.axis, resting.normal)) *
+        AutoMovieCoreVector3.dot(phalanx.centre, resting.normal) +
+        Math.abs(AutoMovieCoreVector3.dot(phalanx.axis, resting.normal)) *
           phalanx.halfLength +
         phalanx.radius +
         (pads.includes(bone)
@@ -482,15 +482,15 @@ function fitOpposed(
   // The face's plane moves along its normal by the slide's share along it.
   const supported: number =
     (ahead -
-      AutoMovieEngineVector3.dot(origin, resting.normal) -
+      AutoMovieCoreVector3.dot(origin, resting.normal) -
       resting.extent) /
-    AutoMovieEngineVector3.dot(distal, resting.normal);
+    AutoMovieCoreVector3.dot(distal, resting.normal);
   // A support beyond the finite face rules the pinch out before sliding.
   if (supported > reach) return { success: true, value: undefined };
   let cleared: number = 0;
   if (touching(0)) {
     if (touching(reach)) return { success: true, value: undefined };
-    cleared = AutoMovieEngineMath.bracketedBisection(
+    cleared = AutoMovieCoreMath.bracketedBisection(
       touching,
       0,
       reach,

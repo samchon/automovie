@@ -1,0 +1,68 @@
+import type {
+  IAutoMovieConstructionOutlineParameter,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieNaturalCubicSpline,
+  IAutoMovieViewAxis,
+  IAutoMovieViewAxisJet,
+} from "@automovie/interface";
+
+import { AutoMovieCoreNaturalSpline } from "../../../geometry/AutoMovieCoreNaturalSpline";
+import { AutoMovieCoreViewAxisJet } from "../../../geometry/AutoMovieCoreViewAxisJet";
+
+/**
+ * Level plane at each world height, its origin on a horizontal path.
+ *
+ * The origin `(x(s), s, z(s))` drifts C2 by natural cubic splines while `u =
+ * +X` and `v = +Z`.
+ */
+export function level(
+  x: readonly IAutoMovieViewAxis.IAxisKnot1[],
+  z: readonly IAutoMovieViewAxis.IAxisKnot1[],
+): IAutoMovieViewAxis.IAxis {
+  function spline(
+    knots: readonly IAutoMovieViewAxis.IAxisKnot1[],
+  ): IAutoMovieNaturalCubicSpline {
+    return AutoMovieCoreNaturalSpline.create(
+      knots.map((k: IAutoMovieViewAxis.IAxisKnot1): number => k.station),
+      knots.map((k: IAutoMovieViewAxis.IAxisKnot1): number => k.value),
+    );
+  }
+  const sx: IAutoMovieNaturalCubicSpline = spline(x);
+  const sz: IAutoMovieNaturalCubicSpline = spline(z);
+  function at(station: number): IAutoMovieLoftSectionFrame {
+    return {
+      origin: [
+        AutoMovieCoreNaturalSpline.evaluate(sx, station),
+        station,
+        AutoMovieCoreNaturalSpline.evaluate(sz, station),
+      ],
+      u: [1, 0, 0],
+      v: [0, 0, 1],
+    };
+  }
+  return {
+    at,
+    jet: (
+      station: number,
+      parameter?: IAutoMovieConstructionOutlineParameter,
+    ): IAutoMovieViewAxisJet.IJet | null => {
+      const dx: [number, number] = AutoMovieCoreNaturalSpline.derivative(
+        sx,
+        station,
+      );
+      const dz: [number, number] = AutoMovieCoreNaturalSpline.derivative(
+        sz,
+        station,
+      );
+      return AutoMovieCoreViewAxisJet.parameter(
+        AutoMovieCoreViewAxisJet.fixed(
+          at(station),
+          [dx[0], 1, dz[0]],
+          [dx[1], 0, dz[1]],
+        ),
+        parameter,
+        station,
+      );
+    },
+  };
+}

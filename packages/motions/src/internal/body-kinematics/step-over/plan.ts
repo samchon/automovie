@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -174,8 +174,8 @@ export function plan(
     x: (rest.left + rest.right) / 2,
     y: 0,
     z:
-      (body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z +
-        body.rest[AutoMovieEngineBoneIndex.rightFoot]!.z) /
+      (body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z +
+        body.rest[AutoMovieCoreBoneIndex.rightFoot]!.z) /
       2,
     });
   const startRoot: IAutoMovieVector3 = context.entry.posture.root;
@@ -210,8 +210,8 @@ export function plan(
     windows[trail].start,
     trailMiddle - windows[trail].start,
   ];
-  const { share: jerk }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share: jerk }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   function rootAt(t: number): IAutoMovieVector3 {
     const s: number =
       0.5 * jerk((t - transfers[0]) / transfers[1]) +
@@ -234,12 +234,12 @@ export function plan(
     ReturnType<typeof prepareHumanFrameFixedPoint>
   > = {
     left: prepareHumanFrameFixedPoint(yaw, {
-      ...body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!,
-      z: body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!.z + 1,
+      ...body.rest[AutoMovieCoreBoneIndex.leftLowerLeg]!,
+      z: body.rest[AutoMovieCoreBoneIndex.leftLowerLeg]!.z + 1,
     }),
     right: prepareHumanFrameFixedPoint(yaw, {
-      ...body.rest[AutoMovieEngineBoneIndex.rightLowerLeg]!,
-      z: body.rest[AutoMovieEngineBoneIndex.rightLowerLeg]!.z + 1,
+      ...body.rest[AutoMovieCoreBoneIndex.rightLowerLeg]!,
+      z: body.rest[AutoMovieCoreBoneIndex.rightLowerLeg]!.z + 1,
     }),
   };
   const plantOffsets: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
@@ -553,8 +553,8 @@ export function plan(
   ) => Record<AutoMovieHumanSide, IAutoMovieVector3> {
     const hipsAt = prepareHipJoints(body);
     const short = prepareHumanPostureShort(body)(HUMAN_POSTURE_KNEE);
-    const width: number = 4 * AutoMovieEngineFilmTolerance.REFINEMENT;
-    const lesser = AutoMovieEngineMotionSampling.prepareSmoothMinimum(width);
+    const width: number = 4 * AutoMovieCoreFilmTolerance.REFINEMENT;
+    const lesser = AutoMovieCoreMotionSampling.prepareSmoothMinimum(width);
     const leadSupport = prepareFootSupport(lead);
     const trailSupport = prepareFootSupport(trail);
     return (

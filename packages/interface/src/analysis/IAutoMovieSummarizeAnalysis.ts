@@ -25,7 +25,7 @@ export namespace IAutoMovieSummarizeAnalysis {
 
     /**
      * Positive safe-integer bound on listed gaps; defaults to
-     * `AutoMovieEngineAnalysisReportMaxGaps`.
+     * `AutoMovieCoreAnalysisReportMaxGaps`.
      *
      * @exclusiveMinimum 0
      */

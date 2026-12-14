@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTargetWorld,
@@ -48,18 +48,18 @@ export async function heldToolContext(): Promise<heldToolContext.IFixture> {
     .map(AutoMovieMotionHumanPosture.prepareDisplay(body)(posture));
   const carried: IAutoMovieRigidTransform = {
     position: { x: 0, y: -0.025, z: 0 },
-    rotation: AutoMovieEngineQuaternion.identity(),
+    rotation: AutoMovieCoreQuaternion.identity(),
   };
   function tool(subject: string, side: AutoMovieHumanSide): IAutoMovieMotionHumanProp {
-    const wrist: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+    const wrist: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[`${side}Hand`]]!;
     return {
       subject,
-      frame: AutoMovieEngineRigidTransform.prepareCompose({
+      frame: AutoMovieCoreRigidTransform.prepareCompose({
         position: wrist.worldPosition,
         rotation: wrist.worldRotation,
       })(carried),
       points: {},
-      affordances: [{ id: "tip", kind: "socket", frame: AutoMovieEngineTransform.identity(), extent: null }],
+      affordances: [{ id: "tip", kind: "socket", frame: AutoMovieCoreTransform.identity(), extent: null }],
     };
   }
   const right: IAutoMovieMotionHumanProp = tool("tool", "right");

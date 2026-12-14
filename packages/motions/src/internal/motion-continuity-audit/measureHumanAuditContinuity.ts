@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineBoneNames,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreBoneNames,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditContinuity,
@@ -63,7 +63,7 @@ export function measureHumanAuditContinuity(
           : instants.map(points),
     };
   }
-  const hips: number = AutoMovieEngineBoneIndex.hips;
+  const hips: number = AutoMovieCoreBoneIndex.hips;
   for (let i: number = 0; i + 1 < times.length; i++) {
     let departs: boolean = false;
     // The body's bulk motion over the interval, read at the hips.
@@ -82,9 +82,9 @@ export function measureHumanAuditContinuity(
       hipsHere === undefined || hipsNext === undefined
         ? 0
         : hipsNext.z - hipsHere.z;
-    for (let b: number = 0; b < AutoMovieEngineBoneNames.length; ++b) {
+    for (let b: number = 0; b < AutoMovieCoreBoneNames.length; ++b) {
       if (frames[i]![b] === undefined) continue;
-      const bone: AutoMovieHumanoidBone = AutoMovieEngineBoneNames[b]!;
+      const bone: AutoMovieHumanoidBone = AutoMovieCoreBoneNames[b]!;
       // This interval's displacement, the one before and the one after (this
       // one's at either end of the motion), a component each: the numbers
       // the vector forms gave, without a record per displacement.
@@ -136,15 +136,15 @@ export function measureHumanAuditContinuity(
         // or below the caller's floor, is not read again.
         const read: IHumanAuditContinuityFiner = finer(i);
         for (let k: number = 0; k + 2 < read.frames.length; k++) {
-          const out: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          const out: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
             read.frames[k + 1]![b]!,
             read.frames[k]![b]!,
           );
-          const back: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          const back: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
             read.frames[k + 2]![b]!,
             read.frames[k + 1]![b]!,
           );
-          const opposed: number = -AutoMovieEngineVector3.dot(out, back);
+          const opposed: number = -AutoMovieCoreVector3.dot(out, back);
           if (opposed <= 0) continue;
           const reversal: number =
             opposed / Math.max(readHumanAuditDisplacementLength(out), readHumanAuditDisplacementLength(back));

@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -22,7 +22,7 @@ describe("prepareElbow", () => {
     const reference = prepareHumanPostureBones(body, ["rightLowerArm"])({
       ...ctx.entry.posture,
       limbs: { ...ctx.entry.posture.limbs, rightArm: goal },
-    })[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition;
+    })[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition;
 
     assert.ok(vclose(elbow, reference, 1e-12));
   });

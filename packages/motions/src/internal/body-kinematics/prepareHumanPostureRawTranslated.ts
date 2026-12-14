@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPosture,
@@ -43,14 +43,14 @@ export function prepareHumanPostureRawTranslated(
       all.findIndex(([, other]): boolean => other === goal) === k,
   );
   return (root: IAutoMovieVector3): IAutoMovieMotionHumanPosture => {
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       root,
       source.root,
     );
     const moveLimb = (goal: IAutoMovieHumanLimbGoal): IAutoMovieHumanLimbGoal => ({
       ...goal,
-      point: AutoMovieEngineVector3.add(goal.point, delta),
-      bend: AutoMovieEngineVector3.add(goal.bend, delta),
+      point: AutoMovieCoreVector3.add(goal.point, delta),
+      bend: AutoMovieCoreVector3.add(goal.bend, delta),
       ...(goal.family === undefined
         ? {}
         : { family: moveFamily(goal.family, moveLimb) }),
@@ -61,7 +61,7 @@ export function prepareHumanPostureRawTranslated(
     for (const [, goal] of digits)
       moved.set(goal!, {
         ...goal!,
-        point: AutoMovieEngineVector3.add(goal!.point, delta),
+        point: AutoMovieCoreVector3.add(goal!.point, delta),
       });
     const swap = <T>(goal: T): T =>
       (goal !== undefined && moved.has(goal as object)
@@ -81,7 +81,7 @@ export function prepareHumanPostureRawTranslated(
     if (source.rotation !== undefined)
       out.rotation = {
         ...source.rotation,
-        about: AutoMovieEngineVector3.add(source.rotation.about, delta),
+        about: AutoMovieCoreVector3.add(source.rotation.about, delta),
       };
     return out;
   };

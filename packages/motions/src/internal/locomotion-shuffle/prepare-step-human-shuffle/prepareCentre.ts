@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -18,7 +18,7 @@ export function prepareCentre(
 ): (feet: IHumanShuffleFeet) => IAutoMovieVector3 {
   if (pivot === undefined)
     return ({ left, right }: IHumanShuffleFeet): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.prepareLerp(left.ankle, right.ankle)(0.5);
+      AutoMovieCoreVector3.prepareLerp(left.ankle, right.ankle)(0.5);
   const ball: (
     foot: IAutoMovieMotionHumanFoot.IPlacement,
   ) => IAutoMovieVector3 = prepareHumanFootPoint(body, pivot, "ball")();

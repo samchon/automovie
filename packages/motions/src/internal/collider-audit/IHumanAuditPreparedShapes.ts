@@ -1,6 +1,6 @@
 import type {
-  AutoMovieEnginePhysics,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+} from "@automovie/core";
 import type {
   IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
@@ -41,7 +41,7 @@ export interface IHumanAuditPreparedShapes {
    * Each non-hull shape's segment distance reader, undefined for hulls.
    */
   readonly distances: readonly (
-    | AutoMovieEnginePhysics.SegmentDistance
+    | AutoMovieCorePhysics.SegmentDistance
     | undefined
   )[];
 

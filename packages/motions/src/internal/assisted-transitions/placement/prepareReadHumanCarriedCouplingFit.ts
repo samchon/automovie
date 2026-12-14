@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -81,13 +81,13 @@ export function prepareReadHumanCarriedCouplingFit(
   // The borne hip flexion, knee flexion and hip
   // abduction, the bearer's trunk inclination and lowering; each one's
   // bounds, and the swivel about the fixed resting contact normal.
-  const thigh: ReturnType<typeof AutoMovieEngineKinematics.getConstraint> =
-    AutoMovieEngineKinematics.getConstraint(
+  const thigh: ReturnType<typeof AutoMovieCoreKinematics.getConstraint> =
+    AutoMovieCoreKinematics.getConstraint(
       "leftUpperLeg",
       readHumanBone(borne, "leftUpperLeg")?.constraint ?? null,
     );
-  const shank: ReturnType<typeof AutoMovieEngineKinematics.getConstraint> =
-    AutoMovieEngineKinematics.getConstraint(
+  const shank: ReturnType<typeof AutoMovieCoreKinematics.getConstraint> =
+    AutoMovieCoreKinematics.getConstraint(
       "leftLowerLeg",
       readHumanBone(borne, "leftLowerLeg")?.constraint ?? null,
     );

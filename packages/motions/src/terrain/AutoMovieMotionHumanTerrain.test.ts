@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineAir,
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAir,
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -175,12 +175,12 @@ describe("terrain medium walk plan", () => {
       const midway: IAutoMovieMotionHumanPosture = pose(t);
       const terminal: IAutoMovieMotionHumanPosture = pose(motion.end - 1e-6);
       const bones: IAutoMovieResolvedBones = ankles.map(display(terminal));
-      const left: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
-      const right: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
+      const left: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition;
+      const right: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition;
       assert.ok(Math.hypot(
           (left.x + right.x) / 2 - destination.x,
           (left.z + right.z) / 2 - destination.z,
-        ) <= AutoMovieEngineFilmTolerance.SITE, `${name} reaches the floor mark`);
+        ) <= AutoMovieCoreFilmTolerance.SITE, `${name} reaches the floor mark`);
       pose(0);
       const repeated: IAutoMovieMotionHumanPosture = pose(t);
       assert.ok(vclose(repeated.root, midway.root) && nclose(repeated.pitch, midway.pitch), `${name} replays the pose out of order`);
@@ -190,13 +190,13 @@ describe("terrain medium walk plan", () => {
         assert.ok(nclose(motion.end, stillWater.end) && midway.pitch > stillWater.pitch, "the current adds lean without changing the still-water clock");
       }
       if (name === "headwind") {
-        const weight: number = body.massModel.mass * AutoMovieEngineGravity.STANDARD;
+        const weight: number = body.massModel.mass * AutoMovieCoreGravity.STANDARD;
         const speed: number = Math.sqrt(
-          AutoMovieEngineGravity.STANDARD * body.measure.hipHeight / 4,
+          AutoMovieCoreGravity.STANDARD * body.measure.hipHeight / 4,
         );
         const area: number = 2 * body.measure.shoulderHalfWidth *
           (body.measure.shoulderHeight - body.measure.hipHeight);
-        const force: number = 0.5 * AutoMovieEngineAir.DENSITY * (speed + air) ** 2 * 1.28 * area;
+        const force: number = 0.5 * AutoMovieCoreAir.DENSITY * (speed + air) ** 2 * 1.28 * area;
         const lean: number = Math.atan(force / weight) * 180 / Math.PI;
         assert.ok(nclose(midway.pitch - calmMiddle.pitch, lean, 1e-6), "headwind adds the force angle at midwalk");
       }
@@ -336,8 +336,8 @@ describe("terrain traverse and support rows", () => {
     const { body, entry }: IAutoMovieMotionHumanActionContext = context;
     const standing: IAutoMovieMotionHumanPosture = entry.posture;
     const pitch: number = 50;
-    const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
-    const tilted: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const hips: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.hips]!;
+    const tilted: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       AutoMovieMotionHumanPose.heading({ ...standing, pitch }),
       hips,
     );
@@ -361,12 +361,12 @@ describe("terrain traverse and support rows", () => {
 
     function arm(side: AutoMovieHumanSide, sign: number): IAutoMovieHumanLimbGoal {
       const wrist: IAutoMovieResolvedBone =
-        bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+        bones[AutoMovieCoreBoneIndex[`${side}Hand`]]!;
       const palm: IAutoMovieMotionHumanHand.IFrame =
         AutoMovieMotionHumanHandFrame.prepareOf(body, side, "palm")(bones);
-      const contact: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(wrist.worldRotation),
-        AutoMovieEngineVector3.subtract(palm.point, wrist.worldPosition),
+      const contact: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(wrist.worldRotation),
+        AutoMovieCoreVector3.subtract(palm.point, wrist.worldPosition),
       );
       const point: IAutoMovieVector3 = {
         x: edge.x + sign * body.measure.shoulderHalfWidth,
@@ -382,9 +382,9 @@ describe("terrain traverse and support rows", () => {
         },
       );
       return {
-        point: AutoMovieEngineVector3.subtract(
+        point: AutoMovieCoreVector3.subtract(
           point,
-          AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+          AutoMovieCoreQuaternion.rotateVector(rotation, contact),
         ),
         bend: { x: point.x + sign * 0.18, y: point.y + 0.26, z: point.z - 0.3 },
         rotation,
@@ -442,11 +442,11 @@ describe("terrain traverse and support rows", () => {
         if (frame >= 31) expectFoot(row.label, "left", shown, left, last);
       }
       const replay: IAutoMovieResolvedBone =
-        read(1)[AutoMovieEngineBoneIndex.rightFoot]!;
+        read(1)[AutoMovieCoreBoneIndex.rightFoot]!;
       assert.ok(vclose(
           replay.worldPosition,
-          held[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
-          AutoMovieEngineFilmTolerance.REFINEMENT,
+          held[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition,
+          AutoMovieCoreFilmTolerance.REFINEMENT,
         ), `${row.label} replays a held foot after out-of-order reads`);
       if (row.slide) expectRefusals(context, params, first);
       if (row.label === "uphill slope") {
@@ -628,10 +628,10 @@ describe("terrain traverse and support rows", () => {
       right: { ...seatPoint, x: front.x - body.measure.shoulderHalfWidth },
     };
     const seated: IAutoMovieMotionHumanPosture = {
-      root: AutoMovieEngineVector3.subtract(
+      root: AutoMovieCoreVector3.subtract(
         seatPoint,
-        AutoMovieEngineVector3.add(
-          body.rest[AutoMovieEngineBoneIndex.hips]!,
+        AutoMovieCoreVector3.add(
+          body.rest[AutoMovieCoreBoneIndex.hips]!,
           seatFrame.point,
         ),
       ),
@@ -683,9 +683,9 @@ describe("terrain traverse and support rows", () => {
         },
       );
       return {
-        point: AutoMovieEngineVector3.subtract(
+        point: AutoMovieCoreVector3.subtract(
           point,
-          AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+          AutoMovieCoreQuaternion.rotateVector(rotation, contact),
         ),
         bend: {
           ...point,
@@ -710,7 +710,7 @@ describe("terrain traverse and support rows", () => {
     const track = descent.tracks.find(({ type }) => type === "posture");
     if (track?.type !== "posture") throw new Error("slide-off needs a posture track");
     const display = motionActionContext.prepareDisplay(body);
-    const readSeat = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    const readSeat = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       seatFrame,
     );
     const readLeft = AutoMovieMotionHumanHandFrame.prepareOf(
@@ -726,11 +726,11 @@ describe("terrain traverse and support rows", () => {
     for (const second of [0, 0.5, 1, 1.5, 2]) {
       const { bones } = display(track.read(second));
       for (const [part, shown, fixed] of [
-        ["seat", readSeat(bones[AutoMovieEngineBoneIndex.hips]!), seatPoint],
+        ["seat", readSeat(bones[AutoMovieCoreBoneIndex.hips]!), seatPoint],
         ["left palm", readLeft(bones).point, palmPoints.left],
         ["right palm", readRight(bones).point, palmPoints.right],
       ] as const)
-        assert.ok(AutoMovieEngineVector3.distance(shown, fixed) <= AutoMovieEngineFilmTolerance.SLIP, `${part} stays on its fixed site at ${second} s`);
+        assert.ok(AutoMovieCoreVector3.distance(shown, fixed) <= AutoMovieCoreFilmTolerance.SLIP, `${part} stays on its fixed site at ${second} s`);
     }
     assert.deepStrictEqual(descent.ends?.kind, "standing", "the descent ends standing");
     for (const foot of ["leftFoot", "rightFoot"] as const)

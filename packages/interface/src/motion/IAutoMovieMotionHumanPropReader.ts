@@ -51,7 +51,7 @@ export interface IAutoMovieMotionHumanPropReader {
    *
    * Element `i` of the value equals `prepareSite(ids[i])(t).value` bit for bit. A
    * rigid prop reads {@link frame} once per call and composes each site's
-   * fixed local transform (`AutoMovieEngineRigidTransform.prepareCompose`); an
+   * fixed local transform (`AutoMovieCoreRigidTransform.prepareCompose`); an
    * articulated site, a ring for one, reads its own chain.
    *
    * @param ids The props' point or affordance names, in the order of the read.

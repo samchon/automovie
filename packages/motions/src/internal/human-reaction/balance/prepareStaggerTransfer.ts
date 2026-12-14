@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type {
@@ -36,7 +36,7 @@ export function prepareStaggerTransfer(
   duration: number,
   w: number,
 ): (t: number) => IStaggerTransferResult {
-  const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from.p);
+  const d: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(to, from.p);
   const T: number = Math.max(duration, 1e-12);
   const T2: number = T ** 2;
   const T3: number = T ** 3;
@@ -61,23 +61,23 @@ export function prepareStaggerTransfer(
   const w4: number = w2 * w2;
   function particular(t: number): IStaggerTransferParticular {
     const s: number[] = shares(t);
-    const p: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const p: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       from.p,
-      AutoMovieEngineVector3.scale(d, s[0]!),
+      AutoMovieCoreVector3.scale(d, s[0]!),
     );
     return {
       p,
-      x: AutoMovieEngineVector3.add(
+      x: AutoMovieCoreVector3.add(
         p,
-        AutoMovieEngineVector3.scale(d, s[2]! / w2 + s[4]! / w4),
+        AutoMovieCoreVector3.scale(d, s[2]! / w2 + s[4]! / w4),
       ),
-      dx: AutoMovieEngineVector3.scale(d, s[1]! + s[3]! / w2 + s[5]! / w4),
+      dx: AutoMovieCoreVector3.scale(d, s[1]! + s[3]! / w2 + s[5]! / w4),
     };
   }
   const start: ReturnType<typeof particular> = particular(0);
-  const A: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(from.s, start.x);
-  const B: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.subtract(from.v, start.dx),
+  const A: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(from.s, start.x);
+  const B: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    AutoMovieCoreVector3.subtract(from.v, start.dx),
     1 / w,
   );
   return (t: number): IStaggerTransferResult => {
@@ -87,19 +87,19 @@ export function prepareStaggerTransfer(
     const sh: number = Math.sinh(w * clamped);
     return {
       p: at.p,
-      s: AutoMovieEngineVector3.add(
+      s: AutoMovieCoreVector3.add(
         at.x,
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(A, ch),
-          AutoMovieEngineVector3.scale(B, sh),
+        AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.scale(A, ch),
+          AutoMovieCoreVector3.scale(B, sh),
         ),
       ),
-      v: AutoMovieEngineVector3.add(
+      v: AutoMovieCoreVector3.add(
         at.dx,
-        AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.scale(A, sh),
-            AutoMovieEngineVector3.scale(B, ch),
+        AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.add(
+            AutoMovieCoreVector3.scale(A, sh),
+            AutoMovieCoreVector3.scale(B, ch),
           ),
           w,
         ),

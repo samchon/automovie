@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -66,8 +66,8 @@ export function createHighJumpArchetype(
     builder.rod(
       `upright-${side}`,
       AutoMovieArchetypeHighJump.UPRIGHT / 2,
-      AutoMovieEngineVector3.create(sign * standing, 0, at),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(sign * standing, 0, at),
+      AutoMovieCoreVector3.create(
         sign * standing,
         d.height! + AutoMovieArchetypeHighJump.ABOVE,
         at,
@@ -78,12 +78,12 @@ export function createHighJumpArchetype(
       builder.rod(
         `arm-${side}`,
         AutoMovieArchetypeHighJump.UPRIGHT / 4,
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           sign * standing,
           d.height! - d.diameter! - AutoMovieArchetypeHighJump.UPRIGHT / 4,
           at,
         ),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           (sign * d.span!) / 2,
           d.height! - d.diameter! - AutoMovieArchetypeHighJump.UPRIGHT / 4,
           at,
@@ -94,8 +94,8 @@ export function createHighJumpArchetype(
   builder.rod(
     "crossbar",
     radius,
-    AutoMovieEngineVector3.create(-length / 2, centre, at),
-    AutoMovieEngineVector3.create(length / 2, centre, at),
+    AutoMovieCoreVector3.create(-length / 2, centre, at),
+    AutoMovieCoreVector3.create(length / 2, centre, at),
     { color: "#e8c547", density: 0.3 },
   );
   builder.affordance({
@@ -103,9 +103,9 @@ export function createHighJumpArchetype(
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, centre, at),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, centre, at),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     aperture: d.diameter!,

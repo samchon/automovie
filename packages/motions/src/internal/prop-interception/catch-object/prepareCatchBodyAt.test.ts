@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCatchObject,
@@ -45,8 +45,8 @@ describe("prepareCatchBodyAt", async () => {
       assert.deepEqual(frame.position, root.position, `place at yaw ${yaw}`);
       // A rotation about +y alone has no x or z part.
       assert.ok(Math.abs(frame.rotation.x) < 1e-12 && Math.abs(frame.rotation.z) < 1e-12, `vertical turn at yaw ${yaw}`);
-      const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(root.rotation, AHEAD);
-      const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame.rotation, AHEAD);
+      const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(root.rotation, AHEAD);
+      const turned: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(frame.rotation, AHEAD);
       const heading: number = Math.atan2(forward.x, forward.z);
       assert.ok(Math.abs(Math.atan2(turned.x, turned.z) - heading) < 1e-9, `heading at yaw ${yaw}`);
       assert.ok(Math.abs(turned.y) < 1e-12, `level at yaw ${yaw}`);

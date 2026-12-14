@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
@@ -68,12 +68,12 @@ export function ofEquineSaddleProp(
     if (shape.type === "box")
       builder.box(
         part.id,
-        AutoMovieEngineVector3.create(shape.width, shape.height, shape.depth),
+        AutoMovieCoreVector3.create(shape.width, shape.height, shape.depth),
         frame.translation,
         { rotation: frame.rotation },
       );
     else if (shape.type === "cylinder" || shape.type === "capsule") {
-      const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const half: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         frame.rotation,
         {
           x: 0,
@@ -84,8 +84,8 @@ export function ofEquineSaddleProp(
       builder.rod(
         part.id,
         shape.radius,
-        AutoMovieEngineVector3.subtract(frame.translation, half),
-        AutoMovieEngineVector3.add(frame.translation, half),
+        AutoMovieCoreVector3.subtract(frame.translation, half),
+        AutoMovieCoreVector3.add(frame.translation, half),
         { round: shape.type === "capsule" },
       );
     } else if (shape.type === "sphere")
@@ -108,9 +108,9 @@ export function ofEquineSaddleProp(
     throw new RangeError(
       "A saddle prop needs the saddled horse's saddle tree",
     );
-  const edge: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const edge: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     tree.transform.translation,
-    AutoMovieEngineQuaternion.rotateVector(tree.transform.rotation, {
+    AutoMovieCoreQuaternion.rotateVector(tree.transform.rotation, {
       x: tree.geometry.shape.width / 2,
       y: tree.geometry.shape.height / 2,
       z: 0,
@@ -122,12 +122,12 @@ export function ofEquineSaddleProp(
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
       edge,
-      AutoMovieEngineQuaternion.rotateVector(tree.transform.rotation, {
+      AutoMovieCoreQuaternion.rotateVector(tree.transform.rotation, {
         x: 1,
         y: 0,
         z: 0,
       }),
-      AutoMovieEngineQuaternion.rotateVector(tree.transform.rotation, {
+      AutoMovieCoreQuaternion.rotateVector(tree.transform.rotation, {
         x: 0,
         y: 0,
         z: 1,

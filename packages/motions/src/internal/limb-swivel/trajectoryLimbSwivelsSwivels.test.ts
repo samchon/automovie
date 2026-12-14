@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -87,7 +87,7 @@ describe("trajectoryLimbSwivelsSwivels", async () => {
     const localBend = { x: 0.35, y: 0.0, z: 0.1 };
     const postureAt = (t: number): IAutoMovieMotionHumanPosture => {
       const yaw: number = 40 * t;
-      const q = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw);
+      const q = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw);
       const root = { x: stand.root.x + 1.5 * t, y: stand.root.y, z: stand.root.z + 2.0 * t };
       return {
         ...stand,
@@ -95,8 +95,8 @@ describe("trajectoryLimbSwivelsSwivels", async () => {
         yaw,
         limbs: {
           rightArm: {
-            point: AutoMovieEngineVector3.add(root, AutoMovieEngineQuaternion.rotateVector(q, localPoint)),
-            bend: AutoMovieEngineVector3.add(root, AutoMovieEngineQuaternion.rotateVector(q, localBend)),
+            point: AutoMovieCoreVector3.add(root, AutoMovieCoreQuaternion.rotateVector(q, localPoint)),
+            bend: AutoMovieCoreVector3.add(root, AutoMovieCoreQuaternion.rotateVector(q, localBend)),
           },
         },
       };

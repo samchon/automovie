@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineCurve,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreCurve,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
@@ -38,7 +38,7 @@ export function humanHandPalmAttachFixed(
     origin: frame.origin as AutoMovieVector3Tuple,
     u: frame.u as AutoMovieVector3Tuple,
     v: frame.v as AutoMovieVector3Tuple,
-    normal: AutoMovieEngineSolidVector.cross(
+    normal: AutoMovieCoreSolidVector.cross(
       frame.v as AutoMovieVector3Tuple,
       frame.u as AutoMovieVector3Tuple,
     ),
@@ -119,7 +119,7 @@ export function humanHandPalmAttachFixed(
     });
   }
   const ordinary: IAutoMovieContourLoft64.IResult =
-    AutoMovieEngineCurve.tessellateContourLoft64({
+    AutoMovieCoreCurve.tessellateContourLoft64({
       sections: rows,
       events,
       chordToleranceMm: 0.1,
@@ -145,7 +145,7 @@ export function humanHandPalmAttachFixed(
         : coordinates.out(point);
     const shared: number = boundary.findIndex(
       (b: AutoMovieVector3Tuple): boolean =>
-        Math.hypot(...AutoMovieEngineSolidVector.sub(vertex, b)) <= samePoint,
+        Math.hypot(...AutoMovieCoreSolidVector.sub(vertex, b)) <= samePoint,
     );
     if (shared >= 0) remap.push(base + shared);
     else {
@@ -194,10 +194,10 @@ function orientation(
   return ring.reduce(
     (sum: number, p: AutoMovieVector3Tuple, i: number): number =>
       sum +
-      AutoMovieEngineSolidVector.dot(
-        AutoMovieEngineSolidVector.cross(
-          AutoMovieEngineSolidVector.sub(p, plane.origin),
-          AutoMovieEngineSolidVector.sub(ring[(i + 1) % ring.length]!, plane.origin),
+      AutoMovieCoreSolidVector.dot(
+        AutoMovieCoreSolidVector.cross(
+          AutoMovieCoreSolidVector.sub(p, plane.origin),
+          AutoMovieCoreSolidVector.sub(ring[(i + 1) % ring.length]!, plane.origin),
         ),
         plane.normal,
       ),
@@ -215,16 +215,16 @@ function linearRing(
   const spans: AutoMovieCubicBezierControls3[] = points.map(
     (a: AutoMovieVector3Tuple, i: number): AutoMovieCubicBezierControls3 => {
       const b: AutoMovieVector3Tuple = points[(i + 1) % points.length]!;
-      const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(b, a);
+      const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(b, a);
       return [
         a,
-        AutoMovieEngineSolidVector.add(
+        AutoMovieCoreSolidVector.add(
           a,
-          AutoMovieEngineSolidVector.scale(d, 1 / 3),
+          AutoMovieCoreSolidVector.scale(d, 1 / 3),
         ),
-        AutoMovieEngineSolidVector.add(
+        AutoMovieCoreSolidVector.add(
           a,
-          AutoMovieEngineSolidVector.scale(d, 2 / 3),
+          AutoMovieCoreSolidVector.scale(d, 2 / 3),
         ),
         b,
       ];
@@ -238,7 +238,7 @@ function linearRing(
     phaseUnit: "mm",
     phaseIntervals: points.map((a: AutoMovieVector3Tuple, i: number): number =>
       Math.hypot(
-        ...AutoMovieEngineSolidVector.sub(a, points[(i + 1) % points.length]!),
+        ...AutoMovieCoreSolidVector.sub(a, points[(i + 1) % points.length]!),
       ),
     ),
     spans,
@@ -319,7 +319,7 @@ function worldCollarStrip(
             throw new Error(
               "A measured collar knot has no indexed boundary vertex",
             );
-          const q: AutoMovieVector3Tuple = world(AutoMovieEngineSolidVector.scale(p, 1000));
+          const q: AutoMovieVector3Tuple = world(AutoMovieCoreSolidVector.scale(p, 1000));
           identity.set(q, index);
           return q;
         },
@@ -327,7 +327,7 @@ function worldCollarStrip(
     },
   );
   const tiles: number[] = [];
-  AutoMovieEngineCurve.tessellateContourStrip64(
+  AutoMovieCoreCurve.tessellateContourStrip64(
     rings[0]!,
     rings[1]!,
     (
@@ -343,7 +343,7 @@ function worldCollarStrip(
       qualified,
     }: Parameters<
       NonNullable<
-        Parameters<typeof AutoMovieEngineCurve.tessellateContourStrip64>[4]
+        Parameters<typeof AutoMovieCoreCurve.tessellateContourStrip64>[4]
       >
     >[0]): void => {
       if (!qualified)

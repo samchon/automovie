@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
@@ -65,7 +65,7 @@ describe("afterEquineStanceArchetype", (): void => {
 
   test("times the response's phases and its hoof's lift and landing", (): void => {
     const time: number =
-      AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(0.35);
+      AutoMovieCoreMotionSampling.prepareMinimumJerkTime()(0.35);
     const settle: number = HALT + 2.5;
     assert.equal(after.duration, HALT + 4.5);
     const instants: readonly [string, number][] = after.instants

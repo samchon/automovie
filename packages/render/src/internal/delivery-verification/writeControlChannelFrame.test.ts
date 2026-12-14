@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEnginePicture } from "@automovie/engine";
+import { AutoMovieCorePicture } from "@automovie/core";
 import type {
   AutoMovieGuidePass,
   IAutoMovieDrawnPass,
@@ -54,7 +54,7 @@ describe("writeControlChannelFrame", (): void => {
         {
           index: 42,
           seconds: 1.75,
-          sha256: AutoMovieEnginePicture.digestAutoMovieBytes(bytes).slice("sha256:".length),
+          sha256: AutoMovieCorePicture.digestAutoMovieBytes(bytes).slice("sha256:".length),
         },
       ]);
   });

@@ -1,4 +1,4 @@
-import type { AutoMovieEnginePhysics } from "@automovie/engine";
+import type { AutoMovieCorePhysics } from "@automovie/core";
 
 import type { IMovingPair } from "./IMovingPair";
 import type { MeasurePair } from "./MeasurePair";
@@ -8,8 +8,8 @@ import type { MeasurePair } from "./MeasurePair";
  * scene's order.
  */
 export interface IMovingShape {
-  bounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>;
-  solid: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid>;
+  bounds: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeBounds>;
+  solid: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeGjkSolid>;
   held: { groups: readonly number[]; measure: MeasurePair }[];
   ordinary: IMovingPair[];
 }

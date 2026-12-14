@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -48,8 +48,8 @@ export function readStrikingHeldFrame(
   if (origin?.success === false) return origin;
   const runFrom: IAutoMovieVector3 | undefined = origin === undefined
     ? undefined
-    : AutoMovieEngineVector3.subtract(tip.point, origin.value.point);
-  if (runFrom !== undefined && AutoMovieEngineVector3.length(runFrom) === 0)
+    : AutoMovieCoreVector3.subtract(tip.point, origin.value.point);
+  if (runFrom !== undefined && AutoMovieCoreVector3.length(runFrom) === 0)
     return refuseHumanMotion({
       kind: "parameter",
       axis: "from",
@@ -59,17 +59,17 @@ export function readStrikingHeldFrame(
     }, filmTime);
   const axis: IAutoMovieVector3 =
     runFrom !== undefined
-      ? AutoMovieEngineVector3.normalize(runFrom)
+      ? AutoMovieCoreVector3.normalize(runFrom)
       : pointed.direction === "normal"
-        ? AutoMovieEngineVector3.normalize(tip.point)
-        : AutoMovieEngineVector3.normalize(tip.direction);
-  const pointFrame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        ? AutoMovieCoreVector3.normalize(tip.point)
+        : AutoMovieCoreVector3.normalize(tip.direction);
+  const pointFrame: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     held.frame.rotation,
     pointed.frame.rotation,
   );
   const roll: readonly [IAutoMovieVector3, IAutoMovieVector3] = [
-    AutoMovieEngineQuaternion.rotateVector(pointFrame, { x: 0, y: 0, z: 1 }),
-    AutoMovieEngineQuaternion.rotateVector(pointFrame, { x: 1, y: 0, z: 0 }),
+    AutoMovieCoreQuaternion.rotateVector(pointFrame, { x: 0, y: 0, z: 1 }),
+    AutoMovieCoreQuaternion.rotateVector(pointFrame, { x: 1, y: 0, z: 0 }),
   ];
   const edge: IAutoMovieAffordance | undefined = held.affordances.find(
     (a: IAutoMovieAffordance): boolean => a.id === points.edge,
@@ -83,8 +83,8 @@ export function readStrikingHeldFrame(
   const run: number | undefined = edge?.length;
   const length: number =
     runFrom === undefined
-      ? Math.max(0, AutoMovieEngineVector3.dot(tip.point, axis))
-      : AutoMovieEngineVector3.length(runFrom);
+      ? Math.max(0, AutoMovieCoreVector3.dot(tip.point, axis))
+      : AutoMovieCoreVector3.length(runFrom);
   const value: IAutoMovieMotionHumanStrikingHeld.ITool = {
     prop,
     side,
@@ -97,13 +97,13 @@ export function readStrikingHeldFrame(
       edged === undefined || run === undefined
         ? null
         : [
-            AutoMovieEngineVector3.dot(
-              AutoMovieEngineVector3.subtract(tip.point, edged.point),
+            AutoMovieCoreVector3.dot(
+              AutoMovieCoreVector3.subtract(tip.point, edged.point),
               axis,
             ) -
               run / 2,
-            AutoMovieEngineVector3.dot(
-              AutoMovieEngineVector3.subtract(tip.point, edged.point),
+            AutoMovieCoreVector3.dot(
+              AutoMovieCoreVector3.subtract(tip.point, edged.point),
               axis,
             ) +
               run / 2,

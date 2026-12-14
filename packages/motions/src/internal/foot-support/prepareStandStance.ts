@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -25,11 +25,11 @@ export function prepareStandStance(
   const legsOf: ReturnType<typeof prepareStandingLegs> =
     prepareStandingLegs(body);
   const left: IAutoMovieVector3 = {
-    ...body.rest[AutoMovieEngineBoneIndex.leftFoot]!,
+    ...body.rest[AutoMovieCoreBoneIndex.leftFoot]!,
     y: body.measure.ankleHeight,
   };
   const right: IAutoMovieVector3 = {
-    ...body.rest[AutoMovieEngineBoneIndex.rightFoot]!,
+    ...body.rest[AutoMovieCoreBoneIndex.rightFoot]!,
     y: body.measure.ankleHeight,
   };
   const column: IAutoMovieMotionHumanPosture["joints"] = body.upright.joints;

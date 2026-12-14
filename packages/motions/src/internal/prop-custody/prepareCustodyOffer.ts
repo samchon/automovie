@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHeld,
@@ -35,7 +35,7 @@ export function prepareCustodyOffer(
       surface: "grip",
       shape: "relaxed",
     }).value;
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     held.frame.rotation,
     UP,
   );
@@ -44,15 +44,15 @@ export function prepareCustodyOffer(
     forward: AHEAD,
   })(rest);
   const axisInSocket: IAutoMovieVector3 =
-    AutoMovieEngineQuaternion.rotateVector(socketFromHand, axis);
-  const correction: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, axisInSocket),
+    AutoMovieCoreQuaternion.rotateVector(socketFromHand, axis);
+  const correction: IAutoMovieQuaternion = AutoMovieCoreMath.rotationBetween(
+    AutoMovieCoreQuaternion.rotateVector(frame.rotation, axisInSocket),
     UP,
   );
   return {
     frame: {
       position: frame.position,
-      rotation: AutoMovieEngineQuaternion.multiply(correction, frame.rotation),
+      rotation: AutoMovieCoreQuaternion.multiply(correction, frame.rotation),
     },
     level: prepareHumanLevelTrack({
       start: 0,

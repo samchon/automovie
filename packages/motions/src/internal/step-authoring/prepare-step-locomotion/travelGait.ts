@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -26,7 +26,7 @@ export function travelGait(
 ): IAutoMovieResult<IAutoMovieMotionHumanWalkGait, IAutoMovieMotionError, null> {
   const pace: IAutoMovieMotionHumanStep.IMeasureLocomote["speed"] = props.speed;
   const gL: number =
-    AutoMovieEngineGravity.STANDARD * context.body.measure.hipHeight;
+    AutoMovieCoreGravity.STANDARD * context.body.measure.hipHeight;
   const running: IAutoMovieMotionHumanWalkGait = runGait(
     pace === "slow" ? "jog" : pace === "fast" ? "sprint" : "run",
   );

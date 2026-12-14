@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
@@ -57,15 +57,15 @@ export function readTrebuchetRestBounds(
       continue;
     }
 
-    const ax: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const ax: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       rotation,
       { x: hx, y: 0, z: 0 },
     );
-    const ay: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const ay: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       rotation,
       { x: 0, y: hy, z: 0 },
     );
-    const az: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const az: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       rotation,
       { x: 0, y: 0, z: hz },
     );

@@ -16,7 +16,7 @@ export namespace AutoMovieArchetypeBird {
    * spread along `X`.
    *
    * The wings are articulated, so the bird is an entity as it stands:
-   * `AutoMovieEngineEntity.fromModel(bird)` gives the articulation hinges,
+   * `AutoMovieCoreEntity.fromModel(bird)` gives the articulation hinges,
    * and `AutoMovieMotionBird.flight` binds
    * `wings.shoulders` to `leftShoulder` and `rightShoulder` and
    * `wings.folds` to `leftWrist` and `rightWrist`. The bones' lengths are

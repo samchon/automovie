@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -53,25 +53,25 @@ export function preparePlaced(
         shapes: segment.shapes.map(
           (shape: IAutoMoviePhysicalShape): IPreparedShape => ({
             shape,
-            bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
+            bounds: AutoMovieCorePhysics.preparePhysicalShapeBounds(shape),
           }),
         ),
-        index: AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone],
+        index: AutoMovieCoreBoneIndex[segment.bone as AutoMovieHumanoidBone],
       }),
     );
   return (
     bones: IAutoMovieResolvedBones,
     frame: IAutoMovieRigidTransform,
   ): IPlacedSegment[] => {
-    const relative: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
-      AutoMovieEngineRigidTransform.prepareRelative(frame);
+    const relative: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
+      AutoMovieCoreRigidTransform.prepareRelative(frame);
     return segments.map(({ neutral, shapes, index }): IPlacedSegment => {
       const bone: IAutoMovieResolvedBone = bones[index]!;
       return {
         shapes,
         pose: relative({
           position: bone.worldPosition,
-          rotation: AutoMovieEngineQuaternion.multiply(
+          rotation: AutoMovieCoreQuaternion.multiply(
             bone.worldRotation,
             neutral,
           ),

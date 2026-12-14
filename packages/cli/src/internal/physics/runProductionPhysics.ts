@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysicalPlayback,
-  AutoMovieEnginePhysicalSimulation,
-} from "@automovie/engine";
+  AutoMovieCorePhysicalPlayback,
+  AutoMovieCorePhysicalSimulation,
+} from "@automovie/core";
 import type {
   IAutoMoviePhysicalCoupledTargetError,
   IAutoMoviePhysicalPlaybackError,
@@ -45,12 +45,12 @@ export async function runProductionPhysics(
     throw new Error("Input module must export createPhysicalInput().");
   const input: IAutoMoviePhysicalSimulationInput.IInput =
     await producer.createPhysicalInput();
-  const result: Awaited<ReturnType<typeof AutoMovieEnginePhysicalSimulation.compute>> =
-    await AutoMovieEnginePhysicalSimulation.compute(input);
+  const result: Awaited<ReturnType<typeof AutoMovieCorePhysicalSimulation.compute>> =
+    await AutoMovieCorePhysicalSimulation.compute(input);
   if (!result.success) return result;
   const simulation: IAutoMoviePhysicalSimulation = result.value;
-  const archive: Awaited<ReturnType<typeof AutoMovieEnginePhysicalPlayback.encode>> =
-    await AutoMovieEnginePhysicalPlayback.encode(
+  const archive: Awaited<ReturnType<typeof AutoMovieCorePhysicalPlayback.encode>> =
+    await AutoMovieCorePhysicalPlayback.encode(
       simulation.cache,
       Number(limit ?? 268_435_456),
     );

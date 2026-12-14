@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeAtm } from "../../architecture/AutoMovieArchetypeAtm";
@@ -56,7 +56,7 @@ function built(): AutoMovieArchetype<AutoMovieArchetypeAtm.Affordance, AutoMovie
     name: "atm",
     draw,
   });
-  builder.box("cabinet", AutoMovieEngineVector3.create(0.77, 1.575, 0.8), AutoMovieEngineVector3.create(0, 0.7875, 0));
+  builder.box("cabinet", AutoMovieCoreVector3.create(0.77, 1.575, 0.8), AutoMovieCoreVector3.create(0, 0.7875, 0));
   atmFascia(builder, 0.77, 0.8);
   return builder.build(300);
 }

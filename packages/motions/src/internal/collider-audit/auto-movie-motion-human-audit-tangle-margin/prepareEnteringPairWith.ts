@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanColliders,
@@ -34,7 +34,7 @@ export function prepareEnteringPairWith(
     a.probes,
   );
   return (from: IAutoMovieMotionHumanAuditTangleMarginEnteringFrame, to: IAutoMovieMotionHumanAuditTangleMarginEnteringFrame): IAutoMovieMotionHumanAuditTangleMarginReading => {
-    const apart: number = AutoMovieEngineVector3.distance(
+    const apart: number = AutoMovieCoreVector3.distance(
       from.centres[i]!,
       to.centres[j]!,
     );

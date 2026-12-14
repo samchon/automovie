@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieQuaternion,
@@ -24,18 +24,18 @@ export function HumanMountPushPitched(
   pivot: IAutoMovieVector3,
   turn: IHumanMountPushPitch,
 ): IAutoMovieHumanLimbGoal {
-  const down: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
+  const down: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
     turn.axis,
   )(turn.degrees);
   return {
     ...goal,
-    point: AutoMovieEngineVector3.add(
+    point: AutoMovieCoreVector3.add(
       pivot,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         down,
-        AutoMovieEngineVector3.subtract(goal.point, pivot),
+        AutoMovieCoreVector3.subtract(goal.point, pivot),
       ),
     ),
-    rotation: AutoMovieEngineQuaternion.multiply(down, rotation),
+    rotation: AutoMovieCoreQuaternion.multiply(down, rotation),
   };
 }

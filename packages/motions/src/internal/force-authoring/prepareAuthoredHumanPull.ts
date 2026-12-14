@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -91,7 +91,7 @@ export function prepareAuthoredHumanPull<Instant extends string>(
       phases: props.phases,
       force: {
         type: "force",
-        newtons: AutoMovieEngineVector3.scale(direction, -force),
+        newtons: AutoMovieCoreVector3.scale(direction, -force),
         at: props.at,
       },
       start: props.start,

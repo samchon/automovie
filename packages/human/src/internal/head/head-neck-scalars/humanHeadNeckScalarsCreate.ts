@@ -1,4 +1,4 @@
-import { AutoMovieEngineViewOutline } from "@automovie/engine";
+import { AutoMovieCoreViewOutline } from "@automovie/core";
 import type {
   IAutoMovieHumanHeadNeckCurves,
   IAutoMovieHumanHeadNeckScalars,
@@ -131,7 +131,7 @@ function prepare(
   outline: IAutoMovieViewPart.IOutline,
 ): IAutoMovieViewOutline.IOutline {
   const preparedResult: IAutoMovieViewOutline.IResult =
-    AutoMovieEngineViewOutline.create(outline);
+    AutoMovieCoreViewOutline.create(outline);
   if (!preparedResult.success)
     throw new Error("Neck original source: " + humanResultReason(preparedResult));
   return preparedResult.value;

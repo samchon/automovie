@@ -3,7 +3,7 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineMotionStack } from "@automovie/engine";
+import { AutoMovieCoreMotionStack } from "@automovie/core";
 import type {
   IAutoMovieMotionCycle,
   IAutoMovieMotionError,
@@ -476,7 +476,7 @@ describe("phases influence", () => {
         nclose(influence.fall, 0.1 * window) &&
         influence.peak === 1, "the defaults span the instants with 0.1 ramps and a peak of 1");
 
-    const weight = AutoMovieEngineMotionStack.prepareWeight(influence);
+    const weight = AutoMovieCoreMotionStack.prepareWeight(influence);
     assert.ok(weight(0) === 0 &&
         weight(from) === 0 &&
         weight(to) === 0 &&
@@ -509,7 +509,7 @@ describe("phases influence", () => {
       rise: 0,
       peak: 0.6,
     }));
-    const step = AutoMovieEngineMotionStack.prepareWeight(stepped);
+    const step = AutoMovieCoreMotionStack.prepareWeight(stepped);
     assert.ok(step(from) === 0.6 &&
         step(from + 0.5 * window) === 0.6 &&
         step(from - 1e-9) === 0, "no rise steps the weight to its peak at the opening");

@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -23,9 +23,9 @@ describe("prepareHumanLegPlacement", async () => {
     ...fixture,
     rest: fixture.rest.map((v: IAutoMovieVector3 | undefined) => (v === undefined ? v : { ...v })),
   };
-  const knee: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!;
-  const toes: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftToes]!;
-  const ankle: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
+  const knee: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.leftLowerLeg]!;
+  const toes: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.leftToes]!;
+  const ankle: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.leftFoot]!;
   const original: IAutoMovieVector3 = { ...knee };
   const offset: IAutoMovieVector3 = { x: toes.x - ankle.x, y: toes.y - ankle.y, z: toes.z - ankle.z };
   const position: IAutoMovieMotionHumanFoot.IPlacement = {

@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -93,15 +93,15 @@ export function prepareCourse<Instant extends string>(
   const localEntry: IAutoMovieRigidTransform =
     opening === undefined
       ? entry
-      : AutoMovieEngineRigidTransform.prepareRelative(opening.value)(entry);
+      : AutoMovieCoreRigidTransform.prepareRelative(opening.value)(entry);
   if (explicit !== undefined) {
     const first: IAutoMovieRigidTransform = explicit[0]!.pose;
     if (
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(first.position, localEntry.position),
-      ) > AutoMovieEngineFilmTolerance.SITE ||
-      AutoMovieEngineQuaternion.angle(first.rotation, localEntry.rotation) >
-        (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180
+      AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(first.position, localEntry.position),
+      ) > AutoMovieCoreFilmTolerance.SITE ||
+      AutoMovieCoreQuaternion.angle(first.rotation, localEntry.rotation) >
+        (AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI) / 180
     )
       return withContactWarnings(refuseHumanMotion({
         kind: "parameter",
@@ -122,7 +122,7 @@ export function prepareCourse<Instant extends string>(
       (
         { time, pose }: ICourseKey,
         index: number,
-      ): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+      ): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
         time,
         type: index === 0 || index === keys.length - 1 ? "stop" : "pass",
         value: pose.position,
@@ -132,7 +132,7 @@ export function prepareCourse<Instant extends string>(
       (
         { time, pose }: ICourseKey,
         index: number,
-      ): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+      ): AutoMovieCoreMotionKeyCurve.IRotationKey => ({
         time,
         type: index === 0 || index === keys.length - 1 ? "stop" : "pass",
         value: pose.rotation,
@@ -171,7 +171,7 @@ export function prepareCourse<Instant extends string>(
           : root(at.value);
         return {
           ...at,
-          value: AutoMovieEngineRigidTransform.prepareCompose(anchor)(pose),
+          value: AutoMovieCoreRigidTransform.prepareCompose(anchor)(pose),
         };
       }
       if (parent === undefined) return { success: true, value: pose };
@@ -181,7 +181,7 @@ export function prepareCourse<Instant extends string>(
       if (!frame.success) return frame;
       return {
         ...frame,
-        value: AutoMovieEngineRigidTransform.prepareCompose(frame.value)(pose),
+        value: AutoMovieCoreRigidTransform.prepareCompose(frame.value)(pose),
       };
     },
   };

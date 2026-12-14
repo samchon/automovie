@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieComposition,
@@ -222,7 +222,7 @@ export namespace motionHumanLaw {
   ): IAutoMovieMotionHumanAuditMeasure {
     const times: number[] = readHumanAuditSampleTimes(0, film.end, rate);
     const read = film.bones(subject);
-    const slot: number = AutoMovieEngineBoneIndex[bone];
+    const slot: number = AutoMovieCoreBoneIndex[bone];
     function at(t: number): IAutoMovieVector3 {
       return read(t)[slot]!.worldPosition;
     }

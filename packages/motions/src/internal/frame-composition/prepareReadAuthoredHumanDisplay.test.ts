@@ -11,7 +11,7 @@ import type {
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -161,7 +161,7 @@ describe("prepareReadAuthoredHumanDisplay", () => {
       const sample: IAutoMovieResolvedBones = bones(time);
       assert.deepEqual(sample, atEnd);
       // Caller mutation isolation on bone vectors.
-      sample[AutoMovieEngineBoneIndex.hips]!.worldPosition.x = -999;
+      sample[AutoMovieCoreBoneIndex.hips]!.worldPosition.x = -999;
     }
     assert.equal(boneResolutions, 1);
     assert.deepEqual(bones(2.0), atEnd);

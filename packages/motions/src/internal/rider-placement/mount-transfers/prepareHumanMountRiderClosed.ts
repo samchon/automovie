@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -65,7 +65,7 @@ export function prepareHumanMountRiderClosed(
     let distance: number = Infinity;
     for (const shape of shapes) {
       const candidate: number =
-        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(frame)(
+        AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(frame)(
           grip.point,
           grip.point,
         );

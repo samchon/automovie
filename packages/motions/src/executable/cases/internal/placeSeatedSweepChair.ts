@@ -1,8 +1,8 @@
 import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSeated,
@@ -20,13 +20,13 @@ export function placeSeatedSweepChair(seat: IAutoMovieMotionHumanSeated.ISeat): 
     }),
   );
   const edge = model.affordance("seat").frame.translation;
-  const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+  const turn = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
     seat.yaw,
   );
   return AutoMovieMotionHumanObject.prop("chair", model, {
-    at: AutoMovieEngineVector3.subtract(
+    at: AutoMovieCoreVector3.subtract(
       seat.at,
-      AutoMovieEngineQuaternion.rotateVector(turn, edge),
+      AutoMovieCoreQuaternion.rotateVector(turn, edge),
     ),
     yaw: seat.yaw,
     fixed: true,

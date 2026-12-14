@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -39,15 +39,15 @@ export function walkPoleFramePower(
     "grip",
     "flat",
   )();
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
     grip.normal,
   );
-  const forward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(
+  const forward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(
       grip.forward,
-      AutoMovieEngineVector3.scale(
+      AutoMovieCoreVector3.scale(
         normal,
-        AutoMovieEngineVector3.dot(grip.forward, normal),
+        AutoMovieCoreVector3.dot(grip.forward, normal),
       ),
     ),
   );
@@ -64,19 +64,19 @@ export function walkPoleFramePower(
     lower,
     wrist,
   ])(posture, straight);
-  const hand: IAutoMovieResolvedBone = hung[AutoMovieEngineBoneIndex[wrist]]!;
-  const fore: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(hand.worldRotation),
-      AutoMovieEngineVector3.subtract(
+  const hand: IAutoMovieResolvedBone = hung[AutoMovieCoreBoneIndex[wrist]]!;
+  const fore: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(hand.worldRotation),
+      AutoMovieCoreVector3.subtract(
         hand.worldPosition,
-        hung[AutoMovieEngineBoneIndex[lower]]!.worldPosition,
+        hung[AutoMovieCoreBoneIndex[lower]]!.worldPosition,
       ),
     ),
   );
   const angle: number =
     (Math.acos(
-      Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(fore, forward))),
+      Math.max(-1, Math.min(1, AutoMovieCoreVector3.dot(fore, forward))),
     ) *
       180) /
     Math.PI;

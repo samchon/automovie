@@ -25,7 +25,7 @@
   },
   "dependencies": {
     "@automovie/archetypes": "catalog:automovie",
-    "@automovie/engine": "catalog:automovie",
+    "@automovie/core": "catalog:automovie",
     "@automovie/human": "catalog:automovie",
     "@automovie/ingest": "catalog:automovie",
     "@automovie/interface": "catalog:automovie",

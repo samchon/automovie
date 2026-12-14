@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -62,7 +62,7 @@ export function preparePinchStroke(
     body,
   );
   const count: number = body.tangle.parts.length;
-  const hand: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+  const hand: number = AutoMovieCoreBoneIndex[`${side}Hand`];
   const moving: boolean[] = body.tangle.parts.map(
     ({ bone }: (typeof body.tangle.parts)[number]): boolean =>
       bone === `${side}UpperArm` || bone === `${side}LowerArm`,
@@ -75,22 +75,22 @@ export function preparePinchStroke(
     [],
     involved,
   );
-  const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const offset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     first.goal.rotation,
     pinch.contact,
   );
   const warnings: IAutoMovieMotionError[] = [];
   function stop({ shoulder, ...key }: IHumanPinchKey): (rotation: IAutoMovieQuaternion, shift: IAutoMovieVector3) => IHumanLimbKey | undefined {
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       key.goal.point,
       offset,
     );
     return (rotation: IAutoMovieQuaternion, shift: IAutoMovieVector3): IHumanLimbKey | undefined => {
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         key.goal.point,
         shift,
       );
-      if (AutoMovieEngineVector3.distance(shoulder, point) > reach + AutoMovieEngineFilmTolerance.REFINEMENT)
+      if (AutoMovieCoreVector3.distance(shoulder, point) > reach + AutoMovieCoreFilmTolerance.REFINEMENT)
         return undefined;
       const goal: IHumanLimbKey["goal"] = { ...key.goal, point, rotation };
       context.work?.({
@@ -111,27 +111,27 @@ export function preparePinchStroke(
         result.value.pose,
       );
       const wrist: IAutoMovieResolvedBone = bones[hand]!;
-      const middle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const middle: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         wrist.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           wrist.worldRotation,
           pinch.contact,
         ),
       );
-      const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const error: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         middle,
         centre,
       );
-      const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const direction: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         wrist.worldRotation,
         pinch.axis,
       );
-      const spread: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.scale(direction, width),
+      const spread: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.scale(direction, width),
         gap,
       );
       for (const sign of [-0.5, 0.5])
-        if (AutoMovieEngineVector3.length(AutoMovieEngineVector3.addScaled(error, spread, sign)) > AutoMovieEngineFilmTolerance.SITE)
+        if (AutoMovieCoreVector3.length(AutoMovieCoreVector3.addScaled(error, spread, sign)) > AutoMovieCoreFilmTolerance.SITE)
           return undefined;
       // Reserve the arm trajectory's interpolation margin on the approach
       // and release. The deepest contact can occur just outside the hold.
@@ -145,9 +145,9 @@ export function preparePinchStroke(
   const release: ReturnType<typeof stop> = stop(last);
   for (const rotation of rotations()) {
     warnings.length = 0;
-    const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const shift: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       offset,
-      AutoMovieEngineQuaternion.rotateVector(rotation, pinch.contact),
+      AutoMovieCoreQuaternion.rotateVector(rotation, pinch.contact),
     );
     const end: IHumanLimbKey | undefined = release(rotation, shift);
     if (end === undefined) continue;
@@ -163,20 +163,20 @@ export function preparePinchStroke(
 
   function* rotations(): Iterable<IAutoMovieQuaternion> {
     yield first.goal.rotation;
-    const closest: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineMath.rotationBetween(
-        AutoMovieEngineQuaternion.rotateVector(entry.rotation, pinch.axis),
+    const closest: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreMath.rotationBetween(
+        AutoMovieCoreQuaternion.rotateVector(entry.rotation, pinch.axis),
         axis,
       ),
       entry.rotation,
     );
     yield closest;
-    const spin: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-      AutoMovieEngineQuaternion.prepareAxisAngle(axis);
-    const step: number = AutoMovieEngineHingedArmSwivel.STEP;
+    const spin: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
+      AutoMovieCoreQuaternion.prepareAxisAngle(axis);
+    const step: number = AutoMovieCoreHingedArmSwivel.STEP;
     for (let turn: number = step; turn <= 180; turn += step) {
-      yield AutoMovieEngineQuaternion.multiply(spin(turn), closest);
-      if (turn < 180) yield AutoMovieEngineQuaternion.multiply(spin(-turn), closest);
+      yield AutoMovieCoreQuaternion.multiply(spin(turn), closest);
+      if (turn < 180) yield AutoMovieCoreQuaternion.multiply(spin(-turn), closest);
     }
   }
 }

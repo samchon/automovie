@@ -1,7 +1,7 @@
 import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
@@ -114,7 +114,7 @@ describe("prepareHumanCarrier", () => {
       limbs: {},
       rotation: {
         about: { x: 0, y: 1.6, z: 0.3 },
-        turn: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(40),
+        turn: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(40),
       },
     };
     const turned = prepareHumanCarrier(beneath(() => tumbling), previous)

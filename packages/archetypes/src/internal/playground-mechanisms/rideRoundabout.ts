@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRoundaboutRide } from "../../architecture/AutoMovieArchetypeRoundaboutRide";
@@ -37,7 +37,7 @@ export function rideRoundabout(
   const released: number = ride.driven(ride.release);
   const speed: number = (released - ride.driven(ride.release - ROUNDABOUT_RATE)) / ROUNDABOUT_RATE;
   const spin: (angleDeg: number) => IAutoMovieTransform["rotation"] =
-    AutoMovieEngineQuaternion.prepareAxisAngle(UP);
+    AutoMovieCoreQuaternion.prepareAxisAngle(UP);
   function angle(t: number): number {
     return t <= ride.release
       ? ride.driven(Math.max(0, t))

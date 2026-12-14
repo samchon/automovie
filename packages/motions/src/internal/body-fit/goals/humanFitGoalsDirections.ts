@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanFitGoals,
   IAutoMovieVector3,
@@ -23,14 +23,14 @@ export function humanFitGoalsDirections(
           if (axis.axis === "y") return { x: 0, y: 1, z: 0 };
           return { x: 0, y: 0, z: 1 };
         case "direction": {
-          const length: number = AutoMovieEngineVector3.length(
+          const length: number = AutoMovieCoreVector3.length(
             axis.direction,
           );
           if (length === 0)
             throw new Error(
               "A centre goal needs nonzero projection directions",
             );
-          return AutoMovieEngineVector3.scale(axis.direction, 1 / length);
+          return AutoMovieCoreVector3.scale(axis.direction, 1 / length);
         }
       }
     },

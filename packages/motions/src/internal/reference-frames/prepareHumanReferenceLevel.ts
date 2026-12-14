@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -23,12 +23,12 @@ export function prepareHumanReferenceLevel(
     },
   );
   const least: number = Math.cos(
-    (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
+    (AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
   );
   return (t: number): IAutoMovieResult<boolean, IAutoMovieMotionError, null> => {
     const read: ReturnType<typeof frame> = frame(t);
     if (!read.success) return read;
-    return { ...read, value: AutoMovieEngineQuaternion.rotateVector(read.value.rotation, {
+    return { ...read, value: AutoMovieCoreQuaternion.rotateVector(read.value.rotation, {
       x: 0,
       y: 1,
       z: 0,

@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreHumanoidJointAxes,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanBindBone,
@@ -46,15 +46,15 @@ export function humanCanonicalBodyPrepareDisplay(
   for (const bone of body.skeleton.bones)
     rest.set(
       bone.bone,
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         bone.parent === null
-          ? AutoMovieEngineVector3.create(0, 0, 0)
+          ? AutoMovieCoreVector3.create(0, 0, 0)
           : rest.get(bone.parent)!,
         bone.rest.translation,
       ),
     );
   const topology: IAutoMovieSkeletonTopology =
-    AutoMovieEngineKinematics.indexSkeletonTopology(body.skeleton);
+    AutoMovieCoreKinematics.indexSkeletonTopology(body.skeleton);
   const count: number = body.joints.length;
   const jointNames: string[] = new Array<string>(count);
   const carrierIndices: Int32Array = new Int32Array(count);
@@ -64,7 +64,7 @@ export function humanCanonicalBodyPrepareDisplay(
     const joint: IAutoMovieHumanCanonicalBody.IJoint = body.joints[i]!;
     jointNames[i] = joint.bone;
     carrierIndices[i] = topology.reachableBones.indexOf(joint.carrier);
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       humanCanonicalBodyVector(joint.position),
       rest.get(joint.carrier)!,
     );
@@ -73,10 +73,10 @@ export function humanCanonicalBodyPrepareDisplay(
       offset.x !== 0 || offset.y !== 0 || offset.z !== 0 ? 1 : 0;
   }
   const resolvePose: (pose: IAutoMoviePose) => IAutoMovieResolvedBone[] =
-    AutoMovieEngineKinematics.prepareResolvePose(
+    AutoMovieCoreKinematics.prepareResolvePose(
       body.skeleton,
-      AutoMovieEngineHumanoidJointAxes,
-      AutoMovieEngineHumanoidRestFrame,
+      AutoMovieCoreHumanoidJointAxes,
+      AutoMovieCoreHumanoidRestFrame,
       topology,
     );
   return {
@@ -113,7 +113,7 @@ export function humanCanonicalBodyPrepareDisplay(
             pz += rz;
           } else {
             const rotated: IAutoMovieVector3 =
-              AutoMovieEngineQuaternion.rotateVector(wr, offset);
+              AutoMovieCoreQuaternion.rotateVector(wr, offset);
             px += rotated.x;
             py += rotated.y;
             pz += rotated.z;

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionContactFreedom,
@@ -227,12 +227,12 @@ export function prepareAffordance<Instant extends string>(
     props.side,
   );
   const socket: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineVector3.add(
+    position: AutoMovieCoreVector3.add(
       held.point,
-      AutoMovieEngineQuaternion.rotateVector(rotation, rest.point),
+      AutoMovieCoreQuaternion.rotateVector(rotation, rest.point),
     ),
-    rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(rotation, rest.aligned),
+    rotation: AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(rotation, rest.aligned),
     ),
   };
   const located: ReturnType<typeof siteFrame> = fitted === undefined
@@ -247,18 +247,18 @@ export function prepareAffordance<Instant extends string>(
   warnings.push(...(root.warnings ?? []));
   const site: IAutoMovieRigidTransform = located.value;
   const offset: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareRelative(site)(socket);
+    AutoMovieCoreRigidTransform.prepareRelative(site)(socket);
   const freedom: IAutoMovieMotionContactFreedom | undefined =
     gripSlide(props.freedom ?? held.freedom, shift, rotation, site);
   const axialRoll: boolean | undefined = take
     ? freedom?.type === "cylinder" &&
       held.freedom?.type === "cylinder" &&
       Math.abs(
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.normalize(freedom.axis),
+        AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.normalize(freedom.axis),
           held.freedom.axis,
         ),
-      ) >= Math.cos((AutoMovieEngineRomTolerance * Math.PI) / 180)
+      ) >= Math.cos((AutoMovieCoreRomTolerance * Math.PI) / 180)
     : undefined;
   const value: IGrasp = {
     side: props.side,
@@ -275,8 +275,8 @@ export function prepareAffordance<Instant extends string>(
       },
       align: "frame",
       ...(supporting === undefined ? {} : { track: "live" }),
-      approach: AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(socket.rotation),
+      approach: AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(socket.rotation),
         chosen.approach,
       ),
       setback: setback.value,
@@ -284,7 +284,7 @@ export function prepareAffordance<Instant extends string>(
     },
     defaults: [setback.use],
     hand: rotation,
-    socket: AutoMovieEngineRigidTransform.prepareCompose(site)(offset),
+    socket: AutoMovieCoreRigidTransform.prepareCompose(site)(offset),
     prop: root.value,
     open: preshape(held.joints, held.aperture, margin.value).joints,
     fingers: held.joints,

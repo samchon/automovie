@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -55,8 +55,8 @@ export function createFireRingArchetype(
       (2 * Math.PI * k) / FIRE_RING_SEGMENTS;
     builder.box(
       `plate${k}`,
-      AutoMovieEngineVector3.create(chord, d.height, d.wall),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(chord, d.height, d.wall),
+      AutoMovieCoreVector3.create(
         middle * Math.sin(angle),
         d.height / 2,
         middle * Math.cos(angle),
@@ -78,7 +78,7 @@ export function createFireRingArchetype(
     kind: "ledge",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.height, middle),
+      AutoMovieCoreVector3.create(0, d.height, middle),
     ),
     extent: null,
   });
@@ -87,7 +87,7 @@ export function createFireRingArchetype(
     kind: "socket",
     direction: "along",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
     ),
     extent: null,
   });

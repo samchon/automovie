@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
@@ -31,7 +31,7 @@ export function prepareHumanGoalJoint(
         type,
         time,
         pose,
-      }: IHumanShownGoalKey): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+      }: IHumanShownGoalKey): AutoMovieCoreMotionKeyCurve.IVectorKey => {
         const joint: IAutoMovieJointPose = find(pose);
         return {
           type,

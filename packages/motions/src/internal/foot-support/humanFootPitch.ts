@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -14,7 +14,7 @@ import { humanFootPitchAt } from "./humanFootPitchAt";
  * Returns: Degrees, positive toes up.
  */
 export function humanFootPitch(rotation: IAutoMovieQuaternion): number {
-  const toes: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const toes: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
     {
       x: 0,

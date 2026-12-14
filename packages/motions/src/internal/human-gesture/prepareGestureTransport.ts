@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -59,8 +59,8 @@ export function prepareGestureTransport(
       )(reference).point;
       farthest = Math.max(
         farthest,
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(hand.point, from),
+        AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(hand.point, from),
         ),
       );
     }

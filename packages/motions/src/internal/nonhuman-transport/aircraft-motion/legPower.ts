@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionFlight } from "@automovie/engine";
+import type { AutoMovieCoreMotionFlight } from "@automovie/core";
 
 import { PROPELLER_SPEEDS } from "./PROPELLER_SPEEDS";
 import { climbPower } from "./climbPower";
@@ -15,7 +15,7 @@ import { climbPower } from "./climbPower";
  * @returns Revolutions per minute.
  */
 export function legPower(
-  leg: AutoMovieEngineMotionFlight.ILeg,
+  leg: AutoMovieCoreMotionFlight.ILeg,
   previous: number,
 ): number {
   switch (leg.type) {

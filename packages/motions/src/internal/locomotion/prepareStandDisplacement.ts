@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -31,13 +31,13 @@ export function prepareStandDisplacement(
 
   function bind(duration: number): (t: number) => IAutoMovieVector3 {
     const x: (ratio: number) => number =
-      AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(
+      AutoMovieCoreMotionSampling.prepareSeededSmoothNoise(
         across,
         duration,
         STAND_SWAY_FREQUENCY,
       );
     const z: (ratio: number) => number =
-      AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(
+      AutoMovieCoreMotionSampling.prepareSeededSmoothNoise(
         along,
         duration,
         STAND_SWAY_FREQUENCY,

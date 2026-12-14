@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { between } from "./between";
@@ -14,7 +14,7 @@ describe("between", () => {
     const from: IAutoMovieVector3 = { x: 2, y: 0, z: 0 };
     const to: IAutoMovieVector3 = { x: 0, y: 0.5, z: 0.5 };
     const q = between(from, to);
-    close(AutoMovieEngineQuaternion.rotateVector(q, { x: 1, y: 0, z: 0 }), { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2 });
+    close(AutoMovieCoreQuaternion.rotateVector(q, { x: 1, y: 0, z: 0 }), { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2 });
   });
 
   test("turns by the angle between them about their common normal", () => {

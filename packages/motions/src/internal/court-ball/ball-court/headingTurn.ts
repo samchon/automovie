@@ -1,6 +1,6 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
-export const headingTurn = AutoMovieEngineQuaternion.prepareAxisAngle({
+export const headingTurn = AutoMovieCoreQuaternion.prepareAxisAngle({
   x: 0,
   y: 1,
   z: 0,

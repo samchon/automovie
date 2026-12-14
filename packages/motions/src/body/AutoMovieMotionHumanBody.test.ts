@@ -2,23 +2,23 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, qclose, throwsError, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineDefaultHumanoidRom,
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineKinematicsChains,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionAirborneRotation,
-  AutoMovieEngineMotionAirborneTakeoff,
-  AutoMovieEngineMotionKinematics,
-  AutoMovieEnginePhysicalInertiaTensor,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineSkeletonPose,
-  AutoMovieEngineVector3,
-  AutoMovieEngineViolationCollector,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreDefaultHumanoidRom,
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreHumanoidJointAxes,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreKinematicsChains,
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionAirborneRotation,
+  AutoMovieCoreMotionAirborneTakeoff,
+  AutoMovieCoreMotionKinematics,
+  AutoMovieCorePhysicalInertiaTensor,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreSkeletonPose,
+  AutoMovieCoreVector3,
+  AutoMovieCoreViolationCollector,
+} from "@automovie/core";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone,
@@ -161,7 +161,7 @@ describe("perform segment anchors", () => {
             ? {
                 ...bone,
                 constraint: {
-                  ...AutoMovieEngineDefaultHumanoidRom.rightLowerArm!,
+                  ...AutoMovieCoreDefaultHumanoidRom.rightLowerArm!,
                   flexion: { min: -30, max: 150 },
                 },
               }
@@ -202,25 +202,25 @@ describe("perform segment anchors", () => {
       extension: number = 0,
     ): IAutoMovieMotionHumanSegment.ICarry {
       const at = bones(arm);
-      const chest: IAutoMovieResolvedBone = at[AutoMovieEngineBoneIndex.chest]!;
-      const shoulder = at[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
-      const elbow = at[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition;
-      const hand: IAutoMovieResolvedBone = at[AutoMovieEngineBoneIndex.rightHand]!;
-      const inverse = AutoMovieEngineQuaternion.inverse(chest.worldRotation);
+      const chest: IAutoMovieResolvedBone = at[AutoMovieCoreBoneIndex.chest]!;
+      const shoulder = at[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
+      const elbow = at[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition;
+      const hand: IAutoMovieResolvedBone = at[AutoMovieCoreBoneIndex.rightHand]!;
+      const inverse = AutoMovieCoreQuaternion.inverse(chest.worldRotation);
       function local(point: IAutoMovieVector3): IAutoMovieVector3 {
-        return AutoMovieEngineQuaternion.rotateVector(
+        return AutoMovieCoreQuaternion.rotateVector(
           inverse,
-          AutoMovieEngineVector3.subtract(point, chest.worldPosition),
+          AutoMovieCoreVector3.subtract(point, chest.worldPosition),
         );
       }
       const point: IAutoMovieVector3 =
         extension === 0
           ? hand.worldPosition
-          : AutoMovieEngineVector3.add(
+          : AutoMovieCoreVector3.add(
               hand.worldPosition,
-              AutoMovieEngineVector3.scale(
-                AutoMovieEngineVector3.normalize(
-                  AutoMovieEngineVector3.subtract(hand.worldPosition, shoulder),
+              AutoMovieCoreVector3.scale(
+                AutoMovieCoreVector3.normalize(
+                  AutoMovieCoreVector3.subtract(hand.worldPosition, shoulder),
                 ),
                 extension,
               ),
@@ -229,7 +229,7 @@ describe("perform segment anchors", () => {
         frame: "chest",
         position: local(point),
         elbow: local(elbow),
-        rotation: AutoMovieEngineQuaternion.multiply(inverse, hand.worldRotation),
+        rotation: AutoMovieCoreQuaternion.multiply(inverse, hand.worldRotation),
         reference: reference(arm),
         digits: {},
       };
@@ -304,8 +304,8 @@ describe("perform segment anchors", () => {
     const first: IAutoMovieMotionHumanSegment.ICarry = carry(bent);
     const at = bones(bent);
     const goal = {
-      point: at[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
-      bend: at[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition,
+      point: at[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
+      bend: at[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition,
     };
     const bentSeed = prepareReadHumanLimbSeed(body, "rightArm")(bent)!;
     const turned = prepareHumanLimbAt(body, "rightArm")(bent, goal)(
@@ -320,9 +320,9 @@ describe("perform segment anchors", () => {
     const from: IAutoMovieSwivelSeed = initial.carried.rightArm!;
     const to: IAutoMovieSwivelSeed = leaf(END, {
       fits: initial,
-      tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+      tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
     }).fits.carried.rightArm!;
-    const turn: number = AutoMovieEngineMath.wrapDegrees(to.swivel - from.swivel);
+    const turn: number = AutoMovieCoreMath.wrapDegrees(to.swivel - from.swivel);
     assert.ok(from.branch === to.branch && Math.abs(turn) > 0.1, "the endpoint fits differ on one branch");
     const sameAnchors = prepare(same).anchors!;
     for (const [u, share] of [
@@ -334,7 +334,7 @@ describe("perform segment anchors", () => {
       const seed = sameAnchors(START + u * DURATION).carried.rightArm!;
       assert.ok(seed.branch === from.branch &&
           nclose(
-            AutoMovieEngineMath.wrapDegrees(seed.swivel - from.swivel),
+            AutoMovieCoreMath.wrapDegrees(seed.swivel - from.swivel),
             share * turn,
             ROUNDING,
           ), `the swivel lies on the rest-to-rest quintic at share ${u}`);
@@ -499,8 +499,8 @@ function airborneHumanLayout(
   left: number,
   right: number,
 ) => IAutoMovieResolvedBones {
-  const pose: ReturnType<typeof AutoMovieEngineKinematics.prepareResolvePose> =
-    AutoMovieEngineKinematics.prepareResolvePose(person.skeleton);
+  const pose: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> =
+    AutoMovieCoreKinematics.prepareResolvePose(person.skeleton);
   const skeleton: string = person.skeleton.id;
   const rest: IAutoMovieResolvedBone[] = pose({
     skeleton,
@@ -509,10 +509,10 @@ function airborneHumanLayout(
   });
   const slots: readonly number[] = rest.map(
     (bone: IAutoMovieResolvedBone): number =>
-      AutoMovieEngineBoneIndex[bone.bone],
+      AutoMovieCoreBoneIndex[bone.bone],
   );
-  const leftHand: number = AutoMovieEngineBoneIndex.leftHand;
-  const rightHand: number = AutoMovieEngineBoneIndex.rightHand;
+  const leftHand: number = AutoMovieCoreBoneIndex.leftHand;
+  const rightHand: number = AutoMovieCoreBoneIndex.rightHand;
   function posed(
     joints: IAutoMovieJointPose[],
   ): IAutoMovieResolvedBones {
@@ -540,8 +540,8 @@ function airborneHumanLayout(
   const reference: IAutoMovieVector3 =
     posed(arms(lower * 40, 0))[leftHand]!.worldPosition;
   function miss(sign: number): number {
-    return AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
+    return AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(
         posed(arms(0, sign * lower * 40))[rightHand]!.worldPosition,
         {
           x: -reference.x,
@@ -572,7 +572,7 @@ function airbornePlaced(
   rotation?: IAutoMovieQuaternion,
 ) => IAutoMovieResolvedBones {
   const slots: readonly number[] = bones.map(
-    (bone: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[bone],
+    (bone: AutoMovieHumanoidBone): number => AutoMovieCoreBoneIndex[bone],
   );
   return (
     positions: readonly IAutoMovieVector3[],
@@ -605,15 +605,15 @@ function airborneWinding(
 ): number {
   let winding: number = 0;
   let previous: number = 0;
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(q0);
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(q0);
   // Two reads per 60 Hz display frame keep adjacent samples well within a half turn.
   const samples: number = 120;
   for (let k: number = 0; k <= samples; ++k) {
-    const relative: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const relative: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       inverse,
       flight.orientation(k / samples),
     );
-    const long: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const long: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       relative,
       {
         x: 0,
@@ -629,7 +629,7 @@ function airborneWinding(
   return winding;
 }
 
-describe("AutoMovieEngineKinematics digit fitting", (): void => {
+describe("AutoMovieCoreKinematics digit fitting", (): void => {
   /**
    * A reached point's bound, metres: #3444's first two acceptance lines (each
    * workspace point within 0.5 mm; an unreachable point's residual within 0.5
@@ -669,7 +669,7 @@ describe("AutoMovieEngineKinematics digit fitting", (): void => {
     side: "left" | "right",
     digit: (typeof DIGITS)[number],
   ): readonly AutoMovieHumanoidBone[] {
-    return AutoMovieEngineKinematics.humanoidDigitBones(`${side}${digit}`);
+    return AutoMovieCoreKinematics.humanoidDigitBones(`${side}${digit}`);
   }
 
   /** A pose with the given digit joints over the rest. */
@@ -691,13 +691,13 @@ describe("AutoMovieEngineKinematics digit fitting", (): void => {
   ): (pose: IAutoMoviePose) => IAutoMovieVector3 {
     const frame: IAutoMovieHumanoidSurfaces.IFrame =
       body.surfaces.regions[region];
-    const index: number = AutoMovieEngineBoneIndex[frame.bone];
+    const index: number = AutoMovieCoreBoneIndex[frame.bone];
     const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand =
       body.poseResolution.prepareBones([frame.bone]);
     const point: ReturnType<
-      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+      typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
     > =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
         frame,
       );
     return (pose: IAutoMoviePose): IAutoMovieVector3 =>
@@ -736,20 +736,20 @@ describe("AutoMovieEngineKinematics digit fitting", (): void => {
     side: "left" | "right",
     digit: (typeof DIGITS)[number],
     rate?: number,
-  ): ReturnType<typeof AutoMovieEngineKinematics.prepareFitDigitToTarget> {
+  ): ReturnType<typeof AutoMovieCoreKinematics.prepareFitDigitToTarget> {
     const region: IAutoMovieHumanoidSurfaces.IFrame =
       body.surfaces.regions[
         `${digit.toLowerCase()}Tip${side === "left" ? "Left" : "Right"}` as AutoMovieHumanoidRegion
       ];
-    return AutoMovieEngineKinematics.prepareFitDigitToTarget({
+    return AutoMovieCoreKinematics.prepareFitDigitToTarget({
       skeleton: body.skeleton,
       topology: body.topology,
       bones: digitBones(side, digit),
       effector: { bone: region.bone, point: region.point, normal: region.normal },
       ...(digit === "Thumb" ? {} : { coupling: 2 / 3 }),
       ...(rate === undefined ? {} : { rate }),
-      jointAxes: AutoMovieEngineHumanoidJointAxes,
-      restFrames: AutoMovieEngineHumanoidRestFrame,
+      jointAxes: AutoMovieCoreHumanoidJointAxes,
+      restFrames: AutoMovieCoreHumanoidRestFrame,
     });
   }
 
@@ -762,14 +762,14 @@ describe("AutoMovieEngineKinematics digit fitting", (): void => {
   async function digitBody(name: humanFixture.Name): Promise<IDigitBody> {
     const stored: IHumanFixture = await humanFixture(name);
     const topology: IAutoMovieSkeletonTopology =
-      AutoMovieEngineKinematics.indexSkeletonTopology(stored.skeleton);
+      AutoMovieCoreKinematics.indexSkeletonTopology(stored.skeleton);
     return {
       ...stored,
       topology,
-      poseResolution: AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
+      poseResolution: AutoMovieCoreSkeletonPose.prepareSkeletonPoseResolution(
         stored.skeleton,
-        AutoMovieEngineHumanoidJointAxes,
-        AutoMovieEngineHumanoidRestFrame,
+        AutoMovieCoreHumanoidJointAxes,
+        AutoMovieCoreHumanoidRestFrame,
         topology,
       ),
     };
@@ -822,15 +822,15 @@ describe("AutoMovieEngineKinematics digit fitting", (): void => {
     );
     const overrides: (IAutoMovieJointConstraint | null | undefined)[] = [];
     for (const bone of body.skeleton.bones)
-      overrides[AutoMovieEngineBoneIndex[bone.bone]] = bone.constraint;
+      overrides[AutoMovieCoreBoneIndex[bone.bone]] = bone.constraint;
     function constraintsOf(
       bones: readonly AutoMovieHumanoidBone[],
     ): (IAutoMovieJointConstraint | null)[] {
       return bones.map(
         (bone: AutoMovieHumanoidBone): IAutoMovieJointConstraint | null =>
-          AutoMovieEngineKinematics.getConstraint(
+          AutoMovieCoreKinematics.getConstraint(
             bone,
-            overrides[AutoMovieEngineBoneIndex[bone]] ?? null,
+            overrides[AutoMovieCoreBoneIndex[bone]] ?? null,
           ),
       );
     }
@@ -870,13 +870,13 @@ describe("AutoMovieEngineKinematics digit fitting", (): void => {
               `${digit.toLowerCase()}TipRight` as AutoMovieHumanoidRegion,
             );
       const validate: readonly (
-        | ReturnType<typeof AutoMovieEngineKinematics.prepareValidateJointRom>
+        | ReturnType<typeof AutoMovieCoreKinematics.prepareValidateJointRom>
         | undefined
       )[] = constraints.map(
         (constraint: IAutoMovieJointConstraint | null, i: number) =>
           constraint === null
             ? undefined
-            : AutoMovieEngineKinematics.prepareValidateJointRom(
+            : AutoMovieCoreKinematics.prepareValidateJointRom(
                 bones[i]!,
                 constraint,
               ),
@@ -894,7 +894,7 @@ describe("AutoMovieEngineKinematics digit fitting", (): void => {
         // thumb base gated by swing and twist is judged by its cone.
         for (const [i, j] of result.joints.entries()) {
           const collector: IAutoMovieViolationCollector =
-            new AutoMovieEngineViolationCollector();
+            new AutoMovieCoreViolationCollector();
           validate[i]?.(j, j.bone, collector);
           for (const item of collector.items)
             outside.push(JSON.stringify(item).slice(0, 160));
@@ -912,7 +912,7 @@ describe("AutoMovieEngineKinematics digit fitting", (): void => {
 
     // 2. Out of reach.
     const rest: IAutoMovieVector3 = indexTip(neutral);
-    const far: IAutoMovieVector3 = AutoMovieEngineVector3.add(rest, {
+    const far: IAutoMovieVector3 = AutoMovieCoreVector3.add(rest, {
       x: -0.2,
       y: 0,
       z: 0,
@@ -926,8 +926,8 @@ describe("AutoMovieEngineKinematics digit fitting", (): void => {
       );
       nearest = Math.min(
         nearest,
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(indexTip(pose), far),
+        AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(indexTip(pose), far),
         ),
       );
     }
@@ -935,8 +935,8 @@ describe("AutoMovieEngineKinematics digit fitting", (): void => {
       `an unreachable point leaves ${beyond.residual.toFixed(4)} m, the reached point's own distance, and no sampled point is nearer by more than 0.5 mm`,
       Math.abs(
         beyond.residual -
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(beyond.point, far),
+          AutoMovieCoreVector3.length(
+            AutoMovieCoreVector3.subtract(beyond.point, far),
           ),
       ) <= REACH && beyond.residual <= nearest + REACH,
     );
@@ -961,9 +961,9 @@ describe("AutoMovieEngineKinematics digit fitting", (): void => {
     const initial: IAutoMovieResolvedBones =
       body.poseResolution.resolveMap(start);
     const knuckle: IAutoMovieVector3 =
-      initial[AutoMovieEngineBoneIndex.rightIndexProximal]!.worldPosition;
-    const inward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(knuckle, origin),
+      initial[AutoMovieCoreBoneIndex.rightIndexProximal]!.worldPosition;
+    const inward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(knuckle, origin),
     );
     let jump: number = 0;
     let pathMiss: number = 0;
@@ -972,9 +972,9 @@ describe("AutoMovieEngineKinematics digit fitting", (): void => {
     for (let mm: number = 0; mm <= 20; mm++) {
       const result: IAutoMovieFitDigitToTarget.IResult = fitIndex(
         previous === undefined ? start : posed(body, previous),
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           origin,
-          AutoMovieEngineVector3.scale(inward, mm / 1000),
+          AutoMovieCoreVector3.scale(inward, mm / 1000),
         ),
         // Continuation: each fit seeded from the one before, as a caller
         // following a moving target does.
@@ -1006,16 +1006,16 @@ describe("AutoMovieEngineKinematics digit fitting", (): void => {
     // L-d = ab/(2L) theta² near full extension, with theta in radians.
     // The least curvature gives the widest band required by #3444's rate.
     const middle: IAutoMovieVector3 =
-      initial[AutoMovieEngineBoneIndex.rightIndexIntermediate]!.worldPosition;
+      initial[AutoMovieCoreBoneIndex.rightIndexIntermediate]!.worldPosition;
     const distal: IAutoMovieVector3 =
-      initial[AutoMovieEngineBoneIndex.rightIndexDistal]!.worldPosition;
-    const proximalLength: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(middle, knuckle),
+      initial[AutoMovieCoreBoneIndex.rightIndexDistal]!.worldPosition;
+    const proximalLength: number = AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(middle, knuckle),
     );
-    const middleLength: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(distal, middle),
+    const middleLength: number = AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(distal, middle),
     );
-    const tipLength: number = AutoMovieEngineVector3.length(
+    const tipLength: number = AutoMovieCoreVector3.length(
       body.surfaces.regions.indexTipRight.point,
     );
     const chainLength: number = proximalLength + middleLength + tipLength;
@@ -1027,9 +1027,9 @@ describe("AutoMovieEngineKinematics digit fitting", (): void => {
         (2 * chainLength)) *
       (Math.PI / 180) ** 2;
     const softWidth: number = 1 / (4 * curvature * (STEP * 1000) ** 2);
-    const interiorTarget: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const interiorTarget: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       origin,
-      AutoMovieEngineVector3.scale(inward, 0.02),
+      AutoMovieCoreVector3.scale(inward, 0.02),
     );
     check(
       "soft reach leaves a target below its band bit-identical",
@@ -1045,13 +1045,13 @@ describe("AutoMovieEngineKinematics digit fitting", (): void => {
     let shrinks: boolean = false;
     let radialMiss: number = 0;
     for (let mm: number = 0; mm <= 20; mm++) {
-      const target: IAutoMovieVector3 = AutoMovieEngineVector3.add(origin, {
+      const target: IAutoMovieVector3 = AutoMovieCoreVector3.add(origin, {
         x: 0,
         y: -mm / 1000,
         z: 0,
       });
-      const distance: number = AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(target, knuckle),
+      const distance: number = AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(target, knuckle),
       );
       const expected: number =
         distance <= chainLength - softWidth
@@ -1066,8 +1066,8 @@ describe("AutoMovieEngineKinematics digit fitting", (): void => {
       radialMiss = Math.max(
         radialMiss,
         Math.abs(
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(result.point, knuckle),
+          AutoMovieCoreVector3.length(
+            AutoMovieCoreVector3.subtract(result.point, knuckle),
           ) - expected,
         ),
       );
@@ -1156,11 +1156,11 @@ describe("AutoMovieEngineKinematics digit fitting", (): void => {
   });
 });
 
-describe("AutoMovieEngineKinematicsChains digit curl to contact", (): void => {
+describe("AutoMovieCoreKinematicsChains digit curl to contact", (): void => {
   /**
    * Digit kinematics on the humanoid hand: `prepareFitDigitToTarget` puts a point of the
    * distal phalanx on a world point with the digit's own joints, and
-   * `AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact` closes a chain
+   * `AutoMovieCoreKinematicsChains.prepareCurlChainUntilContact` closes a chain
    * proximal first until a phalanx touches a collider or its range stops it.
    *
    * Fixture: the average adult's left index finger (proximal, intermediate,
@@ -1189,12 +1189,12 @@ describe("AutoMovieEngineKinematicsChains digit curl to contact", (): void => {
    * @evidence contracts/development/testing.md#behavioral-verification Resolves a real stock digit fixture, then calls the fitting and curl operations directly. It compares the target residual and probes a collider at the finger base.
    * @evidence contracts/development/testing.md#independent-expectations Forward posing a stated bent digit supplies a reachable world target independently of the inverse solve. Without a collider the joints can curl, while the enclosing sphere yields no positive clearance at the initial pose.
    */
-  test("digit kinematics on the humanoid hand: prepareFitDigitToTarget puts a point of the distal phalanx on a world point with the digit's own joints, and AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact closes a chain proximal first until a phalanx touches a collider or its range stops it", async (): Promise<void> => {
+  test("digit kinematics on the humanoid hand: prepareFitDigitToTarget puts a point of the distal phalanx on a world point with the digit's own joints, and AutoMovieCoreKinematicsChains.prepareCurlChainUntilContact closes a chain proximal first until a phalanx touches a collider or its range stops it", async (): Promise<void> => {
     const body: IHumanFixture = await humanFixture("m-average");
     const skeleton = body.skeleton;
-    const jointAxes = AutoMovieEngineKinematics.skeletonJointAxes(
+    const jointAxes = AutoMovieCoreKinematics.skeletonJointAxes(
       skeleton,
-      AutoMovieEngineHumanoidJointAxes,
+      AutoMovieCoreHumanoidJointAxes,
     );
     const bones: AutoMovieHumanoidBone[] = [
       "leftIndexProximal",
@@ -1207,16 +1207,16 @@ describe("AutoMovieEngineKinematicsChains digit curl to contact", (): void => {
       joints: [],
     };
     const topology: IAutoMovieSkeletonTopology =
-      AutoMovieEngineKinematics.indexSkeletonTopology(skeleton);
+      AutoMovieCoreKinematics.indexSkeletonTopology(skeleton);
     const world: (pose: IAutoMoviePose) => IAutoMovieResolvedBones =
-      AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
+      AutoMovieCoreSkeletonPose.prepareSkeletonPoseResolution(
         skeleton,
         jointAxes,
-        AutoMovieEngineHumanoidRestFrame,
+        AutoMovieCoreHumanoidRestFrame,
         topology,
       ).prepareBones(bones).map;
     const [proximalIndex, middleIndex, distalIndex] = bones.map(
-      (name: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[name],
+      (name: AutoMovieHumanoidBone): number => AutoMovieCoreBoneIndex[name],
     );
     const flexed: IAutoMoviePose = {
       ...rest,
@@ -1228,7 +1228,7 @@ describe("AutoMovieEngineKinematicsChains digit curl to contact", (): void => {
       })),
     };
     const target: IAutoMovieVector3 = world(flexed)[distalIndex!]!.worldPosition;
-    const input: AutoMovieEngineKinematics.IDigitFit = {
+    const input: AutoMovieCoreKinematics.IDigitFit = {
       skeleton,
       bones,
       effector: {
@@ -1238,23 +1238,23 @@ describe("AutoMovieEngineKinematicsChains digit curl to contact", (): void => {
       },
       jointAxes,
       topology,
-      restFrames: AutoMovieEngineHumanoidRestFrame,
+      restFrames: AutoMovieCoreHumanoidRestFrame,
     };
 
     // 1.
-    const fitted = AutoMovieEngineKinematics.prepareFitDigitToTarget(input)(
+    const fitted = AutoMovieCoreKinematics.prepareFitDigitToTarget(input)(
       rest,
       target,
     );
     assert.ok(fitted.residual <= 1e-5 &&
         Math.abs(
-          AutoMovieEngineVector3.distance(fitted.point, target) - fitted.residual,
+          AutoMovieCoreVector3.distance(fitted.point, target) - fitted.residual,
         ) <= 1e-12, "reached");
 
     // 2.
     assert.ok(throwsError(
         (): unknown =>
-          AutoMovieEngineKinematics.prepareFitDigitToTarget({
+          AutoMovieCoreKinematics.prepareFitDigitToTarget({
             ...input,
             bones: [],
           }),
@@ -1262,7 +1262,7 @@ describe("AutoMovieEngineKinematicsChains digit curl to contact", (): void => {
       ), "no joints");
     assert.ok(throwsError(
         (): unknown =>
-          AutoMovieEngineKinematics.prepareFitDigitToTarget({
+          AutoMovieCoreKinematics.prepareFitDigitToTarget({
             ...input,
             rate: 0,
           }),
@@ -1283,11 +1283,11 @@ describe("AutoMovieEngineKinematicsChains digit curl to contact", (): void => {
       chains: [chain],
       jointAxes,
       topology,
-      restFrames: AutoMovieEngineHumanoidRestFrame,
+      restFrames: AutoMovieCoreHumanoidRestFrame,
     };
     const curl: ReturnType<
-      typeof AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact
-    > = AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact(curlInput);
+      typeof AutoMovieCoreKinematicsChains.prepareCurlChainUntilContact
+    > = AutoMovieCoreKinematicsChains.prepareCurlChainUntilContact(curlInput);
     const free = curl(rest, []);
     assert.ok(free.chains[0]!.flexion.every((f: number): boolean => f > 0) &&
         free.chains[0]!.gap > 0, "free curl");
@@ -1302,14 +1302,14 @@ describe("AutoMovieEngineKinematicsChains digit curl to contact", (): void => {
           material: "default",
           transform: {
             position: { x: 0, y: 0, z: 0 },
-            rotation: AutoMovieEngineQuaternion.identity(),
+            rotation: AutoMovieCoreQuaternion.identity(),
           },
           kind: "sphere",
           radius: 0.2,
         },
         frame: {
           position: base,
-          rotation: AutoMovieEngineQuaternion.identity(),
+          rotation: AutoMovieCoreQuaternion.identity(),
         },
       },
     ]);
@@ -1317,7 +1317,7 @@ describe("AutoMovieEngineKinematicsChains digit curl to contact", (): void => {
         Math.abs(blocked.chains[0]!.gap - (-0.2 - 0.01)) <= 1e-12, "blocked");
     assert.ok(throwsError(
         (): unknown =>
-          AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact({
+          AutoMovieCoreKinematicsChains.prepareCurlChainUntilContact({
             ...curlInput,
             step: 0,
           }),
@@ -1331,7 +1331,7 @@ describe("AutoMovieEngineKinematicsChains digit curl to contact", (): void => {
     ])
       assert.ok(throwsError(
           (): unknown =>
-            AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact({
+            AutoMovieCoreKinematicsChains.prepareCurlChainUntilContact({
               ...curlInput,
               chains: [{ ...chain, radii }],
             })(rest, []),
@@ -1353,7 +1353,7 @@ describe("AutoMovieEngineKinematicsChains digit curl to contact", (): void => {
       ],
     })[distalIndex!]!.worldPosition;
     function curled(radii: readonly number[]): readonly number[] {
-      return AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact({
+      return AutoMovieCoreKinematicsChains.prepareCurlChainUntilContact({
         ...curlInput,
         chains: [{ ...chain, radii }],
       })(rest, [
@@ -1363,14 +1363,14 @@ describe("AutoMovieEngineKinematicsChains digit curl to contact", (): void => {
             material: "default",
             transform: {
               position: { x: 0, y: 0, z: 0 },
-              rotation: AutoMovieEngineQuaternion.identity(),
+              rotation: AutoMovieCoreQuaternion.identity(),
             },
             kind: "sphere",
             radius: 0.005,
           },
           frame: {
             position: crossing,
-            rotation: AutoMovieEngineQuaternion.identity(),
+            rotation: AutoMovieCoreQuaternion.identity(),
           },
         },
       ]).chains[0]!.flexion;
@@ -1392,7 +1392,7 @@ describe("AutoMovieEngineKinematicsChains digit curl to contact", (): void => {
         },
       ],
     })[distalIndex!]!.worldPosition;
-    const pinned = AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact({
+    const pinned = AutoMovieCoreKinematicsChains.prepareCurlChainUntilContact({
       ...curlInput,
       chains: [{ ...chain, radii: [0.004, 0.004, 0.004] }],
     })(rest, [
@@ -1402,14 +1402,14 @@ describe("AutoMovieEngineKinematicsChains digit curl to contact", (): void => {
           material: "default",
           transform: {
             position: { x: 0, y: 0, z: 0 },
-            rotation: AutoMovieEngineQuaternion.identity(),
+            rotation: AutoMovieCoreQuaternion.identity(),
           },
           kind: "sphere",
           radius: 0.0005,
         },
         frame: {
           position: far,
-          rotation: AutoMovieEngineQuaternion.identity(),
+          rotation: AutoMovieCoreQuaternion.identity(),
         },
       },
     ]).chains[0]!;
@@ -1420,28 +1420,28 @@ describe("AutoMovieEngineKinematicsChains digit curl to contact", (): void => {
 
     // 8. An overlapping pair of parallel cores has the same depth everywhere.
     const proximal: IAutoMovieResolvedBone = neutral[proximalIndex!]!;
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       neutral[middleIndex!]!.worldPosition,
       base,
     );
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.cross(axis, { x: 0, y: 1, z: 0 }),
+    const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.cross(axis, { x: 0, y: 1, z: 0 }),
     );
-    const orientation = AutoMovieEngineMath.rotationBetween(
+    const orientation = AutoMovieCoreMath.rotationBetween(
       { x: 0, y: 1, z: 0 },
       axis,
     );
     const single: IAutoMovieCurlChainUntilContact.IChain = {
       bones: [bones[0]!],
-      tip: AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(proximal.worldRotation),
+      tip: AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(proximal.worldRotation),
         axis,
       ),
       radii: [0.01],
     };
     const curlSingle: ReturnType<
-      typeof AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact
-    > = AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact({
+      typeof AutoMovieCoreKinematicsChains.prepareCurlChainUntilContact
+    > = AutoMovieCoreKinematicsChains.prepareCurlChainUntilContact({
       ...curlInput,
       chains: [single],
     });
@@ -1452,16 +1452,16 @@ describe("AutoMovieEngineKinematicsChains digit curl to contact", (): void => {
             id: "adjacent",
             material: "default",
             transform: {
-              position: AutoMovieEngineVector3.scale(axis, direction / 2),
+              position: AutoMovieCoreVector3.scale(axis, direction / 2),
               rotation: orientation,
             },
             kind: "capsule",
             radius: 0.01,
-            halfLength: AutoMovieEngineVector3.length(axis) / 2,
+            halfLength: AutoMovieCoreVector3.length(axis) / 2,
           },
           frame: {
-            position: AutoMovieEngineVector3.addScaled(base, normal, separation),
-            rotation: AutoMovieEngineQuaternion.identity(),
+            position: AutoMovieCoreVector3.addScaled(base, normal, separation),
+            rotation: AutoMovieCoreQuaternion.identity(),
           },
           restOverlap: {
             bone: bones[0]!,
@@ -1478,7 +1478,7 @@ describe("AutoMovieEngineKinematicsChains digit curl to contact", (): void => {
   });
 });
 
-describe("AutoMovieEngineKinematics digit plane fitting", (): void => {
+describe("AutoMovieCoreKinematics digit plane fitting", (): void => {
   /**
    * A digit fit asked a face contact (`plane`) meets the face's plane and its
    * facing, where the same target as an exact point with a normal misses the
@@ -1501,7 +1501,7 @@ describe("AutoMovieEngineKinematics digit plane fitting", (): void => {
   test("A digit fit asked a face contact (plane) meets the face's plane and its facing, where the same target as an exact point with a normal misses the facing", async (): Promise<void> => {
     const body: IHumanFixture = await humanFixture("m-average");
     const topology: IAutoMovieSkeletonTopology =
-      AutoMovieEngineKinematics.indexSkeletonTopology(body.skeleton);
+      AutoMovieCoreKinematics.indexSkeletonTopology(body.skeleton);
     const pose: IAutoMoviePose = {
       skeleton: body.skeleton.id,
       root: null,
@@ -1510,59 +1510,59 @@ describe("AutoMovieEngineKinematics digit plane fitting", (): void => {
     const region: IAutoMovieHumanoidSurfaces.IFrame =
       body.surfaces.regions.indexPadRight;
     const bone: IAutoMovieResolvedBone =
-      AutoMovieEngineKinematics.prepareResolvePose(
+      AutoMovieCoreKinematics.prepareResolvePose(
         body.skeleton,
-        AutoMovieEngineHumanoidJointAxes,
-        AutoMovieEngineHumanoidRestFrame,
+        AutoMovieCoreHumanoidJointAxes,
+        AutoMovieCoreHumanoidRestFrame,
         topology,
         [region.bone],
       )(pose)[0]!;
     const pad: ReturnType<
       ReturnType<
-        typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+        typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
       >
     > =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
         region,
       )(bone);
-    const own: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(pad.normal);
+    const own: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(pad.normal);
     // Tilt the facing 25 degrees about the finger's flexion axis: the right
     // hand's fingers point -X at rest and its pad faces -Y, so the axis is +Z
     // made square to the pad's normal. A pad turns about that axis by flexion;
     // it cannot roll about the finger's own length.
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.addScaled({ x: 0, y: 0, z: 1 }, own, -own.z),
+    const across: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.addScaled({ x: 0, y: 0, z: 1 }, own, -own.z),
     );
-    const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.prepareAxisAngle(across)(25),
+    const facing: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.prepareAxisAngle(across)(25),
       own,
     );
-    const inPlane: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.cross(facing, across),
+    const inPlane: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.cross(facing, across),
     );
-    const target: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      AutoMovieEngineVector3.addScaled(pad.point, facing, 0.004),
+    const target: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
+      AutoMovieCoreVector3.addScaled(pad.point, facing, 0.004),
       inPlane,
       0.025,
     );
     const fit: ReturnType<
-      typeof AutoMovieEngineKinematics.prepareFitDigitToTarget
-    > = AutoMovieEngineKinematics.prepareFitDigitToTarget({
+      typeof AutoMovieCoreKinematics.prepareFitDigitToTarget
+    > = AutoMovieCoreKinematics.prepareFitDigitToTarget({
       skeleton: body.skeleton,
       topology,
-      bones: AutoMovieEngineKinematics.humanoidDigitBones("rightIndex"),
+      bones: AutoMovieCoreKinematics.humanoidDigitBones("rightIndex"),
       effector: { bone: region.bone, point: region.point, normal: region.normal },
       coupling: 2 / 3,
-      jointAxes: AutoMovieEngineHumanoidJointAxes,
-      restFrames: AutoMovieEngineHumanoidRestFrame,
+      jointAxes: AutoMovieCoreHumanoidJointAxes,
+      restFrames: AutoMovieCoreHumanoidRestFrame,
     });
     function miss(result: IAutoMovieFitDigitToTarget.IResult): number {
       return (
         (Math.acos(
           Math.min(
             1,
-            AutoMovieEngineVector3.dot(
-              AutoMovieEngineVector3.normalize(result.normal),
+            AutoMovieCoreVector3.dot(
+              AutoMovieCoreVector3.normalize(result.normal),
               facing,
             ),
           ),
@@ -1577,8 +1577,8 @@ describe("AutoMovieEngineKinematics digit plane fitting", (): void => {
       facing,
       true,
     );
-    const distance: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(face.point, target),
+    const distance: number = AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(face.point, target),
       facing,
     );
     assert.ok(Math.abs(distance) <= 1e-4 && miss(face) <= 0.5, `the pad lies on the plane (${(distance * 1000).toFixed(4)} mm) and faces it (${miss(face).toFixed(3)} degrees)`);
@@ -1588,7 +1588,7 @@ describe("AutoMovieEngineKinematics digit plane fitting", (): void => {
   });
 });
 
-describe("AutoMovieEngineKinematics curl colliders", (): void => {
+describe("AutoMovieCoreKinematics curl colliders", (): void => {
   /**
    * A curled chain's gap is the least over every collider, whichever colliders
    * its reading skips by their bounds, including colliders it lies inside.
@@ -1612,10 +1612,10 @@ describe("AutoMovieEngineKinematics curl colliders", (): void => {
   test("A curled chain's gap is the least over every collider, whichever colliders its reading skips by their bounds, including colliders it lies inside", async (): Promise<void> => {
     const { skeleton } = await humanFixture("m-average");
     const topology: IAutoMovieSkeletonTopology =
-      AutoMovieEngineKinematics.indexSkeletonTopology(skeleton);
-    const jointAxes = AutoMovieEngineKinematics.skeletonJointAxes(
+      AutoMovieCoreKinematics.indexSkeletonTopology(skeleton);
+    const jointAxes = AutoMovieCoreKinematics.skeletonJointAxes(
       skeleton,
-      AutoMovieEngineHumanoidJointAxes,
+      AutoMovieCoreHumanoidJointAxes,
     );
     const bones: AutoMovieHumanoidBone[] = [
       "leftIndexProximal",
@@ -1627,20 +1627,20 @@ describe("AutoMovieEngineKinematics curl colliders", (): void => {
       root: null,
       joints: [],
     };
-    const resolution = AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
+    const resolution = AutoMovieCoreSkeletonPose.prepareSkeletonPoseResolution(
       skeleton,
       jointAxes,
-      AutoMovieEngineHumanoidRestFrame,
+      AutoMovieCoreHumanoidRestFrame,
       topology,
     );
     const base: IAutoMovieVector3 = resolution
       .prepareBones(["leftIndexProximal"])
       .resolve(rest)[0]!.worldPosition;
-    const curl = AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact({
+    const curl = AutoMovieCoreKinematicsChains.prepareCurlChainUntilContact({
       skeleton,
       chains: [{ bones, tip: { x: 0, y: 0, z: 0 }, radii: [0.01, 0.008, 0.006] }],
       jointAxes,
-      restFrames: AutoMovieEngineHumanoidRestFrame,
+      restFrames: AutoMovieCoreHumanoidRestFrame,
       topology,
       resolution,
     });
@@ -1657,12 +1657,12 @@ describe("AutoMovieEngineKinematics curl colliders", (): void => {
           material: "default",
           transform: {
             position: { x: 0, y: 0, z: 0 },
-            rotation: AutoMovieEngineQuaternion.identity(),
+            rotation: AutoMovieCoreQuaternion.identity(),
           },
           kind: "sphere",
           radius,
         },
-        frame: { position: at, rotation: AutoMovieEngineQuaternion.identity() },
+        frame: { position: at, rotation: AutoMovieCoreQuaternion.identity() },
       };
     }
 
@@ -1707,7 +1707,7 @@ describe("AutoMovieEngineKinematics curl colliders", (): void => {
   });
 });
 
-describe("AutoMovieEngineKinematics.resolveAutoMovieHumanoidRingModules", (): void => {
+describe("AutoMovieCoreKinematics.resolveAutoMovieHumanoidRingModules", (): void => {
   /**
    * A hand phalanx's drawn rings lie within the capsule it collides as, so the
    * drawn finger never reaches past its collider.
@@ -1744,7 +1744,7 @@ describe("AutoMovieEngineKinematics.resolveAutoMovieHumanoidRingModules", (): vo
       ),
     );
     const modules: IAutoMovieResolveHumanoidRingModules.IModule[] =
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidRingModules(bones);
+      AutoMovieCoreKinematics.resolveAutoMovieHumanoidRingModules(bones);
     const digit: RegExp =
       /^(?:left|right)(?:Thumb|Index|Middle|Ring|Little)(?:Metacarpal|Proximal|Intermediate|Distal)$/;
 
@@ -1833,7 +1833,7 @@ describe("AutoMovieEngineKinematics.resolveAutoMovieHumanoidRingModules", (): vo
   });
 });
 
-describe("AutoMovieEngineKinematics finger ranges", (): void => {
+describe("AutoMovieCoreKinematics finger ranges", (): void => {
   /**
    * The finger and thumb ranges of motion (#3442).
    *
@@ -1855,7 +1855,7 @@ describe("AutoMovieEngineKinematics finger ranges", (): void => {
    *
    * 1. Every finger and thumb joint of both hands has the range its source gives.
    * 2. A thumb carpometacarpal posture with palmar abduction and in-plane flexion
-   *    inside the new range survives `AutoMovieEngineKinematics.clampPose`
+   *    inside the new range survives `AutoMovieCoreKinematics.clampPose`
    *    unchanged.
    * 3. Every working shape (`relaxed`, `flat`, `point`, `fist`), as the hand owner
    *    writes it (`AutoMovieMotionHumanHand.shape`), survives the clamp
@@ -1904,7 +1904,7 @@ describe("AutoMovieEngineKinematics finger ranges", (): void => {
             `${side}${digit}${segment}` as AutoMovieHumanoidBone;
           const want = expected[digit === "Thumb" ? `Thumb${segment}` : segment]!;
           const have: IAutoMovieJointConstraint | undefined =
-            AutoMovieEngineDefaultHumanoidRom[bone];
+            AutoMovieCoreDefaultHumanoidRom[bone];
           function same(
             a: { min: number; max: number } | null | undefined,
             b: { min: number; max: number } | null,
@@ -1927,7 +1927,7 @@ describe("AutoMovieEngineKinematics finger ranges", (): void => {
     assert.deepEqual(wrong, [], "every finger and thumb joint has its source's range");
 
     const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
-    const clamp = AutoMovieEngineKinematics.prepareClampPose(body.skeleton);
+    const clamp = AutoMovieCoreKinematics.prepareClampPose(body.skeleton);
     function clamped(
       joints: Partial<
         Record<AutoMovieHumanoidBone, readonly [number, number, number]>
@@ -1977,7 +1977,7 @@ describe("AutoMovieEngineKinematics finger ranges", (): void => {
   });
 });
 
-describe("AutoMovieEngineKinematics finger surfaces", (): void => {
+describe("AutoMovieCoreKinematics finger surfaces", (): void => {
   /**
    * The digits as the regions spell them, with the rig bone of the phalanx before
    * the distal one.
@@ -1999,8 +1999,8 @@ describe("AutoMovieEngineKinematics finger surfaces", (): void => {
     const frame: IAutoMovieHumanoidSurfaces.IFrame =
       body.surfaces.regions[region];
     const bone: IAutoMovieResolvedBone =
-      body.poseResolution.resolveMap(pose)[AutoMovieEngineBoneIndex[frame.bone]]!;
-    return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      body.poseResolution.resolveMap(pose)[AutoMovieCoreBoneIndex[frame.bone]]!;
+    return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       frame,
     )(bone);
   }
@@ -2046,8 +2046,8 @@ describe("AutoMovieEngineKinematics finger surfaces", (): void => {
    * @evidence contracts/development/common.md#meaningful-documentation The distal joint and tip have positive separation along each finger. A flat hand checks tip order, and reflected left-right geometry checks paired placement.
    */
   test("the tip and the pad of every digit are surfaces of the body (#3443)", (): void => {
-    assert.deepEqual(AutoMovieEngineKinematics.humanoidDigitBones("leftThumb"), ["leftThumbMetacarpal", "leftThumbProximal", "leftThumbDistal"], "the left thumb includes its metacarpal and no intermediate phalanx");
-    assert.deepEqual(AutoMovieEngineKinematics.humanoidDigitBones("rightIndex"), ["rightIndexProximal", "rightIndexIntermediate", "rightIndexDistal"], "the right index follows its three phalanges in joint order");
+    assert.deepEqual(AutoMovieCoreKinematics.humanoidDigitBones("leftThumb"), ["leftThumbMetacarpal", "leftThumbProximal", "leftThumbDistal"], "the left thumb includes its metacarpal and no intermediate phalanx");
+    assert.deepEqual(AutoMovieCoreKinematics.humanoidDigitBones("rightIndex"), ["rightIndexProximal", "rightIndexIntermediate", "rightIndexDistal"], "the right index follows its three phalanges in joint order");
     const complaints: string[] = [];
     for (const name of motionHumanBody.EXTREMES) {
       const body: IAutoMovieMotionHumanBody = motionHumanBody(name);
@@ -2059,10 +2059,10 @@ describe("AutoMovieEngineKinematics finger surfaces", (): void => {
 
       // 1. Tips at the ends, pads on the palm's side.
       for (const d of DIGITS) {
-        const distal: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`right${d.bone}Distal` as AutoMovieHumanoidBone]]!.worldPosition;
-        const before: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`right${d.bone}${d.before}` as AutoMovieHumanoidBone]]!.worldPosition;
-        const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.subtract(distal, before),
+        const distal: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex[`right${d.bone}Distal` as AutoMovieHumanoidBone]]!.worldPosition;
+        const before: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex[`right${d.bone}${d.before}` as AutoMovieHumanoidBone]]!.worldPosition;
+        const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+          AutoMovieCoreVector3.subtract(distal, before),
         );
         const tip = placed(
           body,
@@ -2074,19 +2074,19 @@ describe("AutoMovieEngineKinematics finger surfaces", (): void => {
           flat,
           `${d.name}PadRight` as AutoMovieHumanoidRegion,
         );
-        const tipOut: number = AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(tip.point, distal),
+        const tipOut: number = AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.subtract(tip.point, distal),
           along,
         );
-        const padOut: number = AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(pad.point, distal),
+        const padOut: number = AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.subtract(pad.point, distal),
           along,
         );
         if (!(tipOut > padOut && tipOut > 0))
           complaints.push(
             `${name} ${d.name}: the tip lies ${(tipOut * 1000).toFixed(1)} mm out along the phalanx, the pad ${(padOut * 1000).toFixed(1)} mm`,
           );
-        if (!(AutoMovieEngineVector3.dot(pad.normal, palm.normal) > 0))
+        if (!(AutoMovieCoreVector3.dot(pad.normal, palm.normal) > 0))
           complaints.push(
             `${name} ${d.name}: the pad does not face the palm's side`,
           );
@@ -2121,33 +2121,33 @@ describe("AutoMovieEngineKinematics finger surfaces", (): void => {
         // a + (|ac|^2 (ab x ac) x ab + |ab|^2 ac x (ab x ac)) / (2 |ab x ac|^2).
         const [a, b, c] = (["Proximal", "Intermediate", "Distal"] as const).map(
           (s: string): IAutoMovieVector3 =>
-            joints[AutoMovieEngineBoneIndex[`right${d.bone}${s}` as AutoMovieHumanoidBone]]!
+            joints[AutoMovieCoreBoneIndex[`right${d.bone}${s}` as AutoMovieHumanoidBone]]!
               .worldPosition,
         ) as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
-        const ab: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
-        const ac: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(c, a);
-        const n: IAutoMovieVector3 = AutoMovieEngineVector3.cross(ab, ac);
-        const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        const ab: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(b, a);
+        const ac: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(c, a);
+        const n: IAutoMovieVector3 = AutoMovieCoreVector3.cross(ab, ac);
+        const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
           a,
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.scale(
-                AutoMovieEngineVector3.cross(n, ab),
-                AutoMovieEngineVector3.dot(ac, ac),
+          AutoMovieCoreVector3.scale(
+            AutoMovieCoreVector3.add(
+              AutoMovieCoreVector3.scale(
+                AutoMovieCoreVector3.cross(n, ab),
+                AutoMovieCoreVector3.dot(ac, ac),
               ),
-              AutoMovieEngineVector3.scale(
-                AutoMovieEngineVector3.cross(ac, n),
-                AutoMovieEngineVector3.dot(ab, ab),
+              AutoMovieCoreVector3.scale(
+                AutoMovieCoreVector3.cross(ac, n),
+                AutoMovieCoreVector3.dot(ab, ab),
               ),
             ),
-            1 / (2 * AutoMovieEngineVector3.dot(n, n)),
+            1 / (2 * AutoMovieCoreVector3.dot(n, n)),
           ),
         );
         if (
           !(
-            AutoMovieEngineVector3.dot(
+            AutoMovieCoreVector3.dot(
               pad.normal,
-              AutoMovieEngineVector3.subtract(centre, pad.point),
+              AutoMovieCoreVector3.subtract(centre, pad.point),
             ) > 0
           )
         )
@@ -2183,7 +2183,7 @@ describe("AutoMovieEngineKinematics finger surfaces", (): void => {
   });
 });
 
-describe("AutoMovieEngineMotionKinematics.prepareFitChainToTarget", (): void => {
+describe("AutoMovieCoreMotionKinematics.prepareFitChainToTarget", (): void => {
   /** How near a fitted hand's rotation lies to its demand, degrees. */
   const TURN: number = 1e-3;
 
@@ -2230,7 +2230,7 @@ describe("AutoMovieEngineMotionKinematics.prepareFitChainToTarget", (): void => 
   test("prepareFitChainToTarget fits a two-bone chain to a target point and, given one, an effector rotation: the wrist takes the demand, the forearm's twist supplying only the part of it about the forearm's axis (solveDistalTwist), and the fit is left-right symmetric, a mirrored target and demand giving the mirrored clinical angles", async (): Promise<void> => {
     const { skeleton } = await humanFixture("m-average");
     const topology: IAutoMovieSkeletonTopology =
-      AutoMovieEngineKinematics.indexSkeletonTopology(skeleton);
+      AutoMovieCoreKinematics.indexSkeletonTopology(skeleton);
     const rest: IAutoMoviePose = {
       skeleton: skeleton.id,
       root: null,
@@ -2239,8 +2239,8 @@ describe("AutoMovieEngineMotionKinematics.prepareFitChainToTarget", (): void => 
     const fixed = {
       skeleton,
       topology,
-      jointAxes: AutoMovieEngineHumanoidJointAxes,
-      restFrames: AutoMovieEngineHumanoidRestFrame,
+      jointAxes: AutoMovieCoreHumanoidJointAxes,
+      restFrames: AutoMovieCoreHumanoidRestFrame,
     };
     const rightChain = {
       upper: "rightUpperArm",
@@ -2252,7 +2252,7 @@ describe("AutoMovieEngineMotionKinematics.prepareFitChainToTarget", (): void => 
       lower: "leftLowerArm",
       effector: "leftHand",
     } as const;
-    const rig = AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
+    const rig = AutoMovieCoreSkeletonPose.prepareSkeletonPoseResolution(
       fixed.skeleton,
       fixed.jointAxes,
       fixed.restFrames,
@@ -2295,19 +2295,19 @@ describe("AutoMovieEngineMotionKinematics.prepareFitChainToTarget", (): void => 
     }
 
     const shoulder: IAutoMovieVector3 = frames(rest)[0]!.worldPosition;
-    const reach: IAutoMovieVector3 = AutoMovieEngineVector3.add(shoulder, {
+    const reach: IAutoMovieVector3 = AutoMovieCoreVector3.add(shoulder, {
       x: -0.1,
       y: -0.15,
       z: 0.35,
     });
     const entry: IAutoMoviePose =
-      AutoMovieEngineMotionKinematics.prepareFitChainToTarget({
+      AutoMovieCoreMotionKinematics.prepareFitChainToTarget({
         ...fixed,
         pose: authored,
         chain: rightChain,
       })(reach);
     const rightSource =
-      AutoMovieEngineMotionKinematics.prepareSeededChainFitSource(
+      AutoMovieCoreMotionKinematics.prepareSeededChainFitSource(
         {
           ...fixed,
           pose: entry,
@@ -2317,7 +2317,7 @@ describe("AutoMovieEngineMotionKinematics.prepareFitChainToTarget", (): void => 
         rig,
       );
     const leftSource =
-      AutoMovieEngineMotionKinematics.prepareSeededChainFitSource(
+      AutoMovieCoreMotionKinematics.prepareSeededChainFitSource(
         {
           ...fixed,
           pose: mirror(entry),
@@ -2329,23 +2329,23 @@ describe("AutoMovieEngineMotionKinematics.prepareFitChainToTarget", (): void => 
     const mirroredReach: IAutoMovieVector3 = { ...reach, x: -reach.x };
     const before: IAutoMovieResolvedBone[] = frames(entry);
     const hand: IAutoMovieQuaternion = before[2]!.worldRotation;
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreQuaternion.rotateVector(
         before[1]!.worldRotation,
-        AutoMovieEngineHumanoidJointAxes.rightLowerArm!.twist,
+        AutoMovieCoreHumanoidJointAxes.rightLowerArm!.twist,
       ),
     );
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.cross(axis, { x: 0, y: 1, z: 0 }),
+    const across: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.cross(axis, { x: 0, y: 1, z: 0 }),
     );
     const forearmTurn: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle(axis)(-12);
+      AutoMovieCoreQuaternion.prepareAxisAngle(axis)(-12);
     const acrossTurn: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle(across)(12);
+      AutoMovieCoreQuaternion.prepareAxisAngle(across)(12);
     const diagonalTurn: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle(
-        AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.add(axis, across),
+      AutoMovieCoreQuaternion.prepareAxisAngle(
+        AutoMovieCoreVector3.normalize(
+          AutoMovieCoreVector3.add(axis, across),
         ),
       )(12);
     const entryTwist: number = twist(entry);
@@ -2356,19 +2356,19 @@ describe("AutoMovieEngineMotionKinematics.prepareFitChainToTarget", (): void => 
     ];
 
     assert.ok(demands.every((turn: IAutoMovieQuaternion): boolean => {
-        const demand: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(turn, hand),
+        const demand: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+          AutoMovieCoreQuaternion.multiply(turn, hand),
         );
         const solved: IAutoMoviePose =
-          AutoMovieEngineMotionKinematics.prepareSolveSeededChainFit(
-            AutoMovieEngineMotionKinematics.bindSeededChainFit(rightSource, {
+          AutoMovieCoreMotionKinematics.prepareSolveSeededChainFit(
+            AutoMovieCoreMotionKinematics.bindSeededChainFit(rightSource, {
               effectorRotation: demand,
             }),
           )(reach).pose;
         const moved: number = Math.abs(twist(solved) - entryTwist);
         const left: IAutoMoviePose =
-          AutoMovieEngineMotionKinematics.prepareSolveSeededChainFit(
-            AutoMovieEngineMotionKinematics.bindSeededChainFit(leftSource, {
+          AutoMovieCoreMotionKinematics.prepareSolveSeededChainFit(
+            AutoMovieCoreMotionKinematics.bindSeededChainFit(leftSource, {
               effectorRotation: reflect(demand),
             }),
           )(mirroredReach).pose;
@@ -2385,7 +2385,7 @@ describe("AutoMovieEngineMotionKinematics.prepareFitChainToTarget", (): void => 
           );
         }
         return (
-          (AutoMovieEngineQuaternion.angle(
+          (AutoMovieCoreQuaternion.angle(
             frames(solved)[2]!.worldRotation,
             demand,
           ) *
@@ -2417,13 +2417,13 @@ describe("AutoMovieEngineMotionKinematics.prepareFitChainToTarget", (): void => 
     // 4. A wrist whose rest frame moves its twist's clinical zero off the rig's
     // still takes the demand: the zero's sine enters the twist equation.
     const offset = {
-      ...AutoMovieEngineHumanoidRestFrame,
+      ...AutoMovieCoreHumanoidRestFrame,
       rightHand: {
-        ...AutoMovieEngineHumanoidRestFrame.rightHand,
+        ...AutoMovieCoreHumanoidRestFrame.rightHand,
         twist: { sign: 1, neutral: 15 } satisfies IAutoMovieAxisFrame,
       },
     };
-    const located = AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
+    const located = AutoMovieCoreSkeletonPose.prepareSkeletonPoseResolution(
       fixed.skeleton,
       fixed.jointAxes,
       offset,
@@ -2431,30 +2431,30 @@ describe("AutoMovieEngineMotionKinematics.prepareFitChainToTarget", (): void => 
     ).prepareBones(["rightHand"]).resolve;
     const offsetSource = { ...fixed, chain: rightChain, restFrames: offset };
     const seated: IAutoMoviePose =
-      AutoMovieEngineMotionKinematics.prepareFitChainToTarget({
+      AutoMovieCoreMotionKinematics.prepareFitChainToTarget({
         ...offsetSource,
         pose: authored,
       })(reach);
     const held: IAutoMovieQuaternion = located(seated)[0]!.worldRotation;
-    const asked: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(forearmTurn, held),
+    const asked: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(forearmTurn, held),
     );
     const turned: IAutoMoviePose =
-      AutoMovieEngineMotionKinematics.prepareFitChainToTarget({
+      AutoMovieCoreMotionKinematics.prepareFitChainToTarget({
         ...offsetSource,
         pose: seated,
         effectorRotation: asked,
       })(reach);
-    assert.ok((AutoMovieEngineQuaternion.angle(located(turned)[0]!.worldRotation, asked) *
+    assert.ok((AutoMovieCoreQuaternion.angle(located(turned)[0]!.worldRotation, asked) *
         180) /
         Math.PI <=
         TURN, "an offset wrist zero still takes the demand");
   });
 });
 
-describe("AutoMovieEngineKinematics.prepareGazeChainJoints", (): void => {
+describe("AutoMovieCoreKinematics.prepareGazeChainJoints", (): void => {
   /**
-   * `AutoMovieEngineKinematics.prepareGazeChainJoints(rig)(flexionDeg, twistDeg)`
+   * `AutoMovieCoreKinematics.prepareGazeChainJoints(rig)(flexionDeg, twistDeg)`
    * splits one aim over the neck and head: the head takes what its range holds on
    * each axis, the neck the rest up to its own range, and anything left stays on
    * the head unclamped.
@@ -2474,7 +2474,7 @@ describe("AutoMovieEngineKinematics.prepareGazeChainJoints", (): void => {
    * @evidence contracts/development/testing.md#behavioral-verification Calls gazeChainJoints and its prepared reader with a stock rig, its named neck/head ranges and selected flexion demands.
    * @evidence contracts/development/testing.md#independent-expectations Half the head bound stays on the head. One degree beyond it requires one neck degree. Filling both bounds leaves a residual seven degrees which stays on the head.
    */
-  test("AutoMovieEngineKinematics.prepareGazeChainJoints(rig)(flexionDeg, twistDeg) splits one aim over the neck and head: the head takes what its range holds on each axis, the neck the rest up to its own range, and anything left stays on the head unclamped", async (): Promise<void> => {
+  test("AutoMovieCoreKinematics.prepareGazeChainJoints(rig)(flexionDeg, twistDeg) splits one aim over the neck and head: the head takes what its range holds on each axis, the neck the rest up to its own range, and anything left stays on the head unclamped", async (): Promise<void> => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const rig: IAutoMovieSkeleton = body.skeleton;
     function range(name: "head" | "neck"): IAutoMovieJointConstraint {
@@ -2482,7 +2482,7 @@ describe("AutoMovieEngineKinematics.prepareGazeChainJoints", (): void => {
         (bone: IAutoMovieBone): boolean => bone.bone === name,
       )!.constraint;
       return override === null
-        ? AutoMovieEngineDefaultHumanoidRom[name]!
+        ? AutoMovieCoreDefaultHumanoidRom[name]!
         : override;
     }
     const H: number = range("head").flexion!.max;
@@ -2491,10 +2491,10 @@ describe("AutoMovieEngineKinematics.prepareGazeChainJoints", (): void => {
       return joints.map((j) => [j.bone, j.flexion]);
     }
 
-    const gaze = AutoMovieEngineKinematics.prepareGazeChainJoints(rig);
+    const gaze = AutoMovieCoreKinematics.prepareGazeChainJoints(rig);
 
     // 1.
-    assert.deepEqual(AutoMovieEngineKinematics.prepareGazeChainJoints(null)(10, 5), [{ bone: "head", flexion: 10, abduction: null, twist: 5 }], "no rig");
+    assert.deepEqual(AutoMovieCoreKinematics.prepareGazeChainJoints(null)(10, 5), [{ bone: "head", flexion: 10, abduction: null, twist: 5 }], "no rig");
 
     // 2.
     assert.deepEqual(flexion(gaze(H / 2, 0)), [
@@ -2521,7 +2521,7 @@ describe("AutoMovieEngineKinematics.prepareGazeChainJoints", (): void => {
   });
 });
 
-describe("AutoMovieEngineKinematics.prepareReachPose", (): void => {
+describe("AutoMovieCoreKinematics.prepareReachPose", (): void => {
   /** Compare the ordered bone identities and all local and world frame fields. */
   function framesClose(
     actual: IAutoMovieResolvedBone[],
@@ -2569,17 +2569,17 @@ describe("AutoMovieEngineKinematics.prepareReachPose", (): void => {
   test("A prepared reach solver poses the arm so the hand lands on the target, the elbow turning only about its flexion axis", async (): Promise<void> => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const skeleton: IAutoMovieSkeleton = body.skeleton;
-    const resolve = AutoMovieEngineKinematics.prepareResolvePose(
+    const resolve = AutoMovieCoreKinematics.prepareResolvePose(
       skeleton,
-      AutoMovieEngineHumanoidJointAxes,
-      AutoMovieEngineHumanoidRestFrame,
+      AutoMovieCoreHumanoidJointAxes,
+      AutoMovieCoreHumanoidRestFrame,
     );
-    const rig = AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
+    const rig = AutoMovieCoreSkeletonPose.prepareSkeletonPoseResolution(
       skeleton,
-      AutoMovieEngineHumanoidJointAxes,
-      AutoMovieEngineHumanoidRestFrame,
+      AutoMovieCoreHumanoidJointAxes,
+      AutoMovieCoreHumanoidRestFrame,
     );
-    const reach = AutoMovieEngineKinematics.prepareReachPose(skeleton, "left");
+    const reach = AutoMovieCoreKinematics.prepareReachPose(skeleton, "left");
     const restPose: IAutoMoviePose = {
       skeleton: skeleton.id,
       root: null,
@@ -2593,7 +2593,7 @@ describe("AutoMovieEngineKinematics.prepareReachPose", (): void => {
       (b: IAutoMovieResolvedBone): boolean => b.bone === "leftHand",
     );
     function offset(name: AutoMovieHumanoidBone): number {
-      return AutoMovieEngineVector3.length(
+      return AutoMovieCoreVector3.length(
         skeleton.bones.find((b: IAutoMovieBone): boolean => b.bone === name)!.rest
           .translation,
       );
@@ -2602,19 +2602,19 @@ describe("AutoMovieEngineKinematics.prepareReachPose", (): void => {
 
     // 1.
     assert.deepEqual([
-        AutoMovieEngineKinematics.armChainFault(skeleton, "left"),
-        AutoMovieEngineKinematics.armChainFault(skeleton, "right"),
+        AutoMovieCoreKinematics.armChainFault(skeleton, "left"),
+        AutoMovieCoreKinematics.armChainFault(skeleton, "right"),
       ], [null, null], "no fault");
 
     // 2.
-    const target: IAutoMovieVector3 = AutoMovieEngineVector3.add(S, {
+    const target: IAutoMovieVector3 = AutoMovieCoreVector3.add(S, {
       x: 0,
       y: -0.3,
       z: 0.3,
     });
     const pose: IAutoMoviePose = reach(target)!;
     const reached: IAutoMovieResolvedBone[] = resolve(pose);
-    assert.ok(AutoMovieEngineVector3.distance(reached[hand]!.worldPosition, target) <=
+    assert.ok(AutoMovieCoreVector3.distance(reached[hand]!.worldPosition, target) <=
         1e-6, "lands");
     const elbow: IAutoMovieJointPose = pose.joints.find(
       (j: IAutoMovieJointPose): boolean => j.bone === "leftLowerArm",
@@ -2623,15 +2623,15 @@ describe("AutoMovieEngineKinematics.prepareReachPose", (): void => {
 
     // 3.
     const far: IAutoMoviePose = reach(
-      AutoMovieEngineVector3.add(S, { x: 0, y: 0, z: 5 }),
+      AutoMovieCoreVector3.add(S, { x: 0, y: 0, z: 5 }),
     )!;
-    assert.ok(AutoMovieEngineVector3.distance(
+    assert.ok(AutoMovieCoreVector3.distance(
         resolve(far)[hand]!.worldPosition,
-        AutoMovieEngineVector3.add(S, { x: 0, y: 0, z: L }),
+        AutoMovieCoreVector3.add(S, { x: 0, y: 0, z: L }),
       ) <= 1e-6, "shell");
 
     // 4.
-    assert.deepEqual(AutoMovieEngineKinematics.prepareReachPose(
+    assert.deepEqual(AutoMovieCoreKinematics.prepareReachPose(
         {
           ...skeleton,
           bones: skeleton.bones.filter(
@@ -2643,11 +2643,11 @@ describe("AutoMovieEngineKinematics.prepareReachPose", (): void => {
 
     // 5.
     assert.ok(framesClose(rig.resolve(pose), reached), "prepared pose");
-    assert.ok(framesClose(AutoMovieEngineSkeletonPose.preparedSkeletonRest(rig), rest), "prepared rest");
+    assert.ok(framesClose(AutoMovieCoreSkeletonPose.preparedSkeletonRest(rig), rest), "prepared rest");
   });
 });
 
-describe("AutoMovieEngineKinematics mass model", (): void => {
+describe("AutoMovieCoreKinematics mass model", (): void => {
   /**
    * Prepare and read a segmental mass snapshot of the average adult rig.
    *
@@ -2667,11 +2667,11 @@ describe("AutoMovieEngineKinematics mass model", (): void => {
    */
   test("prepare and read a segmental mass snapshot of the average adult rig", async (): Promise<void> => {
     const body: IHumanFixture = await humanFixture("m-average");
-    const rig = AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
+    const rig = AutoMovieCoreSkeletonPose.prepareSkeletonPoseResolution(
       body.skeleton,
     );
     const model: IAutoMovieResolveCenterOfMass.IModel =
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
+      AutoMovieCoreKinematics.resolveAutoMovieCenterOfMass(
         body.skeleton,
         body.profile,
       );
@@ -2693,7 +2693,7 @@ describe("AutoMovieEngineKinematics mass model", (): void => {
 
     // 1.
     const fromRig: IAutoMovieResolveCenterOfMass.IModel =
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFromRig(
+      AutoMovieCoreKinematics.resolveAutoMovieCenterOfMassFromRig(
         rig,
         body.profile,
       );
@@ -2718,42 +2718,42 @@ describe("AutoMovieEngineKinematics mass model", (): void => {
         0,
       ) / model.mass;
     const mean: IAutoMovieVector3 =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMean(model)(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassMean(model)(
         (_s, i: number) => ({ x: i, y: 0, z: 0 }),
       );
     assert.ok(Math.abs(mean.x - weighted) <= 1e-12 && mean.y === 0 && mean.z === 0, "mean");
 
     // 3.
-    const prepared: AutoMovieEngineKinematics.IPreparedMassModel =
-      AutoMovieEngineKinematics.prepareAutoMovieMassModel(model);
+    const prepared: AutoMovieCoreKinematics.IPreparedMassModel =
+      AutoMovieCoreKinematics.prepareAutoMovieMassModel(model);
     assert.deepEqual(prepared.bones, [
       ...new Set(model.segments.map((segment) => segment.bone)),
     ], "bones in first-segment order");
     const place =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
+      AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
     const centre: IAutoMovieVector3 = place(A);
-    const before: AutoMovieEngineKinematics.IPosedBody = prepared.pose(A);
-    const after: AutoMovieEngineKinematics.IPosedBody = prepared.pose(B);
+    const before: AutoMovieCoreKinematics.IPosedBody = prepared.pose(A);
+    const after: AutoMovieCoreKinematics.IPosedBody = prepared.pose(B);
     assert.ok(vclose(prepared.place(A), centre, 1e-12), "place");
     assert.ok(vclose(before.centre, centre, 1e-12), "posed centre");
 
-    const inertia = AutoMovieEnginePhysicalInertiaTensor.prepareCompute(
+    const inertia = AutoMovieCorePhysicalInertiaTensor.prepareCompute(
       prepared.model.segments,
     );
     const tensor: number[][] = inertia(before.parts, before.centre);
     const rawTensor: number[][] =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumInertia(model)(A);
+      AutoMovieCoreKinematics.prepareResolveAutoMovieMomentumInertia(model)(A);
     assert.ok(tensor.every((row, i) =>
         row.every((value, j) => Math.abs(value - rawTensor[i]![j]!) <= 1e-12),
       ), "inertia");
     const between =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumBetween(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieMomentumBetween(
         prepared.model,
       );
     const duration: number = 0.1;
     const momentum: IAutoMovieBodyMomentum = between(before, after, duration);
     const rawMomentum: IAutoMovieBodyMomentum =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieMomentum(model)(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieMomentum(model)(
         A,
         B,
         duration,
@@ -2767,11 +2767,11 @@ describe("AutoMovieEngineKinematics mass model", (): void => {
     function fixedShape(): IAutoMovieResolvedBones {
       return A;
     }
-    const raw = AutoMovieEngineMotionAirborneRotation.prepareHistory(
+    const raw = AutoMovieCoreMotionAirborneRotation.prepareHistory(
       model,
       fixedShape,
     );
-    const owned = AutoMovieEngineMotionAirborneRotation.prepareHistory(
+    const owned = AutoMovieCoreMotionAirborneRotation.prepareHistory(
       prepared,
       fixedShape,
     );
@@ -2787,7 +2787,7 @@ describe("AutoMovieEngineKinematics mass model", (): void => {
 
     // 5.
     assert.ok(vclose(
-        AutoMovieEngineKinematics.prepareApplyAutoMovieMomentumTensor([
+        AutoMovieCoreKinematics.prepareApplyAutoMovieMomentumTensor([
           [1, 2, 3],
           [4, 5, 6],
           [7, 8, 9],
@@ -2798,7 +2798,7 @@ describe("AutoMovieEngineKinematics mass model", (): void => {
   });
 });
 
-describe("AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass", (): void => {
+describe("AutoMovieCoreKinematics.resolveAutoMovieCenterOfMass", (): void => {
   /** Rounding of a mass sum over the profile's segments, kilograms. */
   const MASS: number = 1e-9;
 
@@ -2806,7 +2806,7 @@ describe("AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass", (): void => {
   const CENTRE: number = 1e-9;
 
   /**
-   * `AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass` builds a body's segmental mass model, whose
+   * `AutoMovieCoreKinematics.resolveAutoMovieCenterOfMass` builds a body's segmental mass model, whose
    * `place` is the mass-weighted mean of the segments' centres posed on their
    * bones (Winter, Biomechanics and Motor Control of Human Movement, ch. 4).
    *
@@ -2830,11 +2830,11 @@ describe("AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass", (): void => {
    * @evidence contracts/development/testing.md#behavioral-verification Calls the centre-of-mass model and placement owners on the stored average man and small woman profiles and explicitly invalid variants.
    * @evidence contracts/development/testing.md#independent-expectations Summing segment masses and their neutral world centres weighted by mass gives a reference from the stored profile. Missing segments and zero total mass cannot produce that mean.
    */
-  test("AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass builds a body's segmental mass model, whose place is the mass-weighted mean of the segments' centres posed on their bones (Winter, Biomechanics and Motor Control of Human Movement, ch", async (): Promise<void> => {
+  test("AutoMovieCoreKinematics.resolveAutoMovieCenterOfMass builds a body's segmental mass model, whose place is the mass-weighted mean of the segments' centres posed on their bones (Winter, Biomechanics and Motor Control of Human Movement, ch", async (): Promise<void> => {
     for (const name of humanFixture.NAMES) {
       const person: IHumanFixture = await humanFixture(name);
       const model: IAutoMovieResolveCenterOfMass.IModel =
-        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
+        AutoMovieCoreKinematics.resolveAutoMovieCenterOfMass(
           person.skeleton,
           person.profile,
         );
@@ -2848,11 +2848,11 @@ describe("AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass", (): void => {
       assert.ok(nclose(model.mass, mass, MASS), `${name}: the model's mass is the profile's`);
 
       // 2. The rest centre from the profile alone.
-      const rig = AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
+      const rig = AutoMovieCoreSkeletonPose.prepareSkeletonPoseResolution(
         person.skeleton,
       );
       const place =
-        AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
+        AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
       const rest: IAutoMovieResolvedBones = rig.resolveMap({
         skeleton: person.skeleton.id,
         root: null,
@@ -2860,7 +2860,7 @@ describe("AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass", (): void => {
       });
       const expected: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
       for (const segment of person.profile.segments) {
-        const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
           segment.neutral.rotation,
           segment.centerOfMass,
         );
@@ -2882,7 +2882,7 @@ describe("AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass", (): void => {
         ],
       };
       assert.ok(throwsError(() =>
-          AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
+          AutoMovieCoreKinematics.resolveAutoMovieCenterOfMass(
             person.skeleton,
             stray,
           ),
@@ -2899,14 +2899,14 @@ describe("AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass", (): void => {
         ),
       };
       assert.ok(throwsError(() =>
-          AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
+          AutoMovieCoreKinematics.resolveAutoMovieCenterOfMass(
             person.skeleton,
             weightless,
           ),
         ), `${name}: a weightless profile is refused`);
 
       // 5. A pose missing a segment's bone.
-      const omitted: number = AutoMovieEngineBoneIndex[model.segments[0]!.bone];
+      const omitted: number = AutoMovieCoreBoneIndex[model.segments[0]!.bone];
       const missing: IAutoMovieResolvedBones[number][] = [];
       missing.length = rest.length;
       rest.forEach((bone, index) => {
@@ -2917,7 +2917,7 @@ describe("AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass", (): void => {
   });
 });
 
-describe("AutoMovieEngineKinematics.measureAutoMovieHumanoidBody", (): void => {
+describe("AutoMovieCoreKinematics.measureAutoMovieHumanoidBody", (): void => {
   /* The rigid lift, metres. */
   const LIFT: number = 0.25;
 
@@ -2938,7 +2938,7 @@ describe("AutoMovieEngineKinematics.measureAutoMovieHumanoidBody", (): void => {
   ] as const);
 
   /**
-   * `AutoMovieEngineKinematics.measureAutoMovieHumanoidBody` reads every height
+   * `AutoMovieCoreKinematics.measureAutoMovieHumanoidBody` reads every height
    * above the floor at Y = 0 and every length and extent from the rig itself,
    * and a rig's hand breadth from the hand's own colliders across its knuckle
    * line.
@@ -2960,18 +2960,18 @@ describe("AutoMovieEngineKinematics.measureAutoMovieHumanoidBody", (): void => {
    * @evidence contracts/development/testing.md#behavioral-verification Calls the public measure on the stored average man and small woman and on the same rig and profile raised by a quarter metre.
    * @evidence contracts/development/testing.md#independent-expectations A rigid lift moves joints and colliders together, so a height above a fixed floor grows by the lift and nothing else changes, to rounding. The ankle height is compared with the fixture's measure, recorded once by `recordTestFixtures`. The hand bound compares with the identity's recorded skin breadth (`anthropometry.handBreadth`): a palm cylinder a hand circumference over pi across is wider than the knuckle row, by under a tenth.
    */
-  test("AutoMovieEngineKinematics.measureAutoMovieHumanoidBody reads every height above the floor at Y = 0 and every length and extent from the rig itself, and a rig's hand breadth from the hand's own colliders across its knuckle line", async (): Promise<void> => {
+  test("AutoMovieCoreKinematics.measureAutoMovieHumanoidBody reads every height above the floor at Y = 0 and every length and extent from the rig itself, and a rig's hand breadth from the hand's own colliders across its knuckle line", async (): Promise<void> => {
     for (const name of humanFixture.NAMES) {
       const person: IHumanFixture = await humanFixture(name);
       const rest: IAutoMovieBodyMeasure =
-        AutoMovieEngineKinematics.measureAutoMovieHumanoidBody(
+        AutoMovieCoreKinematics.measureAutoMovieHumanoidBody(
           person.skeleton,
           person.profile,
         );
 
       // 1. A rigid lift raises the heights and leaves everything else.
       const raised: IAutoMovieBodyMeasure =
-        AutoMovieEngineKinematics.measureAutoMovieHumanoidBody(
+        AutoMovieCoreKinematics.measureAutoMovieHumanoidBody(
           {
             ...person.skeleton,
             bones: person.skeleton.bones.map(
@@ -3043,13 +3043,13 @@ function requireTrajectoryFixture<T>(
   return result.value;
 }
 
-describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
+describe("AutoMovieCoreMotionAirborneTakeoff.prepareSolve", (): void => {
   const rotateX: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
 
   /** Isotropic feasibility, published residual and exact-point work bound. */
   function isotropic(complaints: string[]): void {
-    const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+    const identity: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
     const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     for (const maximum of [Infinity, 2 * Math.PI, 0]) {
       let starts: number = 0;
@@ -3062,8 +3062,8 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
           relative: origin,
         };
       };
-      const result: AutoMovieEngineMotionAirborneTakeoff.ISolution =
-        requireTrajectoryFixture(AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
+      const result: AutoMovieCoreMotionAirborneTakeoff.ISolution =
+        requireTrajectoryFixture(AutoMovieCoreMotionAirborneTakeoff.prepareSolve({
           history,
           start: 0,
           end: 1,
@@ -3079,13 +3079,13 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
         result.missed !== (maximum === Infinity ? null : "residual")
       )
         complaints.push(`ceiling ${maximum}: met ${result.met}`);
-      if (!(AutoMovieEngineVector3.length(result.momentum) <= maximum))
+      if (!(AutoMovieCoreVector3.length(result.momentum) <= maximum))
         complaints.push(`ceiling ${maximum}: momentum escaped its ball`);
       if (
         maximum === Infinity &&
         !(
           Math.abs(result.momentum.x - 4 * Math.PI) <=
-          2 * AutoMovieEngineMotionAirborneTakeoff.TOLERANCE
+          2 * AutoMovieCoreMotionAirborneTakeoff.TOLERANCE
         )
       )
         complaints.push(`one somersault needs 4 pi, got ${result.momentum.x}`);
@@ -3100,7 +3100,7 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
         );
         if (
           !(
-            AutoMovieEngineQuaternion.angle(
+            AutoMovieCoreQuaternion.angle(
               result.flight.orientation(t),
               expected,
             ) <= 1e-6
@@ -3114,7 +3114,7 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
       if (
         !(
           Math.abs(result.residual.somersault - fullMiss) <=
-          AutoMovieEngineMotionAirborneTakeoff.TOLERANCE / (2 * Math.PI)
+          AutoMovieCoreMotionAirborneTakeoff.TOLERANCE / (2 * Math.PI)
         )
       )
         complaints.push(
@@ -3123,7 +3123,7 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
       if (maximum === 0) {
         const stages: number = Math.ceil(
           Math.log2(
-            (2 * Math.PI) / AutoMovieEngineMotionAirborneTakeoff.TOLERANCE,
+            (2 * Math.PI) / AutoMovieCoreMotionAirborneTakeoff.TOLERANCE,
           ),
         );
         if (!(work > 0 && work <= stages + 1))
@@ -3143,12 +3143,12 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
    * ellipse encloses the origin because 20° is below 45°.
    */
   function tilted(complaints: string[]): void {
-    const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+    const identity: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
     const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const moments: IAutoMovieVector3 = { x: 1, y: 2, z: 3 };
     const principal: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(20);
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(20);
+    const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       principal,
       {
         x: 1,
@@ -3176,32 +3176,32 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
     const bones: IAutoMovieResolvedBones =
       airbornePlaced(["hips"])([origin], principal);
     const native: IAutoMovieIntegrateAirborneRotation.IHistory =
-      AutoMovieEngineMotionAirborneRotation.prepareHistory(model, () => bones);
+      AutoMovieCoreMotionAirborneRotation.prepareHistory(model, () => bones);
     // The flight pass's adaptive integration budget, with zero absolute tolerance.
     const precision: NonNullable<
       IAutoMovieIntegrateAirborneRotation.IProps["tolerance"]
     > = { relative: 0.005, absolute: 0 };
     for (const q0 of [
       identity,
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 2, z: 3 })(97),
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 2, z: 3 })(97),
     ])
       for (const adaptive of [false, true]) {
         const selected: IAutoMovieIntegrateAirborneRotation.IHistory =
           adaptive && q0 === identity ? native : history;
         const known: IAutoMovieIntegrateAirborneRotation.IFlight =
-          requireTrajectoryFixture(AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
+          requireTrajectoryFixture(AutoMovieCoreMotionAirborneRotation.prepareIntegrate({
             history: selected,
             start: 0,
             end: 1,
             q0,
-            momentum: AutoMovieEngineQuaternion.rotateVector(
+            momentum: AutoMovieCoreQuaternion.rotateVector(
               q0,
-              AutoMovieEngineVector3.scale(axis, 2 * Math.PI),
+              AutoMovieCoreVector3.scale(axis, 2 * Math.PI),
             ),
             ...(adaptive ? { tolerance: precision } : {}),
           }));
         const solved: IAutoMovieSolveAirborneTakeoff.ISolution =
-          requireTrajectoryFixture(AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
+          requireTrajectoryFixture(AutoMovieCoreMotionAirborneTakeoff.prepareSolve({
             history: selected,
             start: 0,
             end: 1,
@@ -3217,12 +3217,12 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
           ["solved", solved.flight],
         ] as const) {
           const winding: number = airborneWinding(flight, q0);
-          const landing: number = AutoMovieEngineQuaternion.angle(
+          const landing: number = AutoMovieCoreQuaternion.angle(
             q0,
             flight.orientation(1),
           );
           const tolerance: number =
-            AutoMovieEngineMotionAirborneTakeoff.TOLERANCE;
+            AutoMovieCoreMotionAirborneTakeoff.TOLERANCE;
           if (
             !(
               Math.abs(winding - 2 * Math.PI) <= tolerance &&
@@ -3242,7 +3242,7 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
 
   /** Refusals, and the bounded end of a request that no stage can meet. */
   function admissions(complaints: string[]): void {
-    const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+    const identity: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
     const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     let starts: number = 0;
     const history: IAutoMovieIntegrateAirborneRotation.IHistory = (
@@ -3257,7 +3257,7 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
     function shoot(
       change: Partial<IAutoMovieSolveAirborneTakeoff.IProps>,
     ): IAutoMovieSolveAirborneTakeoff.ISolution {
-      return requireTrajectoryFixture(AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
+      return requireTrajectoryFixture(AutoMovieCoreMotionAirborneTakeoff.prepareSolve({
         history,
         start: 0,
         end: 1,
@@ -3285,7 +3285,7 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
 
   /** The ring pair of scenario 5: I = 4 and a constant relative momentum X. */
   function ringPair(complaints: string[]): void {
-    const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+    const identity: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
     const history: IAutoMovieIntegrateAirborneRotation.IHistory =
       (): IAutoMovieIntegrateAirborneRotation.IInstant => ({
         inertia: { moments: { x: 4, y: 4, z: 4 }, rotation: identity },
@@ -3296,7 +3296,7 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
       absolute: 0,
     };
     const solution: IAutoMovieSolveAirborneTakeoff.ISolution =
-      requireTrajectoryFixture(AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
+      requireTrajectoryFixture(AutoMovieCoreMotionAirborneTakeoff.prepareSolve({
         history,
         start: 0,
         end: 1,
@@ -3309,7 +3309,7 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
       !solution.met ||
       !(
         Math.abs(solution.momentum.x - (8 * Math.PI + 1)) <=
-        4 * AutoMovieEngineMotionAirborneTakeoff.TOLERANCE
+        4 * AutoMovieCoreMotionAirborneTakeoff.TOLERANCE
       ) ||
       !(Math.hypot(solution.momentum.y, solution.momentum.z) <= 1e-9)
     )
@@ -3323,14 +3323,14 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
       const actual: IAutoMovieQuaternion = solution.flight.orientation(t);
       if (
         !(
-          AutoMovieEngineQuaternion.angle(
+          AutoMovieCoreQuaternion.angle(
             actual,
             rotateX(((solution.momentum.x - 1) * t * 45) / Math.PI),
           ) <= 1e-6
         )
       )
         complaints.push(`the ring attitude misses its closed form at ${t}`);
-      const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         actual,
         {
           x: 0,
@@ -3349,7 +3349,7 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
     if (
       !(
         Math.abs(winding - 2 * Math.PI) <=
-        AutoMovieEngineMotionAirborneTakeoff.TOLERANCE
+        AutoMovieCoreMotionAirborneTakeoff.TOLERANCE
       )
     )
       complaints.push(`the ring flight winds ${winding / (2 * Math.PI)} turns`);
@@ -3380,8 +3380,8 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
       airbornePlaced(["hips", "head", "leftFoot"]);
     const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const tucked: IAutoMovieSolveAirborneTakeoff.ISolution =
-      requireTrajectoryFixture(AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
-        history: AutoMovieEngineMotionAirborneRotation.prepareHistory(
+      requireTrajectoryFixture(AutoMovieCoreMotionAirborneTakeoff.prepareSolve({
+        history: AutoMovieCoreMotionAirborneRotation.prepareHistory(
           AIRBORNE_CORE,
           (t: number): IAutoMovieResolvedBones => {
             const radius: number = reach(t);
@@ -3394,14 +3394,14 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
         ),
         start: 0,
         end: 0.66,
-        q0: AutoMovieEngineQuaternion.identity(),
+        q0: AutoMovieCoreQuaternion.identity(),
         somersault: 1,
         twist: 0,
       }));
     // The somersault angle is L times the integral, linear in L, so a residual
     // within the solver's tolerance bounds L's relative error by that many turns.
     const within: number =
-      AutoMovieEngineMotionAirborneTakeoff.TOLERANCE / (2 * Math.PI);
+      AutoMovieCoreMotionAirborneTakeoff.TOLERANCE / (2 * Math.PI);
     if (
       !tucked.met ||
       !(Math.abs(tucked.momentum.x - planar) <= within * planar) ||
@@ -3416,24 +3416,24 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
   async function layout(complaints: string[]): Promise<void> {
     const person: IHumanFixture = await humanFixture("m-average");
     const model: IAutoMovieResolveCenterOfMass.IModel =
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
+      AutoMovieCoreKinematics.resolveAutoMovieCenterOfMass(
         person.skeleton,
         person.profile,
       );
     const shape: IAutoMovieResolvedBones =
       airborneHumanLayout(person)(0, 0);
     const history: IAutoMovieIntegrateAirborneRotation.IHistory =
-      AutoMovieEngineMotionAirborneRotation.prepareHistory(model, () => shape);
+      AutoMovieCoreMotionAirborneRotation.prepareHistory(model, () => shape);
     function request(
       flight: number,
       twist: number,
       maximum?: number,
     ): IAutoMovieSolveAirborneTakeoff.ISolution {
-      return requireTrajectoryFixture(AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
+      return requireTrajectoryFixture(AutoMovieCoreMotionAirborneTakeoff.prepareSolve({
         history,
         start: 0,
         end: flight,
-        q0: AutoMovieEngineQuaternion.identity(),
+        q0: AutoMovieCoreQuaternion.identity(),
         somersault: 1,
         twist,
         ...(maximum === undefined ? {} : { maximum }),
@@ -3442,7 +3442,7 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
     let plain: number = 0;
     for (const twist of [0, 1, 2]) {
       const solved: IAutoMovieSolveAirborneTakeoff.ISolution = request(1, twist);
-      if (twist === 0) plain = AutoMovieEngineVector3.length(solved.momentum);
+      if (twist === 0) plain = AutoMovieCoreVector3.length(solved.momentum);
       const worst: number = Math.max(
         Math.abs(solved.residual.somersault),
         Math.abs(solved.residual.tilt),

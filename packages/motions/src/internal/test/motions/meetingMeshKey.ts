@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanMeeting,
@@ -20,7 +20,7 @@ export async function meetingMeshKey(
 ): Promise<IAutoMovieMotionHumanMeeting.IMeshKey> {
   const resolved: (IAutoMovieResolvedBone | undefined)[] = [];
   for (const bone of bones)
-    resolved[AutoMovieEngineBoneIndex[bone]] = {
+    resolved[AutoMovieCoreBoneIndex[bone]] = {
       bone,
       localRotation: { x: 0, y: 0, z: 0, w: 1 },
       worldPosition: { x: 0, y: 1, z: 0 },

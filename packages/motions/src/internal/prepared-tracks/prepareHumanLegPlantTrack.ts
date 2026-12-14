@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
@@ -45,7 +45,7 @@ export function prepareHumanLegPlantTrack(
       finest: HUMAN_ARM_TRAJECTORY_STEP,
       tolerance: {
         kind: "absolute",
-        absolute: AutoMovieEngineFilmTolerance.REFINEMENT,
+        absolute: AutoMovieCoreFilmTolerance.REFINEMENT,
       },
       evaluate: (time: number): IAutoMovieResult<readonly number[], IAutoMovieMotionError, null> => {
         const observed: ReturnType<typeof read> = read(

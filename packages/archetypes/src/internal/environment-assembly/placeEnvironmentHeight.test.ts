@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieHeightRule, IAutoMovieTransform } from "@automovie/interface";
 
 import { placeEnvironmentHeight } from "./placeEnvironmentHeight";
@@ -10,7 +10,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 function frame(x: number, y: number, z: number, yaw: number): IAutoMovieTransform {
   return {
     translation: { x, y, z },
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle(AutoMovieEngineVector3.create(0, 1, 0))(yaw),
+    rotation: AutoMovieCoreQuaternion.prepareAxisAngle(AutoMovieCoreVector3.create(0, 1, 0))(yaw),
     scale: { x: 1, y: 1, z: 1 },
   };
 }
@@ -30,7 +30,7 @@ test("moves a plane so every placed point keeps its local height plus the lift",
     [2, 1],
     [-1, 3],
   ] satisfies [number, number][]) {
-    const world = AutoMovieEngineVector3.add(placement.translation, AutoMovieEngineQuaternion.rotateVector(placement.rotation, { x, y: 0, z }));
+    const world = AutoMovieCoreVector3.add(placement.translation, AutoMovieCoreQuaternion.rotateVector(placement.rotation, { x, y: 0, z }));
     const want: number = local.originHeight + local.slopeX * x + local.slopeZ * z + placement.translation.y;
     const got: number = placed.originHeight + placed.slopeX * world.x + placed.slopeZ * world.z;
     assert.ok(nclose(got, want, 1e-12), `${x},${z}: ${got} != ${want}`);

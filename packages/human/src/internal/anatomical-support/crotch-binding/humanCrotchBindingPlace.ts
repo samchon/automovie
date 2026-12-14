@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   IAutoMovieHumanBindingLimb,
   IAutoMovieHumanBindingPlane,
@@ -29,7 +29,7 @@ export function humanCrotchBindingPlace(
     limb.from,
     clear.normal,
     crotch,
-    AutoMovieEngineSolidVector.distance(limb.to, limb.from),
+    AutoMovieCoreSolidVector.distance(limb.to, limb.from),
     knee === undefined ? 0 : knee.planes[0]!.half,
     ramp ?? clear.half,
     clear.half,

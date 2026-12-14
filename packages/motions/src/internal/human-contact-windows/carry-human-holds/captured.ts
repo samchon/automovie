@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -36,16 +36,16 @@ export function captured(
     `${side}Hand`,
     `${side}LowerArm`,
   ])(pose);
-  const anchor: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[frame]]!;
+  const anchor: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[frame]]!;
   const hand: IAutoMovieResolvedBone =
-    bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    bones[AutoMovieCoreBoneIndex[`${side}Hand`]]!;
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     anchor.worldRotation,
   );
   function local(point: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(
+    return AutoMovieCoreQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(point, anchor.worldPosition),
+      AutoMovieCoreVector3.subtract(point, anchor.worldPosition),
     );
   }
   const digits: IAutoMovieMotionHumanPosture["joints"] = {};
@@ -59,11 +59,11 @@ export function captured(
   return {
     frame,
     position: local(hand.worldPosition),
-    rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(inverse, hand.worldRotation),
+    rotation: AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(inverse, hand.worldRotation),
     ),
     elbow: local(
-      bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
+      bones[AutoMovieCoreBoneIndex[`${side}LowerArm`]]!.worldPosition,
     ),
     reference: prepareHumanLimbReference(arm)(pose),
     digits,

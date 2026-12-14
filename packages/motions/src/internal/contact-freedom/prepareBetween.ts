@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -29,30 +29,30 @@ export function prepareBetween(
     asked: IAutoMovieQuaternion,
     hand: IAutoMovieQuaternion,
   ): IAutoMovieQuaternion => {
-    const centre: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const centre: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       asked,
       line,
     );
-    const toward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const toward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       hand,
       line,
     );
-    const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    const cross: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
       centre,
       toward,
     );
-    const sine: number = AutoMovieEngineVector3.length(cross);
+    const sine: number = AutoMovieCoreVector3.length(cross);
     const angle: number =
-      (Math.atan2(sine, AutoMovieEngineVector3.dot(centre, toward)) * 180) /
+      (Math.atan2(sine, AutoMovieCoreVector3.dot(centre, toward)) * 180) /
       Math.PI;
     const clamped: number = Math.min(to, Math.max(from, angle));
     if (clamped === 0) return asked;
     const axis: IAutoMovieVector3 =
       sine < 1e-12
-        ? AutoMovieEngineQuaternion.rotateVector(asked, across)
-        : AutoMovieEngineVector3.scale(cross, 1 / sine);
-    return AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.prepareAxisAngle(axis)(clamped),
+        ? AutoMovieCoreQuaternion.rotateVector(asked, across)
+        : AutoMovieCoreVector3.scale(cross, 1 / sine);
+    return AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreQuaternion.prepareAxisAngle(axis)(clamped),
       asked,
     );
   };

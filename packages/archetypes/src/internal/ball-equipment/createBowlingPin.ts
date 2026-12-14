@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -59,7 +59,7 @@ export function createBowlingPin(
         (_: unknown, index: number): IAutoMovieVector3 => {
           const angle: number = (index * Math.PI) / 6;
           const radius: number = (diameter * AutoMovieArchetypeUnits.INCH) / 2;
-          return AutoMovieEngineVector3.create(
+          return AutoMovieCoreVector3.create(
             radius * Math.cos(angle),
             height * AutoMovieArchetypeUnits.INCH,
             radius * Math.sin(angle),
@@ -78,7 +78,7 @@ export function createBowlingPin(
     id: "base",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
     ),
     extent: null,
   });
@@ -86,7 +86,7 @@ export function createBowlingPin(
     id: "belly",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 4.5 * AutoMovieArchetypeUnits.INCH, 0),
+      AutoMovieCoreVector3.create(0, 4.5 * AutoMovieArchetypeUnits.INCH, 0),
     ),
     extent: null,
   });

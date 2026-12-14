@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -113,7 +113,7 @@ export function readManipulatePresses(
             type: "world",
             transform: {
               position: c.point,
-              rotation: AutoMovieEngineMath.rotationBetween(
+              rotation: AutoMovieCoreMath.rotationBetween(
                 { x: 0, y: 1, z: 0 },
                 c.normal,
               ),

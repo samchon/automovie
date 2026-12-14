@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionChain,
   IAutoMovieQuaternion,
@@ -38,7 +38,7 @@ function place(rotations: readonly IAutoMovieQuaternion[]): { knee: IAutoMovieVe
   const frame: IAutoMovieRigidTransform = shank(thigh(PARENT, rotations[0]!), rotations[1]!);
   return {
     knee: frame.position,
-    foot: AutoMovieEngineVector3.add(frame.position, AutoMovieEngineQuaternion.rotateVector(frame.rotation, POINT)),
+    foot: AutoMovieCoreVector3.add(frame.position, AutoMovieCoreQuaternion.rotateVector(frame.rotation, POINT)),
   };
 }
 
@@ -51,12 +51,12 @@ describe("prepareBend", () => {
     const rotations = bend([IDENTITY, IDENTITY], PARENT, ROOT, TARGET);
     assert.ok(rotations !== null);
     const { knee, foot } = place(rotations);
-    assert.ok(AutoMovieEngineVector3.distance(foot, TARGET) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(foot, TARGET) <= 1e-9);
     // The knee sits ahead of the hip-to-target line, on the +Z side.
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.scale(TARGET, 1 / AutoMovieEngineVector3.length(TARGET));
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const line: IAutoMovieVector3 = AutoMovieCoreVector3.scale(TARGET, 1 / AutoMovieCoreVector3.length(TARGET));
+    const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       knee,
-      AutoMovieEngineVector3.scale(line, AutoMovieEngineVector3.dot(knee, line)),
+      AutoMovieCoreVector3.scale(line, AutoMovieCoreVector3.dot(knee, line)),
     );
     assert.ok(across.z > 0 && Math.abs(across.x) <= 1e-9);
   });
@@ -66,7 +66,7 @@ describe("prepareBend", () => {
     const rotations = bend([IDENTITY, IDENTITY], PARENT, ROOT, TARGET, { x: 0, y: 0, z: -1 });
     assert.ok(rotations !== null);
     const { knee, foot } = place(rotations);
-    assert.ok(AutoMovieEngineVector3.distance(foot, TARGET) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(foot, TARGET) <= 1e-9);
     // The knee lies behind the line: (0, -0.8, 0.2) x knee points along +X,
     // where a knee ahead of it would give -X.
     assert.ok(TARGET.y * knee.z - TARGET.z * knee.y > 0);
@@ -79,11 +79,11 @@ describe("prepareBend", () => {
     const rotations = bend([IDENTITY, IDENTITY], parent, ROOT, TARGET);
     assert.ok(rotations !== null);
     const frame: IAutoMovieRigidTransform = shank(thigh(parent, rotations[0]!), rotations[1]!);
-    const foot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const foot: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, POINT),
+      AutoMovieCoreQuaternion.rotateVector(frame.rotation, POINT),
     );
-    assert.ok(AutoMovieEngineVector3.distance(foot, TARGET) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(foot, TARGET) <= 1e-9);
     assert.ok(TARGET.y * frame.position.z - TARGET.z * frame.position.y > 0);
   });
 

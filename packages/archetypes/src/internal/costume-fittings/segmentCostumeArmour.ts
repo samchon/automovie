@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieTransform,
@@ -30,9 +30,9 @@ export function segmentCostumeArmour(
     return {
       success: true,
       value: frameAtCostumeArmour(
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           joint,
-          AutoMovieEngineVector3.scale(UP, reach / 2),
+          AutoMovieCoreVector3.scale(UP, reach / 2),
         ),
         UP,
       ),
@@ -56,17 +56,17 @@ export function segmentCostumeArmour(
     const wrist: IAutoMovieVector3 = joint;
     const finger = restAtCostumeArmour(body, `${side}MiddleProximal`);
     if (!finger.success) return finger;
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(finger.value, wrist),
+    const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(finger.value, wrist),
     );
     return {
       success: true,
       value: frameAtCostumeArmour(
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           wrist,
-          AutoMovieEngineVector3.scale(along, body.measure.hand / 2),
+          AutoMovieCoreVector3.scale(along, body.measure.hand / 2),
         ),
-        AutoMovieEngineVector3.scale(along, -1),
+        AutoMovieCoreVector3.scale(along, -1),
       ),
     };
   }
@@ -78,11 +78,11 @@ export function segmentCostumeArmour(
   return {
     success: true,
     value: frameAtCostumeArmour(
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(joint, foot.value),
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.add(joint, foot.value),
         0.5,
       ),
-      AutoMovieEngineVector3.subtract(joint, foot.value),
+      AutoMovieCoreVector3.subtract(joint, foot.value),
     ),
   };
 }

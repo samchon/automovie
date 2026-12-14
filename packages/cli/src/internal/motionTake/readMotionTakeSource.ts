@@ -1,5 +1,5 @@
 import { importProductionCheckEntry } from "#production-check-entry";
-import { AutoMovieEngineText } from "@automovie/engine";
+import { AutoMovieCoreText } from "@automovie/core";
 import type {
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeProvenance,
@@ -69,7 +69,7 @@ export async function readMotionTakeSource(
   const installed: Map<string, string> = new Map();
   const resolved: Set<string> = new Set();
   for (const { name, issuer } of [
-    { name: "@automovie/engine", issuer: "package.json" },
+    { name: "@automovie/core", issuer: "package.json" },
     { name: "@automovie/motions", issuer: "package.json" },
     ...graph.packages,
   ]) {
@@ -141,7 +141,7 @@ export async function readMotionTakeSource(
   const files: IAutoMovieMotionTakeProvenance["files"][number][] = [];
   for (const path of [
     ...new Set([...graph.files.map((file) => file.path), ...recipe.assets]),
-  ].sort(AutoMovieEngineText.compareCodeUnits)) {
+  ].sort(AutoMovieCoreText.compareCodeUnits)) {
     const sha256: string =
       measured.get(path) ??
       (await hashFile(

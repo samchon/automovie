@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
@@ -43,11 +43,11 @@ export function aboutMassArchetype(
     productArchetypeMassArithmetic(2, i.xz, n.x, n.z),
     productArchetypeMassArithmetic(2, i.yz, n.y, n.z),
   ]);
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     properties.centerOfMass,
     through,
   );
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(offset, n);
+  const across: IAutoMovieVector3 = AutoMovieCoreVector3.cross(offset, n);
   const result: number = sumArchetypeMassArithmetic([
     central,
     productArchetypeMassArithmetic(properties.mass, across.x, across.x),

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanDigit,
   IAutoMovieMotionHumanBody,
@@ -63,12 +63,12 @@ export function handPreparePressShape(
   return (
     press: IAutoMovieMotionHumanHand.IShapedPress,
   ): IAutoMovieMotionHumanHand.IPressShaped => {
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(press.wrist.rotation),
+    const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(press.wrist.rotation),
       press.normal,
     );
-    const clearance: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(press.wrist.point, press.point),
+    const clearance: number = AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(press.wrist.point, press.point),
       press.normal,
     );
     const pressing: IAutoMovieMotionHumanGrip.Digit = surfaceOf(
@@ -85,7 +85,7 @@ export function handPreparePressShape(
         (shaped: Omit<IClearance, "height">): IClearance => ({
           joints: shaped.joints,
           tip: shaped.tip,
-          height: clearance + AutoMovieEngineVector3.dot(shaped.tip, up),
+          height: clearance + AutoMovieCoreVector3.dot(shaped.tip, up),
         }),
       );
       const clearest: IClearance =
@@ -101,7 +101,7 @@ export function handPreparePressShape(
         lifted[finger.goal] = {
           on: hand,
           surface: "tip",
-          point: AutoMovieEngineVector3.addScaled(
+          point: AutoMovieCoreVector3.addScaled(
             clearest.tip,
             up,
             props.hover - clearest.height,

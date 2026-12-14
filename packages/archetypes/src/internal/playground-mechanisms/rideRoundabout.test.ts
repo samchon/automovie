@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import { rideRoundabout } from "./rideRoundabout";
@@ -44,7 +44,7 @@ describe("rideRoundabout", (): void => {
     const ride = requireArchetypeFixture(rideRoundabout(PLACEMENT, { driven, release: 2 }));
     const disc: IAutoMovieTransform = ride.disc(1);
     assert.deepEqual(disc.translation, PLACEMENT.translation);
-    const x = AutoMovieEngineQuaternion.rotateVector(disc.rotation, AutoMovieEngineVector3.create(1, 0, 0));
+    const x = AutoMovieCoreQuaternion.rotateVector(disc.rotation, AutoMovieCoreVector3.create(1, 0, 0));
     const theta: number = (driven(1) * Math.PI) / 180;
     near(x.x, Math.cos(theta), 1e-12, "x after the turn");
     near(x.y, 0, 1e-12, "level");

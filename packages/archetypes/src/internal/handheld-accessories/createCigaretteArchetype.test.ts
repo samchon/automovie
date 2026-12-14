@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createCigaretteArchetype } from "./createCigaretteArchetype";
@@ -17,8 +17,8 @@ describe("createCigaretteArchetype", (): void => {
       const flame = cigarette.affordance("flame");
       assert.ok(Math.abs(mouth.frame.translation.z - filter.low) <= 1e-12);
       assert.ok(Math.abs(flame.frame.translation.z - paper.high) <= 1e-12);
-      assert.ok(Math.abs(AutoMovieEngineQuaternion.rotateVector(mouth.frame.rotation, { x: 0, y: 1, z: 0 }).z + 1) <= 1e-12);
-      assert.ok(Math.abs(AutoMovieEngineQuaternion.rotateVector(flame.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-12);
+      assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(mouth.frame.rotation, { x: 0, y: 1, z: 0 }).z + 1) <= 1e-12);
+      assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(flame.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-12);
     }
   });
 

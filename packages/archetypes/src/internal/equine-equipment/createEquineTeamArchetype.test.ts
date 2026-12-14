@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
@@ -11,7 +11,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 function arcLength(points: readonly IAutoMovieVector3[]): number {
   let sum: number = 0;
   for (let k: number = 1; k < points.length; ++k)
-    sum += AutoMovieEngineVector3.distance(points[k - 1]!, points[k]!);
+    sum += AutoMovieCoreVector3.distance(points[k - 1]!, points[k]!);
   return sum;
 }
 
@@ -19,7 +19,7 @@ function sag(points: readonly IAutoMovieVector3[]): number {
   const from: IAutoMovieVector3 = points[0]!;
   const to: IAutoMovieVector3 = points.at(-1)!;
   const line: (ratio: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(from, to);
+    AutoMovieCoreVector3.prepareLerp(from, to);
   let most: number = 0;
   for (const [k, point] of points.entries()) {
     const chord: IAutoMovieVector3 = line(k / (points.length - 1));
@@ -88,7 +88,7 @@ describe("createEquineTeamArchetype", (): void => {
       requireArchetypeFixture(team.at(seconds)).lines.filter((line) => line.id.startsWith("trace-"));
     const taut: Map<string, number> = new Map(
       traces(0.5).map((line) => {
-        const chord: number = AutoMovieEngineVector3.distance(
+        const chord: number = AutoMovieCoreVector3.distance(
           line.points[0]!,
           line.points.at(-1)!,
         );
@@ -106,7 +106,7 @@ describe("createEquineTeamArchetype", (): void => {
       team.duration - 0.1,
     ])
       for (const line of traces(seconds)) {
-        const chord: number = AutoMovieEngineVector3.distance(
+        const chord: number = AutoMovieCoreVector3.distance(
           line.points[0]!,
           line.points.at(-1)!,
         );
@@ -134,7 +134,7 @@ describe("createEquineTeamArchetype", (): void => {
           member.id === `draft-link-${line.id.slice("trace-".length)}`,
         );
         assert.ok(guide !== undefined, line.id);
-        assert.ok(AutoMovieEngineVector3.distance(line.points.at(-1)!, guide.points.at(-1)!) <= 1e-12);
+        assert.ok(AutoMovieCoreVector3.distance(line.points.at(-1)!, guide.points.at(-1)!) <= 1e-12);
       }
     }
     let most: number = 0;
@@ -142,7 +142,7 @@ describe("createEquineTeamArchetype", (): void => {
       for (const line of traces(team.brake + step * 0.05)) {
         const excess: number =
           arcLength(line.points) -
-          AutoMovieEngineVector3.distance(
+          AutoMovieCoreVector3.distance(
             line.points[0]!,
             line.points.at(-1)!,
           );

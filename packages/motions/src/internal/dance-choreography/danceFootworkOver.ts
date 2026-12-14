@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -35,11 +35,11 @@ export function danceFootworkOver(
   { left, right }: Readonly<Record<AutoMovieHumanSide, IDanceFootworkFoot>>,
   crouch: number,
 ): (t: number) => IAutoMovieVector3 {
-  const hips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const hips: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     entry.posture.root,
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       humanPostureHeading(entry.posture),
-      body.rest[AutoMovieEngineBoneIndex.hips]!,
+      body.rest[AutoMovieCoreBoneIndex.hips]!,
     ),
   );
   const height: number =

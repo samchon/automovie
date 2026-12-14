@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTap } from "../../architecture/AutoMovieArchetypeTap";
@@ -47,23 +47,23 @@ export function createTapArchetype(
   builder.rod(
     "body",
     r,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, d.height, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, d.height, 0),
     { color: "#c9ccd1" },
   );
   builder.rod(
     "spout",
     TAP_SPOUT / 2,
-    AutoMovieEngineVector3.create(0, at, 0),
-    AutoMovieEngineVector3.create(0, at, d.reach),
+    AutoMovieCoreVector3.create(0, at, 0),
+    AutoMovieCoreVector3.create(0, at, d.reach),
     {
       color: "#c9ccd1",
     },
   );
   builder.box(
     "lever",
-    AutoMovieEngineVector3.create(0.015, 0.012, 0.09),
-    AutoMovieEngineVector3.create(0, d.height + 0.006, -0.02),
+    AutoMovieCoreVector3.create(0.015, 0.012, 0.09),
+    AutoMovieCoreVector3.create(0, d.height + 0.006, -0.02),
     {
       color: "#b9bcc0",
     },
@@ -72,9 +72,9 @@ export function createTapArchetype(
     id: "lever",
     kind: "knob",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, d.height + 0.012, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, d.height + 0.012, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "precision",
@@ -86,13 +86,13 @@ export function createTapArchetype(
     id: "spout",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         at - TAP_SPOUT / 2,
         d.reach - TAP_SPOUT / 2,
       ),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

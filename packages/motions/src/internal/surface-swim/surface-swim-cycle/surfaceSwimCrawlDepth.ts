@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanJoints,
@@ -27,7 +27,7 @@ export function surfaceSwimCrawlDepth(
   const delta: IAutoMovieMotionHumanJoints.Angles = prepareHumanHeadShare(2)(
     -SURFACE_SWIM_CYCLE_TURN * 1,
   );
-  const hips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const hips: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     entry.root,
     hipOffset,
   );

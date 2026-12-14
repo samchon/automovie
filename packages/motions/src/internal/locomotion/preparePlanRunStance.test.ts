@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -29,7 +29,7 @@ describe("preparePlanRunStance", () => {
       // At this swing the height is sought to more than the refinement, so
       // halving a bracket under a metre wide takes at most ten readings.
       const halvings: number = Math.ceil(
-        Math.log2(1 / AutoMovieEngineFilmTolerance.REFINEMENT),
+        Math.log2(1 / AutoMovieCoreFilmTolerance.REFINEMENT),
       );
       assert.ok(reads <= 5 + halvings, `${reads} reads of heels ${heels}`);
       assert.ok(stance.bob.amplitude >= 0, `heels ${heels}`);

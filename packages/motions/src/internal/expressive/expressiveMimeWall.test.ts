@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -55,7 +55,7 @@ async function context(
   const entry: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
   const shoulder: IAutoMovieVector3 = body.poseResolution
     .prepareBones(["rightUpperArm"])
-    .map(entry.entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+    .map(entry.entry.pose)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
   return {
     ...entry,
     params: {
@@ -64,7 +64,7 @@ async function context(
         type: "world",
         transform: {
           position: { x: shoulder.x, y: shoulder.y - 0.25, z: shoulder.z + 0.45 + beyond },
-          rotation: AutoMovieEngineMath.rotationBetween({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: -1 }),
+          rotation: AutoMovieCoreMath.rotationBetween({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: -1 }),
         },
       },
       approach: 0.75,

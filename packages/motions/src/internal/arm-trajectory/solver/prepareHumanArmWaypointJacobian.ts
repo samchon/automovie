@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanArmJacobian,
@@ -129,7 +129,7 @@ function waypointJacobian(
       pad === undefined
         ? undefined
         : preparePointMotion(
-            AutoMovieEngineVector3.subtract(pad(here), here.wrist),
+            AutoMovieCoreVector3.subtract(pad(here), here.wrist),
           );
     // Turned with the hand about the site's free axis (`HumanArmTrajectoryPairs.prepareHeld`): the twist
     // leaves the least angle, so the angle's slope is the swing's alone.
@@ -239,18 +239,18 @@ function prepareHumanArmTurnedJacobian(
   hand: IAutoMovieQuaternion,
 ): (omega: IAutoMovieVector3) => IAutoMovieVector3 {
   return (omega: IAutoMovieVector3): IAutoMovieVector3 => {
-    const size: number = AutoMovieEngineVector3.length(omega);
+    const size: number = AutoMovieCoreVector3.length(omega);
     if (size === 0) return { x: 0, y: 0, z: 0 };
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       omega,
       1 / size,
     );
-    const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-      AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+    const turn: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
+      AutoMovieCoreQuaternion.prepareAxisAngle(axis);
     function read(sign: number): IAutoMovieVector3 {
       return humanArmTrajectoryPairsRotationVector(
         site,
-        AutoMovieEngineQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(
           turn(
             (sign * HUMAN_ARM_TRAJECTORY_JACOBIANS_HAIR * size * 180) / Math.PI,
           ),
@@ -258,8 +258,8 @@ function prepareHumanArmTurnedJacobian(
         ),
       );
     }
-    return AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(read(1), read(-1)),
+    return AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.subtract(read(1), read(-1)),
       1 / (2 * HUMAN_ARM_TRAJECTORY_JACOBIANS_HAIR),
     );
   };

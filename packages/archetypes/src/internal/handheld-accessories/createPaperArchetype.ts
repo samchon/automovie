@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -38,8 +38,8 @@ export function createPaperArchetype(
 
   builder.box(
     folded ? "map" : "sheet",
-    AutoMovieEngineVector3.create(width, baseThickness, length),
-    AutoMovieEngineVector3.create(0, baseThickness / 2, 0),
+    AutoMovieCoreVector3.create(width, baseThickness, length),
+    AutoMovieCoreVector3.create(0, baseThickness / 2, 0),
     { color: "#f4f2ec" },
   );
   if (folded) {
@@ -47,17 +47,17 @@ export function createPaperArchetype(
     const panelHeight: number = baseThickness * 1.5;
     builder.box(
       "panel",
-      AutoMovieEngineVector3.create(width, baseThickness, length),
-      AutoMovieEngineVector3.create(0, panelHeight, 0),
+      AutoMovieCoreVector3.create(width, baseThickness, length),
+      AutoMovieCoreVector3.create(0, panelHeight, 0),
       { color: "#e4e2cd" },
     );
     builder.affordance({
       id: "fold",
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(width / 2, baseThickness, 0),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieCoreVector3.create(width / 2, baseThickness, 0),
+        AutoMovieCoreVector3.create(0, 0, -1),
+        AutoMovieCoreVector3.create(-1, 0, 0),
       ),
       extent: null,
       travel: 180,
@@ -68,9 +68,9 @@ export function createPaperArchetype(
       kind: "handle",
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, baseThickness / 2, length / 2),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(0, baseThickness / 2, length / 2),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "precision",
@@ -82,9 +82,9 @@ export function createPaperArchetype(
       kind: "handle",
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(-width / 2, panelHeight, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(-width / 2, panelHeight, 0),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "precision",

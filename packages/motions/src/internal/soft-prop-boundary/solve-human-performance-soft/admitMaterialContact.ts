@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -19,7 +19,7 @@ export function admitMaterialContact(
     positions[index + 1]! - hand.y,
     positions[index + 2]! - hand.z,
   );
-  if (gap > AutoMovieEngineFilmTolerance.SITE)
+  if (gap > AutoMovieCoreFilmTolerance.SITE)
     return refuseHumanMotion({
       kind: "reach",
       axis: "particle",
@@ -27,7 +27,7 @@ export function admitMaterialContact(
       feasible: {
         kind: "range",
         minimum: 0,
-        maximum: AutoMovieEngineFilmTolerance.SITE,
+        maximum: AutoMovieCoreFilmTolerance.SITE,
         unit: "m",
       },
       reason: `material particle ${particle} is out of contact with the hand at closure`,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionProp,
@@ -43,7 +43,7 @@ export function prepareArcheryFlightTrajectory(
     floor,
     targets = [],
   }: IArcheryFlightTrajectoryInput = input;
-  const gravity: IAutoMovieVector3 = input.gravity ?? AutoMovieEngineGravity.DOWN;
+  const gravity: IAutoMovieVector3 = input.gravity ?? AutoMovieCoreGravity.DOWN;
   const length: number = input.length ?? 0;
   const embed: number =
     input.embed ?? Math.min(ARROW_DEFAULT_EMBED, length);
@@ -69,7 +69,7 @@ export function prepareArcheryFlightTrajectory(
     ],
   });
 
-  const speed0: number = AutoMovieEngineVector3.length(v0);
+  const speed0: number = AutoMovieCoreVector3.length(v0);
   if (speed0 <= ARROW_SPEED_EPSILON)
     return fail(
       "speed",
@@ -110,7 +110,7 @@ export function prepareArcheryFlightTrajectory(
   for (let i: number = 0; i < targets.length; ++i) {
     const candidate = targets[i]!;
     if (candidate.kind === "plane") {
-      if (AutoMovieEngineVector3.length(candidate.normal) <= 1e-12)
+      if (AutoMovieCoreVector3.length(candidate.normal) <= 1e-12)
         return fail(
           "target",
           `targets[${i}].normal`,
@@ -139,8 +139,8 @@ export function prepareArcheryFlightTrajectory(
     }
   }
 
-  const u0: IAutoMovieVector3 = AutoMovieEngineVector3.scale(v0, 1 / speed0);
-  const tip0: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const u0: IAutoMovieVector3 = AutoMovieCoreVector3.scale(v0, 1 / speed0);
+  const tip0: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     origin,
     u0,
     length,
@@ -183,13 +183,13 @@ export function prepareArcheryFlightTrajectory(
             y: v0.y + gravity.y * tHit,
             z: v0.z + gravity.z * tHit,
           };
-          const hitSpeed: number = AutoMovieEngineVector3.length(vHit);
+          const hitSpeed: number = AutoMovieCoreVector3.length(vHit);
           const uHit: IAutoMovieVector3 =
             hitSpeed > ARROW_SPEED_EPSILON
-              ? AutoMovieEngineVector3.scale(vHit, 1 / hitSpeed)
+              ? AutoMovieCoreVector3.scale(vHit, 1 / hitSpeed)
               : u0;
           const embedded: IAutoMovieRigidTransform = {
-            position: AutoMovieEngineVector3.addScaled(
+            position: AutoMovieCoreVector3.addScaled(
               found.point,
               uHit,
               embed - length,
@@ -239,17 +239,17 @@ export function prepareArcheryFlightTrajectory(
     const rotation: IAutoMovieQuaternion = orientationOf(v);
     const omega: IAutoMovieVector3 =
       speedSq > ARROW_SPEED_EPSILON * ARROW_SPEED_EPSILON
-        ? AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.cross(v, gravity),
+        ? AutoMovieCoreVector3.scale(
+            AutoMovieCoreVector3.cross(v, gravity),
             1 / speedSq,
           )
         : ZERO;
     const rootVelocity: IAutoMovieVector3 =
       length > 0
-        ? AutoMovieEngineVector3.subtract(
+        ? AutoMovieCoreVector3.subtract(
             v,
-            AutoMovieEngineVector3.scale(
-              AutoMovieEngineVector3.cross(omega, u),
+            AutoMovieCoreVector3.scale(
+              AutoMovieCoreVector3.cross(omega, u),
               length,
             ),
           )

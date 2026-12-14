@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -59,16 +59,16 @@ describe("exercise workout template plan floor", () => {
     frame: IAutoMovieHumanoidSurfaces.IFrame,
   ): IAutoMovieMotionFrameTargetWorld {
     const placed: IAutoMovieHumanoidSurfaces.IPlaceResult =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(frame)(
-        bones[AutoMovieEngineBoneIndex[frame.bone]]!,
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(frame)(
+        bones[AutoMovieCoreBoneIndex[frame.bone]]!,
       );
     return {
       type: "world",
       transform: {
         position: placed.point,
-        rotation: AutoMovieEngineMath.rotationBetween(
+        rotation: AutoMovieCoreMath.rotationBetween(
           { x: 0, y: 1, z: 0 },
-          AutoMovieEngineVector3.scale(placed.normal, -1),
+          AutoMovieCoreVector3.scale(placed.normal, -1),
         ),
       },
     };
@@ -780,7 +780,7 @@ describe("exercise workout template plan standing", () => {
           kind: "surface",
           frame: {
             translation: { x: 0, y: 1, z: -0.6 },
-            rotation: AutoMovieEngineQuaternion.multiply(turn, upright),
+            rotation: AutoMovieCoreQuaternion.multiply(turn, upright),
             scale: { x: 1, y: 1, z: 1 },
           },
           extent: null,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionContactFreedom,
@@ -24,9 +24,9 @@ export function humanContactFreedom(props: IHumanContactFreedomProps): IAutoMovi
     affordance.symmetry === "round" &&
     (props.grip === "power" || props.grip === "hook")
   ) {
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(props.hand),
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(props.hand),
         props.axis,
       ),
     );
@@ -42,7 +42,7 @@ export function humanContactFreedom(props: IHumanContactFreedomProps): IAutoMovi
       return {
         type: "hook",
         axis,
-        across: AutoMovieEngineVector3.normalize(
+        across: AutoMovieCoreVector3.normalize(
           humanHandPrepareOffset(props.body, props.side, "palm", "relaxed")()
             .normal,
         ),
@@ -60,7 +60,7 @@ export function humanContactFreedom(props: IHumanContactFreedomProps): IAutoMovi
   )
     return {
       type: "slab",
-      normal: AutoMovieEngineVector3.normalize(
+      normal: AutoMovieCoreVector3.normalize(
         humanHandPrepareOffset(props.body, props.side, "palm", "flat")()
           .normal,
       ),

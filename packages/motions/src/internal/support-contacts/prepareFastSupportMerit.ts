@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -120,7 +120,7 @@ export function prepareFastSupportMerit(
       return { index, ...sh };
     });
     activeSegments.push({
-      boneIndex: AutoMovieEngineBoneIndex[seg.bone],
+      boneIndex: AutoMovieCoreBoneIndex[seg.bone],
       bears,
       shapes,
     });
@@ -128,7 +128,7 @@ export function prepareFastSupportMerit(
 
   const readTargets: readonly ITarget[] = targets.map(
     ({ bone, point }): ITarget => ({
-      bone: AutoMovieEngineBoneIndex[bone],
+      bone: AutoMovieCoreBoneIndex[bone],
       point,
     }),
   );
@@ -209,7 +209,7 @@ export function prepareFastSupportMerit(
       const shapes = seg.shapes;
       for (let j: number = 0; j < shapes.length; ++j) {
         const { index, sphere, transform, hullCoords, bounds, candidates } = shapes[j]!;
-        AutoMovieEngineQuaternion.rotateVectorInto(
+        AutoMovieCoreQuaternion.rotateVectorInto(
           poseRot,
           transform.position,
           scratchRotated,
@@ -313,7 +313,7 @@ export function prepareFastSupportMerit(
             centre = scratchCentre;
           }
           const rotation: IAutoMovieQuaternion =
-            AutoMovieEngineQuaternion.multiply(poseRot, transform.rotation);
+            AutoMovieCoreQuaternion.multiply(poseRot, transform.rotation);
           const box: IOfBox = bounds(centre, rotation, undefined);
           const supports: readonly ICandidate[] = candidates!(
             centre,
@@ -346,7 +346,7 @@ export function prepareFastSupportMerit(
         points[i] = at.worldPosition;
       } else {
         const out: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-        AutoMovieEngineQuaternion.rotateVectorInto(
+        AutoMovieCoreQuaternion.rotateVectorInto(
           at.worldRotation,
           target.point,
           out,

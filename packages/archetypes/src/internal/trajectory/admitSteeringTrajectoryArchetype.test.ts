@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
+import { AutoMovieCoreMotionTrajectoryPlanner } from "@automovie/core";
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
@@ -51,7 +51,7 @@ test("refuses a fast easement with the transition that halves its rate", (): voi
 
 function plan(transition?: number): IAutoMovieMotionTrajectory.IPlan {
   const result: IAutoMovieMotionTrajectory.IResult =
-    AutoMovieEngineMotionTrajectoryPlanner.plan(
+    AutoMovieCoreMotionTrajectoryPlanner.plan(
       transition === undefined ? TRAJECTORY : { ...TRAJECTORY, transition },
     );
   if (!result.success) throw new Error(result.errors[0]!.reason);

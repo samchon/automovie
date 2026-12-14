@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -36,8 +36,8 @@ export function leg(
       ? undefined
       : {
           frame,
-          local: AutoMovieEngineRigidTransform.prepareLocalPoint(frame),
-          inverse: AutoMovieEngineQuaternion.inverse(frame.rotation),
+          local: AutoMovieCoreRigidTransform.prepareLocalPoint(frame),
+          inverse: AutoMovieCoreQuaternion.inverse(frame.rotation),
         };
   const goals: readonly IHumanLimbKey[] = keys.map((key: IKey): IHumanLimbKey => {
     const { leftLeg, rightLeg } = key.posture.limbs;
@@ -54,7 +54,7 @@ export function leg(
             goal: {
               ...goal,
               point: framed.local(goal.point),
-              rotation: AutoMovieEngineQuaternion.multiply(
+              rotation: AutoMovieCoreQuaternion.multiply(
                 framed.inverse,
                 rotation,
               ),
@@ -76,7 +76,7 @@ export function leg(
   if (!track.success || foot.type !== "planted") return track;
   const pivot: IAutoMovieVector3 = goals[0]!.goal.contact!;
   if (goals.some(({ goal }): boolean =>
-    AutoMovieEngineVector3.distance(goal.contact!, pivot) !== 0)) return track;
+    AutoMovieCoreVector3.distance(goal.contact!, pivot) !== 0)) return track;
   // A fixed socket stays keyed in the supporting frame. Compute the ankle
   // from it and the interpolated rotation so rocking the foot cannot move
   // the socket between keys.

@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 
 import type { IGroundWindow } from "./IGroundWindow";
@@ -36,7 +36,7 @@ export function prepareGroundWindows(
     return reaching[index]!.end;
   }
   const firstAfter: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(reaching.length, endAt);
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(reaching.length, endAt);
   return (t: number): boolean => {
     const window: IGroundWindow | undefined = reaching[firstAfter(t)];
     return window !== undefined && t >= window.start;

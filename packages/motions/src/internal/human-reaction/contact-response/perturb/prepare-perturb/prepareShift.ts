@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -15,5 +15,5 @@ export function prepareShift(
   w0: number,
 ): (t: number) => IAutoMovieVector3 {
   return (t: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.scale(local, speed * t * Math.exp(-w0 * t));
+    AutoMovieCoreVector3.scale(local, speed * t * Math.exp(-w0 * t));
 }

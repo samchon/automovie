@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionCycle } from "@automovie/engine";
+import { AutoMovieCoreMotionCycle } from "@automovie/core";
 import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionCycle,
@@ -30,8 +30,8 @@ const WHEEL: IAutoMovieMotionEntityReader = {
   segment: () => (): IAutoMovieRigidTransform => ORIGIN,
   rate: () => () => null,
   cycle: (): IAutoMovieMotionCycle => {
-    const cycle: ReturnType<typeof AutoMovieEngineMotionCycle.prepareFromTime> =
-      AutoMovieEngineMotionCycle.prepareFromTime({ name: "turn", start: 0, frequency: 1 });
+    const cycle: ReturnType<typeof AutoMovieCoreMotionCycle.prepareFromTime> =
+      AutoMovieCoreMotionCycle.prepareFromTime({ name: "turn", start: 0, frequency: 1 });
     assert.ok(cycle.success);
     return cycle.value;
   },

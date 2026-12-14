@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEnginePlanarGeometry,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCorePlanarGeometry,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBodyFitTypes,
@@ -46,7 +46,7 @@ export function supports(
   footholds: readonly IAutoMovieVector3[],
 ): IAutoMovieMotionHumanPosture | undefined {
   const deck: Parameters<typeof prepareMountSeatBears>[0]["deck"] = {
-    pose: AutoMovieEngineRigidTransform.prepareRelative(
+    pose: AutoMovieCoreRigidTransform.prepareRelative(
       material.seat.frame,
     )(material.frame),
     shape: material.seat.deck,
@@ -54,8 +54,8 @@ export function supports(
   const hips: IAutoMovieMotionHumanColliders.IPlaced[] = placed.filter(
     (part: IAutoMovieMotionHumanColliders.IPlaced): boolean => part.bone === body.surfaces.sockets.seat.bone,
   );
-  const relative: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
-    AutoMovieEngineRigidTransform.prepareRelative(pelvisFrame);
+  const relative: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
+    AutoMovieCoreRigidTransform.prepareRelative(pelvisFrame);
   const pelvis: IPrepareMountSeatSolid[] = hips.flatMap(
     (part: IAutoMovieMotionHumanColliders.IPlaced): IPrepareMountSeatSolid[] => {
       const pose: IAutoMovieRigidTransform = relative(part.pose);
@@ -78,7 +78,7 @@ export function supports(
   );
   if (seat.length === 0) return undefined;
   const hull: readonly IAutoMovieVector3[] =
-    AutoMovieEngineMath.prepareConvexHull2D()([...seat, ...footholds]);
+    AutoMovieCoreMath.prepareConvexHull2D()([...seat, ...footholds]);
   if (hull.length < 3) return undefined;
   const outline: IAutoMoviePlanarPoint[] = hull.map(
     (p: IAutoMovieVector3): IAutoMoviePlanarPoint => ({ x: p.x, y: p.z }),
@@ -87,7 +87,7 @@ export function supports(
     prepareHumanFitBalanceCentre(body);
   const read: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   function inside(mass: IAutoMovieVector3): boolean {
-    return AutoMovieEnginePlanarGeometry.pointInPolygon(
+    return AutoMovieCorePlanarGeometry.pointInPolygon(
       { x: mass.x, y: mass.z },
       outline,
     );
@@ -107,7 +107,7 @@ export function supports(
   // witnesses and verify the displayed pose against the original hull.
   const sum: IAutoMovieVector3 = hull.reduce(
     (a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(a, b),
+      AutoMovieCoreVector3.add(a, b),
   );
   const fit: IAutoMovieMotionHumanBodyFitTypes.IResult = prepareHumanBodyFitFit({
     body,
@@ -121,9 +121,9 @@ export function supports(
     centre: {
       // The legs and pelvis stay fixed while the hands come to rest.
       // Account for the resulting mass displacement before the fit.
-      point: AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.scale(sum, 1 / hull.length),
-        AutoMovieEngineVector3.subtract(resting, initial),
+      point: AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.scale(sum, 1 / hull.length),
+        AutoMovieCoreVector3.subtract(resting, initial),
       ),
       axes: [{ type: "axis", axis: "x" }, { type: "axis", axis: "z" }],
     },

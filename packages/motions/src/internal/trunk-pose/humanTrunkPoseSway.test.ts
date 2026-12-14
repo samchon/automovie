@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -21,7 +21,7 @@ describe("humanTrunkPoseSway", async () => {
   const bones = (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones =>
     preparePoseBones(body)(prepareResolveHumanPosture(body)(posture).pose);
   const at = (posture: IAutoMovieMotionHumanPosture, bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-    bones(posture)[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+    bones(posture)[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
   const stand = prepareStandPosture(body);
   const standing: IAutoMovieMotionHumanPosture = stand({ x: 0, y: 0, z: 0 }, 0);
   const sway = (

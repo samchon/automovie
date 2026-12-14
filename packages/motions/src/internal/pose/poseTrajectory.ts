@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type { IAutoMovieMotionHumanPose } from "@automovie/interface";
 
 import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepareHumanSampledTrajectory";
@@ -17,7 +17,7 @@ export function poseTrajectory(
     sample: props.sample,
     tolerance: {
       kind: "absolute",
-      absolute: props.tolerance ?? AutoMovieEngineFilmTolerance.REFINEMENT,
+      absolute: props.tolerance ?? AutoMovieCoreFilmTolerance.REFINEMENT,
     },
     step: props.step ?? TRAJECTORY_STEP,
     ...(props.marks === undefined ? {} : { marks: props.marks }),

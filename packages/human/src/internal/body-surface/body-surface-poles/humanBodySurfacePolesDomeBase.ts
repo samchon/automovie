@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import { AutoMovieCoreLoftChain } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanSurfaceContext,
@@ -43,7 +43,7 @@ export function humanBodySurfacePolesDomeBase(
   const radii: number[] = [];
   const centres: [number, number, number][] = [];
   for (const layer of layers) {
-    const sampled: ReturnType<typeof AutoMovieEngineLoftChain.ring> = AutoMovieEngineLoftChain.ring(
+    const sampled: ReturnType<typeof AutoMovieCoreLoftChain.ring> = AutoMovieCoreLoftChain.ring(
       target,
       layer.y,
       probes,

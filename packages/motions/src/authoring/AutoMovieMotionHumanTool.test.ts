@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -111,9 +111,9 @@ describe("tool cycles", () => {
         [2, 1, 0].every((index: number): boolean => {
           const seconds: number = contacts[index]!;
           const hand = track.read(seconds).limbs.rightArm!;
-          const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
             hand.point,
-            AutoMovieEngineQuaternion.rotateVector(hand.rotation!, hand.contact!),
+            AutoMovieCoreQuaternion.rotateVector(hand.rotation!, hand.contact!),
           );
           return (
             nclose(seconds - contacts[0]!, index * 0.5, 1e-12) &&

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 import type { IAutoMovieMotionHumanConversation, IAutoMovieMotionHumanGaze } from "@automovie/interface";
 
 import { planGlances } from "./planGlances";
@@ -8,7 +8,7 @@ import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 type Turn = IAutoMovieMotionHumanConversation.ITurn;
-const random = AutoMovieEngineRandom.createRandom(AutoMovieEngineRandom.deriveSeed("plan-glances"));
+const random = AutoMovieCoreRandom.createRandom(AutoMovieCoreRandom.deriveSeed("plan-glances"));
 const props = (turns: readonly Turn[]) => ({ subject: "a", turns, partner: (): string => "b", random, eyes: 1.6 });
 const opening: Turn = { speaker: "a", start: 0, end: 2 };
 const reply: Turn = { speaker: "b", start: 2.5, end: 6, anchor: "reply" };

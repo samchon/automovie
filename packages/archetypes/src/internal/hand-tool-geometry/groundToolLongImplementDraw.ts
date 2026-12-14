@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -25,8 +25,8 @@ export function groundToolLongImplementDraw<Contact extends string>(
   const height: number = head.height;
   builder.box(
     "head",
-    AutoMovieEngineVector3.create(head.width, height, head.depth),
-    AutoMovieEngineVector3.create(0, height / 2, 0),
+    AutoMovieCoreVector3.create(head.width, height, head.depth),
+    AutoMovieCoreVector3.create(0, height / 2, 0),
     { color: head.color, density: head.density },
   );
   builder.affordance({
@@ -34,9 +34,9 @@ export function groundToolLongImplementDraw<Contact extends string>(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width: head.width,
@@ -44,8 +44,8 @@ export function groundToolLongImplementDraw<Contact extends string>(
   builder.rod(
     "shaft",
     radius,
-    AutoMovieEngineVector3.create(0, height, 0),
-    AutoMovieEngineVector3.create(0, top, 0),
+    AutoMovieCoreVector3.create(0, height, 0),
+    AutoMovieCoreVector3.create(0, top, 0),
     { color: "#b98d5b" },
   );
   builder.affordance({
@@ -53,9 +53,9 @@ export function groundToolLongImplementDraw<Contact extends string>(
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, (height + top) / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, (height + top) / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "two-hand",

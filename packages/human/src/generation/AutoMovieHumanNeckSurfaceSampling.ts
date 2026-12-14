@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftChain,
@@ -61,6 +61,6 @@ export namespace AutoMovieHumanNeckSurfaceSampling {
     point: Readonly<AutoMovieVector3Tuple>,
     scale: number,
   ): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.scale(point, scale);
+    return AutoMovieCoreSolidVector.scale(point, scale);
   }
 }

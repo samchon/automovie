@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineViolationCollector,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreViolationCollector,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -21,7 +21,7 @@ import { largestComponent } from "./prepareClothCapsuleRotation-operations/large
 /** Prepare the fixed-axis constraint and its contact-driven step response. */
 export function prepareClothCapsuleRotation(
   { option, dt, times, initial, midpoint, center, clearPlayback }: IRotationSetup,
-  findings: AutoMovieEngineViolationCollector,
+  findings: AutoMovieCoreViolationCollector,
 ): IRotationResponse | undefined {
   const { axis, momentOfInertia, initialAngularVelocity = 0 }: typeof option =
     option;
@@ -50,7 +50,7 @@ export function prepareClothCapsuleRotation(
     );
   const pivot: IAutoMovieVector3 = center ?? midpoint;
   const initialLever: IAutoMovieVector3 | null =
-    center === null ? null : AutoMovieEngineVector3.subtract(midpoint, center);
+    center === null ? null : AutoMovieCoreVector3.subtract(midpoint, center);
   if (
     !Number.isFinite(largestComponent(pivot)) ||
     (initialLever !== null && !Number.isFinite(largestComponent(initialLever)))
@@ -63,18 +63,18 @@ export function prepareClothCapsuleRotation(
     );
   if (findings.items.length > 0) return undefined;
 
-  const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(axis);
+  const direction: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(axis);
   const rotate: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(direction);
+    AutoMovieCoreQuaternion.prepareAxisAngle(direction);
   const turnAt = (phase: number): IAutoMovieQuaternion =>
-    rotate(phase / AutoMovieEngineQuaternion.DEG2RAD);
+    rotate(phase / AutoMovieCoreQuaternion.DEG2RAD);
   const orient = (turn: IAutoMovieQuaternion): IClothCapsuleOrientation => ({
-    rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(turn, initial.rotation),
+    rotation: AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(turn, initial.rotation),
     ),
-    offset: AutoMovieEngineVector3.subtract(
+    offset: AutoMovieCoreVector3.subtract(
       pivot,
-      AutoMovieEngineQuaternion.rotateVector(turn, pivot),
+      AutoMovieCoreQuaternion.rotateVector(turn, pivot),
     ),
   });
   let attitude: IClothCapsuleAttitude = initial;
@@ -96,7 +96,7 @@ export function prepareClothCapsuleRotation(
             const { rotation, offset }: IClothCapsuleOrientation = orient(
               turnAt(at),
             );
-            return { position: AutoMovieEngineVector3.add(origin, offset), rotation };
+            return { position: AutoMovieCoreVector3.add(origin, offset), rotation };
           },
         }
       : undefined,
@@ -109,21 +109,21 @@ export function prepareClothCapsuleRotation(
         return attitude;
       }
       const turn: IAutoMovieQuaternion = turnAt(angle);
-      const a: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const a: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         turn,
         initial.a,
       );
-      const b: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const b: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         turn,
         initial.b,
       );
       if (initialLever !== null)
-        lever = AutoMovieEngineQuaternion.rotateVector(turn, initialLever);
+        lever = AutoMovieCoreQuaternion.rotateVector(turn, initialLever);
       attitude = {
         ...orient(turn),
         a,
         b,
-        distance: AutoMovieEngineMath.preparePointSegmentDistance(a, b),
+        distance: AutoMovieCoreMath.preparePointSegmentDistance(a, b),
       };
       return attitude;
     },
@@ -134,12 +134,12 @@ export function prepareClothCapsuleRotation(
       const { angularImpulse, impulse }: typeof reaction = reaction;
       // Shift the moment from the capsule midpoint to the body's center of mass.
       const moment: number =
-        AutoMovieEngineVector3.dot(direction, angularImpulse) +
+        AutoMovieCoreVector3.dot(direction, angularImpulse) +
         (lever === null
           ? 0
-          : AutoMovieEngineVector3.dot(
+          : AutoMovieCoreVector3.dot(
               direction,
-              AutoMovieEngineVector3.cross(lever, impulse),
+              AutoMovieCoreVector3.cross(lever, impulse),
             ));
       // Box2D's ApplyAngularImpulse changes angular velocity by impulse over inertia.
       // https://github.com/erincatto/box2d/blob/8c661469c9507d3ad6fbd2fea3f1aa71669c2fe3/src/body.c#L932-L954

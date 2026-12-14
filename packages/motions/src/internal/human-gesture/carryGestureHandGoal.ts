@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanGestureStroke,
   IAutoMovieQuaternion,
@@ -41,54 +41,54 @@ export function carryGestureHandGoal(
   // heading frame. Pointing and self-touch already read the posed trunk.
   if (posed) return goal;
   const heading: IAutoMovieQuaternion = humanPostureHeading(input.base);
-  const tilt: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+  const tilt: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     heading,
-    AutoMovieEngineQuaternion.inverse(humanFrameTurn(input.base.yaw)),
+    AutoMovieCoreQuaternion.inverse(humanFrameTurn(input.base.yaw)),
   );
   const bent: IGestureStrokeBend | undefined = input.bend;
   if (
-    AutoMovieEngineQuaternion.angle(
+    AutoMovieCoreQuaternion.angle(
       tilt,
-      AutoMovieEngineQuaternion.identity(),
+      AutoMovieCoreQuaternion.identity(),
     ) < 1e-9 &&
     bent === undefined
   )
     return goal;
   const root: IAutoMovieVector3 = input.base.root;
-  let point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  let point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     root,
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       tilt,
-      AutoMovieEngineVector3.subtract(goal.point, root),
+      AutoMovieCoreVector3.subtract(goal.point, root),
     ),
   );
   let rotation: IAutoMovieQuaternion | undefined =
     goal.rotation === undefined
       ? undefined
-      : AutoMovieEngineQuaternion.multiply(tilt, goal.rotation);
+      : AutoMovieCoreQuaternion.multiply(tilt, goal.rotation);
   if (bent !== undefined) {
-    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(heading),
-      AutoMovieEngineVector3.subtract(point, root),
+    const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(heading),
+      AutoMovieCoreVector3.subtract(point, root),
     );
-    point = AutoMovieEngineVector3.add(
+    point = AutoMovieCoreVector3.add(
       root,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         heading,
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           bent.to,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             bent.rotation,
-            AutoMovieEngineVector3.subtract(local, bent.from),
+            AutoMovieCoreVector3.subtract(local, bent.from),
           ),
         ),
       ),
     );
     if (rotation !== undefined)
-      rotation = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.multiply(heading, bent.rotation),
-          AutoMovieEngineQuaternion.inverse(heading),
+      rotation = AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(heading, bent.rotation),
+          AutoMovieCoreQuaternion.inverse(heading),
         ),
         rotation,
       );

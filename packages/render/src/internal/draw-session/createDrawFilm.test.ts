@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEnginePlayback } from "@automovie/engine";
+import { AutoMovieCorePlayback } from "@automovie/core";
 import type {
   IAutoMoviePlaybackLayer,
   IAutoMovieSequence,
@@ -105,7 +105,7 @@ function subject(
     ...(cut
       ? {
           sequence,
-          cut: AutoMovieEnginePlayback.preparePlaybackTimeline(sequence, [
+          cut: AutoMovieCorePlayback.preparePlaybackTimeline(sequence, [
             shot("shot:a"),
             shot("shot:b"),
           ]).timeline,

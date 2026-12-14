@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -55,13 +55,13 @@ export function prepareLay(
     { bones, eyes }: ISight,
   ): Pick<IAutoMovieMotionHumanTarget.IPlace, OfResult> => {
     if (walking) {
-      const sight: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        bones[AutoMovieEngineBoneIndex.head]!.worldRotation,
+      const sight: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+        bones[AutoMovieCoreBoneIndex.head]!.worldRotation,
         HAND_TO_FACE_SHEET_DATA_WALK_SIGHT,
       );
-      const viewed: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const viewed: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         eyes,
-        AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.scale(
           sight,
           HAND_TO_FACE_SHEET_DATA_WALK_DISTANCE,
         ),
@@ -73,7 +73,7 @@ export function prepareLay(
       })(viewed);
       if (
         heading.z > 0 &&
-        AutoMovieEngineVector3.distance(upper, viewed) <= reach
+        AutoMovieCoreVector3.distance(upper, viewed) <= reach
       )
         return {
           point: viewed,
@@ -135,8 +135,8 @@ export function prepareLay(
     });
     return {
       point,
-      normal: AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(point, eyes),
+      normal: AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.subtract(point, eyes),
       ),
     };
   };

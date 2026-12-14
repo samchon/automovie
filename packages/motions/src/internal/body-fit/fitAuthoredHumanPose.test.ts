@@ -2,10 +2,10 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetOffset,
@@ -44,9 +44,9 @@ describe("fitAuthoredHumanPose", async () => {
     right: prepareHumanFootOffset(body, "right", "sole")(),
   };
   const target = (side: Side): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       context.entry.feet[side].ankle,
-      AutoMovieEngineQuaternion.rotateVector(context.entry.feet[side].rotation, offsets[side]),
+      AutoMovieCoreQuaternion.rotateVector(context.entry.feet[side].rotation, offsets[side]),
     );
   const sole = (
     side: Side,
@@ -76,18 +76,18 @@ describe("fitAuthoredHumanPose", async () => {
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   const demand = body.poseResolution.prepareBones(["leftUpperLeg", "leftLowerLeg", "leftFoot", "rightFoot"]);
   const position = (posture: IAutoMovieMotionHumanPosture, bone: "leftUpperLeg" | "leftLowerLeg" | "leftFoot") =>
-    demand.map(display(posture))[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+    demand.map(display(posture))[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
   const opening = (posture: IAutoMovieMotionHumanPosture): number => {
     const at: IAutoMovieVector3 = position(posture, "leftLowerLeg");
-    const u = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(position(posture, "leftUpperLeg"), at));
-    const v = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(position(posture, "leftFoot"), at));
-    return (Math.acos(Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(u, v)))) * 180) / Math.PI;
+    const u = AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.subtract(position(posture, "leftUpperLeg"), at));
+    const v = AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.subtract(position(posture, "leftFoot"), at));
+    return (Math.acos(Math.max(-1, Math.min(1, AutoMovieCoreVector3.dot(u, v)))) * 180) / Math.PI;
   };
   const soleAt = (posture: IAutoMovieMotionHumanPosture, side: Side): IAutoMovieVector3 => {
-    const foot = demand.map(display(posture))[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
-    return AutoMovieEngineVector3.add(
+    const foot = demand.map(display(posture))[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
+    return AutoMovieCoreVector3.add(
       foot.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(foot.worldRotation, offsets[side]),
+      AutoMovieCoreQuaternion.rotateVector(foot.worldRotation, offsets[side]),
     );
   };
   const fitted: IAutoMovieMotionHumanPose.IFitted = requireMotionValue(
@@ -96,7 +96,7 @@ describe("fitAuthoredHumanPose", async () => {
 
   test("lays both soles on their holds and opens the knee to its angle", () => {
     for (const side of ["left", "right"] as const)
-      assert.ok(AutoMovieEngineVector3.distance(soleAt(fitted.posture, side), target(side)) <= metres);
+      assert.ok(AutoMovieCoreVector3.distance(soleAt(fitted.posture, side), target(side)) <= metres);
     assert.ok(nclose(opening(fitted.posture), 150, degrees));
     assert.deepEqual(
       fitted.uses.map((use) => [use.key, use.value]),
@@ -105,7 +105,7 @@ describe("fitAuthoredHumanPose", async () => {
   });
 
   test("places the centre of mass its distance behind the frame", () => {
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(target("left"), target("right"))(0.5);
+    const middle: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(target("left"), target("right"))(0.5);
     const centred: IAutoMovieMotionHumanPose.IFitted = requireMotionValue(fitAuthoredHumanPose(context, {
       holds,
       angles: [{ at: kneeAt, degrees: knee(150) }],

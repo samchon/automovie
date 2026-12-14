@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -37,24 +37,24 @@ export function prepareHumanReachVariationAimed(
     end: number;
   },
 ): IAutoMovieResult<IHumanReachVariationAimed, IAutoMovieMotionError, null> {
-  const move: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const move: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     props.to,
     props.from,
   );
-  const distance: number = AutoMovieEngineVector3.length(move);
+  const distance: number = AutoMovieCoreVector3.length(move);
   const duration: number = props.end - props.start;
   if (distance < HUMAN_REACH_VARIATION_LEAST || duration <= 0)
     return {
       success: true,
       value: {
-        progress: AutoMovieEngineMotionSampling.prepareMinimumJerk().share,
+        progress: AutoMovieCoreMotionSampling.prepareMinimumJerk().share,
         uses: [],
         variations: [],
       },
     };
   const width: number | undefined = prepareHumanReachVariationWidth(props.goal)(
     props.rotation,
-    AutoMovieEngineVector3.scale(move, 1 / distance),
+    AutoMovieCoreVector3.scale(move, 1 / distance),
   );
   const tolerance: IAutoMovieMotionHumanDefault.IValued | undefined =
     width === undefined

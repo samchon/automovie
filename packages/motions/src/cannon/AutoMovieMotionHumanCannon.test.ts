@@ -9,10 +9,10 @@ import {
 } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineEntity,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreEntity,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -201,10 +201,10 @@ describe("AutoMovieMotionHumanCannon template plans", () => {
     };
     const entryHandRot: IAutoMovieQuaternion = body.poseResolution.resolveMap(
       motionActionContext(body, {}, { at: loadAt, yaw: 90 }).entry.pose,
-    )[AutoMovieEngineBoneIndex.rightHand]!.worldRotation;
-    const carriedRot: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(entryHandRot),
+    )[AutoMovieCoreBoneIndex.rightHand]!.worldRotation;
+    const carriedRot: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.inverse(entryHandRot),
         muzzleFrame.rotation,
       ),
     );
@@ -638,14 +638,14 @@ describe("AutoMovieMotionHumanCannon template plans", () => {
 
     // Handoff ignition instant directly to carriage recoil and bouncing round shot.
     const recoilPlan = AutoMovieMotionCannon.recoil({
-      entity: AutoMovieEngineEntity.fromModel(gunModel),
+      entity: AutoMovieCoreEntity.fromModel(gunModel),
       placement: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       recoil: AutoMovieArchetypeCannon.recoil(gunModel, fireIgnition),
     });
     assert.equal(recoilPlan.success, true);
     assert.ok(nclose(recoilPlan.value.start, fireIgnition, 1e-12));
 
-    const round = AutoMovieEngineEntity.fromModel(
+    const round = AutoMovieCoreEntity.fromModel(
       requireArchetypeFixture(
         AutoMovieArchetypeStageRoundProp.create({ model: "sixPounder" }),
       ),

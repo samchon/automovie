@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftViewSource } from "@automovie/engine";
+import { AutoMovieCoreLoftViewSource } from "@automovie/core";
 import type {
   IAutoMovieHumanSiteControls,
   IAutoMovieLoftViewSource,
@@ -17,7 +17,7 @@ export function humanSiteControlsNative(
   return (): IAutoMovieLoftViewSource.ISource => {
     if (retained !== undefined) return retained;
     const admitted: IAutoMovieLoftViewSource.IResult | null =
-      AutoMovieEngineLoftViewSource.create(scalars);
+      AutoMovieCoreLoftViewSource.create(scalars);
     if (admitted === null || !admitted.success)
       throw new Error(
         `The actual ${name} has no direct original field: ${JSON.stringify(admitted)}`,

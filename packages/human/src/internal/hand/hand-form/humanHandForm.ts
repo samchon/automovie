@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineEnvelope,
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreEnvelope,
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmPrior,
@@ -218,8 +218,8 @@ function make(): IAutoMovieHumanHandForm {
     let last: AutoMovieVector3Tuple = read(0);
     for (let i: number = 1; i <= 256; i++) {
       const p: AutoMovieVector3Tuple = read(i / 256);
-      sum += AutoMovieEngineSolidVector.norm(
-        AutoMovieEngineSolidVector.sub(p, last),
+      sum += AutoMovieCoreSolidVector.norm(
+        AutoMovieCoreSolidVector.sub(p, last),
       );
       last = p;
     }
@@ -340,7 +340,7 @@ function make(): IAutoMovieHumanHandForm {
             humanHandWebRootOf(d.order, arcs[i]!, fingerRing),
           ),
   );
-  const smooth = AutoMovieEngineEnvelope.prepareSmooth();
+  const smooth = AutoMovieCoreEnvelope.prepareSmooth();
   function opening(a: number, t: number): AutoMovieVector3Tuple {
     const along: number = wrap(t - palmar);
     const own: number =
@@ -373,16 +373,16 @@ function make(): IAutoMovieHumanHandForm {
   // and its webs' crests, each read with the parent's own surface there, so
   // every column of the webs descends from the ring to the child.
   function armOutward(t: number): AutoMovieVector3Tuple {
-    return AutoMovieEngineVector3.normalizeTuple(
-      AutoMovieEngineSolidVector.sub(
+    return AutoMovieCoreVector3.normalizeTuple(
+      AutoMovieCoreSolidVector.sub(
         opening(prior.branch, t),
         opening(prior.branch - OUTWARD_STEP, t),
       ),
     );
   }
   function palmOutward(t: number): AutoMovieVector3Tuple {
-    return AutoMovieEngineVector3.normalizeTuple(
-      AutoMovieEngineSolidVector.sub(
+    return AutoMovieCoreVector3.normalizeTuple(
+      AutoMovieCoreSolidVector.sub(
         fingerRing(t),
         palmReader.point(1 - OUTWARD_STEP / toward, -t),
       ),

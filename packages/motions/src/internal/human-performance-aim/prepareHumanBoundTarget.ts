@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionTarget,
@@ -39,7 +39,7 @@ export function prepareHumanBoundTarget(
         type: "world",
         transform: {
           position: place,
-          rotation: AutoMovieEngineQuaternion.identity(),
+          rotation: AutoMovieCoreQuaternion.identity(),
         },
       });
   }

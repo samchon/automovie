@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -20,12 +20,12 @@ export function rotateRecoveryCameraFrame(
       ? (radians / Math.PI) * 180
       : (radians * 180) / Math.PI;
   const increment: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(
+    AutoMovieCoreQuaternion.prepareAxisAngle(
       { x: step[0]!, y: step[1]!, z: step[2]! },
     )(degrees);
   const rotation: number[] = new Array<number>(9);
   for (let column: number = 0; column < 3; column++) {
-    const value: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const value: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       increment,
       { x: frame[column]!, y: frame[3 + column]!, z: frame[6 + column]! },
     );

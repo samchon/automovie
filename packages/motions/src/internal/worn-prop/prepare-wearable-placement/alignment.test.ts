@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanTrunk,
@@ -32,17 +32,17 @@ function socket(degrees: number): IAutoMovieAffordance {
 
 /** The unit part of `v` square to the unit `axis`. */
 function square(v: IAutoMovieVector3, axis: IAutoMovieVector3): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(
+  return AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(
       v,
-      AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(v, axis)),
+      AutoMovieCoreVector3.scale(axis, AutoMovieCoreVector3.dot(v, axis)),
     ),
   );
 }
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
   assert.ok(
-    AutoMovieEngineVector3.distance(actual, expected) < 1e-9,
+    AutoMovieCoreVector3.distance(actual, expected) < 1e-9,
     `${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`,
   );
 }
@@ -61,10 +61,10 @@ function lays(
 ): IAutoMovieQuaternion {
   const at: IAutoMovieMotionHumanTrunk.IRegionResult = { point: ZERO, normal };
   const rotation: IAutoMovieQuaternion = alignment(wear)(at, yaw);
-  const into: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(wear.frame.rotation, UP);
-  const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(normal, -1);
-  near(AutoMovieEngineQuaternion.rotateVector(rotation, into), inward);
-  near(AutoMovieEngineQuaternion.rotateVector(rotation, square(front, into)), square(target, inward));
+  const into: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(wear.frame.rotation, UP);
+  const inward: IAutoMovieVector3 = AutoMovieCoreVector3.scale(normal, -1);
+  near(AutoMovieCoreQuaternion.rotateVector(rotation, into), inward);
+  near(AutoMovieCoreQuaternion.rotateVector(rotation, square(front, into)), square(target, inward));
   return rotation;
 }
 
@@ -80,7 +80,7 @@ describe("alignment", () => {
     // A socket whose +Y is the badge's +Z, worn into a forward-facing chest.
     const ahead: IAutoMovieQuaternion = lays(socket(90), FRONT, 0, UP, UP);
     const turned: IAutoMovieQuaternion = lays(socket(90), FRONT, 137, UP, UP);
-    assert.ok(Math.abs(AutoMovieEngineQuaternion.dot(ahead, turned)) > 1 - 1e-12);
+    assert.ok(Math.abs(AutoMovieCoreQuaternion.dot(ahead, turned)) > 1 - 1e-12);
   });
 
   test("names the front by the socket's tip toward Z, past 0.9 of it", () => {

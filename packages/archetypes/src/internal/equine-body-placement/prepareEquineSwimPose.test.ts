@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineKinematics, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreKinematics, AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion, IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -12,7 +12,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 
 describe("prepareEquineSwimPose", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 73));
-  const neutral: readonly (IAutoMovieTransform | undefined)[] = AutoMovieEngineKinematics.prepareArticulatedRig(
+  const neutral: readonly (IAutoMovieTransform | undefined)[] = AutoMovieCoreKinematics.prepareArticulatedRig(
     prepareOfQuadrupedSkeletonArchetype(horse)(horse),
   )
     .demand()
@@ -20,7 +20,7 @@ describe("prepareEquineSwimPose", (): void => {
   const pose = prepareEquineSwimPose(neutral);
   const placement: IAutoMovieTransform = {
     translation: { x: 1, y: -0.8, z: 4 },
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(40),
+    rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(40),
     scale: { x: 1, y: 1, z: 1 },
   };
   const phases = { leftFore: 0, rightFore: 0.5, leftHind: 0.25, rightHind: 0.75 };
@@ -28,7 +28,7 @@ describe("prepareEquineSwimPose", (): void => {
   const degrees = (q: IAutoMovieQuaternion): number => (2 * Math.acos(Math.min(1, Math.abs(q.w))) * 180) / Math.PI;
   /** The angle between two rotations, degrees. */
   const between = (p: IAutoMovieQuaternion | undefined, q: IAutoMovieQuaternion | undefined): number =>
-    p === undefined || q === undefined ? Number.NaN : degrees(AutoMovieEngineQuaternion.multiply(p, AutoMovieEngineQuaternion.inverse(q)));
+    p === undefined || q === undefined ? Number.NaN : degrees(AutoMovieCoreQuaternion.multiply(p, AutoMovieCoreQuaternion.inverse(q)));
 
   test("places the neutral trunk by the placement", (): void => {
     const trunk = neutral[QUADRUPED_SKELETON_INDEX.trunk];

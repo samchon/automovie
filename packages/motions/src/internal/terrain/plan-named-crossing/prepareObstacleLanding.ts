@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -43,14 +43,14 @@ export function prepareObstacleLanding(
     const world: IAutoMovieRigidTransform = reader.frame(context.offset);
     const placed: IAutoMovieRigidTransform = {
       position: frame.local(world.position),
-      rotation: AutoMovieEngineQuaternion.multiply(
+      rotation: AutoMovieCoreQuaternion.multiply(
         humanFrameTurn(-context.entry.posture.yaw),
         world.rotation,
       ),
     };
     const extents: IAutoMoviePhysicalShapeBounds.IResult[] = shapes.map(
       (shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShapeBounds.IResult =>
-        AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(placed),
+        AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(placed),
     );
     const far: number = Math.max(
     ...extents.map(

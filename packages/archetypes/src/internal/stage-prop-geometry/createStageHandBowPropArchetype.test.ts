@@ -2,7 +2,7 @@ import type { IAutoMovieResult } from "@automovie/interface";
 
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { BOW_RISER } from "./BOW_RISER";
 import { createStageHandBowPropArchetype } from "./createStageHandBowPropArchetype";
@@ -61,7 +61,7 @@ test("rests the lower limb's tilted capsule on the floor", (): void => {
     const { length, r, string } = figures(bow);
     const limb = bow.parts.find((part): boolean => part.id === "lowerLimb");
     if (limb?.geometry.type !== "primitive" || limb.transform === null) assert.fail(kind);
-    const axis = AutoMovieEngineQuaternion.rotateVector(limb.transform.rotation, { x: 0, y: 1, z: 0 });
+    const axis = AutoMovieCoreQuaternion.rotateVector(limb.transform.rotation, { x: 0, y: 1, z: 0 });
     const fade: number = kind === "longbow" ? 0 : (length * BOW_RISER) / 2;
     const half: number = Math.hypot(length / 2 - fade, string) / 2;
     const low: number = limb.transform.translation.y - Math.abs(axis.y) * half;

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionFlight,
-  type IAutoMovieEngineKernelError,
-} from "@automovie/engine";
+  AutoMovieCoreMotionFlight,
+  type IAutoMovieCoreKernelError,
+} from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieEntity,
@@ -23,7 +23,7 @@ export namespace AutoMovieMotionAircraft {
     entity: IAutoMovieEntity<Link>;
 
     /** The start, ordered flight legs and admission limits. */
-    course: AutoMovieEngineMotionFlight.IProps;
+    course: AutoMovieCoreMotionFlight.IProps;
 
     /**
      * The link that carries the propeller's blades: a free continuous joint
@@ -36,7 +36,7 @@ export namespace AutoMovieMotionAircraft {
   export interface IAlong<
     Link extends string,
   >
-    extends AutoMovieEngineMotionFlight.IAlong {
+    extends AutoMovieCoreMotionFlight.IAlong {
     /** The rig whose origin follows the trajectory, with +Y up and +Z forward. */
     entity: IAutoMovieEntity<Link>;
 
@@ -61,7 +61,7 @@ export namespace AutoMovieMotionAircraft {
 
   /** A finding about the authored course or a named propeller. */
   export type IError =
-    | IAutoMovieEngineKernelError<AutoMovieEngineMotionFlight.RefusalKind>
+    | IAutoMovieCoreKernelError<AutoMovieCoreMotionFlight.RefusalKind>
     | IPropellerError;
 
   /** The bound attempted motion and any findings about its course or rig. */

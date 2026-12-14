@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -12,7 +12,7 @@ export function prepareAt(
   from: IAutoMovieVector3,
   velocity: IAutoMovieVector3,
 ): (t: number) => IAutoMovieVector3 {
-  const fall: number = 0.5 * AutoMovieEngineGravity.STANDARD;
+  const fall: number = 0.5 * AutoMovieCoreGravity.STANDARD;
   return (t: number): IAutoMovieVector3 => ({
     x: from.x + velocity.x * t,
     y: from.y + velocity.y * t - fall * t * t,

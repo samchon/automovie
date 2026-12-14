@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanOperateDrive,
@@ -131,8 +131,8 @@ export function* affordanceCases(
       let worst: IAffordanceCasesWorst = { value: 0, time: ready };
       for (let t: number = ready; t <= relax + 1e-9; t += 1 / 24) {
         const want: IAutoMovieVector3 = stateAt(smooth(t)).point;
-        const gap: number = AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(surfaceAt(t), want),
+        const gap: number = AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(surfaceAt(t), want),
         );
         if (gap > worst.value) worst = { value: gap, time: t };
       }
@@ -145,20 +145,20 @@ export function* affordanceCases(
         },
       ];
       if (mechanism.kind === "button") {
-        const travel: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const travel: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
           surfaceAt(end),
           surfaceAt(start),
         );
         const angle: number =
-          AutoMovieEngineVector3.length(travel) < 1e-6
+          AutoMovieCoreVector3.length(travel) < 1e-6
             ? 180
             : (Math.acos(
                 Math.max(
                   -1,
                   Math.min(
                     1,
-                    AutoMovieEngineVector3.dot(
-                      AutoMovieEngineVector3.normalize(travel),
+                    AutoMovieCoreVector3.dot(
+                      AutoMovieCoreVector3.normalize(travel),
                       {
                         x: 0,
                         y: 0,
@@ -181,21 +181,21 @@ export function* affordanceCases(
       }
       if (mechanism.kind === "knob") {
         function turn(t: number) {
-          return bonesOf(t)[AutoMovieEngineBoneIndex.rightHand]!.worldRotation;
+          return bonesOf(t)[AutoMovieCoreBoneIndex.rightHand]!.worldRotation;
         }
         // The shorter of the two quaternions of one rotation (w >= 0), so a
         // turn reads within a half circle either way and not as its
         // complement past it.
-        const raw: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        const raw: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
           turn(end),
-          AutoMovieEngineQuaternion.inverse(turn(start)),
+          AutoMovieCoreQuaternion.inverse(turn(start)),
         );
         const delta: IAutoMovieQuaternion =
           raw.w < 0 ? { x: -raw.x, y: -raw.y, z: -raw.z, w: -raw.w } : raw;
         const twist: number =
           (2 *
             Math.atan2(
-              AutoMovieEngineVector3.dot(
+              AutoMovieCoreVector3.dot(
                 { x: delta.x, y: delta.y, z: delta.z },
                 towardPerformer,
               ),

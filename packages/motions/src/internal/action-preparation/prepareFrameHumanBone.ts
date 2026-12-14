@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -18,11 +18,11 @@ export function prepareFrameHumanBone(
 ): (
   bones: IAutoMovieSkeletonPoseResolution.IReading,
 ) => IAutoMovieRigidTransform {
-  const place: number = AutoMovieEngineBoneIndex[bone];
+  const place: number = AutoMovieCoreBoneIndex[bone];
   const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand =
     body.poseResolution.prepareBones([bone]);
   return (
     bones: IAutoMovieSkeletonPoseResolution.IReading,
   ): IAutoMovieRigidTransform =>
-    AutoMovieEngineRigidTransform.bone(demand.read(bones)[place]!);
+    AutoMovieCoreRigidTransform.bone(demand.read(bones)[place]!);
 }

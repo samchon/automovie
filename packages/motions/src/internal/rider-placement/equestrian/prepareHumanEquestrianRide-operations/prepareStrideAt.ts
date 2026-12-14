@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import type { IStrideWindow } from "./IStrideWindow";
 
@@ -10,7 +10,7 @@ export function prepareStrideAt(
   strides: readonly IStrideWindow[],
 ): (t: number) => IStrideWindow | undefined {
   const firstAfter: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       strides.length,
       (i: number): number => strides[i]!.times[0]!,
     );

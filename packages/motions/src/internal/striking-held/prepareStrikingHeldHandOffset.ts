@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieQuaternion,
@@ -27,18 +27,18 @@ export function prepareStrikingHeldHandOffset(
   const align: ReturnType<typeof prepareAlignHumanHandSurface> =
     prepareAlignHumanHandSurface({ normal: tool.axis, forward: tool.edge });
   return (axis: IAutoMovieVector3, edge: IAutoMovieVector3) => {
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(axis);
+    const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(axis);
     const rotation: IAutoMovieQuaternion = align({
       normal: along,
       forward: readStrikingHeldEdgeDirection(along, edge),
     });
-    const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const offset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       rotation,
       local,
     );
     return (at: IAutoMovieVector3): IAutoMovieMotionHumanStrikingHeld.IHandFrame => ({
       rotation: { ...rotation },
-      point: AutoMovieEngineVector3.subtract(at, offset),
+      point: AutoMovieCoreVector3.subtract(at, offset),
     });
   };
 }

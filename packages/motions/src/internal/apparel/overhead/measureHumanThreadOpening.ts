@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineMeshPath,
-  AutoMovieEnginePlanarGeometry,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreMeshPath,
+  AutoMovieCorePlanarGeometry,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieMotionError,
@@ -28,27 +28,27 @@ import { refuse } from "./measure-human-thread-opening/refuse";
 export function measureHumanThreadOpening(
   rim: readonly IAutoMovieVector3[],
 ): IAutoMovieResult<IAutoMovieMotionHumanReach.IThreadOpening, IAutoMovieMotionError, null> {
-  const limit: number = AutoMovieEngineFilmTolerance.REFINEMENT;
+  const limit: number = AutoMovieCoreFilmTolerance.REFINEMENT;
   if (rim.length < 3)
     return refuse(rim.length, "the material rim needs at least three vertices");
 
-  const origin: IAutoMovieVector3 = AutoMovieEngineVector3.mean(rim);
+  const origin: IAutoMovieVector3 = AutoMovieCoreVector3.mean(rim);
   const offsets: IAutoMovieVector3[] = rim.map(
     (point: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(point, origin),
+      AutoMovieCoreVector3.subtract(point, origin),
   );
-  const [nx, ny, nz]: AutoMovieVector3Tuple = AutoMovieEngineMeshPath.newell(
-    offsets.map(AutoMovieEngineVector3.toTuple),
+  const [nx, ny, nz]: AutoMovieVector3Tuple = AutoMovieCoreMeshPath.newell(
+    offsets.map(AutoMovieCoreVector3.toTuple),
   );
   const area: IAutoMovieVector3 = { x: nx, y: ny, z: nz };
-  if (AutoMovieEngineVector3.length(area) <= limit * limit)
+  if (AutoMovieCoreVector3.length(area) <= limit * limit)
     return refuse(null, "the material rim encloses no resolvable area");
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(area);
+  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(area);
   let deviation: number = 0;
   for (const offset of offsets)
     deviation = Math.max(
       deviation,
-      Math.abs(AutoMovieEngineVector3.dot(offset, normal)),
+      Math.abs(AutoMovieCoreVector3.dot(offset, normal)),
     );
   if (deviation > limit)
     return refuse(
@@ -56,28 +56,28 @@ export function measureHumanThreadOpening(
       `the material rim departs from its plane by more than ${limit} m`,
     );
 
-  const edge: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const edge: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     offsets[1]!,
     offsets[0]!,
   );
-  const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const tangent: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     edge,
     normal,
-    -AutoMovieEngineVector3.dot(edge, normal),
+    -AutoMovieCoreVector3.dot(edge, normal),
   );
-  if (AutoMovieEngineVector3.length(tangent) === 0)
+  if (AutoMovieCoreVector3.length(tangent) === 0)
     return refuse(null, "the material rim begins with a collapsed projected edge");
-  const x: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(tangent);
-  const y: IAutoMovieVector3 = AutoMovieEngineVector3.cross(normal, x);
+  const x: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(tangent);
+  const y: IAutoMovieVector3 = AutoMovieCoreVector3.cross(normal, x);
   const projected: IAutoMovieVector3[] = offsets.map(
     (offset: IAutoMovieVector3): IAutoMovieVector3 => ({
-      x: AutoMovieEngineVector3.dot(offset, x),
-      y: AutoMovieEngineVector3.dot(offset, y),
+      x: AutoMovieCoreVector3.dot(offset, x),
+      y: AutoMovieCoreVector3.dot(offset, y),
       z: 0,
     }),
   );
-  const polygon: typeof AutoMovieEnginePlanarGeometry =
-    AutoMovieEnginePlanarGeometry;
+  const polygon: typeof AutoMovieCorePlanarGeometry =
+    AutoMovieCorePlanarGeometry;
   if (
     polygon.polygonShortestEdge(projected) === 0 ||
     !polygon.polygonIsSimple(projected)
@@ -99,14 +99,14 @@ export function measureHumanThreadOpening(
       return refuse(null, "the projected material rim doubles back along an edge");
     clearance = Math.min(
       clearance,
-      AutoMovieEngineMath.preparePointSegmentDistance(first, last)(point),
+      AutoMovieCoreMath.preparePointSegmentDistance(first, last)(point),
     );
   }
   if (clearance === 0)
     return refuse(clearance, "the projected centroid has no clearance from the rim");
   const value: IAutoMovieMotionHumanReach.IThreadOpening = {
-    centre: AutoMovieEngineVector3.addScaled(
-      AutoMovieEngineVector3.addScaled(origin, x, centre.x),
+    centre: AutoMovieCoreVector3.addScaled(
+      AutoMovieCoreVector3.addScaled(origin, x, centre.x),
       y,
       centre.y,
     ),

@@ -1,12 +1,12 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
 import { prepareHumanArmShapeBoxDistance } from "./prepareHumanArmShapeBoxDistance";
 
-const ID = AutoMovieEngineQuaternion.identity();
+const ID = AutoMovieCoreQuaternion.identity();
 
 describe("prepareHumanArmShapeBoxDistance", () => {
   test("returns -Infinity for non-hull shapes and exact signed box distance for translated/rotated hulls", () => {
@@ -57,8 +57,8 @@ describe("prepareHumanArmShapeBoxDistance", () => {
   });
 
   test("matches direct quaternion-inverse unturn bit-for-bit under combined pose and shape-transform rotations and precomputed hullBox", () => {
-    const poseRot = AutoMovieEngineQuaternion.normalize({ x: 0.3, y: -0.5, z: 0.4, w: 0.7 });
-    const shapeRot = AutoMovieEngineQuaternion.normalize({ x: -0.2, y: 0.6, z: -0.3, w: 0.7 });
+    const poseRot = AutoMovieCoreQuaternion.normalize({ x: 0.3, y: -0.5, z: 0.4, w: 0.7 });
+    const shapeRot = AutoMovieCoreQuaternion.normalize({ x: -0.2, y: 0.6, z: -0.3, w: 0.7 });
     const posePos = { x: 1.25, y: -0.75, z: 2.5 };
     const shapePos = { x: -0.15, y: 0.35, z: -0.2 };
     const points = [
@@ -94,12 +94,12 @@ describe("prepareHumanArmShapeBoxDistance", () => {
     const invPoseRot = { x: -poseRot.x, y: -poseRot.y, z: -poseRot.z, w: poseRot.w };
     const invShapeRot = { x: -shapeRot.x, y: -shapeRot.y, z: -shapeRot.z, w: shapeRot.w };
     const reference = (p: { x: number; y: number; z: number }): number => {
-      const inSeg = AutoMovieEngineQuaternion.rotateVector(invPoseRot, {
+      const inSeg = AutoMovieCoreQuaternion.rotateVector(invPoseRot, {
         x: p.x - posePos.x,
         y: p.y - posePos.y,
         z: p.z - posePos.z,
       });
-      const local = AutoMovieEngineQuaternion.rotateVector(invShapeRot, {
+      const local = AutoMovieCoreQuaternion.rotateVector(invShapeRot, {
         x: inSeg.x - shapePos.x,
         y: inSeg.y - shapePos.y,
         z: inSeg.z - shapePos.z,

@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, throwsError, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
@@ -225,7 +225,7 @@ describe("audit human signature", () => {
           bones: () => () =>
             resolvedBones(
               [["head", { x: 0, y: 1.6, z: 0 }]],
-              AutoMovieEngineQuaternion.prepareAxisAngle({
+              AutoMovieCoreQuaternion.prepareAxisAngle({
                 x: axis === "x" ? 1 : 0,
                 y: axis === "y" ? 1 : 0,
                 z: 0,
@@ -349,7 +349,7 @@ describe("audit human signature", () => {
         still.body === body &&
         still.yaw === 0 &&
         AutoMovieMotionHumanSignature.prepareBones(still)(0)[
-          AutoMovieEngineBoneIndex.hips
+          AutoMovieCoreBoneIndex.hips
         ] !== undefined, "the reader");
     const mass: IAutoMovieVector3 =
       AutoMovieMotionHumanSignature.prepareCentre(still)(0);

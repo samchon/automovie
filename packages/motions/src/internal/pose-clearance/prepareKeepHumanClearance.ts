@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionChain,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionChain,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -99,8 +99,8 @@ export function prepareKeepHumanClearance<Instant extends string>(
       ...measured,
       prepared,
       place: prepareHumanChainPlace(context.body, prepared),
-      reach: prepareFirstHumanBinding((): ReturnType<typeof AutoMovieEngineMotionChain.prepareReach> =>
-        AutoMovieEngineMotionChain.prepareReach({
+      reach: prepareFirstHumanBinding((): ReturnType<typeof AutoMovieCoreMotionChain.prepareReach> =>
+        AutoMovieCoreMotionChain.prepareReach({
           chain: prepared.links,
           point: measured.profile[0]!.offset,
           solver: KEEP_SOLVER,
@@ -235,7 +235,7 @@ export function prepareKeepHumanClearance<Instant extends string>(
     },
     tolerance: {
       kind: "absolute",
-      absolute: AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+      absolute: AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
     },
     maxKnots: humanSampledKnotLimit(end - start, HUMAN_ARM_TRAJECTORY_STEP),
   });
@@ -270,7 +270,7 @@ export function prepareKeepHumanClearance<Instant extends string>(
               (
                 time: number,
                 k: number,
-              ): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+              ): AutoMovieCoreMotionKeyCurve.IVectorKey => {
                 const values: readonly number[] = knots.values[k]!;
                 return {
                   type: k === 0 || k === last ? "stop" : "pass",

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
@@ -249,16 +249,16 @@ export function prepareCustodyPush<Instant extends string>(
     name: `custody.push:${props.carrier}:handles`,
     target: { type: "root", entity: props.carrier },
   };
-  const bind: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
-    AutoMovieEngineRigidTransform.prepareRelative(measured.entry);
-  const local: ReturnType<typeof AutoMovieEngineRigidTransform.prepareLocalPoint> =
-    AutoMovieEngineRigidTransform.prepareLocalPoint(measured.entry);
+  const bind: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
+    AutoMovieCoreRigidTransform.prepareRelative(measured.entry);
+  const local: ReturnType<typeof AutoMovieCoreRigidTransform.prepareLocalPoint> =
+    AutoMovieCoreRigidTransform.prepareLocalPoint(measured.entry);
   const openingKey: IContactKey = keys[0]!;
   const openingFrame: IAutoMovieRigidTransform = openingKey.frame;
-  const bindOpening: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
-    AutoMovieEngineRigidTransform.prepareRelative(openingFrame);
-  const localOpening: ReturnType<typeof AutoMovieEngineRigidTransform.prepareLocalPoint> =
-    AutoMovieEngineRigidTransform.prepareLocalPoint(openingFrame);
+  const bindOpening: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
+    AutoMovieCoreRigidTransform.prepareRelative(openingFrame);
+  const localOpening: ReturnType<typeof AutoMovieCoreRigidTransform.prepareLocalPoint> =
+    AutoMovieCoreRigidTransform.prepareLocalPoint(openingFrame);
   const stopped: IAutoMovieMotionHumanPropReader = {
     ...measured.reader,
     frame: (): IAutoMovieRigidTransform => openingFrame,
@@ -294,9 +294,9 @@ export function prepareCustodyPush<Instant extends string>(
       position: chosen.wrist.point,
       rotation: chosen.wrist.rotation,
     });
-    const contactLocal = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(wrist.rotation),
-      AutoMovieEngineVector3.subtract(handle.frame.translation, wrist.position),
+    const contactLocal = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(wrist.rotation),
+      AutoMovieCoreVector3.subtract(handle.frame.translation, wrist.position),
     );
     const hangBend = AutoMovieMotionHumanBend.prepareHang(
       context.body,

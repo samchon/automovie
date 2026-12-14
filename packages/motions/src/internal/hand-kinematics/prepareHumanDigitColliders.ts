@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -36,7 +36,7 @@ export function prepareHumanDigitColliders(
           (shape: IAutoMoviePhysicalShape): IDigitShape => ({
             sphere: prepareHumanShapeFramingSphere(shape),
             distance:
-              AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape),
+              AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape),
           }),
         ),
       },

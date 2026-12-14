@@ -1,4 +1,4 @@
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import { AutoMovieCoreRomTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -49,7 +49,7 @@ export function prepareFixedSeatFootSwing(
     if (supported(requested)) return requested;
     let near: number = 0;
     let far: number = requested;
-    while (Math.abs(far - near) > AutoMovieEngineRomTolerance) {
+    while (Math.abs(far - near) > AutoMovieCoreRomTolerance) {
       const trial: number = (near + far) / 2;
       if (supported(trial)) near = trial;
       else far = trial;

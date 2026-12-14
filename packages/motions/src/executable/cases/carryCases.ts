@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidSocket,
@@ -80,7 +80,7 @@ export function* carryCases(
             part: c.part,
             start: c.start,
             z: bonesOf(t)[
-              AutoMovieEngineBoneIndex[
+              AutoMovieCoreBoneIndex[
                 c.part === "leftFoot" ? "leftFoot" : "rightFoot"
               ]
             ]!.worldPosition.z,
@@ -106,10 +106,10 @@ export function* carryCases(
       // The trunk's lean against the start.
       function chest(t: number): IAutoMovieVector3 {
         const bones = bonesOf(t);
-        return AutoMovieEngineVector3.subtract(
-          bones[AutoMovieEngineBoneIndex.upperChest]?.worldPosition ??
-            bones[AutoMovieEngineBoneIndex.chest]!.worldPosition,
-          bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
+        return AutoMovieCoreVector3.subtract(
+          bones[AutoMovieCoreBoneIndex.upperChest]?.worldPosition ??
+            bones[AutoMovieCoreBoneIndex.chest]!.worldPosition,
+          bones[AutoMovieCoreBoneIndex.hips]!.worldPosition,
         );
       }
       // The walk sways the chest over the hips once a stride, so the lean is
@@ -122,14 +122,14 @@ export function* carryCases(
       const SAMPLES: number = 48;
       let mean: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
       for (let i: number = 0; i < SAMPLES; i++)
-        mean = AutoMovieEngineVector3.add(
+        mean = AutoMovieCoreVector3.add(
           mean,
-          AutoMovieEngineVector3.scale(
+          AutoMovieCoreVector3.scale(
             chest(stride[0] + ((i + 0.5) / SAMPLES) * (stride[1] - stride[0])),
             1 / SAMPLES,
           ),
         );
-      const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const shift: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         mean,
         chest(0),
       );
@@ -162,7 +162,7 @@ export function* carryCases(
           {
             bone: number;
             place: ReturnType<
-              typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+              typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
             >;
           }
         > = {
@@ -172,14 +172,14 @@ export function* carryCases(
         function socketPlace(side: AutoMovieHumanSide): {
           bone: number;
           place: ReturnType<
-            typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+            typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
           >;
         } {
           const frame = who.body.surfaces.sockets[name(side)];
           return {
-            bone: AutoMovieEngineBoneIndex[frame.bone],
+            bone: AutoMovieCoreBoneIndex[frame.bone],
             place:
-              AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+              AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
                 frame,
               ),
           };
@@ -198,8 +198,8 @@ export function* carryCases(
           segment.offset +
           segment.motion.events.find((e) => e.name === "held")!.time;
         for (let t: number = held; t <= segment.end + 1e-9; t += 1 / 24) {
-          const d: number = AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(
+          const d: number = AutoMovieCoreVector3.length(
+            AutoMovieCoreVector3.subtract(
               surface("left", t),
               surface("right", t),
             ),

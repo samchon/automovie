@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieChain,
@@ -144,8 +144,8 @@ describe("coupled support walk", () => {
   ): IAutoMovieVector3 {
     const frame: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
       body.surfaces.regions[name];
-    return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(
-      bones[AutoMovieEngineBoneIndex[frame.bone]]!,
+    return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(
+      bones[AutoMovieCoreBoneIndex[frame.bone]]!,
     );
   }
 
@@ -180,7 +180,7 @@ describe("coupled support walk", () => {
         helped: take.bones(CAST.helped)(middle),
       };
       for (const [role, palm, held] of holds) {
-        const gap: number = AutoMovieEngineVector3.distance(
+        const gap: number = AutoMovieCoreVector3.distance(
           region(bodies[role], bones[role], palm),
           region(bodies.helped, bones.helped, held),
         );
@@ -194,7 +194,7 @@ describe("coupled support walk", () => {
         assert.ok(sole >= -FOOTING && sole <= FOOTING, `${label}: the ${role} stands on the floor, its lowest sole at ${sole.toFixed(3)} m`);
       }
       function across(role: HumanCoupledSupportWalkRole): number {
-        return bones[role][AutoMovieEngineBoneIndex.hips]!.worldPosition.x;
+        return bones[role][AutoMovieCoreBoneIndex.hips]!.worldPosition.x;
       }
       assert.ok(across("helper") > across("helped") && across("helped") > across("second"), `${label}: helper, helped and second stand side by side across the heading`);
     }

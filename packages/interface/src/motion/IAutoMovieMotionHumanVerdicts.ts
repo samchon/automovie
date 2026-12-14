@@ -39,11 +39,11 @@ import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegmen
  *   load-weighted contact centre lies under the centre of mass within 2 % of
  *   stature.
  * - `range`: every joint stays within its range of motion, within
- *   `AutoMovieEngineRomTolerance` (0.01 degrees).
+ *   `AutoMovieCoreRomTolerance` (0.01 degrees).
  * - `unloaded`: a foot no plant on the ground holds dorsiflexes no further than
  *   an ankle bearing no weight does
- *   (`AutoMovieEngineAnkleDorsiflexion.unloaded`), within
- *   `AutoMovieEngineRomTolerance`.
+ *   (`AutoMovieCoreAnkleDorsiflexion.unloaded`), within
+ *   `AutoMovieCoreRomTolerance`.
  * - `turn`: no bone snaps by more than 5 degrees, the turn left once an interval
  *   is halved until a smooth turn is gone.
  * - `partner`: two people do not pass more than 10 mm into each other.

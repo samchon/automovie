@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
@@ -34,11 +34,11 @@ export function humanNeutralTurnFrame(
     humanNeutralTurnPerpendicular(toSide, to),
   );
   const angle: number = Math.atan2(
-    AutoMovieEngineSolidVector.dot(
-      AutoMovieEngineSolidVector.cross(carried, wanted),
+    AutoMovieCoreSolidVector.dot(
+      AutoMovieCoreSolidVector.cross(carried, wanted),
       to,
     ),
-    AutoMovieEngineSolidVector.dot(carried, wanted),
+    AutoMovieCoreSolidVector.dot(carried, wanted),
   );
   return humanSkeletonMathMultiply(
     humanSkeletonMathFromAxisAngle(to, (angle * 180) / Math.PI),

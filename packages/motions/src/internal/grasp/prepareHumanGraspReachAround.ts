@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import type { IHumanGraspFrame } from "./IHumanGraspFrame";
@@ -14,10 +14,10 @@ export function prepareHumanGraspReachAround<Target extends IHumanGraspFrame>(
   target: Target,
 ): (turn: number) => Target {
   const about: (angle: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(target.axis);
+    AutoMovieCoreQuaternion.prepareAxisAngle(target.axis);
   return (turn: number): Target => ({
     ...target,
-    approach: AutoMovieEngineQuaternion.rotateVector(
+    approach: AutoMovieCoreQuaternion.rotateVector(
       about(turn),
       target.approach,
     ),

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 
 import type { IRunBody } from "./IRunBody";
 import { runSpeed } from "./runSpeed";
@@ -14,7 +14,7 @@ const BODY: IRunBody = { measure: { hipHeight: HIP } };
 describe("runSpeed", () => {
   test("runs each pace at its Froude number, v = sqrt(Fr g l)", () => {
     // Froude numbers of the jog, run and sprint: 0.6, 1.3 and 5.
-    const g: number = AutoMovieEngineGravity.STANDARD;
+    const g: number = AutoMovieCoreGravity.STANDARD;
     for (const [pace, froude] of [
       ["jog", 0.6],
       ["run", 1.3],

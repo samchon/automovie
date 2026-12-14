@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -87,7 +87,7 @@ export function prepareSearchHumanBendSearch(
     armBoth,
     armUpper,
     place,
-    solve: AutoMovieEngineKinematics.prepareHingedArmArticulation({}),
+    solve: AutoMovieCoreKinematics.prepareHingedArmArticulation({}),
   } as const;
   return (
     placed: Pick<IAutoMovieMotionHumanBend.ISolve, "posture" | "trunk">,
@@ -108,8 +108,8 @@ export function prepareSearchHumanBendSearch(
       cutoff?: number,
     ): IHumanBendSearchCandidate | string => {
       if (chain === null || neutral === null) return "the rig has no arm chain";
-      const distance: number = AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(goal.point, chain.shoulder),
+      const distance: number = AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(goal.point, chain.shoulder),
       );
       if (distance > chain.span)
         return `the wrist is ${distance.toFixed(3)} m from the shoulder and the arm is ${chain.span.toFixed(3)} m long`;

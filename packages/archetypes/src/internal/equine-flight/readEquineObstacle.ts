@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
@@ -25,19 +25,19 @@ export function readEquineObstacle(
     plan.when(span.from),
   );
   const start: IAutoMovieVector3 = origin.placement.translation;
-  const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const ahead: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     origin.placement.rotation,
     { x: 0, y: 0, z: 1 },
   );
   const obstacles: IEquineObstacleObstacle[] = [];
   for (const pole of footing?.poles ?? []) {
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const along: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       pole.to,
       pole.from,
     );
     const cross: number = ahead.x * along.z - ahead.z * along.x;
     if (cross === 0) continue;
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       pole.from,
       start,
     );

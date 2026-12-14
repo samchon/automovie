@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionJet } from "@automovie/engine";
+import { AutoMovieCoreMotionJet } from "@automovie/core";
 
 import type { AutoMovieMotionJellyfish } from "../../../entity/AutoMovieMotionJellyfish";
 
@@ -10,6 +10,6 @@ import type { AutoMovieMotionJellyfish } from "../../../entity/AutoMovieMotionJe
  */
 export function pulse(
   props: AutoMovieMotionJellyfish.IPulse,
-): ReturnType<typeof AutoMovieEngineMotionJet.prepare> {
-  return AutoMovieEngineMotionJet.prepare(props);
+): ReturnType<typeof AutoMovieCoreMotionJet.prepare> {
+  return AutoMovieCoreMotionJet.prepare(props);
 }

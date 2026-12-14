@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -29,10 +29,10 @@ describe("linked", async () => {
     assert.equal(new Set(links.map(({ index }) => index)).size, bones.length);
     const seen: Set<number> = new Set();
     for (const { bone, index, above } of links) {
-      assert.equal(index, AutoMovieEngineBoneIndex[bone.bone]);
+      assert.equal(index, AutoMovieCoreBoneIndex[bone.bone]);
       if (bone.parent === null) assert.equal(above, undefined);
       else {
-        assert.equal(above, AutoMovieEngineBoneIndex[bone.parent!]);
+        assert.equal(above, AutoMovieCoreBoneIndex[bone.parent!]);
         assert.ok(seen.has(above!), `${bone.bone} after its parent`);
       }
       seen.add(index);
@@ -49,8 +49,8 @@ describe("linked", async () => {
         continue;
       }
       assert.equal(joint!.joint, declared);
-      assert.equal(joint!.parent, AutoMovieEngineBoneIndex[declared.parent as AutoMovieHumanoidBone]);
-      assert.deepEqual(joint!.anchor, AutoMovieEngineQuaternion.inverse(declared.childFrame.rotation));
+      assert.equal(joint!.parent, AutoMovieCoreBoneIndex[declared.parent as AutoMovieHumanoidBone]);
+      assert.deepEqual(joint!.anchor, AutoMovieCoreQuaternion.inverse(declared.childFrame.rotation));
       assert.equal(
         joint!.mobile !== undefined,
         declared.axes.length < 3 && declared.order === undefined,
@@ -61,7 +61,7 @@ describe("linked", async () => {
 
   test("keeps each bone's inverse rest rotation and clinical rest", () => {
     for (const { bone, inverse, neutral } of links) {
-      assert.deepEqual(inverse, AutoMovieEngineQuaternion.inverse(bone.rest.rotation));
+      assert.deepEqual(inverse, AutoMovieCoreQuaternion.inverse(bone.rest.rotation));
       assert.deepEqual(neutral, [
         rest(bone.bone, "flexion"),
         rest(bone.bone, "abduction"),
@@ -71,14 +71,14 @@ describe("linked", async () => {
   });
 
   test("starts below a bone with the given bone above it", () => {
-    const arm: IAutoMovieBone = body.bones[AutoMovieEngineBoneIndex.leftUpperArm]!;
+    const arm: IAutoMovieBone = body.bones[AutoMovieCoreBoneIndex.leftUpperArm]!;
     const below = linked(body, profile, arm, 99);
     assert.equal(below[0]!.bone, arm);
     assert.equal(below[0]!.above, 99);
     assert.deepEqual(
       below.map(({ index }) => index),
       links
-        .slice(links.findIndex(({ index }) => index === AutoMovieEngineBoneIndex.leftUpperArm))
+        .slice(links.findIndex(({ index }) => index === AutoMovieCoreBoneIndex.leftUpperArm))
         .slice(0, below.length)
         .map(({ index }) => index),
     );

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
@@ -44,7 +44,7 @@ export function prepareWornGraspKey(
   null
 > {
   const { context, held, world, at }: typeof props = props;
-  const hand: number = AutoMovieEngineBoneIndex[`${props.side}Hand`];
+  const hand: number = AutoMovieCoreBoneIndex[`${props.side}Hand`];
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
   const prepared: ReturnType<typeof prepareWearableSite> =
     prepareWearableSite(context.body, held.prop, at, context.offset);
@@ -80,24 +80,24 @@ export function prepareWornGraspKey(
   function key(
     wrist: IAutoMovieMotionHumanHand.IWrist,
   ): IAutoMovieMotionHumanGrasp.IKey {
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       wrist.rotation,
     );
     const position: IAutoMovieVector3 =
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         inverse,
-        AutoMovieEngineVector3.subtract(world.position, wrist.point),
+        AutoMovieCoreVector3.subtract(world.position, wrist.point),
       );
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      AutoMovieEngineQuaternion.multiply(inverse, world.rotation),
+    const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
+      AutoMovieCoreQuaternion.multiply(inverse, world.rotation),
     );
     // The wear socket in the hand's frame, from the wrist joint.
-    const socket: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const socket: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.add(
           world.position,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             world.rotation,
             wearing.socket,
           ),
@@ -108,13 +108,13 @@ export function prepareWornGraspKey(
     function keyed(degrees: number): IAutoMovieMotionHumanHand.IWrist {
       const worn: IAutoMovieRigidTransform = wearing.frame(degrees);
       const rotation: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(worn.rotation, turn),
+        AutoMovieCoreQuaternion.normalize(
+          AutoMovieCoreQuaternion.multiply(worn.rotation, turn),
         );
       return {
-        point: AutoMovieEngineVector3.subtract(
+        point: AutoMovieCoreVector3.subtract(
           worn.position,
-          AutoMovieEngineQuaternion.rotateVector(rotation, position),
+          AutoMovieCoreQuaternion.rotateVector(rotation, position),
         ),
         rotation,
       };
@@ -141,11 +141,11 @@ export function prepareWornGraspKey(
       const kept: number =
         props.clear === undefined ? 0 : Math.min(0, props.clear(keyedWrist));
       const miss: number =
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(
-            AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(
+            AutoMovieCoreVector3.add(
               fitted.worldPosition,
-              AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.rotateVector(
                 fitted.worldRotation,
                 socket,
               ),
@@ -169,11 +169,11 @@ export function prepareWornGraspKey(
       // region it is worn on.
       judge: (bones: IAutoMovieResolvedBones): number => {
         const fitted: IAutoMovieResolvedBone = bones[hand]!;
-        return AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(
-            AutoMovieEngineVector3.add(
+        return AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(
+            AutoMovieCoreVector3.add(
               fitted.worldPosition,
-              AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.rotateVector(
                 fitted.worldRotation,
                 socket,
               ),

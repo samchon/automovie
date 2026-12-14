@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 import { buildStageBladeConstruction } from "./buildStageBladeConstruction";
@@ -55,7 +55,7 @@ test("grips with one or both hands as asked and points along +Y at the tip", ():
   assert.equal(blade(1, true).affordance("grip").grip, "two-hand");
   const point = blade(1, false).affordance("point");
   assert.deepEqual(point.frame.translation, { x: 0, y: 1, z: 0 });
-  assert.ok(vclose(AutoMovieEngineQuaternion.rotateVector(point.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 1, z: 0 }, 1e-12));
+  assert.ok(vclose(AutoMovieCoreQuaternion.rotateVector(point.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 1, z: 0 }, 1e-12));
 });
 
 test("lays an edge on the shaft's front over its share of the length only when one is given", (): void => {
@@ -63,6 +63,6 @@ test("lays an edge on the shaft's front over its share of the length only when o
   const edge = sword.affordance("edge");
   assert.ok(vclose(edge.frame.translation, { x: 0, y: 0.6, z: 0.017 * 1.2 }, 1e-15));
   assert.ok(Math.abs((edge.length ?? Number.NaN) - 0.6) <= 1e-15);
-  assert.ok(vclose(AutoMovieEngineQuaternion.rotateVector(edge.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 }, 1e-12));
+  assert.ok(vclose(AutoMovieCoreQuaternion.rotateVector(edge.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 }, 1e-12));
   assert.equal(blade(1.2, false).affordances.some((affordance): boolean => affordance.id === "edge"), false);
 });

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -32,8 +32,8 @@ export function prepareGroundDefense(
       0,
     );
   if (!heading.success) return heading;
-  const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(heading.value.rotation),
+  const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(heading.value.rotation),
     p.velocity,
   );
   const along: number = tackle ? local.z : mirror * local.x;

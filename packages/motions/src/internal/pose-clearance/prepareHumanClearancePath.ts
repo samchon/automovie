@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieMotionHumanClearance } from "@automovie/interface";
 
 import type { IHumanClearancePath } from "./IHumanClearancePath";
@@ -115,7 +115,7 @@ export function prepareHumanClearancePath(
   }
   const whole: number = total;
   const after: (s: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       pieces.length,
       (k: number): number => pieces[k]!.start,
     );

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionEvent,
@@ -133,13 +133,13 @@ export function prepareBaseClimb<Instant extends string>(
 /** The bar follows film seconds, including both holds outside the course. */
 function carryCourse(plan: IHumanPlan, velocity: IAutoMovieVector3): IHumanPlan {
   const { still: _still, legsStill: _legsStill, ...moving } = plan;
-  const turn = AutoMovieEngineQuaternion.identity();
+  const turn = AutoMovieCoreQuaternion.identity();
   return {
     ...moving,
     ...transformPosture(plan, (posture, t) => {
-      const delta = AutoMovieEngineVector3.scale(velocity, t);
+      const delta = AutoMovieCoreVector3.scale(velocity, t);
       return humanSupportCarryPosture({
-        point: (point) => AutoMovieEngineVector3.add(point, delta),
+        point: (point) => AutoMovieCoreVector3.add(point, delta),
         turn, yaw: 0,
       }, posture);
     }),

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanSegment,
@@ -42,12 +42,12 @@ export function prepareStationaryHumanMaterial(
       sites.map((site) => site.second.bone),
     );
   const queries: readonly StationaryMaterial[] = sites.map(({ first: a, second: b }) => {
-    const own: number = AutoMovieEngineBoneIndex[a.bone];
-    const other: number = AutoMovieEngineBoneIndex[b.bone];
+    const own: number = AutoMovieCoreBoneIndex[a.bone];
+    const other: number = AutoMovieCoreBoneIndex[b.bone];
     const normalA =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceNormal(a);
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfaceNormal(a);
     const normalB =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceNormal(b);
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfaceNormal(b);
     const query = prepareHumanMaterialContactPair(
       first.performer.body,
       a.bone,
@@ -68,8 +68,8 @@ export function prepareStationaryHumanMaterial(
         tolerance,
       );
       return result !== undefined &&
-        AutoMovieEngineVector3.distance(result.second.point, a.point) <= radiusA &&
-        AutoMovieEngineVector3.distance(result.first.point, b.point) <= radiusB
+        AutoMovieCoreVector3.distance(result.second.point, a.point) <= radiusA &&
+        AutoMovieCoreVector3.distance(result.first.point, b.point) <= radiusB
         ? result
         : undefined;
     };

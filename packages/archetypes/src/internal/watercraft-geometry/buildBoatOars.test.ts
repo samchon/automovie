@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -61,14 +61,14 @@ describe("buildBoatOars", (): void => {
     const inboard: number = 0.7 + 0.0508;
     const outboard: number = (inboard * 18) / 7;
     for (const [side, sign] of [["left", 1], ["right", -1]] satisfies ["left" | "right", number][]) {
-      const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.create(sign * 0.7, 0.29, 0);
-      const blade: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(centre(boat, `blade-${side}`), pivot);
-      const handle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.create(sign * 0.7, 0.29, 0);
+      const blade: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(centre(boat, `blade-${side}`), pivot);
+      const handle: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         boat.affordance(`${side}Handle`).frame.translation,
         pivot,
       );
-      near(AutoMovieEngineVector3.length(blade), outboard - 0.55 / 2);
-      near(AutoMovieEngineVector3.length(handle), inboard - 0.12 / 2);
+      near(AutoMovieCoreVector3.length(blade), outboard - 0.55 / 2);
+      near(AutoMovieCoreVector3.length(handle), inboard - 0.12 / 2);
       near(blade.z, 0);
       near(handle.z, 0);
       near(blade.x * handle.y - blade.y * handle.x, 0);
@@ -78,9 +78,9 @@ describe("buildBoatOars", (): void => {
 
   test("rests the blade's upper root corner on the waterline", (): void => {
     const boat: Boat = oars();
-    const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.create(0.7, 0.29, 0);
-    const out: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(centre(boat, "blade-left"), pivot),
+    const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.create(0.7, 0.29, 0);
+    const out: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(centre(boat, "blade-left"), pivot),
     );
     const root: number = ((0.7 + 0.0508) * 18) / 7 - 0.55;
     // The upper corner stands half the blade's width above the loom, square to it.
@@ -100,8 +100,8 @@ describe("buildBoatOars", (): void => {
 
   test("lifts the blade's lower tip corner 0.1 m clear of the water over the hinge's travel", (): void => {
     const boat: Boat = oars();
-    const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.create(0.7, 0.29, 0);
-    const out: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(centre(boat, "blade-left"), pivot);
+    const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.create(0.7, 0.29, 0);
+    const out: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(centre(boat, "blade-left"), pivot);
     const travel: number | undefined = boat.affordance("leftOar").travel;
     assert.ok(travel !== undefined, "the hinge states its travel");
     const angle: number = Math.atan2(-out.y, out.x) - (travel * Math.PI) / 180;

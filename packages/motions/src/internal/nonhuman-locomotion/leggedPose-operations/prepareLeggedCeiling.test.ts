@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -20,7 +20,7 @@ test("a support removes a downward velocity jump before playback", (): void => {
   );
   assert.equal(reads, 3);
   for (const time of [18, 17.5, 17, 17.5, 18]) {
-    const expected: number = time === 17.5 ? AutoMovieEngineGravity.STANDARD / 8 : 0;
+    const expected: number = time === 17.5 ? AutoMovieCoreGravity.STANDARD / 8 : 0;
     assert.ok(nclose(height(time), expected, 1e-12));
   }
   assert.equal(reads, 3);

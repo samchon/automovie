@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionProfile,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionProfile,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionFixture,
@@ -96,8 +96,8 @@ export function elevator<Link extends string>(
       break;
     }
     const depart: number = trip.start + props.doorDuration;
-    const planned: ReturnType<typeof AutoMovieEngineMotionProfile.prepare> =
-      AutoMovieEngineMotionProfile.prepare({
+    const planned: ReturnType<typeof AutoMovieCoreMotionProfile.prepare> =
+      AutoMovieCoreMotionProfile.prepare({
         type: "jerk-limited",
         from: props.landings[at]!,
         to: props.landings[trip.to]!,
@@ -130,14 +130,14 @@ export function elevator<Link extends string>(
     ready = move.end + props.doorDuration;
   }
   const driving: ReturnType<
-    typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
-  > = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    typeof AutoMovieCoreKeyframeSearch.prepareFirstAfter
+  > = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
     moves.length,
     (index: number): number => moves[index]!.start,
   );
   const shutting: ReturnType<
-    typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
-  > = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    typeof AutoMovieCoreKeyframeSearch.prepareFirstAfter
+  > = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
     doors.length,
     (index: number): number => doors[index]!.start,
   );

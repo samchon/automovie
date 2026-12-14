@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionKeyCurve,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionKeyCurve,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBreath,
@@ -129,10 +129,10 @@ export function prepareBreath(
               bone,
               blend: "add",
               angles: keys.map(
-                (key: IBreathKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+                (key: IBreathKey): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
                   type: "stop",
                   time: key.time,
-                  value: AutoMovieEngineVector3.scale(angles, key.volume),
+                  value: AutoMovieCoreVector3.scale(angles, key.volume),
                 }),
               ),
             }),

@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import { AutoMovieCoreLoftChain } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanBodyCalibration,
@@ -25,8 +25,8 @@ export function humanCrotchBindingHeight(
   let low: number = Infinity;
   if (trunk !== undefined)
     for (const layer of trunk.layers) {
-      const ring: ReturnType<typeof AutoMovieEngineLoftChain.ring> =
-        AutoMovieEngineLoftChain.ring(trunk, layer.y, PHASES);
+      const ring: ReturnType<typeof AutoMovieCoreLoftChain.ring> =
+        AutoMovieCoreLoftChain.ring(trunk, layer.y, PHASES);
       if (ring.warnings !== undefined) warnings.push(...ring.warnings);
       if (!ring.success) return { ...ring, warnings };
       for (const p of ring.value)

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineTransform,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanProp,
@@ -29,13 +29,13 @@ export function pickUpBottle(
       y: height,
       z: shoulder.z + Math.sqrt(reach * reach - drop * drop) + radius,
     },
-    rotation: AutoMovieEngineQuaternion.identity(),
+    rotation: AutoMovieCoreQuaternion.identity(),
   };
   const center: IAutoMovieVector3 = { x: 0, y: 0.095, z: 0 };
   // The handle's frame makes its wrapping axis vertical on the bottle.
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
+  const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
   );
   const collider: IAutoMoviePhysicalShapeCapsule = {
     id: "glass",
@@ -43,7 +43,7 @@ export function pickUpBottle(
     kind: "capsule",
     transform: {
       position: center,
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
     },
     radius,
     halfLength: 0.06,
@@ -59,7 +59,7 @@ export function pickUpBottle(
         {
           id: handle,
           kind: "handle",
-          frame: AutoMovieEngineTransform.of(center, turn),
+          frame: AutoMovieCoreTransform.of(center, turn),
           extent: null,
           grip: "power",
           aperture: 2 * radius,

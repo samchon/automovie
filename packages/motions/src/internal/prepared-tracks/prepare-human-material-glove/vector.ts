@@ -1,3 +1,3 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
-export const vector: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
+export const vector: typeof AutoMovieCoreVector3 = AutoMovieCoreVector3;

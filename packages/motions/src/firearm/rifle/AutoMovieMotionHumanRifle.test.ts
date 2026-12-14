@@ -6,10 +6,10 @@ import {
   AutoMovieArchetypeStagePercussionRifle,
 } from "@automovie/archetypes";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -145,7 +145,7 @@ function joint(
   bones: IAutoMovieResolvedBones,
   bone: AutoMovieHumanoidBone,
 ): IAutoMovieVector3 {
-  const { x, y, z } = bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+  const { x, y, z } = bones[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
   return { x, y, z };
 }
 
@@ -169,27 +169,27 @@ function prepareRifleLine(
   );
   return (bones: IAutoMovieResolvedBones) => {
     const handFrame = entryGrip(bones);
-    const riflePos: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const riflePos: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       handFrame.position,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         handFrame.rotation,
         localOffset.position,
       ),
     );
-    const rifleRot = AutoMovieEngineQuaternion.multiply(
+    const rifleRot = AutoMovieCoreQuaternion.multiply(
       handFrame.rotation,
       localOffset.rotation,
     );
-    const butt: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const butt: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       riflePos,
-      AutoMovieEngineQuaternion.rotateVector(rifleRot, { x: 0, y: -0.04, z: 0 }),
+      AutoMovieCoreQuaternion.rotateVector(rifleRot, { x: 0, y: -0.04, z: 0 }),
     );
-    const muzzle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const muzzle: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       riflePos,
-      AutoMovieEngineQuaternion.rotateVector(rifleRot, { x: 0, y: 0, z: 1.102 }),
+      AutoMovieCoreQuaternion.rotateVector(rifleRot, { x: 0, y: 0, z: 1.102 }),
     );
-    const dir: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(muzzle, butt),
+    const dir: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(muzzle, butt),
     );
     const elevationDeg: number =
       (Math.asin(Math.max(-1, Math.min(1, dir.y))) * 180) / Math.PI;
@@ -280,7 +280,7 @@ describe("AutoMovieMotionHumanRifle two-handed percussion-rifle drill", () => {
     const bones = sample(1.0);
     const shoulder = joint(bones, "rightUpperArm");
     const { butt, muzzle, elevationDeg } = readLine(bones);
-    const buttToShoulder: number = AutoMovieEngineVector3.distance(butt, shoulder);
+    const buttToShoulder: number = AutoMovieCoreVector3.distance(butt, shoulder);
     assert.ok(
       buttToShoulder < 0.25,
       `butt seated near right shoulder pocket (${buttToShoulder.toFixed(3)} m)`,

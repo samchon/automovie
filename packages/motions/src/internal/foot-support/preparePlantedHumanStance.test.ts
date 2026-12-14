@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -52,13 +52,13 @@ test("recovers only the bearing foot and preserves an authored anchor", async ()
   // The same ordered metre-scale links and unit rotations agree to 1e-12.
   for (const axis of ["x", "y", "z"] as const) {
     assert.ok(nclose(foot.point[axis],
-      frames[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition[axis], 1e-12));
+      frames[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition[axis], 1e-12));
     assert.ok(nclose(foot.bend[axis],
-      frames[AutoMovieEngineBoneIndex.leftLowerLeg]!.worldPosition[axis], 1e-12));
+      frames[AutoMovieCoreBoneIndex.leftLowerLeg]!.worldPosition[axis], 1e-12));
   }
   for (const axis of ["x", "y", "z", "w"] as const)
     assert.ok(nclose(foot.rotation[axis],
-      frames[AutoMovieEngineBoneIndex.leftFoot]!.worldRotation[axis], 1e-12));
+      frames[AutoMovieCoreBoneIndex.leftFoot]!.worldRotation[axis], 1e-12));
   assert.equal(recover(recovered, 0).limbs.leftLeg, foot);
   assert.equal(unused, 0);
 });

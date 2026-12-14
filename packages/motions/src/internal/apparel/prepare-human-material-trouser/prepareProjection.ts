@@ -1,11 +1,11 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { Projection } from "./Projection";
 
 /** Read the cloth corridor's radial and axial coordinates. */
 export function prepareProjection(origin: IAutoMovieVector3, axis: IAutoMovieVector3, edge: IAutoMovieVector3): Projection {
-  const vector: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
+  const vector: typeof AutoMovieCoreVector3 = AutoMovieCoreVector3;
   const x: IAutoMovieVector3 = vector.normalize(
     vector.addScaled(edge, axis, -vector.dot(edge, axis)),
   );

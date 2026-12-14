@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineAffordanceValidation,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAffordanceValidation,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
@@ -79,11 +79,11 @@ export function prepareModelArticulation(
                 ? undefined
                 : {
                     place: leader,
-                    read: AutoMovieEngineAffordanceValidation.prepareAffordanceFollowedTravel(
+                    read: AutoMovieCoreAffordanceValidation.prepareAffordanceFollowedTravel(
                       a.follows,
                     ),
                   },
-            range: AutoMovieEngineAffordanceValidation.affordanceTravelRange(a),
+            range: AutoMovieCoreAffordanceValidation.affordanceTravelRange(a),
           };
     return { a, own, carrier, spindle, follows };
   });
@@ -187,7 +187,7 @@ export function prepareModelArticulation(
       ).translation;
       return AutoMovieArchetypeFrame.chain(carried(carrier), {
         rotation: AutoMovieArchetypeFrame.STILL.rotation,
-        translation: AutoMovieEngineVector3.subtract(
+        translation: AutoMovieCoreVector3.subtract(
           turned,
           a.frame.translation,
         ),

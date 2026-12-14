@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRandom,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRandom,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -118,7 +118,7 @@ export function motionActionContext<P extends object>(
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanEntryState.IFoot {
     const bone: IAutoMovieResolvedBone =
-      bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+      bones[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
     return {
       ankle: bone.worldPosition,
       rotation: bone.worldRotation,
@@ -151,13 +151,13 @@ export function motionActionContext<P extends object>(
     local: IAutoMovieRigidTransform,
   ): IAutoMovieRigidTransform {
     const { worldPosition, worldRotation }: IAutoMovieResolvedBone =
-      bones[AutoMovieEngineBoneIndex[name]]!;
+      bones[AutoMovieCoreBoneIndex[name]]!;
     return {
-      position: AutoMovieEngineVector3.add(
+      position: AutoMovieCoreVector3.add(
         worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(worldRotation, local.position),
+        AutoMovieCoreQuaternion.rotateVector(worldRotation, local.position),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(
+      rotation: AutoMovieCoreQuaternion.multiply(
         worldRotation,
         local.rotation,
       ),
@@ -241,13 +241,13 @@ export function motionActionContext<P extends object>(
           reason: `${target.subject} has no region named ${target.region}`,
           fix: "aim at one of the regions the body declares",
         }, t);
-      const index: number = AutoMovieEngineBoneIndex[frame.bone];
+      const index: number = AutoMovieCoreBoneIndex[frame.bone];
       const readBones: (t: number) => IAutoMovieResolvedBones =
         other.prepareBones([frame.bone]);
       const place: ReturnType<
-        typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal
+        typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal
       > =
-        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+        AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
           frame,
         );
       return (t: number): ReturnType<HumanAimReader> =>
@@ -322,8 +322,8 @@ export function motionActionContext<P extends object>(
     obstacles: () => [],
     random: motionActionContext.random(seed, subject, "unit", 1),
     series: (channel: string): IAutoMovieMotionHumanActionContext.ISeries => ({
-      random: AutoMovieEngineRandom.createRandom(
-        AutoMovieEngineRandom.deriveSeed(
+      random: AutoMovieCoreRandom.createRandom(
+        AutoMovieCoreRandom.deriveSeed(
           seed,
           subject,
           "unit",
@@ -391,11 +391,11 @@ function placePropPoint(
   return (
     frame: IAutoMovieRigidTransform,
   ): IAutoMovieMotionHumanPerformanceAim.IResult => ({
-    point: AutoMovieEngineVector3.add(
+    point: AutoMovieCoreVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, local.point),
+      AutoMovieCoreQuaternion.rotateVector(frame.rotation, local.point),
     ),
-    normal: AutoMovieEngineQuaternion.rotateVector(
+    normal: AutoMovieCoreQuaternion.rotateVector(
       frame.rotation,
       local.normal,
     ),
@@ -438,8 +438,8 @@ export namespace motionActionContext {
   ): IAutoMovieMotionHumanActionContext["random"] {
     const occurrence: string = String(instance);
     return (channel: string): IAutoMovieRandom =>
-      AutoMovieEngineRandom.createRandom(
-        AutoMovieEngineRandom.deriveSeed(
+      AutoMovieCoreRandom.createRandom(
+        AutoMovieCoreRandom.deriveSeed(
           seed,
           subject,
           action,

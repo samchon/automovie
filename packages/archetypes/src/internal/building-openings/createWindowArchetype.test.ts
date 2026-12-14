@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineModelValidation } from "@automovie/engine";
+import { AutoMovieCoreModelValidation } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeWindow } from "../../architecture/AutoMovieArchetypeWindow";
@@ -87,7 +87,7 @@ test("opens the sash with its pane and handle, and the remaining frame by the sa
       for (const part of frame.parts) near(part.transform?.translation, placed(opened.parts, part.id));
       near(frame.affordance("handle").frame.translation, opened.affordance("handle").frame.translation);
       for (const piece of [window, opened, remainder, frame, shards.archetype])
-        assert.ok(AutoMovieEngineModelValidation.validateModel({ model: piece }).success, `${kind} ${piece.id}`);
+        assert.ok(AutoMovieCoreModelValidation.validateModel({ model: piece }).success, `${kind} ${piece.id}`);
     }
 });
 

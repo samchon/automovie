@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -46,7 +46,7 @@ export function prepareHumanToesOnFloorBend(
     // ball, so the tip's angle below it may be no more than the one that
     // reaches down to the support (closed form, by the arcsine).
     const toe: IAutoMovieVector3 = toeOf(at);
-    const length: number = AutoMovieEngineVector3.distance(ball, toe);
+    const length: number = AutoMovieCoreVector3.distance(ball, toe);
     if (length <= 1e-9) return faded;
     return Math.max(
       faded,

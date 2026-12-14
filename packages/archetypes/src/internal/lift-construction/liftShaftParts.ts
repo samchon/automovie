@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineGeometry,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGeometry,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieModelPart,
@@ -22,7 +22,7 @@ export function liftShaftParts(
 ): IAutoMovieResult<IAutoMovieModelPart[], IAutoMovieGeometryError, null> {
   const { thickness, width, height, openings, centerY, front, back, material } =
     props;
-  const mesh = AutoMovieEngineGeometry.buildWall({
+  const mesh = AutoMovieCoreGeometry.buildWall({
     width,
     height,
     depth: thickness,
@@ -40,7 +40,7 @@ export function liftShaftParts(
       material,
       attachedBone: null,
       transform: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, centerY, front - thickness / 2),
+        AutoMovieCoreVector3.create(0, centerY, front - thickness / 2),
       ),
     },
     boxLiftShaftParts(
@@ -49,7 +49,7 @@ export function liftShaftParts(
       width,
       height,
       thickness,
-      AutoMovieEngineVector3.create(0, centerY, back + thickness / 2),
+      AutoMovieCoreVector3.create(0, centerY, back + thickness / 2),
     ),
     ...[-1, 1].map(
       (side: number): IAutoMovieModelPart =>
@@ -59,7 +59,7 @@ export function liftShaftParts(
           thickness,
           height,
           front - back - 2 * thickness,
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(
             (side * (width - thickness)) / 2,
             centerY,
             (front + back) / 2,

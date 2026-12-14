@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -40,7 +40,7 @@ export function prepareHumanReferenceBodyHit(
     >,
   ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> => {
     const film: number = context.offset + ray.time;
-    if (AutoMovieEngineVector3.length(ray.direction) === 0)
+    if (AutoMovieCoreVector3.length(ray.direction) === 0)
       return refuseHumanMotion({
         kind: "parameter",
         axis: "direction",
@@ -74,7 +74,7 @@ export function prepareHumanReferenceBodyHit(
         reason: `the ray from the given point passes ${subject}'s body within ${distance} m`,
         fix: "aim the ray at the body from outside it, or lengthen it",
       }, film, ray.from);
-    const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(found.normal);
+    const y: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(found.normal);
     // The ray's direction across the normal; where the ray meets the skin
     // head-on, the world's +Z across it, or its +X under a level surface.
     const across: IAutoMovieVector3 = [
@@ -83,14 +83,14 @@ export function prepareHumanReferenceBodyHit(
       squareHumanFrameVector({ x: 1, y: 0, z: 0 }, y),
     ].find(
       (v: IAutoMovieVector3): boolean =>
-        AutoMovieEngineVector3.length(v) > 1e-9,
+        AutoMovieCoreVector3.length(v) > 1e-9,
     )!;
     return {
       ...result,
       value: frameHumanSurface(
         found.point,
         y,
-        AutoMovieEngineVector3.normalize(across),
+        AutoMovieCoreVector3.normalize(across),
       ),
     };
   };

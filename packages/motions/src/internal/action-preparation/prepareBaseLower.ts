@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -57,9 +57,9 @@ export function prepareBaseLower<Instant extends string>(
     left.kind === "ground" &&
     right.kind === "ground" &&
     Math.abs(target.y - (left.height ?? 0)) <=
-      AutoMovieEngineFilmTolerance.SITE &&
+      AutoMovieCoreFilmTolerance.SITE &&
     Math.abs(target.y - (right.height ?? 0)) <=
-      AutoMovieEngineFilmTolerance.SITE;
+      AutoMovieCoreFilmTolerance.SITE;
   const planned: ReturnType<typeof planBendStrategy> = planBendStrategy(
     {
       ...context,

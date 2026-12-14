@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionOscillator,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionOscillator,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionEvent,
@@ -194,17 +194,17 @@ export function prepareHumanMeetingLinkPair<Instant extends string>(
   );
   if (!origin.success) return withContactWarnings({ ...origin, value: pair(nominal, followWalk) }, follow);
   const spring: IAutoMovieMotionOscillator.IPairResponse =
-    AutoMovieEngineMotionOscillator.preparePair({
+    AutoMovieCoreMotionOscillator.preparePair({
       frequency: compliance.frequency,
       damping: compliance.damping,
       restOffset,
       first: {
-        value: AutoMovieEngineVector3.horizontal(origin.value.root),
+        value: AutoMovieCoreVector3.horizontal(origin.value.root),
         rate: ZERO,
         mass: first.body.measure.mass,
       },
       second: {
-        value: AutoMovieEngineVector3.horizontal(second.entry.posture.root),
+        value: AutoMovieCoreVector3.horizontal(second.entry.posture.root),
         rate: ZERO,
         mass: second.body.measure.mass,
       },
@@ -227,11 +227,11 @@ export function prepareHumanMeetingLinkPair<Instant extends string>(
   function correction(t: number): IRootCorrection {
     const sample: IAutoMovieMotionOscillator.IPairSample = spring.at(t);
     return {
-      first: AutoMovieEngineVector3.subtract(
+      first: AutoMovieCoreVector3.subtract(
         sample.first.value,
         atStart.first.value,
       ),
-      second: AutoMovieEngineVector3.subtract(
+      second: AutoMovieCoreVector3.subtract(
         sample.second.value,
         atStart.second.value,
       ),
@@ -248,7 +248,7 @@ export function prepareHumanMeetingLinkPair<Instant extends string>(
         end: Infinity,
         blend: "add",
         position: times.map(
-          (time, i): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+          (time, i): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
             type: i === 0 || i === times.length - 1 ? "stop" : "pass",
             time: from + time,
             value: values[i]![role],
@@ -258,7 +258,7 @@ export function prepareHumanMeetingLinkPair<Instant extends string>(
           {
             type: "stop",
             time: from,
-            value: AutoMovieEngineQuaternion.identity(),
+            value: AutoMovieCoreQuaternion.identity(),
           },
         ],
       });
@@ -274,9 +274,9 @@ export function prepareHumanMeetingLinkPair<Instant extends string>(
       return (t: number): number => {
         const { first, second }: IRootCorrection = correction(t);
         return Math.max(
-          AutoMovieEngineVector3.distance(firstAt(opening + t), first),
-          AutoMovieEngineVector3.distance(secondAt(start + t), second),
-        ) / AutoMovieEngineFilmTolerance.REFINEMENT;
+          AutoMovieCoreVector3.distance(firstAt(opening + t), first),
+          AutoMovieCoreVector3.distance(secondAt(start + t), second),
+        ) / AutoMovieCoreFilmTolerance.REFINEMENT;
       };
     },
   });

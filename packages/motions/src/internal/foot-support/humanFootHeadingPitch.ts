@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -18,7 +18,7 @@ export function humanFootHeadingPitch(
   rotation: IAutoMovieQuaternion,
 ): IHumanFootHeadingPitch {
   const angle: number = humanFootHeading(rotation);
-  const toes: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const toes: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
     {
       x: 0,

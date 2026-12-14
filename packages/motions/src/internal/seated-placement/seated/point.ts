@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanSeated,
@@ -66,7 +66,7 @@ export function point(
   seat: IAutoMovieMotionHumanSeated.ISeat,
 ): IAutoMovieVector3 {
   const socket: IAutoMovieVector3 = seatedOffset(body);
-  const hipJoint: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!;
+  const hipJoint: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.leftUpperLeg]!;
   let back: number = body.measure.thigh - SEATED_KNEE_CLEAR + hipJoint.z - socket.z;
   if (seat.depth !== undefined)
     back = Math.min(back, seat.depth - SEATED_DEPTH_CLEAR);
@@ -76,9 +76,9 @@ export function point(
   );
   // On a tipped or tilted seat, as a saddle on a grade, the place lies along the surface.
   if (seat.pitch !== undefined || seat.roll !== undefined)
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       seat.at,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         humanPostureHeading({
           yaw: seat.yaw,
           pitch: seat.pitch ?? 0,

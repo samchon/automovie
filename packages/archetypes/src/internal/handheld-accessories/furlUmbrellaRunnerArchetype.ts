@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieAffordanceCoupling,
   IAutoMovieVector3,
@@ -41,17 +41,17 @@ export function furlUmbrellaRunnerArchetype<Id extends string, D extends string>
   builder.rod(
     "runner",
     0.012,
-    AutoMovieEngineVector3.create(0, notch - furled - 0.015, 0),
-    AutoMovieEngineVector3.create(0, notch - furled + 0.015, 0),
+    AutoMovieCoreVector3.create(0, notch - furled - 0.015, 0),
+    AutoMovieCoreVector3.create(0, notch - furled + 0.015, 0),
     { color: "#2c2f33" },
   );
   builder.affordance({
     id: "runner",
     kind: "slider",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, notch - furled, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, notch - furled, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     travel,
@@ -59,12 +59,12 @@ export function furlUmbrellaRunnerArchetype<Id extends string, D extends string>
   });
   for (let i: number = 0; i < UMBRELLA_RUNNER_RIBS; ++i) {
     const theta: number = (2 * Math.PI * i) / UMBRELLA_RUNNER_RIBS;
-    const out: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const out: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       Math.sin(theta),
       0,
       Math.cos(theta),
     );
-    const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       0.012 * out.x,
       0,
       0.012 * out.z,
@@ -72,8 +72,8 @@ export function furlUmbrellaRunnerArchetype<Id extends string, D extends string>
     const id: AutoMovieArchetypeUmbrellaRunner.Rib = `rib${i}`;
     builder.box(
       id,
-      AutoMovieEngineVector3.create(0.004, rib, 0.004),
-      AutoMovieEngineVector3.create(pivot.x, notch - rib / 2, pivot.z),
+      AutoMovieCoreVector3.create(0.004, rib, 0.004),
+      AutoMovieCoreVector3.create(pivot.x, notch - rib / 2, pivot.z),
       { color: "#1f2a44" },
     );
     builder.affordance({
@@ -84,8 +84,8 @@ export function furlUmbrellaRunnerArchetype<Id extends string, D extends string>
       parts: [id],
       // The rib swings out about the tangent at the notch.
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(pivot.x, notch, pivot.z),
-        AutoMovieEngineVector3.create(-Math.cos(theta), 0, Math.sin(theta)),
+        AutoMovieCoreVector3.create(pivot.x, notch, pivot.z),
+        AutoMovieCoreVector3.create(-Math.cos(theta), 0, Math.sin(theta)),
         out,
       ),
       follows: { type: "table", id: "runner", table },

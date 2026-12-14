@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareStandStance } from "../foot-support/prepareStandStance";
@@ -24,7 +24,7 @@ describe("prepareBraceHandTargets", async () => {
   });
   const middle = (kind: IBraceHandTargets["kind"]) => {
     const [left, right] = prepareBraceHandTargets(scope(kind))(posture);
-    return { left: left!, right: right!, middle: AutoMovieEngineVector3.prepareLerp(left!.point, right!.point)(0.5) };
+    return { left: left!, right: right!, middle: AutoMovieCoreVector3.prepareLerp(left!.point, right!.point)(0.5) };
   };
 
   test("spreads the palms out to the shoulders, symmetric about the sternum's line", () => {
@@ -32,12 +32,12 @@ describe("prepareBraceHandTargets", async () => {
     assert.equal(left.side, "left");
     assert.equal(right.side, "right");
     const spread: number = 2 * body.measure.shoulderHalfWidth * 0.8;
-    assert.ok(vclose(AutoMovieEngineVector3.subtract(left.point, right.point), { x: spread, y: 0, z: 0 }, 1e-12));
+    assert.ok(vclose(AutoMovieCoreVector3.subtract(left.point, right.point), { x: spread, y: 0, z: 0 }, 1e-12));
   });
 
   test("lowers the palms to receive a body by the stature's share, at the same reach ahead", () => {
     const braced = middle("push").middle;
     const caught = middle("catchBody").middle;
-    assert.ok(vclose(AutoMovieEngineVector3.subtract(caught, braced), { x: 0, y: -0.1 * body.measure.stature, z: 0 }, 1e-12));
+    assert.ok(vclose(AutoMovieCoreVector3.subtract(caught, braced), { x: 0, y: -0.1 * body.measure.stature, z: 0 }, 1e-12));
   });
 });

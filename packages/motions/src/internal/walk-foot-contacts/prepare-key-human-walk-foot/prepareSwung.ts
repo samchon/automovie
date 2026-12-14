@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
@@ -28,14 +28,14 @@ export function prepareSwung(
   return (from, to) => ({
     type: "pass",
     time: (to.lifts + to.lands) / 2,
-    ankle: AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(from.ankle, to.ankle),
+    ankle: AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.add(from.ankle, to.ankle),
         0.5,
       ),
       lift,
     ),
-    rotation: AutoMovieEngineQuaternion.prepareSlerp(
+    rotation: AutoMovieCoreQuaternion.prepareSlerp(
       prepareTurned(from)(CLEARING),
       prepareTurned(to)(CLEARING),
     )(0.5),

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanClearance,
   IAutoMovieVector3,
@@ -32,7 +32,7 @@ export function prepareClimbStairsSwing(
   required: (z: number) => number,
 ): IClimbStairsFeetSwing {
   const ease: (u: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+    AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
   return (a, b) => {
     const from: IAutoMovieVector3 = framed.local(a.ankle);
     const to: IAutoMovieVector3 = framed.local(b.ankle);
@@ -52,8 +52,8 @@ export function prepareClimbStairsSwing(
       required,
     );
     const forward: number = to.z - from.z;
-    const turn = AutoMovieEngineQuaternion.prepareSlerp(a.rotation, b.rotation);
-    const traverse: number = AutoMovieEngineVector3.distance(
+    const turn = AutoMovieCoreQuaternion.prepareSlerp(a.rotation, b.rotation);
+    const traverse: number = AutoMovieCoreVector3.distance(
       { ...from, y: clearFrom },
       { ...to, y: clearTo },
     );

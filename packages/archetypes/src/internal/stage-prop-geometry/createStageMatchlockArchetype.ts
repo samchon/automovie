@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -28,16 +28,16 @@ export function createStageMatchlockArchetype(
   // and its upper jaw holds the match over the pan.
   builder.box(
     "pan",
-    AutoMovieEngineVector3.create(0.02, 0.008, 0.03),
-    AutoMovieEngineVector3.create(0.02, 0.005, breech + 0.02),
+    AutoMovieCoreVector3.create(0.02, 0.008, 0.03),
+    AutoMovieCoreVector3.create(0.02, 0.005, breech + 0.02),
     {
       color: "#55595f",
     },
   );
   builder.box(
     "serpentine",
-    AutoMovieEngineVector3.create(0.008, 0.07, 0.012),
-    AutoMovieEngineVector3.create(0.025, 0.0, breech - 0.04),
+    AutoMovieCoreVector3.create(0.008, 0.07, 0.012),
+    AutoMovieCoreVector3.create(0.025, 0.0, breech - 0.04),
     {
       color: "#55595f",
     },
@@ -45,15 +45,15 @@ export function createStageMatchlockArchetype(
   builder.rod(
     "match",
     0.004,
-    AutoMovieEngineVector3.create(0.025, 0.035, breech - 0.04),
-    AutoMovieEngineVector3.create(0.022, 0.012, breech + 0.02),
+    AutoMovieCoreVector3.create(0.025, 0.035, breech - 0.04),
+    AutoMovieCoreVector3.create(0.022, 0.012, breech + 0.02),
     { color: "#3b2a1e" },
   );
   builder.affordance({
     id: "pan",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0.02, 0.009, breech + 0.02),
+      AutoMovieCoreVector3.create(0.02, 0.009, breech + 0.02),
     ),
     extent: null,
   });
@@ -62,9 +62,9 @@ export function createStageMatchlockArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0.029, -0.03, breech - 0.04),
-      AutoMovieEngineVector3.create(1, 0, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0.029, -0.03, breech - 0.04),
+      AutoMovieCoreVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
   });
@@ -73,7 +73,7 @@ export function createStageMatchlockArchetype(
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0.022, 0.012, breech + 0.02),
+      AutoMovieCoreVector3.create(0.022, 0.012, breech + 0.02),
     ),
     extent: null,
   });

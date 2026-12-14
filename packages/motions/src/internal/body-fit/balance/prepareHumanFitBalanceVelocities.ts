@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanJacobian,
@@ -33,7 +33,7 @@ export function prepareHumanFitBalanceVelocities(
   const m: IAutoMovieResolveCenterOfMass.IModel = body.massModel;
   const segments: ISegment[] = m.segments.map(
     (s: IAutoMovieResolveCenterOfMass.IModel["segments"][number]): ISegment => ({
-      index: AutoMovieEngineBoneIndex[s.bone],
+      index: AutoMovieCoreBoneIndex[s.bone],
       point: s.point,
       mass: s.mass,
       velocities: moves.map((moved) =>
@@ -52,9 +52,9 @@ export function prepareHumanFitBalanceVelocities(
         const b: IAutoMovieResolvedBone | undefined = bones[s.index];
         return b === undefined
           ? undefined
-          : AutoMovieEngineVector3.add(
+          : AutoMovieCoreVector3.add(
               b.worldPosition,
-              AutoMovieEngineQuaternion.rotateVector(b.worldRotation, s.point),
+              AutoMovieCoreQuaternion.rotateVector(b.worldRotation, s.point),
             );
       },
     );

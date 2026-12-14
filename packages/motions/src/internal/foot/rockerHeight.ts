@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -15,12 +15,12 @@ export function rockerHeight(
   rotation: IAutoMovieQuaternion,
   { y, z }: IAutoMovieVector3,
 ): IRockerHeight {
-  const cosine: number = AutoMovieEngineQuaternion.rotateVector(rotation, {
+  const cosine: number = AutoMovieCoreQuaternion.rotateVector(rotation, {
     x: 0,
     y,
     z,
   }).y;
-  const sine: number = AutoMovieEngineQuaternion.rotateVector(rotation, {
+  const sine: number = AutoMovieCoreQuaternion.rotateVector(rotation, {
     x: 0,
     y: -z,
     z: y,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionBound,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionBound,
+} from "@automovie/core";
 import type {
   IAutoMovieBone,
   IAutoMovieHumanoidSurfaces,
@@ -41,7 +41,7 @@ export function prepareRotatingHumanDisplaySpeed(
 ): IAutoMovieMotionLinearSpeedBound | undefined {
   const { motion } = segment.composed;
   const hips: IAutoMovieBone | undefined =
-    person.performer.body.bones[AutoMovieEngineBoneIndex.hips];
+    person.performer.body.bones[AutoMovieCoreBoneIndex.hips];
   if (
     site.bone !== "hips" ||
     hips?.parent !== null ||
@@ -97,13 +97,13 @@ export function prepareRotatingHumanDisplaySpeed(
   // The sums of absolute components bound both norms and round upward.
   const rest: IAutoMovieVector3 = hips.rest.translation;
   const { x, y, z }: IAutoMovieVector3 = site.point;
-  const lever: number | undefined = AutoMovieEngineMotionBound.chainSpeed(
+  const lever: number | undefined = AutoMovieCoreMotionBound.chainSpeed(
     Math.abs(rest.x),
     [1, 1, 1, 1],
     [Math.abs(rest.z), Math.abs(x), Math.abs(y), Math.abs(z)],
   );
   if (lever === undefined) return undefined;
-  const speed: number | undefined = AutoMovieEngineMotionBound.chainSpeed(
+  const speed: number | undefined = AutoMovieCoreMotionBound.chainSpeed(
     linear,
     [angular],
     [lever],

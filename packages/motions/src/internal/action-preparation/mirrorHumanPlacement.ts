@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
@@ -18,8 +18,8 @@ export function mirrorHumanPlacement(
   facing: IAutoMovieVector3,
 ): IAutoMovieMotionHumanFoot.IPlacement {
   const normal: IAutoMovieVector3 = { x: facing.z, y: 0, z: -facing.x };
-  const across: number = AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(foot.ankle, centre),
+  const across: number = AutoMovieCoreVector3.dot(
+    AutoMovieCoreVector3.subtract(foot.ankle, centre),
     normal,
   );
   const along: number =
@@ -27,11 +27,11 @@ export function mirrorHumanPlacement(
     foot.rotation.y * normal.y +
     foot.rotation.z * normal.z;
   return {
-    ankle: AutoMovieEngineVector3.subtract(
+    ankle: AutoMovieCoreVector3.subtract(
       foot.ankle,
-      AutoMovieEngineVector3.scale(normal, 2 * across),
+      AutoMovieCoreVector3.scale(normal, 2 * across),
     ),
-    rotation: AutoMovieEngineQuaternion.normalize({
+    rotation: AutoMovieCoreQuaternion.normalize({
       x: -foot.rotation.x + 2 * along * normal.x,
       y: -foot.rotation.y + 2 * along * normal.y,
       z: -foot.rotation.z + 2 * along * normal.z,

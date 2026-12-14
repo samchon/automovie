@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPreparedCurve,
@@ -81,7 +81,7 @@ function fastest(
   return Math.sqrt(
     Math.max(
       read[greatest]!,
-      -AutoMovieEngineMath.bracketedMinimum(
+      -AutoMovieCoreMath.bracketedMinimum(
         (u: number): number => -squared(u),
         RATIOS[Math.max(0, greatest - 1)]!,
         RATIOS[Math.min(RATIOS.length - 1, greatest + 1)]!,

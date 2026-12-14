@@ -9,7 +9,7 @@ export namespace IAutoMovieFormationSubjectBox {
    * world-space framing box in metres.
    *
    * The unit's designed bounds go through
-   * {@link AutoMovieEnginePopulationFormation.prepareTransformFormationBounds}
+   * {@link AutoMovieCorePopulationFormation.prepareTransformFormationBounds}
    * under the cue sampled formation motion reports at that instant, so a mass
    * that has marched, wheeled, or closed its ranks is framed where it is. Both
    * reads are the engine's own: the ground gate that refuses a member standing

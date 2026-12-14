@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMotionConveyor,
-  AutoMovieEngineMotionCycle,
-  AutoMovieEngineMotionVehicle,
-  AutoMovieEngineSwingTwistBasis,
-} from "@automovie/engine";
+  AutoMovieCoreMotionConveyor,
+  AutoMovieCoreMotionCycle,
+  AutoMovieCoreMotionVehicle,
+  AutoMovieCoreSwingTwistBasis,
+} from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieJoint,
@@ -65,12 +65,12 @@ export function driveTracked<Link extends string>(
   const right: number = belts[1].path[0]?.x ?? 0;
   const middle: number = (left + right) / 2;
   const centreRate: (curvature: number) => number =
-    AutoMovieEngineMotionVehicle.prepareRate({
+    AutoMovieCoreMotionVehicle.prepareRate({
       rear,
       position: { x: 0, y: 0, z: -rear },
     });
-  const differential: ReturnType<typeof AutoMovieEngineMotionVehicle.prepareTracked> =
-    AutoMovieEngineMotionVehicle.prepareTracked({ track });
+  const differential: ReturnType<typeof AutoMovieCoreMotionVehicle.prepareTracked> =
+    AutoMovieCoreMotionVehicle.prepareTracked({ track });
   const rest: readonly IAutoMovieTransform[] = readVehicleWheelRestFrames(
     entity,
   );
@@ -96,7 +96,7 @@ export function driveTracked<Link extends string>(
         "give a nondegenerate closed path in the belt plane running forward on top",
       );
     const conveyor: IAutoMovieMotionConveyor.IResult =
-      AutoMovieEngineMotionConveyor.prepare({
+      AutoMovieCoreMotionConveyor.prepare({
         path: belt.path,
         orientation: { type: "tangent", axis: TRACKED_BELT_AXIS },
         // The belt's displacement is its travel.
@@ -157,7 +157,7 @@ export function driveTracked<Link extends string>(
     spins.push({
       link: wheel.spin,
       side,
-      degreesPerMetre: (sign * AutoMovieEngineSwingTwistBasis.DEG) / wheel.radius,
+      degreesPerMetre: (sign * AutoMovieCoreSwingTwistBasis.DEG) / wheel.radius,
       travel: prepareVehicleWheelTravel(joint),
       circumference: 2 * Math.PI * wheel.radius,
     });
@@ -165,7 +165,7 @@ export function driveTracked<Link extends string>(
 
   function factors(
     state: IVehicleRollGridInput,
-  ): AutoMovieEngineMotionVehicle.IBelts {
+  ): AutoMovieCoreMotionVehicle.IBelts {
     if (state.curvature === 0) return TRACKED_STRAIGHT_FACTORS;
     // Progress carries the direction of travel. Express yaw in the same
     // basis, then use the track kernel for each belt's signed contribution.
@@ -176,10 +176,10 @@ export function driveTracked<Link extends string>(
     const yaw: number = curvature / run;
     const centre: number = Math.hypot(centreRate(curvature), state.grade) / run;
     const along: number = centre - middle * yaw;
-    const belt: AutoMovieEngineMotionVehicle.IBelts = differential({
+    const belt: AutoMovieCoreMotionVehicle.IBelts = differential({
       speed: 0,
       curvature: 0,
-      yaw: yaw * AutoMovieEngineSwingTwistBasis.DEG,
+      yaw: yaw * AutoMovieCoreSwingTwistBasis.DEG,
     });
     belt.left = along + belt.left;
     belt.right = along + belt.right;
@@ -219,7 +219,7 @@ export function driveTracked<Link extends string>(
     },
     cycles: spins.map((spin: ITrackedSpin<Link>): IAutoMovieMotionCycle => {
       const covered: IPreparedVehicleRollDistance = rolls.covered[spin.side];
-      return AutoMovieEngineMotionCycle.prepareFromTurns({
+      return AutoMovieCoreMotionCycle.prepareFromTurns({
         name: "spin:" + spin.link,
         turns: (t: number): number => covered.at(t) / spin.circumference,
         period: (t: number): number => {

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMoviePhysicalShapeBounds,
   IAutoMoviePhysicalShapeCapsule,
@@ -21,8 +21,8 @@ export function prepareClothCapsuleClearance(
   positions: readonly number[],
 ) => IClothCapsuleBounds {
   const sphereBounds: ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapeBoundsFromFrame
-  > = AutoMovieEnginePhysics.preparePhysicalShapeBoundsFromFrame({
+    typeof AutoMovieCorePhysics.preparePhysicalShapeBoundsFromFrame
+  > = AutoMovieCorePhysics.preparePhysicalShapeBoundsFromFrame({
     kind: "sphere",
     id: shape.id,
     material: shape.material,
@@ -34,9 +34,9 @@ export function prepareClothCapsuleClearance(
   return (root, positions): IClothCapsuleBounds => {
     const link: IAutoMovieRigidTransform = linkAt(root);
     const capsule: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareCompose(link)(shape.transform);
+      AutoMovieCoreRigidTransform.prepareCompose(link)(shape.transform);
     const point: (local: IAutoMovieVector3) => IAutoMovieVector3 =
-      AutoMovieEngineRigidTransform.preparePoint(capsule);
+      AutoMovieCoreRigidTransform.preparePoint(capsule);
     const from: IAutoMoviePhysicalShapeBounds.IResult = sphereBounds(
       point(a),
       capsule.rotation,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineViewAxisJet,
-} from "@automovie/engine";
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreViewAxisJet,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionOutlineParameter,
@@ -28,12 +28,12 @@ export function prepareHumanF1RootControls(
    * Existing anchored point map; translation and coordinates use world mm.
    */
   function affine(point: AutoMovieVector3Tuple, translation: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    const q: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+    const q: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
       point,
       anchor,
     );
-    const a: number = (scale[0] - 1) * AutoMovieEngineSolidVector.dot(q, basis.u);
-    const b: number = (scale[1] - 1) * AutoMovieEngineSolidVector.dot(q, basis.v);
+    const a: number = (scale[0] - 1) * AutoMovieCoreSolidVector.dot(q, basis.u);
+    const b: number = (scale[1] - 1) * AutoMovieCoreSolidVector.dot(q, basis.v);
     return point.map(
       (value: number, k: number): number =>
         value + translation[k]! + a * basis.u[k]! + b * basis.v[k]!,
@@ -44,8 +44,8 @@ export function prepareHumanF1RootControls(
    * The same constant linear part differentiates the origin once and twice.
    */
   function linear(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    const a: number = (scale[0] - 1) * AutoMovieEngineSolidVector.dot(point, basis.u);
-    const b: number = (scale[1] - 1) * AutoMovieEngineSolidVector.dot(point, basis.v);
+    const a: number = (scale[0] - 1) * AutoMovieCoreSolidVector.dot(point, basis.u);
+    const b: number = (scale[1] - 1) * AutoMovieCoreSolidVector.dot(point, basis.v);
     return point.map(
       (value: number, k: number): number =>
         value + a * basis.u[k]! + b * basis.v[k]!,
@@ -88,7 +88,7 @@ export function prepareHumanF1RootControls(
           prior.jet?.(s) ?? null;
         return value === null
           ? null
-          : AutoMovieEngineViewAxisJet.parameter(
+          : AutoMovieCoreViewAxisJet.parameter(
               {
                 value: frame(value.value),
                 first: { ...value.first, origin: linear(value.first.origin) },

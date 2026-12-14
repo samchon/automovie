@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineKeyframeSearch,
-} from "@automovie/engine";
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreKeyframeSearch,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -112,7 +112,7 @@ export function prepareHumanArmChainContinued(
   times.sort((a: number, b: number): number => a - b);
   while (times.at(-1)! > end) times.pop();
   const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       times.length,
       (k: number): number => times[k]!,
     );
@@ -138,7 +138,7 @@ export function prepareHumanArmChainContinued(
             ...next,
             leftArm: {
               ...solved.seeds.leftArm,
-              tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+              tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
             },
           };
       } else {
@@ -148,7 +148,7 @@ export function prepareHumanArmChainContinued(
             ...next,
             rightArm: {
               ...solved.seeds.rightArm,
-              tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+              tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
             },
           };
       }
@@ -225,7 +225,7 @@ export function prepareHumanArmChainContinued(
         if (seed === null) return instant;
         const refined: IAutoMovieSwivelSeed & { tolerance: number } = {
           ...seed,
-          tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+          tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
         };
         return {
           ...instant,

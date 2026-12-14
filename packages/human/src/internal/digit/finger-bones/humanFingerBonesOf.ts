@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmPrior,
@@ -60,8 +60,8 @@ export function humanFingerBonesOf(
   // the more distal of its webs along the proximal phalanx.
   const web: number = Math.max(
     ...webs.map((w: AutoMovieVector3Tuple): number =>
-      AutoMovieEngineSolidVector.dot(
-        AutoMovieEngineSolidVector.sub(w, mcp),
+      AutoMovieCoreSolidVector.dot(
+        AutoMovieCoreSolidVector.sub(w, mcp),
         d1,
       ),
     ),
@@ -72,8 +72,8 @@ export function humanFingerBonesOf(
   const s2: number = web + shares[1]! * beyond;
   const rootAt: number = Math.max(
     0,
-    AutoMovieEngineSolidVector.dot(
-      AutoMovieEngineSolidVector.sub(map(d.centre), mcp),
+    AutoMovieCoreSolidVector.dot(
+      AutoMovieCoreSolidVector.sub(map(d.centre), mcp),
       d1,
     ),
   );

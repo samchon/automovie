@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineEditorial, AutoMovieEngineEffect } from "@automovie/engine";
+import { AutoMovieCoreEditorial, AutoMovieCoreEffect } from "@automovie/core";
 import type {
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMovieCompiledEffect,
@@ -206,7 +206,7 @@ describe("selectFilmSubject", (): void => {
       duration: 4,
       events: [{ ...cue, id: "before-trim", time: 0.5 }, cue],
     };
-    const cut: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(
+    const cut: IAutoMovieCut = AutoMovieCoreEditorial.cutSequence(
       {
         sequence: { id: "cut", name: "Handoff" },
         fps: 24,
@@ -229,7 +229,7 @@ describe("selectFilmSubject", (): void => {
       [{ shot: shot.id, seconds: 1.625 }];
     const playback: IAutoMovieRenderFilmProduction["playback"] = {
       sequence: cut.value.sequence,
-      timeline: AutoMovieEngineEditorial.sequenceTimeline(cut.value.sequence, [shot]),
+      timeline: AutoMovieCoreEditorial.sequenceTimeline(cut.value.sequence, [shot]),
       discontinuities,
     };
     const withShots: IAutoMovieRenderDrawScene =
@@ -288,7 +288,7 @@ describe("selectFilmSubject", (): void => {
   });
 
   test("draws each declared shot's effects and water at its shot second, bit-exactly again at that second", async (): Promise<void> => {
-    const effects: IAutoMovieCompiledEffect[] = AutoMovieEngineEffect.materializeCompiledEffects({
+    const effects: IAutoMovieCompiledEffect[] = AutoMovieCoreEffect.materializeCompiledEffects({
       type: "shot",
       contract: {
         id: "pond",
@@ -487,7 +487,7 @@ describe("selectFilmSubject", (): void => {
       objectMotions: [],
       duration: 4,
     };
-    const cut: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(
+    const cut: IAutoMovieCut = AutoMovieCoreEditorial.cutSequence(
       {
         sequence: { id: "cut", name: "Knock" },
         fps: 24,
@@ -512,7 +512,7 @@ describe("selectFilmSubject", (): void => {
         eventSound,
         playback: {
           sequence: cut.value.sequence,
-          timeline: AutoMovieEngineEditorial.sequenceTimeline(cut.value.sequence, [
+          timeline: AutoMovieCoreEditorial.sequenceTimeline(cut.value.sequence, [
             shot,
           ]),
         },

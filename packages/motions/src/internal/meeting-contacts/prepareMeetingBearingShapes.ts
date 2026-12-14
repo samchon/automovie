@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
@@ -22,7 +22,7 @@ export function prepareMeetingBearingShapes(body: IAutoMovieMotionHumanBody, bon
           bone,
           pose,
           shape,
-          bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(pose),
+          bounds: AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(pose),
         }),
       ),
   );

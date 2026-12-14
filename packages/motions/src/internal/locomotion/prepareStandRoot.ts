@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -30,11 +30,11 @@ export function prepareStandRoot(
 ) => IAutoMovieVector3 {
   const level: ReturnType<typeof prepareLevel> = prepareLevel(body);
   const quietLeft: IAutoMovieVector3 = {
-    ...body.rest[AutoMovieEngineBoneIndex.leftFoot]!,
+    ...body.rest[AutoMovieCoreBoneIndex.leftFoot]!,
     y: body.measure.ankleHeight,
   };
   const quietRight: IAutoMovieVector3 = {
-    ...body.rest[AutoMovieEngineBoneIndex.rightFoot]!,
+    ...body.rest[AutoMovieCoreBoneIndex.rightFoot]!,
     y: body.measure.ankleHeight,
   };
   const rested: IAutoMovieVector3 = level(
@@ -42,12 +42,12 @@ export function prepareStandRoot(
     0,
   );
   const left: ReturnType<typeof prepareReach> = prepareReach(
-    body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!,
+    body.rest[AutoMovieCoreBoneIndex.leftUpperLeg]!,
     rested,
     quietLeft,
   );
   const right: ReturnType<typeof prepareReach> = prepareReach(
-    body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!,
+    body.rest[AutoMovieCoreBoneIndex.rightUpperLeg]!,
     rested,
     quietRight,
   );

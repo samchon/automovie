@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -78,15 +78,15 @@ export function createWindowArchetype(
   });
   builder.box(
     "wall",
-    AutoMovieEngineVector3.create(width + 0.2, sill, wall),
-    AutoMovieEngineVector3.create(0, sill / 2, 0),
+    AutoMovieCoreVector3.create(width + 0.2, sill, wall),
+    AutoMovieCoreVector3.create(0, sill / 2, 0),
     { color: "#d8d2c4" },
   );
   for (const side of [1, -1] as const)
     builder.box(
       side === 1 ? "jamb-left" : "jamb-right",
-      AutoMovieEngineVector3.create(0.1, height + 0.1, wall),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(0.1, height + 0.1, wall),
+      AutoMovieCoreVector3.create(
         side * (width / 2 + 0.05),
         sill + (height + 0.1) / 2,
         0,
@@ -95,15 +95,15 @@ export function createWindowArchetype(
     );
   builder.box(
     "head",
-    AutoMovieEngineVector3.create(width, 0.1, wall),
-    AutoMovieEngineVector3.create(0, sill + height + 0.05, 0),
+    AutoMovieCoreVector3.create(width, 0.1, wall),
+    AutoMovieCoreVector3.create(0, sill + height + 0.05, 0),
     { color: "#d8d2c4" },
   );
   for (const side of [-1, 1] as const) {
     builder.box(
       side < 0 ? "sash-left" : "sash-right",
-      AutoMovieEngineVector3.create(SASH.rail, height, SASH.depth),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(SASH.rail, height, SASH.depth),
+      AutoMovieCoreVector3.create(
         (side * (width - SASH.rail)) / 2,
         sill + height / 2,
         0,
@@ -112,12 +112,12 @@ export function createWindowArchetype(
     );
     builder.box(
       side < 0 ? "sash-bottom" : "sash-top",
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         width - 2 * SASH.rail,
         SASH.rail,
         SASH.depth,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         sill + height / 2 + (side * (height - SASH.rail)) / 2,
         0,
@@ -127,20 +127,20 @@ export function createWindowArchetype(
   }
   builder.box(
     "pane",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       width - 2 * SASH.rail,
       height - 2 * SASH.rail,
       SASH.pane,
     ),
-    AutoMovieEngineVector3.create(0, sill + height / 2, 0),
+    AutoMovieCoreVector3.create(0, sill + height / 2, 0),
     { color: "#a9c8d8" },
   );
 
   // Where a hand finds the handle: on a hung sash's bottom rail, or at the drawn height on the stile that leaves the frame, a casement's `-X` and a sliding sash's `+X`. The insets from the sash's edges are picture only.
   const grasp: IAutoMovieVector3 =
     kind === "hung"
-      ? AutoMovieEngineVector3.create(0, sill + 0.04, 0.035)
-      : AutoMovieEngineVector3.create(
+      ? AutoMovieCoreVector3.create(0, sill + 0.04, 0.035)
+      : AutoMovieCoreVector3.create(
           (kind === "casement" ? -1 : 1) * (width / 2 - 0.07),
           d.handleHeight!,
           0.035,
@@ -148,8 +148,8 @@ export function createWindowArchetype(
   builder.rod(
     "handle",
     0.008,
-    AutoMovieEngineVector3.create(grasp.x - 0.05, grasp.y, grasp.z),
-    AutoMovieEngineVector3.create(grasp.x + 0.05, grasp.y, grasp.z),
+    AutoMovieCoreVector3.create(grasp.x - 0.05, grasp.y, grasp.z),
+    AutoMovieCoreVector3.create(grasp.x + 0.05, grasp.y, grasp.z),
     { color: "#55595f" },
   );
 
@@ -168,9 +168,9 @@ export function createWindowArchetype(
       ? {
           kind: "hinge",
           frame: AutoMovieArchetypeFrame.facing(
-            AutoMovieEngineVector3.create(width / 2, sill + height / 2, 0),
-            AutoMovieEngineVector3.create(0, -1, 0),
-            AutoMovieEngineVector3.create(-1, 0, 0),
+            AutoMovieCoreVector3.create(width / 2, sill + height / 2, 0),
+            AutoMovieCoreVector3.create(0, -1, 0),
+            AutoMovieCoreVector3.create(-1, 0, 0),
           ),
           travel: d.swing!,
         }
@@ -178,10 +178,10 @@ export function createWindowArchetype(
           kind: "slider",
           frame: AutoMovieArchetypeFrame.facing(
             grasp,
-            AutoMovieEngineVector3.create(0, 0, 1),
+            AutoMovieCoreVector3.create(0, 0, 1),
             kind === "hung"
-              ? AutoMovieEngineVector3.create(0, 1, 0)
-              : AutoMovieEngineVector3.create(-1, 0, 0),
+              ? AutoMovieCoreVector3.create(0, 1, 0)
+              : AutoMovieCoreVector3.create(-1, 0, 0),
           ),
           travel: d.travel!,
         }),
@@ -192,8 +192,8 @@ export function createWindowArchetype(
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
       grasp,
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "precision",
@@ -205,9 +205,9 @@ export function createWindowArchetype(
     id: "sill",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, sill, wall / 2),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, sill, wall / 2),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     length: width,
@@ -216,9 +216,9 @@ export function createWindowArchetype(
     id: "aperture",
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, sill, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, sill, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(-1, 0, 0),
     ),
     extent: null,
     width,

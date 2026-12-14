@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeStageTwoHandedSwordProp } from "../../props/AutoMovieArchetypeStageTwoHandedSwordProp";
@@ -21,8 +21,8 @@ export function createStageTwoHandedSwordPropArchetype(
       builder.rod(
         "guard",
         guardDepth,
-        AutoMovieEngineVector3.create(-guardRadius, gripLength, 0),
-        AutoMovieEngineVector3.create(guardRadius, gripLength, 0),
+        AutoMovieCoreVector3.create(-guardRadius, gripLength, 0),
+        AutoMovieCoreVector3.create(guardRadius, gripLength, 0),
         { color: "#6f6687", round: true },
       );
     },

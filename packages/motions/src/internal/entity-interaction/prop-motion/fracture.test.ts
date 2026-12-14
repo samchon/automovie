@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGeometry, AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreGeometry, AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
@@ -18,7 +18,7 @@ describe("fracture", () => {
     const placed = at(4.25)!;
     assert.deepEqual(placed.shards.map(({ site }) => site), [0, 1]);
     for (const [i, volume] of [5 / 8, 3 / 8].entries()) {
-      const topology = AutoMovieEngineGeometry.inspectMeshTopology(placed.shards[i]!.mesh);
+      const topology = AutoMovieCoreGeometry.inspectMeshTopology(placed.shards[i]!.mesh);
       assert.ok(topology.watertight, `shard ${i} watertight`);
       assert.equal(topology.degenerate, 0);
       assert.ok(Math.abs(topology.volume - volume) < 1e-9, `shard ${i} volume`);
@@ -39,7 +39,7 @@ describe("fracture", () => {
     assert.equal(reads.poses, 1);
 
     // A quarter turn about +Y maps the split along local +X onto world -Z.
-    const place = AutoMovieEngineRigidTransform.preparePoint(cue.frame);
+    const place = AutoMovieCoreRigidTransform.preparePoint(cue.frame);
     for (const [i, expected] of [
       { min: { x: 5.5, y: 2, z: -5 }, max: { x: 6.5, y: 3, z: -4.375 } },
       { min: { x: 5.5, y: 2, z: -4.375 }, max: { x: 6.5, y: 3, z: -4 } },

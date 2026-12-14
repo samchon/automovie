@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -54,7 +54,7 @@ export function createPuttingGreenArchetype(
   const thick: number = PUTTING_GREEN_CUP_DEPTH + base;
   const half: number = side / 2;
   function ring(angle: number, reach: number, y: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.create(
+    return AutoMovieCoreVector3.create(
       reach * Math.cos(angle),
       y,
       reach * Math.sin(angle),
@@ -80,15 +80,15 @@ export function createPuttingGreenArchetype(
   }
   builder.box(
     "cupBottom",
-    AutoMovieEngineVector3.create(2 * radius, base, 2 * radius),
-    AutoMovieEngineVector3.create(0, -PUTTING_GREEN_CUP_DEPTH - base / 2, 0),
+    AutoMovieCoreVector3.create(2 * radius, base, 2 * radius),
+    AutoMovieCoreVector3.create(0, -PUTTING_GREEN_CUP_DEPTH - base / 2, 0),
     { color: "#e9e9e4" },
   );
   builder.affordance({
     id: "green",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
     ),
     extent: null,
     width: side,
@@ -98,7 +98,7 @@ export function createPuttingGreenArchetype(
     id: "cup",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
     ),
     extent: null,
   });

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 import { ARCHETYPE_MASS_ARITHMETIC_HIGH } from "./ARCHETYPE_MASS_ARITHMETIC_HIGH";
 import { ARCHETYPE_MASS_ARITHMETIC_NORMAL } from "./ARCHETYPE_MASS_ARITHMETIC_NORMAL";
@@ -37,17 +37,17 @@ export function weightedProductArchetypeMassArithmetic(
       productArchetypeMassArithmetic(allocated, a, b, c);
   const numerator: IArchetypeMassArithmeticDyadic = multiplyArchetypeMassArithmetic(
     [mass, weight],
-    AutoMovieEngineMath.decomposeFiniteBinary64,
+    AutoMovieCoreMath.decomposeFiniteBinary64,
   );
   const denominator: IArchetypeMassArithmeticDyadic = multiplyArchetypeMassArithmetic(
     [scale, total],
-    AutoMovieEngineMath.decomposeFiniteBinary64,
+    AutoMovieCoreMath.decomposeFiniteBinary64,
   );
   return (a: number, b: number = 1, c: number = 1): number => {
     if (a === 0 || b === 0 || c === 0) return 0;
     const geometric: IArchetypeMassArithmeticDyadic = multiplyArchetypeMassArithmetic(
       [a, b, c],
-      AutoMovieEngineMath.decomposeFiniteBinary64,
+      AutoMovieCoreMath.decomposeFiniteBinary64,
     );
     return quotientArchetypeMassArithmetic(
       {

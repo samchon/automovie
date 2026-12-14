@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionContactFreedom,
   IAutoMovieQuaternion,
@@ -18,16 +18,16 @@ export function gripSlide(
 ): IAutoMovieMotionContactFreedom | undefined {
   if (shift === 0 || freedom?.type !== "cylinder" || freedom.slide === undefined)
     return freedom;
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     site.rotation,
     { x: 1, y: 0, z: 0 },
   );
-  const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const direction: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     hand,
     freedom.axis,
   );
   const travel: number =
-    AutoMovieEngineVector3.dot(axis, direction) >= 0 ? shift : -shift;
+    AutoMovieCoreVector3.dot(axis, direction) >= 0 ? shift : -shift;
   return {
     ...freedom,
     slide: {

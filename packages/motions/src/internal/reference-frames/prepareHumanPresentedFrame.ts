@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -33,7 +33,7 @@ export function prepareHumanPresentedFrame(
     origin: entry.root,
     yaw: entry.yaw,
   })(readHumanPresentedPalm(body, side));
-  const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const across: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     humanFrameTurn(entry.yaw),
     { x: side === "left" ? -1 : 1, y: 0, z: 0 },
   );
@@ -46,7 +46,7 @@ export function prepareHumanPresentedFrame(
     body,
     side === "left" ? "forearmLeft" : "forearmRight",
   );
-  return AutoMovieEngineRigidTransform.prepareRelative(readHumanPostureRootFrame(entry))(
+  return AutoMovieCoreRigidTransform.prepareRelative(readHumanPostureRootFrame(entry))(
     site({ ...entry, limbs: { ...entry.limbs, [`${side}Arm`]: goal } }),
   );
 }

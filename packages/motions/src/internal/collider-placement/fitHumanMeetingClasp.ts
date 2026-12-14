@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -53,8 +53,8 @@ export function fitHumanMeetingClasp(
       const comfortable: boolean = Math.max(x.elevation, y.elevation) <= HUMAN_MEETING_COMFORT;
       if (
         (band && !comfortable) || (comfortable === band && cost >= least) ||
-        AutoMovieEngineVector3.distance(x.palm, y.palm) >
-          AutoMovieEngineFilmTolerance.SITE ||
+        AutoMovieCoreVector3.distance(x.palm, y.palm) >
+          AutoMovieCoreFilmTolerance.SITE ||
         !clears(x.segments, y.segments)
       )
         continue;

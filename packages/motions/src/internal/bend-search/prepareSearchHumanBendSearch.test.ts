@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -29,10 +29,10 @@ const OFFSETS: readonly (readonly [number, number, number])[] = [
 
 /** Hand rotations from rest. */
 const ROTATIONS: readonly IAutoMovieQuaternion[] = [
-  AutoMovieEngineQuaternion.identity(),
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(60),
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-45),
+  AutoMovieCoreQuaternion.identity(),
+  AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(60),
+  AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
+  AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-45),
 ];
 
 describe("prepareSearchHumanBendSearch", async () => {
@@ -42,7 +42,7 @@ describe("prepareSearchHumanBendSearch", async () => {
   const resolve = AutoMovieMotionHumanPose.prepareResolve(context);
   const read = body.poseResolution.prepareBones(["rightUpperArm", "rightLowerArm"]);
   const shoulder: IAutoMovieVector3 =
-    read.map(resolve(standing))[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+    read.map(resolve(standing))[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
   const search = prepareSearchHumanBendSearch(body, "right")({ posture: standing });
 
   // Round trip: the fit, told the admitted elbow (`elbow: "placed"`),
@@ -65,12 +65,12 @@ describe("prepareSearchHumanBendSearch", async () => {
             limbs: { ...standing.limbs, rightArm: { point, rotation, bend: found.elbow, elbow: "placed" } },
           }),
         );
-        const forearm: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex.rightLowerArm]!;
-        if (AutoMovieEngineVector3.distance(forearm.worldPosition, found.elbow) > 1e-3) continue;
+        const forearm: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex.rightLowerArm]!;
+        if (AutoMovieCoreVector3.distance(forearm.worldPosition, found.elbow) > 1e-3) continue;
         ++compared;
-        const angle: number = AutoMovieEngineQuaternion.angle(
-          AutoMovieEngineQuaternion.normalize(forearm.worldRotation),
-          AutoMovieEngineQuaternion.normalize(found.forearm),
+        const angle: number = AutoMovieCoreQuaternion.angle(
+          AutoMovieCoreQuaternion.normalize(forearm.worldRotation),
+          AutoMovieCoreQuaternion.normalize(found.forearm),
         );
         assert.ok(angle <= 1e-6, `offset ${offset.join()} angle ${angle}`);
       }

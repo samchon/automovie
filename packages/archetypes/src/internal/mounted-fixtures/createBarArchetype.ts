@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBar } from "../../architecture/AutoMovieArchetypeBar";
@@ -68,8 +68,8 @@ export function createBarArchetype(
   builder.rod(
     "bar",
     radius,
-    AutoMovieEngineVector3.create(-d.length! / 2, y, 0),
-    AutoMovieEngineVector3.create(d.length! / 2, y, 0),
+    AutoMovieCoreVector3.create(-d.length! / 2, y, 0),
+    AutoMovieCoreVector3.create(d.length! / 2, y, 0),
     { color: "#8a8d91" },
   );
   for (const side of [1, -1] as const) {
@@ -77,10 +77,10 @@ export function createBarArchetype(
     builder.rod(
       side === 1 ? "support-left" : "support-right",
       kind === "grab" ? radius : 0.025,
-      AutoMovieEngineVector3.create(x, y, 0),
+      AutoMovieCoreVector3.create(x, y, 0),
       kind === "grab"
-        ? AutoMovieEngineVector3.create(x, y, -BAR_GAP - radius)
-        : AutoMovieEngineVector3.create(x, 0, 0),
+        ? AutoMovieCoreVector3.create(x, y, -BAR_GAP - radius)
+        : AutoMovieCoreVector3.create(x, 0, 0),
       { color: "#55595f" },
     );
   }
@@ -89,7 +89,7 @@ export function createBarArchetype(
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, y, 0),
+      AutoMovieCoreVector3.create(0, y, 0),
     ),
     extent: null,
     grip: "power",

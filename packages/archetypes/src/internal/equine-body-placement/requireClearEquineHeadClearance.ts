@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -23,7 +23,7 @@ export function requireClearEquineHeadClearance(
   point: IAutoMovieVector3,
 ): IAutoMovieArchetypeError | undefined {
   const gap: number =
-    AutoMovieEngineMath.segmentSegmentDistance(
+    AutoMovieCoreMath.segmentSegmentDistance(
       moving.from,
       moving.to,
       other.from,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -17,7 +17,7 @@ export function prepareShoulder(
   left: boolean,
 ): (at: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
   const bone: AutoMovieHumanoidBone = left ? "leftUpperArm" : "rightUpperArm";
-  const slot: number = AutoMovieEngineBoneIndex[bone];
+  const slot: number = AutoMovieCoreBoneIndex[bone];
   const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
     bone,
   ]);

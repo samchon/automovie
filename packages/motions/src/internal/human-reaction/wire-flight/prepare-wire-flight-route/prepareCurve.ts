@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IWireFlightRoute } from "../wire-flight-route/IWireFlightRoute";
@@ -21,7 +21,7 @@ export function prepareCurve(
   const distinct: IAutoMovieVector3[] = [points[0]!];
   const places: number[] = [0];
   for (let k: number = 1; k < points.length; ++k) {
-    if (AutoMovieEngineVector3.distance(points[k]!, distinct.at(-1)!) > 0)
+    if (AutoMovieCoreVector3.distance(points[k]!, distinct.at(-1)!) > 0)
       distinct.push(points[k]!);
     places.push(distinct.length - 1);
   }
@@ -56,7 +56,7 @@ export function prepareCurve(
       const u: number = i / WIRE_FLIGHT_ROUTE_SAMPLES;
       const next: IAutoMovieVector3 = point(u);
       const end: number =
-        distance + AutoMovieEngineVector3.distance(previous, next);
+        distance + AutoMovieCoreVector3.distance(previous, next);
       pieces.push({
         point,
         start: distance,
@@ -71,7 +71,7 @@ export function prepareCurve(
   }
   // The last key is only the last piece's end.
   const locate: (distance: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareSegment(
+    AutoMovieCoreKeyframeSearch.prepareSegment(
       pieces.length + 1,
       (index: number): number => pieces[index]!.start,
       "previous",

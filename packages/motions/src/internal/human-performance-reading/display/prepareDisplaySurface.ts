@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieResolvedBone,
@@ -19,12 +19,12 @@ export function prepareDisplaySurface(
 ): (bones: IAutoMovieResolvedBones) => ContactPoint {
   if (surface === undefined)
     return (): ContactPoint => unavailable("unsupportedGeometry");
-  const slot: number = AutoMovieEngineBoneIndex[surface.bone];
+  const slot: number = AutoMovieCoreBoneIndex[surface.bone];
   if (owner.person.performer.body.rest[slot] === undefined)
     return (): ContactPoint => unavailable("unsupportedGeometry");
   owner.world.push(surface.bone);
   const project =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
       surface,
     );
   return (bones): ContactPoint => {

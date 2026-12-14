@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -145,8 +145,8 @@ export function MartialArtStancePhrase(
   );
   const pointFoot: ReturnType<typeof prepareStrikingFootPoint> =
     prepareStrikingFootPoint(body, lead);
-  const centreAt: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
-    AutoMovieEngineVector3.prepareLerp(feet[rear].ankle, finish.ankle);
+  const centreAt: ReturnType<typeof AutoMovieCoreVector3.prepareLerp> =
+    AutoMovieCoreVector3.prepareLerp(feet[rear].ankle, finish.ankle);
   const turn: ReturnType<typeof prepareMartialArtStanceTurn> =
     prepareMartialArtStanceTurn(form, lead);
   const sinkAt: ReturnType<typeof prepareStrikingStanceSink> =
@@ -230,7 +230,7 @@ export function MartialArtStancePhrase(
       const centre: IAutoMovieVector3 = centreAt(transfer);
       const yaw: number = start.yaw + turn(shown, recover);
 
-      const horizontal: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+      const horizontal: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
         posture.root,
         { ...centre, y: posture.root.y },
       )(shown);
@@ -366,7 +366,7 @@ export function MartialArtStancePhrase(
           far,
           at,
           end,
-          () => AutoMovieEngineVector3.scale(up, -1),
+          () => AutoMovieCoreVector3.scale(up, -1),
           forward,
         );
       return side === lead

@@ -1,14 +1,14 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 
 import type { ILimb } from "./ILimb";
 
 export const LEFT_ARM: ILimb = {
   end: "leftHand",
-  endAt: AutoMovieEngineBoneIndex.leftHand,
+  endAt: AutoMovieCoreBoneIndex.leftHand,
   middle: "leftLowerArm",
-  middleAt: AutoMovieEngineBoneIndex.leftLowerArm,
+  middleAt: AutoMovieCoreBoneIndex.leftLowerArm,
   start: "leftUpperArm",
-  startAt: AutoMovieEngineBoneIndex.leftUpperArm,
+  startAt: AutoMovieCoreBoneIndex.leftUpperArm,
   goal: (limbs) => limbs.leftArm,
   written: (limbs, goal) => ({ ...limbs, leftArm: goal }),
 };

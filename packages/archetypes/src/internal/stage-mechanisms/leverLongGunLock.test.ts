@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -30,11 +30,11 @@ function rod(gun: Gun, id: string): { radius: number; from: IAutoMovieVector3; t
   assert.ok(part !== undefined && part.transform !== null, id);
   const geometry = part.geometry;
   assert.ok(geometry.type === "primitive" && geometry.shape.type === "cylinder", id);
-  const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(part.transform.rotation, { x: 0, y: geometry.shape.height / 2, z: 0 });
+  const half: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(part.transform.rotation, { x: 0, y: geometry.shape.height / 2, z: 0 });
   return {
     radius: geometry.shape.radius,
-    from: AutoMovieEngineVector3.subtract(part.transform.translation, half),
-    to: AutoMovieEngineVector3.add(part.transform.translation, half),
+    from: AutoMovieCoreVector3.subtract(part.transform.translation, half),
+    to: AutoMovieCoreVector3.add(part.transform.translation, half),
   };
 }
 
@@ -57,7 +57,7 @@ test("swings the lever about the cross axis and drives the hammer to full cock a
   const lever = GUN.affordance("lever");
   const hammer = GUN.affordance("hammer");
   assert.ok(vclose(lever.frame.translation, { x: 0, y: -0.04, z: 0.36 }, 1e-15));
-  assert.ok(vclose(AutoMovieEngineQuaternion.rotateVector(lever.frame.rotation, { x: 0, y: 1, z: 0 }), { x: -1, y: 0, z: 0 }, 1e-12));
+  assert.ok(vclose(AutoMovieCoreQuaternion.rotateVector(lever.frame.rotation, { x: 0, y: 1, z: 0 }), { x: -1, y: 0, z: 0 }, 1e-12));
   assert.equal(lever.travel, 60);
   assert.equal(hammer.travel, 40);
   assert.ok(hammer.follows !== undefined && hammer.follows.type === "ratio" && hammer.follows.id === "lever");

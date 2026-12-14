@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
@@ -19,10 +19,10 @@ import { YAW } from "./human-posture-heading/YAW";
 export function humanPostureHeading(
   posture: Pick<IAutoMovieMotionHumanPosture, HumanPostureHeadingPosture>,
 ): IAutoMovieQuaternion {
-  return AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(
+  return AutoMovieCoreQuaternion.normalize(
+    AutoMovieCoreQuaternion.multiply(
       YAW(posture.yaw),
-      AutoMovieEngineQuaternion.multiply(
+      AutoMovieCoreQuaternion.multiply(
         PITCH(posture.pitch),
         ROLL(posture.roll),
       ),

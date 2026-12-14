@@ -1,4 +1,4 @@
-import type { AutoMovieEnginePhysics } from "@automovie/engine";
+import type { AutoMovieCorePhysics } from "@automovie/core";
 import type { IAutoMovieMotionHumanColliders } from "@automovie/interface";
 
 /**
@@ -9,6 +9,6 @@ export interface IPair {
   pose: IAutoMovieMotionHumanColliders.IPlaced["pose"];
   other: IAutoMovieMotionHumanColliders.IPlaced["pose"];
   distance: ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance
+    typeof AutoMovieCorePhysics.preparePhysicalShapePairDistance
   >;
 }

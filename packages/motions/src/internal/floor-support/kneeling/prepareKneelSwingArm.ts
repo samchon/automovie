@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPosture,
@@ -31,8 +31,8 @@ export function prepareKneelSwingArm(
   // An arm already raised forward or abducted wide clears the stepping thigh on its own.
   if (Math.abs(initial[0]) >= 35 || initial[1] >= 12) return undefined;
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const clearDeg: number = 12 - initial[1];
   const channel: "leftArm" | "rightArm" = `${side}Arm`;
 

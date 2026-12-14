@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -28,7 +28,7 @@ export function exemptions(
     if (support.kind !== "person" || support.subject !== subject) continue;
 
     // An arm's segment declared lying on a segment of the same person: read
-    // only beyond the skin's give (`AutoMovieEngineFilmTolerance.SELF`).
+    // only beyond the skin's give (`AutoMovieCoreFilmTolerance.SELF`).
     const destination: ReturnType<typeof personContactSupport> =
       personContactSupport(support);
     if (destination.type === "bone") {
@@ -37,7 +37,7 @@ export function exemptions(
         pairs: [
           [window.contact.part as AutoMovieHumanoidBone, destination.bone],
         ],
-        depth: AutoMovieEngineFilmTolerance.SELF,
+        depth: AutoMovieCoreFilmTolerance.SELF,
       });
       continue;
     }

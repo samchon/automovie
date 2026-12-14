@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanFitGoals,
   IAutoMovieMotionHumanJacobian,
@@ -56,8 +56,8 @@ export function prepareHumanFitGoalsRows(
                 axis,
                 key: `centre:${k}`,
                 read: (r: IHumanBodyFitRowsReading): number =>
-                  AutoMovieEngineVector3.dot(r.centre!, axis),
-                goal: AutoMovieEngineVector3.dot(target.point, axis),
+                  AutoMovieCoreVector3.dot(r.centre!, axis),
+                goal: AutoMovieCoreVector3.dot(target.point, axis),
               }),
             ),
           ),
@@ -92,7 +92,7 @@ export function prepareHumanFitGoalsRows(
         goal,
         columns.map(
           (v: IAutoMovieVector3, i: number): number =>
-            AutoMovieEngineVector3.dot(v, axis) * units[i]! * mm,
+            AutoMovieCoreVector3.dot(v, axis) * units[i]! * mm,
         ),
         centre.price ?? step.price,
       );

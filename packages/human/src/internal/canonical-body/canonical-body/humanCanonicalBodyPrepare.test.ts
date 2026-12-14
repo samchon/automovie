@@ -2,14 +2,14 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreHumanoidJointAxes,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematics,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieHumanCanonicalBody,
@@ -39,7 +39,7 @@ test("registers the facial sites on the head hull and the neck sites on the neck
       { id, mass: person.mass },
     );
     const { regions }: IAutoMovieHumanoidSurfaces.ISurfaces =
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaces(
+      AutoMovieCoreKinematics.resolveAutoMovieHumanoidSurfaces(
         body.skeleton,
         body.profile,
       );
@@ -57,7 +57,7 @@ test("registers the facial sites on the head hull and the neck sites on the neck
       const carrier: IAutoMoviePhysicalSegment = segment(body, bone);
       const frame: IAutoMovieHumanoidSurfaces.IFrame = regions[site];
       assert.equal(frame.bone, bone, `${id} ${site} carrier`);
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         carrier.neutral.position,
         frame.point,
       );
@@ -66,7 +66,7 @@ test("registers the facial sites on the head hull and the neck sites on the neck
         `${id} ${site} lies on its hull`,
       );
       assert(
-        nclose(AutoMovieEngineVector3.length(frame.normal), 1, TOLERANCE),
+        nclose(AutoMovieCoreVector3.length(frame.normal), 1, TOLERANCE),
         `${id} ${site} normal is unit`,
       );
     }
@@ -95,9 +95,9 @@ test("posed head modules share the pivot and carry the mouth in the head frame",
     const neckDistance = hullDistance(segment(body, "neck"));
     const mouth: IAutoMovieHumanoidSurfaces.IFrame = surfaces(body).regions.mouth;
     const mouthAt =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(mouth);
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(mouth);
     const translation: IAutoMovieVector3 = { x: 0.4, y: -0.2, z: 0.7 };
-    const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       head.neutral.position,
       translation,
     );
@@ -143,7 +143,7 @@ test("posed head modules share the pivot and carry the mouth in the head frame",
       assert(
         vclose(
           observed.point,
-          AutoMovieEngineVector3.add(pivot, turn(mouth.point)),
+          AutoMovieCoreVector3.add(pivot, turn(mouth.point)),
           TOLERANCE,
         ),
         `${label} mouth point`,
@@ -214,7 +214,7 @@ test("plants each foot's sites on its own hull extremes and carriers", () => {
       assert(
         vclose(
           frame.point,
-          AutoMovieEngineVector3.subtract(world, carrier.neutral.position),
+          AutoMovieCoreVector3.subtract(world, carrier.neutral.position),
           TOLERANCE,
         ),
         `${side} ${site} sits at its hull extreme`,
@@ -233,21 +233,21 @@ test("plants each foot's sites on its own hull extremes and carriers", () => {
     assert(sole !== undefined, `${side} foot has a contact sole`);
     assert(foot.shapes.every((shape) => shape.id !== sole.id));
     assert(sole.halfExtents.x > 0 && sole.halfExtents.z > 0);
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       sole.transform.rotation,
       { x: 0, y: 1, z: 0 },
     );
-    const base: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const base: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       ankle,
-      AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.subtract(
         sole.transform.position,
-        AutoMovieEngineVector3.scale(up, sole.halfExtents.y),
+        AutoMovieCoreVector3.scale(up, sole.halfExtents.y),
       ),
     );
     const height = (points: readonly IAutoMovieVector3[]): number =>
       Math.min(
         ...points.map((p) =>
-          AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(p, base), up),
+          AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(p, base), up),
         ),
       );
     assert(up.y > 0, `${side} sole faces up`);
@@ -264,10 +264,10 @@ test("toe flexion turns the toe site about its joint and keeps the sole", () => 
   const { sockets }: IAutoMovieHumanoidSurfaces.ISurfaces = surfaces(body);
   const degrees: number = 18;
   const bones: IAutoMovieResolvedBone[] =
-    AutoMovieEngineKinematics.prepareResolvePose(
+    AutoMovieCoreKinematics.prepareResolvePose(
       body.skeleton,
-      AutoMovieEngineHumanoidJointAxes,
-      AutoMovieEngineHumanoidRestFrame,
+      AutoMovieCoreHumanoidJointAxes,
+      AutoMovieCoreHumanoidRestFrame,
     )({
       skeleton: body.skeleton.id,
       root: null,
@@ -285,19 +285,19 @@ test("toe flexion turns the toe site about its joint and keeps the sole", () => 
   };
   assert(
     vclose(
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
         sockets.toeLeft,
       )(toes),
-      AutoMovieEngineVector3.add(toes.worldPosition, turned),
+      AutoMovieCoreVector3.add(toes.worldPosition, turned),
       TOLERANCE,
     ),
   );
   assert(
     vclose(
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
         sockets.soleLeft,
       )(foot),
-      AutoMovieEngineVector3.add(foot.worldPosition, sockets.soleLeft.point),
+      AutoMovieCoreVector3.add(foot.worldPosition, sockets.soleLeft.point),
       TOLERANCE,
     ),
   );
@@ -309,7 +309,7 @@ const TOLERANCE: number = 1e-9;
 function surfaces(
   body: IAutoMovieHumanCanonicalBody.IBody,
 ): IAutoMovieHumanoidSurfaces.ISurfaces {
-  return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaces(
+  return AutoMovieCoreKinematics.resolveAutoMovieHumanoidSurfaces(
     body.skeleton,
     body.profile,
   );
@@ -330,7 +330,7 @@ function hullDistance(
   point: IAutoMovieVector3,
 ) => number {
   const shapes = carrier.shapes.map((shape) =>
-    AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape),
+    AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape),
   );
   return (pose, point) =>
     Math.min(...shapes.map((distance) => distance(pose)(point, point)));
@@ -341,13 +341,13 @@ function hullPoints(
   carrier: IAutoMoviePhysicalSegment,
   module?: string,
 ): IAutoMovieVector3[] {
-  const place = AutoMovieEngineRigidTransform.prepareCompose(carrier.neutral);
+  const place = AutoMovieCoreRigidTransform.prepareCompose(carrier.neutral);
   return carrier.shapes.flatMap((shape) =>
     shape.kind !== "hull" ||
     (module !== undefined && shape.id !== module && !shape.id.startsWith(`${module}.`))
       ? []
       : shape.points.map(
-          AutoMovieEngineRigidTransform.preparePoint(place(shape.transform)),
+          AutoMovieCoreRigidTransform.preparePoint(place(shape.transform)),
         ),
   );
 }

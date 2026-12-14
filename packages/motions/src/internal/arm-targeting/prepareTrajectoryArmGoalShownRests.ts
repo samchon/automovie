@@ -1,4 +1,4 @@
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import { AutoMovieCoreHingedArmSwivel } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
@@ -238,7 +238,7 @@ function withoutArms(
 function prescribed(seed: IAutoMovieSwivelSeed): IAutoMovieSwivelNear {
   return {
     ...seed,
-    tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+    tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
     prescribed: true,
   };
 }

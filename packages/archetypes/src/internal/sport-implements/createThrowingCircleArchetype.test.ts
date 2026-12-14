@@ -2,7 +2,7 @@ import type { IAutoMovieResult } from "@automovie/interface";
 
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -20,7 +20,7 @@ function span(place: Extract<ReturnType<typeof createThrowingCircleArchetype>, I
   let low: number = Infinity;
   let high: number = -Infinity;
   for (const shape of place.shapes()) {
-    const [from, to] = AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape)(origin, direction);
+    const [from, to] = AutoMovieCorePhysics.preparePhysicalShapeSpan(shape)(origin, direction);
     low = Math.min(low, from);
     high = Math.max(high, to);
   }

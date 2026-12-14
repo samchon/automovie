@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -181,7 +181,7 @@ export function prepareHumanMeetingShare(
     };
   }
   const heading: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
       meeting.frame.yaw,
     );
   // The meeting keeps its contacts and normals in its own frame; each
@@ -196,7 +196,7 @@ export function prepareHumanMeetingShare(
     const world: IAutoMovieVector3 | undefined =
       normal === undefined
         ? undefined
-        : AutoMovieEngineQuaternion.rotateVector(heading, normal);
+        : AutoMovieCoreQuaternion.rotateVector(heading, normal);
     const turn: number | undefined = meeting.turns?.[name];
     frames[name] = {
       position: at ?? place(local),
@@ -211,19 +211,19 @@ export function prepareHumanMeetingShare(
               )
             : props.kind === "highFive"
               // Both hands point up (+Z) while their palms (+Y) oppose.
-              ? AutoMovieEngineMath.quaternionFromBasis(
-                  AutoMovieEngineVector3.cross(world, UP),
+              ? AutoMovieCoreMath.quaternionFromBasis(
+                  AutoMovieCoreVector3.cross(world, UP),
                   world,
                   UP,
                 )
               : props.kind === "toast"
                 // A glass is upright (+Y) with the lip along +Z.
-                ? AutoMovieEngineMath.quaternionFromBasis(
-                    AutoMovieEngineVector3.cross(UP, world),
+                ? AutoMovieCoreMath.quaternionFromBasis(
+                    AutoMovieCoreVector3.cross(UP, world),
                     UP,
                     world,
                   )
-                : AutoMovieEngineQuaternion.multiply(arc(world), heading),
+                : AutoMovieCoreQuaternion.multiply(arc(world), heading),
     };
   }
   return {

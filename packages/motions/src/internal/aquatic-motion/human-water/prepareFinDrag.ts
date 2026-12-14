@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionHydrodynamics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionHydrodynamics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanWater,
   IAutoMovieResolvedBone,
@@ -23,7 +23,7 @@ export function prepareFinDrag(
 ) => IAutoMovieVector3 {
   const {
     surface,
-    density = AutoMovieEngineMotionHydrodynamics.WATER,
+    density = AutoMovieCoreMotionHydrodynamics.WATER,
     fins = 0,
   } = water;
   if (fins <= 0) return (): IAutoMovieVector3 => ({ ...ZERO });
@@ -37,14 +37,14 @@ export function prepareFinDrag(
     for (const slot of FEET) {
       const foot: IAutoMovieResolvedBone | undefined = bones[slot];
       if (foot === undefined || foot.worldPosition.y > surface) continue;
-      const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         foot.worldRotation,
         SOLE_NORMAL,
       );
-      const across: number = AutoMovieEngineVector3.dot(velocity, normal);
-      drag = AutoMovieEngineVector3.add(
+      const across: number = AutoMovieCoreVector3.dot(velocity, normal);
+      drag = AutoMovieCoreVector3.add(
         drag,
-        AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.scale(
           normal,
           resistance * Math.abs(across) * across,
         ),

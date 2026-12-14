@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPosture,
@@ -43,12 +43,12 @@ describe("prepareLayPreparedPosture", () => {
       leftArm: goal("leftHand", "leftLowerArm"),
     };
     function goal(
-      end: keyof typeof AutoMovieEngineBoneIndex,
-      bend: keyof typeof AutoMovieEngineBoneIndex,
+      end: keyof typeof AutoMovieCoreBoneIndex,
+      bend: keyof typeof AutoMovieCoreBoneIndex,
     ): IAutoMovieHumanLimbGoal {
       return {
-        point: bones[AutoMovieEngineBoneIndex[end]]!.worldPosition,
-        bend: bones[AutoMovieEngineBoneIndex[bend]]!.worldPosition,
+        point: bones[AutoMovieCoreBoneIndex[end]]!.worldPosition,
+        bend: bones[AutoMovieCoreBoneIndex[bend]]!.worldPosition,
       };
     }
 

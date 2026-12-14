@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHandClear,
@@ -23,8 +23,8 @@ export function humanHandWebFirstOf(
     if (
       clear.every(
         (x: IAutoMovieHumanHandClear): boolean =>
-          AutoMovieEngineSolidVector.dot(
-            AutoMovieEngineSolidVector.sub(x.point, c),
+          AutoMovieCoreSolidVector.dot(
+            AutoMovieCoreSolidVector.sub(x.point, c),
             t,
           ) <= -x.margin,
       )

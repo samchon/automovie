@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -102,41 +102,41 @@ export function createWheelchairArchetype(
   const recline: number = d.backAngle * AutoMovieArchetypeUnits.DEGREE;
 
   // The seat: its front edge at the seat height, the sling falling toward the back by the seat plane angle.
-  const frontEdge: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const frontEdge: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     d.seatHeight,
     d.seatDepth,
   );
-  const rearEdge: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const rearEdge: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     d.seatHeight - d.seatDepth * Math.tan(tilt),
     0,
   );
   builder.box(
     "seat",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       d.seatWidth,
       0.03,
       d.seatDepth / Math.cos(tilt),
     ),
-    AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(frontEdge, rearEdge),
+    AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(frontEdge, rearEdge),
       0.5,
     ),
     {
       color: cloth,
       rotation: AutoMovieArchetypeFrame.facing(
         rearEdge,
-        AutoMovieEngineVector3.create(0, Math.cos(tilt), Math.sin(tilt)),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(0, Math.cos(tilt), Math.sin(tilt)),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ).rotation,
     },
   );
 
   // The back, reclined from upright by the backrest angle, its top where the push handles leave it.
-  const backTop: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const backTop: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     rearEdge,
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       d.backHeight * Math.cos(recline),
       -d.backHeight * Math.sin(recline),
@@ -144,21 +144,21 @@ export function createWheelchairArchetype(
   );
   builder.box(
     "back",
-    AutoMovieEngineVector3.create(d.seatWidth, d.backHeight, 0.03),
-    AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(rearEdge, backTop),
+    AutoMovieCoreVector3.create(d.seatWidth, d.backHeight, 0.03),
+    AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(rearEdge, backTop),
       0.5,
     ),
     {
       color: cloth,
       rotation: AutoMovieArchetypeFrame.facing(
         rearEdge,
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           0,
           Math.cos(recline),
           -Math.sin(recline),
         ),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ).rotation,
     },
   );
@@ -182,7 +182,7 @@ export function createWheelchairArchetype(
   ];
   for (const [sign, side] of sides) {
     const x: number = sign * half;
-    const upright: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const upright: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       x,
       handle - 0.014,
       backTop.z,
@@ -190,7 +190,7 @@ export function createWheelchairArchetype(
     builder.rod(
       `frame-${side}`,
       0.012,
-      AutoMovieEngineVector3.create(x, caster * 2, rearEdge.z),
+      AutoMovieCoreVector3.create(x, caster * 2, rearEdge.z),
       upright,
       {
         color: frame,
@@ -200,9 +200,9 @@ export function createWheelchairArchetype(
       `handle-${side}`,
       0.014,
       upright,
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         upright,
-        AutoMovieEngineVector3.create(0, 0, -0.12),
+        AutoMovieCoreVector3.create(0, 0, -0.12),
       ),
       { color: tyre },
     );
@@ -211,12 +211,12 @@ export function createWheelchairArchetype(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           upright,
-          AutoMovieEngineVector3.create(0, 0.014, 0),
+          AutoMovieCoreVector3.create(0, 0.014, 0),
         ),
         UP,
-        AutoMovieEngineVector3.create(sign, 0, 0),
+        AutoMovieCoreVector3.create(sign, 0, 0),
       ),
       extent: null,
       grip: "power",
@@ -225,8 +225,8 @@ export function createWheelchairArchetype(
     builder.rod(
       `arm-${side}`,
       0.015,
-      AutoMovieEngineVector3.create(x, arm, 0),
-      AutoMovieEngineVector3.create(x, arm, d.seatDepth),
+      AutoMovieCoreVector3.create(x, arm, 0),
+      AutoMovieCoreVector3.create(x, arm, d.seatDepth),
       {
         color: frame,
       },
@@ -236,15 +236,15 @@ export function createWheelchairArchetype(
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(x, arm + 0.015, d.seatDepth / 2),
+        AutoMovieCoreVector3.create(x, arm + 0.015, d.seatDepth / 2),
         UP,
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "power",
       length: d.seatDepth,
     });
-    const plate: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const plate: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       sign * half * 0.5,
       d.seatHeight - d.footDrop,
       d.length - wheel - WHEELCHAIR_RECIPE_PLATE / 2,
@@ -252,13 +252,13 @@ export function createWheelchairArchetype(
     builder.rod(
       `hanger-${side}`,
       0.01,
-      AutoMovieEngineVector3.create(x, d.seatHeight, d.seatDepth),
-      AutoMovieEngineVector3.create(x, plate.y, plate.z),
+      AutoMovieCoreVector3.create(x, d.seatHeight, d.seatDepth),
+      AutoMovieCoreVector3.create(x, plate.y, plate.z),
       { color: frame },
     );
     builder.box(
       `footplate-${side}`,
-      AutoMovieEngineVector3.create(half, 0.01, WHEELCHAIR_RECIPE_PLATE),
+      AutoMovieCoreVector3.create(half, 0.01, WHEELCHAIR_RECIPE_PLATE),
       plate,
       { color: tyre },
     );
@@ -266,12 +266,12 @@ export function createWheelchairArchetype(
       id: `${side}Footplate`,
       kind: "pedal",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           plate,
-          AutoMovieEngineVector3.create(0, 0.005, 0),
+          AutoMovieCoreVector3.create(0, 0.005, 0),
         ),
         UP,
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
       width: half,
@@ -279,7 +279,7 @@ export function createWheelchairArchetype(
 
     // The rear wheel at the overall width, its axle under the seat's rear edge; a self-propelled chair's rim just inside it.
     const outer: number = sign * (d.width / 2);
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       outer - sign * 0.015,
       wheel,
       0,
@@ -287,14 +287,14 @@ export function createWheelchairArchetype(
     builder.rod(
       `wheel-${side}`,
       wheel,
-      AutoMovieEngineVector3.create(outer - sign * 0.03, wheel, 0),
-      AutoMovieEngineVector3.create(outer, wheel, 0),
+      AutoMovieCoreVector3.create(outer - sign * 0.03, wheel, 0),
+      AutoMovieCoreVector3.create(outer, wheel, 0),
       { color: tyre, surface: "rubber" },
     );
     builder.box(
       `spoke-${side}`,
-      AutoMovieEngineVector3.create(0.006, wheel * 1.8, 0.02),
-      AutoMovieEngineVector3.create(outer - sign * 0.015, wheel, 0),
+      AutoMovieCoreVector3.create(0.006, wheel * 1.8, 0.02),
+      AutoMovieCoreVector3.create(outer - sign * 0.015, wheel, 0),
       { color: frame },
     );
     builder.affordance({
@@ -302,7 +302,7 @@ export function createWheelchairArchetype(
       kind: "knob",
       frame: AutoMovieArchetypeFrame.facing(
         centre,
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
         UP,
       ),
       extent: null,
@@ -314,12 +314,12 @@ export function createWheelchairArchetype(
         id: `${side}Rim`,
         kind: "wheel",
         frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.add(
             centre,
-            AutoMovieEngineVector3.create(sign * 0.02, 0, 0),
+            AutoMovieCoreVector3.create(sign * 0.02, 0, 0),
           ),
-          AutoMovieEngineVector3.create(-sign, 0, 0),
-          AutoMovieEngineVector3.create(0, 0, 1),
+          AutoMovieCoreVector3.create(-sign, 0, 0),
+          AutoMovieCoreVector3.create(0, 0, 1),
         ),
         extent: null,
         grip: "power",
@@ -329,15 +329,15 @@ export function createWheelchairArchetype(
     builder.rod(
       `caster-${side}`,
       caster,
-      AutoMovieEngineVector3.create(x - 0.015, caster, d.seatDepth),
-      AutoMovieEngineVector3.create(x + 0.015, caster, d.seatDepth),
+      AutoMovieCoreVector3.create(x - 0.015, caster, d.seatDepth),
+      AutoMovieCoreVector3.create(x + 0.015, caster, d.seatDepth),
       { color: tyre, surface: "rubber" },
     );
     builder.rod(
       `fork-${side}`,
       0.01,
-      AutoMovieEngineVector3.create(x, caster, d.seatDepth),
-      AutoMovieEngineVector3.create(x, d.seatHeight, d.seatDepth),
+      AutoMovieCoreVector3.create(x, caster, d.seatDepth),
+      AutoMovieCoreVector3.create(x, d.seatHeight, d.seatDepth),
       { color: frame },
     );
   }

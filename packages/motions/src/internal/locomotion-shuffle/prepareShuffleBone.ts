@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -42,7 +42,7 @@ export function prepareShuffleBone(
     root.rotation,
   );
   return (time: number): IAutoMovieRigidTransform =>
-    AutoMovieEngineRigidTransform.prepareCompose({
+    AutoMovieCoreRigidTransform.prepareCompose({
       position: position(time),
       rotation: rotation(time),
     })(local);

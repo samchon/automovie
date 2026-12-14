@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineMotionBallistic,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreMotionBallistic,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionFrameSample,
@@ -36,7 +36,7 @@ export function prepareCannonShot<Link extends string>(
   const speed: number = props.muzzleSpeed ?? launch.speed;
   const gravity: IAutoMovieVector3 =
     props.gravity === undefined
-      ? { ...AutoMovieEngineGravity.DOWN }
+      ? { ...AutoMovieCoreGravity.DOWN }
       : { ...props.gravity };
   const groundHeight: number = ground.height ?? 0;
   const friction: number = ground.friction ?? 0;
@@ -109,7 +109,7 @@ export function prepareCannonShot<Link extends string>(
       { filmTime: start, point: placement.position },
     );
   }
-  const directionLength: number = AutoMovieEngineVector3.length(
+  const directionLength: number = AutoMovieCoreVector3.length(
     launch.direction,
   );
   if (directionLength <= 0) {
@@ -206,18 +206,18 @@ export function prepareCannonShot<Link extends string>(
     );
   }
 
-  const unitLocal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const unitLocal: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     launch.direction,
     1 / directionLength,
   );
-  const worldOrigin: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const worldOrigin: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     placement.position,
-    AutoMovieEngineQuaternion.rotateVector(placement.rotation, launch.origin),
+    AutoMovieCoreQuaternion.rotateVector(placement.rotation, launch.origin),
   );
-  const worldDirection: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineQuaternion.rotateVector(placement.rotation, unitLocal),
+  const worldDirection: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreQuaternion.rotateVector(placement.rotation, unitLocal),
   );
-  const worldVelocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const worldVelocity: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     worldDirection,
     speed,
   );
@@ -245,8 +245,8 @@ export function prepareCannonShot<Link extends string>(
   }
 
   const end: number = start + duration;
-  const prepared: AutoMovieEngineMotionBallistic.IPrepared =
-    AutoMovieEngineMotionBallistic.prepare({
+  const prepared: AutoMovieCoreMotionBallistic.IPrepared =
+    AutoMovieCoreMotionBallistic.prepare({
       origin: worldOrigin,
       velocity: worldVelocity,
       gravity,
@@ -287,10 +287,10 @@ export function prepareCannonShot<Link extends string>(
 
   const bounces: readonly AutoMovieMotionCannon.IBounce[] = prepared.impacts.map(
     (
-      impact: AutoMovieEngineMotionBallistic.IImpact,
+      impact: AutoMovieCoreMotionBallistic.IImpact,
       index: number,
     ): AutoMovieMotionCannon.IBounce => {
-      const state: AutoMovieEngineMotionBallistic.IState = prepared.at(impact.time);
+      const state: AutoMovieCoreMotionBallistic.IState = prepared.at(impact.time);
       return {
         index: index + 1,
         time: impact.time,
@@ -311,7 +311,7 @@ export function prepareCannonShot<Link extends string>(
   ];
 
   function root(t: number): IAutoMovieRigidTransform {
-    const state: AutoMovieEngineMotionBallistic.IState = prepared.at(t);
+    const state: AutoMovieCoreMotionBallistic.IState = prepared.at(t);
     return {
       position: rootPosition(state.position),
       rotation: { ...identityRotation },
@@ -327,7 +327,7 @@ export function prepareCannonShot<Link extends string>(
   }
 
   function rate(t: number): IAutoMovieMotionFrameSample {
-    const state: AutoMovieEngineMotionBallistic.IState = prepared.at(t);
+    const state: AutoMovieCoreMotionBallistic.IState = prepared.at(t);
     const transform: IAutoMovieRigidTransform = {
       position: rootPosition(state.position),
       rotation: { ...identityRotation },

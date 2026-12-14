@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineRomTolerance,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreRomTolerance,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -28,9 +28,9 @@ export function prepareSeatedLumbarTransfer(
   body: IAutoMovieMotionHumanBody,
 ): (peak: IAutoMovieMotionHumanPosture) => number {
   const maximum: number | undefined =
-    AutoMovieEngineKinematics.getConstraint(
+    AutoMovieCoreKinematics.getConstraint(
       "chest",
-      body.bones[AutoMovieEngineBoneIndex.chest]?.constraint ?? null,
+      body.bones[AutoMovieCoreBoneIndex.chest]?.constraint ?? null,
     )?.flexion?.max;
   const left: ReturnType<typeof prepareSeatedPairDepth> =
     prepareSeatedPairDepth(body, "spine", "leftUpperLeg");
@@ -86,11 +86,11 @@ export function prepareSeatedLumbarTransfer(
       return Math.max(left(probed), right(probed)) > 0;
     }
     if (touching(limit)) return 0;
-    return AutoMovieEngineMath.bracketedBisection(
+    return AutoMovieCoreMath.bracketedBisection(
       touching,
       0,
       limit,
-      AutoMovieEngineRomTolerance,
+      AutoMovieCoreRomTolerance,
     );
   };
 }

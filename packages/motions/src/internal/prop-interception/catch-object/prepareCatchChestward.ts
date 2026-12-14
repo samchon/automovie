@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -35,12 +35,12 @@ export function prepareCatchChestward(
     : 0;
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
     const sternum: ReturnType<typeof region> = region(posture);
-    return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.add(
         sternum.point,
-        AutoMovieEngineVector3.scale(sternum.normal, out),
+        AutoMovieCoreVector3.scale(sternum.normal, out),
       ),
-      AutoMovieEngineVector3.scale(
+      AutoMovieCoreVector3.scale(
         prepareHumanFramePoint({ origin: ZERO, yaw: posture.yaw })(LEFT),
         aside,
       ),

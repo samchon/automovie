@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -75,8 +75,8 @@ export function pickUpAdjustStepped(
     y: 0,
     z: wrist.z - from.z,
   };
-  if (AutoMovieEngineVector3.length(flat) < 1e-9) return null;
-  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(flat);
+  if (AutoMovieCoreVector3.length(flat) < 1e-9) return null;
+  const toward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(flat);
   const arm: number =
     context.body.measure.upperArm + context.body.measure.forearm;
   const longest: number =
@@ -87,7 +87,7 @@ export function pickUpAdjustStepped(
   // A target to the side is stepped toward with the foot on its side;
   // nearer the midline either foot is tried, the reaching side's first.
   const yaw: number = (stance.posture.yaw * Math.PI) / 180;
-  const across: number = AutoMovieEngineVector3.dot(toward, {
+  const across: number = AutoMovieCoreVector3.dot(toward, {
     x: Math.cos(yaw),
     y: 0,
     z: -Math.sin(yaw),
@@ -112,11 +112,11 @@ export function pickUpAdjustStepped(
   const short: ReturnType<typeof prepareWalkReachShort> = prepareWalkReachShort(
     context.body,
   );
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const timeOf: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerkTime
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerkTime();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerkTime
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerkTime();
   let best: Step = null;
   for (const foot of feet) {
     const taken: Step = take(foot);
@@ -135,7 +135,7 @@ export function pickUpAdjustStepped(
     const fixed: AutoMovieHumanSide = foot === "left" ? "right" : "left";
     const fixedLeg: Leg = `${fixed}Leg`;
     const fixedUpperLeg: number =
-      AutoMovieEngineBoneIndex[`${fixed}UpperLeg`];
+      AutoMovieCoreBoneIndex[`${fixed}UpperLeg`];
 
     // The body with its foot moved `length` along the floor, a share of it.
     function step(
@@ -158,9 +158,9 @@ export function pickUpAdjustStepped(
         ),
       );
       const moved: number = length * share(u);
-      const shifted: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const shifted: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         posture.root,
-        AutoMovieEngineVector3.scale(toward, (length * ratio) / 2),
+        AutoMovieCoreVector3.scale(toward, (length * ratio) / 2),
       );
 
       // The pelvis comes down as far as either planted leg asks to reach
@@ -204,7 +204,7 @@ export function pickUpAdjustStepped(
         : Math.max(
             0,
             short(
-              AutoMovieEngineVector3.addScaled(hip, toward, length / 2),
+              AutoMovieCoreVector3.addScaled(hip, toward, length / 2),
               ankle.point,
             ),
           );
@@ -213,7 +213,7 @@ export function pickUpAdjustStepped(
       places: readonly IPickUpStepReach[],
       length: number,
     ): number {
-      const at: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      const at: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
         from,
         toward,
         length / 2,
@@ -222,8 +222,8 @@ export function pickUpAdjustStepped(
       return Math.max(
         ...places.map(
           ([place, limit]: IPickUpStepReach): number =>
-            AutoMovieEngineVector3.length(
-              AutoMovieEngineVector3.subtract(place, at),
+            AutoMovieCoreVector3.length(
+              AutoMovieCoreVector3.subtract(place, at),
             ) - limit,
         ),
       );
@@ -243,7 +243,7 @@ export function pickUpAdjustStepped(
       if (gap(places, longest) <= 0) {
         // The planted leg bends the shoulder path away from the horizontal
         // solution. Refine the feasible length to a tenth of a millimetre.
-        length = AutoMovieEngineMath.bracketedBisection(
+        length = AutoMovieCoreMath.bracketedBisection(
           (tried: number): boolean => gap(places, tried) > 0,
           0,
           longest,
@@ -263,7 +263,7 @@ export function pickUpAdjustStepped(
       accept !== undefined &&
       accept(step(stance.posture, longest, 1))
     )
-      length = AutoMovieEngineMath.bracketedBisection(
+      length = AutoMovieCoreMath.bracketedBisection(
         (tried: number): boolean => !accept(step(stance.posture, tried, 1)),
         0,
         longest,

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -108,7 +108,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     if (tip === undefined)
       return refuse("prop", params.prop, "the placed aid has no floor tip");
     const footOffset: IAutoMovieVector3 =
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         start.rotation,
         tip.frame.translation,
       );
@@ -141,9 +141,9 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     // midpoint when the walk gives none.
     const center: IAutoMovieVector3 =
       params.origin ??
-      AutoMovieEngineVector3.prepareLerp(initial[0]!, initial[1]!)(0.5);
+      AutoMovieCoreVector3.prepareLerp(initial[0]!, initial[1]!)(0.5);
     const about: (angleDeg: number) => IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle(UP);
+      AutoMovieCoreQuaternion.prepareAxisAngle(UP);
     const prefer: IAutoMovieMotionHumanSupport.IStance["prefer"] =
       standQuietKey(body);
     const stepsAt: ReturnType<typeof prepareHumanAidWalkSteps> =
@@ -167,7 +167,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     for (const [index, move] of moves.entries()) {
       const station: IAutoMovieMotionHumanAidWalk.IStation = params.stations[index]!;
       const heading: number = station.turn ?? 0;
-      const next: IAutoMovieVector3 = AutoMovieEngineVector3.add(center, {
+      const next: IAutoMovieVector3 = AutoMovieCoreVector3.add(center, {
         x: station.x,
         y: 0,
         z: station.z,
@@ -194,11 +194,11 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
         index,
         lead,
         leadAt,
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           next,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             rotation,
-            AutoMovieEngineVector3.subtract(initial[0]!, center),
+            AutoMovieCoreVector3.subtract(initial[0]!, center),
           ),
         ),
         steps.lead,
@@ -214,11 +214,11 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
         index,
         trail,
         trailAt,
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           next,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             rotation,
-            AutoMovieEngineVector3.subtract(initial[1]!, center),
+            AutoMovieCoreVector3.subtract(initial[1]!, center),
           ),
         ),
         steps.trail,
@@ -315,9 +315,9 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       const intended: IAutoMovieRigidTransform = frameAt(t);
       const actual: IAutoMovieRigidTransform = placed(t);
       if (
-        AutoMovieEngineVector3.distance(actual.position, intended.position) >
+        AutoMovieCoreVector3.distance(actual.position, intended.position) >
           FLOOR ||
-        AutoMovieEngineQuaternion.angle(actual.rotation, intended.rotation) > 1
+        AutoMovieCoreQuaternion.angle(actual.rotation, intended.rotation) > 1
       )
         return failed(refuse(
           "prop",
@@ -346,7 +346,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     if (!fit.success) return failed(fit.errors);
     const hands: readonly IHumanAidWalkGripHand[] = fit.value;
 
-    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
     const grips: readonly {
       hand: IHumanAidWalkGripHand;
       hold: ReturnType<typeof prepareHumanMountRiderHold>;

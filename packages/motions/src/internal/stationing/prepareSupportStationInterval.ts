@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -56,7 +56,7 @@ export function prepareSupportStationInterval(
   const form = prepareSupportContactForm(body, false);
   const fit = prepareHumanBodyFitFit({ body });
   const display = prepareDisplayHumanPosture(body);
-  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const bones: AutoMovieHumanoidBone[] = body.skeleton.bones.map(
     ({ bone }) => bone,
   );
@@ -102,14 +102,14 @@ export function prepareSupportStationInterval(
       const frames: IAutoMovieResolvedBones = heldBones(pose);
       let worst: ISupportStationMiss | undefined;
       for (const { bone, point, goal } of stations) {
-        const frame: IAutoMovieResolvedBone = frames[AutoMovieEngineBoneIndex[bone]]!;
+        const frame: IAutoMovieResolvedBone = frames[AutoMovieCoreBoneIndex[bone]]!;
         const actual: IAutoMovieVector3 = point === undefined
           ? frame.worldPosition
-          : AutoMovieEngineVector3.add(
+          : AutoMovieCoreVector3.add(
               frame.worldPosition,
-              AutoMovieEngineQuaternion.rotateVector(frame.worldRotation, point),
+              AutoMovieCoreQuaternion.rotateVector(frame.worldRotation, point),
             );
-        const distance: number = AutoMovieEngineVector3.distance(goal, actual);
+        const distance: number = AutoMovieCoreVector3.distance(goal, actual);
         if (worst === undefined || distance > worst.distance)
           worst = { distance, point: actual };
       }

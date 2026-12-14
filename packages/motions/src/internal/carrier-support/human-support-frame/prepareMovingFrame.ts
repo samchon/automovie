@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -61,10 +61,10 @@ function bind(
     destination.type === "bone"
       ? destination.bone
       : other.body.surfaces.regions[destination.region].bone;
-  const index: number = AutoMovieEngineBoneIndex[bone];
+  const index: number = AutoMovieCoreBoneIndex[bone];
   const bones: (t: number) => IAutoMovieResolvedBones = other.prepareBones();
   return (t: number): IAutoMovieResult.ISuccess<IAutoMovieRigidTransform, IAutoMovieMotionError> => {
     const posed: IAutoMovieResolvedBone = bones(t)[index]!;
-    return { success: true, value: AutoMovieEngineRigidTransform.bone(posed) };
+    return { success: true, value: AutoMovieCoreRigidTransform.bone(posed) };
   };
 }

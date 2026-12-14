@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEntryState,
@@ -47,8 +47,8 @@ describe("prepareWalkFacingShare", () => {
   test("keeps the feet's breadth over the longest step walking sideways", async () => {
     const { body, entry, read } = await share();
     const apart: number =
-      Math.abs(body.rest[AutoMovieEngineBoneIndex.leftFoot]!.x) +
-      Math.abs(body.rest[AutoMovieEngineBoneIndex.rightFoot]!.x);
+      Math.abs(body.rest[AutoMovieCoreBoneIndex.leftFoot]!.x) +
+      Math.abs(body.rest[AutoMovieCoreBoneIndex.rightFoot]!.x);
     const sideways: number = read(entry, ahead, { type: "yaw", yaw: 90 }, 0.8);
     assert.ok(Math.abs(sideways - Math.min(1, apart / 0.8)) <= ROUNDING);
     // A side step never outruns the forward one.

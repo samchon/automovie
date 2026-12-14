@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -50,13 +50,13 @@ test("states the leaf as a revolute panel about its vertical hinge, open at full
   assert.equal(motion.min, 0);
   assert.ok(motion.max > 0 && motion.max < Math.PI);
   assert.equal(door.panel.open, motion.max);
-  assert.equal(door.clip(AutoMovieEngineQuaternion.identity()), null);
+  assert.equal(door.clip(AutoMovieCoreQuaternion.identity()), null);
 });
 
 test("swings the leaf node from its rest rotation through the authored degrees", (): void => {
   const door = requireArchetypeFixture(buildingDoor(ID, { ...DOOR, swing: { from: 0.5, to: 1.5, degrees: 60 } }, 7));
   assert.ok(nclose(door.panel.open, Math.PI / 3, 1e-12));
-  const clip = door.clip(AutoMovieEngineQuaternion.identity());
+  const clip = door.clip(AutoMovieCoreQuaternion.identity());
   assert.ok(clip);
   assert.equal(clip.id, `${ID}/swing`);
   assert.equal(clip.duration, 1.5);

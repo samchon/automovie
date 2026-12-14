@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieQuadrupedLink,
   IAutoMovieEffector,
@@ -47,8 +47,8 @@ export function haunchesQuadrupedEntityArchetype(
   )
     return null;
   const frame: NonNullable<IAutoMovieModelPart["transform"]> = part.transform;
-  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.add(
+  const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    AutoMovieCoreVector3.add(
       rest.leftForeScapula.position,
       rest.rightForeScapula.position,
     ),
@@ -57,7 +57,7 @@ export function haunchesQuadrupedEntityArchetype(
   const floor: number = Math.min(
     ...feet.map((foot: IAutoMovieEffector<AutoMovieQuadrupedLink>): number =>
       rest[foot.link].position.y +
-      AutoMovieEngineQuaternion.rotateVectorY(
+      AutoMovieCoreQuaternion.rotateVectorY(
         rest[foot.link].rotation,
         foot.contact.position,
       ),
@@ -67,9 +67,9 @@ export function haunchesQuadrupedEntityArchetype(
   let contact: IAutoMovieVector3 | null = null;
   let angle: number = Math.PI / 2;
   for (const vertex of cell.points) {
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       frame.translation,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, vertex),
+      AutoMovieCoreQuaternion.rotateVector(frame.rotation, vertex),
     );
     const dy: number = pivot.y - point.y;
     const dz: number = pivot.z - point.z;
@@ -82,7 +82,7 @@ export function haunchesQuadrupedEntityArchetype(
   }
   if (contact === null) return null;
   const pitch: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
       (angle * 180) / Math.PI,
     );
   return {
@@ -91,7 +91,7 @@ export function haunchesQuadrupedEntityArchetype(
     link: "hindquarters",
     contact: localQuadrupedEntityFrame(rest.hindquarters, {
       position: contact,
-      rotation: AutoMovieEngineQuaternion.multiply(pitch, QUADRUPED_ENTITY_SOLE),
+      rotation: AutoMovieCoreQuaternion.multiply(pitch, QUADRUPED_ENTITY_SOLE),
     }),
     chain: [],
   };

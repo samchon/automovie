@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSail } from "@automovie/engine";
+import { AutoMovieCoreMotionSail } from "@automovie/core";
 
 /**
  * Prepare running trim, rise, wetted keel length and resistance.
@@ -8,7 +8,7 @@ import { AutoMovieEngineMotionSail } from "@automovie/engine";
  * @see {@link https://www.ittc.info/media/11780/75-02-02-01.pdf#page=6 | ITTC 7.5-02-02-01 (2021), §3.3.3, static immersion datum}
  */
 export function plane(
-  props: AutoMovieEngineMotionSail.IPlane,
-): ReturnType<typeof AutoMovieEngineMotionSail.plane> {
-  return AutoMovieEngineMotionSail.plane(props);
+  props: AutoMovieCoreMotionSail.IPlane,
+): ReturnType<typeof AutoMovieCoreMotionSail.plane> {
+  return AutoMovieCoreMotionSail.plane(props);
 }

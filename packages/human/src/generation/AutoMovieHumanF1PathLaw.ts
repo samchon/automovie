@@ -58,7 +58,7 @@ export namespace AutoMovieHumanF1PathLaw {
    * The least half length of a turn whose sections stay apart on the concave side, mm.
    *
    * The engine's jointed turn of angle `theta` over the arclength `2 h` turns its tangent by `theta S(x)`, `S(x) = 10 x^3 - 15 x^4 +
-   * 6 x^5` of the share `x` of that arclength (`AutoMovieEngineViewAxis.jointed`). The curvature is `theta S'(x) / (2 h)` and `S'` is greatest
+   * 6 x^5` of the share `x` of that arclength (`AutoMovieCoreViewAxis.jointed`). The curvature is `theta S'(x) / (2 h)` and `S'` is greatest
    * at the middle, 15/8, so the greatest curvature is `15 theta / (16 h)`. A point at the distance `r` from the path on the side of the
    * centre of curvature moves along the path at the speed `1 - kappa r`; the sections cross where that reaches zero (the regular-offset
    * condition), so they stay apart while `h > (15 / 16) theta r`. The derivation is this package's (`docs/techniques/joint-logic.md`),

@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieResult, IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -35,7 +35,7 @@ describe("createFingerRingArchetype", (): void => {
     const wear: IAutoMovieAffordance = model.affordance("wear");
     assert.ok(vclose(wear.frame.translation, { x: 0, y: 0, z: 0 }));
     assert.ok(
-      vclose(AutoMovieEngineQuaternion.rotateVector(wear.frame.rotation, UP), {
+      vclose(AutoMovieCoreQuaternion.rotateVector(wear.frame.rotation, UP), {
         x: 0,
         y: 0,
         z: 1,
@@ -44,7 +44,7 @@ describe("createFingerRingArchetype", (): void => {
     const hold: IAutoMovieAffordance = model.affordance("hold");
     assert.equal(hold.kind, "handle");
     assert.ok(vclose(hold.frame.translation, { x: 0, y: centreline, z: 0 }));
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       hold.frame.rotation,
       UP,
     );

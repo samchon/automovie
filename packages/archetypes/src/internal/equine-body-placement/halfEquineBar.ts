@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
@@ -17,7 +17,7 @@ export function halfEquineBar(part: IAutoMovieModelPart): IAutoMovieVector3 {
       part.geometry.shape.type === "capsule")
       ? part.geometry.shape.height
       : 0;
-  return AutoMovieEngineQuaternion.rotateVector(part.transform!.rotation, {
+  return AutoMovieCoreQuaternion.rotateVector(part.transform!.rotation, {
     x: 0,
     y: height / 2,
     z: 0,

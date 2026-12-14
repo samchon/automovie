@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 /**
@@ -16,7 +16,7 @@ export function walkRootDistalShare(body: IAutoMovieMotionHumanBody): number {
       continue;
     const centre: number =
       segment.neutral.position.y +
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         segment.neutral.rotation,
         segment.centerOfMass,
       ).y;

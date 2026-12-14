@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionError,
@@ -49,12 +49,12 @@ export function verifyHumanDrivenGripKeys(
     const displayed: IAutoMovieRigidTransform = wrist(
       lay(time, [input], posture),
     );
-    const shown: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
+    const shown: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(
       displayed,
     )(contact);
     const nominal: IAutoMovieVector3 =
-      AutoMovieEngineRigidTransform.preparePoint(frame)(point);
-    const asked: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      AutoMovieCoreRigidTransform.preparePoint(frame)(point);
+    const asked: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       frame.rotation,
       rotation,
     );
@@ -76,10 +76,10 @@ export function verifyHumanDrivenGripKeys(
           shown,
           displayed.rotation,
         );
-    const gap: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(shown, target),
+    const gap: number = AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(shown, target),
     );
-    if (gap > AutoMovieEngineFilmTolerance.SITE)
+    if (gap > AutoMovieCoreFilmTolerance.SITE)
       errors.push(toHumanMotionError({
         kind: "reach",
         axis: `keys[${index}].contact`,
@@ -88,7 +88,7 @@ export function verifyHumanDrivenGripKeys(
           kind: "range",
           unit: "m",
           minimum: 0,
-          maximum: AutoMovieEngineFilmTolerance.SITE,
+          maximum: AutoMovieCoreFilmTolerance.SITE,
         },
         reason: `the displayed grip misses its site by ${(gap * 1000).toFixed(1)} mm at ${time} s`,
         fix: "move the base or the path so the fitted wrist can meet the site",
@@ -97,9 +97,9 @@ export function verifyHumanDrivenGripKeys(
       ? asked
       : prepareHumanContactFreedomHeld(freedom)(asked, displayed.rotation);
     const degrees: number =
-      (AutoMovieEngineQuaternion.angle(displayed.rotation, expected) * 180) /
+      (AutoMovieCoreQuaternion.angle(displayed.rotation, expected) * 180) /
       Math.PI;
-    if (degrees > AutoMovieEngineFilmTolerance.SITE_ATTITUDE)
+    if (degrees > AutoMovieCoreFilmTolerance.SITE_ATTITUDE)
       errors.push(toHumanMotionError({
         kind: "reach",
         axis: `keys[${index}].rotation`,
@@ -108,7 +108,7 @@ export function verifyHumanDrivenGripKeys(
           kind: "range",
           unit: "degrees",
           minimum: 0,
-          maximum: AutoMovieEngineFilmTolerance.SITE_ATTITUDE,
+          maximum: AutoMovieCoreFilmTolerance.SITE_ATTITUDE,
         },
         reason: `the fitted wrist turns ${degrees.toFixed(1)} degrees away from its grip at ${time} s`,
         fix: "turn the base, the prop key, or the grip site within the wrist's range",

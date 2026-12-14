@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  type AutoMovieCorePhysicsGjkTypes,
+} from "@automovie/core";
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
 /**
@@ -17,6 +17,6 @@ export interface IPlacedHumanArmColliders {
   /**
    * The reader of a shape's convex solid at this placement.
    */
-  solid: (index: number) => AutoMovieEnginePhysicsGjkTypes.ISolid;
-  distance: (index: number) => AutoMovieEnginePhysics.SegmentDistance;
+  solid: (index: number) => AutoMovieCorePhysicsGjkTypes.ISolid;
+  distance: (index: number) => AutoMovieCorePhysics.SegmentDistance;
 }

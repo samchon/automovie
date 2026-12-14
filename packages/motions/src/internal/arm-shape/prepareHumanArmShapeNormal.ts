@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
@@ -20,12 +20,12 @@ export function prepareHumanArmShapeNormal(
 ): (p: IAutoMovieVector3) => IAutoMovieVector3 {
   const s: IAutoMovieMotionHumanArmGeometry.IShape = at.shapes[shape]!;
   const normal =
-    AutoMovieEnginePhysics.preparePhysicalShapeNormal(s.shape)(s.pose);
+    AutoMovieCorePhysics.preparePhysicalShapeNormal(s.shape)(s.pose);
   return (p: IAutoMovieVector3): IAutoMovieVector3 =>
     normal(
       p,
-      AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(p, s.centre),
+      AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.subtract(p, s.centre),
       ),
     );
 }

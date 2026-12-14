@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareWalkRockerReachBoundary } from "./prepareWalkRockerReachBoundary";
@@ -31,8 +31,8 @@ describe("prepareWalkRockerReachBoundary", () => {
     const quantum = 40 / steps;
     const atCandidate = { ...mutatingAnkle(candidate) };
     const atNext = { ...mutatingAnkle(candidate + quantum) };
-    assert.ok(AutoMovieEngineVector3.distance(atCandidate, hip) <= reach);
-    assert.ok(AutoMovieEngineVector3.distance(atNext, hip) > reach);
+    assert.ok(AutoMovieCoreVector3.distance(atCandidate, hip) <= reach);
+    assert.ok(AutoMovieCoreVector3.distance(atNext, hip) > reach);
   });
 
   test("returns undefined when the bracket is narrower than tolerance, spans a half turn, or misses the sphere", () => {

@@ -8,7 +8,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * one shape. Samples sit at cell centres. Only one face is measured: the one
  * `cross(axisU, axisV)` points toward, and the axis order is declared, never
  * inferred. Axes are normalized but not orthogonalized; a grid holds at most
- * `AutoMovieEngineAnalysisMaxSamples` cells.
+ * `AutoMovieCoreAnalysisMaxSamples` cells.
  */
 export interface IAutoMovieAnalysisWorkplane {
   /** World-space corner the grid grows from, in metres; every axis finite. */

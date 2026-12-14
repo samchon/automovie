@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMoviePhysicalShapeBox,
   IAutoMovieQuaternion,
@@ -15,14 +15,14 @@ export function onHeldPhoneBoxFace(
   point: IAutoMovieVector3,
   normal: IAutoMovieVector3,
 ): boolean {
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     box.transform.rotation,
   );
-  const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     inverse,
-    AutoMovieEngineVector3.subtract(point, box.transform.position),
+    AutoMovieCoreVector3.subtract(point, box.transform.position),
   );
-  const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const facing: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     inverse,
     normal,
   );

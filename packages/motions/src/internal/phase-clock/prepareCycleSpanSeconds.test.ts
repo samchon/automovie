@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionCycle } from "@automovie/engine";
+import { AutoMovieCoreMotionCycle } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionCycle,
@@ -17,7 +17,7 @@ function span(start: number, end: number): IAutoMovieMotionPhasesCycleSpan {
 
 /** A cycle turning from 0 s at a constant period, in seconds. */
 const steady = (seconds: number): IAutoMovieMotionCycle => {
-  const result = AutoMovieEngineMotionCycle.prepareFromTime({ name: "turn", start: 0, frequency: 1 / seconds });
+  const result = AutoMovieCoreMotionCycle.prepareFromTime({ name: "turn", start: 0, frequency: 1 / seconds });
   assert.ok(result.success);
   return result.value;
 };
@@ -38,7 +38,7 @@ test("measures the shares in the cycle's own period", () => {
 
 test("inverts a cycle of changing period", () => {
   // Turns t^2, so one turn at 1 s and one and a half at sqrt(1.5) s.
-  const accelerating: IAutoMovieMotionCycle = AutoMovieEngineMotionCycle.prepareFromTurns({
+  const accelerating: IAutoMovieMotionCycle = AutoMovieCoreMotionCycle.prepareFromTurns({
     name: "turn",
     turns: (t: number): number => t * t,
     period: (t: number): number => 1 / (2 * t),
@@ -50,7 +50,7 @@ test("inverts a cycle of changing period", () => {
 
 test("refuses a cycle that stops before the span closes", () => {
   // The cycle stops a quarter turn in, at 0.25 s.
-  const result = AutoMovieEngineMotionCycle.prepareFromTime({
+  const result = AutoMovieCoreMotionCycle.prepareFromTime({
     name: "turn",
     start: 0,
     end: 0.25,

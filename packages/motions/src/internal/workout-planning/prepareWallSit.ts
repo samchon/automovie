@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -85,7 +85,7 @@ export function prepareWallSit(
   );
   if (!faceFrame.success) return withContactWarnings(faceFrame, entered, planted, hold, targetFrame);
   const face: IAutoMovieRigidTransform = faceFrame.value;
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     face.rotation,
     UP,
   );
@@ -95,7 +95,7 @@ export function prepareWallSit(
     y: 0,
     z: Math.cos(yaw),
   };
-  if (Math.abs(normal.y) > UPRIGHT || AutoMovieEngineVector3.dot(normal, forward) < FACING)
+  if (Math.abs(normal.y) > UPRIGHT || AutoMovieCoreVector3.dot(normal, forward) < FACING)
     return withContactWarnings(refuseHumanMotion({
       kind: "affordance",
       axis: "on",
@@ -120,7 +120,7 @@ export function prepareWallSit(
       type: "nearest",
       // The seat's projection onto the face lies no farther from the face's
       // centre than the seat does.
-      radius: AutoMovieEngineVector3.distance(seat, face.position),
+      radius: AutoMovieCoreVector3.distance(seat, face.position),
       toward: { type: "world", transform: { position: seat, rotation: IDENTITY } },
     },
     axis: "on",

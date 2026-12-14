@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieHingeResistance,
@@ -56,14 +56,14 @@ export function readDoorHingeResistance(
     0,
   );
   const point: IAutoMovieVector3 = hinge.frame.translation;
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     hinge.frame.rotation,
     { x: 0, y: 1, z: 0 },
   );
   const pull: IAutoMovieVector3 = door.affordance("pull").frame.translation;
-  const arm: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.cross(
-      AutoMovieEngineVector3.subtract(pull, point),
+  const arm: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.cross(
+      AutoMovieCoreVector3.subtract(pull, point),
       axis,
     ),
   );

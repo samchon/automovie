@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { FieldGoalBuilder } from "./FieldGoalBuilder";
@@ -28,15 +28,15 @@ export function buildRectangularGoal(builder: FieldGoalBuilder, d: FieldGoalDraw
       builder.rod(
         id,
         bar / 2,
-        AutoMovieEngineVector3.create(sign * x, 0, 0),
-        AutoMovieEngineVector3.create(sign * x, height + bar / 2, 0),
+        AutoMovieCoreVector3.create(sign * x, 0, 0),
+        AutoMovieCoreVector3.create(sign * x, height + bar / 2, 0),
         { color },
       );
     else
       builder.box(
         id,
-        AutoMovieEngineVector3.create(bar, height + bar, bar),
-        AutoMovieEngineVector3.create(sign * x, (height + bar) / 2, 0),
+        AutoMovieCoreVector3.create(bar, height + bar, bar),
+        AutoMovieCoreVector3.create(sign * x, (height + bar) / 2, 0),
         { color },
       );
   }
@@ -44,15 +44,15 @@ export function buildRectangularGoal(builder: FieldGoalBuilder, d: FieldGoalDraw
     builder.rod(
       "crossbar",
       bar / 2,
-      AutoMovieEngineVector3.create(-x, height + bar / 2, 0),
-      AutoMovieEngineVector3.create(x, height + bar / 2, 0),
+      AutoMovieCoreVector3.create(-x, height + bar / 2, 0),
+      AutoMovieCoreVector3.create(x, height + bar / 2, 0),
       { color },
     );
   else
     builder.box(
       "crossbar",
-      AutoMovieEngineVector3.create(d.width! + 2 * bar, bar, bar),
-      AutoMovieEngineVector3.create(0, height + bar / 2, 0),
+      AutoMovieCoreVector3.create(d.width! + 2 * bar, bar, bar),
+      AutoMovieCoreVector3.create(0, height + bar / 2, 0),
       { color },
     );
   builder.affordance({
@@ -60,9 +60,9 @@ export function buildRectangularGoal(builder: FieldGoalBuilder, d: FieldGoalDraw
     kind: "bar",
     symmetry: round ? "round" : "half",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, height + bar / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, height + bar / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",
@@ -74,7 +74,7 @@ export function buildRectangularGoal(builder: FieldGoalBuilder, d: FieldGoalDraw
     id: "mouth",
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
     ),
     extent: null,
     width: d.width!,

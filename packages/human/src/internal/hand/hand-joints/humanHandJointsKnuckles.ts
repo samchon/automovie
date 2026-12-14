@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHandJoints,
@@ -38,55 +38,55 @@ export function humanHandJointsKnuckles(
     hand.palm - HUMAN_ARM_BONES_STYLION_WRIST - WEB_HEIGHT * (hand.length - hand.palm);
   const third: number = THIRD_METACARPAL * reach;
   const middle: AutoMovieVector3Tuple = roots[2]!;
-  const toward: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple(
-    AutoMovieEngineSolidVector.sub(middle, centre),
+  const toward: AutoMovieVector3Tuple = AutoMovieCoreVector3.normalizeTuple(
+    AutoMovieCoreSolidVector.sub(middle, centre),
   );
-  const head: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+  const head: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
     centre,
-    AutoMovieEngineSolidVector.scale(toward, reach),
+    AutoMovieCoreSolidVector.scale(toward, reach),
   );
-  const base: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+  const base: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
     head,
-    AutoMovieEngineSolidVector.scale(toward, third),
+    AutoMovieCoreSolidVector.scale(toward, third),
   );
   const mcps: AutoMovieVector3Tuple[] = roots.map(
     (root: AutoMovieVector3Tuple, i: number): AutoMovieVector3Tuple => {
       if (i === 0) return [0, 0, 0];
-      const offset: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+      const offset: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
         root,
         middle,
       );
-      const level: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+      const level: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
         offset,
-        AutoMovieEngineSolidVector.scale(
+        AutoMovieCoreSolidVector.scale(
           along,
-          AutoMovieEngineSolidVector.dot(offset, along),
+          AutoMovieCoreSolidVector.dot(offset, along),
         ),
       );
-      const own: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+      const own: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
         base,
         level,
       );
-      return AutoMovieEngineSolidVector.add(
+      return AutoMovieCoreSolidVector.add(
         own,
-        AutoMovieEngineSolidVector.scale(
-          AutoMovieEngineVector3.normalizeTuple(
-            AutoMovieEngineSolidVector.sub(root, own),
+        AutoMovieCoreSolidVector.scale(
+          AutoMovieCoreVector3.normalizeTuple(
+            AutoMovieCoreSolidVector.sub(root, own),
           ),
           METACARPALS[i]! * third,
         ),
       );
     },
   );
-  const cmc: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
-    AutoMovieEngineSolidVector.add(crease, roots[0]!),
+  const cmc: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+    AutoMovieCoreSolidVector.add(crease, roots[0]!),
     0.5,
   );
-  mcps[0] = AutoMovieEngineSolidVector.add(
+  mcps[0] = AutoMovieCoreSolidVector.add(
     cmc,
-    AutoMovieEngineSolidVector.scale(
-      AutoMovieEngineVector3.normalizeTuple(
-        AutoMovieEngineSolidVector.sub(roots[0]!, cmc),
+    AutoMovieCoreSolidVector.scale(
+      AutoMovieCoreVector3.normalizeTuple(
+        AutoMovieCoreSolidVector.sub(roots[0]!, cmc),
       ),
       METACARPALS[0]! * third,
     ),

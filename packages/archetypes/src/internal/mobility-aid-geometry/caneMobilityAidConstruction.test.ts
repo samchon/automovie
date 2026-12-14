@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieResult, IAutoMovieAffordance } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -35,7 +35,7 @@ describe("caneMobilityAidConstruction", (): void => {
       vclose(grip.frame.translation, { x: 0, y: height - r, z: (CANE_HANDLE - r) / 2 }),
       "the grip at the crook's middle",
     );
-    assert.ok(vclose(AutoMovieEngineQuaternion.rotateVector(grip.frame.rotation, UP), UP));
+    assert.ok(vclose(AutoMovieCoreQuaternion.rotateVector(grip.frame.rotation, UP), UP));
     assert.ok(vclose(model.affordance("tip").frame.translation, { x: 0, y: 0, z: 0 }));
   });
 });

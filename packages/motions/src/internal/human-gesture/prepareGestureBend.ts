@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -41,45 +41,45 @@ export function prepareGestureBend(
     posture: IAutoMovieMotionHumanPosture,
   ): IGestureStrokeBend | undefined => {
     const posed: IAutoMovieResolvedBone =
-      trunk(posture)[AutoMovieEngineBoneIndex.chest]!;
+      trunk(posture)[AutoMovieCoreBoneIndex.chest]!;
     const straight: IAutoMovieResolvedBone = trunk(posture, {
       ...posture.joints,
       hips,
       spine,
       chest,
-    })[AutoMovieEngineBoneIndex.chest]!;
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    })[AutoMovieCoreBoneIndex.chest]!;
+    const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       posed.worldRotation,
-      AutoMovieEngineQuaternion.inverse(straight.worldRotation),
+      AutoMovieCoreQuaternion.inverse(straight.worldRotation),
     );
     if (
-      AutoMovieEngineQuaternion.angle(
+      AutoMovieCoreQuaternion.angle(
         turn,
-        AutoMovieEngineQuaternion.identity(),
+        AutoMovieCoreQuaternion.identity(),
       ) < 1e-9 &&
-      AutoMovieEngineVector3.distance(
+      AutoMovieCoreVector3.distance(
         posed.worldPosition,
         straight.worldPosition,
       ) < 1e-9
     )
       return undefined;
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       humanPostureHeading(posture),
     );
     const heading: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.inverse(inverse);
+      AutoMovieCoreQuaternion.inverse(inverse);
     return {
-      rotation: AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply(inverse, turn),
+      rotation: AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(inverse, turn),
         heading,
       ),
-      from: AutoMovieEngineQuaternion.rotateVector(
+      from: AutoMovieCoreQuaternion.rotateVector(
         inverse,
-        AutoMovieEngineVector3.subtract(straight.worldPosition, posture.root),
+        AutoMovieCoreVector3.subtract(straight.worldPosition, posture.root),
       ),
-      to: AutoMovieEngineQuaternion.rotateVector(
+      to: AutoMovieCoreQuaternion.rotateVector(
         inverse,
-        AutoMovieEngineVector3.subtract(posed.worldPosition, posture.root),
+        AutoMovieCoreVector3.subtract(posed.worldPosition, posture.root),
       ),
     };
   };

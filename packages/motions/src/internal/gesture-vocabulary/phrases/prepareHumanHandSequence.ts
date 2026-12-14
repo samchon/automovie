@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanDigit,
   AutoMovieHumanoidBone,
@@ -153,7 +153,7 @@ export function prepareHumanHandSequence<Instant extends string>(
           );
           if (!sameAngles(value, limited))
             return withContactWarnings(sequenceRefusal(axis, value, `${bone} exceeds its joint range`, "give angles in the digit's clinical range", context.offset + key.time), { warnings });
-          angles[AutoMovieEngineBoneIndex[bone]] = value;
+          angles[AutoMovieCoreBoneIndex[bone]] = value;
         }
         continue;
       }
@@ -164,7 +164,7 @@ export function prepareHumanHandSequence<Instant extends string>(
       if (!placed.success) return withContactWarnings(placed, { warnings });
       warnings.push(...(placed.warnings ?? []));
       const frame: IAutoMovieRigidTransform = placed.value;
-      const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const outward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         frame.rotation,
         UP,
       );
@@ -176,7 +176,7 @@ export function prepareHumanHandSequence<Instant extends string>(
       };
       // A new fit starts from this key's own entry, not a previous fit.
       for (const bone of digit.bones) {
-        const slot: number = AutoMovieEngineBoneIndex[bone];
+        const slot: number = AutoMovieCoreBoneIndex[bone];
         angles[slot] = entered[slot];
       }
       bound.push({ axis, digit, authored, frame, outward });
@@ -200,11 +200,11 @@ export function prepareHumanHandSequence<Instant extends string>(
         const actual: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareFrame(
           body, side, contact.authored.digit,
         )(bones);
-        const miss: number = AutoMovieEngineVector3.distance(
+        const miss: number = AutoMovieCoreVector3.distance(
           actual.point,
           contact.frame.position,
         );
-        const facing: number = -AutoMovieEngineVector3.dot(
+        const facing: number = -AutoMovieCoreVector3.dot(
           actual.normal,
           contact.outward,
         );
@@ -218,7 +218,7 @@ export function prepareHumanHandSequence<Instant extends string>(
             fix: "bring the contact inside the digit's reach and face it toward the digit",
           }, context.offset + key.time, contact.frame.position), { warnings });
         for (const bone of contact.digit.bones) {
-          const slot: number = AutoMovieEngineBoneIndex[bone];
+          const slot: number = AutoMovieCoreBoneIndex[bone];
           angles[slot] = result[slot];
         }
       }
@@ -268,14 +268,14 @@ export function prepareHumanHandSequence<Instant extends string>(
     (digit: IDigit): IAutoMovieMotionHumanPreparedJoint[] =>
       digit.bones.map(
         (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint => {
-          const slot: number = AutoMovieEngineBoneIndex[bone];
+          const slot: number = AutoMovieCoreBoneIndex[bone];
           return prepareHumanJointTrack({
             bone,
             start,
             end: phases.end,
             blend: "replace",
             angles: staged.map(
-              (key: IStagedKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+              (key: IStagedKey): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
                 type: key.stop ? "stop" : "pass",
                 time: key.time,
                 value: key.angles[slot] ?? ZERO,

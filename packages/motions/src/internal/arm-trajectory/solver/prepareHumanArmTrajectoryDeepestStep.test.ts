@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMoviePhysicalShapeHull,
@@ -37,7 +37,7 @@ test("reads a transformed hull near its face and edge and skips a clear chord", 
   };
   const shape: IAutoMoviePhysicalShapeHull = {
     ...bare,
-    hull: AutoMovieEnginePhysics.physicalShapeHull(bare),
+    hull: AutoMovieCorePhysics.physicalShapeHull(bare),
   };
   const bounds: IAutoMovieMotionHumanArmGeometry.IFrameBoundsEntry = {
     centre: ZERO,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import { AutoMovieCoreLoftChain } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmScye,
@@ -66,7 +66,7 @@ export function humanArmScyeOf(
     if (found === undefined)
       rows.set(
         run,
-        (found = humanCalibratedValue(AutoMovieEngineLoftChain.ring(
+        (found = humanCalibratedValue(AutoMovieCoreLoftChain.ring(
           shoulders,
           bottom - run,
           phases,

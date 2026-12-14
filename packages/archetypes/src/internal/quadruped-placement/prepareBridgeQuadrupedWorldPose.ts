@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 /**
@@ -19,8 +19,8 @@ export function prepareBridgeQuadrupedWorldPose(): (
   to: IAutoMovieTransform,
   share: number,
 ) => IAutoMovieTransform {
-  const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share: eased }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (
     from: IAutoMovieTransform,
     to: IAutoMovieTransform,
@@ -28,11 +28,11 @@ export function prepareBridgeQuadrupedWorldPose(): (
   ): IAutoMovieTransform => {
     const u: number = eased(Math.min(1, Math.max(0, share)));
     return {
-      translation: AutoMovieEngineVector3.prepareLerp(
+      translation: AutoMovieCoreVector3.prepareLerp(
         from.translation,
         to.translation,
       )(u),
-      rotation: AutoMovieEngineQuaternion.prepareSlerp(
+      rotation: AutoMovieCoreQuaternion.prepareSlerp(
         from.rotation,
         to.rotation,
       )(u),

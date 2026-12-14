@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysicalShapeRay } from "@automovie/engine";
+import { AutoMovieCorePhysicalShapeRay } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
@@ -29,9 +29,9 @@ export function prepareHumanCollidersReading(
         reach: number,
       ): IAutoMovieMotionHumanColliders.IHit | undefined => {
         if (segment.empty) return undefined;
-        const hit: AutoMovieEnginePhysicalShapeRay.IHit<
+        const hit: AutoMovieCorePhysicalShapeRay.IHit<
           IAutoMovieMotionHumanColliders.IDistance
-        > | undefined = AutoMovieEnginePhysicalShapeRay.cast(
+        > | undefined = AutoMovieCorePhysicalShapeRay.cast(
           (
             point: IAutoMovieVector3,
           ): IAutoMovieMotionHumanColliders.IDistance => segment(point, point),

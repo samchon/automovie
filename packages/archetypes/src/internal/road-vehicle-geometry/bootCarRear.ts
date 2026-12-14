@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -24,8 +24,8 @@ export function bootCarRear(
   const rim: number = l.kind === "sedan" ? l.belt : l.top - 0.04;
   builder.box(
     "boot",
-    AutoMovieEngineVector3.create(width, 0.1, length),
-    AutoMovieEngineVector3.create(0, l.floor + 0.05, middle),
+    AutoMovieCoreVector3.create(width, 0.1, length),
+    AutoMovieCoreVector3.create(0, l.floor + 0.05, middle),
     {
       color: CAR_BODY_PAINT,
     },
@@ -36,8 +36,8 @@ export function bootCarRear(
   ] as const)
     builder.box(
       name,
-      AutoMovieEngineVector3.create(0.04, rim - l.floor - 0.1, length),
-      AutoMovieEngineVector3.create(x, (rim + l.floor + 0.1) / 2, middle),
+      AutoMovieCoreVector3.create(0.04, rim - l.floor - 0.1, length),
+      AutoMovieCoreVector3.create(x, (rim + l.floor + 0.1) / 2, middle),
       { color: CAR_BODY_PAINT },
     );
 
@@ -45,8 +45,8 @@ export function bootCarRear(
   if (l.kind === "sedan") {
     builder.box(
       "boot-back",
-      AutoMovieEngineVector3.create(width, l.belt - l.floor - 0.1, 0.04),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(width, l.belt - l.floor - 0.1, 0.04),
+      AutoMovieCoreVector3.create(
         0,
         (l.belt + l.floor + 0.1) / 2,
         l.rear + 0.02,
@@ -55,27 +55,27 @@ export function bootCarRear(
     );
     builder.box(
       "boot-lid",
-      AutoMovieEngineVector3.create(width - 0.04, SEDAN_LID, length),
-      AutoMovieEngineVector3.create(0, l.belt + SEDAN_LID / 2, middle),
+      AutoMovieCoreVector3.create(width - 0.04, SEDAN_LID, length),
+      AutoMovieCoreVector3.create(0, l.belt + SEDAN_LID / 2, middle),
       { color: CAR_BODY_PAINT },
     );
   } else {
     builder.box(
       "boot-roof",
-      AutoMovieEngineVector3.create(width, 0.04, length),
-      AutoMovieEngineVector3.create(0, l.top - 0.02, middle),
+      AutoMovieCoreVector3.create(width, 0.04, length),
+      AutoMovieCoreVector3.create(0, l.top - 0.02, middle),
       {
         color: CAR_BODY_PAINT,
       },
     );
     builder.box(
       "boot-lid",
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         width - 0.04,
         l.top - 0.04 - (l.floor + 0.1),
         HATCH_LID,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         (l.top - 0.04 + l.floor + 0.1) / 2,
         l.rear + HATCH_LID / 2,
@@ -88,12 +88,12 @@ export function bootCarRear(
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
       l.kind === "sedan"
-        ? AutoMovieEngineVector3.create(0, l.belt + SEDAN_LID, l.back)
-        : AutoMovieEngineVector3.create(0, l.top - 0.04, l.rear + HATCH_LID / 2),
-      AutoMovieEngineVector3.create(1, 0, 0),
+        ? AutoMovieCoreVector3.create(0, l.belt + SEDAN_LID, l.back)
+        : AutoMovieCoreVector3.create(0, l.top - 0.04, l.rear + HATCH_LID / 2),
+      AutoMovieCoreVector3.create(1, 0, 0),
       l.kind === "sedan"
-        ? AutoMovieEngineVector3.create(0, 0, -1)
-        : AutoMovieEngineVector3.create(0, -1, 0),
+        ? AutoMovieCoreVector3.create(0, 0, -1)
+        : AutoMovieCoreVector3.create(0, -1, 0),
     ),
     extent: null,
     travel: l.d.bootSwing!,
@@ -106,10 +106,10 @@ export function bootCarRear(
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
       l.kind === "sedan"
-        ? AutoMovieEngineVector3.create(0, l.belt + SEDAN_LID / 2, l.rear)
-        : AutoMovieEngineVector3.create(0, l.floor + 0.1, l.rear),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+        ? AutoMovieCoreVector3.create(0, l.belt + SEDAN_LID / 2, l.rear)
+        : AutoMovieCoreVector3.create(0, l.floor + 0.1, l.rear),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "hook",
@@ -121,7 +121,7 @@ export function bootCarRear(
     id: "load",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, l.floor + 0.1, middle),
+      AutoMovieCoreVector3.create(0, l.floor + 0.1, middle),
     ),
     extent: null,
     width: width - 0.08,

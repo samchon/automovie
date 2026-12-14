@@ -2,11 +2,11 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  AutoMovieEngineRomTolerance,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+  AutoMovieCoreRomTolerance,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanArmAngles,
@@ -74,40 +74,40 @@ async function prepareReadPressed(): Promise<(pressed?: readonly AutoMovieHumano
 
   // The index distal capsule's tip sphere, in the world.
   const bone: IAutoMovieResolvedBone =
-    body.poseResolution.resolveMap(pose)[AutoMovieEngineBoneIndex.rightIndexDistal]!;
+    body.poseResolution.resolveMap(pose)[AutoMovieCoreBoneIndex.rightIndexDistal]!;
   const capsule: Extract<IAutoMoviePhysicalShape, { kind: "capsule" }> = body.profile.segments
     .find((s: IAutoMoviePhysicalSegment): boolean => s.bone === "rightIndexDistal")!
     .shapes.find(
       (s: IAutoMoviePhysicalShape): s is Extract<IAutoMoviePhysicalShape, { kind: "capsule" }> =>
         s.kind === "capsule",
     )!;
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+  const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     bone.worldRotation,
     capsule.transform.rotation,
   );
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(turn, { x: 0, y: 1, z: 0 });
-  const tip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.add(
+  const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(turn, { x: 0, y: 1, z: 0 });
+  const tip: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+    AutoMovieCoreVector3.add(
       bone.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, capsule.transform.position),
+      AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, capsule.transform.position),
     ),
-    AutoMovieEngineVector3.scale(axis, capsule.halfLength),
+    AutoMovieCoreVector3.scale(axis, capsule.halfLength),
   );
   const box: IAutoMoviePhysicalShape = {
     id: "box",
     material: "wood",
     kind: "box",
     halfExtents: { x: HALF, y: HALF, z: HALF },
-    transform: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity() },
+    transform: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieCoreQuaternion.identity() },
   };
   return (pressed?: readonly AutoMovieHumanoidBone[]): number => {
     const external: IAutoMovieMotionHumanColliders.IExternal = {
       subject: "support",
       part: "top",
       pose: {
-        position: AutoMovieEngineVector3.add(
+        position: AutoMovieCoreVector3.add(
           tip,
-          AutoMovieEngineVector3.scale(axis, capsule.radius - SUNK + HALF),
+          AutoMovieCoreVector3.scale(axis, capsule.radius - SUNK + HALF),
         ),
         rotation: turn,
       },
@@ -188,7 +188,7 @@ describe("prepareHumanArmTrajectoryEvaluate model", () => {
         part: obstacle,
         pose: {
           position: fixture.point(-5 / 64),
-          rotation: AutoMovieEngineQuaternion.identity(),
+          rotation: AutoMovieCoreQuaternion.identity(),
         },
         shape: fixture.sphere(1 / 8),
         centre: fixture.point(-5 / 64),
@@ -207,7 +207,7 @@ describe("prepareHumanArmTrajectoryEvaluate model", () => {
       point: fixture.point(1 / 32),
       contact: fixture.point(0),
       disc: 1 / 64,
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
       limits: [{ contact: fixture.point(1 / 16), bound: 1 / 128 }],
     };
     const context: IHumanArmTrajectoryModelContext = {
@@ -324,7 +324,7 @@ describe("prepareHumanArmTrajectoryEvaluate model", () => {
       setup.bones.hand,
       "material witness",
     );
-    const corner: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const corner: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       basis.abduction,
       1 / 8,
     );
@@ -332,11 +332,11 @@ describe("prepareHumanArmTrajectoryEvaluate model", () => {
       setup,
       false,
     )(base)(fixture.rest(setup));
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       at.wrist,
-      AutoMovieEngineQuaternion.rotateVector(at.hand, corner),
+      AutoMovieCoreQuaternion.rotateVector(at.hand, corner),
     );
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       at.hand,
       basis.flexion,
     );
@@ -344,7 +344,7 @@ describe("prepareHumanArmTrajectoryEvaluate model", () => {
     const shape: IAutoMovieMotionHumanArmGeometry.IShape = {
       bone: "chest",
       part: setup.body.tangle.parts.findIndex((part) => part.bone === "chest"),
-      pose: { position: centre, rotation: AutoMovieEngineQuaternion.identity() },
+      pose: { position: centre, rotation: AutoMovieCoreQuaternion.identity() },
       shape: fixture.sphere(radius),
       centre,
       radius,
@@ -357,7 +357,7 @@ describe("prepareHumanArmTrajectoryEvaluate model", () => {
         bounds: { ...base.bounds, hand: { centre: corner, radius: 0 } },
         parent: {
           ...base.parent,
-          position: AutoMovieEngineVector3.addScaled(
+          position: AutoMovieCoreVector3.addScaled(
             base.parent.position,
             axis,
             (1 / 2 - Math.min(1, Math.abs(seconds - 2))) / 128,
@@ -476,7 +476,7 @@ describe("prepareHumanArmTrajectoryEvaluate site attitude", () => {
     ).hand;
     const axis: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
     const TURNED: number = 5;
-    assert.ok(TURNED > AutoMovieEngineRomTolerance, "the asked turn is past the planner's tolerance");
+    assert.ok(TURNED > AutoMovieCoreRomTolerance, "the asked turn is past the planner's tolerance");
   
     function read(
       rotation: IAutoMovieQuaternion,
@@ -506,9 +506,9 @@ describe("prepareHumanArmTrajectoryEvaluate site attitude", () => {
         pinned: preparePinnedHumanArmContact(context, 0, 1)(fixture.rest(setup)),
       };
     }
-    const asked: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const asked: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       hand,
-      AutoMovieEngineQuaternion.prepareAxisAngle(axis)(TURNED),
+      AutoMovieCoreQuaternion.prepareAxisAngle(axis)(TURNED),
     );
   
     // 1. No freedom: the turn is weighed, never failed.

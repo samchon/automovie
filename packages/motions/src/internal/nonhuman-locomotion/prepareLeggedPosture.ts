@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionGroundFit,
-  AutoMovieEngineMotionKeyCurve,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionGroundFit,
+  AutoMovieCoreMotionKeyCurve,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieEffector,
@@ -61,7 +61,7 @@ export function prepareLeggedPosture<
   }
   let admitted: IAutoMovieEntity.IPrepared<Link, string>;
   try {
-    admitted = AutoMovieEngineEntity.prepare(entity);
+    admitted = AutoMovieCoreEntity.prepare(entity);
   } catch (error) {
     return refuseLeggedPosture(
       "entity",
@@ -117,8 +117,8 @@ export function prepareLeggedPosture<
         `keys[${i}].planted`, invalid, "Name each planting foot once as the gait table names it.",
       );
   }
-  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.add(fore[0]!, fore[1]!),
+  const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    AutoMovieCoreVector3.add(fore[0]!, fore[1]!),
     0.5,
   );
   const sits: boolean = keys.some(
@@ -138,8 +138,8 @@ export function prepareLeggedPosture<
     pelvis === undefined ? undefined : rest.effectors[pelvis.id];
   const tilt: IAutoMovieQuaternion = seat === undefined
     ? ORIGIN.rotation
-    : AutoMovieEngineMath.rotationBetween(
-        AutoMovieEngineQuaternion.rotateVector(seat.rotation, {
+    : AutoMovieCoreMath.rotationBetween(
+        AutoMovieCoreQuaternion.rotateVector(seat.rotation, {
           x: 0,
           y: 1,
           z: 0,
@@ -173,20 +173,20 @@ export function prepareLeggedPosture<
       };
       let rotation: IAutoMovieQuaternion = rest.links[foot.effector.link].rotation;
       if (normal !== undefined && normal !== null) {
-        const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
           contact.rotation,
           { x: 0, y: 0, z: 1 },
         );
-        const aligned: IAutoMovieQuaternion = AutoMovieEngineMotionGroundFit.orientation(
+        const aligned: IAutoMovieQuaternion = AutoMovieCoreMotionGroundFit.orientation(
           (Math.atan2(forward.x, forward.z) * 180) / Math.PI,
           normal,
         );
         const sameSide: IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.rotateVectorY(contact.rotation, { x: 0, y: 1, z: 0 }) < 0
-            ? AutoMovieEngineQuaternion.multiply(aligned, FACE_DOWN)
+          AutoMovieCoreQuaternion.rotateVectorY(contact.rotation, { x: 0, y: 1, z: 0 }) < 0
+            ? AutoMovieCoreQuaternion.multiply(aligned, FACE_DOWN)
             : aligned;
-        rotation = AutoMovieEngineQuaternion.multiply(
-          sameSide, AutoMovieEngineQuaternion.inverse(foot.effector.contact.rotation),
+        rotation = AutoMovieCoreQuaternion.multiply(
+          sameSide, AutoMovieCoreQuaternion.inverse(foot.effector.contact.rotation),
         );
       }
       plants.push({ ...foot, position, rotation });
@@ -206,11 +206,11 @@ export function prepareLeggedPosture<
   ) / plants.length;
   let seated: number = standing;
   if (seat !== undefined) {
-    const moved: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const moved: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       pivot,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         tilt,
-        AutoMovieEngineVector3.subtract(seat.position, pivot),
+        AutoMovieCoreVector3.subtract(seat.position, pivot),
       ),
     );
     try {
@@ -226,18 +226,18 @@ export function prepareLeggedPosture<
   }
 
   function rootAt(rotation: IAutoMovieQuaternion, elevation: number): IAutoMovieRigidTransform {
-    const position: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const position: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       pivot,
-      AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
+      AutoMovieCoreQuaternion.rotateVector(rotation, pivot),
     );
     return { position: { ...position, y: position.y + elevation }, rotation };
   }
-  const toRotation: ReturnType<typeof AutoMovieEngineQuaternion.prepareFromEuler> =
-    AutoMovieEngineQuaternion.prepareFromEuler();
+  const toRotation: ReturnType<typeof AutoMovieCoreQuaternion.prepareFromEuler> =
+    AutoMovieCoreQuaternion.prepareFromEuler();
   const authored: Record<string, true> = {};
   const samples: IPostureFootKey<Effector, Link>[] = [];
-  const rootKeys: AutoMovieEngineMotionKeyCurve.IRotationKey[] = [];
-  const levelKeys: AutoMovieEngineMotionKeyCurve.IKey[] = [];
+  const rootKeys: AutoMovieCoreMotionKeyCurve.IRotationKey[] = [];
+  const levelKeys: AutoMovieCoreMotionKeyCurve.IKey[] = [];
   for (const [i, key] of keys.entries()) {
     const rotation: IAutoMovieQuaternion = key.posture === "sit"
       ? tilt
@@ -280,8 +280,8 @@ export function prepareLeggedPosture<
       seated: key.posture === "sit",
     });
   }
-  const rotationCurve = AutoMovieEngineMotionKeyCurve.prepareRotation(rootKeys);
-  const levelCurve = AutoMovieEngineMotionKeyCurve.prepare(levelKeys);
+  const rotationCurve = AutoMovieCoreMotionKeyCurve.prepareRotation(rootKeys);
+  const levelCurve = AutoMovieCoreMotionKeyCurve.prepare(levelKeys);
   if (!rotationCurve.success || !levelCurve.success) {
     const fix = "Give posture keys on a valid film clock.";
     return refuseLeggedPosture("keys", keys, fix, fix, null, [
@@ -319,8 +319,8 @@ export function prepareLeggedPosture<
   const linkReaders: IPostureLink<Link>[] = [];
   for (const link of Object.keys(authored) as Link[]) {
     if (moving.includes(link)) continue;
-    const curve = AutoMovieEngineMotionKeyCurve.prepareRotation(samples.map(
-      (key: IPostureFootKey<Effector, Link>): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+    const curve = AutoMovieCoreMotionKeyCurve.prepareRotation(samples.map(
+      (key: IPostureFootKey<Effector, Link>): AutoMovieCoreMotionKeyCurve.IRotationKey => ({
         type: key.type,
         time: key.time,
         value: key.pose.links[link] ?? ORIGIN.rotation,

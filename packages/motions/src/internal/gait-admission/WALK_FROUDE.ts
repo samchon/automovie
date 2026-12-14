@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieMotionHumanWalkParams } from "@automovie/interface";
 
 import { WALK_ROOT_REFERENCE_HIP } from "../locomotion/WALK_ROOT_REFERENCE_HIP";
@@ -16,8 +16,8 @@ export const WALK_FROUDE: Readonly<
   Record<NonNullable<IAutoMovieMotionHumanWalkParams["pace"]>, number>
 > = {
   slow:
-    0.82 ** 2 / (AutoMovieEngineGravity.STANDARD * WALK_ROOT_REFERENCE_HIP),
+    0.82 ** 2 / (AutoMovieCoreGravity.STANDARD * WALK_ROOT_REFERENCE_HIP),
   normal: 0.25,
   fast:
-    1.72 ** 2 / (AutoMovieEngineGravity.STANDARD * WALK_ROOT_REFERENCE_HIP),
+    1.72 ** 2 / (AutoMovieCoreGravity.STANDARD * WALK_ROOT_REFERENCE_HIP),
 };

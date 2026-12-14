@@ -1,10 +1,10 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 /**
  * A hand's wrist bone, by the side.
  */
 export const HAND_BONE: Readonly<Record<AutoMovieHumanSide, number>> = {
-  left: AutoMovieEngineBoneIndex.leftHand,
-  right: AutoMovieEngineBoneIndex.rightHand,
+  left: AutoMovieCoreBoneIndex.leftHand,
+  right: AutoMovieCoreBoneIndex.rightHand,
 };

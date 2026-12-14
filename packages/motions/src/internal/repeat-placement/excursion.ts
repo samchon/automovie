@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -41,7 +41,7 @@ export function excursion(
       const to: ReturnType<typeof at> = at(stroke.to.target);
       if (!to.success) return withContactWarnings(to, from);
       return withContactWarnings(
-        { ...to, value: AutoMovieEngineVector3.distance(from.value, to.value) },
+        { ...to, value: AutoMovieCoreVector3.distance(from.value, to.value) },
         from,
       );
     }
@@ -81,7 +81,7 @@ export function excursion(
       return withContactWarnings({
         ...joint,
         value: ((Math.abs(stroke.angle) * Math.PI) / 180) *
-          AutoMovieEngineVector3.distance(point.value, joint.value),
+          AutoMovieCoreVector3.distance(point.value, joint.value),
       }, needed, side, target, point);
     }
     case "meeting":

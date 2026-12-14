@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanBodyFitTypesBalance,
@@ -174,7 +174,7 @@ export function prepareHumanBodyFitFit(
     normalizeBalance(props.balance);
   // The merit and the feasibility of an iterate (`HumanBodyFitMerit`).
     // In support mode, align internal stopping and admission to the engine's
-    // film refinement bounds (`AutoMovieEngineFilmTolerance.REFINEMENT`,
+    // film refinement bounds (`AutoMovieCoreFilmTolerance.REFINEMENT`,
     // `REFINEMENT_ANGLE`, 1 mm and 0.5 deg) — 5x tighter than SITE (5 mm) and
     // 10x tighter than SITE_ATTITUDE (5 deg) — while keeping `nearest` mode at
     // its historical 0.5 mm precision.
@@ -183,9 +183,9 @@ export function prepareHumanBodyFitFit(
       "tolerance" | "angleTolerance"
     > = mode === "support" && targets.every((t): boolean => t.frame === undefined)
       ? {
-          tolerance: AutoMovieEngineFilmTolerance.REFINEMENT,
+          tolerance: AutoMovieCoreFilmTolerance.REFINEMENT,
           angleTolerance:
-            (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
+            (AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
         }
       : {};
     // Exclude any self-collision capsule pair whose two capsules belong to an

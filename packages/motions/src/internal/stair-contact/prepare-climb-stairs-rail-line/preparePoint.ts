@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -13,9 +13,9 @@ export function preparePoint(
   return (root: IAutoMovieVector3): IAutoMovieVector3 => {
     const z: number =
       ((root.x - center.x) * along.x + (root.z - center.z) * along.z) / level;
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       center,
-      AutoMovieEngineVector3.scale(along, Math.max(-end, Math.min(end, z))),
+      AutoMovieCoreVector3.scale(along, Math.max(-end, Math.min(end, z))),
     );
   };
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
@@ -28,8 +28,8 @@ export function buildTrailHandspikeFieldImplement(
   builder.rod(
     "foot",
     foot,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, FIELD_IMPLEMENTS_HANDSPIKE.conical, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, FIELD_IMPLEMENTS_HANDSPIKE.conical, 0),
     {
       color: "#b98d5b",
     },
@@ -37,8 +37,8 @@ export function buildTrailHandspikeFieldImplement(
   builder.rod(
     "lever",
     lever,
-    AutoMovieEngineVector3.create(0, FIELD_IMPLEMENTS_HANDSPIKE.conical, 0),
-    AutoMovieEngineVector3.create(0, length, 0),
+    AutoMovieCoreVector3.create(0, FIELD_IMPLEMENTS_HANDSPIKE.conical, 0),
+    AutoMovieCoreVector3.create(0, length, 0),
     {
       color: "#b98d5b",
     },

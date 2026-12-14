@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
@@ -47,12 +47,12 @@ function prepareHumanSoftGripSocket(
   const socket: IAutoMovieHumanoidSurfaces.IFrame =
     sockets[side === "left" ? "gripLeft" : "gripRight"];
   const read: (k: number) => IAutoMovieResolvedBones = bones(person);
-  const index: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+  const index: number = AutoMovieCoreBoneIndex[`${side}Hand`];
   return (k: number): IAutoMovieVector3 => {
     const hand: IAutoMovieResolvedBone = read(k)[index]!;
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       hand.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, socket.point),
+      AutoMovieCoreQuaternion.rotateVector(hand.worldRotation, socket.point),
     );
   };
 }

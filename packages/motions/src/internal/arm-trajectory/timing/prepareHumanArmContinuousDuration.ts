@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 import { humanQuinticSegmentPrepare } from "../../posture-curves/quintic/humanQuinticSegmentPrepare";
 import { HUMAN_ARM_COORDINATE_ACCELERATIONS } from "./HUMAN_ARM_COORDINATE_ACCELERATIONS";
@@ -54,7 +54,7 @@ function derivative(coefficients: readonly number[]): number[] {
 /** A polynomial's absolute peak lies at an endpoint or a stationary point. */
 function peak(values: readonly number[], slope: readonly number[]): number {
   if (values.every((value) => value === 0)) return 0;
-  return Math.max(...[0, ...AutoMovieEngineMath.polynomialUnitRoots(slope), 1].map(
+  return Math.max(...[0, ...AutoMovieCoreMath.polynomialUnitRoots(slope), 1].map(
     (at: number): number => Math.abs(values.reduceRight(
       (out: number, value: number): number => at * out + value, 0,
     )),

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import { AutoMovieHumanBodyAnatomy, AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieMotionHumanBody,
@@ -63,13 +63,13 @@ describe("prepareDirectFloorSupport mat floor stances", () => {
     const top1Bones: IAutoMovieResolvedBones = display(top1Pose).bones;
     const bot2Bones: IAutoMovieResolvedBones = display(bot2Pose).bones;
 
-    const forearm: number = AutoMovieEngineVector3.distance(
-      topBones[AutoMovieEngineBoneIndex.leftLowerArm]!.worldPosition,
-      topBones[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
+    const forearm: number = AutoMovieCoreVector3.distance(
+      topBones[AutoMovieCoreBoneIndex.leftLowerArm]!.worldPosition,
+      topBones[AutoMovieCoreBoneIndex.leftHand]!.worldPosition,
     );
     const drop: number =
-      topBones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition.y -
-      bot1Bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition.y;
+      topBones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition.y -
+      bot1Bones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition.y;
     assert.ok(drop > 0.12, `wide push-up shoulder drop ${drop} m must exceed 0.12 m`);
     assert.ok((bot1Pose.joints.leftLowerArm?.[0] ?? 0) > 60, "bottom1 left elbow must exceed 60 deg");
     assert.ok((bot2Pose.joints.leftLowerArm?.[0] ?? 0) > 60, "bottom2 left elbow must exceed 60 deg");
@@ -87,22 +87,22 @@ describe("prepareDirectFloorSupport mat floor stances", () => {
       stdRead(eventTime(stdPlan, "bottom1"), [], undefined, stdCtx.entry.posture),
     ).bones;
     const stdDrop: number =
-      stdTopBones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition.y -
-      stdBotBones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition.y;
+      stdTopBones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition.y -
+      stdBotBones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition.y;
     assert.ok(stdDrop > forearm / 2, `standard push-up drop ${stdDrop} m must exceed half forearm ${forearm / 2} m`);
 
     // Repeated cycle keys match within film refinement tolerance.
-    const handSlip: number = AutoMovieEngineVector3.distance(
-      topBones[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
-      bot1Bones[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
+    const handSlip: number = AutoMovieCoreVector3.distance(
+      topBones[AutoMovieCoreBoneIndex.leftHand]!.worldPosition,
+      bot1Bones[AutoMovieCoreBoneIndex.leftHand]!.worldPosition,
     );
-    assert.ok(handSlip <= AutoMovieEngineFilmTolerance.SITE, `palm slipped ${handSlip} m`);
+    assert.ok(handSlip <= AutoMovieCoreFilmTolerance.SITE, `palm slipped ${handSlip} m`);
     assert.ok(
-      AutoMovieEngineVector3.distance(top1Pose.root, top2Pose.root) <= AutoMovieEngineFilmTolerance.REFINEMENT,
+      AutoMovieCoreVector3.distance(top1Pose.root, top2Pose.root) <= AutoMovieCoreFilmTolerance.REFINEMENT,
       "repeated push-up tops must coincide",
     );
     assert.ok(
-      AutoMovieEngineVector3.distance(bot1Pose.root, bot2Pose.root) <= AutoMovieEngineFilmTolerance.REFINEMENT,
+      AutoMovieCoreVector3.distance(bot1Pose.root, bot2Pose.root) <= AutoMovieCoreFilmTolerance.REFINEMENT,
       "repeated push-up bottoms must coincide",
     );
 
@@ -132,7 +132,7 @@ describe("prepareDirectFloorSupport mat floor stances", () => {
       const spRead = AutoMovieMotionHumanEvaluator.prepareRead(body, spPlan);
       const tSided: number = eventTime(spPlan, "sided");
       const tHeld: number = eventTime(spPlan, "held");
-      const handBone = side === "right" ? AutoMovieEngineBoneIndex.rightHand : AutoMovieEngineBoneIndex.leftHand;
+      const handBone = side === "right" ? AutoMovieCoreBoneIndex.rightHand : AutoMovieCoreBoneIndex.leftHand;
 
       const sidedBones: IAutoMovieResolvedBones = display(
         spRead(tSided, [], undefined, spCtx.entry.posture),
@@ -145,25 +145,25 @@ describe("prepareDirectFloorSupport mat floor stances", () => {
       ).bones;
 
       const holdDrift: number = Math.max(
-        AutoMovieEngineVector3.distance(sidedBones[handBone]!.worldPosition, midBones[handBone]!.worldPosition),
-        AutoMovieEngineVector3.distance(sidedBones[handBone]!.worldPosition, heldBones[handBone]!.worldPosition),
+        AutoMovieCoreVector3.distance(sidedBones[handBone]!.worldPosition, midBones[handBone]!.worldPosition),
+        AutoMovieCoreVector3.distance(sidedBones[handBone]!.worldPosition, heldBones[handBone]!.worldPosition),
       );
-      assert.ok(holdDrift <= AutoMovieEngineFilmTolerance.REFINEMENT, `${side} side plank bearing hand drifted ${holdDrift} m`);
-      assert.ok(midBones[AutoMovieEngineBoneIndex.hips]!.worldPosition.y > 0.35, `${side} side plank hips must stay elevated`);
+      assert.ok(holdDrift <= AutoMovieCoreFilmTolerance.REFINEMENT, `${side} side plank bearing hand drifted ${holdDrift} m`);
+      assert.ok(midBones[AutoMovieCoreBoneIndex.hips]!.worldPosition.y > 0.35, `${side} side plank hips must stay elevated`);
       for (const { a, b, depth } of overlap(midBones)) {
         const thighPair: boolean =
           (a === "leftUpperLeg" && b === "rightUpperLeg") ||
           (a === "rightUpperLeg" && b === "leftUpperLeg");
         if (!thighPair)
-          assert.ok(depth <= AutoMovieEngineFilmTolerance.SELF, `${side} side plank self-overlap ${a}/${b}: ${depth} m`);
+          assert.ok(depth <= AutoMovieCoreFilmTolerance.SELF, `${side} side plank self-overlap ${a}/${b}: ${depth} m`);
       }
     }
 
     // Also verify top1Bones is valid and free of self-overlap.
     for (const { a, b, depth } of overlap(top1Bones))
-      assert.ok(depth <= AutoMovieEngineFilmTolerance.SELF, `push-up top1 self-overlap ${a}/${b}: ${depth} m`);
+      assert.ok(depth <= AutoMovieCoreFilmTolerance.SELF, `push-up top1 self-overlap ${a}/${b}: ${depth} m`);
     for (const { a, b, depth } of overlap(bot2Bones))
-      assert.ok(depth <= AutoMovieEngineFilmTolerance.SELF, `push-up bot2 self-overlap ${a}/${b}: ${depth} m`);
+      assert.ok(depth <= AutoMovieCoreFilmTolerance.SELF, `push-up bot2 self-overlap ${a}/${b}: ${depth} m`);
 
     // 3. Inchworm on m2: lifting a toe-bearing plank foot preserves its
     //    existing hindfoot pitch without double-rotating the heel ahead of the toes.

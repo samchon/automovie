@@ -5,7 +5,7 @@ import {
   AutoMovieArchetypeSiegeEngine,
   AutoMovieArchetypeStageStoneProp,
 } from "@automovie/archetypes";
-import { AutoMovieEngineEntity, AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreEntity, AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
@@ -26,8 +26,8 @@ function buildTrebuchetAndStone() {
   const stoneModel = requireArchetypeFixture(
     AutoMovieArchetypeStageStoneProp.create({ id: "siege-stone" }, 5),
   );
-  const trebuchet = AutoMovieEngineEntity.fromModel(trebuchetModel);
-  const stone = AutoMovieEngineEntity.fromModel(stoneModel);
+  const trebuchet = AutoMovieCoreEntity.fromModel(trebuchetModel);
+  const stone = AutoMovieCoreEntity.fromModel(stoneModel);
   const d = trebuchetModel.dimensions;
   const mechanics: AutoMovieMotionSiege.ITrebuchetMechanics = {
     armLength: d.armLength!,
@@ -134,7 +134,7 @@ describe("AutoMovieMotionSiege trebuchet launch and wallBreak", (): void => {
       y:
         plan.launch.position.y +
         plan.launch.velocity.y * dt -
-        0.5 * AutoMovieEngineGravity.STANDARD * dt * dt,
+        0.5 * AutoMovieCoreGravity.STANDARD * dt * dt,
       z: plan.launch.position.z + plan.launch.velocity.z * dt,
     };
     const actualMid = plan.stone.pose(midFlight).root.position;

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -32,7 +32,7 @@ export function prepareLeggedArticulation(keys: readonly ILeggedArticulationKey[
   for (let j: number = 0; j < links; ++j) {
     const q: IAutoMovieQuaternion[] = keys.map(
       (key: ILeggedArticulationKey): IAutoMovieQuaternion =>
-        AutoMovieEngineQuaternion.normalize(key.rotations[j]!),
+        AutoMovieCoreQuaternion.normalize(key.rotations[j]!),
     );
     // Each segment's chord, the body rotation vector from one key to the
     // next; its axis is the same in either key's frame.
@@ -40,8 +40,8 @@ export function prepareLeggedArticulation(keys: readonly ILeggedArticulationKey[
     for (let i: number = 0; i < last; ++i)
       chords.push(
         readLeggedArticulationLog(
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.inverse(q[i]!),
+          AutoMovieCoreQuaternion.multiply(
+            AutoMovieCoreQuaternion.inverse(q[i]!),
             q[i + 1]!,
           ),
         ),
@@ -53,18 +53,18 @@ export function prepareLeggedArticulation(keys: readonly ILeggedArticulationKey[
         if (last === 0) return ZERO;
         const side: ILeggedArticulationKey["rate"] = keys[i]!.rate;
         if (i === 0 || (side === "after" && i < last))
-          return AutoMovieEngineVector3.scale(chords[i]!, 1 / spans[i]!);
+          return AutoMovieCoreVector3.scale(chords[i]!, 1 / spans[i]!);
         if (i === last || side === "before")
-          return AutoMovieEngineVector3.scale(
+          return AutoMovieCoreVector3.scale(
             chords[i - 1]!,
             1 / spans[i - 1]!,
           );
         const before: number = spans[i - 1]!;
         const after: number = spans[i]!;
-        return AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.scale(chords[i - 1]!, after / before),
-            AutoMovieEngineVector3.scale(chords[i]!, before / after),
+        return AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.add(
+            AutoMovieCoreVector3.scale(chords[i - 1]!, after / before),
+            AutoMovieCoreVector3.scale(chords[i]!, before / after),
           ),
           1 / (before + after),
         );
@@ -87,7 +87,7 @@ export function prepareLeggedArticulation(keys: readonly ILeggedArticulationKey[
     );
   }
   const keyBy: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       times.length,
       (index: number): number => times[index]!,
     );
@@ -102,7 +102,7 @@ export function prepareLeggedArticulation(keys: readonly ILeggedArticulationKey[
         j: number,
       ): IAutoMovieQuaternion => {
         const s: ISegment = segments[j]![low]!;
-        return AutoMovieEngineQuaternion.multiply(
+        return AutoMovieCoreQuaternion.multiply(
           start[low]!,
           readLeggedArticulationExp({
             x: s.a.x + local * (s.b.x + local * (s.c.x + local * s.d.x)),

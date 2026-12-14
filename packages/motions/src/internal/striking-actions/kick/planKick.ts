@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -138,9 +138,9 @@ export function planKick(
     clock.value;
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
-  const knee: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const knee: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     context.body.rest[
-      side === "left" ? AutoMovieEngineBoneIndex.leftUpperLeg : AutoMovieEngineBoneIndex.rightUpperLeg
+      side === "left" ? AutoMovieCoreBoneIndex.leftUpperLeg : AutoMovieCoreBoneIndex.rightUpperLeg
     ]!,
     { x: 0, y: 0, z: m.thigh },
   );
@@ -214,7 +214,7 @@ export function planKick(
     );
     if (
       sample.success &&
-      AutoMovieEngineQuaternion.rotateVector(sample.value.rotation, {
+      AutoMovieCoreQuaternion.rotateVector(sample.value.rotation, {
         x: 0,
         y: 0,
         z: -1,

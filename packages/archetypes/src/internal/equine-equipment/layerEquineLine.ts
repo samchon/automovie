@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
@@ -74,9 +74,9 @@ export function layerEquineLine<Id extends string, D extends string>(
         fix: "name one of the affordances this archetype declares",
         location: { filmTime: seconds },
       })]);
-    const point: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(base.placement.rotation),
-      AutoMovieEngineVector3.subtract(
+    const point: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(base.placement.rotation),
+      AutoMovieCoreVector3.subtract(
         held(seconds, base),
         base.placement.translation,
       ),

@@ -7,7 +7,7 @@ import type { IAutoMovieEnvelopeRequest } from "./IAutoMovieEnvelopeRequest";
  */
 export namespace IAutoMovieAnalyzeEnvelope {
   /**
-   * One borrowed envelope study for `AutoMovieEngineAnalysis.envelope`.
+   * One borrowed envelope study for `AutoMovieCoreAnalysis.envelope`.
    * `resolveEnvelopeRequest` admits the request before arithmetic; malformed
    * requests throw.
    *

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -47,9 +47,9 @@ export function prepareAdmitHumanLimbReach(
     chain.lower,
     chain.effector,
   ];
-  const upper: number = AutoMovieEngineBoneIndex[chain.upper];
-  const lower: number = AutoMovieEngineBoneIndex[chain.lower];
-  const effector: number = AutoMovieEngineBoneIndex[chain.effector];
+  const upper: number = AutoMovieCoreBoneIndex[chain.upper];
+  const lower: number = AutoMovieCoreBoneIndex[chain.lower];
+  const effector: number = AutoMovieCoreBoneIndex[chain.effector];
   const world: ReturnType<typeof prepareHumanLimbGoalWorld> =
     prepareHumanLimbGoalWorld(body, limb);
   const read: ReturnType<typeof preparePoseBones> = preparePoseBones(
@@ -70,10 +70,10 @@ export function prepareAdmitHumanLimbReach(
     const middle: IAutoMovieVector3 = bones[lower]!.worldPosition;
     const end: IAutoMovieVector3 = bones[effector]!.worldPosition;
     const length: number =
-    AutoMovieEngineVector3.distance(root, middle) +
-    AutoMovieEngineVector3.distance(middle, end);
+    AutoMovieCoreVector3.distance(root, middle) +
+    AutoMovieCoreVector3.distance(middle, end);
     const point: IAutoMovieVector3 = world(pose, goal, () => bones).point;
-    const distance: number = AutoMovieEngineVector3.distance(root, point);
+    const distance: number = AutoMovieCoreVector3.distance(root, point);
     if (distance <= length + ADMIT_HUMAN_LIMB_GOAL_REACH_TOLERANCE)
       return { success: true, value: goal };
     const short: number = (distance - length) * 1000;

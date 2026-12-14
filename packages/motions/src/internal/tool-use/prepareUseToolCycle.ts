@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { IPreparedToolCycle } from "./IPreparedToolCycle";
 import type { IToolGripPose } from "./IToolGripPose";
@@ -38,9 +38,9 @@ export function prepareUseToolCycle(
       // excursion of real sawing (Starke and Baber 2017, experiment 5).
       const reach: number = 0.25 * m.forearm;
       return (ratio: number, amplitude: number = 1): IToolGripPose => ({
-        grip: AutoMovieEngineVector3.add(
+        grip: AutoMovieCoreVector3.add(
           pose.grip,
-          AutoMovieEngineVector3.scale(
+          AutoMovieCoreVector3.scale(
             pose.axis,
             reach * amplitude * Math.sin(CYCLE * ratio),
           ),
@@ -53,11 +53,11 @@ export function prepareUseToolCycle(
       return (ratio: number): IToolGripPose => {
         const a: number = CYCLE * ratio;
         return {
-          grip: AutoMovieEngineVector3.add(
+          grip: AutoMovieCoreVector3.add(
             pose.grip,
-            AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.scale(forward, -r * Math.cos(a) + r),
-              AutoMovieEngineVector3.scale(left, r * Math.sin(a)),
+            AutoMovieCoreVector3.add(
+              AutoMovieCoreVector3.scale(forward, -r * Math.cos(a) + r),
+              AutoMovieCoreVector3.scale(left, r * Math.sin(a)),
             ),
           ),
           rotation: pose.rotation,

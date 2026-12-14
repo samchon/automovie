@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHalter } from "../../animals/AutoMovieArchetypeHalter";
@@ -55,22 +55,22 @@ export function createHalter(
     for (const sign of [1, -1]) {
       builder.box(
         `${name}-${sign > 0 ? "ventral" : "dorsal"}`,
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           side,
           EQUINE_HALTER_STRAP.width,
           EQUINE_HALTER_STRAP.thickness,
         ),
-        AutoMovieEngineVector3.create(0, y, sign * a),
+        AutoMovieCoreVector3.create(0, y, sign * a),
         { color: "#5a3a22" },
       );
       builder.box(
         `${name}-${sign > 0 ? "left" : "right"}`,
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           EQUINE_HALTER_STRAP.thickness,
           EQUINE_HALTER_STRAP.width,
           2 * a,
         ),
-        AutoMovieEngineVector3.create(sign * a, y, 0),
+        AutoMovieCoreVector3.create(sign * a, y, 0),
         { color: "#5a3a22" },
       );
     }
@@ -81,11 +81,11 @@ export function createHalter(
   for (const sign of [1, -1])
     builder.box(
       `cheek-${sign > 0 ? "left" : "right"}`,
-      AutoMovieEngineVector3.create(EQUINE_HALTER_STRAP.thickness, nose, EQUINE_HALTER_STRAP.width),
-      AutoMovieEngineVector3.create(sign * a, nose / 2, 0),
+      AutoMovieCoreVector3.create(EQUINE_HALTER_STRAP.thickness, nose, EQUINE_HALTER_STRAP.width),
+      AutoMovieCoreVector3.create(sign * a, nose / 2, 0),
       { color: "#5a3a22" },
     );
-  const top: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const top: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     0,
     -a - EQUINE_HALTER_STRAP.thickness / 2,
@@ -96,8 +96,8 @@ export function createHalter(
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
       top,
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",
@@ -107,7 +107,7 @@ export function createHalter(
     id: "seat",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
     ),
     extent: null,
   });

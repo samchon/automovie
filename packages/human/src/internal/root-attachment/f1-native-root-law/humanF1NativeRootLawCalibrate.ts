@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineConstructionPortCurve,
-  AutoMovieEngineLoftViewFullSource,
-  AutoMovieEngineNaturalSpline,
-} from "@automovie/engine";
+  AutoMovieCoreConstructionPortCurve,
+  AutoMovieCoreLoftViewFullSource,
+  AutoMovieCoreNaturalSpline,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitBand,
@@ -24,12 +24,12 @@ export function humanF1NativeRootLawCalibrate(
     );
   const parentReader: IAutoMovieLoftViewFullSource.IReader =
     humanCalibratedValue(
-      AutoMovieEngineLoftViewFullSource.create(input.parent),
+      AutoMovieCoreLoftViewFullSource.create(input.parent),
     );
   const childReader: IAutoMovieLoftViewFullSource.IReader =
-    humanCalibratedValue(AutoMovieEngineLoftViewFullSource.create(input.child));
+    humanCalibratedValue(AutoMovieCoreLoftViewFullSource.create(input.child));
   const charts: [number, number][] =
-    AutoMovieEngineConstructionPortCurve.chart(
+    AutoMovieCoreConstructionPortCurve.chart(
       input.loop,
       input.count,
     ).addresses;
@@ -40,7 +40,7 @@ export function humanF1NativeRootLawCalibrate(
   const childRail: (phase: number) => number =
     input.rails.length === 1
       ? (): number => input.rails[0]!
-      : AutoMovieEngineNaturalSpline.periodic([...input.rails]);
+      : AutoMovieCoreNaturalSpline.periodic([...input.rails]);
   const side: IAutoMovieConstructionSplitBand.ISide = {
     surface: surface(input.child.name, childReader),
     station: input.rails[0]!,
@@ -50,7 +50,7 @@ export function humanF1NativeRootLawCalibrate(
       value: childRail(phase),
     }),
   };
-  const phasesResult: ReturnType<typeof AutoMovieEngineConstructionPortCurve.correspondence> = AutoMovieEngineConstructionPortCurve.correspondence(
+  const phasesResult: ReturnType<typeof AutoMovieCoreConstructionPortCurve.correspondence> = AutoMovieCoreConstructionPortCurve.correspondence(
     side,
     parent,
     input.correspondence,

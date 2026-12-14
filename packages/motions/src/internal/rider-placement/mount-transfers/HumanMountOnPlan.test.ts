@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanObject,
@@ -96,12 +96,12 @@ describe("HumanMountOnPlan", () => {
         const before: IAutoMovieResolvedBones = read(t - step);
         const after: IAutoMovieResolvedBones = read(t + step);
         for (const bone of ["head", "leftHand", "rightHand", "leftLowerLeg", "leftFoot", "rightLowerLeg", "rightFoot"] as const) {
-          const index: number = AutoMovieEngineBoneIndex[bone];
-          const gap: number = AutoMovieEngineVector3.distance(
+          const index: number = AutoMovieCoreBoneIndex[bone];
+          const gap: number = AutoMovieCoreVector3.distance(
             before[index]!.worldPosition,
             after[index]!.worldPosition,
           );
-          if (gap > AutoMovieEngineFilmTolerance.SITE)
+          if (gap > AutoMovieCoreFilmTolerance.SITE)
             jumps.push(`${bone} moved ${gap} m at ${t} s`);
         }
       }

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEnginePlanarGeometry,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCorePlanarGeometry,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMoviePlanarPoint,
@@ -28,7 +28,7 @@ export function prepareTube(
   clothKeys: ReadonlyMap<number, readonly number[]>,
 ): IAutoMovieResult<ITrouserTube, IAutoMovieMotionError, null> {
   const origin: IAutoMoviePlanarPoint = { x: 0, y: 0 };
-  const polygon: typeof AutoMovieEnginePlanarGeometry = AutoMovieEnginePlanarGeometry;
+  const polygon: typeof AutoMovieCorePlanarGeometry = AutoMovieCorePlanarGeometry;
   let radius: number = Infinity;
   let min: number = Infinity;
   let max: number = -Infinity;
@@ -64,7 +64,7 @@ export function prepareTube(
       if (polygon.pointInPolygon(origin, triangle)) margin = 0;
       for (const [edge, first] of triangle.entries()) {
         const last: IAutoMovieVector3 = triangle[(edge + 1) % 3]!;
-        margin = Math.min(margin, AutoMovieEngineMath.preparePointSegmentDistance(first, last)({ x: 0, y: 0, z: 0 }));
+        margin = Math.min(margin, AutoMovieCoreMath.preparePointSegmentDistance(first, last)({ x: 0, y: 0, z: 0 }));
       }
     }
     // Every projected triangle moves by at most the greatest movement of its
@@ -72,9 +72,9 @@ export function prepareTube(
     radius = Math.min(radius, Math.min(margin, prior?.margin ?? margin) - travel / 2);
     prior = { vertices, margin };
   }
-  if (radius <= AutoMovieEngineFilmTolerance.SITE)
+  if (radius <= AutoMovieCoreFilmTolerance.SITE)
     return refuse("affordance", "opening", radius, "the cloth walls leave no clear straight trouser passage");
-  const margin: number = AutoMovieEngineFilmTolerance.REFINEMENT;
+  const margin: number = AutoMovieCoreFilmTolerance.REFINEMENT;
   for (const wall of walls) {
     addToBox(wall, {
       x: wall.min.x - margin,

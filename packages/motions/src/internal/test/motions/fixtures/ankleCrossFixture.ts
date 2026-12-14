@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
@@ -22,7 +22,7 @@ export function ankleCrossFixture(name: humanFixture.Name = "m-average"): IAnkle
       at: {
         x: 0,
         y: ankleHeight + shank - thighRadius,
-        z: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1,
+        z: body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1,
       },
       yaw: 0,
       depth: 0.45,

@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanSkill,
   IAutoMovieRandom,
@@ -17,7 +17,7 @@ describe("latency", () => {
     { type: "continuous", p: 1 },
     "cue",
   );
-  const source: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(
+  const source: IAutoMovieRandom = AutoMovieCoreRandom.createRandom(
     "0000000000000000",
   );
 

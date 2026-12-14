@@ -1,4 +1,4 @@
-import { AutoMovieEngineText } from "@automovie/engine";
+import { AutoMovieCoreText } from "@automovie/core";
 
 import type { IHumanSimulationMember } from "../IHumanSimulationMember";
 
@@ -33,7 +33,7 @@ export function labelComponents(
     if (component.length === 1) continue;
     const label: string = `grip:${component
       .map((place: number): string => members[place]!.subject)
-      .sort(AutoMovieEngineText.compareCodeUnits)
+      .sort(AutoMovieCoreText.compareCodeUnits)
       .join(",")}`;
     for (const place of component) labels[place] = label;
   }

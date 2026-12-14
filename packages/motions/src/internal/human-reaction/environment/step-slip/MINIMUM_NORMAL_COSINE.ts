@@ -1,5 +1,5 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 
 export const MINIMUM_NORMAL_COSINE: number = Math.cos(
-  AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI / 180,
+  AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI / 180,
 );

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
@@ -30,7 +30,7 @@ describe("installedFixtureDraw", (): void => {
     const fixture = requireArchetypeFixture(installedFixtureDraw<"top", Dimension>("appliance", "test fixture", UNITS, NARROW, FAMILY, { id: "unit" }, 1, (builder, dimensions): void => {
       seen.push(dimensions);
       const width: number = dimensions.width ?? NaN;
-      builder.box("body", AutoMovieEngineVector3.create(width, 1, 1), AutoMovieEngineVector3.create(0, 0.5, 0));
+      builder.box("body", AutoMovieCoreVector3.create(width, 1, 1), AutoMovieCoreVector3.create(0, 0.5, 0));
     }));
     assert.deepEqual(seen, [{ width: 0.5, mass: 2 }]);
     assert.equal(fixture.id, "unit");
@@ -43,7 +43,7 @@ describe("installedFixtureDraw", (): void => {
 
   test("refuses a fixed dimension that only another variant's bands carry", (): void => {
     assertArchetypeRefused(installedFixtureDraw<"top", Dimension>("appliance", "test fixture", UNITS, NARROW, FAMILY, { depth: 0.3 }, 1, (builder): void => {
-        builder.box("body", AutoMovieEngineVector3.create(1, 1, 1), AutoMovieEngineVector3.create(0, 0.5, 0));
+        builder.box("body", AutoMovieCoreVector3.create(1, 1, 1), AutoMovieCoreVector3.create(0, 0.5, 0));
       }));
   });
 });

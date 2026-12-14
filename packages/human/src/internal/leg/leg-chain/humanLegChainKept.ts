@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftContract } from "@automovie/engine";
+import { AutoMovieCoreLoftContract } from "@automovie/core";
 import type { IAutoMovieLoftContract } from "@automovie/interface";
 
 /**
@@ -16,17 +16,17 @@ export function humanLegChainKept(
   diagnostics: IAutoMovieLoftContract.IDiagnostic[],
 ): number[] {
   try {
-    AutoMovieEngineLoftContract.stations(
+    AutoMovieCoreLoftContract.stations(
       producer,
       stations,
-      AutoMovieEngineLoftContract.LEAST_LAYER_GAP,
+      AutoMovieCoreLoftContract.LEAST_LAYER_GAP,
     );
     return [...stations];
   } catch (error) {
     diagnostics.push({
       producer,
       level: 2,
-      contract: `layers rising at least ${AutoMovieEngineLoftContract.LEAST_LAYER_GAP} mm apart`,
+      contract: `layers rising at least ${AutoMovieCoreLoftContract.LEAST_LAYER_GAP} mm apart`,
       detail: error instanceof Error ? error.message : String(error),
     });
   }
@@ -35,12 +35,12 @@ export function humanLegChainKept(
   for (const s of stations.slice(0, -1))
     if (
       out.length === 0 ||
-      s - out[out.length - 1]! >= AutoMovieEngineLoftContract.LEAST_LAYER_GAP
+      s - out[out.length - 1]! >= AutoMovieCoreLoftContract.LEAST_LAYER_GAP
     )
       out.push(s);
   while (
     out.length > 1 &&
-    top - out[out.length - 1]! < AutoMovieEngineLoftContract.LEAST_LAYER_GAP
+    top - out[out.length - 1]! < AutoMovieCoreLoftContract.LEAST_LAYER_GAP
   )
     out.pop();
   out.push(top);

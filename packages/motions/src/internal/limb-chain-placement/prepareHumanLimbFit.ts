@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineMotionKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreHumanoidJointAxes,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreMotionKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -38,7 +38,7 @@ export function prepareHumanLimbFit(
   obstruction?: IAutoMovieFitChainToTargetProps["obstruction"],
   near?: IAutoMovieSwivelNear,
   authored?: IAutoMovieResolvedBones,
-) => AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace {
+) => AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace {
   const hand: boolean =
     chain.effector === "leftHand" || chain.effector === "rightHand";
   const side: AutoMovieHumanSide =
@@ -51,14 +51,14 @@ export function prepareHumanLimbFit(
     ? prepareStrain(body, side)
     : undefined;
   const limb: ReturnType<
-    typeof AutoMovieEngineMotionKinematics.prepareSeededChainFitLimb
-  > = AutoMovieEngineMotionKinematics.prepareSeededChainFitLimb(
+    typeof AutoMovieCoreMotionKinematics.prepareSeededChainFitLimb
+  > = AutoMovieCoreMotionKinematics.prepareSeededChainFitLimb(
     {
       skeleton: body.skeleton,
       chain,
       topology: body.topology,
-      jointAxes: AutoMovieEngineHumanoidJointAxes,
-      restFrames: AutoMovieEngineHumanoidRestFrame,
+      jointAxes: AutoMovieCoreHumanoidJointAxes,
+      restFrames: AutoMovieCoreHumanoidRestFrame,
     },
     body.poseResolution,
   );
@@ -68,7 +68,7 @@ export function prepareHumanLimbFit(
     obstruction?: IAutoMovieFitChainToTargetProps["obstruction"],
     near?: IAutoMovieSwivelNear,
     authored?: IAutoMovieResolvedBones,
-  ): AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace => {
+  ): AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace => {
     // A continued fit keeps its seed's basin. An uncontinued arm may instead
     // rank its own legal swivels by the same joint strain as Bend.solve.
     const strain: ReturnType<IStrainOf> =

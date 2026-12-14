@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieMotionEvent,
@@ -118,12 +118,12 @@ describe("weapon", () => {
         weapons[1]!.bone === "rightLowerArm" &&
         weapons[2]!.bone === "rightHand" &&
         nclose(
-          AutoMovieEngineVector3.distance(weapons[0]!.tip, weapons[0]!.tail),
+          AutoMovieCoreVector3.distance(weapons[0]!.tip, weapons[0]!.tail),
           m.upperArm,
           1e-3,
         ) &&
         nclose(
-          AutoMovieEngineVector3.distance(weapons[1]!.tip, weapons[1]!.tail),
+          AutoMovieCoreVector3.distance(weapons[1]!.tip, weapons[1]!.tail),
           m.forearm,
           1e-3,
         ), "the capsules follow the arm's bones and segment lengths");
@@ -425,7 +425,7 @@ describe("weapon strike", () => {
       }));
     const shoulder: IAutoMovieVector3 = body.poseResolution
       .prepareBones(["rightUpperArm"])
-      .map(context.entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+      .map(context.entry.pose)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
     const target: IAutoMovieMotionFrameTarget = {
       type: "world",
       transform: {
@@ -518,25 +518,25 @@ describe("weapon strike", () => {
     const bones = body.poseResolution.prepareBones([
       region.bone, "leftUpperLeg", "rightUpperLeg",
     ]).map(context.entry.pose);
-    const head = bones[AutoMovieEngineBoneIndex[region.bone]]!;
-    const forehead = AutoMovieEngineVector3.add(
+    const head = bones[AutoMovieCoreBoneIndex[region.bone]]!;
+    const forehead = AutoMovieCoreVector3.add(
       head.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(head.worldRotation, region.point),
+      AutoMovieCoreQuaternion.rotateVector(head.worldRotation, region.point),
     );
-    const left = bones[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition;
-    const right = bones[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition;
-    const hips = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(left, right),
+    const left = bones[AutoMovieCoreBoneIndex.leftUpperLeg]!.worldPosition;
+    const right = bones[AutoMovieCoreBoneIndex.rightUpperLeg]!.worldPosition;
+    const hips = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(left, right),
       0.5,
     );
-    const hinge = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(left, right),
+    const hinge = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(left, right),
     );
-    const headTarget = AutoMovieEngineVector3.add(
+    const headTarget = AutoMovieCoreVector3.add(
       hips,
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.prepareAxisAngle(hinge)(20),
-        AutoMovieEngineVector3.subtract(forehead, hips),
+      AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.prepareAxisAngle(hinge)(20),
+        AutoMovieCoreVector3.subtract(forehead, hips),
       ),
     );
     const butt = strike(
@@ -552,11 +552,11 @@ describe("weapon strike", () => {
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const headAt = body.poseResolution.prepareBones([region.bone]);
     const placedHead = headAt.map(display(reader(butt)(contactSecond)))[
-      AutoMovieEngineBoneIndex[region.bone]
+      AutoMovieCoreBoneIndex[region.bone]
     ]!;
-    const placedForehead = AutoMovieEngineVector3.add(
+    const placedForehead = AutoMovieCoreVector3.add(
       placedHead.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         placedHead.worldRotation,
         region.point,
       ),
@@ -607,8 +607,8 @@ describe("weapon strike", () => {
       reader(elbow)(phases.time("impact")),
     );
     const landed = body.poseResolution.prepareBones(["rightLowerArm"])
-      .map(pose)[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition;
-    const missDistance: number = AutoMovieEngineVector3.distance(
+      .map(pose)[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition;
+    const missDistance: number = AutoMovieCoreVector3.distance(
       landed,
       elbowTarget,
     );
@@ -659,7 +659,7 @@ describe("weapon strike", () => {
     ): IAutoMovieVector3[] {
       const posture = reader(plan);
       return order.map(
-        (t) => hand.map(display(posture(t)))[AutoMovieEngineBoneIndex.rightHand]!
+        (t) => hand.map(display(posture(t)))[AutoMovieCoreBoneIndex.rightHand]!
           .worldPosition,
       );
     }
@@ -697,7 +697,7 @@ describe("weapon strike tracking", () => {
     const shift: number = 0.07;
     const position: IAutoMovieVector3 = body.poseResolution
       .prepareBones(["rightUpperArm"])
-      .map(entry.entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+      .map(entry.entry.pose)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
     const frame: IAutoMovieRigidTransform = {
       position: {
         x: position.x - 0.12,
@@ -783,7 +783,7 @@ describe("weapon strike tracking", () => {
         motion,
         wrist: (t: number): IAutoMovieVector3 =>
           hand.map(display(read(t, frames.map((sample: ReturnType<typeof AutoMovieMotionHumanFrame.prepareSample>): IAutoMovieMotionFrameSample => requireMotionValue(sample(t))), undefined, context.entry.posture)))[
-            AutoMovieEngineBoneIndex.rightHand
+            AutoMovieCoreBoneIndex.rightHand
           ]!.worldPosition,
       };
     }

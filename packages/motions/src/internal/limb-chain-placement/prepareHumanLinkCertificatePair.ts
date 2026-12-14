@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  type AutoMovieCorePhysicsGjkTypes,
+} from "@automovie/core";
 import type { IAutoMovieMotionHumanColliders } from "@automovie/interface";
 
 import type {
@@ -20,19 +20,19 @@ export function prepareHumanLinkCertificatePair(
   b: IAutoMovieMotionHumanColliders.IPlaced,
 ) => number {
   const offset: number = Math.max(one.offset, other.offset);
-  const gjk: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
-    AutoMovieEnginePhysics.preparePhysicalShapeGjk(offset);
+  const gjk: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeGjk> =
+    AutoMovieCorePhysics.preparePhysicalShapeGjk(offset);
   // Model and placements use the same ordered collider profile.
   return (
     a: IAutoMovieMotionHumanColliders.IPlaced,
     b: IAutoMovieMotionHumanColliders.IPlaced,
   ): number => {
-    const theirs: AutoMovieEnginePhysicsGjkTypes.ISolid[] = other.solids.map(
-      (solid: ISolid): AutoMovieEnginePhysicsGjkTypes.ISolid => solid(b.pose),
+    const theirs: AutoMovieCorePhysicsGjkTypes.ISolid[] = other.solids.map(
+      (solid: ISolid): AutoMovieCorePhysicsGjkTypes.ISolid => solid(b.pose),
     );
     let least: number = Infinity;
     for (const solidAt of one.solids) {
-      const solid: AutoMovieEnginePhysicsGjkTypes.ISolid = solidAt(a.pose);
+      const solid: AutoMovieCorePhysicsGjkTypes.ISolid = solidAt(a.pose);
       for (const target of theirs) {
         least = Math.min(least, gjk(solid, target).lower - offset);
         if (least <= 0) return least;

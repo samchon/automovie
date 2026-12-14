@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -46,9 +46,9 @@ export function prepareHumanTouchEffectorLocal(
       keyof IAutoMovieMotionHumanTouchEffectorWeights,
       number,
     ][])
-      point = AutoMovieEngineVector3.add(
+      point = AutoMovieCoreVector3.add(
         point,
-        AutoMovieEngineVector3.scale(axisOf(name), share * hand),
+        AutoMovieCoreVector3.scale(axisOf(name), share * hand),
       );
     const errors: IAutoMovieMotionError[] = [];
     const warnings: IAutoMovieMotionError[] = [];

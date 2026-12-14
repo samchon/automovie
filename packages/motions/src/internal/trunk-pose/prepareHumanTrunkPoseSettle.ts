@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -39,7 +39,7 @@ export function prepareHumanTrunkPoseSettle(
     })({ ...(shift ?? { x: 0, y: 0, z: 0 }), y: 0 });
     const moved: IAutoMovieMotionHumanPosture = {
       ...posture,
-      root: AutoMovieEngineVector3.add(posture.root, travel),
+      root: AutoMovieCoreVector3.add(posture.root, travel),
     };
     const lowered: IAutoMovieMotionHumanPosture = lower({
       ...moved,

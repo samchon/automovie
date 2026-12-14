@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieIntentUntilEvent,
   IAutoMovieIntentUntilShare,
@@ -54,7 +54,7 @@ function design(body: IAutoMovieMotionHumanBody): Design {
     performers: [performer],
     composition: { type: "sequence", parts: [] },
   });
-  const shoulder: IAutoMovieVector3 = neutral.bones("actor")(0)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+  const shoulder: IAutoMovieVector3 = neutral.bones("actor")(0)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
   const { bottle }: ReturnType<typeof pickUpBottle> = pickUpBottle(body, shoulder, 0.03, "bottle", "grip");
   return { seed, performers: [performer], props: [bottle] };
 }
@@ -79,7 +79,7 @@ function sit(from: Chain, body: IAutoMovieMotionHumanBody): Chain {
     template: AutoMovieMotionHumanSeatedTransitions.sit,
     params: { seat: {
       at: { x: 0, y: body.measure.ankleHeight + body.measure.shank - body.measure.thighRadius,
-        z: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1 },
+        z: body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1 },
       yaw: 0,
       depth: 0.45,
     } },

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieVector3,
@@ -22,18 +22,18 @@ export function prepareStrikingArmStrain(
     frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     shoulder: IAutoMovieVector3,
   ): number => {
-    const elbow: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.subtract(
+    const elbow: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      AutoMovieCoreVector3.subtract(
         frame.point,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, arm.grip),
+        AutoMovieCoreQuaternion.rotateVector(frame.rotation, arm.grip),
       ),
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, arm.fingers),
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreQuaternion.rotateVector(frame.rotation, arm.fingers),
         arm.forearm,
       ),
     );
     return Math.abs(
-      AutoMovieEngineVector3.distance(elbow, shoulder) - arm.upperArm,
+      AutoMovieCoreVector3.distance(elbow, shoulder) - arm.upperArm,
     );
   };
 }

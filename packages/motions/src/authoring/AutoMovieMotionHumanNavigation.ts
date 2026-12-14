@@ -1,4 +1,4 @@
-import type { AutoMovieEngineNavigationMesh } from "@automovie/engine";
+import type { AutoMovieCoreNavigationMesh } from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieResult,
@@ -14,7 +14,7 @@ export namespace AutoMovieMotionHumanNavigation {
   /** A walking route request on a prepared horizontal mesh. */
   export interface IWalkPath {
     /** Authored walkable floor geometry or the prepared query for it. */
-    mesh: AutoMovieEngineNavigationMesh.IProps | Pick<AutoMovieEngineNavigationMesh.IPrepared, "route">;
+    mesh: AutoMovieCoreNavigationMesh.IProps | Pick<AutoMovieCoreNavigationMesh.IPrepared, "route">;
 
     /** The standing entry's floor point on the mesh, in world metres. */
     from: IAutoMovieVector3;

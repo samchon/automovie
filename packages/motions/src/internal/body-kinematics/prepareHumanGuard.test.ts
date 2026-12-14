@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareStandStance } from "../foot-support/prepareStandStance";
@@ -10,14 +10,14 @@ import { prepareHumanGuard } from "./prepareHumanGuard";
 describe("prepareHumanGuard", async () => {
   const body = await humanFixtureBody("m-average");
   const stance = prepareStandStance(body);
-  const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+  const turn = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
 
   test("turns both arm goals with the posture's heading", () => {
     const guard = prepareHumanGuard(body, "left");
     const ahead = guard(stance({ x: 0, y: 0, z: 0 }, 0, {}));
     const turned = guard(stance({ x: 0, y: 0, z: 0 }, 90, {}));
     for (const arm of ["leftArm", "rightArm"] as const)
-      assert.ok(vclose(turned[arm].point, AutoMovieEngineQuaternion.rotateVector(turn, ahead[arm].point), 1e-9));
+      assert.ok(vclose(turned[arm].point, AutoMovieCoreQuaternion.rotateVector(turn, ahead[arm].point), 1e-9));
   });
 
   test("holds both gloves in front of the body", () => {

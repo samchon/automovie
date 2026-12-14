@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineEditorial,
-  AutoMovieEnginePlayback,
-} from "@automovie/engine";
+  AutoMovieCoreEditorial,
+  AutoMovieCorePlayback,
+} from "@automovie/core";
 import type {
   IAutoMoviePlanSequenceRenderProps,
   IAutoMoviePlaybackEditorialMarker,
@@ -34,7 +34,7 @@ export function planRenderSequence(
     );
 
   const playback: IAutoMoviePreparePlaybackTimeline.IResult =
-    AutoMovieEnginePlayback.preparePlaybackTimeline(
+    AutoMovieCorePlayback.preparePlaybackTimeline(
       props.sequence,
       props.shots,
     );
@@ -53,7 +53,7 @@ export function planRenderSequence(
   const outputPath: string = props.outputPath ?? `${stem}.mp4`;
   const inputPattern: string = `${frameDir}/${framePattern()}`;
   const editorialMarkers: IAutoMoviePlaybackEditorialMarker[] =
-    AutoMovieEngineEditorial.sequenceEditorialMarkerTimeline(
+    AutoMovieCoreEditorial.sequenceEditorialMarkerTimeline(
       props.sequence,
       playback,
     );

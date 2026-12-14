@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -47,12 +47,12 @@ export function createShovelArchetype(
   builder.rod(
     "grip",
     radius,
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       -LONG_IMPLEMENT_DRAW_D_GRIP / 2,
       length - radius,
       0,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       LONG_IMPLEMENT_DRAW_D_GRIP / 2,
       length - radius,
       0,
@@ -61,8 +61,8 @@ export function createShovelArchetype(
   );
   builder.box(
     "yoke",
-    AutoMovieEngineVector3.create(0.12, 0.1 - 2 * radius, 0.01),
-    AutoMovieEngineVector3.create(0, top + (0.1 - 2 * radius) / 2, 0),
+    AutoMovieCoreVector3.create(0.12, 0.1 - 2 * radius, 0.01),
+    AutoMovieCoreVector3.create(0, top + (0.1 - 2 * radius) / 2, 0),
     { color: "#b98d5b", density: 0.2 },
   );
   builder.affordance({
@@ -70,7 +70,7 @@ export function createShovelArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, length - radius, 0),
+      AutoMovieCoreVector3.create(0, length - radius, 0),
     ),
     extent: null,
     grip: "power",

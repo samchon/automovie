@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineGravity,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreGravity,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
@@ -114,11 +114,11 @@ describe("AutoMovieMotionHumanAerial jump, salto and land", () => {
    */
   test("jumps, somersaults and lands from standing", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const g: number = AutoMovieEngineGravity.STANDARD;
+    const g: number = AutoMovieCoreGravity.STANDARD;
     const hips = (take: AutoMovieMotionHumanPerformance) => {
       const bones = take.bones("j");
       return (t: number): number =>
-        bones(t)[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
+        bones(t)[AutoMovieCoreBoneIndex.hips]!.worldPosition.y;
     };
     const event = (segment: IAutoMovieMotionHumanSegment, name: string): number =>
       segment.offset + segment.motion.events.find((e) => e.name === name)!.time;
@@ -149,8 +149,8 @@ describe("AutoMovieMotionHumanAerial jump, salto and land", () => {
       Math.min(
         ...(["leftFoot", "rightFoot"] as const).map(
           (bone) =>
-            AutoMovieEngineQuaternion.rotateVector(
-              feet(t)[AutoMovieEngineBoneIndex[bone]]!.worldRotation,
+            AutoMovieCoreQuaternion.rotateVector(
+              feet(t)[AutoMovieCoreBoneIndex[bone]]!.worldRotation,
               { x: 0, y: 1, z: 0 },
             ).y,
         ),
@@ -168,8 +168,8 @@ describe("AutoMovieMotionHumanAerial jump, salto and land", () => {
     const [turn, landed] = tuck.segments("j");
     const bones = tuck.bones("j");
     const upright = (t: number): number =>
-      bones(t)[AutoMovieEngineBoneIndex.head]!.worldPosition.y -
-      bones(t)[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
+      bones(t)[AutoMovieCoreBoneIndex.head]!.worldPosition.y -
+      bones(t)[AutoMovieCoreBoneIndex.hips]!.worldPosition.y;
     const flightStart: number = event(turn!, "takeoff");
     const flightEnd: number = turn!.offset + turn!.motion.end;
     assert.ok(upright((flightStart + flightEnd) / 2) < 0, "upside down mid-flight");
@@ -197,7 +197,7 @@ describe("AutoMovieMotionHumanAerial jump, salto and land", () => {
     assert.deepEqual(travel.errors, [], "the authored front tuck and landing both admit their displayed support");
     const across = travel.bones("j");
     function floor(t: number): IAutoMovieVector3 {
-      return across(t)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+      return across(t)[AutoMovieCoreBoneIndex.hips]!.worldPosition;
     }
     const leaves: number = event(front!, "takeoff");
     const lands: number = front!.offset + front!.motion.end;
@@ -209,9 +209,9 @@ describe("AutoMovieMotionHumanAerial jump, salto and land", () => {
       `the hips travelled ${advance} m to the ${ahead} m mark, from ${floor(0).z} m through ${floor(leaves).z} m at release to ${floor(lands).z} m at touchdown`,
     );
     const flipped = (t: number): number =>
-      across(t)[AutoMovieEngineBoneIndex.head]!.worldPosition.y -
+      across(t)[AutoMovieCoreBoneIndex.head]!.worldPosition.y -
       floor(t).y;
-    const centre = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+    const centre = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
       body.massModel,
     );
     const rise: number = Math.sqrt(2 * g * 0.7);
@@ -269,7 +269,7 @@ describe("AutoMovieMotionHumanAerial jump, salto and land", () => {
     assert.ok(salto !== undefined && stood !== undefined);
     const across: ReturnType<AutoMovieMotionHumanPerformance["bones"]> = travel.bones("j");
     const floor = (t: number): IAutoMovieVector3 =>
-      across(t)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+      across(t)[AutoMovieCoreBoneIndex.hips]!.worldPosition;
     const lands: number = salto.offset + salto.motion.end;
     const landedRootZ: number = travel.posture("j")(lands).root.z;
     assert.ok(

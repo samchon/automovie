@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -18,15 +18,15 @@ describe("turnEquineBodyPose", (): void => {
 
   test("raises the front for a positive pitch and the +X side for a positive roll", (): void => {
     const pitched: AutoMovieArchetypeFrame.IMotion = turnEquineBodyPose(90, 0, { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 });
-    assert.ok(vclose(AutoMovieEngineQuaternion.rotateVector(pitched.rotation, { x: 0, y: 0, z: 1 }), { x: 0, y: 1, z: 0 }, 1e-12));
+    assert.ok(vclose(AutoMovieCoreQuaternion.rotateVector(pitched.rotation, { x: 0, y: 0, z: 1 }), { x: 0, y: 1, z: 0 }, 1e-12));
     const rolled: AutoMovieArchetypeFrame.IMotion = turnEquineBodyPose(0, 90, { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 });
-    assert.ok(vclose(AutoMovieEngineQuaternion.rotateVector(rolled.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 }, 1e-12));
+    assert.ok(vclose(AutoMovieCoreQuaternion.rotateVector(rolled.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 }, 1e-12));
   });
 
   test("pitches about a heading's lateral axis", (): void => {
-    const heading = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+    const heading = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
     const pitched: AutoMovieArchetypeFrame.IMotion = turnEquineBodyPose(90, 0, { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }, heading);
     // Heading a quarter turn faces +X; pitching raises that forward to +Y.
-    assert.ok(vclose(AutoMovieEngineQuaternion.rotateVector(pitched.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 }, 1e-12));
+    assert.ok(vclose(AutoMovieCoreQuaternion.rotateVector(pitched.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 }, 1e-12));
   });
 });

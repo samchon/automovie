@@ -1,12 +1,12 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -143,9 +143,9 @@ export function wardrobeFootPassage(
   const readFootprint: ReturnType<typeof prepareReadFootBones> =
     prepareReadFootBones(body, footBones);
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const turnFoot = AutoMovieEngineQuaternion.prepareAxisAngle(UP);
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
+  const turnFoot = AutoMovieCoreQuaternion.prepareAxisAngle(UP);
   const weights = {
     lumbar: HUMAN_TRUNK_POSE_RHYTHM.lumbar,
     thoracic: HUMAN_TRUNK_POSE_RHYTHM.thorax,
@@ -164,15 +164,15 @@ export function wardrobeFootPassage(
   const otherShoulder: ReturnType<typeof preparePickUpPostureShoulder> =
     preparePickUpPostureShoulder(context, hand === "left" ? "right" : "left");
   const shoulderAtEntry: IAutoMovieVector3 = shoulder(start);
-  const workingSide: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const workingSide: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     shoulderAtEntry,
     otherShoulder(start),
   );
   const seat: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets.seat;
   const seatBone: ReturnType<typeof prepareWardrobeBone> =
     prepareWardrobeBone(body, seat.bone);
-  const partIndex: number = AutoMovieEngineBoneIndex[part];
-  const kneeIndex: number = AutoMovieEngineBoneIndex[knee];
+  const partIndex: number = AutoMovieCoreBoneIndex[part];
+  const kneeIndex: number = AutoMovieCoreBoneIndex[knee];
   const joints: IAutoMovieMotionHumanPosture["joints"] = { ...start.joints };
   for (const joint of entry.pose.joints)
     if (joint.bone === thigh || joint.bone === knee || joint.bone === part)
@@ -187,8 +187,8 @@ export function wardrobeFootPassage(
   const seatHeight: number = wear.frame.translation.y;
   const rim: number = opening.frame.translation.y - seatHeight;
   const pullHeight: number = pull.frame.translation.y;
-  const underWear: ReturnType<typeof AutoMovieEngineRigidTransform.prepareParent> =
-    AutoMovieEngineRigidTransform.prepareParent(wardrobeAffordanceFrame(wear));
+  const underWear: ReturnType<typeof AutoMovieCoreRigidTransform.prepareParent> =
+    AutoMovieCoreRigidTransform.prepareParent(wardrobeAffordanceFrame(wear));
 
   // The foot as entered, the seat socket the lean keeps, and the phases.
   const kneeBones: readonly AutoMovieHumanoidBone[] = [part, knee];
@@ -203,13 +203,13 @@ export function wardrobeFootPassage(
   ])(entry.pose);
   const ankle: IAutoMovieResolvedBone = entered[partIndex]!;
   const entryFoot: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.bone(ankle);
+    AutoMovieCoreRigidTransform.bone(ankle);
   // A prepared predecessor can supply only joint angles. Anchor the support
   // leg to its displayed ankle and knee before giving the pelvis any pitch.
   const supportAnkle: IAutoMovieResolvedBone =
-    entered[AutoMovieEngineBoneIndex[opposite]]!;
+    entered[AutoMovieCoreBoneIndex[opposite]]!;
   const supportKnee: IAutoMovieVector3 =
-    entered[AutoMovieEngineBoneIndex[`${other}LowerLeg`]]!.worldPosition;
+    entered[AutoMovieCoreBoneIndex[`${other}LowerLeg`]]!.worldPosition;
   const supportLeg: IAutoMovieHumanLimbGoal = {
     point: supportAnkle.worldPosition,
     rotation: supportAnkle.worldRotation,
@@ -224,9 +224,9 @@ export function wardrobeFootPassage(
       ? 0
       : Math.max(
           0,
-          AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.subtract(supportKnee, ankle.worldPosition),
-            AutoMovieEngineVector3.normalize(workingSide),
+          AutoMovieCoreVector3.dot(
+            AutoMovieCoreVector3.subtract(supportKnee, ankle.worldPosition),
+            AutoMovieCoreVector3.normalize(workingSide),
           ),
         );
   const towardFoot: number = (side === "left" ? 180 : -180) / Math.PI;
@@ -241,18 +241,18 @@ export function wardrobeFootPassage(
     rotation: entryFoot.rotation,
   };
   function socket(bone: IAutoMovieRigidTransform): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       bone.position,
-      AutoMovieEngineQuaternion.rotateVector(bone.rotation, seat.point),
+      AutoMovieCoreQuaternion.rotateVector(bone.rotation, seat.point),
     );
   }
   const occupied: IAutoMovieVector3 = socket(
-    AutoMovieEngineRigidTransform.bone(
-      entered[AutoMovieEngineBoneIndex[seat.bone]]!,
+    AutoMovieCoreRigidTransform.bone(
+      entered[AutoMovieCoreBoneIndex[seat.bone]]!,
     ),
   );
   // The level axis along which the working shoulder clears the posed leg.
-  const lateral: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+  const lateral: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
     ...workingSide,
     y: 0,
   });
@@ -323,9 +323,9 @@ export function wardrobeFootPassage(
       turn === 0 ? flexed : twistSpine(flexed, turn);
     return {
       ...leaned,
-      root: AutoMovieEngineVector3.add(
+      root: AutoMovieCoreVector3.add(
         leaned.root,
-        AutoMovieEngineVector3.subtract(occupied, socket(seatBone(leaned))),
+        AutoMovieCoreVector3.subtract(occupied, socket(seatBone(leaned))),
       ),
     };
   }
@@ -338,8 +338,8 @@ export function wardrobeFootPassage(
     pelvisRoom: number,
   ): (bend: number) => number {
     return (bend: number): number =>
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(
           shoulder(leanedAt(1, pitch, pelvisRoom, toward * bend)),
           shoulderAtEntry,
         ),
@@ -394,20 +394,20 @@ export function wardrobeFootPassage(
       y: (remove ? 0 : seatHeight) + exchangeHeight,
       z: reached.z - ankle.worldPosition.z,
     };
-    const heel: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const heel: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       heel0!.point,
       shift,
     );
     const rotation = yaw === 0 ? undefined : turnFoot(yaw);
     function aroundHeel(point: IAutoMovieVector3): IAutoMovieVector3 {
-      const shifted = AutoMovieEngineVector3.add(point, shift);
+      const shifted = AutoMovieCoreVector3.add(point, shift);
       return rotation === undefined
         ? shifted
-        : AutoMovieEngineVector3.add(
+        : AutoMovieCoreVector3.add(
             heel,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               rotation,
-              AutoMovieEngineVector3.subtract(shifted, heel),
+              AutoMovieCoreVector3.subtract(shifted, heel),
             ),
           );
     }
@@ -416,10 +416,10 @@ export function wardrobeFootPassage(
       rotation:
         rotation === undefined
           ? ankle.worldRotation
-          : AutoMovieEngineQuaternion.multiply(rotation, ankle.worldRotation),
+          : AutoMovieCoreQuaternion.multiply(rotation, ankle.worldRotation),
     };
     const toe: IAutoMovieVector3 = aroundHeel(toe0!.point);
-    const bend: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const bend: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       bent[kneeIndex]!.worldPosition,
       UP,
       exchangeHeight,
@@ -439,16 +439,16 @@ export function wardrobeFootPassage(
     // The hover: the foot turned heel up about its toe tip by the least angle
     // whose heel clears the pull and its gripping fingers by the air once
     // the toes clear the rim by it.
-    const lever: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(heel, toe);
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.cross(lever, { x: 0, y: 1, z: 0 }),
+    const lever: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(heel, toe);
+    const across: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.cross(lever, { x: 0, y: 1, z: 0 }),
     );
-    const turning: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    const turning: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
       across,
       lever,
     );
     const axis: IAutoMovieVector3 =
-      turning.y >= 0 ? across : AutoMovieEngineVector3.scale(across, -1);
+      turning.y >= 0 ? across : AutoMovieCoreVector3.scale(across, -1);
     const sweep: number = Math.abs(turning.y);
     const radius: number = Math.hypot(lever.y, sweep);
     // The toe pivot can raise the heel only as far as its radius permits.
@@ -465,33 +465,33 @@ export function wardrobeFootPassage(
           Math.atan2(lever.y, sweep);
     // Bind the toe pivot and hinge axis once, as Godot's hinge binds its joint
     // frame before evaluation. Only the heel raise and foot lift vary in time.
-    const ankleFromToe: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const ankleFromToe: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       worn.point,
       toe,
     );
     const heelTurn: ReturnType<
-      typeof AutoMovieEngineQuaternion.prepareAxisAngle
-    > = AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+      typeof AutoMovieCoreQuaternion.prepareAxisAngle
+    > = AutoMovieCoreQuaternion.prepareAxisAngle(axis);
     function hover(lifted: number, heelUp: number): IFootPose {
       const turn: IAutoMovieQuaternion = heelTurn(
         (pitch * heelUp * 180) / Math.PI,
       );
       return {
-        point: AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(
+        point: AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.add(
             toe,
-            AutoMovieEngineQuaternion.rotateVector(turn, ankleFromToe),
+            AutoMovieCoreQuaternion.rotateVector(turn, ankleFromToe),
           ),
           { x: 0, y: lift * lifted, z: 0 },
         ),
-        rotation: AutoMovieEngineQuaternion.multiply(turn, worn.rotation),
+        rotation: AutoMovieCoreQuaternion.multiply(turn, worn.rotation),
       };
     }
     // Place the shoe beside the working foot on the reaching arm's side.
     const outward: number =
-      AutoMovieEngineVector3.dot(across, workingSide) >= 0 ? 1 : -1;
+      AutoMovieCoreVector3.dot(across, workingSide) >= 0 ? 1 : -1;
     const beside: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineVector3.addScaled(
+      position: AutoMovieCoreVector3.addScaled(
         placed.position,
         across,
         outward * (opening.width! + WARDROBE_FOOT_AIR),
@@ -511,9 +511,9 @@ export function wardrobeFootPassage(
       : { warnings };
     if (besideGrip?.success === false) return { ...besideGrip, ...findings };
     const besideWrist: IAutoMovieVector3 = besideGrip === undefined
-      ? AutoMovieEngineVector3.add(
+      ? AutoMovieCoreVector3.add(
           seatedWrist,
-          AutoMovieEngineVector3.subtract(beside.position, placed.position),
+          AutoMovieCoreVector3.subtract(beside.position, placed.position),
         )
       : besideGrip.value.wrist.point;
     const hovered: IFootPose = hover(1, 1);
@@ -561,8 +561,8 @@ export function wardrobeFootPassage(
         leanedAt(1, pitch, pelvisRoom, sideBend(pitch)),
       );
       const distance: IWristDistances = {
-        seated: AutoMovieEngineVector3.distance(from, seatedWrist),
-        beside: AutoMovieEngineVector3.distance(from, besideWrist),
+        seated: AutoMovieCoreVector3.distance(from, seatedWrist),
+        beside: AutoMovieCoreVector3.distance(from, besideWrist),
       };
       distances.set(pitch, distance);
       return distance;
@@ -651,11 +651,11 @@ export function wardrobeFootPassage(
       const high = body.measure.shank;
       const legalHeight: number = readHeight(high).success
         ? high
-        : AutoMovieEngineMath.bracketedBisection(
+        : AutoMovieCoreMath.bracketedBisection(
             (height) => readHeight(height).success,
             0,
             high,
-            AutoMovieEngineFilmTolerance.REFINEMENT,
+            AutoMovieCoreFilmTolerance.REFINEMENT,
             "lower",
           );
       const distance = (height: number): number => {
@@ -666,11 +666,11 @@ export function wardrobeFootPassage(
       const reserved = preferred - body.measure.forearmRadius;
       const nearest = legalHeight === 0
         ? undefined
-        : AutoMovieEngineMath.bracketedMinimum(
+        : AutoMovieCoreMath.bracketedMinimum(
             distance,
             0,
             legalHeight,
-            AutoMovieEngineFilmTolerance.REFINEMENT,
+            AutoMovieCoreFilmTolerance.REFINEMENT,
           );
       const onFloor = distance(0);
       if (nearest !== undefined && nearest.value < onFloor) {
@@ -678,12 +678,12 @@ export function wardrobeFootPassage(
           presentation.lean !== "range" &&
           nearest.value <= reserved &&
           onFloor > reserved
-            ? AutoMovieEngineMath.bracketedCrossing({
+            ? AutoMovieCoreMath.bracketedCrossing({
                 f: (height): number => distance(height) - reserved,
                 low: 0,
                 high: nearest.at,
                 past: (excess): boolean => excess <= 0,
-                tolerance: AutoMovieEngineFilmTolerance.REFINEMENT,
+                tolerance: AutoMovieCoreFilmTolerance.REFINEMENT,
                 known: { low: onFloor - reserved, high: nearest.value - reserved },
               }).high
             : nearest.at;
@@ -748,7 +748,7 @@ export function wardrobeFootPassage(
     const lowerWorn = exchangeHeight === 0 || remove
       ? undefined
       : prepareBetween(worn, {
-          point: AutoMovieEngineVector3.addScaled(
+          point: AutoMovieCoreVector3.addScaled(
             plantFoot.point,
             UP,
             seatHeight,

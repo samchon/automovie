@@ -1,7 +1,7 @@
 import { qclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -11,12 +11,12 @@ import { footprintFrame } from "./footprintFrame";
 describe("footprintFrame", () => {
   test("places bilateral pattern frames symmetrically at the entry balls and factors the entry foot rotation through heading", async () => {
     const context = motionActionContext(await humanFixtureBody("m-average"), {});
-    const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({
+    const heading: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({
       x: 0,
       y: 1,
       z: 0,
     })(35);
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(heading);
+    const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(heading);
 
     const left = footprintFrame(context, "left", heading, inverse);
     const right = footprintFrame(context, "right", heading, inverse);
@@ -31,7 +31,7 @@ describe("footprintFrame", () => {
     );
 
     // heading * relativeRotation reconstructs the displayed entry foot attitude.
-    const reconstructed: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const reconstructed: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       heading,
       left.relativeRotation,
     );
@@ -42,8 +42,8 @@ describe("footprintFrame", () => {
       context,
       "right",
       ownRotation,
-      AutoMovieEngineQuaternion.inverse(ownRotation),
+      AutoMovieCoreQuaternion.inverse(ownRotation),
     );
-    assert.ok(qclose(aligned.relativeRotation, AutoMovieEngineQuaternion.identity(), 1e-12));
+    assert.ok(qclose(aligned.relativeRotation, AutoMovieCoreQuaternion.identity(), 1e-12));
   });
 });

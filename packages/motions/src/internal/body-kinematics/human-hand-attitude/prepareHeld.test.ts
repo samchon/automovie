@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -60,14 +60,14 @@ describe("prepareHeld", async () => {
   const flexed = readArm(
     resolve({ ...rest, joints: { ...rest.joints, rightHand: [12, 0, 0] } }).pose,
   );
-  const wrist: IAutoMovieResolvedBone = flexed[AutoMovieEngineBoneIndex.rightHand]!;
+  const wrist: IAutoMovieResolvedBone = flexed[AutoMovieCoreBoneIndex.rightHand]!;
   const elbow: IAutoMovieResolvedBone =
-    flexed[AutoMovieEngineBoneIndex.rightLowerArm]!;
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(wrist.worldPosition, elbow.worldPosition),
+    flexed[AutoMovieCoreBoneIndex.rightLowerArm]!;
+  const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(wrist.worldPosition, elbow.worldPosition),
   );
-  const requested: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.prepareAxisAngle(along)(30),
+  const requested: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+    AutoMovieCoreQuaternion.prepareAxisAngle(along)(30),
     wrist.worldRotation,
   );
   const planned: IAutoMovieMotionHumanPosture = prepareHeld(
@@ -92,9 +92,9 @@ describe("prepareHeld", async () => {
   test("leaves the planned arm's wrist and elbow centres in place", () => {
     const placed = readArm(resolve(planned).pose);
     const moved = (bone: "rightHand" | "rightLowerArm", from: IAutoMovieVector3): number =>
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
-          placed[AutoMovieEngineBoneIndex[bone]]!.worldPosition,
+      AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(
+          placed[AutoMovieCoreBoneIndex[bone]]!.worldPosition,
           from,
         ),
       );

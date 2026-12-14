@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { EQUINE_HEAD_TRAJECTORY_CHECKS } from "./EQUINE_HEAD_TRAJECTORY_CHECKS";
 import { EQUINE_HEAD_TRAJECTORY_TOUCH } from "./EQUINE_HEAD_TRAJECTORY_TOUCH";
@@ -16,11 +16,11 @@ import { restEquineHeadTrajectory } from "./restEquineHeadTrajectory";
 /** An upright neck from y 1 to the poll at 1.6, the head on up to its muzzle at 2.15. */
 const BARS: IEquineHeadReachBars = {
   root: { x: 0, y: 1, z: 0 },
-  neck: AutoMovieEngineQuaternion.identity(),
+  neck: AutoMovieCoreQuaternion.identity(),
   poll: { x: 0, y: 1.6, z: 0 },
-  head: AutoMovieEngineQuaternion.identity(),
+  head: AutoMovieCoreQuaternion.identity(),
   muzzle: 0.55,
-  body: AutoMovieEngineQuaternion.identity(),
+  body: AutoMovieCoreQuaternion.identity(),
 };
 const RADII = { neck: 0.12, head: 0.1 };
 

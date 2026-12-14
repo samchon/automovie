@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -102,12 +102,12 @@ const LEG_BONES: Readonly<
   Record<AutoMovieHumanSide, { knee: number; hip: number }>
 > = {
   left: {
-    knee: AutoMovieEngineBoneIndex.leftLowerLeg,
-    hip: AutoMovieEngineBoneIndex.leftUpperLeg,
+    knee: AutoMovieCoreBoneIndex.leftLowerLeg,
+    hip: AutoMovieCoreBoneIndex.leftUpperLeg,
   },
   right: {
-    knee: AutoMovieEngineBoneIndex.rightLowerLeg,
-    hip: AutoMovieEngineBoneIndex.rightUpperLeg,
+    knee: AutoMovieCoreBoneIndex.rightLowerLeg,
+    hip: AutoMovieCoreBoneIndex.rightUpperLeg,
   },
 };
 
@@ -314,7 +314,7 @@ function build(
       const bonesOf: ReturnType<typeof performance.bones> =
         performance.bones(p.id);
       for (let t: number = g.entryTime; t <= g.end + 1e-9; t += 1 / 48)
-        points.push(bonesOf(t)[AutoMovieEngineBoneIndex[limb]]!.worldPosition);
+        points.push(bonesOf(t)[AutoMovieCoreBoneIndex[limb]]!.worldPosition);
       trails.push({ color: p.id === "a" ? 0xd0503c : 0x3c7ad0, points });
       if (record !== undefined)
         targets.push({ at: record.planned, radius: 0.02, color: 0xe0c040 });
@@ -345,9 +345,9 @@ function build(
             ? {}
             : {
                 shoulders:
-                  (others[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition
+                  (others[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition
                     .y +
-                    others[AutoMovieEngineBoneIndex.rightUpperArm]!
+                    others[AutoMovieCoreBoneIndex.rightUpperArm]!
                       .worldPosition.y) /
                   2,
               }),

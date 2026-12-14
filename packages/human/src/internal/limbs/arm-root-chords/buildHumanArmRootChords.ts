@@ -1,4 +1,4 @@
-import { AutoMovieEngineConstructionPortField } from "@automovie/engine";
+import { AutoMovieCoreConstructionPortField } from "@automovie/core";
 
 import type { IHumanArmRootChordsParams } from "./IHumanArmRootChordsParams";
 import type { IHumanArmRootChordsResult } from "./IHumanArmRootChordsResult";
@@ -12,7 +12,7 @@ const TURN: number = 2 * Math.PI;
  *
  * Mathematical and anatomical basis:
  * - Interpolates the periodic circumferential base chord profile `c_0(phi)`
- *   using `AutoMovieEngineConstructionPortField.periodic` (`Derived` periodic
+ *   using `AutoMovieCoreConstructionPortField.periodic` (`Derived` periodic
  *   harmonic/spline interpolation on `S^1`).
  * - Applies C2-windowed asymmetric modulation:
  *   `c_arm(phi) = c_0(phi) * (1 - alpha_fold * w_fold(phi)) * (1 - alpha_return * w_return(phi))`
@@ -49,8 +49,8 @@ export function buildHumanArmRootChords(
     throw new Error("trunkFoldExpansion must be non-negative");
 
   const commonWidth: ReturnType<
-    typeof AutoMovieEngineConstructionPortField.periodic
-  > = AutoMovieEngineConstructionPortField.periodic([...params.baseChordsMm]);
+    typeof AutoMovieCoreConstructionPortField.periodic
+  > = AutoMovieCoreConstructionPortField.periodic([...params.baseChordsMm]);
 
   const chords: number[] = [];
   const hostChords: number[] = [];

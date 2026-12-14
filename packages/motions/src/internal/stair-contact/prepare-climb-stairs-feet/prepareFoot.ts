@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
 
 import { prepareMotionIntervalLinear } from "../../phase-clock/prepareMotionIntervalLinear";
@@ -35,7 +35,7 @@ export function prepareFoot(
     print: prints.length - 1,
   };
   const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       intervals.length,
       (index: number): number => intervals[index]!.end,
     );

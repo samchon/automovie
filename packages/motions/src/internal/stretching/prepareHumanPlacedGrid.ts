@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -38,7 +38,7 @@ export function prepareHumanPlacedGrid(
     "root" | "yaw" | "pitch" | "roll"
   >,
 ) => IAutoMovieVector3 {
-  const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  const rest: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.hips]!;
   const place: ReturnType<typeof prepareHumanTargetFallback> =
     prepareHumanTargetFallback(
       body,
@@ -53,16 +53,16 @@ export function prepareHumanPlacedGrid(
       "root" | "yaw" | "pitch" | "roll"
     >,
   ): IAutoMovieVector3 => {
-    const hips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const hips: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       posture.root,
-      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), rest),
+      AutoMovieCoreQuaternion.rotateVector(humanPostureHeading(posture), rest),
     );
-    const standing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const standing: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       humanPostureHeading({ yaw: posture.yaw, pitch: 0, roll: 0 }),
       rest,
     );
     return place({
-      root: AutoMovieEngineVector3.subtract(hips, standing),
+      root: AutoMovieCoreVector3.subtract(hips, standing),
       yaw: posture.yaw,
     }).point;
   };

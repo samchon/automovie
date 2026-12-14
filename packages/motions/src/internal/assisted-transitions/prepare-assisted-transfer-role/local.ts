@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -14,9 +14,9 @@ export function local(
   frame: IAutoMovieRigidTransform,
   point: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  const inside: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(frame.rotation),
-    AutoMovieEngineVector3.subtract(point, frame.position),
+  const inside: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(frame.rotation),
+    AutoMovieCoreVector3.subtract(point, frame.position),
   );
   return { ...inside, y: 0 };
 }

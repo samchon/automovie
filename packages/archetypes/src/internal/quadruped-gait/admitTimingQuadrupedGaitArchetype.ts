@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieGaitTable,
@@ -63,7 +63,7 @@ export function admitTimingQuadrupedGaitArchetype(
   const highest: number = rows[rows.length - 1]!.speed;
   const minimum: number = lowest * by;
   const maximum: number = highest * by;
-  const bracket: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareSegment(
+  const bracket: (t: number) => number = AutoMovieCoreKeyframeSearch.prepareSegment(
     rows.length,
     (index: number): number => rows[index]!.speed,
     "previous",

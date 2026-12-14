@@ -1,12 +1,12 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionProfile,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  type IAutoMovieEngineKernelError,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMotionProfile,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+  type IAutoMovieCoreKernelError,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -115,11 +115,11 @@ export function prepareBaseHangingSwingPlan(
     const grip: IAutoMovieVector3 = AutoMovieMotionHumanHandFrame.prepareOf(
       body, effector.side, "grip",
     )(bones).point;
-    const miss: number = AutoMovieEngineVector3.distance(
+    const miss: number = AutoMovieCoreVector3.distance(
       grip,
       frame.value.position,
     );
-    if (miss > AutoMovieEngineFilmTolerance.SITE)
+    if (miss > AutoMovieCoreFilmTolerance.SITE)
       return refuseHolds(`the ${part} misses ${entity}.${point} by ${miss} m`, grip);
     supports.push(support);
     frames.push(frame.value);
@@ -127,16 +127,16 @@ export function prepareBaseHangingSwingPlan(
   const first: IAutoMovieRigidTransform = frames[0]!;
   const pivot: IAutoMovieVector3 = first.position;
   const line: IAutoMovieVector3 = frames.length === 1
-    ? AutoMovieEngineQuaternion.rotateVector(first.rotation, {
+    ? AutoMovieCoreQuaternion.rotateVector(first.rotation, {
         x: 1,
         y: 0,
         z: 0,
       })
-    : AutoMovieEngineVector3.subtract(frames[1]!.position, pivot);
+    : AutoMovieCoreVector3.subtract(frames[1]!.position, pivot);
   const length: number = Math.hypot(line.x, line.z);
-  if (length <= AutoMovieEngineFilmTolerance.REFINEMENT)
+  if (length <= AutoMovieCoreFilmTolerance.REFINEMENT)
     return refuseHolds(`the horizontal span of the hinge is only ${length} m`, pivot);
-  if (Math.abs(line.y) > AutoMovieEngineFilmTolerance.REFINEMENT)
+  if (Math.abs(line.y) > AutoMovieCoreFilmTolerance.REFINEMENT)
     return refuseHolds(`the hinge rises by ${line.y} m across the grips`, pivot);
   const axis: IAutoMovieVector3 = {
     x: line.x / length,
@@ -144,29 +144,29 @@ export function prepareBaseHangingSwingPlan(
     z: line.z / length,
   };
   const { parts, centre } =
-    AutoMovieEngineKinematics.prepareAutoMovieMassModel(body.massModel).pose(
+    AutoMovieCoreKinematics.prepareAutoMovieMassModel(body.massModel).pose(
       bones,
     );
   const radial: IAutoMovieVector3 = perpendicular(centre);
-  const arm: number = AutoMovieEngineVector3.length(radial);
+  const arm: number = AutoMovieCoreVector3.length(radial);
   if (arm <= 0) return refuseHolds("the centre of mass lies on the hinge", centre);
   let mass: number = 0;
   let moment: number = 0;
   for (const { centerOfMass, inertia, inertiaRotation, mass: weight } of parts) {
     mass += weight;
-    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(inertiaRotation),
+    const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(inertiaRotation),
       axis,
     );
     const offset: IAutoMovieVector3 = perpendicular(centerOfMass);
     moment += inertia.x * local.x ** 2 + inertia.y * local.y ** 2 + inertia.z * local.z ** 2 +
-      weight * AutoMovieEngineVector3.dot(offset, offset);
+      weight * AutoMovieCoreVector3.dot(offset, offset);
   }
   const prepared: IAutoMovieResult<
-    AutoMovieEngineMotionProfile.IPendulumPlan,
-    IAutoMovieEngineKernelError<AutoMovieEngineMotionProfile.ProfileRefusal>,
+    AutoMovieCoreMotionProfile.IPendulumPlan,
+    IAutoMovieCoreKernelError<AutoMovieCoreMotionProfile.ProfileRefusal>,
     null
-  > = AutoMovieEngineMotionProfile.prepare({
+  > = AutoMovieCoreMotionProfile.prepare({
     type: "pendulum",
     start: 0,
     release: range.value,
@@ -178,15 +178,15 @@ export function prepareBaseHangingSwingPlan(
     : { warnings };
   if (!prepared.success)
     return { success: false, value: null, errors: prepared.errors.map(locate), ...notices };
-  const profile: AutoMovieEngineMotionProfile.IPendulumPlan = prepared.value;
+  const profile: AutoMovieCoreMotionProfile.IPendulumPlan = prepared.value;
   const opening: number = Math.atan2(axis.z * radial.x - axis.x * radial.z, -radial.y) /
-    AutoMovieEngineQuaternion.DEG2RAD;
-  const hips: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
-  const radius: number = AutoMovieEngineVector3.length(perpendicular(hips));
+    AutoMovieCoreQuaternion.DEG2RAD;
+  const hips: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.hips]!.worldPosition;
+  const radius: number = AutoMovieCoreVector3.length(perpendicular(hips));
   const value: IBaseHangingSwingPlan = {
     measure: {
       period: profile.period,
-      speed: radius * Math.abs(profile.at(profile.period / 4).rate) * AutoMovieEngineQuaternion.DEG2RAD,
+      speed: radius * Math.abs(profile.at(profile.period / 4).rate) * AutoMovieCoreQuaternion.DEG2RAD,
     },
     profile,
     pivot,
@@ -197,7 +197,7 @@ export function prepareBaseHangingSwingPlan(
   };
   return { success: true, value, ...notices };
 
-  function locate(source: IAutoMovieEngineKernelError<AutoMovieEngineMotionProfile.ProfileRefusal>): IAutoMovieMotionError {
+  function locate(source: IAutoMovieCoreKernelError<AutoMovieCoreMotionProfile.ProfileRefusal>): IAutoMovieMotionError {
     return toHumanMotionError(
       {
         kind: source.cause === "libration" ? "parameter" : "affordance",
@@ -237,15 +237,15 @@ export function prepareBaseHangingSwingPlan(
   }
 
   function perpendicular(point: IAutoMovieVector3): IAutoMovieVector3 {
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       point,
       pivot,
     );
-    return AutoMovieEngineVector3.subtract(
+    return AutoMovieCoreVector3.subtract(
       offset,
-      AutoMovieEngineVector3.scale(
+      AutoMovieCoreVector3.scale(
         axis,
-        AutoMovieEngineVector3.dot(axis, offset),
+        AutoMovieCoreVector3.dot(axis, offset),
       ),
     );
   }

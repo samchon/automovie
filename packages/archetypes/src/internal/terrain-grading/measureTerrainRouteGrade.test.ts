@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineSpace } from "@automovie/engine";
+import { AutoMovieCoreSpace } from "@automovie/core";
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
 import { measureTerrainRouteGrade } from "./measureTerrainRouteGrade";
@@ -18,7 +18,7 @@ describe("terrain route grade", (): void => {
       columns: 3,
       samples: [0, 0, 0, 0, 1, 1, 0, 1, 1],
     };
-    const height = AutoMovieEngineSpace.prepareSurfaceHeightAt({ height: rule });
+    const height = AutoMovieCoreSpace.prepareSurfaceHeightAt({ height: rule });
     const segment: Parameters<typeof measureTerrainRouteGrade>[0] = {
       from: { x: origin + 0.25, y: 1 / 16, z: -origin + 0.25 },
       to: { x: origin + 1.75, y: 1, z: -origin + 1.75 },
@@ -50,7 +50,7 @@ describe("terrain route grade", (): void => {
       slopeX: -0.75,
       slopeZ: 2,
     };
-    const height = AutoMovieEngineSpace.prepareSurfaceHeightAt({ height: rule });
+    const height = AutoMovieCoreSpace.prepareSurfaceHeightAt({ height: rule });
     const segment: Parameters<typeof measureTerrainRouteGrade>[0] = {
       from: { x: 0, y: 2, z: 0 },
       to: { x: 4, y: -1, z: 0 },

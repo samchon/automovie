@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -37,11 +37,11 @@ test("picks a stable tangent when forward is parallel to the outward normal", ()
   equalVector(initial.position, { x: 4, y: 5, z: 7 });
   // World +Z is the tangent fallback when the outward normal is +Y.
   equalVector(
-    AutoMovieEngineQuaternion.rotateVector(initial.rotation, { x: 1, y: 0, z: 0 }),
+    AutoMovieCoreQuaternion.rotateVector(initial.rotation, { x: 1, y: 0, z: 0 }),
     { x: 0, y: 0, z: 1 },
   );
   equalVector(
-    AutoMovieEngineQuaternion.rotateVector(initial.rotation, { x: 0, y: 1, z: 0 }),
+    AutoMovieCoreQuaternion.rotateVector(initial.rotation, { x: 0, y: 1, z: 0 }),
     { x: 0, y: 1, z: 0 },
   );
 
@@ -52,7 +52,7 @@ test("picks a stable tangent when forward is parallel to the outward normal", ()
   });
   equalVector(turned.position, { x: 3, y: 5, z: 6 });
   equalVector(
-    AutoMovieEngineQuaternion.rotateVector(turned.rotation, { x: 1, y: 0, z: 0 }),
+    AutoMovieCoreQuaternion.rotateVector(turned.rotation, { x: 1, y: 0, z: 0 }),
     { x: 1, y: 0, z: 0 },
   );
   equalVector(read(bone).position, { x: 4, y: 5, z: 7 });

@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeFrame, AutoMovieArchetypeGlove } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanExerciseKey,
@@ -44,7 +44,7 @@ function fielderGlove(): ReturnType<typeof object> {
       subject: "fie",
       bone: "leftHand",
       offset: {
-        position: AutoMovieEngineVector3.scale(AutoMovieEngineQuaternion.rotateVector(rotation, opening), -1),
+        position: AutoMovieCoreVector3.scale(AutoMovieCoreQuaternion.rotateVector(rotation, opening), -1),
         rotation,
       },
     },

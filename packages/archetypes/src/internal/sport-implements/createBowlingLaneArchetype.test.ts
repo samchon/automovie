@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -82,7 +82,7 @@ describe("createBowlingLaneArchetype", (): void => {
     const lane = requireArchetypeFixture(createBowlingLaneArchetype({}, 4));
     const foul = lane.affordance("foulLine").frame;
     assert.deepEqual(foul.translation, { x: 0, y: 0, z: 0 });
-    const out = AutoMovieEngineQuaternion.rotateVector(foul.rotation, AutoMovieEngineVector3.create(0, 1, 0));
+    const out = AutoMovieCoreQuaternion.rotateVector(foul.rotation, AutoMovieCoreVector3.create(0, 1, 0));
     near(out.z, 1, "foul line faces +Z");
     near(lane.affordance("lane").depth,PIT, "lane surface depth");
     near(lane.affordance("approach").depth,APPROACH, "approach surface depth");

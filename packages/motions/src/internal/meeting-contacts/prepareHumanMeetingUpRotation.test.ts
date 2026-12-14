@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 
@@ -26,7 +26,7 @@ describe("prepareHumanMeetingUpRotation", () => {
       [{ x: 0, y: 0, z: -5 }, { x: 0, y: 0, z: -1 }],
     ];
     for (const [normal, expected] of cases)
-      close(AutoMovieEngineQuaternion.rotateVector(rotation(normal), UP), expected);
+      close(AutoMovieCoreQuaternion.rotateVector(rotation(normal), UP), expected);
   });
 
   test("takes the shortest turn: its angle is the one between up and the normal", () => {
@@ -48,7 +48,7 @@ describe("prepareHumanMeetingUpRotation", () => {
   test("returns the identity on up and a half turn about +x on down", () => {
     assert.deepEqual(rotation({ x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 0, w: 1 });
     const flipped: IAutoMovieQuaternion = rotation({ x: 0, y: -1, z: 0 });
-    close(AutoMovieEngineQuaternion.rotateVector(flipped, { x: 1, y: 0, z: 0 }), { x: 1, y: 0, z: 0 });
-    close(AutoMovieEngineQuaternion.rotateVector(flipped, { x: 0, y: 0, z: 1 }), { x: 0, y: 0, z: -1 });
+    close(AutoMovieCoreQuaternion.rotateVector(flipped, { x: 1, y: 0, z: 0 }), { x: 1, y: 0, z: 0 });
+    close(AutoMovieCoreQuaternion.rotateVector(flipped, { x: 0, y: 0, z: 1 }), { x: 0, y: 0, z: -1 });
   });
 });

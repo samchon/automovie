@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
@@ -69,7 +69,7 @@ describe("weld", () => {
     ]);
     const { segment: welded, riders } = weld(arm, [hand]);
 
-    assert.deepEqual(riders, [-1, AutoMovieEngineBoneIndex.leftHand, AutoMovieEngineBoneIndex.leftHand]);
+    assert.deepEqual(riders, [-1, AutoMovieCoreBoneIndex.leftHand, AutoMovieCoreBoneIndex.leftHand]);
     assert.deepEqual(
       welded.shapes.map(({ id }) => id),
       ["forearm", "leftHand.palm", "leftHand.thumb"],
@@ -80,7 +80,7 @@ describe("weld", () => {
     const { x, y, z, w } = welded.shapes[1]!.transform.rotation;
     assert.ok(Math.hypot(x, y, z) < 1e-12 && Math.abs(Math.abs(w) - 1) < 1e-12, "collider rotation");
 
-    const whole = AutoMovieEnginePhysics.combineMassProperties([
+    const whole = AutoMovieCorePhysics.combineMassProperties([
       { mass: 2, centerOfMass: { x: 0, y: 0, z: 0 }, inertia: arm.inertia, inertiaRotation: IDENTITY },
       { mass: 0.5, centerOfMass: { x: 0, y: 0, z: 0.25 }, inertia: hand.inertia, inertiaRotation: IDENTITY },
     ]);

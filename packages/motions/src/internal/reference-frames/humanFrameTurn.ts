@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { UP } from "./UP";
@@ -10,5 +10,5 @@ import { UP } from "./UP";
  * @returns The rotation.
  */
 export function humanFrameTurn(yaw: number): IAutoMovieQuaternion {
-  return AutoMovieEngineQuaternion.prepareAxisAngle(UP)(yaw);
+  return AutoMovieCoreQuaternion.prepareAxisAngle(UP)(yaw);
 }

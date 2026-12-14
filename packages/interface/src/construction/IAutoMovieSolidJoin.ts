@@ -36,7 +36,7 @@ export namespace IAutoMovieSolidJoin {
 
     /**
      * Explain the solve at radian parameter t, reporting the quantities
-     * read and the failed premise (`AutoMovieEngineSolidRail.explain`); null
+     * read and the failed premise (`AutoMovieCoreSolidRail.explain`); null
      * when the curve has no point at t.
      */
     explain(t: number): IAutoMovieSolidRail.IExplanation | null;
@@ -136,7 +136,7 @@ export namespace IAutoMovieSolidJoin {
 
     /**
      * Whether the chords shrink where they do not fit
-     * (`AutoMovieEngineSolidJoinClamp`); absent, such a width is refused.
+     * (`AutoMovieCoreSolidJoinClamp`); absent, such a width is refused.
      */
     clamp?: boolean;
   }

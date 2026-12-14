@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -63,17 +63,17 @@ export function prepareSide(
   return (swing: Swing): ReadSwing => {
     const before: IWalkFootEnd = at(side, swing.off - WALK_TICK);
     const earlier: IWalkFootEnd = at(side, swing.off - 2 * WALK_TICK);
-    const moved: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const moved: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       before.ankle,
       earlier.ankle,
     );
     const from: IWalkFootEnd = {
-      ankle: AutoMovieEngineVector3.add(before.ankle, moved),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.multiply(
+      ankle: AutoMovieCoreVector3.add(before.ankle, moved),
+      rotation: AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(
             before.rotation,
-            AutoMovieEngineQuaternion.inverse(earlier.rotation),
+            AutoMovieCoreQuaternion.inverse(earlier.rotation),
           ),
           before.rotation,
         ),
@@ -90,7 +90,7 @@ export function prepareSide(
     );
     return prepareWalkFootSwing(body, side, {
       from,
-      velocity: AutoMovieEngineVector3.scale(moved, 1 / WALK_TICK),
+      velocity: AutoMovieCoreVector3.scale(moved, 1 / WALK_TICK),
       rates: {
         pitch:
           (humanFootPitch(before.rotation) - humanFootPitch(earlier.rotation)) /

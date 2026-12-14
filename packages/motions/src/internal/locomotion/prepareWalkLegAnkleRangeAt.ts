@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineAnkleDorsiflexion,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreAnkleDorsiflexion,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -16,8 +16,8 @@ import { WALK_LEG_ANKLE } from "./WALK_LEG_ANKLE";
 import { WALK_LEG_PLANTAR } from "./WALK_LEG_PLANTAR";
 
 const SMOOTH_LESSER_PITCH: (a: number, b: number) => number =
-  AutoMovieEngineMotionSampling.prepareSmoothMinimum(
-    6 * AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+  AutoMovieCoreMotionSampling.prepareSmoothMinimum(
+    6 * AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
   );
 
 /**
@@ -35,7 +35,7 @@ export function prepareWalkLegAnkleRangeAt(
   const shank: number = lean(hip, ankle);
   const pitch: number = direction.pitch;
   const dorsal: number =
-    -shank + AutoMovieEngineAnkleDorsiflexion.unloaded - WALK_LEG_ANKLE;
+    -shank + AutoMovieCoreAnkleDorsiflexion.unloaded - WALK_LEG_ANKLE;
   const plantar: number = -shank - WALK_LEG_PLANTAR + WALK_LEG_ANKLE;
   const clamped: number = smooth
     ? SMOOTH_LESSER_PITCH(dorsal, -SMOOTH_LESSER_PITCH(-plantar, -pitch))
@@ -45,8 +45,8 @@ export function prepareWalkLegAnkleRangeAt(
   // Preserve any entered foot roll (e.g. from a check or kick) when clamping
   // pitch along the foot's local pitch axis, avoiding sudden roll resets at
   // the start of a swing.
-  return AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(
+  return AutoMovieCoreQuaternion.normalize(
+    AutoMovieCoreQuaternion.multiply(
       rotation,
       HUMAN_FOOT_ROTATION_PITCH(pitch - clamped),
     ),

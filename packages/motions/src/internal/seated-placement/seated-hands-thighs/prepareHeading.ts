@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineDefaultHumanoidRom,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreDefaultHumanoidRom,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAngleRange,
@@ -14,7 +14,7 @@ import type {
  * direction (along the thigh) where it lies within the wrist's deviation of the
  * arm's line laid into the surface, else that line turned by the deviation
  * toward it. The deviation is the side of the rig's wrist deviation range
- * (`AutoMovieEngineDefaultHumanoidRom`, the hand's abduction) the turn goes to: for a palm
+ * (`AutoMovieCoreDefaultHumanoidRom`, the hand's abduction) the turn goes to: for a palm
  * laid down, fingers turned away from the body's midline turn toward the little
  * finger, ulnar deviation, the wider side of the range, and fingers turned
  * toward the midline radially, the narrower (the table's -30 and 20 degrees;
@@ -34,8 +34,8 @@ export function prepareHeading(
 ) => IAutoMovieVector3 {
   const range: IAutoMovieAngleRange = (
     side === "left"
-      ? AutoMovieEngineDefaultHumanoidRom.leftHand!
-      : AutoMovieEngineDefaultHumanoidRom.rightHand!
+      ? AutoMovieCoreDefaultHumanoidRom.leftHand!
+      : AutoMovieCoreDefaultHumanoidRom.rightHand!
   ).abduction!;
   const wide: number = Math.max(Math.abs(range.min), Math.abs(range.max));
   const narrow: number = Math.min(Math.abs(range.min), Math.abs(range.max));
@@ -45,35 +45,35 @@ export function prepareHeading(
     normal: IAutoMovieVector3,
     lateral: IAutoMovieVector3,
   ): IAutoMovieVector3 => {
-    const laid: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const laid: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       along,
       normal,
-      -AutoMovieEngineVector3.dot(along, normal),
+      -AutoMovieCoreVector3.dot(along, normal),
     );
     if (
-      AutoMovieEngineVector3.length(reach) <= 1e-9 ||
-      AutoMovieEngineVector3.length(laid) <= 1e-9
+      AutoMovieCoreVector3.length(reach) <= 1e-9 ||
+      AutoMovieCoreVector3.length(laid) <= 1e-9
     )
       return along;
-    const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(normal);
-    const r: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(reach);
-    const a: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(laid);
+    const n: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(normal);
+    const r: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(reach);
+    const a: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(laid);
     const ulnar: boolean =
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(a, r),
+      AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(a, r),
         lateral,
       ) > 0;
     const deviation: number = ulnar ? wide : narrow;
     const turn: number =
       (Math.atan2(
-        AutoMovieEngineVector3.dot(AutoMovieEngineVector3.cross(r, a), n),
-        AutoMovieEngineVector3.dot(r, a),
+        AutoMovieCoreVector3.dot(AutoMovieCoreVector3.cross(r, a), n),
+        AutoMovieCoreVector3.dot(r, a),
       ) *
         180) /
       Math.PI;
     if (Math.abs(turn) <= deviation) return along;
-    return AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.prepareAxisAngle(n)(Math.sign(turn) * deviation),
+    return AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.prepareAxisAngle(n)(Math.sign(turn) * deviation),
       r,
     );
   };

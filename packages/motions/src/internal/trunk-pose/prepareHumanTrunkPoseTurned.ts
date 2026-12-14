@@ -20,7 +20,7 @@ import { prepareHumanTrunkPoseWithin } from "./prepareHumanTrunkPoseWithin";
  *
  * The spine's side bend is about its +Z, negative to the performer's left,
  * and its twist about +Y turns the chest to the left
- * (`AutoMovieEngineHumanoidJointAxes`); the neck and the head share those
+ * (`AutoMovieCoreHumanoidJointAxes`); the neck and the head share those
  * axes. A share is the fraction of the way from each joint's present angle to
  * the end of its range toward the side; a negative share turns the trunk the
  * other way by that fraction of the way to the other ends. A joint the rig

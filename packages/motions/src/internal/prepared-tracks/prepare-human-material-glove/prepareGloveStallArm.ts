@@ -1,4 +1,4 @@
-import { type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import { type AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -22,7 +22,7 @@ export function prepareGloveStallArm(
   return [upper, lower, effector].map((bone): IAutoMovieMotionHumanPreparedJoint =>
     prepareHumanJointTrack({
       bone, start: 0, end, blend: "replace",
-      angles: times.map((time, index): AutoMovieEngineMotionKeyCurve.IVectorKey =>
+      angles: times.map((time, index): AutoMovieCoreMotionKeyCurve.IVectorKey =>
         ({ type: "stop", time, value: asVector(poses[index]!.joints[bone]) })),
     }));
 }

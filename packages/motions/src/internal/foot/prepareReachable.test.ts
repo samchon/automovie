@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { motionHumanBody } from "../test/human/motionHumanBody";
@@ -9,10 +9,10 @@ import { prepareReachable } from "./prepareReachable";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 
 const context = motionActionContext(motionHumanBody("m-average"), {});
-const hip = preparePoseBones(context.body)(context.entry.pose)[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition;
-const leg: number = AutoMovieEngineVector3.distance(
-  context.body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!,
-  context.body.rest[AutoMovieEngineBoneIndex.leftFoot]!,
+const hip = preparePoseBones(context.body)(context.entry.pose)[AutoMovieCoreBoneIndex.leftUpperLeg]!.worldPosition;
+const leg: number = AutoMovieCoreVector3.distance(
+  context.body.rest[AutoMovieCoreBoneIndex.leftUpperLeg]!,
+  context.body.rest[AutoMovieCoreBoneIndex.leftFoot]!,
 );
 const reachable = prepareReachable(context, "left");
 

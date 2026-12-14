@@ -1,4 +1,4 @@
-import { AutoMovieEngineTransform } from "@automovie/engine";
+import { AutoMovieCoreTransform } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
@@ -72,7 +72,7 @@ export function prepareProjectedHumanFrame(
     const { posture } = sample(t, []);
     return {
       skeleton: id,
-      root: AutoMovieEngineTransform.of(
+      root: AutoMovieCoreTransform.of(
         posture.root,
         humanPostureHeading(posture),
       ),

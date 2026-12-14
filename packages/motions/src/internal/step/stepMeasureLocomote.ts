@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanStep,
@@ -44,7 +44,7 @@ export function stepMeasureLocomote(
           (step: IHumanWalkStep): IAutoMovieMotionHumanStep.ILocomoteFootfall => ({
             side: step.side,
             time: step.lands,
-            point: step.contact ?? AutoMovieEngineVector3.horizontal(step.ankle),
+            point: step.contact ?? AutoMovieCoreVector3.horizontal(step.ankle),
           }),
         ),
       },

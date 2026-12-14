@@ -40,14 +40,14 @@ export interface IHumanFixture {
 
   /**
    * The anthropometric measure of the rig and profile, metres and kilograms:
-   * `AutoMovieEngineKinematics.measureAutoMovieHumanoidBodyWithSurfaces(skeleton,
+   * `AutoMovieCoreKinematics.measureAutoMovieHumanoidBodyWithSurfaces(skeleton,
    * profile).measure`.
    */
   measure: IAutoMovieBodyMeasure;
 
   /**
    * The anatomical regions and sockets as bone-local frames:
-   * `AutoMovieEngineKinematics.measureAutoMovieHumanoidBodyWithSurfaces(skeleton,
+   * `AutoMovieCoreKinematics.measureAutoMovieHumanoidBodyWithSurfaces(skeleton,
    * profile).surfaces`.
    */
   surfaces: IAutoMovieHumanoidSurfaces.ISurfaces;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanWalkFoot,
@@ -21,8 +21,8 @@ const DEGREES: number = 1e-9;
 
 async function body(): Promise<IHumanFootOffsetBody> {
   const rest: (IAutoMovieVector3 | undefined)[] = [];
-  rest[AutoMovieEngineBoneIndex.leftFoot] = { x: 0.09, y: 0.08, z: 0 };
-  rest[AutoMovieEngineBoneIndex.leftToes] = { x: 0.09, y: 0.02, z: 0.13 };
+  rest[AutoMovieCoreBoneIndex.leftFoot] = { x: 0.09, y: 0.08, z: 0 };
+  rest[AutoMovieCoreBoneIndex.leftToes] = { x: 0.09, y: 0.02, z: 0.13 };
   return { rest, surfaces: (await humanFixture("m-average")).surfaces };
 }
 

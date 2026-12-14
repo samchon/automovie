@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type {
@@ -14,7 +14,7 @@ export function prepareHumanArmJacobianPointMotion(
   offset: IAutoMovieVector3,
 ): (motion: IHumanArmTrajectoryJacobiansMotion) => IAutoMovieVector3 {
   return (motion: IHumanArmTrajectoryJacobiansMotion): IAutoMovieVector3 => {
-    const out: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    const out: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
       motion.omega,
       offset,
     );

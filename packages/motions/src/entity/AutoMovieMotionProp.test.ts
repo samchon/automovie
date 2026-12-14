@@ -5,7 +5,7 @@ import {
   AutoMovieArchetypeSiegeEngine,
 } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineEntity } from "@automovie/engine";
+import { AutoMovieCoreEntity } from "@automovie/core";
 import type {
   IAutoMovieModel,
   IAutoMovieMotionEntityPlan,
@@ -23,7 +23,7 @@ describe("AutoMovieMotionProp.articulate", () => {
     const result:
       IAutoMovieMotionProp.IArticulateResult<string> = AutoMovieMotionProp.articulate<string>(
       {
-        entity: AutoMovieEngineEntity.fromModel(model),
+        entity: AutoMovieCoreEntity.fromModel(model),
         placement: {
           position: { x: 0, y: 0, z: 0 },
           rotation: { x: 0, y: 0, z: 0, w: 1 },

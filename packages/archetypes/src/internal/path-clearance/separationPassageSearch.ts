@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { insidePassageSearch } from "./insidePassageSearch";
@@ -18,7 +18,7 @@ export function separationPassageSearch(
     for (let j: number = 0; j < sidesPassageSearch(b); ++j)
       least = Math.min(
         least,
-        AutoMovieEngineMath.segmentSegmentDistance(
+        AutoMovieCoreMath.segmentSegmentDistance(
           a[i]!,
           a[(i + 1) % a.length]!,
           b[j]!,

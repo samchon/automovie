@@ -3,7 +3,7 @@
  *
  * A speech model reports chunks of several phonemes; a forced aligner reports
  * one phoneme per chunk, recorded by the receipt's `aligner`. Engine's
- * `AutoMovieEngineSound.phonemesToVisemes` gives each phoneme of a chunk an
+ * `AutoMovieCoreSound.phonemesToVisemes` gives each phoneme of a chunk an
  * equal share of its interval, so finer timing enters only as finer chunks.
  */
 export interface IAutoMovieProductionPhonemeChunk {

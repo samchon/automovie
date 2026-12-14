@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineHumanoidSurfaceRegions } from "@automovie/engine";
+import { AutoMovieCoreHumanoidSurfaceRegions } from "@automovie/core";
 import type { IAutoMovieHumanBindBone, IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -19,7 +19,7 @@ function head(): [THREE.BufferGeometry, THREE.Box3] {
 
 /** Where a ray from the cube's centre leaves it: the nearest face by half-extent over each component. */
 function exit(site: "nose" | "mouth"): [number, number] {
-  const d: IAutoMovieVector3 | undefined = AutoMovieEngineHumanoidSurfaceRegions.TABLE[site]?.direction;
+  const d: IAutoMovieVector3 | undefined = AutoMovieCoreHumanoidSurfaceRegions.TABLE[site]?.direction;
   assert.ok(d !== undefined);
   const direction: THREE.Vector3 = new THREE.Vector3(d.z, d.y, d.x).normalize();
   const t: number = Math.min(...direction.toArray().filter((value: number): boolean => value !== 0).map((value: number): number => 0.1 / Math.abs(value)));

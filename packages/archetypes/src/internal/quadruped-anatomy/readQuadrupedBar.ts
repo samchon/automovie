@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
@@ -23,13 +23,13 @@ export function readQuadrupedBar(part: IAutoMovieModelPart): IQuadrupedBar {
     (geometry.shape.type !== "capsule" && geometry.shape.type !== "cylinder")
   )
     throw new RangeError(`The ${part.id} is not a placed bar`);
-  const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const half: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     part.transform.rotation,
     { x: 0, y: geometry.shape.height / 2, z: 0 },
   );
   return {
-    from: AutoMovieEngineVector3.subtract(part.transform.translation, half),
-    to: AutoMovieEngineVector3.add(part.transform.translation, half),
+    from: AutoMovieCoreVector3.subtract(part.transform.translation, half),
+    to: AutoMovieCoreVector3.add(part.transform.translation, half),
     radius: geometry.shape.radius,
   };
 }

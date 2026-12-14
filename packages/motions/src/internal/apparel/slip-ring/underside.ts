@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -12,7 +12,7 @@ import type { Face } from "./Face";
  */
 export function underside(rotation: IAutoMovieQuaternion): Face {
   function height(axis: IAutoMovieVector3): number {
-    return AutoMovieEngineQuaternion.rotateVector(rotation, axis).y;
+    return AutoMovieCoreQuaternion.rotateVector(rotation, axis).y;
   }
   const front: number = height({ x: 0, y: 0, z: 1 });
   const back: number = height({ x: 0, y: 0, z: -1 });

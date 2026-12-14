@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieResolvedBone, IAutoMovieResolvedBones } from "@automovie/interface";
 
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";
@@ -22,7 +22,7 @@ describe("prepareHumanSoftGripSockets", async () => {
         ++boneReads;
         return (k: number): IAutoMovieResolvedBones => {
           const bones: IAutoMovieResolvedBone[] = [];
-          bones[AutoMovieEngineBoneIndex.rightHand] = {
+          bones[AutoMovieCoreBoneIndex.rightHand] = {
             bone: "rightHand",
             localRotation: quarter,
             worldRotation: quarter,

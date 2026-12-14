@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 
 /** A track's action-second window and optional weight keys in [0, 1]. */
 export interface IHumanTrackKeys {
@@ -9,5 +9,5 @@ export interface IHumanTrackKeys {
   end: number;
 
   /** Its weight's keys; full weight when absent. */
-  weight?: readonly AutoMovieEngineMotionKeyCurve.IKey[];
+  weight?: readonly AutoMovieCoreMotionKeyCurve.IKey[];
 }

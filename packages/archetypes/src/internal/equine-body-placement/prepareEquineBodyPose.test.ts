@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -12,7 +12,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 describe("prepareEquineBodyPose", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 31));
   const body = requireArchetypeFixture(prepareEquineBodyPose(horse));
-  const still = { rotation: AutoMovieEngineQuaternion.identity(), translation: { x: 0, y: 0, z: 0 } };
+  const still = { rotation: AutoMovieCoreQuaternion.identity(), translation: { x: 0, y: 0, z: 0 } };
   const unturned = (limb: AutoMovieArchetypeQuadrupedBody.Limb): EquineBodyPoseLimb => ({
     kind: "folded",
     chain: body.chains[limb],
@@ -38,7 +38,7 @@ describe("prepareEquineBodyPose", (): void => {
       assert.ok(shape.type === "capsule" || shape.type === "cylinder");
       const [fourth, fifth] = [chain[3], chain[4]];
       assert.ok(fourth !== undefined && fifth !== undefined);
-      assert.ok(Math.abs(AutoMovieEngineVector3.distance(fourth, fifth) - shape.height) <= 1e-9, limb);
+      assert.ok(Math.abs(AutoMovieCoreVector3.distance(fourth, fifth) - shape.height) <= 1e-9, limb);
     }
   });
 
@@ -69,7 +69,7 @@ describe("prepareEquineBodyPose", (): void => {
   });
 
   test("solves the rest goal back onto the rest model", (): void => {
-    const solved = requireArchetypeFixture(body.solve(rest, { translation: { x: 0, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity(), scale: { x: 1, y: 1, z: 1 } }));
+    const solved = requireArchetypeFixture(body.solve(rest, { translation: { x: 0, y: 0, z: 0 }, rotation: AutoMovieCoreQuaternion.identity(), scale: { x: 1, y: 1, z: 1 } }));
     assert.equal(solved.parts.length, horse.parts.length);
     for (const [place, part] of horse.parts.entries()) {
       const after: IAutoMovieModelPart | undefined = solved.parts[place];
@@ -78,14 +78,14 @@ describe("prepareEquineBodyPose", (): void => {
         assert.equal(after.transform, part.transform, part.id);
         continue;
       }
-      assert.ok(AutoMovieEngineVector3.distance(after.transform.translation, part.transform.translation) <= 1e-9, part.id);
+      assert.ok(AutoMovieCoreVector3.distance(after.transform.translation, part.transform.translation) <= 1e-9, part.id);
     }
   });
 
   test("carries every part with a lifted trunk", (): void => {
     const lifted = requireArchetypeFixture(body.solve(
       { ...rest, trunk: { ...still, translation: { x: 0, y: 0.25, z: 0 } } },
-      { translation: { x: 0, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity(), scale: { x: 1, y: 1, z: 1 } },
+      { translation: { x: 0, y: 0, z: 0 }, rotation: AutoMovieCoreQuaternion.identity(), scale: { x: 1, y: 1, z: 1 } },
     ));
     const trunk = lifted.parts.find((part: IAutoMovieModelPart): boolean => part.id === "trunk");
     const before = horse.parts.find((part: IAutoMovieModelPart): boolean => part.id === "trunk");
@@ -94,7 +94,7 @@ describe("prepareEquineBodyPose", (): void => {
   });
 
   test("refuses a pose placed under the floor", (): void => {
-    const refused = body.solve(rest, { translation: { x: 0, y: -1, z: 0 }, rotation: AutoMovieEngineQuaternion.identity(), scale: { x: 1, y: 1, z: 1 } });
+    const refused = body.solve(rest, { translation: { x: 0, y: -1, z: 0 }, rotation: AutoMovieCoreQuaternion.identity(), scale: { x: 1, y: 1, z: 1 } });
     assert.ok(!refused.success);
     assert.equal(refused.value, null);
     assert.ok(refused.errors.some((error) =>

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -39,10 +39,10 @@ export function prepareHumanCarriedCouplingSeatReach(
   }
   return {
     left: prepareHand(
-      bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
+      bones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition,
     ),
     right: prepareHand(
-      bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+      bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition,
     ),
   };
 }

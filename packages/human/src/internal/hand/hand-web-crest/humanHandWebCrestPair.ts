@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type { IAutoMovieHumanHandWebCrest } from "@automovie/interface";
 
 import { HUMAN_HAND_WEB_CREST_PALMAR_SHARE } from "./HUMAN_HAND_WEB_CREST_PALMAR_SHARE";
@@ -11,17 +11,17 @@ import { HUMAN_HAND_WEB_CREST_PALMAR_SHARE } from "./HUMAN_HAND_WEB_CREST_PALMAR
 export function humanHandWebCrestPair(
   input: IAutoMovieHumanHandWebCrest.IInput,
 ): IAutoMovieHumanHandWebCrest.IPair {
-  const at: number = AutoMovieEngineSolidVector.dot(
-    AutoMovieEngineSolidVector.sub(input.dorsal, input.mcp),
+  const at: number = AutoMovieCoreSolidVector.dot(
+    AutoMovieCoreSolidVector.sub(input.dorsal, input.mcp),
     input.along,
   );
   const move: number = HUMAN_HAND_WEB_CREST_PALMAR_SHARE * input.phalanx - at;
 
   return {
     dorsal: input.dorsal,
-    palmar: AutoMovieEngineSolidVector.add(
+    palmar: AutoMovieCoreSolidVector.add(
       input.dorsal,
-      AutoMovieEngineSolidVector.scale(input.along, move),
+      AutoMovieCoreSolidVector.scale(input.along, move),
     ),
   };
 }

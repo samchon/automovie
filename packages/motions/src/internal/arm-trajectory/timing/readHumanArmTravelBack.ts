@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
@@ -17,8 +17,8 @@ export function readHumanArmTravelBack(
   from: Pick<IAutoMovieMotionHumanArmGeometry.IFrame, "parent">,
   to: Pick<IAutoMovieMotionHumanArmGeometry.IFrame, "parent">,
 ): IAutoMovieQuaternion {
-  return AutoMovieEngineQuaternion.multiply(
+  return AutoMovieCoreQuaternion.multiply(
     from.parent.rotation,
-    AutoMovieEngineQuaternion.inverse(to.parent.rotation),
+    AutoMovieCoreQuaternion.inverse(to.parent.rotation),
   );
 }

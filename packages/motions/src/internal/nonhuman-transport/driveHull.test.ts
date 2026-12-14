@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionGround,
   IAutoMovieMotionPose,
@@ -204,7 +204,7 @@ describe("driveHull", () => {
         const stern: number = 2 + 0.4 * Math.cos(phase - quarter);
         const span: number = Math.hypot(bow - stern, 3);
         const root = at(t);
-        const forward = AutoMovieEngineQuaternion.rotateVector(root.rotation, { x: 0, y: 0, z: 1 });
+        const forward = AutoMovieCoreQuaternion.rotateVector(root.rotation, { x: 0, y: 0, z: 1 });
         assert.ok(near(root.position.x, 0, 1e-9) && near(root.position.z, step * encounter, 1e-9));
         assert.ok(near(root.position.y, (bow + stern) / 2, 1e-9), `height at ${step}`);
         assert.ok(near(forward.y, (bow - stern) / span, 1e-9) && near(forward.z, 3 / span, 1e-9), `pitch at ${step}`);

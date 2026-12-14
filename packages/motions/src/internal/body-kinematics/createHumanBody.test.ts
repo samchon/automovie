@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieHumanCanonicalBody,
@@ -24,7 +24,7 @@ describe("createHumanBody", () => {
     { ...average.params, extremities: { ...average.params.extremities, hands: { left: hand(84), right: hand(90) } } },
     { mass: average.mass, id: "measured-hands" },
   );
-  const rig = AutoMovieEngineKinematics.measureAutoMovieHumanoidBody(measured.skeleton, measured.profile);
+  const rig = AutoMovieCoreKinematics.measureAutoMovieHumanoidBody(measured.skeleton, measured.profile);
 
   test("reads the identity's hand breadth, the mean of the measured hands, and keeps every other rig measure", () => {
     const body: IAutoMovieMotionHumanBody =

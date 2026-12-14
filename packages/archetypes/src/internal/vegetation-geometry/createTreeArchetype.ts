@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -101,8 +101,8 @@ export function createTreeArchetype(
   builder.rod(
     "trunk",
     r,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, base, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, base, 0),
     {
       color: "#6b4a2b",
       share: trunk,
@@ -116,12 +116,12 @@ export function createTreeArchetype(
     const strength: number = TREE_RUPTURE[kind];
     for (let k: number = 0; k < count; k++) {
       const turn: number = (k * TREE_DIVERGENCE * Math.PI) / 180;
-      const dir: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      const dir: IAutoMovieVector3 = AutoMovieCoreVector3.create(
         Math.sin(turn),
         0,
         Math.cos(turn),
       );
-      const side: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      const side: IAutoMovieVector3 = AutoMovieCoreVector3.create(
         dir.z,
         0,
         -dir.x,
@@ -133,10 +133,10 @@ export function createTreeArchetype(
       builder.rod(
         `branch${k}`,
         rb,
-        AutoMovieEngineVector3.create(0, h, 0),
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.create(0, h, 0),
-          AutoMovieEngineVector3.scale(dir, r + b.branchLength),
+        AutoMovieCoreVector3.create(0, h, 0),
+        AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.create(0, h, 0),
+          AutoMovieCoreVector3.scale(dir, r + b.branchLength),
         ),
         { color: "#6b4a2b", share },
       );
@@ -145,11 +145,11 @@ export function createTreeArchetype(
         id: `branch${k}`,
         kind: "bar",
         frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.create(0, h, 0),
-            AutoMovieEngineVector3.scale(dir, r + b.branchLength / 2),
+          AutoMovieCoreVector3.add(
+            AutoMovieCoreVector3.create(0, h, 0),
+            AutoMovieCoreVector3.scale(dir, r + b.branchLength / 2),
           ),
-          AutoMovieEngineVector3.create(0, 1, 0),
+          AutoMovieCoreVector3.create(0, 1, 0),
           dir,
         ),
         extent: null,
@@ -166,11 +166,11 @@ export function createTreeArchetype(
         id: `seat${k}`,
         kind: "seat",
         frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.create(0, h + rb, 0),
-            AutoMovieEngineVector3.scale(dir, r + TREE_SEAT_OUT),
+          AutoMovieCoreVector3.add(
+            AutoMovieCoreVector3.create(0, h + rb, 0),
+            AutoMovieCoreVector3.scale(dir, r + TREE_SEAT_OUT),
           ),
-          AutoMovieEngineVector3.create(0, 1, 0),
+          AutoMovieCoreVector3.create(0, 1, 0),
           side,
         ),
         extent: null,
@@ -189,9 +189,9 @@ export function createTreeArchetype(
       id: "bole",
       kind: "bar",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, base / 2, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, base / 2, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
       extent: null,
       length: base,
@@ -203,16 +203,16 @@ export function createTreeArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, TREE_BREAST_HEIGHT, r),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, TREE_BREAST_HEIGHT, r),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
   builder.ball(
     "crown",
     (d.height - base) / 2,
-    AutoMovieEngineVector3.create(0, (base + d.height) / 2, 0),
+    AutoMovieCoreVector3.create(0, (base + d.height) / 2, 0),
     {
       color: "#4f6b3a",
       share: crown,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -55,7 +55,7 @@ export function sprintStartBlocks(
     }, context.offset);
   }
   const ahead: IAutoMovieVector3 = humanFrameForward(context.entry.posture.yaw);
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+  const across: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
     { x: 0, y: 1, z: 0 },
     ahead,
   );
@@ -66,11 +66,11 @@ export function sprintStartBlocks(
       );
     if (affordance?.kind !== "pedal")
       return refuse(`the block needs a pedal affordance named ${id}`);
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       placed.rotation,
       affordance.frame.rotation,
     );
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       rotation,
       {
         x: 0,
@@ -81,17 +81,17 @@ export function sprintStartBlocks(
 
     // The sole presses a face that leans back toward the runner: its
     // normal points up and forward, with little component across.
-    const forward: number = AutoMovieEngineVector3.dot(up, ahead);
+    const forward: number = AutoMovieCoreVector3.dot(up, ahead);
     if (
       up.y <= 0 ||
       forward <= 0 ||
-      Math.abs(AutoMovieEngineVector3.dot(up, across)) >=
+      Math.abs(AutoMovieCoreVector3.dot(up, across)) >=
         forward * SPRINT_BLOCK_LATERAL_FRACTION
     )
       return refuse(`the ${id} plate must face forward and upward in the lane`);
     // The face's lower edge: half its depth down the face from its
     // centre, along the frame's Z turned to point down the slope.
-    const slope: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const slope: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       rotation,
       {
         x: 0,
@@ -100,19 +100,19 @@ export function sprintStartBlocks(
       },
     );
     const down: IAutoMovieVector3 =
-      slope.y < 0 ? slope : AutoMovieEngineVector3.scale(slope, -1);
+      slope.y < 0 ? slope : AutoMovieCoreVector3.scale(slope, -1);
     return {
       success: true,
       value: {
-        point: AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(
+        point: AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.add(
             placed.position,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               placed.rotation,
               affordance.frame.translation,
             ),
           ),
-          AutoMovieEngineVector3.scale(down, (affordance.depth ?? 0) / 2),
+          AutoMovieCoreVector3.scale(down, (affordance.depth ?? 0) / 2),
         ),
         yaw: (Math.atan2(up.x, up.z) * 180) / Math.PI,
         pitch: (-Math.atan2(Math.hypot(up.x, up.z), up.y) * 180) / Math.PI,
@@ -130,13 +130,13 @@ export function sprintStartBlocks(
 
   // The front plate sits ahead of the rear one and to one side of the
   // rail; that side is the front foot's.
-  const between: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const between: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     plates.front.point,
     plates.rear.point,
   );
-  const lateral: number = AutoMovieEngineVector3.dot(between, across);
+  const lateral: number = AutoMovieCoreVector3.dot(between, across);
   if (
-    AutoMovieEngineVector3.dot(between, ahead) <= 0 ||
+    AutoMovieCoreVector3.dot(between, ahead) <= 0 ||
     Math.abs(lateral) <= 1e-6
   )
     return refuse(

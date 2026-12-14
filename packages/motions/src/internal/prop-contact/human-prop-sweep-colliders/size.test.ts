@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMoviePhysicalShape, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { size } from "./size";
@@ -44,7 +44,7 @@ describe("humanPropSweepColliders.size", () => {
     const r = 0.3;
     const rotatedTransform: IAutoMovieRigidTransform = {
       position: { x: 1.2, y: -0.4, z: 0.75 },
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
         x: 0,
         y: 1,
         z: 0,

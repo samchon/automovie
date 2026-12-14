@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionKinematics } from "@automovie/engine";
+import { AutoMovieCoreMotionKinematics } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -59,16 +59,16 @@ describe("prepareHumanLimbFit (#4778)", async () => {
 
     const goals: readonly IAutoMovieHumanLimbGoal[] = [goalA, goalB, goalA, goalB];
     for (const goal of goals) {
-      const workspace: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace =
+      const workspace: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace =
         fit(pose, goal, undefined, undefined, authored);
       const solved: IAutoMovieSeededChainFit =
-        AutoMovieEngineMotionKinematics.prepareSolveSeededChainFit(workspace)(
+        AutoMovieCoreMotionKinematics.prepareSolveSeededChainFit(workspace)(
           goal.point,
         );
-      const freshWorkspace: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace =
+      const freshWorkspace: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace =
         prepareHumanLimbFit(body, chain)(pose, goal, undefined, undefined, authored);
       const expected: IAutoMovieSeededChainFit =
-        AutoMovieEngineMotionKinematics.prepareSolveSeededChainFit(freshWorkspace)(
+        AutoMovieCoreMotionKinematics.prepareSolveSeededChainFit(freshWorkspace)(
           goal.point,
         );
       assert.deepStrictEqual(solved, expected);

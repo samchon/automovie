@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordanceCoupling,
   IAutoMovieVector3,
@@ -86,8 +86,8 @@ export function buildFieldGun(
   builder.rod(
     "breech",
     breech,
-    AutoMovieEngineVector3.create(0, axis, base),
-    AutoMovieEngineVector3.create(0, axis, trunnions),
+    AutoMovieCoreVector3.create(0, axis, base),
+    AutoMovieCoreVector3.create(0, axis, trunnions),
     {
       color: bronze,
       share: (rear * vBreech) / (vBreech + vKnob) / total,
@@ -96,8 +96,8 @@ export function buildFieldGun(
   builder.rod(
     "cascabel",
     knob,
-    AutoMovieEngineVector3.create(0, axis, end),
-    AutoMovieEngineVector3.create(0, axis, base),
+    AutoMovieCoreVector3.create(0, axis, end),
+    AutoMovieCoreVector3.create(0, axis, base),
     {
       color: bronze,
       share: (rear * vKnob) / (vBreech + vKnob) / total,
@@ -106,8 +106,8 @@ export function buildFieldGun(
   builder.rod(
     "chase",
     chase,
-    AutoMovieEngineVector3.create(0, axis, trunnions),
-    AutoMovieEngineVector3.create(0, axis, muzzle),
+    AutoMovieCoreVector3.create(0, axis, trunnions),
+    AutoMovieCoreVector3.create(0, axis, muzzle),
     {
       color: bronze,
       share: front / total,
@@ -116,12 +116,12 @@ export function buildFieldGun(
   builder.rod(
     "trunnions",
     trunnion,
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       -(FIELD_GUN_TUBE.rimbases / 2 + FIELD_GUN_TUBE.trunnionLength),
       axis,
       trunnions,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       FIELD_GUN_TUBE.rimbases / 2 + FIELD_GUN_TUBE.trunnionLength,
       axis,
       trunnions,
@@ -137,14 +137,14 @@ export function buildFieldGun(
   const trailEnd: number = radius - FIELD_GUN_CARRIAGE.trailEnd;
   const slope: number = Math.atan2(radius + arm, -contact);
   const run: number = Math.hypot(radius + arm, contact);
-  const under: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const under: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     (radius + arm) / 2,
     contact / 2,
   );
-  const stockCentre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const stockCentre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     under,
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       (depth / 2) * Math.cos(slope),
       (-depth / 2) * Math.sin(slope),
@@ -167,12 +167,12 @@ export function buildFieldGun(
   const vWood: number = vStock + vTrail + vCheeks + vScrew;
   builder.box(
     "stock",
-    AutoMovieEngineVector3.create(width, depth, run),
+    AutoMovieCoreVector3.create(width, depth, run),
     stockCentre,
     {
       color: wood,
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
-        AutoMovieEngineVector3.create(1, 0, 0),
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle(
+        AutoMovieCoreVector3.create(1, 0, 0),
 )(
         (-slope * 180) / Math.PI,
       ),
@@ -181,8 +181,8 @@ export function buildFieldGun(
   );
   builder.box(
     "trail",
-    AutoMovieEngineVector3.create(width, depth, contact - trailEnd),
-    AutoMovieEngineVector3.create(0, depth / 2, (contact + trailEnd) / 2),
+    AutoMovieCoreVector3.create(width, depth, contact - trailEnd),
+    AutoMovieCoreVector3.create(0, depth / 2, (contact + trailEnd) / 2),
     { color: wood, share: (wooden * vTrail) / vWood / total },
   );
   for (const [side, sign] of [
@@ -191,8 +191,8 @@ export function buildFieldGun(
   ] as const)
     builder.box(
       `cheek-${side}`,
-      AutoMovieEngineVector3.create(cheek, cheekHeight, cheekLength),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(cheek, cheekHeight, cheekLength),
+      AutoMovieCoreVector3.create(
         sign * (width / 2 + cheek / 2),
         (axis + radius) / 2,
         (trunnions + trunnion + base - trunnion) / 2,
@@ -202,8 +202,8 @@ export function buildFieldGun(
   builder.rod(
     "screw",
     screwRadius,
-    AutoMovieEngineVector3.create(0, screwFoot, base),
-    AutoMovieEngineVector3.create(0, screwTop, base),
+    AutoMovieCoreVector3.create(0, screwFoot, base),
+    AutoMovieCoreVector3.create(0, screwTop, base),
     {
       color: iron,
       share: (wooden * vScrew) / vWood / total,
@@ -212,8 +212,8 @@ export function buildFieldGun(
   builder.rod(
     "axle",
     arm,
-    AutoMovieEngineVector3.create(-FIELD_GUN_CARRIAGE.axle / 2, radius, 0),
-    AutoMovieEngineVector3.create(FIELD_GUN_CARRIAGE.axle / 2, radius, 0),
+    AutoMovieCoreVector3.create(-FIELD_GUN_CARRIAGE.axle / 2, radius, 0),
+    AutoMovieCoreVector3.create(FIELD_GUN_CARRIAGE.axle / 2, radius, 0),
     {
       color: iron,
       share: FIELD_GUN_CARRIAGE.axleMass / total,
@@ -243,8 +243,8 @@ export function buildFieldGun(
     builder.rod(
       `wheel-${side}`,
       radius,
-      AutoMovieEngineVector3.create(x - FIELD_GUN_CARRIAGE.tyre / 2, radius, 0),
-      AutoMovieEngineVector3.create(x + FIELD_GUN_CARRIAGE.tyre / 2, radius, 0),
+      AutoMovieCoreVector3.create(x - FIELD_GUN_CARRIAGE.tyre / 2, radius, 0),
+      AutoMovieCoreVector3.create(x + FIELD_GUN_CARRIAGE.tyre / 2, radius, 0),
       {
         color: wood,
         share: (FIELD_GUN_CARRIAGE.wheelMass * vDisc) / vWheel / total,
@@ -258,8 +258,8 @@ export function buildFieldGun(
       builder.rod(
         `nave-${side}-${half}`,
         nave,
-        AutoMovieEngineVector3.create(x, radius, 0),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(x, radius, 0),
+        AutoMovieCoreVector3.create(
           x + (outward * sign * naveLength) / 2,
           radius,
           0,
@@ -271,12 +271,12 @@ export function buildFieldGun(
       );
     for (let n: number = 0; n < FIELD_GUN_CARRIAGE.spokes / 2; n++) {
       const angle: number = (2 * Math.PI * n) / FIELD_GUN_CARRIAGE.spokes;
-      const along: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      const along: IAutoMovieVector3 = AutoMovieCoreVector3.create(
         0,
         Math.cos(angle) * radius,
         Math.sin(angle) * radius,
       );
-      const hub: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      const hub: IAutoMovieVector3 = AutoMovieCoreVector3.create(
         x + sign * (FIELD_GUN_CARRIAGE.tyre / 2 + spoke),
         radius,
         0,
@@ -284,8 +284,8 @@ export function buildFieldGun(
       builder.rod(
         `spoke-${side}-${n}`,
         spoke,
-        AutoMovieEngineVector3.subtract(hub, along),
-        AutoMovieEngineVector3.add(hub, along),
+        AutoMovieCoreVector3.subtract(hub, along),
+        AutoMovieCoreVector3.add(hub, along),
         {
           color: wood,
           share:
@@ -301,9 +301,9 @@ export function buildFieldGun(
       id: k === 0 ? "leftSpin" : "rightSpin",
       kind: "knob",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(x, radius, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(x, radius, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
       extent: null,
       travel: 360,
@@ -339,9 +339,9 @@ export function buildFieldGun(
     id: "elevation",
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, axis, trunnions),
-      AutoMovieEngineVector3.create(-1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, axis, trunnions),
+      AutoMovieCoreVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     travel: FIELD_GUN_CARRIAGE.elevation,
@@ -365,9 +365,9 @@ export function buildFieldGun(
     id: "recoil",
     kind: "slider",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, radius, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, radius, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
     ),
     extent: null,
     travel: recoil,
@@ -378,9 +378,9 @@ export function buildFieldGun(
     kind: "socket",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, axis, muzzle),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, axis, muzzle),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     // The bore runs its read length in from the muzzle's face.
@@ -393,12 +393,12 @@ export function buildFieldGun(
     muzzle - FIELD_GUN_TUBE.boreLength + FIELD_GUN_TUBE.bore / 4;
   const rise: number = breech - FIELD_GUN_TUBE.bore / 2;
   const lean: number = (FIELD_GUN_VENT * Math.PI) / 180;
-  const orifice: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const orifice: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     axis + breech,
     entry - rise / Math.tan(lean),
   );
-  const out: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const out: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     Math.sin(lean),
     -Math.cos(lean),
@@ -410,14 +410,14 @@ export function buildFieldGun(
     frame: AutoMovieArchetypeFrame.facing(
       orifice,
       out,
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     rides: "elevation",
   });
-  const eye: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const eye: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     orifice,
-    AutoMovieEngineVector3.scale(out, FIELD_GUN_SERVICE.tube),
+    AutoMovieCoreVector3.scale(out, FIELD_GUN_SERVICE.tube),
   );
   builder.affordance({
     id: "primer",
@@ -426,7 +426,7 @@ export function buildFieldGun(
     frame: AutoMovieArchetypeFrame.facing(
       eye,
       out,
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     rides: "elevation",
@@ -436,13 +436,13 @@ export function buildFieldGun(
     id: "lanyard",
     kind: "slider",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         eye.y,
         eye.z - FIELD_GUN_SERVICE.lanyard,
       ),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
     ),
     extent: null,
     grip: "power",
@@ -457,9 +457,9 @@ export function buildFieldGun(
     id: "screwRise",
     kind: "slider",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, screwTop, base),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(0, screwTop, base),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, -1, 0),
     ),
     extent: null,
     travel: turns(FIELD_GUN_CARRIAGE.elevation) * advance,
@@ -476,9 +476,9 @@ export function buildFieldGun(
     id: "screw",
     kind: "knob",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, screwTop, base),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, screwTop, base),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     travel: turns(FIELD_GUN_CARRIAGE.elevation),
@@ -490,7 +490,7 @@ export function buildFieldGun(
     id: "trail",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, depth, trailEnd),
+      AutoMovieCoreVector3.create(0, depth, trailEnd),
     ),
     extent: null,
     width,
@@ -502,14 +502,14 @@ export function buildFieldGun(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         depth,
         trailEnd -
           (FIELD_GUN_SERVICE.handspike * FIELD_GUN_ESTIMATES.handspike) / 2,
       ),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
     ),
     extent: null,
     grip: "power",
@@ -521,9 +521,9 @@ export function buildFieldGun(
     id: "limber",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, trailEnd),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, trailEnd),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     rides: "recoil",
@@ -532,9 +532,9 @@ export function buildFieldGun(
     id: "axle",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, radius, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, radius, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     rides: "recoil",
@@ -549,13 +549,13 @@ export function buildFieldGun(
       kind: "handle",
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           (sign * FIELD_GUN_CARRIAGE.track) / 2,
           2 * radius,
           0,
         ),
-        AutoMovieEngineVector3.create(sign, 0, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(sign, 0, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "power",

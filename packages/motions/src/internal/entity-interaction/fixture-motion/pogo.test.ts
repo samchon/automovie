@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineEntity } from "@automovie/engine";
+import { AutoMovieCoreEntity } from "@automovie/core";
 import type { IAutoMovieEntity, IAutoMovieJoint, IAutoMovieMotionEntityPlan, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieMotionFixture } from "../../../entity/AutoMovieMotionFixture";
@@ -23,7 +23,7 @@ describe("pogo", () => {
   test("holds the tip on the support while the spring compresses and lifts it by the apex in flight", () => {
     const plan = success(pogo(props()));
     const times: number[] = plan.instants.map(({ time }) => time);
-    const read = AutoMovieEngineEntity.prepare(ENTITY);
+    const read = AutoMovieCoreEntity.prepare(ENTITY);
     const support: IAutoMovieVector3 = { x: 4, y: 1.5, z: -2 };
     const raised: IAutoMovieVector3 = { ...support, y: support.y + APEX };
     const stance: number = (times[0]! + times[1]!) / 2;

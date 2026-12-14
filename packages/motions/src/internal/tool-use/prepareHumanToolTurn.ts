@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -25,20 +25,20 @@ export function prepareHumanToolTurn(
   axis: IAutoMovieVector3,
   about: IAutoMovieVector3,
 ): (degrees: number) => IToolGripPose {
-  const turning: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
-  const orbit: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const turning: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
+    AutoMovieCoreQuaternion.prepareAxisAngle(axis);
+  const orbit: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     pose.grip,
     about,
   );
   return (degrees: number): IToolGripPose => {
     const turn: IAutoMovieQuaternion = turning(degrees);
     return {
-      grip: AutoMovieEngineVector3.add(
+      grip: AutoMovieCoreVector3.add(
         about,
-        AutoMovieEngineQuaternion.rotateVector(turn, orbit),
+        AutoMovieCoreQuaternion.rotateVector(turn, orbit),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(turn, pose.rotation),
+      rotation: AutoMovieCoreQuaternion.multiply(turn, pose.rotation),
     };
   };
 }

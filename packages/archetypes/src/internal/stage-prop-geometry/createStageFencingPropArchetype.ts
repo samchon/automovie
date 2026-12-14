@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeStageFencingProp } from "../../props/AutoMovieArchetypeStageFencingProp";
@@ -36,8 +36,8 @@ export function createStageFencingPropArchetype(
         builder.rod(
           "guardBow",
           guardDepth,
-          AutoMovieEngineVector3.create(guardRadius * 0.82, gripLength, 0),
-          AutoMovieEngineVector3.create(guardRadius * 0.45, guardDepth, 0),
+          AutoMovieCoreVector3.create(guardRadius * 0.82, gripLength, 0),
+          AutoMovieCoreVector3.create(guardRadius * 0.45, guardDepth, 0),
           { color: "#6f6687", round: true },
         );
       }

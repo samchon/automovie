@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -61,18 +61,18 @@ export function prepareGesturePoint(
     const bones: IAutoMovieResolvedBones = resolve(input.base);
     const eye: IAutoMovieVector3 = bones[eyeAt]!.worldPosition;
     const shoulder: IAutoMovieVector3 = bones[shoulderAt]!.worldPosition;
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(input.target, eye),
+    const line: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(input.target, eye),
     );
 
     // The point on the line at the reach from the shoulder: |eye + s d - shoulder| = reach.
-    const w: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(eye, shoulder);
-    const b: number = AutoMovieEngineVector3.dot(w, line);
-    const c: number = AutoMovieEngineVector3.dot(w, w) - reach * reach;
+    const w: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(eye, shoulder);
+    const b: number = AutoMovieCoreVector3.dot(w, line);
+    const c: number = AutoMovieCoreVector3.dot(w, w) - reach * reach;
     const s: number = -b + Math.sqrt(Math.max(0, b * b - c));
     const distance: number = Math.min(
       s,
-      AutoMovieEngineVector3.distance(input.target, eye),
+      AutoMovieCoreVector3.distance(input.target, eye),
     );
     const palm: IAutoMovieVector3 =
       Math.abs(line.y) > STEEP
@@ -84,7 +84,7 @@ export function prepareGesturePoint(
     return {
       surface: "indexTip",
       shape: "point",
-      point: AutoMovieEngineVector3.addScaled(eye, line, distance),
+      point: AutoMovieCoreVector3.addScaled(eye, line, distance),
       rotation: rotation({ fingers: line, palm }),
       out: 0,
     };

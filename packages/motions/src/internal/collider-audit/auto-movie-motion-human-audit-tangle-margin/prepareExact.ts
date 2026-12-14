@@ -14,9 +14,9 @@ import type { IOwnResult } from "./IOwnResult";
  * face passing between another's corners short: a chest face through a
  * forearm read 1.0 mm by corners and 8.3 mm exactly. The exact depth is the
  * engine's least signed distance over the segments' shapes
- * (`AutoMovieEnginePhysics.shapePairContact`). Its reference is the deeper of
+ * (`AutoMovieCorePhysics.shapePairContact`). Its reference is the deeper of
  * the two reference postures' exact depths, read once per pair and body
- * (`reference`). A pair deeper than `AutoMovieEngineFilmTolerance.SELF` there
+ * (`reference`). A pair deeper than `AutoMovieCoreFilmTolerance.SELF` there
  * is one volume by its build and is left to its bone-axis probes. The depth
  * grows no faster than the segments travel, so its excess stays at or below
  * `K` while they travel less than the signed distance plus the reference plus

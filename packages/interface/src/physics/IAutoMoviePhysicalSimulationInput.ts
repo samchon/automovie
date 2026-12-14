@@ -18,7 +18,7 @@ export namespace IAutoMoviePhysicalSimulationInput {
    *
    * Sample k supplies continuous poses at k/rate seconds but its discrete
    * policy owns the preceding interval [(k-1)/rate,k/rate); sample zero
-   * initializes ownership. AutoMovieEnginePhysicalSimulation clones targets
+   * initializes ownership. AutoMovieCorePhysicalSimulation clones targets
    * before admission and identity hashing; physical target fitting may derive
    * different motor goals without rewriting these authored samples.
    * admitPhysicalTargets requires complete segment coverage, unit quaternions
@@ -300,7 +300,7 @@ export namespace IAutoMoviePhysicalSimulationInput {
    *
    * Rate is cached intervals/s; substeps multiplies it into native ticks/s.
    * Positive duration times rate is an exact safe integer bounded by
-   * maximumSteps. AutoMovieEnginePhysicalSimulation owns a clone with defaults
+   * maximumSteps. AutoMovieCorePhysicalSimulation owns a clone with defaults
    * applied; settings, profiles, targets and impulses participate in content
    * identity and checkpoint compatibility. admitPhysicalSimulation checks
    * scalars, floor dimensions, population and clock budgets before world
@@ -455,7 +455,7 @@ export namespace IAutoMoviePhysicalSimulationInput {
    *
    * Seconds uses local film time and error is a shortest-arc norm in radians;
    * saturated names joint-frame coordinates.
-   * AutoMovieEnginePhysicalSimulation.prepareTrackWorld records material
+   * AutoMovieCorePhysicalSimulation.prepareTrackWorld records material
    * pre-solve demands, while trackingAt allocates diagnostics against the
    * original authored target and borrows saturation history by completed step.
    * No diagnostic claims achieved torque or contact load; recovery-fitted

@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -29,7 +29,7 @@ test("rests one sphere of the diameter on the ground and holds it at its centre"
   const body = shot.affordance("body");
   assert.deepEqual(body.frame.translation, { x: 0, y: 0.06, z: 0 });
   assert.equal(body.aperture, 0.12);
-  assert.ok(vclose(AutoMovieEngineQuaternion.rotateVector(body.frame.rotation, { x: 0, y: 1, z: 0 }), { x: -1, y: 0, z: 0 }, 1e-12));
+  assert.ok(vclose(AutoMovieCoreQuaternion.rotateVector(body.frame.rotation, { x: 0, y: 1, z: 0 }), { x: -1, y: 0, z: 0 }, 1e-12));
   assert.equal(shot.properties.mass, 5.5);
 });
 

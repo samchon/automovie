@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionPlan,
@@ -31,8 +31,8 @@ export function humanSwungLegPlan(
   plan: IAutoMovieMotionHumanActionPlan,
   swingOf: (side: AutoMovieHumanSide) => IHumanSwungLegSwing | null,
 ): IAutoMovieMotionHumanActionPlan {
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const keys = (side: AutoMovieHumanSide): IHumanSwungLegKeys | null => {
     const swing: IHumanSwungLegSwing | null = swingOf(side);
     if (

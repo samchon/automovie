@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineBoneNames,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreBoneNames,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -46,7 +46,7 @@ export function prepareDisplayPerson(
       const bones: readonly AutoMovieHumanoidBone[] = hand.requiredBones();
       if (
         bones.some(
-          (bone: AutoMovieHumanoidBone): boolean => body.rest[AutoMovieEngineBoneIndex[bone]] === undefined,
+          (bone: AutoMovieHumanoidBone): boolean => body.rest[AutoMovieCoreBoneIndex[bone]] === undefined,
         )
       )
         throw new TypeError("A required hand bone is unreachable");
@@ -77,18 +77,18 @@ export function prepareDisplayPerson(
       ? undefined
       : preparePoseBones(
           body,
-          baseSlots.map((index) => AutoMovieEngineBoneNames[index]!),
+          baseSlots.map((index) => AutoMovieCoreBoneNames[index]!),
         );
   const contactBones: IHumanPoseBones | undefined =
     demand.all || contactSlots.length === baseSlots.length
       ? bones
       : preparePoseBones(
           body,
-          contactSlots.map((index) => AutoMovieEngineBoneNames[index]!),
+          contactSlots.map((index) => AutoMovieCoreBoneNames[index]!),
         );
   const carrierBones: IHumanPoseBones[] = [];
   for (const bone of demand.carrierBones ?? [])
-    carrierBones[AutoMovieEngineBoneIndex[bone]] = preparePoseBones(body, [bone]);
+    carrierBones[AutoMovieCoreBoneIndex[bone]] = preparePoseBones(body, [bone]);
   const apply: Show | undefined =
     demand.pose || contactBones !== undefined ? show(subject) : undefined;
   const demandOnly: boolean =
@@ -99,7 +99,7 @@ export function prepareDisplayPerson(
         demand.person,
         demand.all
           ? undefined
-          : baseSlots.map((index) => AutoMovieEngineBoneNames[index]!),
+          : baseSlots.map((index) => AutoMovieCoreBoneNames[index]!),
         bones,
       );
   const directContacts = contactBones === bones
@@ -108,7 +108,7 @@ export function prepareDisplayPerson(
       ? undefined
       : prepareReadHumanBones(
           demand.person,
-          contactSlots.map((index) => AutoMovieEngineBoneNames[index]!),
+          contactSlots.map((index) => AutoMovieCoreBoneNames[index]!),
           contactBones,
         );
   const poseOnly: boolean =

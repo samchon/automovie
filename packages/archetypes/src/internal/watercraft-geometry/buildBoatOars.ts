@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -38,20 +38,20 @@ export function buildBoatOars(
     ["left", 1],
     ["right", -1],
   ] as const) {
-    const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       (sign * g.span) / 2,
       g.pivot,
       0,
     );
-    const out: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const out: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       sign * Math.cos(rest),
       -Math.sin(rest),
       0,
     );
     function at(s: number): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         pivot,
-        AutoMovieEngineVector3.scale(out, s),
+        AutoMovieCoreVector3.scale(out, s),
       );
     }
     const loom: string = `oar-${side}`;
@@ -76,11 +76,11 @@ export function buildBoatOars(
     );
     builder.box(
       blade,
-      AutoMovieEngineVector3.create(d.bladeLength!, d.bladeWidth!, BOAT_OARS_THICKNESS),
+      AutoMovieCoreVector3.create(d.bladeLength!, d.bladeWidth!, BOAT_OARS_THICKNESS),
       at(g.outboard - d.bladeLength! / 2),
       {
         color: BOAT_OARS_BLADE_PAINT,
-        rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
+        rotation: AutoMovieCoreQuaternion.prepareAxisAngle(
           { x: 0, y: 0, z: 1 },
 )(
           -sign * g.rest,
@@ -92,8 +92,8 @@ export function buildBoatOars(
       kind: "wheel",
       frame: AutoMovieArchetypeFrame.facing(
         pivot,
-        AutoMovieEngineVector3.create(0, -sign, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, -sign, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       travel: BOAT_OARS_ARC.catch,
@@ -103,8 +103,8 @@ export function buildBoatOars(
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
         pivot,
-        AutoMovieEngineVector3.create(0, 0, sign),
-        AutoMovieEngineVector3.create(sign, 0, 0),
+        AutoMovieCoreVector3.create(0, 0, sign),
+        AutoMovieCoreVector3.create(sign, 0, 0),
       ),
       extent: null,
       travel: g.clear,
@@ -117,7 +117,7 @@ export function buildBoatOars(
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
         at(-g.inboard + BOAT_OARS_GRIP / 2),
-        AutoMovieEngineVector3.create(sign * Math.sin(rest), Math.cos(rest), 0),
+        AutoMovieCoreVector3.create(sign * Math.sin(rest), Math.cos(rest), 0),
         out,
       ),
       extent: null,

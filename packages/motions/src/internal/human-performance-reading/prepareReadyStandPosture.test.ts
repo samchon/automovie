@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -38,10 +38,10 @@ describe("prepareReadyStandPosture", () => {
 
     // Feet remain planted on the floor, knees bent, trunk pitched forward.
     assert.ok(
-      Math.abs(bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition.y - body.measure.ankleHeight) <= 0.015,
+      Math.abs(bones[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition.y - body.measure.ankleHeight) <= 0.015,
     );
     assert.ok(
-      Math.abs(bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition.y - body.measure.ankleHeight) <= 0.015,
+      Math.abs(bones[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition.y - body.measure.ankleHeight) <= 0.015,
     );
     assert.ok(posture.pitch >= 10);
     const leftKnee = resolved.joints.find((j) => j.bone === "leftLowerLeg");
@@ -88,9 +88,9 @@ describe("prepareReadyStandPosture", () => {
     const bones: IAutoMovieResolvedBones = preparePoseBones(body)(resolved);
     const placed = prepareHumanColliderPlacement(body)(bones);
 
-    const chestY: number = bones[AutoMovieEngineBoneIndex.chest]!.worldPosition.y;
-    assert.ok(bones[AutoMovieEngineBoneIndex.leftHand]!.worldPosition.y > chestY);
-    assert.ok(bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y > chestY);
+    const chestY: number = bones[AutoMovieCoreBoneIndex.chest]!.worldPosition.y;
+    assert.ok(bones[AutoMovieCoreBoneIndex.leftHand]!.worldPosition.y > chestY);
+    assert.ok(bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition.y > chestY);
     assert.equal(auditArmTangle(body, "left")(bones, placed), 0);
     assert.equal(auditArmTangle(body, "right")(bones, placed), 0);
   });

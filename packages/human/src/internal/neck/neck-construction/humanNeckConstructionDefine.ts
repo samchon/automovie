@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineViewCurves,
-  AutoMovieEngineViewOutline,
-  AutoMovieEngineViewOutlineRead,
-} from "@automovie/engine";
+  AutoMovieCoreViewCurves,
+  AutoMovieCoreViewOutline,
+  AutoMovieCoreViewOutlineRead,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanNeckSource,
   IAutoMovieViewCurves,
@@ -29,7 +29,7 @@ export function humanNeckConstructionDefine(
       "Neck adapter needs an increasing regular interval inside the actual head source",
     );
   const source: IAutoMovieViewCurves.IResult =
-    AutoMovieEngineViewCurves.create(mass);
+    AutoMovieCoreViewCurves.create(mass);
   if (source.diagnostics.length !== 0)
     throw new Error(
       `Neck adapter source: ${JSON.stringify(source.diagnostics)}`,
@@ -43,7 +43,7 @@ export function humanNeckConstructionDefine(
     prepared: IAutoMovieViewOutline.IOutline,
   ): IAutoMovieViewPart.IOutline {
     function read(station: number): IAutoMovieViewOutline.IReading {
-      const valueResult = AutoMovieEngineViewOutlineRead.at(prepared, station);
+      const valueResult = AutoMovieCoreViewOutlineRead.at(prepared, station);
       if (!valueResult.success)
         throw new Error(`Neck interval source: ${humanResultReason(valueResult)}`);
       return valueResult.value;
@@ -110,7 +110,7 @@ export function humanNeckConstructionDefine(
     outline: IAutoMovieViewPart.IOutline,
   ): IAutoMovieViewPart.IOutline {
     const preparedResult: IAutoMovieViewOutline.IResult =
-      AutoMovieEngineViewOutline.create(outline);
+      AutoMovieCoreViewOutline.create(outline);
     if (!preparedResult.success)
       throw new Error(`Neck interval fullness: ${humanResultReason(preparedResult)}`);
     const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -49,12 +49,12 @@ export function createCord(
   );
   if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const radius: number = d.diameter / 2;
-  const first: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const first: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     d.length / 2,
     radius,
     0,
   );
-  const second: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const second: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     -d.length / 2,
     radius,
     0,
@@ -83,7 +83,7 @@ export function createCord(
       frame: AutoMovieArchetypeFrame.facing(
         end,
         UP,
-        AutoMovieEngineVector3.create(out, 0, 0),
+        AutoMovieCoreVector3.create(out, 0, 0),
       ),
       extent: null,
       grip: params.model === "rope" ? "power" : "precision",

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -26,7 +26,7 @@ export function addTransitBusSeating(
     id: "seat",
     kind: "seat",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         aisle / 2 + TRANSIT_BUS_SEAT_WIDTH / 2,
         floor + TRANSIT_BUS_SEAT_HEIGHT,
         0.98,
@@ -48,8 +48,8 @@ export function addTransitBusSeating(
     const y: number = floor + TRANSIT_BUS_SEAT_HEIGHT;
     builder.box(
       key + "-support",
-      AutoMovieEngineVector3.create(0.1, TRANSIT_BUS_SEAT_HEIGHT - 0.06, 0.26),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(0.1, TRANSIT_BUS_SEAT_HEIGHT - 0.06, 0.26),
+      AutoMovieCoreVector3.create(
         x,
         (floor + y - 0.06) / 2,
         (frontZ + backZ) / 2,
@@ -62,14 +62,14 @@ export function addTransitBusSeating(
         side === seat ? TRANSIT_BUS_SEAT_WIDTH - 0.012 : TRANSIT_BUS_SEAT_WIDTH;
       builder.box(
         key + "-cushion-" + seat,
-        AutoMovieEngineVector3.create(width, 0.06, TRANSIT_BUS_SEAT_DEPTH),
-        AutoMovieEngineVector3.create(centre, y - 0.03, (frontZ + backZ) / 2),
+        AutoMovieCoreVector3.create(width, 0.06, TRANSIT_BUS_SEAT_DEPTH),
+        AutoMovieCoreVector3.create(centre, y - 0.03, (frontZ + backZ) / 2),
         TRANSIT_BUS_SEAT,
       );
       builder.box(
         key + "-back-" + seat,
-        AutoMovieEngineVector3.create(width, TRANSIT_BUS_BACK_HEIGHT, 0.07),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(width, TRANSIT_BUS_BACK_HEIGHT, 0.07),
+        AutoMovieCoreVector3.create(
           centre,
           y + TRANSIT_BUS_BACK_HEIGHT / 2,
           backZ - 0.035,

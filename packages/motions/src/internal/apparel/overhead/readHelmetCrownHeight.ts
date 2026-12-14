@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieRigidTransform,
@@ -12,15 +12,15 @@ export function readHelmetCrownHeight(
   socket: IAutoMovieRigidTransform,
   colliders: readonly IAutoMovieMotionHumanColliders.IPlaced[],
 ): number | undefined {
-  const project: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
-    AutoMovieEngineRigidTransform.prepareRelative(socket);
+  const project: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
+    AutoMovieCoreRigidTransform.prepareRelative(socket);
   let height: number | undefined;
   for (const { bone, pose, shapes } of colliders) {
     if (bone !== "head") continue;
     const at: IAutoMovieRigidTransform = project(pose);
     for (const shape of shapes) {
-      const bounds: ReturnType<ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>> =
-        AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(at);
+      const bounds: ReturnType<ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeBounds>> =
+        AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(at);
       if (height === undefined || -bounds.min.y > height) height = -bounds.min.y;
     }
   }

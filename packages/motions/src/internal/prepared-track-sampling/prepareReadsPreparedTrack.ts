@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanPreparedAim,
@@ -25,7 +25,7 @@ export function prepareReadsPreparedTrack(
   const contains: (t: number) => boolean =
     end === terminal && start < end
       ? (t: number): boolean => start <= t && t <= end
-      : AutoMovieEngineMotionSampling.prepareContains(track);
+      : AutoMovieCoreMotionSampling.prepareContains(track);
   if (track.type === "root") return contains;
   if (track.type === "goals")
     return (t: number, channels: readonly AutoMovieMotionHumanChannel[] | undefined): boolean =>

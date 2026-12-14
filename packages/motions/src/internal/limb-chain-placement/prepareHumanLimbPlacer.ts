@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineMotionKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreHumanoidJointAxes,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreMotionKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieMotionHumanBody,
@@ -19,7 +19,7 @@ import { humanLimbChain } from "./humanLimbChain";
  * axes, the chain's constants and the hinged placer's rig once; each read then
  * places only its records (`IHumanLimbRead.image`) under its goal's bend and
  * end rotation, the same to the bit as
- * `AutoMovieEngineMotionKinematics.prepareHingedChainAt` of its request, as
+ * `AutoMovieCoreMotionKinematics.prepareHingedChainAt` of its request, as
  * Tolani, Goswami and Badler (2000, sections 3.2.3-3.2.4) fix a limb's
  * geometry once and place each target at a swivel in closed form. A left limb
  * is read as the right limb of its mirror image.
@@ -30,25 +30,25 @@ import { humanLimbChain } from "./humanLimbChain";
 export function prepareHumanLimbPlacer(
   body: IAutoMovieMotionHumanBody,
   limb: AutoMovieHumanLimb,
-): (read: IHumanLimbRead) => AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace {
+): (read: IHumanLimbRead) => AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace {
   const fit: ReturnType<
-    typeof AutoMovieEngineMotionKinematics.prepareSeededChainFitLimb
-  > = AutoMovieEngineMotionKinematics.prepareSeededChainFitLimb(
+    typeof AutoMovieCoreMotionKinematics.prepareSeededChainFitLimb
+  > = AutoMovieCoreMotionKinematics.prepareSeededChainFitLimb(
     {
       skeleton: body.skeleton,
       chain: humanLimbChain(
         limb === "leftArm" || limb === "leftLeg" ? mirrorHumanLimb(limb) : limb,
       ),
       topology: body.topology,
-      jointAxes: AutoMovieEngineHumanoidJointAxes,
-      restFrames: AutoMovieEngineHumanoidRestFrame,
+      jointAxes: AutoMovieCoreHumanoidJointAxes,
+      restFrames: AutoMovieCoreHumanoidRestFrame,
     },
     body.poseResolution,
   );
   return ({
     image,
     request,
-  }: IHumanLimbRead): AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace =>
+  }: IHumanLimbRead): AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace =>
     fit(image, {
       bend: request.bend,
       ...(request.effectorRotation === undefined

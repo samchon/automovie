@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -33,8 +33,8 @@ describe("bittenEquineEncounter", (): void => {
     const bar = barEquineEncounter(other.archetype, EQUINE_ENCOUNTER_REGIONS.barrel.bar);
     const start: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(other.placement, bar.from);
     const end: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(other.placement, bar.to);
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(end, start);
-    const share: number = AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(target, start), axis) / AutoMovieEngineVector3.dot(axis, axis);
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(end, start);
+    const share: number = AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(target, start), axis) / AutoMovieCoreVector3.dot(axis, axis);
     assert.ok(share >= 0.1 - 1e-9 && share <= 0.9 + 1e-9);
     // The other's barrel runs along +z at x = 0, so the biter's side is -x.
     assert.ok(target.x < other.placement.translation.x);
@@ -43,12 +43,12 @@ describe("bittenEquineEncounter", (): void => {
   test("moves rigidly with both horses", (): void => {
     const motion: IAutoMovieTransform = {
       translation: { x: 5, y: 0, z: -3 },
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(40),
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(40),
       scale: { x: 1, y: 1, z: 1 },
     };
     const move = (sample: typeof biter) => ({ ...sample, placement: AutoMovieArchetypeFrame.compose(motion, sample.placement) });
     const still: IAutoMovieVector3 = bittenEquineEncounter(biter, other, "neck");
     const moved: IAutoMovieVector3 = bittenEquineEncounter(move(biter), move(other), "neck");
-    assert.ok(AutoMovieEngineVector3.distance(moved, AutoMovieArchetypeFrame.point(motion, still)) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(moved, AutoMovieArchetypeFrame.point(motion, still)) <= 1e-9);
   });
 });

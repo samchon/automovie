@@ -2,9 +2,9 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -46,9 +46,9 @@ test("places the elbow by the law of cosines on the pole's side", async () => {
   const resolve = prepareResolveHumanPosture(body);
   const bones = frames(resolve(standing).pose);
   const place = prepareHumanElbowPlace(body, "left");
-  const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition;
+  const shoulder: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition;
   const goal: IAutoMovieHumanLimbGoal = {
-    point: AutoMovieEngineVector3.add(shoulder, { x: 0, y: -0.2, z: 0.45 }),
+    point: AutoMovieCoreVector3.add(shoulder, { x: 0, y: -0.2, z: 0.45 }),
     bend: shoulder,
   };
   function up(): IAutoMovieVector3 {
@@ -57,29 +57,29 @@ test("places the elbow by the law of cosines on the pole's side", async () => {
 
   // 1. The law of cosines.
   const placed: IAutoMovieHumanLimbGoal = place(standing, goal, up);
-  const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(goal.point, shoulder),
+  const line: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(goal.point, shoulder),
   );
-  const out: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const out: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     placed.bend,
     shoulder,
   );
   assert.ok(nclose(
-      AutoMovieEngineVector3.length(out),
+      AutoMovieCoreVector3.length(out),
       body.measure.upperArm,
       ROUNDING,
     ) &&
       nclose(
-        AutoMovieEngineVector3.distance(placed.bend, goal.point),
+        AutoMovieCoreVector3.distance(placed.bend, goal.point),
         body.measure.forearm,
         ROUNDING,
       ) &&
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(
           out,
-          AutoMovieEngineVector3.scale(
+          AutoMovieCoreVector3.scale(
             line,
-            AutoMovieEngineVector3.dot(out, line),
+            AutoMovieCoreVector3.dot(out, line),
           ),
         ),
         { x: 0, y: 1, z: 0 },
@@ -91,14 +91,14 @@ test("places the elbow by the law of cosines on the pole's side", async () => {
     standing,
     {
       ...goal,
-      point: AutoMovieEngineVector3.add(shoulder, { x: 0, y: 0, z: 2 }),
+      point: AutoMovieCoreVector3.add(shoulder, { x: 0, y: 0, z: 2 }),
     },
     up,
   );
   assert.ok(nclose(
-      AutoMovieEngineVector3.distance(
+      AutoMovieCoreVector3.distance(
         far.bend,
-        AutoMovieEngineVector3.add(shoulder, {
+        AutoMovieCoreVector3.add(shoulder, {
           x: 0,
           y: 0,
           z: body.measure.upperArm,

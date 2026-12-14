@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -30,16 +30,16 @@ export function vanCarRear(
   const cargo: number = l.d.cargoFloor!;
   builder.box(
     "bulkhead",
-    AutoMovieEngineVector3.create(width, l.top - l.floor, 0.04),
-    AutoMovieEngineVector3.create(0, (l.top + l.floor) / 2, bulkhead + 0.02),
+    AutoMovieCoreVector3.create(width, l.top - l.floor, 0.04),
+    AutoMovieCoreVector3.create(0, (l.top + l.floor) / 2, bulkhead + 0.02),
     {
       color: CAR_BODY_PAINT,
     },
   );
   builder.box(
     "cargo-floor",
-    AutoMovieEngineVector3.create(width, cargo - l.floor, bulkhead - l.rear),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(width, cargo - l.floor, bulkhead - l.rear),
+    AutoMovieCoreVector3.create(
       0,
       (cargo + l.floor) / 2,
       (bulkhead + l.rear) / 2,
@@ -55,15 +55,15 @@ export function vanCarRear(
     const grip: string = `rear-door-handle-${side.toLowerCase()}`;
     builder.box(
       leaf,
-      AutoMovieEngineVector3.create(width / 2, l.top - cargo, DOOR),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(width / 2, l.top - cargo, DOOR),
+      AutoMovieCoreVector3.create(
         (sign * width) / 4,
         (l.top + cargo) / 2,
         l.rear + DOOR / 2,
       ),
       { color: CAR_DOOR_PAINT },
     );
-    const handle: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const handle: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       sign * CAR_RECIPE_HANDLE.aft,
       l.belt - CAR_RECIPE_HANDLE.drop,
       l.rear - 0.03,
@@ -71,12 +71,12 @@ export function vanCarRear(
     builder.rod(
       grip,
       0.01,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         handle.x - CAR_RECIPE_HANDLE.length / 2,
         handle.y,
         handle.z,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         handle.x + CAR_RECIPE_HANDLE.length / 2,
         handle.y,
         handle.z,
@@ -87,13 +87,13 @@ export function vanCarRear(
       id: `cargo${side}Door`,
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           (sign * width) / 2,
           (l.top + cargo) / 2,
           l.rear,
         ),
-        AutoMovieEngineVector3.create(0, -sign, 0),
-        AutoMovieEngineVector3.create(-sign, 0, 0),
+        AutoMovieCoreVector3.create(0, -sign, 0),
+        AutoMovieCoreVector3.create(-sign, 0, 0),
       ),
       extent: null,
       travel: CAR_RECIPE_CARGO_DOORS,
@@ -105,8 +105,8 @@ export function vanCarRear(
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
         handle,
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(0, 0, -1),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "hook",
@@ -124,8 +124,8 @@ export function vanCarRear(
   ] as const)
     builder.box(
       name,
-      AutoMovieEngineVector3.create(0.04, l.top - l.floor, from - to),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(0.04, l.top - l.floor, from - to),
+      AutoMovieCoreVector3.create(
         x,
         (l.top + l.floor) / 2,
         (from + to) / 2,
@@ -136,7 +136,7 @@ export function vanCarRear(
     id: "cargo",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, cargo, (bulkhead + l.rear) / 2),
+      AutoMovieCoreVector3.create(0, cargo, (bulkhead + l.rear) / 2),
     ),
     extent: null,
     width: width - 0.08,

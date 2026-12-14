@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieVector3,
@@ -47,7 +47,7 @@ export function prepareHumanAidWalkStepsLand(
       random: context.random(`land${index}/${side}`),
       index: 0,
     });
-    return AutoMovieEngineVector3.add(to, {
+    return AutoMovieCoreVector3.add(to, {
       x: spread * x,
       y: 0,
       z: spread * z,

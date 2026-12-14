@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieQuaternion,
@@ -19,7 +19,7 @@ export function prepareTurnHumanPlacement(
   turn: number,
   travel: IAutoMovieVector3,
 ) => IAutoMovieMotionHumanFoot.IPlacement {
-  const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const arm: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     foot.ankle,
     centre,
   );
@@ -29,15 +29,15 @@ export function prepareTurnHumanPlacement(
   ): IAutoMovieMotionHumanFoot.IPlacement => {
     const yaw: IAutoMovieQuaternion = YAW(turn);
     return {
-      ankle: AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(
+      ankle: AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.add(
           centre,
-          AutoMovieEngineQuaternion.rotateVector(yaw, arm),
+          AutoMovieCoreQuaternion.rotateVector(yaw, arm),
         ),
         travel,
       ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(yaw, foot.rotation),
+      rotation: AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(yaw, foot.rotation),
       ),
     };
   };
@@ -47,4 +47,4 @@ export function prepareTurnHumanPlacement(
  * The turn about the world's up.
  */
 const YAW: (degrees: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });

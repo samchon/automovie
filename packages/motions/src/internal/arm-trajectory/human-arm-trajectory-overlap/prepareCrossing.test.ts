@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
 import { type IPlacedHumanArmColliders, preparePlacedHumanArmColliders } from "../../arm-shape/HumanArmShapes";
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
@@ -66,7 +66,7 @@ describe("prepareCrossing", () => {
         part: external,
         pose: {
           position: fixture.point(0),
-          rotation: AutoMovieEngineQuaternion.identity(),
+          rotation: AutoMovieCoreQuaternion.identity(),
         },
         shape: fixture.sphere(1 / 32),
         centre: fixture.point(0),
@@ -77,7 +77,7 @@ describe("prepareCrossing", () => {
         part: related,
         pose: {
           position: fixture.point(0),
-          rotation: AutoMovieEngineQuaternion.identity(),
+          rotation: AutoMovieCoreQuaternion.identity(),
         },
         shape: fixture.sphere(1 / 32),
         centre: fixture.point(0),
@@ -210,7 +210,7 @@ function readClusterCertificate(
       part,
       pose: {
         position: centre,
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
       shape: fixture.sphere(1 / 64),
       centre,

@@ -2,7 +2,7 @@ import { nclose, qclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieArchetypeDog, AutoMovieArchetypeQuadruped, AutoMovieArchetypeQuadrupedEntity } from "@automovie/archetypes";
-import { AutoMovieEngineEntity, AutoMovieEngineFilmTolerance, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreEntity, AutoMovieCoreFilmTolerance, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { AutoMovieQuadrupedLink, IAutoMovieEntity, IAutoMovieMotionEntityPlan, IAutoMovieMotionEntityReader, IAutoMovieMotionLegged, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { sit as quadrupedSit } from "./sit";
 import { stand as quadrupedStand } from "./stand";
@@ -46,12 +46,12 @@ describe("legged quadruped actions", () => {
     const entity: IAutoMovieEntity<AutoMovieQuadrupedLink> =
       AutoMovieArchetypeQuadrupedEntity.of(dog, { pelvis: true });
     const display: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink, string> =
-      AutoMovieEngineEntity.prepare(entity);
+      AutoMovieCoreEntity.prepare(entity);
     const rest: IAutoMovieEntity.IPosed<AutoMovieQuadrupedLink, string> =
       display.pose({
         root: {
           position: { x: 0, y: 0, z: 0 },
-          rotation: AutoMovieEngineQuaternion.identity(),
+          rotation: AutoMovieCoreQuaternion.identity(),
         },
         links: {},
         travels: {},
@@ -122,10 +122,10 @@ describe("legged quadruped actions", () => {
         for (const paw of ["leftFore", "rightFore", "leftHind", "rightHind"] as const)
           predicate(
             `${paw} holds at ${time} in the plan starting at ${plan.start}`,
-            AutoMovieEngineVector3.distance(
+            AutoMovieCoreVector3.distance(
               frame.effectors[paw]!.position,
               rest.effectors[paw]!.position,
-            ) <= AutoMovieEngineFilmTolerance.SLIP,
+            ) <= AutoMovieCoreFilmTolerance.SLIP,
           );
       }
     }
@@ -140,19 +140,19 @@ describe("legged quadruped actions", () => {
     predicate(
       "the seated haunches meet the floor throughout the hold",
       held.every((point: IAutoMovieVector3): boolean =>
-        nclose(point.y, 0, AutoMovieEngineFilmTolerance.RIGID),
+        nclose(point.y, 0, AutoMovieCoreFilmTolerance.RIGID),
       ),
     );
     predicate(
       "the sit holds and the rise starts at the same seat",
       held.every(
         (point: IAutoMovieVector3): boolean =>
-          AutoMovieEngineVector3.distance(point, seated) <=
-          AutoMovieEngineFilmTolerance.SITE,
+          AutoMovieCoreVector3.distance(point, seated) <=
+          AutoMovieCoreFilmTolerance.SITE,
       ),
     );
     const seatedTail: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(tuck);
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(tuck);
     for (const link of CAUDAL)
       predicate(
         `both seated keys carry the authored tail turn at ${link}`,
@@ -161,16 +161,16 @@ describe("legged quadruped actions", () => {
       );
     predicate(
       "the initial and final square stands lift the haunches clear of the floor",
-      haunches(sit, 0.25).y > AutoMovieEngineFilmTolerance.SITE &&
+      haunches(sit, 0.25).y > AutoMovieCoreFilmTolerance.SITE &&
         nclose(
           haunches(stand, 8.75).y,
           rest.effectors.haunches!.position.y,
-          AutoMovieEngineFilmTolerance.SITE,
+          AutoMovieCoreFilmTolerance.SITE,
         ),
     );
 
     const reader: IAutoMovieMotionEntityReader =
-      AutoMovieEngineEntity.prepareReader(shake);
+      AutoMovieCoreEntity.prepareReader(shake);
     const head: (time: number) => IAutoMovieRigidTransform = reader.link("head");
     const neutral: IAutoMovieQuaternion = rest.links.head.rotation;
     const active: IAutoMovieQuaternion = head(9.5).rotation;
@@ -243,7 +243,7 @@ describe("legged quadruped actions", () => {
       [undefined, ["stand1", "stand2", "stand3"]],
       [17, ["stand1", "stand2", "stand3", "sit4"]],
     ];
-    const aim: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({
+    const aim: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({
       x: 0,
       y: 1,
       z: 0,
@@ -267,8 +267,8 @@ describe("legged quadruped actions", () => {
           nclose(plan.instants[2]!.time, 14) &&
           nclose(plan.end, end) &&
           qclose(plan.pose(end + 1).links.head!, aim) &&
-          qclose(plan.pose(12.5).links.head!, AutoMovieEngineQuaternion.identity()) &&
-          qclose(plan.pose(13).links.head!, AutoMovieEngineQuaternion.identity()) &&
+          qclose(plan.pose(12.5).links.head!, AutoMovieCoreQuaternion.identity()) &&
+          qclose(plan.pose(13).links.head!, AutoMovieCoreQuaternion.identity()) &&
           qclose(plan.pose(14).links.head!, aim),
       );
       predicate(
@@ -276,7 +276,7 @@ describe("legged quadruped actions", () => {
         nclose(
           haunches(plan, end).y,
           seated === undefined ? rest.effectors.haunches!.position.y : 0,
-          AutoMovieEngineFilmTolerance.RIGID,
+          AutoMovieCoreFilmTolerance.RIGID,
         ),
       );
     }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineSplineCurve } from "@automovie/engine";
+import { AutoMovieCoreSplineCurve } from "@automovie/core";
 import type {
   IAutoMovieHumanTrunkColumn,
   IAutoMovieHumanTrunkReliefNet,
@@ -26,7 +26,7 @@ export function humanTrunkFeaturesBaseSurface(
       controls = humanTrunkRingControls(col.at(y));
       rings.set(y, controls);
     }
-    const p: [number, number, number, number] = AutoMovieEngineSplineCurve.evaluate(
+    const p: [number, number, number, number] = AutoMovieCoreSplineCurve.evaluate(
       controls,
       HUMAN_TRUNK_QUADRANT_ORDER,
       t,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /** Point of a strip column at w from its control rows. */
@@ -34,7 +34,7 @@ export function humanBodyStripPoint(
   }
   let out: AutoMovieVector3Tuple = [0, 0, 0];
   N.forEach((weight: number, r: number): void => {
-    out = AutoMovieEngineSolidVector.sum(out, AutoMovieEngineSolidVector.scale(rows[span + r]!, weight));
+    out = AutoMovieCoreSolidVector.sum(out, AutoMovieCoreSolidVector.scale(rows[span + r]!, weight));
   });
   return out;
 }

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanTrunk,
@@ -25,15 +25,15 @@ const CROWN: IAutoMovieMotionHumanTrunk.IRegionResult = { point: POINT, normal: 
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
   assert.ok(
-    AutoMovieEngineVector3.distance(actual, expected) < 1e-12,
+    AutoMovieCoreVector3.distance(actual, expected) < 1e-12,
     `${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`,
   );
 }
 
 function socketAt(frame: IAutoMovieRigidTransform): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
+  return AutoMovieCoreVector3.add(
     frame.position,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, SOCKET),
+    AutoMovieCoreQuaternion.rotateVector(frame.rotation, SOCKET),
   );
 }
 
@@ -41,7 +41,7 @@ describe("preparePlaced", () => {
   test("turns the aligned wearable about the normal with its socket on the point", () => {
     // A quarter turn about +Y takes +X to -Z and the socket to (0.03, 0.02, -0.01).
     const frame: IAutoMovieRigidTransform = preparePlaced(WEAR)(CROWN, ORIGIN.rotation, 90);
-    near(AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 0, z: -1 });
+    near(AutoMovieCoreQuaternion.rotateVector(frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 0, z: -1 });
     near(frame.position, { x: 0.27, y: 1.48, z: 0.11 });
   });
 
@@ -50,7 +50,7 @@ describe("preparePlaced", () => {
     // carries it to +X.
     const aligned: IAutoMovieQuaternion = { x: HALF, y: 0, z: 0, w: HALF };
     const frame: IAutoMovieRigidTransform = preparePlaced(WEAR)(CROWN, aligned, 90);
-    near(AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP), { x: 1, y: 0, z: 0 });
+    near(AutoMovieCoreQuaternion.rotateVector(frame.rotation, UP), { x: 1, y: 0, z: 0 });
   });
 
   test("keeps the socket on the point at every turn about a slanted normal", () => {

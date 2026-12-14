@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { projectFurnishingRect } from "./projectFurnishingRect";
 
 const BOX = { minX: -1, maxX: 1, minZ: -0.5, maxZ: 0.5 };
-const yaw = (degrees: number) => AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(degrees);
+const yaw = (degrees: number) => AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(degrees);
 
 function near(actual: typeof BOX, expected: typeof BOX): void {
   for (const key of ["minX", "maxX", "minZ", "maxZ"] satisfies (keyof typeof BOX)[])

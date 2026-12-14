@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanEntryState, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { continuedPlane } from "./continuedPlane";
@@ -10,7 +10,7 @@ import { readMotionFinding } from "../../../test/motions/readMotionFinding";
 // A 20° incline about the x axis, its origin on the floor.
 const incline: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
-  rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(20),
+  rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(20),
 };
 function sole(part: "leftFoot" | "rightFoot", frame: IAutoMovieRigidTransform | undefined, kind: string = "bear") {
   return { part, kind, support: { kind: "ground", frame } };
@@ -30,7 +30,7 @@ test("continues the outgoing plane both soles bear on", () => {
 
 test("admits a requested frame elsewhere on the same plane", () => {
   const along: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineQuaternion.rotateVector(incline.rotation, { x: 0.4, y: 0, z: 1.5 }),
+    position: AutoMovieCoreQuaternion.rotateVector(incline.rotation, { x: 0.4, y: 0, z: 1.5 }),
     rotation: incline.rotation,
   };
   assert.equal(requireMotionValue(continuedPlane(entry(), along, 1)), incline);
@@ -54,7 +54,7 @@ test("refuses soles that do not both bear on a framed ground", () => {
 test("refuses a tilted or offset plane beyond the film's refinement", () => {
   const tilted: IAutoMovieRigidTransform = {
     position: incline.position,
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30),
+    rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30),
   };
   const lifted: IAutoMovieRigidTransform = { position: { x: 0, y: 0.05, z: 0 }, rotation: incline.rotation };
   assert.equal(readMotionFinding(continuedPlane(entry(), tilted, 1)).axis, "ground");

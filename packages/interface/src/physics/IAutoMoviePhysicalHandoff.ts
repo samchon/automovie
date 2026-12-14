@@ -6,7 +6,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  *
  * Tick is the preceding native tick; duration is seconds. Child corrections are
  * parent-local, while a root's correction is in world coordinates relative to
- * its authored path. AutoMovieEnginePhysics.prepareAdvancePhysicalOwnership
+ * its authored path. AutoMovieCorePhysics.prepareAdvancePhysicalOwnership
  * creates and advances these records alongside native state; controller
  * checkpoints retain the correction required to continue the same return. The
  * record is a return trajectory, not a body snapshot or force command.

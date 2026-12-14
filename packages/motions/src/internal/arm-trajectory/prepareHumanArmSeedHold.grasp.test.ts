@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPickUp,
   IAutoMovieMotionHumanGrasp,
@@ -46,7 +46,7 @@ test("corrects a near-miss of the bottle attitude at the 0.744 s grasp key", asy
   };
   const initial = motionActionContext(body, params);
   const shoulder = body.poseResolution.resolveMap(initial.entry.pose)[
-    AutoMovieEngineBoneIndex.rightUpperArm
+    AutoMovieCoreBoneIndex.rightUpperArm
   ]!.worldPosition;
   const measure = body.measure;
   const desk: number = measure.shoulderHeight - measure.upperArm - 0.15;
@@ -65,9 +65,9 @@ test("corrects a near-miss of the bottle attitude at the 0.744 s grasp key", asy
   const position: IAutoMovieVector3 = target.point;
   const site: ISite = {
     point: position,
-    contact: AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(chosen.shown.rotation),
-      AutoMovieEngineVector3.subtract(position, chosen.shown.point),
+    contact: AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(chosen.shown.rotation),
+      AutoMovieCoreVector3.subtract(position, chosen.shown.point),
     ),
     rotation: chosen.shown.rotation,
     freedom: { type: "fixed" },
@@ -98,7 +98,7 @@ test("corrects a near-miss of the bottle attitude at the 0.744 s grasp key", asy
       return row;
     })
     .find((row): boolean =>
-      Math.abs(degrees(place(row).hand, site.rotation!) - TURN) <= AutoMovieEngineRomTolerance);
+      Math.abs(degrees(place(row).hand, site.rotation!) - TURN) <= AutoMovieCoreRomTolerance);
   assert.ok(seed !== undefined, "the seed has the reported 0.36-degree miss");
 
   const fit: ReturnType<ReturnType<typeof prepareHumanArmSeedHold>> =
@@ -106,12 +106,12 @@ test("corrects a near-miss of the bottle attitude at the 0.744 s grasp key", asy
   assert.equal(fit.success, true);
   const [solved]: number[][] = fit.value;
   const held: ReturnType<typeof place> = place(solved!);
-  const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const contact: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     held.wrist,
-    AutoMovieEngineQuaternion.rotateVector(held.hand, site.contact),
+    AutoMovieCoreQuaternion.rotateVector(held.hand, site.contact),
   );
-  assert.ok(AutoMovieEngineVector3.distance(contact, position) <= HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000);
-  assert.ok(degrees(held.hand, site.rotation!) <= AutoMovieEngineRomTolerance);
+  assert.ok(AutoMovieCoreVector3.distance(contact, position) <= HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000);
+  assert.ok(degrees(held.hand, site.rotation!) <= AutoMovieCoreRomTolerance);
 
   const beyond: IProblem = staged({ ...site, point: { ...position, z: position.z + 2 } });
   const unreachable: ReturnType<typeof prepareHumanArmSeedInstant> = prepareHumanArmSeedInstant(beyond);
@@ -129,5 +129,5 @@ test("corrects a near-miss of the bottle attitude at the 0.744 s grasp key", asy
 });
 
 function degrees(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
-  return (AutoMovieEngineQuaternion.angle(a, b) * 180) / Math.PI;
+  return (AutoMovieCoreQuaternion.angle(a, b) * 180) / Math.PI;
 }

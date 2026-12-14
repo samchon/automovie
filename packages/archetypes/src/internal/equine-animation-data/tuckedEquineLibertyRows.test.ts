@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -15,7 +15,7 @@ describe("tuckedEquineLibertyRows", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 37));
   const body = requireArchetypeFixture(prepareEquineBodyPose(horse));
   const forward: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-  const still = { rotation: AutoMovieEngineQuaternion.identity(), translation: { x: 0, y: 0, z: 0 } };
+  const still = { rotation: AutoMovieCoreQuaternion.identity(), translation: { x: 0, y: 0, z: 0 } };
   const ends = (limb: "leftFore" | "rightFore" | "leftHind" | "rightHind"): IAutoMovieVector3 => body.chains[limb][4] ?? { x: Number.NaN, y: Number.NaN, z: Number.NaN };
   const start: IEquineStanceRowsState = {
     trunk: still,
@@ -41,7 +41,7 @@ describe("tuckedEquineLibertyRows", (): void => {
     for (const k of [2, 3]) {
       const [a, b] = [folded[k], folded[k + 1]];
       assert.ok(a !== undefined && b !== undefined);
-      assert.ok(Math.abs(wrap(angle(AutoMovieEngineVector3.subtract(b, a)) - angle(forward))) <= 1e-9, `bar ${k}`);
+      assert.ok(Math.abs(wrap(angle(AutoMovieCoreVector3.subtract(b, a)) - angle(forward))) <= 1e-9, `bar ${k}`);
     }
   });
 
@@ -50,8 +50,8 @@ describe("tuckedEquineLibertyRows", (): void => {
     const folded: readonly IAutoMovieVector3[] = foldEquineBodyPose(tucked.chain, tucked.turns);
     const [a, b, c] = [folded[0], folded[1], folded[2]];
     assert.ok(a !== undefined && b !== undefined && c !== undefined);
-    const upper: number = angle(AutoMovieEngineVector3.subtract(b, a));
-    const lower: number = angle(AutoMovieEngineVector3.subtract(c, b));
+    const upper: number = angle(AutoMovieCoreVector3.subtract(b, a));
+    const lower: number = angle(AutoMovieCoreVector3.subtract(c, b));
     // The femur slopes forward and down from the hip; the tibia comes back to the hock under it.
     assert.ok(upper > 0 && upper < Math.PI);
     assert.ok(lower < 0);

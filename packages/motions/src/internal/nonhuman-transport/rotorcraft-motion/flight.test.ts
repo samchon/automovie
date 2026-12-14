@@ -1,7 +1,7 @@
 import { nclose, qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionRotorcraft } from "@automovie/engine";
+import { AutoMovieCoreMotionRotorcraft } from "@automovie/core";
 import type { IAutoMovieArticulatedRig, IAutoMovieEntity, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieMotionRotorcraft } from "../../../entity/AutoMovieMotionRotorcraft";
 import { flight as rotorcraftFlight } from "./flight";
@@ -50,7 +50,7 @@ describe("entity rotorcraft flight", () => {
         ],
       },
     };
-    const prepared = AutoMovieEngineMotionRotorcraft.prepare(props.course);
+    const prepared = AutoMovieCoreMotionRotorcraft.prepare(props.course);
     if (!prepared.success) throw new Error(prepared.errors[0]?.fix);
     const flight = rotorcraftFlight(props);
     if (!flight.success) throw new Error(flight.errors[0]?.fix);

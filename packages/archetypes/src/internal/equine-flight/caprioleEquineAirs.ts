@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
@@ -44,7 +44,7 @@ export function caprioleEquineAirs<Id extends string, D extends string>(
     leftHind: body.chain("leftHind", gathered, placed.leftHind),
     rightHind: body.chain("rightHind", gathered, placed.rightHind),
   };
-  const apex: number = (AutoMovieEngineGravity.STANDARD * cue.hold * cue.hold) / 8;
+  const apex: number = (AutoMovieCoreGravity.STANDARD * cue.hold * cue.hold) / 8;
   const gather: ReturnType<typeof prepareBlendEquineStanceSupport> =
     prepareBlendEquineStanceSupport(start.trunk, gathered);
   return {

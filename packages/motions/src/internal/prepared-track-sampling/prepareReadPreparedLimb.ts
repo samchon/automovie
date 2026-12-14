@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHingedChainGeometry,
@@ -58,15 +58,15 @@ export function prepareReadPreparedLimb(
       joints.upper,
       joints.lower,
     );
-    const position: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(
+    const position: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.add(
         root.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.multiply(root.worldRotation, upper),
+        AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.multiply(root.worldRotation, upper),
           constants.lowerOffset,
         ),
       ),
-      AutoMovieEngineQuaternion.rotateVector(mid, constants.effectorOffset),
+      AutoMovieCoreQuaternion.rotateVector(mid, constants.effectorOffset),
     );
     const closed: IAutoMovieHingedChainGeometry = geometry(
       parent,
@@ -74,7 +74,7 @@ export function prepareReadPreparedLimb(
       twist,
     );
     const swivel: number =
-      (AutoMovieEngineHingedArmSwivel.prepareRead(closed)(
+      (AutoMovieCoreHingedArmSwivel.prepareRead(closed)(
         closed.upper,
         closed.target,
         upper,
@@ -84,8 +84,8 @@ export function prepareReadPreparedLimb(
       180;
     return {
       position,
-      rotation: AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply(mid, constants.effectorBaseRotation),
+      rotation: AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(mid, constants.effectorBaseRotation),
         body.poseResolution.joint(joints.end),
       ),
       swivel: left ? -swivel : swivel,

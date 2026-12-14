@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineViewSection,
-  AutoMovieEngineViewSectionConic,
-} from "@automovie/engine";
+  AutoMovieCoreViewSection,
+  AutoMovieCoreViewSectionConic,
+} from "@automovie/core";
 import type {
   IAutoMovieLoftViewRead,
   IAutoMovieViewSection,
@@ -12,12 +12,12 @@ export function humanHandParentReadSection(
   values: IAutoMovieLoftViewRead.IValues,
 ): IAutoMovieViewSection.ISection {
   const section: IAutoMovieViewSection.ISection =
-    AutoMovieEngineViewSection.bare(
+    AutoMovieCoreViewSection.bare(
       { extents: values.extents as Quarters },
       values.shoulders as Quarters,
     );
   const fault: string | null =
-    AutoMovieEngineViewSectionConic.geometryFault(section);
+    AutoMovieCoreViewSectionConic.geometryFault(section);
   if (fault !== null) throw new Error(fault);
   return section;
 }

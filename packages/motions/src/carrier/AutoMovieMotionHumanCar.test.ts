@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieArchetypeCar } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
@@ -154,12 +154,12 @@ describe("AutoMovieMotionHumanCar.getIn", () => {
 
     const start = bonesAt(0);
     for (const foot of ["leftFoot", "rightFoot"] as const)
-      assert.ok(outside(start[AutoMovieEngineBoneIndex[foot]]!.worldPosition) > 0, `${foot} starts outside the door`);
+      assert.ok(outside(start[AutoMovieCoreBoneIndex[foot]]!.worldPosition) > 0, `${foot} starts outside the door`);
     // At `seated` the hip joint rests over the cushion, within the thigh's
     // thickness above its surface and within half the chest breadth of its
     // middle.
     const hips: IAutoMovieVector3 =
-      bonesAt(time("seated"))[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+      bonesAt(time("seated"))[AutoMovieCoreBoneIndex.hips]!.worldPosition;
     assert.ok(back(hips) > 0 && back(hips) < depth, `hips ${back(hips)} m behind the front edge`);
     assert.ok(nclose(aside(hips), 0, body.measure.chestBreadth / 2), `hips ${aside(hips)} m aside`);
     assert.ok(
@@ -170,7 +170,7 @@ describe("AutoMovieMotionHumanCar.getIn", () => {
     // after to place; the leading (right, inner) leg has gone in over the sill
     // toward the cabin by `swung`.
     const lead = (seconds: number): number =>
-      outside(bonesAt(seconds)[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition);
+      outside(bonesAt(seconds)[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition);
     assert.ok(lead(time("swung")) < lead(0), `the lead foot moves in from ${lead(0)} m to ${lead(time("swung"))} m`);
   });
 

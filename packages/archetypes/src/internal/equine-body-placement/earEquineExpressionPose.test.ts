@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { earEquineExpressionPose } from "./earEquineExpressionPose";
@@ -10,13 +10,13 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 // The ear bone's frame sits at its root.
 const FRAME: IAutoMovieTransform = {
   translation: { x: 0.06, y: 2, z: 1.1 },
-  rotation: AutoMovieEngineQuaternion.identity(),
+  rotation: AutoMovieCoreQuaternion.identity(),
   scale: { x: 1, y: 1, z: 1 },
 };
-const IDENTITY: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+const IDENTITY: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
 
 function axis(frame: IAutoMovieTransform): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP);
+  return AutoMovieCoreQuaternion.rotateVector(frame.rotation, UP);
 }
 
 describe("earEquineExpressionPose", (): void => {
@@ -38,9 +38,9 @@ describe("earEquineExpressionPose", (): void => {
 
   test("turns the share of the way, carried into the head's frame", (): void => {
     const half: IAutoMovieTransform = earEquineExpressionPose(FRAME, { direction: { x: 0, y: 0, z: 1 }, share: 0.5 }, 1, IDENTITY);
-    assert.ok(nclose(AutoMovieEngineVector3.dot(axis(half), UP), Math.cos(Math.PI / 4), 1e-12));
+    assert.ok(nclose(AutoMovieCoreVector3.dot(axis(half), UP), Math.cos(Math.PI / 4), 1e-12));
     // A head yawed a quarter turn carries the forward carriage to +X.
-    const yawed: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(UP)(90);
+    const yawed: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(UP)(90);
     const carried: IAutoMovieTransform = earEquineExpressionPose(FRAME, { direction: { x: 0, y: 0, z: 1 }, share: 1 }, 1, yawed);
     assert.ok(vclose(axis(carried), { x: 1, y: 0, z: 0 }, 1e-12));
   });

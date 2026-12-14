@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanSkydive,
   IAutoMovieVector3,
@@ -41,7 +41,7 @@ export function prepareCanopy(
     const turn: number = before.heading + before.rate * lasted;
     return {
       start,
-      offset: AutoMovieEngineVector3.add(before.offset, before.at(lasted)),
+      offset: AutoMovieCoreVector3.add(before.offset, before.at(lasted)),
       heading: turn,
       rate,
       at: skydivePathPrepareArc(FORWARD, turn, rate),
@@ -57,8 +57,8 @@ export function prepareCanopy(
     arcs.push(follow(arcs.at(-1)!, release, 0));
   }
   const started: ReturnType<
-    typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
-  > = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    typeof AutoMovieCoreKeyframeSearch.prepareFirstAfter
+  > = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
     arcs.length,
     (index: number): number => arcs[index]!.start,
   );
@@ -66,7 +66,7 @@ export function prepareCanopy(
     const i: number = started(t) - 1;
     const arc: ISkydivePathCanopyArc = arcs[Math.max(0, i)]!;
     const intoArc: number = Math.max(0, t - arc.start);
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       arc.offset,
       arc.at(intoArc),
     );

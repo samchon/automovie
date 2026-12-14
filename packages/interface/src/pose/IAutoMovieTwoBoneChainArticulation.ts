@@ -12,7 +12,7 @@ export namespace IAutoMovieTwoBoneChainArticulation {
    *
    * Segment lengths and rest directions are measured from the chain's resolved
    * world positions. The upper segment is lifted off the root-to-target axis by
-   * {@link AutoMovieEngineKinematics.prepareSolveTwoBoneIK}'s `lift`, turning
+   * {@link AutoMovieCoreKinematics.prepareSolveTwoBoneIK}'s `lift`, turning
    * about the bend-plane normal: the caller's `bendNormal` when given,
    * otherwise `axis × world-down` so the mid joint is displaced toward
    * world-down, or `axis × +Z` when the axis is vertical. The root's world
@@ -24,7 +24,7 @@ export namespace IAutoMovieTwoBoneChainArticulation {
    * The mid rotation is a free swing, so it may carry abduction and twist; a
    * caller whose mid joint is a hinge passes the hinge axis as `bendNormal` to
    * keep the solve in its plane. The arm reach uses
-   * {@link AutoMovieEngineKinematics.prepareHingedArmArticulation} instead,
+   * {@link AutoMovieCoreKinematics.prepareHingedArmArticulation} instead,
    * which turns the elbow about its hinge by construction. Which bones form the
    * chain and how the deltas become clinical angles stay with the caller.
    *

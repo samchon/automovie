@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
@@ -19,12 +19,12 @@ export function rigEquineArchetype(
   const side: number = acrossQuadrupedBarrel(rest.barrel, shoulder.y - axis);
   return {
     ...rest,
-    draft: AutoMovieEngineVector3.create(
+    draft: AutoMovieCoreVector3.create(
       side,
       shoulder.y,
       rest.limbs.leftFore[1]!.z,
     ),
-    hitch: AutoMovieEngineVector3.create(
+    hitch: AutoMovieCoreVector3.create(
       0,
       axis,
       rest.trunk / 2 - AutoMovieArchetypeEquine.SADDLE,

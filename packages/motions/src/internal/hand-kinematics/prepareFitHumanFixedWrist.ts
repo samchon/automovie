@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -47,7 +47,7 @@ export function prepareFitHumanFixedWrist(
     limb,
   );
   const hand = `${side}Hand` as const;
-  const bone: number = AutoMovieEngineBoneIndex[hand];
+  const bone: number = AutoMovieCoreBoneIndex[hand];
   const read: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
     hand,
   ]);
@@ -72,14 +72,14 @@ export function prepareFitHumanFixedWrist(
     if (!result.success) return result;
     const fitted: IAutoMovieSeededChainFit = result.value;
     const wrist: IAutoMovieResolvedBone = read(fitted.pose)[bone]!;
-    const miss: number = AutoMovieEngineVector3.distance(
+    const miss: number = AutoMovieCoreVector3.distance(
       wristGoal.point,
       wrist.worldPosition,
     );
     const degrees: number =
       wristGoal.rotation === undefined
         ? Infinity
-        : (AutoMovieEngineQuaternion.angle(wristGoal.rotation, wrist.worldRotation) *
+        : (AutoMovieCoreQuaternion.angle(wristGoal.rotation, wrist.worldRotation) *
             180) /
           Math.PI;
     return { ...result, value: {
@@ -89,8 +89,8 @@ export function prepareFitHumanFixedWrist(
       held:
         fitted.seed !== null &&
         (fitted.value?.overshoot ?? 0) === 0 &&
-        miss <= AutoMovieEngineFilmTolerance.REFINEMENT &&
-        degrees <= AutoMovieEngineRomTolerance,
+        miss <= AutoMovieCoreFilmTolerance.REFINEMENT &&
+        degrees <= AutoMovieCoreRomTolerance,
     } };
   };
 }

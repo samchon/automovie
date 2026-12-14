@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 
@@ -13,9 +13,9 @@ function near(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
 describe("prepareScullSeatPoint", () => {
   test("lies half the seat's depth behind its front edge, along the seat's own -Z", () => {
     const centre = prepareScullSeatPoint(0.3);
-    assert.ok(near(centre({ x: 1, y: 0.5, z: 2 }, AutoMovieEngineQuaternion.identity()), { x: 1, y: 0.5, z: 1.85 }));
+    assert.ok(near(centre({ x: 1, y: 0.5, z: 2 }, AutoMovieCoreQuaternion.identity()), { x: 1, y: 0.5, z: 1.85 }));
     // A seat turned a quarter about +Y faces +X, so its back half lies toward -X.
-    const quarter = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+    const quarter = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
     assert.ok(near(centre({ x: 0, y: 0, z: 0 }, quarter), { x: -0.15, y: 0, z: 0 }));
   });
 });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
@@ -50,7 +50,7 @@ test("takes a plain carton two-handed at the middle of each side wall, palms fac
   ] satisfies ["left" | "right", number][]) {
     const side: IAutoMovieAffordance = box.affordance(id);
     near(side.frame.translation, { x: sign * 0.22, y: 0.2, z: 0 });
-    near(AutoMovieEngineQuaternion.rotateVector(side.frame.rotation, { x: 0, y: 1, z: 0 }), { x: sign, y: 0, z: 0 });
+    near(AutoMovieCoreQuaternion.rotateVector(side.frame.rotation, { x: 0, y: 1, z: 0 }), { x: sign, y: 0, z: 0 });
     assert.equal(side.grip, "two-hand");
     assert.equal(side.length, 0.4);
   }

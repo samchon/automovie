@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -21,7 +21,7 @@ test("a raised stance bears through both soles, below the toe joints", (): void 
   ])(stood);
   for (const point of points)
     assert.ok(
-      Math.abs(point.y - top.y) <= AutoMovieEngineFilmTolerance.SITE,
+      Math.abs(point.y - top.y) <= AutoMovieCoreFilmTolerance.SITE,
       `foot contact is ${point.y - top.y} m above the table`,
     );
 });

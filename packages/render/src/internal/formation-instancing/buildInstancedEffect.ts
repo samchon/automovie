@@ -1,4 +1,4 @@
-import { AutoMovieEngineEffect } from "@automovie/engine";
+import { AutoMovieCoreEffect } from "@automovie/core";
 import type {
   IAutoMovieCompiledEffect,
   IAutoMovieEffectParticle,
@@ -84,7 +84,7 @@ export function buildInstancedEffect(
     cap: effect.recipe.budget.maxParticles,
     intensity: 0,
   };
-  const sampleAt = AutoMovieEngineEffect.prepareSample(effect);
+  const sampleAt = AutoMovieCoreEffect.prepareSample(effect);
   const center: THREE.Vector3 = new THREE.Vector3(
     (effect.bounds.min.x + effect.bounds.max.x) / 2,
     (effect.bounds.min.y + effect.bounds.max.y) / 2,

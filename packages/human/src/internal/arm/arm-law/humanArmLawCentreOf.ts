@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmBones,
@@ -37,7 +37,7 @@ export function humanArmLawCentreOf(
     inputs.lower,
     inputs.acromionProjection,
   );
-  const shift: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+  const shift: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
     elbow,
     placed.elbow,
   );

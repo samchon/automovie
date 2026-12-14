@@ -1,4 +1,4 @@
-import { AutoMovieEngineEntity } from "@automovie/engine";
+import { AutoMovieCoreEntity } from "@automovie/core";
 import type { IAutoMovieArticulatedRig, IAutoMovieEntity } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -30,7 +30,7 @@ test("holds the rainbow trout's band middle straight along -Z with FishBase's ma
 });
 
 test("is an entity whose links chain head to tail and bend 45 degrees either way", (): void => {
-  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(requireArchetypeFixture(createFish({})));
+  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(requireArchetypeFixture(createFish({})));
   const bone = (id: string): IAutoMovieArticulatedRig.IBone<string> =>
     entity.rig.bones.find(({ bone }) => bone === id)!;
   for (let k: number = 1; k <= 5; k++) {

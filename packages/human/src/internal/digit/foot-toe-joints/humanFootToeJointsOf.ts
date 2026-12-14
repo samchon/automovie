@@ -1,4 +1,4 @@
-import { AutoMovieEngineCurveMath64 } from "@automovie/engine";
+import { AutoMovieCoreCurveMath64 } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootPrior,
@@ -26,7 +26,7 @@ export function humanFootToeJointsOf(
       return [
         head,
         ...t.joints.map(
-          (f: number): AutoMovieVector3Tuple => AutoMovieEngineCurveMath64.mix(head, tip, f),
+          (f: number): AutoMovieVector3Tuple => AutoMovieCoreCurveMath64.mix(head, tip, f),
         ),
         tip,
       ];

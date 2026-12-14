@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { vclose } from "@automovie/config";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -14,7 +14,7 @@ describe("prepareEquineBlend", (): void => {
     requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 71));
   const upright: IAutoMovieTransform = {
     translation: { x: 0, y: 0, z: 0 },
-    rotation: AutoMovieEngineQuaternion.identity(),
+    rotation: AutoMovieCoreQuaternion.identity(),
     scale: { x: 1, y: 1, z: 1 },
   };
   function moved(x: number, y: number): IAutoMovieTransform {
@@ -81,7 +81,7 @@ describe("prepareEquineBlend", (): void => {
     const end: typeof horse = blend(1);
     for (const [index, place] of places(end).entries()) {
       const rest: IAutoMovieVector3 | undefined = restPlaces[index];
-      assert.ok(rest !== undefined && AutoMovieEngineVector3.distance(place, rest) <= 1e-9, `part ${index}`);
+      assert.ok(rest !== undefined && AutoMovieCoreVector3.distance(place, rest) <= 1e-9, `part ${index}`);
     }
   });
 
@@ -89,7 +89,7 @@ describe("prepareEquineBlend", (): void => {
     const start: typeof horse = blend(0);
     for (const [index, place] of places(start).entries()) {
       const rest: IAutoMovieVector3 | undefined = restPlaces[index];
-      assert.ok(rest !== undefined && AutoMovieEngineVector3.distance(place, AutoMovieEngineVector3.add(rest, { x: 2, y: 0, z: 0 })) <= 1e-9, `part ${index}`);
+      assert.ok(rest !== undefined && AutoMovieCoreVector3.distance(place, AutoMovieCoreVector3.add(rest, { x: 2, y: 0, z: 0 })) <= 1e-9, `part ${index}`);
     }
   });
 
@@ -97,7 +97,7 @@ describe("prepareEquineBlend", (): void => {
     const half: typeof horse = blend(0.5);
     for (const [index, place] of places(half).entries()) {
       const rest: IAutoMovieVector3 | undefined = restPlaces[index];
-      assert.ok(rest !== undefined && AutoMovieEngineVector3.distance(place, AutoMovieEngineVector3.add(rest, { x: 1, y: 0, z: 0 })) <= 1e-9, `part ${index}`);
+      assert.ok(rest !== undefined && AutoMovieCoreVector3.distance(place, AutoMovieCoreVector3.add(rest, { x: 1, y: 0, z: 0 })) <= 1e-9, `part ${index}`);
     }
   });
 

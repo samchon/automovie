@@ -19,11 +19,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 
 import {
   AutoMovieMotionHumanAuthoring,
@@ -129,7 +129,7 @@ describe("perform evaluator tracks", () => {
 
     // A root a metre ahead of a cart turned 90 degrees at (1, 0, 2).
     const cart: string = "cart";
-    const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    const turn = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
     const cartFrames: readonly IAutoMovieMotionFrameSample[] = [
       {
         transform: {
@@ -230,11 +230,11 @@ describe("perform prepared kept legs", () => {
     const display = motionActionContext.prepareDisplay(body);
     const { pose, bones: entered } = display(stance);
     function planted(side: AutoMovieHumanSide): IAutoMovieHumanLimbGoal {
-      const ankle = entered[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+      const ankle = entered[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
       return {
         point: ankle.worldPosition,
         rotation: ankle.worldRotation,
-        bend: entered[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
+        bend: entered[AutoMovieCoreBoneIndex[`${side}LowerLeg`]]!.worldPosition,
         planted: true,
       };
     }
@@ -294,13 +294,13 @@ describe("perform prepared kept legs", () => {
         replay(time, []).posture,
       ).bones;
       for (const side of ["left", "right"] as const) {
-        const foot: number = AutoMovieEngineBoneIndex[`${side}Foot`];
-        const miss: number = AutoMovieEngineVector3.distance(
+        const foot: number = AutoMovieCoreBoneIndex[`${side}Foot`];
+        const miss: number = AutoMovieCoreVector3.distance(
           shown[foot]!.worldPosition,
           entered[foot]!.worldPosition,
         );
         assert.ok(
-          miss <= AutoMovieEngineFilmTolerance.SLIP,
+          miss <= AutoMovieCoreFilmTolerance.SLIP,
           `${side} ankle missed its kept support by ${miss} m at ${time} s`,
         );
       }
@@ -311,7 +311,7 @@ describe("perform prepared kept legs", () => {
 describe("perform evaluator limb", () => {
   function closes(name: string, body: IAutoMovieMotionHumanBody): void {
     function rest(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-      return body.rest[AutoMovieEngineBoneIndex[bone]]!;
+      return body.rest[AutoMovieCoreBoneIndex[bone]]!;
     }
     const reach: number = body.measure.upperArm + body.measure.forearm;
     const shoulder: IAutoMovieVector3 = rest("rightUpperArm");
@@ -369,7 +369,7 @@ describe("perform evaluator limb", () => {
             y: shoulder.y - 0.1 * seconds,
             z: shoulder.z + reach * 0.5,
           },
-          rotation: AutoMovieEngineQuaternion.identity(),
+          rotation: AutoMovieCoreQuaternion.identity(),
         },
         velocity: ZERO,
         angularVelocity: ZERO,
@@ -385,21 +385,21 @@ describe("perform evaluator limb", () => {
       for (const foot of ["leftFoot", "rightFoot"] as const)
         near(
           `${label}: ${foot}`,
-          bones[AutoMovieEngineBoneIndex[foot]]!.worldPosition,
+          bones[AutoMovieCoreBoneIndex[foot]]!.worldPosition,
           rest(foot),
         );
-      const target: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const target: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         sample.transform.position,
         { x: 0, y: 0, z: 0.02 },
       );
       near(
         `${label}: wrist`,
-        bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+        bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
         target,
       );
       for (const bone of Object.keys(posture.joints) as AutoMovieHumanoidBone[])
         assert.ok(past(body, bone, posture.joints[bone]!) <=
-            AutoMovieEngineFilmTolerance.RANGE, `${label}: ${bone} in range`);
+            AutoMovieCoreFilmTolerance.RANGE, `${label}: ${bone} in range`);
       const leg: IAutoMovieMotionHumanPosture =
         read(seconds, [sample], ["leftLeg"]);
       for (const bone of ["leftUpperLeg", "leftLowerLeg", "leftFoot"] as const)
@@ -422,10 +422,10 @@ describe("perform evaluator limb", () => {
             nclose(angles[1], restAngles.abduction ?? 0) &&
             nclose(angles[2], restAngles.twist ?? 0), `${label}: ${bone} stays at projected rest`);
       }
-      assert.ok(AutoMovieEngineVector3.distance(
-          bonesAt(leg)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+      assert.ok(AutoMovieCoreVector3.distance(
+          bonesAt(leg)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
           target,
-        ) > AutoMovieEngineFilmTolerance.REFINEMENT, `${label}: the unrequested wrist stays away from the target`);
+        ) > AutoMovieCoreFilmTolerance.REFINEMENT, `${label}: the unrequested wrist stays away from the target`);
     }
 
     // Half a metre below the floor, straight under the hip.
@@ -435,7 +435,7 @@ describe("perform evaluator limb", () => {
       preparedMotion.of([planted({ ...hip, y: -0.5 }, "leftLeg")]),
     );
     const ankle: IAutoMovieVector3 =
-      bonesAt(readLow(0, []))[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
+      bonesAt(readLow(0, []))[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition;
     near(`${name}: out of reach, straight toward the target`, ankle, {
       ...hip,
       y: ankle.y,
@@ -460,21 +460,21 @@ describe("perform evaluator limb", () => {
         ]),
         inputs,
       })(0.5, [aim]),
-    )[AutoMovieEngineBoneIndex.head]!;
-    assert.ok(AutoMovieEngineVector3.distance(
-        AutoMovieEngineQuaternion.rotateVector(head.worldRotation, {
+    )[AutoMovieCoreBoneIndex.head]!;
+    assert.ok(AutoMovieCoreVector3.distance(
+        AutoMovieCoreQuaternion.rotateVector(head.worldRotation, {
           x: 0,
           y: 0,
           z: 1,
         }),
-        AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.subtract(
+        AutoMovieCoreVector3.normalize(
+          AutoMovieCoreVector3.subtract(
             aim.transform.position,
             head.worldPosition,
           ),
         ),
       ) <=
-        (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180, `${name}: the head points at its input`);
+        (AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180, `${name}: the head points at its input`);
   }
 
   const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -516,8 +516,8 @@ describe("perform evaluator limb", () => {
     actual: IAutoMovieVector3,
     expected: IAutoMovieVector3,
   ): void {
-    const miss: number = AutoMovieEngineVector3.distance(actual, expected);
-    assert.ok(miss <= AutoMovieEngineFilmTolerance.REFINEMENT, `${title} (${(miss * 1000).toFixed(3)} mm)`);
+    const miss: number = AutoMovieCoreVector3.distance(actual, expected);
+    assert.ok(miss <= AutoMovieCoreFilmTolerance.REFINEMENT, `${title} (${(miss * 1000).toFixed(3)} mm)`);
   }
 
   /**

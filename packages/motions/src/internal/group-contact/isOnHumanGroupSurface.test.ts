@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineFilmTolerance, AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance, AutoMovieCorePhysics } from "@automovie/core";
 import type { IAutoMoviePhysicalShapeSphere, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { isOnHumanGroupSurface } from "./isOnHumanGroupSurface";
@@ -16,12 +16,12 @@ describe("isOnHumanGroupSurface", () => {
       radius: 0.1,
       transform: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
     };
-    const shape = AutoMovieEnginePhysics.prepareShapeContact(sphere);
+    const shape = AutoMovieCorePhysics.prepareShapeContact(sphere);
     const pose: IAutoMovieRigidTransform = {
       position: { x: 1, y: 2, z: 3 },
       rotation: IDENTITY,
     };
-    const tol: number = AutoMovieEngineFilmTolerance.SITE;
+    const tol: number = AutoMovieCoreFilmTolerance.SITE;
 
     // On the +X pole, outward normal (+1, 0, 0).
     assert.equal(

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionHumanActionContext,
@@ -22,7 +22,7 @@ import { prepareHumanReferenceLevel } from "./prepareHumanReferenceLevel";
 const up = { x: 0, y: 1, z: 0 };
 const forward = { x: 0, y: 0, z: 1 };
 const origin = { x: 0, y: 0, z: 0 };
-const yaw = AutoMovieEngineQuaternion.prepareAxisAngle(up);
+const yaw = AutoMovieCoreQuaternion.prepareAxisAngle(up);
 const offset = 4;
 const posture: IAutoMovieMotionHumanPosture = {
   root: origin,
@@ -42,7 +42,7 @@ function world(position: IAutoMovieVector3, rotation: IAutoMovieQuaternion = yaw
 }
 
 function axis(frame: IAutoMovieRigidTransform, vector: IAutoMovieVector3): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(frame.rotation, vector);
+  return AutoMovieCoreQuaternion.rotateVector(frame.rotation, vector);
 }
 
 function equalVector(actual: IAutoMovieVector3, expected: IAutoMovieVector3, tolerance = 1e-10): void {

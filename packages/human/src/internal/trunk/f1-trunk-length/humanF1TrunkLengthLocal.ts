@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanF1Placement,
@@ -34,7 +34,7 @@ export function humanF1TrunkLengthLocal(
   const m: AutoMovieHumanPathRuns.IMap = humanF1TrunkLengthMap(frames);
   return m === humanPathRunsIdentity
     ? local
-    : AutoMovieEngineSolidVector.add(
+    : AutoMovieCoreSolidVector.add(
         local,
         humanF1TrunkLengthLag(frames, m, humanF1PlacementPoint(name)),
       );

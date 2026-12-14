@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -238,7 +238,7 @@ export function prepareImplementThrow(
   const shoulderBone = `${side}UpperArm` as const;
   const shoulder: IAutoMovieVector3 = context.body.poseResolution
     .prepareBones([shoulderBone])
-    .map(context.entry.pose)[AutoMovieEngineBoneIndex[shoulderBone]]!
+    .map(context.entry.pose)[AutoMovieCoreBoneIndex[shoulderBone]]!
     .worldPosition;
 
   const resolvedAttitude: ReturnType<typeof resolveThrowAttitude> =
@@ -271,11 +271,11 @@ export function prepareImplementThrow(
     release.position,
     launchVelocity,
   );
-  const handSpeed: number = AutoMovieEngineVector3.length(leverVelocity);
+  const handSpeed: number = AutoMovieCoreVector3.length(leverVelocity);
   const handDirection: IAutoMovieVector3 =
     handSpeed > 1e-6
-      ? AutoMovieEngineVector3.scale(leverVelocity, 1 / handSpeed)
-      : AutoMovieEngineVector3.normalize(launchVelocity);
+      ? AutoMovieCoreVector3.scale(leverVelocity, 1 / handSpeed)
+      : AutoMovieCoreVector3.normalize(launchVelocity);
 
   type Phase = "deliver" | "release";
   const timed: ReturnType<
@@ -302,7 +302,7 @@ export function prepareImplementThrow(
     AutoMovieMotionHumanBase.entered(context, { phases });
   const strikeSpeed: number = Math.max(
     1e-3,
-    handSpeed > 1e-6 ? handSpeed : AutoMovieEngineVector3.length(launchVelocity),
+    handSpeed > 1e-6 ? handSpeed : AutoMovieCoreVector3.length(launchVelocity),
   );
   const armPart: ReturnType<
     typeof AutoMovieMotionHumanReach.strike<Phase | "start" | "end">
@@ -321,8 +321,8 @@ export function prepareImplementThrow(
         speed: strikeSpeed,
       },
       impact: 1,
-      through: AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(release.rotation),
+      through: AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(release.rotation),
         handDirection,
       ),
       follow: row.follow * arm,
@@ -338,9 +338,9 @@ export function prepareImplementThrow(
     (resolvedAttitude.value === undefined ||
       resolvedAttitude.value.kind === "fixed");
   const launchPoint: IAutoMovieVector3 = useSphere
-    ? AutoMovieEngineVector3.subtract(
+    ? AutoMovieCoreVector3.subtract(
         centre,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           release.rotation,
           sphere!.transform.position,
         ),
@@ -416,20 +416,20 @@ function computeLeverHandVelocity(
   hand: IAutoMovieVector3,
   velocity: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  const r: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const r: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     working,
     shoulder,
   );
-  const rSq: number = AutoMovieEngineVector3.dot(r, r);
+  const rSq: number = AutoMovieCoreVector3.dot(r, r);
   if (rSq <= 1e-8) return velocity;
-  const w: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.cross(r, velocity),
+  const w: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    AutoMovieCoreVector3.cross(r, velocity),
     1 / rSq,
   );
-  const u: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const u: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     r,
-    AutoMovieEngineVector3.dot(r, velocity) / rSq,
+    AutoMovieCoreVector3.dot(r, velocity) / rSq,
   );
-  const h: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(hand, shoulder);
-  return AutoMovieEngineVector3.add(u, AutoMovieEngineVector3.cross(w, h));
+  const h: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(hand, shoulder);
+  return AutoMovieCoreVector3.add(u, AutoMovieCoreVector3.cross(w, h));
 }

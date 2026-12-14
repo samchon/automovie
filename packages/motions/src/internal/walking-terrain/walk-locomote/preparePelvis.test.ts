@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -13,7 +13,7 @@ test("the hip above the striking heel leads the opposite hip", async (): Promise
   const pelvis: ReturnType<typeof preparePelvis> =
     preparePelvis({ phase: (t: number): number => t, amount: (): number => 1 });
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+  const heading: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
   // In a forward stride, left heel strike is a quarter cycle in,
   // right heel strike half a cycle later. The rig faces world +Z.
   const left: ReturnType<typeof hips> = hips(origin, heading, pelvis(0.25));

@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieBodyMeasure,
@@ -15,7 +15,7 @@ import type {
  * girth radii from the person's measures, the T-pose and a contact profile from
  * the polygon's own primitives), tens of milliseconds a body with no curve of
  * the detailed figure built or solved; its measure is read by the engine's
- * `AutoMovieEngineKinematics.measureAutoMovieHumanoidBody`. Nothing is kept between calls or on disk: a
+ * `AutoMovieCoreKinematics.measureAutoMovieHumanoidBody`. Nothing is kept between calls or on disk: a
  * preparation costs less than reading and checking a stored one against the
  * sources it depends on.
  * Parameter id: Stable body id, used as the skeleton id.
@@ -33,7 +33,7 @@ export function humanPolygonMan(
   return {
     id,
     body,
-    measure: AutoMovieEngineKinematics.measureAutoMovieHumanoidBody(
+    measure: AutoMovieCoreKinematics.measureAutoMovieHumanoidBody(
       body.skeleton,
       body.profile,
     ),

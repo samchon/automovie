@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 
 import { STEP } from "./STEP";
 
@@ -16,7 +16,7 @@ export function settledFall(
   gap: (degrees: number) => number,
 ): number | undefined {
   function clear(degrees: number): boolean {
-    return gap(degrees) >= AutoMovieEngineFilmTolerance.SELF;
+    return gap(degrees) >= AutoMovieCoreFilmTolerance.SELF;
   }
   if (clear(limit)) return limit;
   let off: number = Math.max(0, limit - STEP);

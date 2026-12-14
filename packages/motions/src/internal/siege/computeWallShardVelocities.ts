@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -44,9 +44,9 @@ export function computeWallShardVelocities(
       : { x: 0, y: 0, z: -1 };
 
   return sites.map((localSite: IAutoMovieVector3): IAutoMovieVector3 => {
-    const worldSite: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const worldSite: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, localSite),
+      AutoMovieCoreQuaternion.rotateVector(frame.rotation, localSite),
     );
     const dx: number = worldSite.x - impact.position.x;
     const dz: number = worldSite.z - impact.position.z;

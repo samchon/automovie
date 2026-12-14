@@ -1,4 +1,4 @@
-import { type AutoMovieEngineKinematicsTypes } from "@automovie/engine";
+import { type AutoMovieCoreKinematicsTypes } from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { HUMAN_BEND_STRAIN_UNMADE } from "../bend-strain/HUMAN_BEND_STRAIN_UNMADE";
@@ -17,7 +17,7 @@ import { prepareShoulder } from "./prepareShoulder";
 export function prepareHumanBendBound(
   props: IHumanBendBoundProps,
 ): NonNullable<
-  AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps["bound"]
+  AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsHingedArmArticulationProps["bound"]
 > {
   const shouldered: (
     upper: (swivel: number) => IAutoMovieQuaternion,
@@ -35,7 +35,7 @@ export function prepareHumanBendBound(
     upper: (swivel: number) => IAutoMovieQuaternion,
     posed: Parameters<
       NonNullable<
-        AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps["bound"]
+        AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsHingedArmArticulationProps["bound"]
       >
     >[1],
   ): ((low: number, high: number) => number) => {

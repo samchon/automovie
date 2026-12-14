@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieMark,
@@ -103,15 +103,15 @@ export function archetypeQuadrupedMarks(
       if (node.parent === null) continue;
       const parent: Bar = bars.get(node.parent)!;
       const current: Bar = bars.get(node.bone)!;
-      const expected: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const expected: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         parent.frame.translation,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           parent.frame.rotation,
           node.rest.translation,
         ),
       );
-      const gap: number = AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(expected, current.from),
+      const gap: number = AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(expected, current.from),
       );
       marks.push(
         mark(
@@ -176,8 +176,8 @@ export function archetypeQuadrupedMarks(
       const actual: Bar | undefined = bars.get(bone);
       if (actual === undefined)
         throw new RangeError(`No actual bar for inspection goal ${bone}`);
-      const gap: number = AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(actual.to, target),
+      const gap: number = AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(actual.to, target),
       );
       marks.push(
         mark(
@@ -276,7 +276,7 @@ function bar(part: IAutoMovieModelPart | undefined): Bar {
       "Quadruped inspection requires each actual transformed bar",
     );
   const frame: IAutoMovieTransform = part.transform;
-  const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const half: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     frame.rotation,
     {
       x: 0,
@@ -284,13 +284,13 @@ function bar(part: IAutoMovieModelPart | undefined): Bar {
       z: 0,
     },
   );
-  const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const from: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     frame.translation,
     half,
   );
   return {
     from,
-    to: AutoMovieEngineVector3.add(frame.translation, half),
+    to: AutoMovieCoreVector3.add(frame.translation, half),
     frame: { ...frame, translation: from },
   };
 }
@@ -316,7 +316,7 @@ function sole(part: IAutoMovieModelPart): IAutoMovieVector3 {
     );
   const shape: typeof part.geometry.shape = part.geometry.shape;
   const current: Bar = bar(part);
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     current.frame.rotation,
     { x: 0, y: 1, z: 0 },
   );
@@ -327,11 +327,11 @@ function sole(part: IAutoMovieModelPart): IAutoMovieVector3 {
     y: axis.y * axis.y - 1,
     z: axis.z * axis.y,
   };
-  const length: number = AutoMovieEngineVector3.length(projected);
+  const length: number = AutoMovieCoreVector3.length(projected);
   return length === 0
     ? { ...end }
-    : AutoMovieEngineVector3.add(
+    : AutoMovieCoreVector3.add(
         end,
-        AutoMovieEngineVector3.scale(projected, shape.radius / length),
+        AutoMovieCoreVector3.scale(projected, shape.radius / length),
       );
 }

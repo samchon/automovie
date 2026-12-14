@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieResolvedBone,
@@ -26,7 +26,7 @@ export function placeHumanSimulationImpulses(
       const carrier: ReturnType<typeof prepareCarrier> =
         (carriers[place] ??= prepareCarrier(member.body, member.profile));
       const frame: IAutoMovieResolvedBone =
-        member.impulseFrames[step - 1]![AutoMovieEngineBoneIndex[bone]]!;
+        member.impulseFrames[step - 1]![AutoMovieCoreBoneIndex[bone]]!;
       return {
         step,
         body: force.subject,

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -41,10 +41,10 @@ export function prepareTrunkHeadHangingArms(
     (side: AutoMovieHumanSide): readonly IHangingArm[] => {
       if (context.entry.holds[side] !== undefined) return [];
       const bone: AutoMovieHumanoidBone = `${side}UpperArm`;
-      const index: number = AutoMovieEngineBoneIndex[bone];
+      const index: number = AutoMovieCoreBoneIndex[bone];
       const record: IAutoMovieBone | undefined = body.bones[index];
       if (record === undefined || record.parent === null) return [];
-      const restInverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      const restInverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
         record.rest.rotation,
       );
       return [
@@ -54,12 +54,12 @@ export function prepareTrunkHeadHangingArms(
           index,
           parent: record.parent,
           restInverse,
-          decompose: AutoMovieEngineKinematics.prepareDecomposeJointRotation(
+          decompose: AutoMovieCoreKinematics.prepareDecomposeJointRotation(
             body.poseResolution.jointAxes[bone],
-            AutoMovieEngineHumanoidRestFrame[bone],
+            AutoMovieCoreHumanoidRestFrame[bone],
             {
               bone,
-              constraint: AutoMovieEngineKinematics.getConstraint(
+              constraint: AutoMovieCoreKinematics.getConstraint(
                 bone,
                 record.constraint,
               ),
@@ -93,11 +93,11 @@ export function prepareTrunkHeadHangingArms(
     );
     const joints: IAutoMovieMotionHumanPosture["joints"] = { ...after.joints };
     for (const { bone, index, parent, restInverse, decompose } of free) {
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply(
+      const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(
           restInverse,
-          AutoMovieEngineQuaternion.inverse(
-            shown[AutoMovieEngineBoneIndex[parent]]!.worldRotation,
+          AutoMovieCoreQuaternion.inverse(
+            shown[AutoMovieCoreBoneIndex[parent]]!.worldRotation,
           ),
         ),
         entry[index]!.worldRotation,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineIllinois } from "@automovie/engine";
+import { AutoMovieCoreIllinois } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanArmBreadth,
@@ -81,7 +81,7 @@ export function humanArmBreadthFit(
       { breadth, lower, upper: value },
       "a positive breadth with a support bracket",
     );
-  const found: IAutoMovieRootSearch = AutoMovieEngineIllinois.search(
+  const found: IAutoMovieRootSearch = AutoMovieCoreIllinois.search(
     residual,
     0,
     upper,

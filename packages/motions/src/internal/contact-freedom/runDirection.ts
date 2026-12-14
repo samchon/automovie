@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -9,7 +9,7 @@ import type {
 
 /** The run's +X in world space. */
 export function runDirection(rotation: IAutoMovieQuaternion): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.normalize(
-    AutoMovieEngineQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 }),
+  return AutoMovieCoreVector3.normalize(
+    AutoMovieCoreQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 }),
   );
 }

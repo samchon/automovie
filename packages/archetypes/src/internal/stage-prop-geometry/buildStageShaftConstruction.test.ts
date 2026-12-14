@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMoviePrimitiveShape } from "@automovie/interface";
 
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
@@ -9,7 +9,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 
 function prop(height: number | undefined, ratio: number) {
   return requireArchetypeFixture(buildStageShaftConstruction("pike", height === undefined ? {} : { height }, 1, ratio, (builder, h, top, radius): void => {
-    builder.ball("ornament", radius, AutoMovieEngineVector3.create(0, h + top, 0));
+    builder.ball("ornament", radius, AutoMovieCoreVector3.create(0, h + top, 0));
   }));
 }
 

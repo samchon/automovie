@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanObject,
@@ -31,13 +31,13 @@ export function prepareHumanObjectApertures(
       )
         continue;
       const local: IAutoMovieAffordance["frame"] = affordance.frame;
-      const origin: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const origin: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         placed.rotation,
         local.translation,
       );
-      const x: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const x: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         placed.rotation,
-        AutoMovieEngineQuaternion.rotateVector(local.rotation, {
+        AutoMovieCoreQuaternion.rotateVector(local.rotation, {
           x: 1,
           y: 0,
           z: 0,

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionHumanActionContext,
@@ -38,17 +38,17 @@ describe("prepareHumanHoeStroke", () => {
     const bones: ReturnType<typeof body.poseResolution.prepareBones> =
       body.poseResolution.prepareBones(["rightHand"]);
     function hand(posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform {
-      const wrist: IAutoMovieResolvedBone = bones.map(display(posture))[AutoMovieEngineBoneIndex.rightHand]!;
+      const wrist: IAutoMovieResolvedBone = bones.map(display(posture))[AutoMovieCoreBoneIndex.rightHand]!;
       return { position: wrist.worldPosition, rotation: wrist.worldRotation };
     }
     const wrist: IAutoMovieRigidTransform = hand(entry.posture);
-    const start: IAutoMovieVector3 = AutoMovieEngineVector3.add(wrist.position, { x: 0, y: -0.9, z: 0.5 });
+    const start: IAutoMovieVector3 = AutoMovieCoreVector3.add(wrist.position, { x: 0, y: -0.9, z: 0.5 });
     const hoe: IAutoMovieMotionHumanProp = {
       subject: "tool",
-      frame: { position: start, rotation: AutoMovieEngineQuaternion.identity() },
+      frame: { position: start, rotation: AutoMovieCoreQuaternion.identity() },
       points: { tip: { point: ZERO, normal: { x: 0, y: -1, z: 0 } } },
     };
-    const grip: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(wrist)(hoe.frame);
+    const grip: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareRelative(wrist)(hoe.frame);
     const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTasks.IHoeBed> =
       motionActionContext<AutoMovieMotionHumanTasks.IHoeBed>(body, {
         hoe: hoe.subject,
@@ -84,14 +84,14 @@ describe("prepareHumanHoeStroke", () => {
     for (let frame: number = 0; frame <= Math.ceil(1.4 * 24); ++frame) {
       const t: number = Math.min(1.4, frame / 24);
       const shown: IAutoMovieRigidTransform = hand(read(t, inputs, undefined, entry.posture));
-      const tip: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(shown)(grip.position);
+      const tip: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(shown)(grip.position);
       const expected: IAutoMovieVector3 = {
         x: start.x,
         y: start.y - drop * Math.min(1, t / 0.4) + 0.05 * Math.max(0, (t - 1) / 0.4),
         z: start.z - pull * Math.max(0, Math.min(1, (t - 0.4) / 0.6)) - 0.02 * Math.max(0, (t - 1) / 0.4),
       };
-      const miss: number = AutoMovieEngineVector3.distance(tip, expected);
-      assert.ok(miss <= AutoMovieEngineFilmTolerance.SITE, `blade missed by ${miss} m at ${t} s`);
+      const miss: number = AutoMovieCoreVector3.distance(tip, expected);
+      assert.ok(miss <= AutoMovieCoreFilmTolerance.SITE, `blade missed by ${miss} m at ${t} s`);
     }
   }
 

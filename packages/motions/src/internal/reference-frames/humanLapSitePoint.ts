@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -9,8 +9,8 @@ import type {
 
 /** Place a thigh's local site on its displayed bone. */
 export function humanLapSitePoint(point: IAutoMovieVector3, bone: IAutoMovieResolvedBone): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
+  return AutoMovieCoreVector3.add(
     bone.worldPosition,
-    AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, point),
+    AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, point),
   );
 }

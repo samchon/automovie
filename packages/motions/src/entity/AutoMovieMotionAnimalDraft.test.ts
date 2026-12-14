@@ -6,12 +6,12 @@ import {
 } from "@automovie/archetypes";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionTrajectoryPlanner,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionTrajectoryPlanner,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -37,16 +37,16 @@ test("a draft cart uses the animal's posed hitch and film span", () => {
     },
   }, 73));
   const entity = AutoMovieArchetypeQuadrupedEntity.of(ox);
-  const rest = AutoMovieEngineEntity.prepare(entity).pose({
+  const rest = AutoMovieCoreEntity.prepare(entity).pose({
     root: {
       position: { x: 0, y: 0, z: 0 },
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
     },
     links: {},
     travels: {},
   });
   function course(speed: number): IAutoMovieMotionTrajectory.IPlan {
-    const route: IAutoMovieMotionTrajectory.IResult = AutoMovieEngineMotionTrajectoryPlanner.plan({
+    const route: IAutoMovieMotionTrajectory.IResult = AutoMovieCoreMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [{ kind: "straight", length: 4 }],
       cruise: speed,
@@ -58,7 +58,7 @@ test("a draft cart uses the animal's posed hitch and film span", () => {
   }
   const cart = requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "cart" }, 73));
   const tow = {
-    entity: AutoMovieEngineEntity.fromModel(cart),
+    entity: AutoMovieCoreEntity.fromModel(cart),
     vehicle: requireArchetypeFixture(AutoMovieArchetypeCart.towed(cart)),
     site: "hitch",
   };
@@ -97,12 +97,12 @@ test("a draft cart uses the animal's posed hitch and film span", () => {
   assert.ok(nclose(plan.end - plan.start, 4 / 0.71));
   assert.ok(nclose(drawn.start, plan.start));
   assert.ok(nclose(drawn.end, plan.end));
-  const hitch = AutoMovieEngineEntity.prepareReader(plan).site("hitch");
+  const hitch = AutoMovieCoreEntity.prepareReader(plan).site("hitch");
   for (const time of [plan.start, (plan.start + plan.end) / 2, plan.end]) {
-    const coupling = AutoMovieEngineRigidTransform.preparePoint(
+    const coupling = AutoMovieCoreRigidTransform.preparePoint(
       drawn.pose(time).root,
     )(tow.vehicle.coupling);
-    assert.ok(vclose(coupling, hitch(time).position, AutoMovieEngineFilmTolerance.SITE));
+    assert.ok(vclose(coupling, hitch(time).position, AutoMovieCoreFilmTolerance.SITE));
   }
   const absent = AutoMovieMotionAnimalDraft.prepare({
     animal: { ...animal, neck: "neck", tail: "tail" },

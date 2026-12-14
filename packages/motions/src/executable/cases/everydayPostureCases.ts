@@ -1,8 +1,8 @@
 import { AutoMovieArchetypeKerb } from "@automovie/archetypes";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
@@ -74,7 +74,7 @@ function seat(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
                     body.measure.ankleHeight +
                     body.measure.shank -
                     body.measure.thighRadius,
-                  z: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1,
+                  z: body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1,
                 },
                 yaw: 0,
                 depth: 0.45,
@@ -98,7 +98,7 @@ function seat(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
   const shift = segments.find((segment) => segment.name === "shift")!;
   const bones = performance.bones("a");
   const hipsAt = (t: number): number =>
-    bones(t)[AutoMovieEngineBoneIndex.hips]!.worldPosition.x;
+    bones(t)[AutoMovieCoreBoneIndex.hips]!.worldPosition.x;
   const before: number = hipsAt(shift.offset);
   const after: number = hipsAt(shift.end);
   // The performer faces +Z, so the right side is -X.
@@ -147,7 +147,7 @@ function step(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
           const measure: ReturnType<typeof AutoMovieMotionHumanStep.measureOver> = AutoMovieMotionHumanStep.measureOver(context, { obstacle: kerb.subject });
           if (!measure.success) return measure;
           const { standOff } = measure.value;
-          const room: number = Math.min(AutoMovieEngineFilmTolerance.SITE, (standOff.maximum - standOff.minimum) / 2);
+          const room: number = Math.min(AutoMovieCoreFilmTolerance.SITE, (standOff.maximum - standOff.minimum) / 2);
           const distance: number = Math.max(standOff.minimum + room, Math.min(standOff.actual, standOff.maximum - room));
           const at: IAutoMovieVector3 = { x: 0, y: 0, z: standOff.actual - distance };
           const obstacle: ReturnType<typeof prepareHumanObstacle> = prepareHumanObstacle(context, kerb.subject);

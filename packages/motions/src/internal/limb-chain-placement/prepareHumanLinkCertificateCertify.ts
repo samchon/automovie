@@ -1,12 +1,12 @@
 import {
-  AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  type AutoMovieCorePhysicsGjkTypes,
+} from "@automovie/core";
 
 /**
  * A lower bound on the signed distance from every probe of a segment to a
  * convex shape. A cast, the solid the segment's shapes sweep between two read
- * waypoints widened by their stray (`AutoMovieEnginePhysics.physicalShapeGjkCast`), bounds every
+ * waypoints widened by their stray (`AutoMovieCorePhysics.physicalShapeGjkCast`), bounds every
  * probe over the interval the same way.
  * Parameter offset: How far the segment's probes lie outside its own shapes, at
  * most, metres (`IAutoMovieMotionHumanAuditTangleModel.IPart.offset`).
@@ -18,27 +18,27 @@ import {
 export function prepareHumanLinkCertificateCertify(
   offset: number,
 ): (
-  solids: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[],
-  shape: AutoMovieEnginePhysicsGjkTypes.ISolid,
+  solids: readonly AutoMovieCorePhysicsGjkTypes.ISolid[],
+  shape: AutoMovieCorePhysicsGjkTypes.ISolid,
   floor: number,
 ) => number {
   let cachedFloor: number = NaN;
   let cachedGjk:
-    | ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk>
+    | ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeGjk>
     | undefined;
   return (
-    solids: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[],
-    shape: AutoMovieEnginePhysicsGjkTypes.ISolid,
+    solids: readonly AutoMovieCorePhysicsGjkTypes.ISolid[],
+    shape: AutoMovieCorePhysicsGjkTypes.ISolid,
     floor: number,
   ): number => {
     if (solids.length === 0) return Infinity;
     if (cachedGjk === undefined || !Object.is(floor, cachedFloor)) {
       cachedFloor = floor;
-      cachedGjk = AutoMovieEnginePhysics.preparePhysicalShapeGjk(
+      cachedGjk = AutoMovieCorePhysics.preparePhysicalShapeGjk(
         floor === -Infinity ? undefined : floor + offset,
       );
     }
-    const gjk: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
+    const gjk: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeGjk> =
       cachedGjk;
     let least: number = Infinity;
     for (let i: number = 0; i < solids.length; ++i) {

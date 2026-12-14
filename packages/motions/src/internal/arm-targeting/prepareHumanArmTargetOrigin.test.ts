@@ -2,10 +2,10 @@ import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanBody,
@@ -55,20 +55,20 @@ describe("prepareHumanArmTargetOrigin", async () => {
     shift: IAutoMovieVector3,
     frame: IAutoMovieMotionHumanFrame,
   ): { bones: Bones; frame: IAutoMovieMotionHumanFrame } {
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({
+    const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({
       x: 0,
       y: 1,
       z: 0,
     })(yaw);
     const place = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(AutoMovieEngineQuaternion.rotateVector(turn, point), shift);
+      AutoMovieCoreVector3.add(AutoMovieCoreQuaternion.rotateVector(turn, point), shift);
     return {
       bones: bones.map((bone) =>
         bone === undefined
           ? undefined
           : {
               worldPosition: place(bone.worldPosition),
-              worldRotation: AutoMovieEngineQuaternion.multiply(turn, bone.worldRotation),
+              worldRotation: AutoMovieCoreQuaternion.multiply(turn, bone.worldRotation),
             },
       ),
       frame: { origin: place(frame.origin), yaw: frame.yaw + yaw },
@@ -78,7 +78,7 @@ describe("prepareHumanArmTargetOrigin", async () => {
   for (const side of ["left", "right"] as const)
     test(`${side}: reads the palm and the hand's turn in the floor frame`, () => {
       const origin = prepareHumanArmTargetOrigin(body, side, "palm");
-      const hand: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+      const hand: number = AutoMovieCoreBoneIndex[`${side}Hand`];
       // At the world's own frame the origin is the palm and the hand's turn.
       const world: IAutoMovieMotionHumanArmTarget.IOrigin = origin(bones, {
         origin: { x: 0, y: 0, z: 0 },

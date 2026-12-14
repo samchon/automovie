@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
@@ -15,7 +15,7 @@ export function readStrikingLegBend(
   body: IStrikingLegBendBody,
   foot: IAutoMovieMotionHumanFoot.IPlacement,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
+  return AutoMovieCoreVector3.add(
     foot.ankle,
     readStrikingLegBendOffset(body, foot.rotation),
   );

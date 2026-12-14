@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanFoot,
@@ -16,7 +16,7 @@ export function prepareLeg(
 ): (knee: IAutoMovieVector3) => IAutoMovieHumanLimbGoal {
   return (knee: IAutoMovieVector3): IAutoMovieHumanLimbGoal => {
     const placement: IAutoMovieMotionHumanFoot.IPlacement =
-      place(AutoMovieEngineVector3.add(knee, tuck.offset));
+      place(AutoMovieCoreVector3.add(knee, tuck.offset));
     return {
       point: placement.ankle,
       rotation: placement.rotation,

@@ -1,14 +1,14 @@
-import { AutoMovieEngineGroundImprint } from "@automovie/engine";
+import { AutoMovieCoreGroundImprint } from "@automovie/core";
 import type { IAutoMovieConstraintError } from "@automovie/interface";
 
 /** Prepare admitted contacts and map their findings to the original authored rows. */
 export function finishImprintPreparation(
-  ground: AutoMovieEngineGroundImprint.IProps["ground"],
-  material: AutoMovieEngineGroundImprint.IMaterial,
-  contacts: readonly (AutoMovieEngineGroundImprint.IContact & { index: number })[],
+  ground: AutoMovieCoreGroundImprint.IProps["ground"],
+  material: AutoMovieCoreGroundImprint.IMaterial,
+  contacts: readonly (AutoMovieCoreGroundImprint.IContact & { index: number })[],
   errors: IAutoMovieConstraintError[],
-): ReturnType<typeof AutoMovieEngineGroundImprint.prepare> {
-  const result = AutoMovieEngineGroundImprint.prepare({
+): ReturnType<typeof AutoMovieCoreGroundImprint.prepare> {
+  const result = AutoMovieCoreGroundImprint.prepare({
     ground,
     material,
     contacts,

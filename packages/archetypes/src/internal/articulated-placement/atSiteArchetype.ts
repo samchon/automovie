@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
@@ -79,9 +79,9 @@ function frameAtSite(
   // A rim site: turn the frame to the rim point, then lay a bar frame there, +X the tangent in the turning sense (the turned -Z) and +Y the turned +X out from the centre.
   const turned: IAutoMovieTransform = {
     translation: frame.translation,
-    rotation: AutoMovieEngineQuaternion.multiply(
+    rotation: AutoMovieCoreQuaternion.multiply(
       frame.rotation,
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(360 * u),
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(360 * u),
     ),
     scale: frame.scale,
   };
@@ -92,6 +92,6 @@ function frameAtSite(
       z: 0,
     }),
     AutoMovieArchetypeFrame.axis(turned, "x"),
-    AutoMovieEngineVector3.scale(AutoMovieArchetypeFrame.axis(turned, "z"), -1),
+    AutoMovieCoreVector3.scale(AutoMovieArchetypeFrame.axis(turned, "z"), -1),
   );
 }

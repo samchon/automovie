@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieRigidTransform,
@@ -18,5 +18,5 @@ export function displaceHumanHold(
   );
   return moved === undefined
     ? kept
-    : AutoMovieEngineRigidTransform.prepareCompose(moved)(kept);
+    : AutoMovieCoreRigidTransform.prepareCompose(moved)(kept);
 }

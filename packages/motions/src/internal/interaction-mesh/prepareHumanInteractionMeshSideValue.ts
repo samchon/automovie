@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanInteractionMeshSideSide } from "./IHumanInteractionMeshSideSide";
@@ -25,9 +25,9 @@ export function prepareHumanInteractionMeshSideValue(
     const p: IAutoMovieVector3 = a(x);
     return (
       humanInteractionMeshSideTriple(
-        AutoMovieEngineVector3.subtract(b(x), p),
-        AutoMovieEngineVector3.subtract(c(x), p),
-        AutoMovieEngineVector3.subtract(d(x), p),
+        AutoMovieCoreVector3.subtract(b(x), p),
+        AutoMovieCoreVector3.subtract(c(x), p),
+        AutoMovieCoreVector3.subtract(d(x), p),
       ) / area
     );
   };

@@ -1,4 +1,4 @@
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieRandom,
@@ -10,8 +10,8 @@ export function applauseDraw(
   member: IAutoMovieMotionHumanEnsemble.IMember,
   decision: "join" | "solo",
 ): IAutoMovieRandom {
-  return AutoMovieEngineRandom.createRandom(
-    AutoMovieEngineRandom.deriveSeed(
+  return AutoMovieCoreRandom.createRandom(
+    AutoMovieCoreRandom.deriveSeed(
       ensemble.input.seed,
       member.subject,
       "applause",

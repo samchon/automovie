@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
@@ -39,7 +39,7 @@ describe("fractureSettle", () => {
         near(piece.frame.position, { x: 5.5, y: grounded ? 1 - OFFSETS[i]! : 2 - (G * elapsed ** 2) / 2, z: -4 }, `piece ${i} at ${t}`);
         near(piece.velocity, { x: 0, y: grounded ? 0 : -G * elapsed, z: 0 }, `piece ${i} velocity at ${t}`);
         assert.equal(piece.shard, split.at(START)!.shards[i]);
-        const lowest: number = lowestY(piece.shard.mesh.positions, AutoMovieEngineRigidTransform.preparePoint(piece.frame));
+        const lowest: number = lowestY(piece.shard.mesh.positions, AutoMovieCoreRigidTransform.preparePoint(piece.frame));
         if (grounded) assert.ok(Math.abs(lowest - 1) < 1e-9, `piece ${i} touches at ${t}`);
         else assert.ok(lowest > 1, `piece ${i} clears at ${t}`);
       }

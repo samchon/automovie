@@ -17,7 +17,7 @@ import type { IAutoMoviePropSpec } from "../harness/IAutoMoviePropSpec";
  * carried through the host's full staged TRS, the same transform
  * `propOccupancyBounds` measures the resting prop through, so a scaled or
  * turned host's top and the geometry that shows it stay one surface.
- * `AutoMovieEngineBuiltEnvironment.environmentSupportStatus` gives a built
+ * `AutoMovieCoreBuiltEnvironment.environmentSupportStatus` gives a built
  * body's bearing part its top as a level rectangle. `environmentSupportReport`
  * gives each coplanar group of a staged host part's upward or downward
  * triangles the convex hull of their plan vertices and their plane.
@@ -34,7 +34,7 @@ export interface IAutoMoviePropSupportFace {
 
   /**
    * How high the face stands over each point of {@link polygon}, in world
-   * metres, in the spelling `AutoMovieEngineSpace.prepareSurfaceHeightAt`
+   * metres, in the spelling `AutoMovieCoreSpace.prepareSurfaceHeightAt`
    * reads: the patch's own surface record, a plane rule for a prop top, or a
    * constant for a built part's top.
    */

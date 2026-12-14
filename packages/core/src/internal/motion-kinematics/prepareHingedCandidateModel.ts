@@ -1,0 +1,127 @@
+import type {
+  IAutoMovieFitChainToTargetProps,
+  IAutoMovieJointAxes,
+  IAutoMovieJointConstraint,
+  IAutoMovieJointRotationFrame,
+  IAutoMoviePrepareChainRigConstants,
+  IAutoMovieRestFrame,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieCoreDistalEndSwivelReadings } from "../../kinematics/AutoMovieCoreDistalEndSwivelReadings";
+import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/AutoMovieCoreKinematicsJointRotation";
+import { AutoMovieCoreSwingTwistRange } from "../../kinematics/AutoMovieCoreSwingTwistRange";
+import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
+import type { ISwivelJoint } from "../joint-rom/ISwivelJoint";
+import { prepareBoxExcludedSwivels } from "../joint-rom/prepareBoxExcludedSwivels";
+import { prepareBoxLeastSwivels } from "../joint-rom/prepareBoxLeastSwivels";
+import { prepareDistalEndSwivelArcs } from "../joint-rom/prepareDistalEndSwivelArcs";
+import { prepareDistalEndSwivelMiss } from "../joint-rom/prepareDistalEndSwivelMiss";
+import { prepareHingedSwivelFeasible } from "../joint-rom/prepareHingedSwivelFeasible";
+import { prepareImmobileAxisSwivels } from "../joint-rom/prepareImmobileAxisSwivels";
+import { prepareReadsSwingTwistFrame } from "../joint-rom/prepareReadsSwingTwistFrame";
+import type { IHingedCandidateModel } from "./IHingedCandidateModel";
+import type { IHingedEnd } from "./IHingedEnd";
+import type { IHingedRotationModel } from "./IHingedRotationModel";
+import { INSIDE_SWIVEL } from "./INSIDE_SWIVEL";
+import { prepareHingedEnd } from "./prepareHingedEnd";
+import { prepareHingedRotationModel } from "./prepareHingedRotationModel";
+
+/**
+ * Prepare the joint charts once per immutable chain, before placing its root.
+ * As in Pinocchio b4a2283, kinematics.hxx, forwardKinematics(model, data, q),
+ * the model contains no pose, goal or mutable solver data.
+ */
+export function prepareHingedCandidateModel(
+  source: Pick<IAutoMovieFitChainToTargetProps, "chain" | "skeleton" | "restFrames" | "jointAxes">,
+  prepared: IAutoMoviePrepareChainRigConstants.IFixed,
+  rig: Omit<IAutoMoviePrepareChainRigConstants.IRig, "span">,
+): IHingedCandidateModel {
+  const upperBasis: IAutoMovieJointAxes = rig.basis(
+    source.chain.upper,
+    "decomposeJointRotation axes",
+  );
+  const lowerBasis: IAutoMovieJointAxes = rig.basis(
+    source.chain.lower,
+    "decomposeJointRotation axes",
+  );
+  const upperFrame: IAutoMovieRestFrame | undefined =
+    source.restFrames?.[source.chain.upper];
+  const lowerFrame: IAutoMovieRestFrame | undefined =
+    source.restFrames?.[source.chain.lower];
+  const distal: boolean = lowerBasis.twistPlacement === "distal";
+  const upperConstraint: IAutoMovieJointConstraint | null =
+    prepared.upperDomain.constraint;
+  const upperRange: IAutoMovieJointRotationFrame | undefined =
+    upperConstraint === null ||
+    upperConstraint.swingTwist === undefined ||
+    upperConstraint.swingTwist === null
+      ? undefined
+      : (rig.upperRange ??
+          AutoMovieCoreSwingTwistRange.of(source.chain.upper));
+  const end: IHingedEnd = prepareHingedEnd(source, rig);
+
+  const length: number = AutoMovieCoreVector3.length(prepared.effectorOffset);
+  const along: IAutoMovieVector3 | null =
+    length > 1e-12
+      ? AutoMovieCoreVector3.scale(prepared.effectorOffset, 1 / length)
+      : null;
+  const pointed: AutoMovieCoreDistalEndSwivelReadings.IProps | null =
+    along === null
+      ? null
+      : {
+          basis: end.basis,
+          frame: end.frame,
+          constraint: end.constraint,
+          axis: AutoMovieCoreQuaternion.rotateVector(end.restInverse, along),
+        };
+  const distalAlongTwist: boolean =
+    along !== null &&
+    distal &&
+    Math.abs(
+      AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.normalize(lowerBasis.twist),
+        along,
+      ),
+    ) >
+      1 - 1e-9;
+  const forward: 1 | -1 =
+    along !== null && AutoMovieCoreVector3.dot(lowerBasis.twist, along) > 0
+      ? 1
+      : -1;
+  const rootJoint: ISwivelJoint = {
+    basis: upperBasis,
+    frame: upperFrame,
+    constraint: upperConstraint,
+    joint:
+      rig.upperRange ?? AutoMovieCoreSwingTwistRange.of(source.chain.upper),
+  };
+  const rotation: IHingedRotationModel = prepareHingedRotationModel(
+    source,
+    prepared,
+    lowerBasis,
+    rig,
+  );
+  return {
+    rotation, lowerBasis, lowerFrame, distal, end, along, forward, distalAlongTwist,
+    scoreUpper: AutoMovieCoreKinematicsJointRotation.prepareScoreDecomposedJointRotation(
+      upperBasis, upperFrame, prepared.upperDomain,
+    ),
+    upperRotated: upperRange !== undefined &&
+      prepareReadsSwingTwistFrame(upperRange)(upperBasis, upperFrame),
+    feasible: prepareHingedSwivelFeasible(rootJoint),
+    excluded: prepareBoxExcludedSwivels(rootJoint),
+    least: prepareBoxLeastSwivels(rootJoint),
+    immobile: prepareImmobileAxisSwivels(end),
+    boxArcs: pointed !== null && distal
+      ? prepareDistalEndSwivelArcs({ ...pointed, margin: -INSIDE_SWIVEL })
+      : null,
+    endReadings: pointed !== null && distalAlongTwist
+      ? AutoMovieCoreDistalEndSwivelReadings.prepare(pointed)
+      : null,
+    boxMiss: pointed !== null && distalAlongTwist
+      ? prepareDistalEndSwivelMiss(pointed)
+      : null,
+  };
+}

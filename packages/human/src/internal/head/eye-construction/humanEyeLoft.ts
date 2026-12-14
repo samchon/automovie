@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineViewAxis,
-  AutoMovieEngineViewSection,
-} from "@automovie/engine";
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreViewAxis,
+  AutoMovieCoreViewSection,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
@@ -48,12 +48,12 @@ export function humanEyeLoft(
       }),
     ),
   });
-  const ellipse: number = AutoMovieEngineViewSection.ELLIPSE;
+  const ellipse: number = AutoMovieCoreViewSection.ELLIPSE;
   return {
     name,
-    axis: AutoMovieEngineViewAxis.straight(
+    axis: AutoMovieCoreViewAxis.straight(
       reflect(origin),
-      AutoMovieEngineSolidVector.scale(reflect(frame.axes[1]), -side),
+      AutoMovieCoreSolidVector.scale(reflect(frame.axes[1]), -side),
       reflect(frame.axes[2]),
     ),
     stations: Array.from(

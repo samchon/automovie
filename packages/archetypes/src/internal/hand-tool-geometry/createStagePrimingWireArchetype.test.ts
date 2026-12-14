@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -46,7 +46,7 @@ test("pinches the ring in a precision grip and points the face out of the stem's
   const wire = requireArchetypeFixture(createStagePrimingWireArchetype({}, 1));
   const grip: IAutoMovieAffordance = wire.affordance("grip");
   near(grip.frame.translation, { x: 0, y: RING / 2, z: 0 });
-  near(AutoMovieEngineQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 1, y: 0, z: 0 });
+  near(AutoMovieCoreQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 1, y: 0, z: 0 });
   assert.equal(grip.grip, "precision");
   assert.equal(grip.aperture, WIRE);
   assert.equal(grip.length, RING);

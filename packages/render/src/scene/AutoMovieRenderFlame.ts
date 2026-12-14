@@ -18,7 +18,7 @@ export namespace AutoMovieRenderFlame {
    * the light clip whose id is the binding id names the staged light by its
    * intensity track's pointer; the flame's colour is that light's colour and
    * its luminance `I_on / Ā`, the light's on-state intensity over the mean
-   * silhouette area of `AutoMovieEngineFlame.compileAutoMovieFlameFlicker`, so
+   * silhouette area of `AutoMovieCoreFlame.compileAutoMovieFlameFlicker`, so
    * the light's mean intensity is the flame's mean luminance times its mean
    * area. An unbound cue takes its `emission`. An ember's luminance also
    * follows its glow factor.

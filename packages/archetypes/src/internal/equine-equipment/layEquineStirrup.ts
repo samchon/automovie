@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
@@ -59,7 +59,7 @@ export function layEquineStirrup(
   const half: number = width / 2 + EQUINE_STIRRUP_STEEL_RADIUS;
   const branchRadius: number = EQUINE_STIRRUP_STEEL_RADIUS / 2;
   function point(x: number, y: number, z: number = 0): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.create(tread.x + x, tread.y + y, tread.z + z);
+    return AutoMovieCoreVector3.create(tread.x + x, tread.y + y, tread.z + z);
   }
   const metal: AutoMovieArchetypeBuilder.IOptions = {
     color: EQUINE_TACK_METAL,
@@ -79,7 +79,7 @@ export function layEquineStirrup(
 
   builder.box(
     iron(prefix),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       width,
       EQUINE_STIRRUP_TREAD.thickness,
       EQUINE_STIRRUP_TREAD.depth,
@@ -89,7 +89,7 @@ export function layEquineStirrup(
   );
   builder.box(
     iron(`${prefix}-base`),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       2 * half,
       EQUINE_STIRRUP_TREAD.thickness / 2,
       EQUINE_STIRRUP_TREAD.depth,
@@ -169,7 +169,7 @@ export function layEquineStirrup(
     section: barrel.section,
   });
   function placed(section: IEquineStirrupSection, offset: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.create(
+    return AutoMovieCoreVector3.create(
       sign * section.x,
       axis + section.y,
       tread.z + offset,
@@ -234,8 +234,8 @@ export function layEquineStirrup(
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
       placed(route[free - 1]!, 0),
-      AutoMovieEngineVector3.create(0, 0, sign),
-      AutoMovieEngineVector3.create(sign, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, sign),
+      AutoMovieCoreVector3.create(sign, 0, 0),
     ),
     extent: null,
     travel: EQUINE_STIRRUP_HANG,
@@ -249,8 +249,8 @@ export function layEquineStirrup(
     kind: "slider",
     frame: AutoMovieArchetypeFrame.facing(
       top,
-      AutoMovieEngineVector3.create(0, 0, sign),
-      AutoMovieEngineVector3.subtract(point(0, lower), top),
+      AutoMovieCoreVector3.create(0, 0, sign),
+      AutoMovieCoreVector3.subtract(point(0, lower), top),
     ),
     extent: null,
     // An authored drop outside the read leathers widens their range to it.
@@ -265,8 +265,8 @@ export function layEquineStirrup(
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
       point(0, lower),
-      AutoMovieEngineVector3.create(0, 0, sign),
-      AutoMovieEngineVector3.create(sign, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, sign),
+      AutoMovieCoreVector3.create(sign, 0, 0),
     ),
     extent: null,
     travel: EQUINE_STIRRUP_HANG,

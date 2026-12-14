@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
@@ -15,7 +15,7 @@ export function prepareArc(
   if (Math.abs(rate) < 1e-9) {
     const forward: IAutoMovieVector3 = humanFrameForward(heading);
     return (t: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.scale(forward, speed * t);
+      AutoMovieCoreVector3.scale(forward, speed * t);
   }
   const w: number = (rate * Math.PI) / 180;
   const h0: number = (heading * Math.PI) / 180;

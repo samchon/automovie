@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
@@ -163,7 +163,7 @@ export function motionHumanLieOn<Instant extends string>(
   const bed: IAutoMovieRigidTransform = face.frame;
   const carry: ReturnType<typeof prepareCarryHumanPosture> =
     prepareCarryHumanPosture(bed);
-  const seat: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(
+  const seat: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(
     openingMaterial.frame,
   )({ position: edge.frame.translation, rotation: edge.frame.rotation });
   const fits: ReturnType<ReturnType<typeof prepareLieOnSurfaceFits>> = prepareLieOnSurfaceFits(body, MARGIN)(
@@ -174,11 +174,11 @@ export function motionHumanLieOn<Instant extends string>(
 
   // The head end lies along the surface's -Z; the body lies onto the side
   // that turns toward it.
-  const head: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const head: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     bed.rotation,
     { x: 0, y: 0, z: -1 },
   );
-  const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const out: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     seat.rotation,
     { x: 0, y: 0, z: 1 },
   );
@@ -189,40 +189,40 @@ export function motionHumanLieOn<Instant extends string>(
     z: -Math.sin((yaw * Math.PI) / 180),
   };
   const side: AutoMovieHumanSide =
-    AutoMovieEngineVector3.dot(left, head) >= 0 ? "left" : "right";
+    AutoMovieCoreVector3.dot(left, head) >= 0 ? "left" : "right";
   const roll: number = side === "left" ? -90 : 90;
   const hipsRest: IAutoMovieVector3 =
-    body.rest[AutoMovieEngineBoneIndex.hips]!;
+    body.rest[AutoMovieCoreBoneIndex.hips]!;
   function offset(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(
+    return AutoMovieCoreQuaternion.rotateVector(
       humanPostureHeading(posture),
       hipsRest,
     );
   }
   const reach: number = body.measure.stature - hipsRest.y;
-  const lyingHips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const lyingHips: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     bed.position,
-    AutoMovieEngineVector3.scale(head, surface.depth! / 2 - MARGIN - reach),
+    AutoMovieCoreVector3.scale(head, surface.depth! / 2 - MARGIN - reach),
   );
-  const entryHips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const entryHips: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     entry.root,
     offset(entry),
   );
-  const along: number = AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(
+  const along: number = AutoMovieCoreVector3.dot(
+    AutoMovieCoreVector3.subtract(
       rise ? entryHips : lyingHips,
       seat.position,
     ),
     head,
   );
   const seatedHips: IAutoMovieVector3 = rise
-    ? AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(
+    ? AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.add(
           seat.position,
-          AutoMovieEngineVector3.scale(head, along),
+          AutoMovieCoreVector3.scale(head, along),
         ),
         {
-          ...AutoMovieEngineVector3.scale(out, -BEHIND),
+          ...AutoMovieCoreVector3.scale(out, -BEHIND),
           y: entryHips.y - bed.position.y,
         },
       )
@@ -290,7 +290,7 @@ export function motionHumanLieOn<Instant extends string>(
   const arrivals: number[] = props.times.map((name: Instant): number =>
     props.phases.time(name),
   );
-  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const clocks: IClock[] = [];
   for (const [i, arrival] of arrivals.entries()) {
     const start: number = i === 0 ? opening : arrivals[i - 1]!;
@@ -344,7 +344,7 @@ export function motionHumanLieOn<Instant extends string>(
     ...(torsoFit.warnings ?? []),
     ...(headFit.warnings ?? []),
   ];
-  const vertical: number = AutoMovieEngineQuaternion.rotateVectorY(
+  const vertical: number = AutoMovieCoreQuaternion.rotateVectorY(
     bed.rotation,
     HUMAN_MATERIAL_CONTACT_NORMAL,
   );
@@ -363,7 +363,7 @@ export function motionHumanLieOn<Instant extends string>(
     // The whole body turns on the shortest rotation between the keys' own
     // tilts, whatever chart each was written in.
     const turn: (u: number) => IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareSlerp(
+      AutoMovieCoreQuaternion.prepareSlerp(
         humanPostureHeading({
           yaw: a.yaw,
           pitch: a.pose.pitch,
@@ -410,7 +410,7 @@ export function motionHumanLieOn<Instant extends string>(
   ): IAutoMovieMotionHumanPosture {
     return {
       ...posture,
-      root: AutoMovieEngineVector3.subtract(hips, offset(posture)),
+      root: AutoMovieCoreVector3.subtract(hips, offset(posture)),
     };
   }
   function prepareStage(clock: IClock, i: number): IAutoMovieResult<IStage, IAutoMovieMotionError, null> {
@@ -433,7 +433,7 @@ export function motionHumanLieOn<Instant extends string>(
       : { success: true, value: last.root.y };
     if (!to.success) return to;
     const hips: (u: number) => IAutoMovieVector3 =
-      AutoMovieEngineVector3.prepareLerp(a.hips, b.hips);
+      AutoMovieCoreVector3.prepareLerp(a.hips, b.hips);
     const value: IStage = {
       ...clock,
       from: from.value,
@@ -524,7 +524,7 @@ export function motionHumanLieOn<Instant extends string>(
     const arrived: number = stages[last - 1]!.end;
     const seatedEnd: boolean = !keys[last]!.lying;
     const after: (t: number) => number =
-      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      AutoMovieCoreKeyframeSearch.prepareFirstAfter(
         stages.length,
         (i: number): number => stages[i]!.start,
       );

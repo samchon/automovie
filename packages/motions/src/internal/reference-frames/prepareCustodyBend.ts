@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -76,7 +76,7 @@ export function prepareCustodyBend<Instant extends string>(
     (site) => site.id === "tip",
   )?.frame.translation;
   const materialGrip: IAutoMovieVector3 =
-    AutoMovieEngineRigidTransform.prepareLocalPoint(held.frame)(ZERO);
+    AutoMovieCoreRigidTransform.prepareLocalPoint(held.frame)(ZERO);
   const hinges: IAutoMovieAffordance[] = held.affordances
     .filter((site) => site.kind === "hinge" && site.frame.translation.y < materialGrip.y)
     .sort((a, b) => a.frame.translation.y - b.frame.translation.y);
@@ -89,7 +89,7 @@ export function prepareCustodyBend<Instant extends string>(
     }, context.offset + start);
 
   const length: number = materialGrip.y - tip.y;
-  const restChord: number = AutoMovieEngineVector3.distance(tip, materialGrip);
+  const restChord: number = AutoMovieCoreVector3.distance(tip, materialGrip);
   const ends: readonly number[] = [
     0,
     ...hinges.map((hinge) => hinge.frame.translation.y - tip.y),
@@ -99,7 +99,7 @@ export function prepareCustodyBend<Instant extends string>(
     (upper, i) => (upper + ends[i]!) / (2 * length),
   );
   const parameter: (ratio: number) => number =
-    AutoMovieEngineMath.preparePinnedElasticaParameter();
+    AutoMovieCoreMath.preparePinnedElasticaParameter();
   const moveMaterial: ReturnType<typeof preparePoleVaultLinks> =
     preparePoleVaultLinks(reader.prop, [tip, materialGrip]);
   function stateOf(travel: readonly number[]): Readonly<Record<string, number>> {
@@ -123,14 +123,14 @@ export function prepareCustodyBend<Instant extends string>(
   function grip(posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform {
     const frame: IAutoMovieRigidTransform = wrist(posture);
     return {
-      position: AutoMovieEngineRigidTransform.preparePoint(frame)(socket),
+      position: AutoMovieCoreRigidTransform.preparePoint(frame)(socket),
       rotation: frame.rotation,
     };
   }
 
   function turns(m: number): readonly number[] {
     const slope: (fraction: number) => number =
-      AutoMovieEngineMath.preparePinnedElasticaSlope(m);
+      AutoMovieCoreMath.preparePinnedElasticaSlope(m);
     const angles: readonly number[] = fractions.map(slope);
     return hinges.map((hinge, i) => {
       const turn: number = (angles[i]! - angles[i + 1]!) * 180 / Math.PI;
@@ -152,11 +152,11 @@ export function prepareCustodyBend<Instant extends string>(
     const [bottom, top]: IAutoMovieRigidTransform[] = moved.value;
     return {
       success: true,
-      value: AutoMovieEngineVector3.distance(bottom!.position, top!.position),
+      value: AutoMovieCoreVector3.distance(bottom!.position, top!.position),
     };
   }
 
-  const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
+  const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
   function fit(time: number, wanted: number): IAutoMovieResult<ICustodyBendKey, IAutoMovieMotionError, null> {
     if (wanted > restChord + tolerance) return refuse(time, wanted, 0, restChord);
     if (wanted >= restChord - tolerance / 4) {
@@ -191,7 +191,7 @@ export function prepareCustodyBend<Instant extends string>(
     if (wanted < minimum - tolerance) return refuse(time, wanted, minimum, restChord);
     if (wanted <= minimum) return { success: true, value: { time, travel: shortest } };
     let missing: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined;
-    const root: ReturnType<typeof AutoMovieEngineMath.bracketedRootSearch> = AutoMovieEngineMath.bracketedRootSearch(
+    const root: ReturnType<typeof AutoMovieCoreMath.bracketedRootSearch> = AutoMovieCoreMath.bracketedRootSearch(
       (m: number): number | null => {
         if (m === high) return minimum - wanted;
         if (m === seed) return estimated.value - wanted;
@@ -230,7 +230,7 @@ export function prepareCustodyBend<Instant extends string>(
     return planted.success
       ? {
           ...planted,
-          value: AutoMovieEngineVector3.distance(
+          value: AutoMovieCoreVector3.distance(
             planted.value.position,
             grip(lower.value).position,
           ),
@@ -297,7 +297,7 @@ export function prepareCustodyBend<Instant extends string>(
   }
 
   const knots: readonly number[] = keys.map((key) => key.time);
-  const after: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+  const after: (t: number) => number = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
     knots.length,
     (index) => knots[index]!,
   );
@@ -317,7 +317,7 @@ export function prepareCustodyBend<Instant extends string>(
       },
     }),
   );
-  const unseat: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.inverse(
+  const unseat: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.inverse(
     held.frame,
   );
   const filmEnd: number = context.offset + end;
@@ -341,20 +341,20 @@ export function prepareCustodyBend<Instant extends string>(
         if (!moved.success)
           throw new Error("Playback lost the admitted pole articulation.", { cause: moved });
         const [bottom, top]: IAutoMovieRigidTransform[] = moved.value;
-        const rest: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(hand.rotation, held.frame.rotation);
-        const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          rest, AutoMovieEngineVector3.subtract(top!.position, bottom!.position),
+        const rest: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(hand.rotation, held.frame.rotation);
+        const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+          rest, AutoMovieCoreVector3.subtract(top!.position, bottom!.position),
         );
-        const target: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(hand.position, planted);
-        const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineMath.rotationBetween(axis, target), rest,
+        const target: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(hand.position, planted);
+        const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+          AutoMovieCoreMath.rotationBetween(axis, target), rest,
         );
-        const position: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          planted, AutoMovieEngineQuaternion.rotateVector(rotation, bottom!.position),
+        const position: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+          planted, AutoMovieCoreQuaternion.rotateVector(rotation, bottom!.position),
         );
         const offset: IAutoMovieRigidTransform =
-          AutoMovieEngineRigidTransform.prepareRelative(hand)({ position, rotation });
-        return AutoMovieEngineRigidTransform.prepareCompose(offset)(unseat);
+          AutoMovieCoreRigidTransform.prepareRelative(hand)({ position, rotation });
+        return AutoMovieCoreRigidTransform.prepareCompose(offset)(unseat);
       },
     }],
     holds: [humanHeldHold(context, held)],

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -34,7 +34,7 @@ export function prepareGroundedBalance(
   if (prepared?.success === false) return prepared;
   const trunk: Balance | undefined = prepared?.value;
   const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
-    AutoMovieEngineMath.prepareConvexHull2D();
+    AutoMovieCoreMath.prepareConvexHull2D();
   const supportOffset: ReturnType<typeof prepareSupportOffset> =
     prepareSupportOffset();
   // Placed once: the bearing sides vary by the second, and only pick which
@@ -57,14 +57,14 @@ export function prepareGroundedBalance(
       const hull: IAutoMovieVector3[] = hullOf(support.points);
       if (
         hull.length < 3 ||
-        AutoMovieEngineMath.preparePointInHull(hull)(support.centre)
+        AutoMovieCoreMath.preparePointInHull(hull)(support.centre)
       )
         return posture;
       const edge: ReturnType<
-        ReturnType<typeof AutoMovieEngineMath.prepareNearestHullEdge>
-      > = AutoMovieEngineMath.prepareNearestHullEdge(hull)(support.centre);
+        ReturnType<typeof AutoMovieCoreMath.prepareNearestHullEdge>
+      > = AutoMovieCoreMath.prepareNearestHullEdge(hull)(support.centre);
       const nearest: IAutoMovieVector3 =
-        AutoMovieEngineMath.prepareClosestPointOnSegmentXZ(
+        AutoMovieCoreMath.prepareClosestPointOnSegmentXZ(
           edge.start,
           edge.end,
         )(support.centre);
@@ -85,7 +85,7 @@ export function prepareGroundedBalance(
       ? posture
       : {
           ...posture,
-          root: AutoMovieEngineVector3.addScaled(
+          root: AutoMovieCoreVector3.addScaled(
             posture.root,
             direction,
             weight * shift,

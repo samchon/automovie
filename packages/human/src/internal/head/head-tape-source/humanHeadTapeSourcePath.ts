@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineLoftSectionNative,
-  AutoMovieEngineLoftViewRead,
-} from "@automovie/engine";
+  AutoMovieCoreLoftSectionNative,
+  AutoMovieCoreLoftViewRead,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadTapeSource,
@@ -43,7 +43,7 @@ export function humanHeadTapeSourcePath(
   );
   if (plane.b === 0)
     return { station, point: original.point, derivative: turn };
-  const inputs = AutoMovieEngineLoftViewRead.jets(reader.source, station);
+  const inputs = AutoMovieCoreLoftViewRead.jets(reader.source, station);
   const frame:
     | ReturnType<NonNullable<IAutoMovieViewPart["axis"]["jet"]>>
     | undefined = reader.part.axis.jet?.(station);
@@ -52,7 +52,7 @@ export function humanHeadTapeSourcePath(
       `Head tape physical source/frame derivative unavailable: ${!inputs.success ? humanResultReason(inputs) : station}`,
     );
   const local: IAutoMovieLoftSectionJet =
-    humanCalibratedSection(AutoMovieEngineLoftSectionNative.jet(inputs.value))(
+    humanCalibratedSection(AutoMovieCoreLoftSectionNative.jet(inputs.value))(
       phase,
     );
   const along: AutoMovieVector3Tuple = frame.first.origin.map(

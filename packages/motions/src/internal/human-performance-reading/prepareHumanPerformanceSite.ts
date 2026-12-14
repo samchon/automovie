@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPropReader,
@@ -72,18 +72,18 @@ export function prepareHumanPerformanceSite(
       const here: IAutoMovieRigidTransform = original.value;
       const value: IAutoMovieRigidTransform = axes === "world"
         ? {
-            position: AutoMovieEngineVector3.add(
+            position: AutoMovieCoreVector3.add(
               here.position,
               transform.position,
             ),
-            rotation: AutoMovieEngineQuaternion.normalize(
-              AutoMovieEngineQuaternion.multiply(
+            rotation: AutoMovieCoreQuaternion.normalize(
+              AutoMovieCoreQuaternion.multiply(
                 here.rotation,
                 transform.rotation,
               ),
             ),
           }
-        : AutoMovieEngineRigidTransform.prepareCompose(here)(transform);
+        : AutoMovieCoreRigidTransform.prepareCompose(here)(transform);
       return { ...original, value };
     },
   );

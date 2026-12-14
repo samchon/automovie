@@ -1,4 +1,4 @@
-import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
+import { AutoMovieCoreDefaultHumanoidRom } from "@automovie/core";
 
 import { HUMAN_TRUNK_POSE_RHYTHM } from "../compose/HUMAN_TRUNK_POSE_RHYTHM";
 import { humanTrunkPoseFlexionLimit } from "./humanTrunkPoseFlexionLimit";
@@ -10,6 +10,6 @@ import { humanTrunkPoseFlexionLimit } from "./humanTrunkPoseFlexionLimit";
  */
 export function humanTrunkPoseKneeInclineReach(): number {
   return (
-    (humanTrunkPoseFlexionLimit(AutoMovieEngineDefaultHumanoidRom.spine) *(HUMAN_TRUNK_POSE_RHYTHM.lumbar + HUMAN_TRUNK_POSE_RHYTHM.thorax)) / HUMAN_TRUNK_POSE_RHYTHM.lumbar
+    (humanTrunkPoseFlexionLimit(AutoMovieCoreDefaultHumanoidRom.spine) *(HUMAN_TRUNK_POSE_RHYTHM.lumbar + HUMAN_TRUNK_POSE_RHYTHM.thorax)) / HUMAN_TRUNK_POSE_RHYTHM.lumbar
   );
 }

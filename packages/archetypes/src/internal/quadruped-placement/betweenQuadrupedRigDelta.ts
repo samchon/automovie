@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
@@ -67,14 +67,14 @@ export function betweenQuadrupedRigDelta(
       continue;
     }
     const rotation: IAutoMovieTransform["rotation"] =
-      AutoMovieEngineQuaternion.multiply(
+      AutoMovieCoreQuaternion.multiply(
         now.rotation,
-        AutoMovieEngineQuaternion.inverse(old.rotation),
+        AutoMovieCoreQuaternion.inverse(old.rotation),
       );
     const translation: IAutoMovieTransform["translation"] =
-      AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.subtract(
         now.translation,
-        AutoMovieEngineQuaternion.rotateVector(rotation, old.translation),
+        AutoMovieCoreQuaternion.rotateVector(rotation, old.translation),
       );
     deltas.push({ rotation, translation });
   }

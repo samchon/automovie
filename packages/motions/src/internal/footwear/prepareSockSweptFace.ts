@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysicalHullFaces,
-  AutoMovieEnginePhysics,
-} from "@automovie/engine";
+  AutoMovieCorePhysicalHullFaces,
+  AutoMovieCorePhysics,
+} from "@automovie/core";
 import type {
   IAutoMoviePhysicalHullFaces,
   IAutoMovieRigidTransform,
@@ -18,10 +18,10 @@ export function prepareSockSweptFace(
   pose: IAutoMovieRigidTransform,
 ): ISockSweptFace {
   const hull: IAutoMoviePhysicalHullFaces.IHull =
-    AutoMovieEnginePhysicalHullFaces.build(points);
+    AutoMovieCorePhysicalHullFaces.build(points);
   // Only the surface vertices are part of the admitted collider.
   const geometry: ISockFaceProbe["geometry"] =
-    AutoMovieEnginePhysics.prepareShapeContact({
+    AutoMovieCorePhysics.prepareShapeContact({
       id: "sock-face",
       material: "cloth",
       kind: "hull",

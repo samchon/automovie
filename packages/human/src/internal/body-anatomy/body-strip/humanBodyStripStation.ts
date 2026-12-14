@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineLoftJet,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreLoftJet,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -27,8 +27,8 @@ export function humanBodyStripStation(
   p0: AutoMovieVector3Tuple,
 ): IAutoMovieResult<IAutoMovieHumanBodyStrip.IAcross, IAutoMovieGeometryError, null> {
   const warnings: IAutoMovieGeometryError[] = [];
-  if (AutoMovieEngineLoftJet.carries(chain)) {
-    const j: ReturnType<typeof AutoMovieEngineLoftJet.at> = AutoMovieEngineLoftJet.at(
+  if (AutoMovieCoreLoftJet.carries(chain)) {
+    const j: ReturnType<typeof AutoMovieCoreLoftJet.at> = AutoMovieCoreLoftJet.at(
       chain,
       end,
       u,
@@ -39,7 +39,7 @@ export function humanBodyStripStation(
       success: true,
       warnings,
       value: humanBodyStripArc(
-        AutoMovieEngineSolidVector.scale(j.value.s, outward),
+        AutoMovieCoreSolidVector.scale(j.value.s, outward),
         j.value.ss,
       ),
     };
@@ -61,18 +61,18 @@ export function humanBodyStripStation(
   const p1: AutoMovieVector3Tuple = one.value;
   const p2: AutoMovieVector3Tuple = two.value;
   const value: ReturnType<typeof humanBodyStripArc> = humanBodyStripArc(
-    AutoMovieEngineSolidVector.scale(
-      AutoMovieEngineSolidVector.sum(
-        AutoMovieEngineSolidVector.scale(p0, 3),
-        AutoMovieEngineSolidVector.scale(p1, -4),
+    AutoMovieCoreSolidVector.scale(
+      AutoMovieCoreSolidVector.sum(
+        AutoMovieCoreSolidVector.scale(p0, 3),
+        AutoMovieCoreSolidVector.scale(p1, -4),
         p2,
       ),
       1 / (2 * HumanBodyStripH),
     ),
-    AutoMovieEngineSolidVector.scale(
-      AutoMovieEngineSolidVector.sum(
+    AutoMovieCoreSolidVector.scale(
+      AutoMovieCoreSolidVector.sum(
         p0,
-        AutoMovieEngineSolidVector.scale(p1, -2),
+        AutoMovieCoreSolidVector.scale(p1, -2),
         p2,
       ),
       1 / (HumanBodyStripH * HumanBodyStripH),

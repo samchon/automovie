@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { CARE_BED_CONSTRUCTION_CASTER } from "./CARE_BED_CONSTRUCTION_CASTER";
@@ -35,7 +35,7 @@ export function hospitalCareBedConstruction(builder: CareBedConstructionBuilder,
     builder.ball(
       id,
       CARE_BED_CONSTRUCTION_CASTER,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         sx * width * CARE_BED_CONSTRUCTION_CASTER_SPREAD,
         CARE_BED_CONSTRUCTION_CASTER,
         sz * (long / 2 - CARE_BED_CONSTRUCTION_CASTER),
@@ -44,12 +44,12 @@ export function hospitalCareBedConstruction(builder: CareBedConstructionBuilder,
     );
   builder.box(
     "base",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       width,
       litter - 2 * CARE_BED_CONSTRUCTION_CASTER,
       long,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       (litter + 2 * CARE_BED_CONSTRUCTION_CASTER) / 2,
       0,
@@ -58,8 +58,8 @@ export function hospitalCareBedConstruction(builder: CareBedConstructionBuilder,
   );
   builder.box(
     "mattress",
-    AutoMovieEngineVector3.create(width, d.thickness!, length),
-    AutoMovieEngineVector3.create(0, (litter + top) / 2, 0),
+    AutoMovieCoreVector3.create(width, d.thickness!, length),
+    AutoMovieCoreVector3.create(0, (litter + top) / 2, 0),
     { color: CARE_BED_CONSTRUCTION_LINEN, density: 0.3 },
   );
   const railTop: number = top + d.rail!;
@@ -71,8 +71,8 @@ export function hospitalCareBedConstruction(builder: CareBedConstructionBuilder,
     const x: number = (sign * (outer + width)) / 4;
     builder.box(
       part,
-      AutoMovieEngineVector3.create(panel, railTop - litter, length),
-      AutoMovieEngineVector3.create(x, (railTop + litter) / 2, 0),
+      AutoMovieCoreVector3.create(panel, railTop - litter, length),
+      AutoMovieCoreVector3.create(x, (railTop + litter) / 2, 0),
       { color: CARE_BED_CONSTRUCTION_FRAME },
     );
     builder.affordance({
@@ -80,9 +80,9 @@ export function hospitalCareBedConstruction(builder: CareBedConstructionBuilder,
       kind: "bar",
       symmetry: "half",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(x, railTop, 0),
-        AutoMovieEngineVector3.create(sign, 0, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(x, railTop, 0),
+        AutoMovieCoreVector3.create(sign, 0, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "power",
@@ -93,7 +93,7 @@ export function hospitalCareBedConstruction(builder: CareBedConstructionBuilder,
     id: "surface",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, top, 0),
+      AutoMovieCoreVector3.create(0, top, 0),
     ),
     extent: null,
     width,

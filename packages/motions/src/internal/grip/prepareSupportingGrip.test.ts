@@ -8,7 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
@@ -28,7 +28,7 @@ import { prepareSupportingGrip } from "./prepareSupportingGrip";
  */
 test("places a supporting grip on the lead hand's fitted rigid prop", async () => {
   const actor = await humanFixtureBody("m-average");
-  const rotation = AutoMovieEngineQuaternion.identity();
+  const rotation = AutoMovieCoreQuaternion.identity();
   const site: IAutoMovieAffordance = testAffordance(
     "supportGrip",
     "handle",

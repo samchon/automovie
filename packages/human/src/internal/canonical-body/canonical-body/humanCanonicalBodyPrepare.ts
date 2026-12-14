@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -95,15 +95,15 @@ export function humanCanonicalBodyPrepare(
         (b): IBind => ({
           bone: b.bone,
           parent: b.parent,
-          position: AutoMovieEngineVector3.scale(humanCanonicalBodyVector(b.position), scale),
+          position: AutoMovieCoreVector3.scale(humanCanonicalBodyVector(b.position), scale),
           tip:
             b.tip === null
               ? null
-              : AutoMovieEngineVector3.scale(humanCanonicalBodyVector(b.tip), scale),
+              : AutoMovieCoreVector3.scale(humanCanonicalBodyVector(b.tip), scale),
           radius: radius(b.bone),
           ...(b.bone === "leftFoot" || b.bone === "rightFoot"
             ? {
-                heel: AutoMovieEngineVector3.scale(
+                heel: AutoMovieCoreVector3.scale(
                   humanCanonicalBodyVector(
                     anatomy.heels[b.bone === "leftFoot" ? "left" : "right"],
                   ),
@@ -181,7 +181,7 @@ function canonical(
   for (const bone of bind) {
     position.set(bone.bone, reflect(bone.position));
     tip.set(bone.bone, bone.tip === null ? null : reflect(bone.tip));
-    turnOf.set(bone.bone, AutoMovieEngineQuaternion.identity());
+    turnOf.set(bone.bone, AutoMovieCoreQuaternion.identity());
   }
   function descendants(root: string): string[] {
     return [root, ...(children.get(root) ?? []).flatMap(descendants)];
@@ -192,11 +192,11 @@ function canonical(
     pivot: IAutoMovieVector3,
   ): void {
     function move(p: IAutoMovieVector3): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         pivot,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           rotation,
-          AutoMovieEngineVector3.subtract(p, pivot),
+          AutoMovieCoreVector3.subtract(p, pivot),
         ),
       );
     }
@@ -206,7 +206,7 @@ function canonical(
       tip.set(bone, end === null ? null : move(end));
       turnOf.set(
         bone,
-        AutoMovieEngineQuaternion.multiply(rotation, turnOf.get(bone)!),
+        AutoMovieCoreQuaternion.multiply(rotation, turnOf.get(bone)!),
       );
     }
   }
@@ -219,8 +219,8 @@ function canonical(
     const pivot: IAutoMovieVector3 = position.get(`${side}${from}`)!;
     turn(
       descendants(`${side}${from}`),
-      AutoMovieEngineMath.rotationBetween(
-        AutoMovieEngineVector3.subtract(position.get(`${side}${to}`)!, pivot),
+      AutoMovieCoreMath.rotationBetween(
+        AutoMovieCoreVector3.subtract(position.get(`${side}${to}`)!, pivot),
         direction,
       ),
       pivot,
@@ -237,20 +237,20 @@ function canonical(
       if (end === null) return;
       turn(
         descendants(bone),
-        AutoMovieEngineMath.rotationBetween(
-          AutoMovieEngineVector3.subtract(end, pivot),
+        AutoMovieCoreMath.rotationBetween(
+          AutoMovieCoreVector3.subtract(end, pivot),
           direction,
         ),
         pivot,
       );
     });
   }
-  const down: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, -1, 0);
+  const down: IAutoMovieVector3 = AutoMovieCoreVector3.create(0, -1, 0);
   for (const [side, sign] of [
     ["left", 1],
     ["right", -1],
   ] as const) {
-    const lateral: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const lateral: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       sign,
       0,
       0,
@@ -262,35 +262,35 @@ function canonical(
     // Pronate about the now-lateral forearm until the volar normal,
     // sign * (along x (index - little)), faces -Y.
     const hand: IAutoMovieVector3 = position.get(`${side}Hand`)!;
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
+    const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(
         position.get(`${side}MiddleProximal`)!,
         hand,
       ),
     );
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       position.get(`${side}IndexProximal`)!,
       position.get(`${side}LittleProximal`)!,
     );
-    const volar: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.cross(along, across),
+    const volar: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.cross(along, across),
         sign,
       ),
     );
     const angle: number =
       (Math.atan2(
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.cross(volar, down),
+        AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.cross(volar, down),
           lateral,
         ),
-        AutoMovieEngineVector3.dot(volar, down),
+        AutoMovieCoreVector3.dot(volar, down),
       ) *
         180) /
       Math.PI;
     turn(
       descendants(`${side}LowerArm`),
-      AutoMovieEngineQuaternion.prepareAxisAngle(lateral)(angle),
+      AutoMovieCoreQuaternion.prepareAxisAngle(lateral)(angle),
       position.get(`${side}LowerArm`)!,
     );
 
@@ -299,7 +299,7 @@ function canonical(
     // along its own knuckle line and the thumb's two hinges continue its
     // metacarpal.
     for (const finger of ["Index", "Middle", "Ring", "Little"] as const) {
-      const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         position.get(`${side}${finger}Intermediate`)!,
         position.get(`${side}${finger}Proximal`)!,
       );
@@ -309,15 +309,15 @@ function canonical(
           `${side}${finger}Intermediate`,
           `${side}${finger}Distal`,
         ],
-        AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.create(line.x, 0, line.z),
+        AutoMovieCoreVector3.normalize(
+          AutoMovieCoreVector3.create(line.x, 0, line.z),
         ),
       );
     }
     straighten(
       [`${side}ThumbProximal`, `${side}ThumbDistal`],
-      AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.subtract(
           position.get(`${side}ThumbProximal`)!,
           position.get(`${side}ThumbMetacarpal`)!,
         ),
@@ -329,7 +329,7 @@ function canonical(
     align(side, "LowerLeg", "Foot", down);
     turn(
       descendants(`${side}Foot`),
-      AutoMovieEngineQuaternion.inverse(turnOf.get(`${side}Foot`)!),
+      AutoMovieCoreQuaternion.inverse(turnOf.get(`${side}Foot`)!),
       position.get(`${side}Foot`)!,
     );
   }
@@ -360,9 +360,9 @@ function canonical(
     if (bone.heel !== undefined)
       heels.set(
         bone.bone,
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           position.get(bone.bone)!,
-          reflect(AutoMovieEngineVector3.subtract(bone.heel, bone.position)),
+          reflect(AutoMovieCoreVector3.subtract(bone.heel, bone.position)),
         ),
       );
 
@@ -390,14 +390,14 @@ function canonical(
       bone,
       parent,
       rest: {
-        translation: AutoMovieEngineVector3.subtract(
+        translation: AutoMovieCoreVector3.subtract(
           at,
           parent === null
-            ? AutoMovieEngineVector3.create(0, 0, 0)
+            ? AutoMovieCoreVector3.create(0, 0, 0)
             : placed.get(parent)!,
         ),
-        rotation: AutoMovieEngineQuaternion.identity(),
-        scale: AutoMovieEngineVector3.create(1, 1, 1),
+        rotation: AutoMovieCoreQuaternion.identity(),
+        scale: AutoMovieCoreVector3.create(1, 1, 1),
       },
       constraint: null,
     });

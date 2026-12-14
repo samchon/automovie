@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -148,7 +148,7 @@ export function motionHumanCrawl(
   const localOf: ReturnType<typeof prepareHumanFrameLocal> =
     prepareHumanFrameLocal(measured);
   function local(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-    return localOf(bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition);
+    return localOf(bones[AutoMovieCoreBoneIndex[bone]]!.worldPosition);
   }
 
   // Nominal limb places relative to the hips' travel, floor frame: each
@@ -235,8 +235,8 @@ export function motionHumanCrawl(
   // middle `level` metres along, each hip joint a thigh from its knee
   // (`crawlFrame.over`); on the way down the hips sit `back` behind and
   // the trunk leans by `lean` of its pitch.
-  const separation: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(
+  const separation: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(
       local("leftUpperLeg"),
       local("rightUpperLeg"),
     ),

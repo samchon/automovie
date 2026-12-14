@@ -1,4 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -57,7 +57,7 @@ export function prepareBaseLogRoll(
   };
   // Half the chest's cross-section perimeter, the arc a half turn rolls.
   const step: number =
-    AutoMovieEngineGeometry.ellipsePerimeterRamanujan1(
+    AutoMovieCoreGeometry.ellipsePerimeterRamanujan1(
       context.body.measure.chestBreadth / 2,
       context.body.measure.chestDepth / 2,
     ) / 2;

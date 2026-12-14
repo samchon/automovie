@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
@@ -32,8 +32,8 @@ export function curlQuadrupedTail(
 ): IAutoMovieTransform[] {
   const caudal: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
     AutoMovieArchetypeQuadrupedBody.TAIL;
-  const step: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareSlerp(
-    AutoMovieEngineQuaternion.identity(),
+  const step: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareSlerp(
+    AutoMovieCoreQuaternion.identity(),
     turn,
   )(1 / caudal.length);
   const rest: IAutoMovieTransform[] = caudal.map(
@@ -46,26 +46,26 @@ export function curlQuadrupedTail(
     },
   );
   const curled: IAutoMovieTransform[] = [];
-  let carried: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+  let carried: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
   let base: IAutoMovieVector3 = rest[0]!.translation;
   rest.forEach((frame: IAutoMovieTransform, k: number): void => {
     // The joint at this bar's base turns it, and every bar beyond, by one more share.
     if (k > 0)
-      base = AutoMovieEngineVector3.add(
+      base = AutoMovieCoreVector3.add(
         base,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           carried,
-          AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.subtract(
             frame.translation,
             rest[k - 1]!.translation,
           ),
         ),
       );
-    carried = AutoMovieEngineQuaternion.multiply(step, carried);
+    carried = AutoMovieCoreQuaternion.multiply(step, carried);
     curled.push({
       translation: base,
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(carried, frame.rotation),
+      rotation: AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(carried, frame.rotation),
       ),
       scale: { ...frame.scale },
     });

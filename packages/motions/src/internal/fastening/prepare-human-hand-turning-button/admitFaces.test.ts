@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMoviePhysicalShapeBox,
@@ -76,7 +76,7 @@ describe("admitFaces", () => {
     // cos 7 deg = 0.9925 clears the 0.99 opposition; cos 9 deg = 0.9877 fails.
     requireMotionValue(admitFaces(BOX, HINGE, face("thumb", TOP, about(7)), INDEX));
     refused("thumb", face("thumb", TOP, about(9)), INDEX);
-    const refinement: number = AutoMovieEngineFilmTolerance.REFINEMENT;
+    const refinement: number = AutoMovieCoreFilmTolerance.REFINEMENT;
     const shifted = (by: number): IAutoMovieAffordance =>
       face("index", { ...BOTTOM, x: by }, IN);
     requireMotionValue(admitFaces(BOX, HINGE, THUMB, shifted(0.9 * refinement)));

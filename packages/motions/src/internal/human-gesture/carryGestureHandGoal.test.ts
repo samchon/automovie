@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanGestureStroke,
   IAutoMovieQuaternion,
@@ -15,12 +15,12 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /** A turn of `degrees` about `axis`. */
 function turnAbout(axis: IAutoMovieVector3, degrees: number): IAutoMovieQuaternion {
-  return AutoMovieEngineQuaternion.prepareAxisAngle(axis)(degrees);
+  return AutoMovieCoreQuaternion.prepareAxisAngle(axis)(degrees);
 }
 
 /** Whether two points agree to well below a micrometre. */
 function near(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
-  return AutoMovieEngineVector3.distance(a, b) < 1e-12;
+  return AutoMovieCoreVector3.distance(a, b) < 1e-12;
 }
 
 /** A flat palm's goal at `point`, unturned. */
@@ -47,20 +47,20 @@ describe("carryGestureHandGoal", () => {
     // level with the root, at the same distance, and the hand turns with it.
     const root: IAutoMovieVector3 = { x: 1, y: 0.9, z: 2 };
     const hand: IAutoMovieMotionHumanGestureStroke.IHand = goal(
-      AutoMovieEngineVector3.add(root, { x: 0, y: 0.5, z: 0 }),
+      AutoMovieCoreVector3.add(root, { x: 0, y: 0.5, z: 0 }),
     );
     const carried: IAutoMovieMotionHumanGestureStroke.IHand = carryGestureHandGoal(
       hand,
       { base: { yaw: 30, pitch: 90, roll: 0, root } },
       false,
     );
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(carried.point, root);
-    assert.ok(Math.abs(AutoMovieEngineVector3.length(offset) - 0.5) < 1e-12);
+    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(carried.point, root);
+    assert.ok(Math.abs(AutoMovieCoreVector3.length(offset) - 0.5) < 1e-12);
     assert.ok(Math.abs(offset.y) < 1e-12);
     assert.ok(
       near(
-        AutoMovieEngineQuaternion.rotateVector(carried.rotation, UP),
-        AutoMovieEngineVector3.scale(offset, 2),
+        AutoMovieCoreQuaternion.rotateVector(carried.rotation, UP),
+        AutoMovieCoreVector3.scale(offset, 2),
       ),
     );
     assert.deepEqual(
@@ -80,12 +80,12 @@ describe("carryGestureHandGoal", () => {
       },
       false,
     );
-    const carry: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const carry: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       turnAbout(UP, 90),
       { x: 0.2, y: 0, z: 0 },
     );
-    assert.ok(near(carried.point, AutoMovieEngineVector3.add(hand.point, carry)));
-    assert.ok(AutoMovieEngineQuaternion.angle(carried.rotation, IDENTITY) < 1e-9);
+    assert.ok(near(carried.point, AutoMovieCoreVector3.add(hand.point, carry)));
+    assert.ok(AutoMovieCoreQuaternion.angle(carried.rotation, IDENTITY) < 1e-9);
   });
 
   test("turns the goal about the bend's start by the bend's rotation", () => {
@@ -101,13 +101,13 @@ describe("carryGestureHandGoal", () => {
     assert.ok(
       near(
         carried.point,
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           UP,
-          AutoMovieEngineQuaternion.rotateVector(bend, { x: 0.4, y: 0.2, z: 0 }),
+          AutoMovieCoreQuaternion.rotateVector(bend, { x: 0.4, y: 0.2, z: 0 }),
         ),
       ),
     );
     assert.ok(Math.abs(carried.point.y - 1.2) < 1e-12);
-    assert.ok(AutoMovieEngineQuaternion.angle(carried.rotation, bend) < 1e-9);
+    assert.ok(AutoMovieCoreQuaternion.angle(carried.rotation, bend) < 1e-9);
   });
 });

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 import type { IClothCapsuleBounds } from "./IClothCapsuleBounds";
 
@@ -28,8 +28,8 @@ export function hasClothCapsuleClearance(
     )
       return false;
     separated ||=
-      AutoMovieEngineMath.adjacentFloat64(high, true) < clothLow ||
-      clothHigh < AutoMovieEngineMath.adjacentFloat64(low, false);
+      AutoMovieCoreMath.adjacentFloat64(high, true) < clothLow ||
+      clothHigh < AutoMovieCoreMath.adjacentFloat64(low, false);
   }
   return separated;
 }

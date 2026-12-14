@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBend,
@@ -143,4 +143,4 @@ export function restGoal(
  * degrees.
  */
 const ABOUT_NORMAL: (degrees: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });

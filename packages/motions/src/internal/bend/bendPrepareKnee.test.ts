@@ -1,15 +1,15 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
 
 import { bendPrepareKnee } from "./bendPrepareKnee";
 
 describe("bendPrepareKnee", () => {
   const rest: IAutoMovieVector3[] = [];
-  rest[AutoMovieEngineBoneIndex.leftLowerLeg] = { x: 0.1, y: 0.5, z: 0 };
-  rest[AutoMovieEngineBoneIndex.rightLowerLeg] = { x: -0.1, y: 0.5, z: 0 };
+  rest[AutoMovieCoreBoneIndex.leftLowerLeg] = { x: 0.1, y: 0.5, z: 0 };
+  rest[AutoMovieCoreBoneIndex.rightLowerLeg] = { x: -0.1, y: 0.5, z: 0 };
   const body = { rest } as unknown as IAutoMovieMotionHumanBody;
   const posture = { root: { x: 1, y: 0, z: 2 }, yaw: 0 };
 
@@ -22,7 +22,7 @@ describe("bendPrepareKnee", () => {
     const right = bendPrepareKnee(body, "right", 20)(posture);
     const leftKnee = { x: 1.1, y: 0.5, z: 2 };
     const rightKnee = { x: 0.9, y: 0.5, z: 2 };
-    assert.ok(Math.abs(AutoMovieEngineVector3.distance(left, leftKnee) - 1) < 1e-12);
+    assert.ok(Math.abs(AutoMovieCoreVector3.distance(left, leftKnee) - 1) < 1e-12);
     assert.ok(Math.abs(left.x - leftKnee.x + (right.x - rightKnee.x)) < 1e-12);
     assert.ok(left.x - leftKnee.x > 0);
     assert.ok(Math.abs(left.z - right.z) < 1e-12);

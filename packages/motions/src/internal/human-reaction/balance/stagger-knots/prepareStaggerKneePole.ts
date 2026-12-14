@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -27,8 +27,8 @@ export function prepareStaggerKneePole(
   const rest: IAutoMovieVector3 =
     body.rest[
       side === "left"
-        ? AutoMovieEngineBoneIndex.leftLowerLeg
-        : AutoMovieEngineBoneIndex.rightLowerLeg
+        ? AutoMovieCoreBoneIndex.leftLowerLeg
+        : AutoMovieCoreBoneIndex.rightLowerLeg
     ]!;
   return (
     root: IAutoMovieVector3,

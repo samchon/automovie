@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -61,8 +61,8 @@ export function prepareStaggerRocking(
   const entry: IAutoMovieMotionHumanPosture = entered.posture;
   const pivot: ReturnType<typeof prepareHumanTrunkPosePivot> =
     prepareHumanTrunkPosePivot(body);
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const entryFeet: ReturnType<typeof readStrikingEntryFeet> =
     readStrikingEntryFeet(entered);
   const schedule: Record<AutoMovieHumanSide, IStaggerRecoveryFoot> = {
@@ -124,10 +124,10 @@ export function prepareStaggerRocking(
         point: reached[side].ankle,
         bend:
           step === undefined && ease < 1 && enteredBend !== undefined
-            ? AutoMovieEngineVector3.add(
+            ? AutoMovieCoreVector3.add(
                 enteredBend,
-                AutoMovieEngineVector3.scale(
-                  AutoMovieEngineVector3.subtract(knee, enteredBend),
+                AutoMovieCoreVector3.scale(
+                  AutoMovieCoreVector3.subtract(knee, enteredBend),
                   ease,
                 ),
               )
@@ -139,32 +139,32 @@ export function prepareStaggerRocking(
         // bears in the fixed stance frame at the event.
         ...(proximity === 0
           ? {}
-          : { contact: AutoMovieEngineVector3.scale(socket, proximity) }),
+          : { contact: AutoMovieCoreVector3.scale(socket, proximity) }),
       };
       if (reacting < 1 && bearing) {
         const foot: IAutoMovieMotionHumanFoot.IPlacement = entryFeet[side];
-        const start: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        const start: IAutoMovieVector3 = AutoMovieCoreVector3.add(
           foot.ankle,
-          AutoMovieEngineQuaternion.rotateVector(foot.rotation, socket),
+          AutoMovieCoreQuaternion.rotateVector(foot.rotation, socket),
         );
-        const end: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        const end: IAutoMovieVector3 = AutoMovieCoreVector3.add(
           goal.point,
-          AutoMovieEngineQuaternion.rotateVector(reached[side].rotation, socket),
+          AutoMovieCoreQuaternion.rotateVector(reached[side].rotation, socket),
         );
-        const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        const at: IAutoMovieVector3 = AutoMovieCoreVector3.add(
           start,
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.subtract(end, start),
+          AutoMovieCoreVector3.scale(
+            AutoMovieCoreVector3.subtract(end, start),
             reacting,
           ),
         );
-        goal.rotation = AutoMovieEngineQuaternion.prepareSlerp(
+        goal.rotation = AutoMovieCoreQuaternion.prepareSlerp(
           foot.rotation,
           reached[side].rotation,
         )(reacting);
-        goal.point = AutoMovieEngineVector3.subtract(
+        goal.point = AutoMovieCoreVector3.subtract(
           at,
-          AutoMovieEngineQuaternion.rotateVector(goal.rotation, socket),
+          AutoMovieCoreQuaternion.rotateVector(goal.rotation, socket),
         );
       }
       const reference: IAutoMovieHumanLimbReference | undefined =

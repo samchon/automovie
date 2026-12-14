@@ -1,4 +1,4 @@
-import { AutoMovieEnginePlayback } from "@automovie/engine";
+import { AutoMovieCorePlayback } from "@automovie/core";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieSceneCollision,
@@ -93,14 +93,14 @@ export function inspectFilmProduction(
     const current: boolean = seconds === sample.time.filmTime;
     const entry = current || entries === undefined
       ? undefined
-      : AutoMovieEnginePlayback.playbackEntryAt(entries, seconds);
+      : AutoMovieCorePlayback.playbackEntryAt(entries, seconds);
     const placed: typeof sample = current ? sample : {
       ...sample,
       time: {
         filmTime: seconds,
         ...(entry === undefined ? {} : { shot: {
           path: entry.shot,
-          time: AutoMovieEnginePlayback.playbackEntryTime(entry, seconds),
+          time: AutoMovieCorePlayback.playbackEntryTime(entry, seconds),
         } }),
       },
     };

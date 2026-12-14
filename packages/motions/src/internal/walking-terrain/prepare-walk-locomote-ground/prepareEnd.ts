@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import type { IWalkFootEnd } from "../../walk-foot-contacts/IWalkFootEnd";
@@ -15,7 +15,7 @@ export function prepareEnd(
     .filter((end: IStanceEnd): boolean => end.side === side)
     .sort((a: IStanceEnd, b: IStanceEnd): number => a.time - b.time);
   const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       own.length,
       (index: number): number => own[index]!.time,
     );

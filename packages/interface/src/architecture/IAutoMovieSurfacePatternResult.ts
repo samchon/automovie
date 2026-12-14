@@ -4,7 +4,7 @@ import type { IAutoMoviePatternQuantities } from "./IAutoMoviePatternQuantities"
 
 /**
  * Everything one run of
- * {@link AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern}
+ * {@link AutoMovieCoreSurfaceMaterial.generateAutoMovieSurfacePattern}
  * produces.
  *
  * Stable inputs and a pure generator repeat within the same numerical runtime.

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieQuaternion,
@@ -25,7 +25,7 @@ export function prepareTurnedHandFrame(
   degrees: number,
 ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
   const turnAboutAxis: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+    AutoMovieCoreQuaternion.prepareAxisAngle(axis);
   return (
     frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     degrees: number,
@@ -33,15 +33,15 @@ export function prepareTurnedHandFrame(
     if (degrees === 0) return frame;
     const turn: IAutoMovieQuaternion = turnAboutAxis(degrees);
     return {
-      point: AutoMovieEngineVector3.add(
+      point: AutoMovieCoreVector3.add(
         through,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           turn,
-          AutoMovieEngineVector3.subtract(frame.point, through),
+          AutoMovieCoreVector3.subtract(frame.point, through),
         ),
       ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(turn, frame.rotation),
+      rotation: AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(turn, frame.rotation),
       ),
     };
   };

@@ -4,9 +4,9 @@ import {
   AutoMovieArchetypeDoor,
 } from "@automovie/archetypes";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanStepMediumWater,
   IAutoMovieRigidTransform,
@@ -316,18 +316,18 @@ function vanDoorStance(
 ): ITurnPlacement {
   const closed = VAN_HANDLE[side];
   const open = parked(VAN_OPEN, PARKED.van, handle);
-  const along = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(open, closed));
+  const along = AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.subtract(open, closed));
   const sign = side === "left" ? 1 : -1;
   const inward: IAutoMovieVector3 = { x: sign * along.z, y: 0, z: -sign * along.x };
-  const middle = AutoMovieEngineVector3.addScaled(closed, AutoMovieEngineVector3.subtract(open, closed), 0.5);
+  const middle = AutoMovieCoreVector3.addScaled(closed, AutoMovieCoreVector3.subtract(open, closed), 0.5);
   // Author 0.40 m of clearance on the clear side of the outward-bulging hinge arc
   // and put the working shoulder on the chord's middle.
-  const mark = AutoMovieEngineVector3.addScaled(
-    AutoMovieEngineVector3.addScaled(middle, inward, 0.4),
+  const mark = AutoMovieCoreVector3.addScaled(
+    AutoMovieCoreVector3.addScaled(middle, inward, 0.4),
     along,
     -0.18,
   );
-  return { x: mark.x, z: mark.z, yaw: Math.atan2(-inward.x, -inward.z) / AutoMovieEngineQuaternion.DEG2RAD };
+  return { x: mark.x, z: mark.z, yaw: Math.atan2(-inward.x, -inward.z) / AutoMovieCoreQuaternion.DEG2RAD };
 }
 
 /**
@@ -1319,9 +1319,9 @@ function dinner(): IScene {
     ...loaded,
     position: { ...loaded.position, y: table + 0.09 },
   };
-  const morsel: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const morsel: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     loaded.position,
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       loaded.rotation,
       ArchetypeRegistry.build("createSpoon", {}).affordance("face").frame.translation,
     ),

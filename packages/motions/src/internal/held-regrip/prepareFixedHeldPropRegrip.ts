@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
@@ -188,20 +188,20 @@ function prepareShift(
   if (!grasp.success) return grasp;
   const settled: IAutoMovieRigidTransform = grasp.value;
   const inverse: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.inverse(initial);
+    AutoMovieCoreRigidTransform.inverse(initial);
   const final: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareCompose(settled)(inverse);
+    AutoMovieCoreRigidTransform.prepareCompose(settled)(inverse);
   const position: (u: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(initial.position, settled.position);
+    AutoMovieCoreVector3.prepareLerp(initial.position, settled.position);
   const rotation: (u: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareSlerp(IDENTITY.rotation, final.rotation);
+    AutoMovieCoreQuaternion.prepareSlerp(IDENTITY.rotation, final.rotation);
   function value(u: number): IAutoMovieRigidTransform {
     const turn: IAutoMovieQuaternion = rotation(u);
     // Drake's rigid composition gives D * start = sampled offset.
     return {
-      position: AutoMovieEngineVector3.subtract(
+      position: AutoMovieCoreVector3.subtract(
         position(u),
-        AutoMovieEngineQuaternion.rotateVector(turn, initial.position),
+        AutoMovieCoreQuaternion.rotateVector(turn, initial.position),
       ),
       rotation: turn,
     };

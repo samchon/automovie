@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineAffordanceArticulation,
-  AutoMovieEngineAffordanceValidation,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineRigidTransform,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreAffordanceArticulation,
+  AutoMovieCoreAffordanceValidation,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreRigidTransform,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -129,14 +129,14 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
   )
     return hingeTarget(target.site, film);
   const state: Readonly<Record<string, number>> = reader.state?.(context.offset + held) ?? {};
-  const base: number | null = AutoMovieEngineAffordanceArticulation.travel(
+  const base: number | null = AutoMovieCoreAffordanceArticulation.travel(
     sites,
     state,
     hinge.id,
   );
   if (base === null) return hingeTarget(hinge.id, film);
-  const { minimum, maximum }: ReturnType<typeof AutoMovieEngineAffordanceValidation.affordanceTravelRange> =
-    AutoMovieEngineAffordanceValidation.affordanceTravelRange(hinge);
+  const { minimum, maximum }: ReturnType<typeof AutoMovieCoreAffordanceValidation.affordanceTravelRange> =
+    AutoMovieCoreAffordanceValidation.affordanceTravelRange(hinge);
   const towardMinimum: number = minimum! - base;
   const towardMaximum: number = maximum! - base;
   // A half-turn limits the fit horizon to one swing between household stops.
@@ -161,9 +161,9 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
       ? maximum!
       : base + profile.to;
   const keys: [
-    AutoMovieEngineMotionKeyCurve.IStopKey,
-    AutoMovieEngineMotionKeyCurve.IStopKey,
-    ...AutoMovieEngineMotionKeyCurve.IStopKey[],
+    AutoMovieCoreMotionKeyCurve.IStopKey,
+    AutoMovieCoreMotionKeyCurve.IStopKey,
+    ...AutoMovieCoreMotionKeyCurve.IStopKey[],
   ] = [
     { type: "stop", time: profile.start, value: base },
     { type: "stop", time: profile.end, value: finish },
@@ -181,8 +181,8 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
   };
   const read: (time: number) => number = prepareReadPreparedScalar(travel);
   const root: IAutoMovieRigidTransform = reader.frame(context.offset + held);
-  const place: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
-    AutoMovieEngineRigidTransform.prepareCompose(root);
+  const place: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose> =
+    AutoMovieCoreRigidTransform.prepareCompose(root);
   const project: NonNullable<typeof contact.articulated> = contact.articulated;
   const enteredModel: ReturnType<typeof readHumanObjectArticulation> = readHumanObjectArticulation(
     prop,
@@ -256,7 +256,7 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
   warnings.push(...(grasped.warnings ?? []));
   if (!grasped.success) return { ...grasped, warnings };
   const grasp: typeof grasped.value = grasped.value;
-  const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(first)(
+  const wrist: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareRelative(first)(
     {
       position: grasp.goal.point,
       rotation: grasp.goal.rotation!,
@@ -282,7 +282,7 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
   const spans: number = Math.max(
     1,
     Math.ceil(
-      (15 / 8) * Math.abs(profile.to) / AutoMovieEngineFilmTolerance.SITE_ATTITUDE,
+      (15 / 8) * Math.abs(profile.to) / AutoMovieCoreFilmTolerance.SITE_ATTITUDE,
     ),
   );
   const times: readonly number[] = [...new Set([
@@ -332,7 +332,7 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
       goal: {
         point: wrist.position,
         rotation: wrist.rotation,
-        bend: AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(elbow),
+        bend: AutoMovieCoreRigidTransform.prepareLocalPoint(frame)(elbow),
         reach: "exact",
         contact: grasp.goal.contact!,
         freedom: { type: "fixed" },
@@ -342,7 +342,7 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
   function entryKey(time: number, frame?: IAutoMovieRigidTransform): IHumanLimbKey {
     const local: IAutoMovieRigidTransform = frame === undefined
       ? entered
-      : AutoMovieEngineRigidTransform.prepareRelative(frame)(entered);
+      : AutoMovieCoreRigidTransform.prepareRelative(frame)(entered);
     return {
       type: "stop",
       time,
@@ -353,7 +353,7 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
         rotation: local.rotation,
         bend: frame === undefined
           ? elbow
-          : AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(elbow),
+          : AutoMovieCoreRigidTransform.prepareLocalPoint(frame)(elbow),
       },
     };
   }
@@ -406,7 +406,7 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
         ...stations,
         ...between.flatMap((sample) => sample.success ? [sample.value] : []),
       ],
-      point: AutoMovieEngineRigidTransform.prepareLocalPoint(first)(
+      point: AutoMovieCoreRigidTransform.prepareLocalPoint(first)(
         grasp.target.point,
       ),
       contact: grasp.goal.contact!,
@@ -426,7 +426,7 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
   const returning: IAutoMovieMotionHumanPreparedLimb[] = [];
   if (back !== undefined) {
     // Once the grip releases, another action may move the prop independently.
-    const wristAtRelease: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(last)(
+    const wristAtRelease: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(last)(
       wrist,
     );
     const withdrawn: ReturnType<typeof prepareHumanLimbTrackResult> =

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -74,7 +74,7 @@ export function prepareRoutedHumanTravel(
     const ahead: IAutoMovieVector3 | undefined =
       props.arrivalFacing === "path"
         ? undefined
-        : AutoMovieEngineQuaternion.rotateVector(arrival.rotation, {
+        : AutoMovieCoreQuaternion.rotateVector(arrival.rotation, {
             x: 0,
             y: 0,
             z: 1,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionError,
@@ -24,10 +24,10 @@ export function retimeBasePhasePlan(
   events: readonly IAutoMovieMotionEvent[],
   context?: Pick<IAutoMovieMotionHumanActionContext, "subject" | "offset">,
 ): IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, null> {
-  const curve: IAutoMovieResult<AutoMovieEngineMotionKeyCurve.IPrepared, IAutoMovieMotionError, null> = admitHumanKeyCurve(
-    AutoMovieEngineMotionKeyCurve.prepare(
+  const curve: IAutoMovieResult<AutoMovieCoreMotionKeyCurve.IPrepared, IAutoMovieMotionError, null> = admitHumanKeyCurve(
+    AutoMovieCoreMotionKeyCurve.prepare(
       keys.map(
-        ({ time, source }: IBasePhaseKey): AutoMovieEngineMotionKeyCurve.IKey => ({
+        ({ time, source }: IBasePhaseKey): AutoMovieCoreMotionKeyCurve.IKey => ({
           type: "pass",
           time,
           value: source,
@@ -37,7 +37,7 @@ export function retimeBasePhasePlan(
     context,
   );
   if (!curve.success) return curve;
-  const clock: AutoMovieEngineMotionKeyCurve.IPrepared = curve.value;
+  const clock: AutoMovieCoreMotionKeyCurve.IPrepared = curve.value;
   const opening: IBasePhaseKey = keys[0]!;
   const closing: IBasePhaseKey = keys[keys.length - 1]!;
   const contacts: IAutoMovieMotionHumanContactWindow[] = plan.contacts.map(
@@ -101,7 +101,7 @@ export function retimeBasePhasePlan(
     );
     const upper: IBasePhaseKey = keys[next]!;
     if (source === upper.source) return upper.time;
-    return AutoMovieEngineMath.bracketedRoot(
+    return AutoMovieCoreMath.bracketedRoot(
       (t: number): number => clock.at(t) - source,
       keys[next - 1]!.time,
       upper.time,

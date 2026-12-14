@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieResult, IAutoMovieAffordance } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -44,7 +44,7 @@ describe("createSpectaclesArchetype", (): void => {
       vclose(wear.frame.translation, { x: 0, y: height * 0.4, z: -WORN_PROP_DRAW_THIN / 2 }),
     );
     assert.ok(
-      vclose(AutoMovieEngineQuaternion.rotateVector(wear.frame.rotation, UP), {
+      vclose(AutoMovieCoreQuaternion.rotateVector(wear.frame.rotation, UP), {
         x: 0,
         y: 0,
         z: -1,

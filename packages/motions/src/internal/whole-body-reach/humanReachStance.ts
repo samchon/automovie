@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -61,8 +61,8 @@ export function humanReachStance(
   let farthest: IAutoMovieVector3 = stops[0]!;
   for (const stop of stops)
     if (
-      AutoMovieEngineVector3.distance(stop, shoulder) >
-      AutoMovieEngineVector3.distance(farthest, shoulder)
+      AutoMovieCoreVector3.distance(stop, shoulder) >
+      AutoMovieCoreVector3.distance(farthest, shoulder)
     )
       farthest = stop;
   // The lowering brings the shoulder within the arm of the farthest stop,

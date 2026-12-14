@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftSectionFrame,
@@ -15,7 +15,7 @@ export function readHumanF1RootParent(
   point: AutoMovieVector3Tuple,
 ): [number, number] {
   const frame: IAutoMovieLoftSectionFrame = axis.at(0);
-  const normal: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+  const normal: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
     frame.v,
     frame.u,
   );
@@ -24,21 +24,21 @@ export function readHumanF1RootParent(
     throw new Error(
       "parent raw-coordinate prior requires its actual path2",
     );
-  const speed: number = AutoMovieEngineSolidVector.dot(
+  const speed: number = AutoMovieCoreSolidVector.dot(
     normal,
     jet.first.origin,
   );
   if (Math.abs(speed) === Infinity || speed <= 0)
     throw new Error("parent path coordinate has no positive speed");
-  const q: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+  const q: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
     point,
     frame.origin,
   );
   return [
-    AutoMovieEngineSolidVector.dot(q, normal) / speed,
+    AutoMovieCoreSolidVector.dot(q, normal) / speed,
     Math.atan2(
-      AutoMovieEngineSolidVector.dot(q, frame.v),
-      AutoMovieEngineSolidVector.dot(q, frame.u),
+      AutoMovieCoreSolidVector.dot(q, frame.v),
+      AutoMovieCoreSolidVector.dot(q, frame.u),
     ),
   ];
 }

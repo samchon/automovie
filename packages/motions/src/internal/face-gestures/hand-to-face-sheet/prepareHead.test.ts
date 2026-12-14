@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
@@ -22,7 +22,7 @@ describe("prepareHead", () => {
     const posture: IAutoMovieMotionHumanPosture = motionActionContext(body, {}).entry.posture;
     const head = prepareHead({ body }, "left");
     const here: number = head(posture);
-    const moved: number = head({ ...posture, root: AutoMovieEngineVector3.add(posture.root, { x: 2, y: 0.4, z: -1 }) });
+    const moved: number = head({ ...posture, root: AutoMovieCoreVector3.add(posture.root, { x: 2, y: 0.4, z: -1 }) });
     const turned: number = head({ ...posture, yaw: posture.yaw + 120 });
     assert.ok(Math.abs(moved - here) < 1e-9);
     assert.ok(Math.abs(turned - here) < 1e-9);

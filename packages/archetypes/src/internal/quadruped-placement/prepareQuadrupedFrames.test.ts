@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -33,7 +33,7 @@ describe("prepareQuadrupedFrames", (): void => {
       const upper = frames[k - 1];
       const lower = frames[k];
       assert.ok(above !== undefined && upper !== undefined && lower !== undefined, `${chain[k]} is framed`);
-      const end = AutoMovieEngineQuaternion.rotateVector(upper.rotation, {
+      const end = AutoMovieCoreQuaternion.rotateVector(upper.rotation, {
         x: 0,
         y: length(above),
         z: 0,

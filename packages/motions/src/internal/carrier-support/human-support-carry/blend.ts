@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanSupportCarry,
   IAutoMovieQuaternion,
@@ -28,21 +28,21 @@ export function blend(
 ): IAutoMovieMotionHumanSupportCarry.ICarry {
   if (weight === 0) return from;
   if (weight === 1) return to;
-  const carriedAnchor: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+  const carriedAnchor: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
     from.point(anchor),
     to.point(anchor),
   )(weight);
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareSlerp(
+  const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareSlerp(
     from.turn,
     to.turn,
   )(weight);
   return {
     point: (p: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         carriedAnchor,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           turn,
-          AutoMovieEngineVector3.subtract(p, anchor),
+          AutoMovieCoreVector3.subtract(p, anchor),
         ),
       ),
     turn,

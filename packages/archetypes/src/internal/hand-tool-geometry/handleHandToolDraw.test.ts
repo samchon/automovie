@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -34,8 +34,8 @@ test("stands the handle as a cylinder from the origin up its length", (): void =
 test("grips the upper 0.12 m near the working end, facing -Z along the handle, with the full diameter", (): void => {
   const grip: IAutoMovieAffordance = handle(0.3, 0.015).affordance("grip");
   near(grip.frame.translation, { x: 0, y: 0.3 - 0.06, z: 0 });
-  near(AutoMovieEngineQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: -1 });
-  near(AutoMovieEngineQuaternion.rotateVector(grip.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 });
+  near(AutoMovieCoreQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: -1 });
+  near(AutoMovieCoreQuaternion.rotateVector(grip.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 });
   assert.equal(grip.length, 0.12);
   assert.equal(grip.aperture, 0.03);
   assert.equal(grip.kind, "handle");

@@ -4,7 +4,7 @@ import {
   AutoMovieArchetypeMarks,
   type IAutoMovieArchetypeBand,
 } from "@automovie/archetypes";
-import { AutoMovieEngineAffordanceValidation } from "@automovie/engine";
+import { AutoMovieCoreAffordanceValidation } from "@automovie/core";
 import { ArchetypeRegistry } from "@automovie/gallery";
 import type { IAutoMovieArchetypeError, IAutoMovieMark, IAutoMovieResult } from "@automovie/interface";
 
@@ -124,7 +124,7 @@ export namespace GalleryArchetype {
         affordances: rest.affordances.map(
           (affordance): IGalleryView.IAffordance => {
             const range: { minimum: number | null; maximum: number | null } =
-              AutoMovieEngineAffordanceValidation.affordanceTravelRange(affordance);
+              AutoMovieCoreAffordanceValidation.affordanceTravelRange(affordance);
             const turning: boolean = [
               "hinge",
               "knob",

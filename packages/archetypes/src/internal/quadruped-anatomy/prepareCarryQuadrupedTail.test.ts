@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -47,7 +47,7 @@ describe("prepareCarryQuadrupedTail", (): void => {
   /** A bar's angle from the bar above it, or from its own neutral direction for the first, degrees. */
   function bend(bar: IQuadrupedTailBar, above: IQuadrupedTailBar): number {
     return (
-      (AutoMovieEngineVector3.angleBetween(AutoMovieEngineVector3.subtract(bar.tip, bar.base), AutoMovieEngineVector3.subtract(above.tip, above.base)) * 180) /
+      (AutoMovieCoreVector3.angleBetween(AutoMovieCoreVector3.subtract(bar.tip, bar.base), AutoMovieCoreVector3.subtract(above.tip, above.base)) * 180) /
       Math.PI
     );
   }
@@ -88,7 +88,7 @@ describe("prepareCarryQuadrupedTail", (): void => {
       if (part.id === "tail" || part.id === "tailMiddle" || part.id === "tailTip" || part.transform === null) continue;
       const moved: IAutoMovieModelPart | undefined = carried.parts.find((each: IAutoMovieModelPart): boolean => each.id === part.id);
       assert.ok(moved !== undefined && moved.transform !== null);
-      assert.ok(AutoMovieEngineVector3.distance(moved.transform.translation, part.transform.translation) <= 1e-9, part.id);
+      assert.ok(AutoMovieCoreVector3.distance(moved.transform.translation, part.transform.translation) <= 1e-9, part.id);
     }
   });
 });

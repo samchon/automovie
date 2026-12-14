@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion } from "@automovie/interface";
 
 import { prepareMixHumanPosture } from "./prepareMixHumanPosture";
@@ -38,7 +38,7 @@ const TO: IAutoMovieMotionHumanPosture = {
   limbs: { leftArm: goal(1, false), rightArm: goal(-1, false) },
   rotation: {
     about: { x: 0, y: 1, z: 0 },
-    turn: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
+    turn: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
   },
 };
 

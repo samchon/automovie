@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieRigidTransform,
@@ -14,10 +14,10 @@ export function seatHumanDrivenGrip(
   hand: IAutoMovieRigidTransform,
 ): IAutoMovieMotionHumanPerformanceState.IGrip {
   const offset: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareRelative(hand)(drive.frame(drive.end));
+    AutoMovieCoreRigidTransform.prepareRelative(hand)(drive.frame(drive.end));
   if (grip.inHand === undefined) return { ...grip, start: drive.end, offset };
   const read: NonNullable<IAutoMovieMotionHumanPerformanceState.IGrip["inHand"]> = grip.inHand;
-  const opening: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.inverse(
+  const opening: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.inverse(
     read(drive.end, hand, grip.hand),
   );
   return {
@@ -25,7 +25,7 @@ export function seatHumanDrivenGrip(
     start: drive.end,
     offset,
     inHand: (t, shown, readGrip): IAutoMovieRigidTransform =>
-      AutoMovieEngineRigidTransform.prepareCompose(read(t, shown, readGrip))(
+      AutoMovieCoreRigidTransform.prepareCompose(read(t, shown, readGrip))(
         opening,
       ),
   };

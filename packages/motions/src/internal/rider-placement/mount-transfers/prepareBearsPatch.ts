@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEnginePlanarGeometry,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCorePhysics,
+  AutoMovieCorePlanarGeometry,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMoviePlanarPoint,
   IAutoMovieVector3,
@@ -23,24 +23,24 @@ export function prepareBearsPatch(
 ): (point: IAutoMovieVector3) => boolean {
   const patches = pelvis.map((body: IPrepareMountSeatSolid) => ({
     pose: body.pose,
-    manifold: AutoMovieEnginePhysics.preparePhysicalShapeContactManifold(
+    manifold: AutoMovieCorePhysics.preparePhysicalShapeContactManifold(
       body.shape,
       deck.shape,
       tolerance,
     ),
   }));
-  const hull = AutoMovieEngineMath.prepareConvexHull2D();
+  const hull = AutoMovieCoreMath.prepareConvexHull2D();
   return (point: IAutoMovieVector3): boolean => {
     const patch: IAutoMovieVector3[] = [];
     for (const { pose, manifold } of patches)
       for (const witness of manifold(
-        { ...pose, position: AutoMovieEngineVector3.add(pose.position, point) },
+        { ...pose, position: AutoMovieCoreVector3.add(pose.position, point) },
         deck.pose,
         DOWN,
       ))
         if (
           Math.abs(witness.pointA.y - height) <= tolerance &&
-          AutoMovieEngineVector3.distance(witness.pointA, witness.pointB) <= tolerance
+          AutoMovieCoreVector3.distance(witness.pointA, witness.pointB) <= tolerance
         )
           patch.push(witness.pointA);
     const polygon: IAutoMoviePlanarPoint[] = hull(patch).map(
@@ -48,7 +48,7 @@ export function prepareBearsPatch(
     );
     return (
       polygon.length >= 3 &&
-      AutoMovieEnginePlanarGeometry.pointInPolygon({ x: point.x, y: point.z }, polygon)
+      AutoMovieCorePlanarGeometry.pointInPolygon({ x: point.x, y: point.z }, polygon)
     );
   };
 }

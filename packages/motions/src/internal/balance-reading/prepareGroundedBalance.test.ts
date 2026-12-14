@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBalance,
@@ -43,9 +43,9 @@ describe("prepareGroundedBalance", async (): Promise<void> => {
       const written: IAutoMovieMotionHumanPosture = requireMotionValue(prepareGroundedBalance(body, window, () => [side]))(standing, 1);
       // The same shift read from a support placed for the bearing side alone.
       const support = prepareHumanBalanceSupport(body, [side])(standing);
-      const hull: IAutoMovieVector3[] = AutoMovieEngineMath.prepareConvexHull2D()(support.points);
-      const edge = AutoMovieEngineMath.prepareNearestHullEdge(hull)(support.centre);
-      const nearest = AutoMovieEngineMath.prepareClosestPointOnSegmentXZ(edge.start, edge.end)(support.centre);
+      const hull: IAutoMovieVector3[] = AutoMovieCoreMath.prepareConvexHull2D()(support.points);
+      const edge = AutoMovieCoreMath.prepareNearestHullEdge(hull)(support.centre);
+      const nearest = AutoMovieCoreMath.prepareClosestPointOnSegmentXZ(edge.start, edge.end)(support.centre);
       assert.deepEqual(written.root, {
         x: standing.root.x + window.weight * (nearest.x - support.centre.x),
         y: standing.root.y,
@@ -80,12 +80,12 @@ describe("prepareGroundedBalance", async (): Promise<void> => {
   test("without bearing sides, shifts the hips along the heading onto the soles' hull", (): void => {
     const leaning: IAutoMovieMotionHumanPosture = {
       ...standing,
-      root: AutoMovieEngineVector3.add(standing.root, { x: 0, y: 0, z: 0.3 }),
+      root: AutoMovieCoreVector3.add(standing.root, { x: 0, y: 0, z: 0.3 }),
     };
     const written: IAutoMovieMotionHumanPosture = requireMotionValue(prepareGroundedBalance(body, window))(leaning, 1);
     const direction: IAutoMovieVector3 = humanFrameForward(leaning.yaw);
     const shift = prepareSupportOffset()(prepareHumanBalanceSupport(body)(leaning), direction);
     assert.ok(shift !== null && shift < 0);
-    assert.deepEqual(written.root, AutoMovieEngineVector3.addScaled(leaning.root, direction, window.weight * shift));
+    assert.deepEqual(written.root, AutoMovieCoreVector3.addScaled(leaning.root, direction, window.weight * shift));
   });
 });

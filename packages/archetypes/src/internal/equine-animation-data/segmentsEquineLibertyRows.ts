@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -8,6 +8,6 @@ export function segmentsEquineLibertyRows(
   chain: readonly IAutoMovieVector3[],
 ): readonly number[] {
   return [0, 1, 2, 3].map((k: number): number =>
-    AutoMovieEngineVector3.distance(chain[k]!, chain[k + 1]!),
+    AutoMovieCoreVector3.distance(chain[k]!, chain[k + 1]!),
   );
 }

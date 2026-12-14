@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import type { IHumanArmTrajectoryKnotPosition } from "./IHumanArmTrajectoryKnotPosition";
 import type { IHumanArmTrajectoryRetimePath } from "./IHumanArmTrajectoryRetimePath";
@@ -36,7 +36,7 @@ export function prepareRetimedHumanArmTrajectory(
     const ratio: number = least / span;
   // The times every arm will sample, after the scale t' = (t - s0) · ratio.
     const segment: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareSegment(
+    AutoMovieCoreKeyframeSearch.prepareSegment(
       timed.times.length,
       (index: number): number => timed.times[index]!,
       "next",

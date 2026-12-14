@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -131,7 +131,7 @@ export function prepareSeatedMaterial(
   const right: ReturnType<typeof regions.value> = regions.value([
     "rightUpperLeg",
   ]);
-  const vertical: number = AutoMovieEngineQuaternion.rotateVectorY(
+  const vertical: number = AutoMovieCoreQuaternion.rotateVectorY(
     first.frame.rotation,
     HUMAN_MATERIAL_CONTACT_NORMAL,
   );

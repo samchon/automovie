@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -86,7 +86,7 @@ export function prepareHumanBaseFly<Instant extends string>(
     ? start + WIRE_FLIGHT_LIFT * duration
     : start;
   const arrival: number = land ? end - WIRE_FLIGHT_LIFT * duration : end;
-  const travel: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const travel: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     last,
     first,
   );
@@ -113,7 +113,7 @@ export function prepareHumanBaseFly<Instant extends string>(
   const initial: IAutoMovieQuaternion =
     entry.pose.root?.rotation ?? humanPostureHeading(entry.posture);
   const heading: IAutoMovieQuaternion = humanFrameTurn(yaw + turn);
-  const facing: AutoMovieEngineMotionKeyCurve.IRotationKey[] = [
+  const facing: AutoMovieCoreMotionKeyCurve.IRotationKey[] = [
     { type: "stop", time: release, value: initial },
     { type: "stop", time: start + 0.25 * duration, value: heading },
   ];
@@ -166,7 +166,7 @@ export function prepareHumanBaseFly<Instant extends string>(
       const pose: IAutoMoviePose = at(time);
       const bones = feet.map(pose);
       function key(side: AutoMovieHumanSide): IHumanLimbKey {
-        const foot = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+        const foot = bones[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
         return {
           type: "stop",
           time,
@@ -174,7 +174,7 @@ export function prepareHumanBaseFly<Instant extends string>(
           goal: {
             point: foot.worldPosition,
             rotation: foot.worldRotation,
-            bend: bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
+            bend: bones[AutoMovieCoreBoneIndex[`${side}LowerLeg`]]!.worldPosition,
           },
         };
       }
@@ -249,7 +249,7 @@ export function prepareHumanBaseFly<Instant extends string>(
             bone: toes,
             blend: "replace",
             angles: [
-              ...keys.map(({ time, posture }, index): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+              ...keys.map(({ time, posture }, index): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
                 type: index === 0 ? "stop" : "pass",
                 time,
                 value: {
@@ -299,8 +299,8 @@ export function prepareHumanBaseFly<Instant extends string>(
             pose,
             goal: {
               ...legGoal,
-              point: AutoMovieEngineVector3.add(legGoal.point, shift),
-              bend: AutoMovieEngineVector3.add(legGoal.bend, shift),
+              point: AutoMovieCoreVector3.add(legGoal.point, shift),
+              bend: AutoMovieCoreVector3.add(legGoal.bend, shift),
               rotation: legGoal.rotation!,
             },
           },

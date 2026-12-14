@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
@@ -116,8 +116,8 @@ export function prepareSupportKeyHeels(
       // the heading the swing carried.
       const heading: IAutoMovieVector3 =
         planted || !stated || intended === bones
-          ? AutoMovieEngineVector3.subtract(heel, toes)
-          : AutoMovieEngineVector3.subtract(
+          ? AutoMovieCoreVector3.subtract(heel, toes)
+          : AutoMovieCoreVector3.subtract(
               foot.heel(intended[foot.heelIndex]!),
               intended[foot.toesIndex]!.worldPosition,
             );

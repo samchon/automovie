@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -17,7 +17,7 @@ import {
  * How far a hand's solid reaches past its palm along the palm's normal,
  * metres: the farthest any collider of the hand lies along that normal from
  * the palm's point, read in the hand's rest frame by the collider's support
- * mapping (`AutoMovieEnginePhysics.preparePhysicalShapeSupport`, Gilbert, Johnson
+ * mapping (`AutoMovieCorePhysics.preparePhysicalShapeSupport`, Gilbert, Johnson
  * and Keerthi 1988). Two palms laid face to face, each this far from the plane
  * between them, meet solid to solid there; laid on one point, the solids of
  * two hands pass into each other by twice it. Zero for a hand without
@@ -44,12 +44,12 @@ export function palmExtent(
     };
     for (const shape of segment.shapes) {
       const support: ReturnType<
-        typeof AutoMovieEnginePhysics.preparePhysicalShapeSupport
-      > = AutoMovieEnginePhysics.preparePhysicalShapeSupport(shape);
+        typeof AutoMovieCorePhysics.preparePhysicalShapeSupport
+      > = AutoMovieCorePhysics.preparePhysicalShapeSupport(shape);
       extent = Math.max(
         extent,
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(
+        AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.subtract(
             support(pose, palm.normal),
             palm.point,
           ),

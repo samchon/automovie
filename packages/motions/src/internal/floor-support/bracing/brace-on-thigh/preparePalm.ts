@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -59,7 +59,7 @@ export function preparePalm(
         side,
         "palm",
         "flat",
-      )(neutral)(AutoMovieEngineQuaternion.identity(), hand.normal),
+      )(neutral)(AutoMovieCoreQuaternion.identity(), hand.normal),
     ) + palmSagitta(body);
   const target: IAutoMovieMotionFrameTarget =
     segmentShare === undefined
@@ -81,15 +81,15 @@ export function preparePalm(
     const place: IAutoMovieRigidTransform = frame((): IAutoMovieMotionHumanPosture => posture).pose(
       t,
     );
-    const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const out: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       place.rotation,
       { x: 0, y: 1, z: 0 },
     );
     return {
-      point: AutoMovieEngineVector3.addScaled(place.position, out, standoff),
+      point: AutoMovieCoreVector3.addScaled(place.position, out, standoff),
       rotation: align({
-        normal: AutoMovieEngineVector3.scale(out, -1),
-        forward: AutoMovieEngineQuaternion.rotateVector(place.rotation, {
+        normal: AutoMovieCoreVector3.scale(out, -1),
+        forward: AutoMovieCoreQuaternion.rotateVector(place.rotation, {
           x: 0,
           y: 0,
           z: 1,

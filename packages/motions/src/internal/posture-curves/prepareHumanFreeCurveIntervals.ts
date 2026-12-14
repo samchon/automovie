@@ -1,4 +1,4 @@
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import { AutoMovieCoreRomTolerance } from "@automovie/core";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
@@ -18,7 +18,7 @@ import { prepareHumanSeededKnots } from "./prepareHumanSeededKnots";
  * toward one end, solved when the curve is prepared: placed by AutoKnots
  * (Vitenti et al. 2024, arXiv:2412.13423; `prepareHumanSeededKnots`)
  * on the legs' swivels, to the solver's own angular resolution
- * (`AutoMovieEngineRomTolerance`, degrees), each knot's solve seeded from the knot before it
+ * (`AutoMovieCoreRomTolerance`, degrees), each knot's solve seeded from the knot before it
  * toward the origin. A sub-interval converges only where the paper's criteria
  * hold and its midpoint's actual target, fitted from the sub-interval's knot
  * nearer the origin, meets the original branch, swivel and rotation gates
@@ -110,7 +110,7 @@ export function prepareHumanFreeCurveIntervals({
         IHumanFreeCurveFitAnchor | undefined
       >,
     ): boolean => middle.payload !== undefined || left.payload === undefined,
-    tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
+    tolerance: { kind: "absolute", absolute: AutoMovieCoreRomTolerance },
   });
 
   // The chain from the origin outward, up to the first knot whose fit failed.

@@ -2,9 +2,9 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -52,8 +52,8 @@ import { testAffordance } from "../test/motions/testAffordance";
 describe("prepareHumanGripOnAt", () => {
   test("turns a hand holding an affordance into the arm's goal, contact and freedom", async (): Promise<void> => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const Q: typeof AutoMovieEngineQuaternion = AutoMovieEngineQuaternion;
-    const V: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
+    const Q: typeof AutoMovieCoreQuaternion = AutoMovieCoreQuaternion;
+    const V: typeof AutoMovieCoreVector3 = AutoMovieCoreVector3;
     const rail: IAutoMovieAffordance = testAffordance(
       "rail",
       "handle",

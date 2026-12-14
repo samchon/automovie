@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -122,7 +122,7 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
   const cuffReading = measureHumanThreadOpening(cuffRim);
   if (!cuffReading.success) return cuffReading;
   const cuff = cuffReading.value;
-  const vector: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
+  const vector: typeof AutoMovieCoreVector3 = AutoMovieCoreVector3;
   const forwardFromWaist: IAutoMovieVector3 = vector.subtract(
     cuff.centre,
     waist.centre,
@@ -147,18 +147,18 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
   );
   const heel: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "heel")();
   const localForward: IAutoMovieVector3 = vector.subtract(toe, heel);
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
     localForward,
   );
   if (vector.dot(axis, forward) <= 0)
     return refuse("affordance", "opening", trouser.cuff, "stage the cuff ahead of the seated foot");
   const localCentre: IAutoMovieVector3 = vector.mean([toe, heel]);
-  const offsetFromAnkle: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const offsetFromAnkle: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
     localCentre,
   );
-  const depth: number = body.measure.footLength / 2 + AutoMovieEngineFilmTolerance.SITE;
+  const depth: number = body.measure.footLength / 2 + AutoMovieCoreFilmTolerance.SITE;
   const through = (distance: number): IAutoMovieVector3 =>
     vector.subtract(
       vector.addScaled(cuff.centre, axis, distance),
@@ -261,7 +261,7 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
       const slot: number = bone === `${side}LowerLeg` ? 0 : bone === `${side}Foot` ? 1 : 2;
       const local: IAutoMovieRigidTransform = { position: offset, rotation };
       return shapes.map((shape): ITrouserProbe => {
-        const prepared: ShapeContact = AutoMovieEnginePhysics.prepareShapeContact(shape);
+        const prepared: ShapeContact = AutoMovieCorePhysics.prepareShapeContact(shape);
         const { min, max } = prepared.bounds(ORIGIN);
         return {
           bone,
@@ -269,7 +269,7 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
           slot,
           local,
           prepared,
-          segment: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape),
+          segment: AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape),
           corners: [min.x, max.x].flatMap((x: number) =>
             [min.y, max.y].flatMap((y: number) =>
               [min.z, max.z].map((z: number): IAutoMovieVector3 => ({ x, y, z })))),
@@ -290,7 +290,7 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
     const point: IAutoMovieVector3 | undefined = keyPoints.get(time);
     if (point !== undefined) {
       const foot: IAutoMovieRigidTransform = frames[1]!;
-      const observed: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(foot)(
+      const observed: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(foot)(
         localCentre,
       );
       const distance: number = vector.distance(
@@ -299,9 +299,9 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
       );
       const heading: number = vector.dot(
         axis,
-        AutoMovieEngineQuaternion.rotateVector(foot.rotation, localForward),
+        AutoMovieCoreQuaternion.rotateVector(foot.rotation, localForward),
       );
-      if (distance > AutoMovieEngineFilmTolerance.SITE || heading <= 0)
+      if (distance > AutoMovieCoreFilmTolerance.SITE || heading <= 0)
         footMisses.push({ time, distance, heading });
     }
     // Place every solid, then pose once each wall face some solid's box meets.
@@ -319,7 +319,7 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
       : [];
     for (const [index, probe] of probes.entries()) {
       const contact: IWallGap = clearance(probe, placed[index]!, faces);
-      if (contact.gap < -AutoMovieEngineFilmTolerance.RIGID)
+      if (contact.gap < -AutoMovieCoreFilmTolerance.RIGID)
         blocked.push({ time: offset + time, bone: probe.bone, shape: probe.id, ...contact });
     }
   }

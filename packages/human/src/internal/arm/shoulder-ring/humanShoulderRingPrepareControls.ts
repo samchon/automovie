@@ -1,4 +1,4 @@
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
+import { AutoMovieCoreEnvelope } from "@automovie/core";
 import type {
   IAutoMovieHumanDeltoidCap,
   IAutoMovieHumanShoulderRing,
@@ -26,7 +26,7 @@ export function humanShoulderRingPrepareControls(
   const merged: number = input.oval.glenohumeral[1];
   const span: number = merged - input.axilla;
   const smooth: (ratio: number) => number =
-    AutoMovieEngineEnvelope.prepareSmooth();
+    AutoMovieCoreEnvelope.prepareSmooth();
   return (y: number): number[] => {
     const s: IAutoMovieHumanTrunkSection = humanShoulderGirdleSection(input, y);
     if (y >= input.line.from) return humanTrunkRingControls(s);

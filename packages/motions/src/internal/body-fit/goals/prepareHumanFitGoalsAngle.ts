@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanFitGoals,
   IAutoMovieResolvedBones,
@@ -28,8 +28,8 @@ export function prepareHumanFitGoalsAngle(
   return (bones: IAutoMovieResolvedBones): number => {
     const [u, v]: [IAutoMovieVector3, IAutoMovieVector3] = rays(bones);
     return Math.atan2(
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(u, v)),
-      AutoMovieEngineVector3.dot(u, v),
+      AutoMovieCoreVector3.length(AutoMovieCoreVector3.cross(u, v)),
+      AutoMovieCoreVector3.dot(u, v),
     );
   };
 }

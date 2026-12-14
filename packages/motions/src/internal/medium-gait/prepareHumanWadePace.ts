@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBones,
@@ -29,7 +29,7 @@ export function prepareHumanWadePace(
   bones: IAutoMovieResolvedBones,
   ground: number,
 ): (drag: number) => number {
-  const calibration: number = AutoMovieEngineVector3.length(
+  const calibration: number = AutoMovieCoreVector3.length(
     prepareSum(body, { surface: ground + WADE_DEPTH })(bones, FORWARD).drag,
   );
   return (drag: number): number => (drag === 0

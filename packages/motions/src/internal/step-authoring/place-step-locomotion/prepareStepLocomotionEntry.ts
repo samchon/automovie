@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionPlan,
@@ -33,7 +33,7 @@ export function prepareStepLocomotionEntry(
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanEntryState.IFoot {
       const bone: IAutoMovieResolvedBone =
-        feet[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+        feet[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
       return {
         ankle: bone.worldPosition,
         rotation: bone.worldRotation,

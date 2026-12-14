@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { AutoMovieEngineModelValidation } from "@automovie/engine";
+import { AutoMovieCoreModelValidation } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -128,7 +128,7 @@ describe("buildFieldGun", (): void => {
       const rise: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(posed.affordance("muzzle").frame, "y");
       if (!(rise.y > last)) findings.push(`at ${degrees} the muzzle does not rise with the screw`);
       last = rise.y;
-      if (!AutoMovieEngineModelValidation.validateModel({ model: posed }).success)
+      if (!AutoMovieCoreModelValidation.validateModel({ model: posed }).success)
         findings.push(`the pose at ${degrees} degrees is refused`);
     }
     assert.deepEqual(findings, []);

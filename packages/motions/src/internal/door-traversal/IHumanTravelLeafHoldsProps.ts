@@ -19,7 +19,7 @@ import type {
  * posture, as an IK job reports whether its target was reached (ozz-animation's
  * `IKTwoBoneJob`): its wrist within `HOLD` farther from the grasp than at the
  * take, and its hand's turn from the fit at the take within the turn the arm's
- * planner holds a fixed grasp to (`AutoMovieEngineRomTolerance`,
+ * planner holds a fixed grasp to (`AutoMovieCoreRomTolerance`,
  * `HumanArmTrajectoryTerms.TURN`). The take itself is the reach's to make: a
  * handle below or beyond the standing reach is met by the reach's own recourse,
  * and the walk keeps the take relation, so it cannot mend a take. The swing is

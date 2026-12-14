@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -29,35 +29,35 @@ export function prepareFixedSeatGrounded(
   ): boolean => {
     const bones: IAutoMovieResolvedBones = read(pose);
     const stands: readonly IStand[] = [
-      { foot: bones[AutoMovieEngineBoneIndex.leftFoot]!, goal: limbs.leftLeg },
-      { foot: bones[AutoMovieEngineBoneIndex.rightFoot]!, goal: limbs.rightLeg },
+      { foot: bones[AutoMovieCoreBoneIndex.leftFoot]!, goal: limbs.leftLeg },
+      { foot: bones[AutoMovieCoreBoneIndex.rightFoot]!, goal: limbs.rightLeg },
     ];
     for (const { foot, goal } of stands) {
       if (!goal?.planted || goal.contact === undefined || goal.rotation === undefined)
         return false;
-      const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const ankle: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         foot.worldPosition,
         goal.point,
       );
-      const sole: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const sole: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         ankle,
-        AutoMovieEngineVector3.subtract(
-          AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreVector3.subtract(
+          AutoMovieCoreQuaternion.rotateVector(
             foot.worldRotation,
             goal.contact,
           ),
-          AutoMovieEngineQuaternion.rotateVector(goal.rotation, goal.contact),
+          AutoMovieCoreQuaternion.rotateVector(goal.rotation, goal.contact),
         ),
       );
       // The allowed arc is the rig's angular resolution over the whole leg
       // and the sole lever, in the same order used for pelvic swing admission.
       const precision: number =
-        (leg + AutoMovieEngineVector3.length(goal.contact)) *
-        AutoMovieEngineRomTolerance *
-        AutoMovieEngineQuaternion.DEG2RAD;
+        (leg + AutoMovieCoreVector3.length(goal.contact)) *
+        AutoMovieCoreRomTolerance *
+        AutoMovieCoreQuaternion.DEG2RAD;
       if (
-        AutoMovieEngineVector3.length(ankle) > precision ||
-        AutoMovieEngineVector3.length(sole) > precision
+        AutoMovieCoreVector3.length(ankle) > precision ||
+        AutoMovieCoreVector3.length(sole) > precision
       )
         return false;
     }

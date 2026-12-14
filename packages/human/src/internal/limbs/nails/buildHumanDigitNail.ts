@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftPoint } from "@automovie/engine";
+import { AutoMovieCoreLoftPoint } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
@@ -117,7 +117,7 @@ export function buildHumanDigitNail(
     (_: unknown, i: number): AutoMovieVector3Tuple[] => {
       const station: number = i === rows - 1 ? end : first + pitch * i;
       const at: (phase: number) => AutoMovieVector3Tuple =
-        humanCalibratedSection(AutoMovieEngineLoftPoint.sampler(chain, station));
+        humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(chain, station));
       return Array.from(
         { length: phaseSamples },
         (_: unknown, j: number): AutoMovieVector3Tuple =>

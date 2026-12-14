@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -27,11 +27,11 @@ export function prepareReaders(
   const knee: AutoMovieHumanoidBone = left ? "leftLowerLeg" : "rightLowerLeg";
   const toe: AutoMovieHumanoidBone = left ? "leftToes" : "rightToes";
   const footAt: number = left
-    ? AutoMovieEngineBoneIndex.leftFoot
-    : AutoMovieEngineBoneIndex.rightFoot;
+    ? AutoMovieCoreBoneIndex.leftFoot
+    : AutoMovieCoreBoneIndex.rightFoot;
   const kneeAt: number = left
-    ? AutoMovieEngineBoneIndex.leftLowerLeg
-    : AutoMovieEngineBoneIndex.rightLowerLeg;
+    ? AutoMovieCoreBoneIndex.leftLowerLeg
+    : AutoMovieCoreBoneIndex.rightLowerLeg;
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body, [foot]);
   const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [

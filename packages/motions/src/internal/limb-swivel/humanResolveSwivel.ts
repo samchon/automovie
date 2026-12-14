@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBody,
@@ -50,7 +50,7 @@ export function humanResolveSwivel(
   ): string {
     const posture = { root: { x: 0, y: 0, z: 0 }, yaw: 0 };
     const shoulder: IAutoMovieVector3 =
-      body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!;
+      body.rest[AutoMovieCoreBoneIndex.leftUpperArm]!;
     const fixed: Pick<IAutoMovieMotionHumanBend.ISolve, "body" | "side"> = {
       body,
       side: "left",
@@ -72,8 +72,8 @@ export function humanResolveSwivel(
       AutoMovieMotionHumanBend.prepareSolve(fixed)(moment);
     if (!result.success) return "out of reach";
     const solved: IAutoMovieVector3 = result.value;
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(moment.point, shoulder),
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(moment.point, shoulder),
     );
     const across: (p: IAutoMovieVector3) => IAutoMovieVector3 = prepareAcross(
       shoulder,
@@ -85,7 +85,7 @@ export function humanResolveSwivel(
           -1,
           Math.min(
             1,
-            AutoMovieEngineVector3.dot(across(solved), across(preset)),
+            AutoMovieCoreVector3.dot(across(solved), across(preset)),
           ),
         ),
       ) *
@@ -116,11 +116,11 @@ function prepareAcross(
   axis: IAutoMovieVector3,
 ): (p: IAutoMovieVector3) => IAutoMovieVector3 {
   return (p: IAutoMovieVector3): IAutoMovieVector3 => {
-    const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(p, shoulder);
-    return AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
+    const v: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(p, shoulder);
+    return AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(
         v,
-        AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(v, axis)),
+        AutoMovieCoreVector3.scale(axis, AutoMovieCoreVector3.dot(v, axis)),
       ),
     );
   };

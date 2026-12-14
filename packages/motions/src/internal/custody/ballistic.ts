@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -12,7 +12,7 @@ export function ballistic(
 ): IAutoMovieVector3 {
   return {
     x: (target.x - point.x) / t,
-    y: (target.y - point.y + 0.5 * AutoMovieEngineGravity.STANDARD * t * t) / t,
+    y: (target.y - point.y + 0.5 * AutoMovieCoreGravity.STANDARD * t * t) / t,
     z: (target.z - point.z) / t,
   };
 }

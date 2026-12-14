@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineEnvelope,
-  AutoMovieEngineNaturalSpline,
-} from "@automovie/engine";
+  AutoMovieCoreEnvelope,
+  AutoMovieCoreNaturalSpline,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLegLaw,
   IAutoMovieNaturalCubicSpline,
@@ -20,10 +20,10 @@ export function humanLegLawPrepareBare(
 ): (u: number) => IAutoMovieHumanLegLaw.IBare {
   const L: number = family.length;
   const smooth: (ratio: number) => number =
-    AutoMovieEngineEnvelope.prepareSmooth();
+    AutoMovieCoreEnvelope.prepareSmooth();
   return (u: number): IAutoMovieHumanLegLaw.IBare => {
     function value(s: IAutoMovieNaturalCubicSpline): number {
-      return AutoMovieEngineNaturalSpline.evaluate(s, u);
+      return AutoMovieCoreNaturalSpline.evaluate(s, u);
     }
     const radii: number[] = humanLegLawUnit(family.shape, u);
     const R: number =

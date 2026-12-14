@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematicsJointRotation } from "@automovie/engine";
+import { AutoMovieCoreKinematicsJointRotation } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedJointAngles,
@@ -15,8 +15,8 @@ export function prepareBlendHumanJointReadRotation({
   blended: IAutoMovieQuaternion,
 ) => readonly [number, number, number] {
   const decompose: ReturnType<
-    typeof AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation
-  > = AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
+    typeof AutoMovieCoreKinematicsJointRotation.prepareDecomposeJointRotation
+  > = AutoMovieCoreKinematicsJointRotation.prepareDecomposeJointRotation(
     basis,
     rest,
     domain,

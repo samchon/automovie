@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -195,7 +195,7 @@ export function prepareHumanMeetingLink<Instant extends string>(
   }
   const sites: readonly IHumanMeetingLinkSite[] = admitted.map(
     ({ surface }): IHumanMeetingLinkSite => ({
-      bone: AutoMovieEngineBoneIndex[surface.bone],
+      bone: AutoMovieCoreBoneIndex[surface.bone],
       place: prepareHumanBoneSurfaceFrame(surface),
     }),
   );

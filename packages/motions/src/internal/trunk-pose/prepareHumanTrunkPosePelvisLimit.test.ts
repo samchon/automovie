@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -13,8 +13,8 @@ describe("prepareHumanTrunkPosePelvisLimit", async () => {
   const limit = prepareHumanTrunkPosePelvisLimit(body);
   const { thigh, shank } = body.measure;
   const root = { x: 0, y: body.measure.hipHeight, z: 0 };
-  const leftHip = body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!;
-  const rightHip = body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!;
+  const leftHip = body.rest[AutoMovieCoreBoneIndex.leftUpperLeg]!;
+  const rightHip = body.rest[AutoMovieCoreBoneIndex.rightUpperLeg]!;
   const ankles = (ahead: number, drop: number): Record<"left" | "right", IAutoMovieVector3> => ({
     left: { x: leftHip.x, y: root.y + leftHip.y - drop, z: leftHip.z + ahead },
     right: { x: rightHip.x, y: root.y + rightHip.y - drop, z: rightHip.z + ahead },

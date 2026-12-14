@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -40,7 +40,7 @@ const NEXT: Record<(typeof SEGMENTS)[number], "LowerLeg" | "Foot" | "Toes"> = {
 
 /** A bone's world joint. */
 function joint(bones: IAutoMovieResolvedBones, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-  const { x, y, z } = bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+  const { x, y, z } = bones[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
   return { x, y, z };
 }
 
@@ -162,11 +162,11 @@ describe("AutoMovieMotionHumanStrike.kick", () => {
           joint(display(read(t, [], undefined, kicked.entry.posture)).bones, support).y;
         const planted: number = ankle(0);
         assert.ok(
-          joint(bones, support).y - planted > AutoMovieEngineFilmTolerance.SITE,
+          joint(bones, support).y - planted > AutoMovieCoreFilmTolerance.SITE,
           `the support heel is raised at impact: the ankle ${(joint(bones, support).y - planted).toFixed(4)} m above its plant`,
         );
         assert.ok(
-          Math.abs(ankle(motion.end) - planted) <= AutoMovieEngineFilmTolerance.SITE,
+          Math.abs(ankle(motion.end) - planted) <= AutoMovieCoreFilmTolerance.SITE,
           `the support heel is down by the end: the ankle ${(ankle(motion.end) - planted).toFixed(4)} m off its plant`,
         );
       }

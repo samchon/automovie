@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -158,7 +158,7 @@ export function bearingBear<Instant extends string>(
             align: "contact",
             freedom: {
               type: "slab",
-              normal: AutoMovieEngineVector3.normalize(
+              normal: AutoMovieCoreVector3.normalize(
                 prepareOffset(
                   context.body,
                   props.effector.side,

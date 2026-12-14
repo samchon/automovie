@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieEngineKernelError,
-  IAutoMovieEngineMotionPlan,
-} from "@automovie/engine";
+  IAutoMovieCoreKernelError,
+  IAutoMovieCoreMotionPlan,
+} from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieErrorLocation,
@@ -21,7 +21,7 @@ import { describePropMotionFinding } from "./describePropMotionFinding";
 export function bindPropResult<Link extends string, Cause extends string>(
   entity: IAutoMovieEntity<Link>,
   act: string,
-  motion: IAutoMovieResult<IAutoMovieEngineMotionPlan | null, IAutoMovieEngineKernelError<Cause>>,
+  motion: IAutoMovieResult<IAutoMovieCoreMotionPlan | null, IAutoMovieCoreKernelError<Cause>>,
   time: number,
   origin: IAutoMovieErrorLocation,
   placement?: IAutoMovieRigidTransform,
@@ -30,8 +30,8 @@ export function bindPropResult<Link extends string, Cause extends string>(
   entity: IAutoMovieEntity<Link>,
   act: string,
   motion: IAutoMovieResult<
-    IAutoMovieEngineMotionPlan | null,
-    IAutoMovieEngineKernelError<Cause> | IAutoMovieTrajectoryIntegrationError
+    IAutoMovieCoreMotionPlan | null,
+    IAutoMovieCoreKernelError<Cause> | IAutoMovieTrajectoryIntegrationError
   >,
   time: number,
   origin: IAutoMovieErrorLocation,
@@ -44,8 +44,8 @@ export function bindPropResult<Link extends string, Cause extends string>(
   entity: IAutoMovieEntity<Link>,
   act: string,
   motion: IAutoMovieResult<
-    IAutoMovieEngineMotionPlan | null,
-    IAutoMovieEngineKernelError<Cause> | IAutoMovieTrajectoryIntegrationError
+    IAutoMovieCoreMotionPlan | null,
+    IAutoMovieCoreKernelError<Cause> | IAutoMovieTrajectoryIntegrationError
   >,
   time: number,
   origin: IAutoMovieErrorLocation,
@@ -55,7 +55,7 @@ export function bindPropResult<Link extends string, Cause extends string>(
   IAutoMovieMotionProp.IError<Cause> | IAutoMovieTrajectoryIntegrationError
 > {
   function finding(
-    error: IAutoMovieEngineKernelError<Cause> | IAutoMovieTrajectoryIntegrationError,
+    error: IAutoMovieCoreKernelError<Cause> | IAutoMovieTrajectoryIntegrationError,
   ): IAutoMovieMotionProp.IError<Cause> | IAutoMovieTrajectoryIntegrationError {
     return error.domain === "trajectory-integration"
       ? {

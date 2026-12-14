@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -101,9 +101,9 @@ export function prepare(
         const posture: IAutoMovieMotionHumanPosture = read(t);
         return (
           Math.max(
-            AutoMovieEngineVector3.distance(rootAt(t), root(posture)),
-            AutoMovieEngineVector3.distance(ankleAt(t), ankle(posture)),
-          ) / AutoMovieEngineFilmTolerance.REFINEMENT
+            AutoMovieCoreVector3.distance(rootAt(t), root(posture)),
+            AutoMovieCoreVector3.distance(ankleAt(t), ankle(posture)),
+          ) / AutoMovieCoreFilmTolerance.REFINEMENT
         );
       };
     },
@@ -215,12 +215,12 @@ export function prepare(
       display(sample(t, [], undefined, context.entry.posture)),
     );
     for (const leg of PREPARE_STEP_FOOTWORK_SIDES) {
-      const actual: IAutoMovieVector3 = shown[AutoMovieEngineBoneIndex[`${leg}Foot`]]!.worldPosition;
-      const miss: number = AutoMovieEngineVector3.distance(
+      const actual: IAutoMovieVector3 = shown[AutoMovieCoreBoneIndex[`${leg}Foot`]]!.worldPosition;
+      const miss: number = AutoMovieCoreVector3.distance(
         actual,
         prepareStepFootworkGoal(posture, leg).point,
       );
-      if (miss > AutoMovieEngineFilmTolerance.SITE)
+      if (miss > AutoMovieCoreFilmTolerance.SITE)
         return withContactWarnings(refuseHumanMotion({
           kind: "reach",
           axis,

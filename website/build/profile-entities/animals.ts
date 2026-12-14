@@ -4,7 +4,7 @@ import {
   AutoMovieArchetypeHorse,
   AutoMovieArchetypeQuadrupedEntity,
 } from "@automovie/archetypes";
-import { AutoMovieEngineEntity, AutoMovieEngineMotionPath, AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
+import { AutoMovieCoreEntity, AutoMovieCoreMotionPath, AutoMovieCoreMotionTrajectoryPlanner } from "@automovie/core";
 import type { IAutoMovieMotionCycle, IAutoMovieVector3 } from "@automovie/interface";
 import {
   AutoMovieMotionCrab,
@@ -35,7 +35,7 @@ function stride(cycle: IAutoMovieMotionCycle, duration: number = window.end): IP
 /** One pair per segment behind a legless head, following a straight metre. */
 function myriapod(): IProfileEntityPlan {
   const plan = admitted(AutoMovieMotionInvertebrate.myriapodTravel({
-    path: admitted(AutoMovieEngineMotionPath.prepare({
+    path: admitted(AutoMovieCoreMotionPath.prepare({
       points: [origin.position, { x: 0, y: 0, z: 1 }], join: "straight",
     })),
     head: (t: number): number => 0.5 + t / 8,
@@ -68,7 +68,7 @@ function swim(kind: "pulse" | "jet"): IProfileEntityPlan {
 
 /** A level three-metre run at a steady walk. */
 function straight() {
-  return admitted(AutoMovieEngineMotionTrajectoryPlanner.plan({
+  return admitted(AutoMovieCoreMotionTrajectoryPlanner.plan({
     start: { x: 0, z: 0, heading: 0 }, legs: [{ kind: "straight", length: 3 }],
     cruise: 1.5, startSpeed: 1.5, endSpeed: 1.5,
   }));
@@ -105,7 +105,7 @@ function hoof(): IProfileEntityPlan {
   const stance = footfalls.stances.findIndex(({ start, end }) => plan.start < start && start < end && end < plan.end);
   const contact = footfalls.stances[stance];
   if (!contact) throw new Error("No complete hoof contact");
-  const sole = AutoMovieEngineEntity.prepare(entity).pose(plan.pose(contact.start)).effectors[contact.effector]!;
+  const sole = AutoMovieCoreEntity.prepare(entity).pose(plan.pose(contact.start)).effectors[contact.effector]!;
   const { x, z, outline } = patch(sole.position);
   const surface = admitted(AutoMovieMotionLegged.imprint({
     movement, ground, material, contacts: [{ stance, load: 120, outline }],
@@ -117,11 +117,11 @@ function hoof(): IProfileEntityPlan {
 function tyres(): IProfileEntityPlan {
   const car = admitted(AutoMovieArchetypeCar.create({ kind: "sedan" }));
   const vehicle = AutoMovieArchetypeCar.vehicle(car);
-  const entity = AutoMovieEngineEntity.fromModel(car);
+  const entity = AutoMovieCoreEntity.fromModel(car);
   const plan = admitted(AutoMovieMotionVehicle.drive({ entity, vehicle, trajectory: straight() }));
   const start = 0.5;
   const wheels = vehicle.wheels.map(({ spin }) => spin);
-  const links = AutoMovieEngineEntity.prepare(entity).links!(wheels)(plan.pose(start));
+  const links = AutoMovieCoreEntity.prepare(entity).links!(wheels)(plan.pose(start));
   const marks = vehicle.wheels.map(({ spin }) => ({ wheel: spin, ...patch(links[spin]!.position) }));
   const surface = admitted(AutoMovieMotionVehicle.imprint({
     vehicle, plan, ground, material,

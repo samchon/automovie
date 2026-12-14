@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -29,11 +29,11 @@ export function open(
     const bone: AutoMovieHumanoidBone =
       `${side}Thumb${part}` as AutoMovieHumanoidBone;
     const swung: number =
-      AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
+      AutoMovieCoreKinematics.prepareClampJointToSkeletonOf(
         bone,
         body.skeleton,
       )({ bone, flexion: -180, abduction: 0, twist: 0 }).flexion ?? 0;
-    const clinical: number | undefined = AutoMovieEngineKinematics.getConstraint(
+    const clinical: number | undefined = AutoMovieCoreKinematics.getConstraint(
       bone,
       readHumanBone(body, bone)?.constraint ?? null,
     )?.flexion?.min;

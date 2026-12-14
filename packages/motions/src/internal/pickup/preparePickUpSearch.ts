@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -275,7 +275,7 @@ export function preparePickUpSearch(
         tips.every(
           (tip: IAutoMovieVector3): boolean =>
             wrist.point.y +
-              AutoMovieEngineQuaternion.rotateVector(wrist.rotation, tip).y >=
+              AutoMovieCoreQuaternion.rotateVector(wrist.rotation, tip).y >=
             floor,
         )) &&
       (!wraps || closes(wrist));

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -98,8 +98,8 @@ export function createMotorcycleArchetype(
     builder.rod(
       name,
       r,
-      AutoMovieEngineVector3.create(-0.05, r, z),
-      AutoMovieEngineVector3.create(0.05, r, z),
+      AutoMovieCoreVector3.create(-0.05, r, z),
+      AutoMovieCoreVector3.create(0.05, r, z),
       {
         color: "#22262b",
         surface: "rubber",
@@ -107,12 +107,12 @@ export function createMotorcycleArchetype(
     );
 
   // The seat is behind the middle, and a scooter's floorboard ahead of it.
-  const seat: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const seat: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     d.seatHeight,
     -half * 0.35,
   );
-  const board: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const board: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     d.footrestHeight,
     seat.z + 0.45,
@@ -129,15 +129,15 @@ export function createMotorcycleArchetype(
   const top: number = d.seatHeight - 0.06;
   builder.box(
     "body",
-    AutoMovieEngineVector3.create(0.3, top - under, front - rear),
-    AutoMovieEngineVector3.create(0, (top + under) / 2, (front + rear) / 2),
+    AutoMovieCoreVector3.create(0.3, top - under, front - rear),
+    AutoMovieCoreVector3.create(0, (top + under) / 2, (front + rear) / 2),
     { color: "#a33a2c" },
   );
   builder.rod(
     "fork",
     0.025,
-    AutoMovieEngineVector3.create(0, nose, half),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(0, nose, half),
+    AutoMovieCoreVector3.create(
       0,
       d.seatHeight + MOTORCYCLE_FORK.rise,
       half - MOTORCYCLE_FORK.back,
@@ -148,19 +148,19 @@ export function createMotorcycleArchetype(
   // The seat on the body, and the handlebar above the fork.
   builder.box(
     "seat",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       MOTORCYCLE_SEAT.width,
       0.06,
       MOTORCYCLE_SEAT.depth,
     ),
-    AutoMovieEngineVector3.create(0, seat.y - 0.03, seat.z),
+    AutoMovieCoreVector3.create(0, seat.y - 0.03, seat.z),
     { color: "#22262b" },
   );
   builder.affordance({
     id: "seat",
     kind: "seat",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         seat.y,
         seat.z + MOTORCYCLE_SEAT.depth / 2,
@@ -178,7 +178,7 @@ export function createMotorcycleArchetype(
         ? { left: "leftFloorboard", right: "rightFloorboard" }
         : { left: "leftFootrest", right: "rightFootrest" },
   });
-  const bar: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const bar: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     d.seatHeight + 0.22,
     half - 0.32,
@@ -186,8 +186,8 @@ export function createMotorcycleArchetype(
   builder.rod(
     "handlebar",
     d.gripDiameter / 2,
-    AutoMovieEngineVector3.create(-d.width / 2, bar.y, bar.z),
-    AutoMovieEngineVector3.create(d.width / 2, bar.y, bar.z),
+    AutoMovieCoreVector3.create(-d.width / 2, bar.y, bar.z),
+    AutoMovieCoreVector3.create(d.width / 2, bar.y, bar.z),
     { color: "#55595f" },
   );
   for (const [id, sign] of [
@@ -199,7 +199,7 @@ export function createMotorcycleArchetype(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           sign * (d.width / 2 - 0.06),
           bar.y,
           bar.z,
@@ -215,8 +215,8 @@ export function createMotorcycleArchetype(
   if (kind === "scooter") {
     builder.box(
       "floorboard",
-      AutoMovieEngineVector3.create(0.4, 0.03, 0.4),
-      AutoMovieEngineVector3.create(0, board.y - 0.015, board.z),
+      AutoMovieCoreVector3.create(0.4, 0.03, 0.4),
+      AutoMovieCoreVector3.create(0, board.y - 0.015, board.z),
       { color: "#55595f" },
     );
 
@@ -224,8 +224,8 @@ export function createMotorcycleArchetype(
     const crown: number = d.seatHeight + 0.1;
     builder.box(
       "shield",
-      AutoMovieEngineVector3.create(0.4, crown - under, 0.04),
-      AutoMovieEngineVector3.create(0, (crown + under) / 2, board.z + 0.2),
+      AutoMovieCoreVector3.create(0.4, crown - under, 0.04),
+      AutoMovieCoreVector3.create(0, (crown + under) / 2, board.z + 0.2),
       { color: "#a33a2c" },
     );
     builder.affordance({
@@ -244,7 +244,7 @@ export function createMotorcycleArchetype(
         id,
         kind: "surface",
         frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieEngineVector3.create(sign * 0.1, board.y, board.z),
+          AutoMovieCoreVector3.create(sign * 0.1, board.y, board.z),
         ),
         extent: null,
       });
@@ -253,7 +253,7 @@ export function createMotorcycleArchetype(
       ["leftFootrest", 1],
       ["rightFootrest", -1],
     ] as const) {
-      const peg: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      const peg: IAutoMovieVector3 = AutoMovieCoreVector3.create(
         sign * 0.25,
         d.footrestHeight,
         seat.z + 0.05,
@@ -261,12 +261,12 @@ export function createMotorcycleArchetype(
       builder.rod(
         `peg-${sign === 1 ? "left" : "right"}`,
         MOTORCYCLE_PEG,
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           sign * 0.15,
           peg.y - MOTORCYCLE_PEG,
           peg.z,
         ),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           sign * 0.3,
           peg.y - MOTORCYCLE_PEG,
           peg.z,

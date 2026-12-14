@@ -1,4 +1,4 @@
-import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
+import { AutoMovieCoreDefaultHumanoidRom } from "@automovie/core";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieMotionHumanPosture,
@@ -21,11 +21,11 @@ export function prepareTaken(): (
   const share: number = HUMAN_TRUNK_POSE_CHEST;
   const chest: IAutoMovieAngleRange = humanSupportAimTwist(
     "chest",
-    AutoMovieEngineDefaultHumanoidRom.chest?.twist,
+    AutoMovieCoreDefaultHumanoidRom.chest?.twist,
   );
   const spine: IAutoMovieAngleRange = humanSupportAimTwist(
     "spine",
-    AutoMovieEngineDefaultHumanoidRom.spine?.twist,
+    AutoMovieCoreDefaultHumanoidRom.spine?.twist,
   );
   return (
     joints: IAutoMovieMotionHumanPosture["joints"],

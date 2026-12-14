@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanSeatedReach,
@@ -29,26 +29,26 @@ export function readHumanSeatedReachJointRooms(
   if (role.seated !== true) return [];
   function range(bone: AutoMovieHumanoidBone): number | null {
     return (
-      AutoMovieEngineKinematics.getConstraint(
+      AutoMovieCoreKinematics.getConstraint(
         bone,
         readHumanBone(role.body, bone)?.constraint ?? null,
       )?.flexion?.max ?? null
     );
   }
   function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-    return role.bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+    return role.bones[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
   }
   const hips: IAutoMovieVector3 = at("hips");
   const chest: IAutoMovieVector3 = at("chest");
-  const down: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(hips, chest),
+  const down: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(hips, chest),
   );
-  const thigh: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(at("leftLowerLeg"), at("leftUpperLeg")),
+  const thigh: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(at("leftLowerLeg"), at("leftUpperLeg")),
   );
   const hip: number =
     (Math.acos(
-      Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(down, thigh))),
+      Math.max(-1, Math.min(1, AutoMovieCoreVector3.dot(down, thigh))),
     ) *
       180) /
     Math.PI;
@@ -62,7 +62,7 @@ export function readHumanSeatedReachJointRooms(
   };
   // The spine joints the rig has (an upper chest is optional).
   const spine: readonly AutoMovieHumanoidBone[] = HUMAN_SEATED_REACH_SPINE.filter(
-    (bone: AutoMovieHumanoidBone): boolean => role.bones[AutoMovieEngineBoneIndex[bone]] !== undefined,
+    (bone: AutoMovieHumanoidBone): boolean => role.bones[AutoMovieCoreBoneIndex[bone]] !== undefined,
   );
   const joints: IAutoMovieMotionHumanSeatedReach.IJoint[] = [
     { bone: "hips", room: Math.max(0, (range("leftUpperLeg") ?? hip) - hip) },
@@ -76,21 +76,21 @@ export function readHumanSeatedReachJointRooms(
     const maximum: number = range(bone) ?? 0;
     const point: IAutoMovieVector3 = current ?? spinePoint(bone);
     const next: IAutoMovieVector3 = spinePoint(spine[k + 1] ?? "neck");
-    const below: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const below: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       point,
       before,
     );
-    const above: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const above: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       next,
       point,
     );
     const flexion: number =
       (Math.atan2(
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.cross(below, above),
+        AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.cross(below, above),
           left,
         ),
-        AutoMovieEngineVector3.dot(below, above),
+        AutoMovieCoreVector3.dot(below, above),
       ) *
         180) /
       Math.PI;

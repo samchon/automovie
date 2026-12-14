@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBodyFitTypes,
@@ -24,7 +24,7 @@ export function admittedFit(
           Math.abs(separation) <=
           (bone === seatBone
             ? PREPARE_COUPLED_MOUNT_PRECISION
-            : AutoMovieEngineFilmTolerance.SITE),
+            : AutoMovieCoreFilmTolerance.SITE),
       ))
   );
 }

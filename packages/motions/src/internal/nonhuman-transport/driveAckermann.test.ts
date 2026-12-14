@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionGround,
   IAutoMovieMotionPose,
@@ -403,14 +403,14 @@ describe("driveAckermann", () => {
       const from = pose(here, TRAJECTORY, t0).root;
       const to = pose(there, away, t0).root;
       // The rigid motion that takes the first start to the second.
-      const turn = AutoMovieEngineQuaternion.multiply(to.rotation, AutoMovieEngineQuaternion.inverse(from.rotation));
-      const turned = AutoMovieEngineQuaternion.rotateVector(turn, from.position);
+      const turn = AutoMovieCoreQuaternion.multiply(to.rotation, AutoMovieCoreQuaternion.inverse(from.rotation));
+      const turned = AutoMovieCoreQuaternion.rotateVector(turn, from.position);
       const shift = { x: to.position.x - turned.x, y: to.position.y - turned.y, z: to.position.z - turned.z };
       for (const t of TIMES) {
         const a = pose(here, TRAJECTORY, t);
         const b = pose(there, away, t);
-        const moved = AutoMovieEngineQuaternion.rotateVector(turn, a.root.position);
-        const rotation = AutoMovieEngineQuaternion.multiply(turn, a.root.rotation);
+        const moved = AutoMovieCoreQuaternion.rotateVector(turn, a.root.position);
+        const rotation = AutoMovieCoreQuaternion.multiply(turn, a.root.rotation);
         for (const axis of ["x", "y", "z"] as const)
           assert.ok(near(b.root.position[axis], shift[axis] + moved[axis], 1e-9), `position at ${t}`);
         // q and −q are the same turn.
@@ -454,12 +454,12 @@ describe("driveAckermann", () => {
       trajectory: IAutoMovieMotionTrajectory.IPlan,
       t: number,
     ): { pitch: number; roll: number } {
-      const offset = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(trajectory.at(t).placement.rotation),
+      const offset = AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.inverse(trajectory.at(t).placement.rotation),
         pose(driven, trajectory, t).root.rotation,
       );
-      const forward = AutoMovieEngineQuaternion.rotateVector(offset, { x: 0, y: 0, z: 1 });
-      const up = AutoMovieEngineQuaternion.rotateVector(offset, { x: 0, y: 1, z: 0 });
+      const forward = AutoMovieCoreQuaternion.rotateVector(offset, { x: 0, y: 0, z: 1 });
+      const up = AutoMovieCoreQuaternion.rotateVector(offset, { x: 0, y: 1, z: 0 });
       return { pitch: Math.atan2(-forward.y, forward.z) * DEG, roll: Math.atan2(-up.x, up.y) * DEG };
     }
 

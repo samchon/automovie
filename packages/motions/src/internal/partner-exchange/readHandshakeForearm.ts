@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -28,7 +28,7 @@ export function readHandshakeForearm(
     side,
     "palm",
   )().point;
-  return AutoMovieEngineVector3.length({
+  return AutoMovieCoreVector3.length({
     ...socket,
     x: socket.x + (side === "left" ? 1 : -1) * body.measure.forearm,
   });

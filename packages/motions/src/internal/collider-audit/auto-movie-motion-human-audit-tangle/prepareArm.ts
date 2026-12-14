@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  type AutoMovieEnginePhysics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+  type AutoMovieCorePhysics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanAuditTangle,
@@ -65,8 +65,8 @@ export function prepareArm(
   const m: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
   const upper: number =
     side === "left"
-      ? AutoMovieEngineBoneIndex.leftUpperArm
-      : AutoMovieEngineBoneIndex.rightUpperArm;
+      ? AutoMovieCoreBoneIndex.leftUpperArm
+      : AutoMovieCoreBoneIndex.rightUpperArm;
 
   // The pairs the reading visits, in the order it visits them.
   const pairs: readonly IArmPair[] = armPairs(m, side, among);
@@ -142,7 +142,7 @@ export function prepareArm(
           cz[k] = pos.z + rz;
         } else {
           const rotated: IAutoMovieVector3 =
-            AutoMovieEngineQuaternion.rotateVector(q, c);
+            AutoMovieCoreQuaternion.rotateVector(q, c);
           cx[k] = pos.x + rotated.x;
           cy[k] = pos.y + rotated.y;
           cz[k] = pos.z + rotated.z;
@@ -165,7 +165,7 @@ export function prepareArm(
         } else if (sq === 0) {
           if (0 >= pair.reach) continue;
         } else {
-          const dist: number = AutoMovieEngineVector3.distance(
+          const dist: number = AutoMovieCoreVector3.distance(
             { x: cx[i]!, y: cy[i]!, z: cz[i]! },
             { x: cx[j]!, y: cy[j]!, z: cz[j]! },
           );
@@ -178,7 +178,7 @@ export function prepareArm(
         // Arm probes inside the body segment.
         let invJ: IAutoMovieQuaternion | undefined = inverses[j];
         if (invJ === undefined) {
-          invJ = AutoMovieEngineQuaternion.inverse(poseJ.rotation);
+          invJ = AutoMovieCoreQuaternion.inverse(poseJ.rotation);
           inverses[j] = invJ;
           touched[touchedCount++] = j;
         }
@@ -210,7 +210,7 @@ export function prepareArm(
         // clear only when neither direction reads a depth.
         let invI: IAutoMovieQuaternion | undefined = inverses[i];
         if (invI === undefined) {
-          invI = AutoMovieEngineQuaternion.inverse(poseI.rotation);
+          invI = AutoMovieCoreQuaternion.inverse(poseI.rotation);
           inverses[i] = invI;
           touched[touchedCount++] = i;
         }
@@ -357,7 +357,7 @@ function scoreDirection(
       Math.abs(posZ) < Infinity
     )
   ) {
-    const recovered: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const recovered: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       toInv,
       { x: dpx, y: dpy, z: dpz },
     );
@@ -425,7 +425,7 @@ function scoreDirection(
   const singleShape: number = activeCount === 1 ? activeShapes[0]! : -1;
   const singleBall: IHumanAuditProbeBall | undefined =
     singleShape >= 0 ? balls[singleShape] : undefined;
-  const singleDistance: AutoMovieEnginePhysics.SegmentDistance | undefined =
+  const singleDistance: AutoMovieCorePhysics.SegmentDistance | undefined =
     singleShape >= 0 ? distances[singleShape] : undefined;
   const singlePlanes: Float64Array | undefined =
     singleShape >= 0 ? localHulls[singleShape] : undefined;
@@ -467,7 +467,7 @@ function scoreDirection(
       if (ordinary && squared >= ball.outsideSquared) continue;
       const apart: number = ordinary
         ? Math.sqrt(squared)
-        : AutoMovieEngineVector3.distance(
+        : AutoMovieCoreVector3.distance(
             (local ??= { x: lx, y: ly, z: lz }),
             ball.centre,
           );
@@ -513,12 +513,12 @@ function scoreDirection(
         if (ordinary && squared >= ball.outsideSquared) continue;
         const apart: number = ordinary
           ? Math.sqrt(squared)
-          : AutoMovieEngineVector3.distance(
+          : AutoMovieCoreVector3.distance(
               (local ??= { x: lx, y: ly, z: lz }),
               ball.centre,
             );
         if (apart >= ball.radius) continue;
-        const distance: AutoMovieEnginePhysics.SegmentDistance | undefined =
+        const distance: AutoMovieCorePhysics.SegmentDistance | undefined =
           distances[s];
         if (distance !== undefined) {
           const point: IAutoMovieVector3 = (local ??= { x: lx, y: ly, z: lz });
@@ -559,7 +559,7 @@ function scoreDirection(
       )
     ) {
       const recovered: IAutoMovieVector3 =
-        AutoMovieEngineQuaternion.rotateVector(fromRot, {
+        AutoMovieCoreQuaternion.rotateVector(fromRot, {
           x: px,
           y: py,
           z: pz,
@@ -578,7 +578,7 @@ function scoreDirection(
     const dist: number =
       lsq >= ORDINARY_MIN && lsq <= ORDINARY_MAX
         ? Math.sqrt(lsq)
-        : AutoMovieEngineVector3.distance({ x: wx, y: wy, z: wz }, shoulder);
+        : AutoMovieCoreVector3.distance({ x: wx, y: wy, z: wz }, shoulder);
     const radius: number = Math.max(1e-3, dist);
     worst = Math.max(worst, ((excess / radius) * 180) / Math.PI);
     if (exceeded !== undefined && exceeded(worst)) {

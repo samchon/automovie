@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionEvent,
@@ -99,7 +99,7 @@ export function standing(
           root: {
             ...pose.root,
             translation: { x: 0, y: pose.root.translation.y - floor, z: 0 },
-            rotation: AutoMovieEngineQuaternion.multiply(
+            rotation: AutoMovieCoreQuaternion.multiply(
               humanFrameTurn(-humanFrameHeading(pose.root.rotation)),
               pose.root.rotation,
             ),

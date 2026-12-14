@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -50,20 +50,20 @@ export function prepareLayHumanTouchPath(
     normal: IAutoMovieVector3,
     fallback: IAutoMovieVector3,
   ): IAutoMovieVector3 => {
-    const way: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const way: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       point,
       elbowOf(posture),
     );
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       way,
-      AutoMovieEngineVector3.scale(
+      AutoMovieCoreVector3.scale(
         normal,
-        AutoMovieEngineVector3.dot(way, normal),
+        AutoMovieCoreVector3.dot(way, normal),
       ),
     );
-    return AutoMovieEngineVector3.length(across) >
-      0.3 * AutoMovieEngineVector3.length(way)
-      ? AutoMovieEngineVector3.normalize(across)
+    return AutoMovieCoreVector3.length(across) >
+      0.3 * AutoMovieCoreVector3.length(way)
+      ? AutoMovieCoreVector3.normalize(across)
       : fallback;
   };
 }

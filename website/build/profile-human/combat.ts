@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreRandom } from "@automovie/core";
 import { SceneBuild } from "@automovie/gallery";
 import { PlaygroundBodies } from "@automovie/gallery/compute";
 import type {
@@ -158,7 +158,7 @@ export function combat(cases: HumanCases): void {
         const entryPosture = standing.posture("a")(0);
         const entryBones = standing.bones("a")(0);
         const foot = (side: AutoMovieHumanSide) => {
-          const b = entryBones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+          const b = entryBones[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
           return {
             ankle: b.worldPosition,
             rotation: b.worldRotation,
@@ -211,9 +211,9 @@ export function combat(cases: HumanCases): void {
           cue: () => ({ success: true, value: [] }),
           obstacles: () => [],
           random: (channel?: string): IAutoMovieRandom =>
-            AutoMovieEngineRandom.createRandom(AutoMovieEngineRandom.deriveSeed(name, "a", "unit", "1", channel ?? "")),
+            AutoMovieCoreRandom.createRandom(AutoMovieCoreRandom.deriveSeed(name, "a", "unit", "1", channel ?? "")),
           series: (channel?: string) => ({
-            random: AutoMovieEngineRandom.createRandom(AutoMovieEngineRandom.deriveSeed(name, "a", "unit", "series", channel ?? "")),
+            random: AutoMovieCoreRandom.createRandom(AutoMovieCoreRandom.deriveSeed(name, "a", "unit", "series", channel ?? "")),
             index: 1,
           }),
         };

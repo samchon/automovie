@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPosture,
@@ -46,7 +46,7 @@ export function captureSwivelFitSnapshot(
 
   const turned = turnHumanPosture(posture);
   const rootPos: IAutoMovieVector3 = turned.position;
-  const invRootRot: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const invRootRot: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     turned.rotation,
   );
   const turnedLimbs: IAutoMovieMotionHumanPosture["limbs"] = turned.limbs;
@@ -63,15 +63,15 @@ export function captureSwivelFitSnapshot(
     const localSpace: boolean = goal.on !== undefined;
     const p: IAutoMovieVector3 = localSpace
       ? goal.point
-      : AutoMovieEngineQuaternion.rotateVector(
+      : AutoMovieCoreQuaternion.rotateVector(
           invRootRot,
-          AutoMovieEngineVector3.subtract(goal.point, rootPos),
+          AutoMovieCoreVector3.subtract(goal.point, rootPos),
         );
     const b: IAutoMovieVector3 = localSpace
       ? goal.bend
-      : AutoMovieEngineQuaternion.rotateVector(
+      : AutoMovieCoreQuaternion.rotateVector(
           invRootRot,
-          AutoMovieEngineVector3.subtract(goal.bend, rootPos),
+          AutoMovieCoreVector3.subtract(goal.bend, rootPos),
         );
     let rx: number = 0;
     let ry: number = 0;
@@ -81,7 +81,7 @@ export function captureSwivelFitSnapshot(
     if (hasRotation) {
       const q: IAutoMovieQuaternion = localSpace
         ? goal.rotation!
-        : AutoMovieEngineQuaternion.multiply(invRootRot, goal.rotation!);
+        : AutoMovieCoreQuaternion.multiply(invRootRot, goal.rotation!);
       const flip: number =
         q.w < 0 ||
         (q.w === 0 &&

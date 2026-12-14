@@ -1,4 +1,4 @@
-import { AutoMovieEngineConstruction } from "@automovie/engine";
+import { AutoMovieCoreConstruction } from "@automovie/core";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieHumanF1,
@@ -58,7 +58,7 @@ function buildPoseMatrix(
   const declared: IAutoMovieHumanF1.IConstruction =
     AutoMovieHumanF1.constructionFrom(placed);
   const real: IAutoMovieConstructionRealization.IRealization =
-    AutoMovieEngineConstruction.realize(
+    AutoMovieCoreConstruction.realize(
       { name: `${person}.body`, root: declared.root, fills: declared.fills },
       { chord: 0.001, sources: declared.sources },
     );

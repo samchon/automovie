@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -64,23 +64,23 @@ export function createWeaponLoopArchetype(
   for (const [id, size, at] of [
     [
       "wallFront",
-      AutoMovieEngineVector3.create(span, d.length!, WEAPON_LOOP_WALL),
-      AutoMovieEngineVector3.create(0, d.length! / 2, half),
+      AutoMovieCoreVector3.create(span, d.length!, WEAPON_LOOP_WALL),
+      AutoMovieCoreVector3.create(0, d.length! / 2, half),
     ],
     [
       "wallBack",
-      AutoMovieEngineVector3.create(span, d.length!, WEAPON_LOOP_WALL),
-      AutoMovieEngineVector3.create(0, d.length! / 2, -half),
+      AutoMovieCoreVector3.create(span, d.length!, WEAPON_LOOP_WALL),
+      AutoMovieCoreVector3.create(0, d.length! / 2, -half),
     ],
     [
       "wallLeft",
-      AutoMovieEngineVector3.create(WEAPON_LOOP_WALL, d.length!, d.aperture!),
-      AutoMovieEngineVector3.create(half, d.length! / 2, 0),
+      AutoMovieCoreVector3.create(WEAPON_LOOP_WALL, d.length!, d.aperture!),
+      AutoMovieCoreVector3.create(half, d.length! / 2, 0),
     ],
     [
       "wallRight",
-      AutoMovieEngineVector3.create(WEAPON_LOOP_WALL, d.length!, d.aperture!),
-      AutoMovieEngineVector3.create(-half, d.length! / 2, 0),
+      AutoMovieCoreVector3.create(WEAPON_LOOP_WALL, d.length!, d.aperture!),
+      AutoMovieCoreVector3.create(-half, d.length! / 2, 0),
     ],
   ] as const)
     builder.box(id, size, at, { color: "#3a2a1e" });
@@ -92,8 +92,8 @@ export function createWeaponLoopArchetype(
     kind === "belt" ? d.length! + strap / 2 : d.length! / 2;
   builder.box(
     "strap",
-    AutoMovieEngineVector3.create(WEAPON_LOOP_WALL, strap, 0.04),
-    AutoMovieEngineVector3.create(side, middle, 0),
+    AutoMovieCoreVector3.create(WEAPON_LOOP_WALL, strap, 0.04),
+    AutoMovieCoreVector3.create(side, middle, 0),
     {
       color: "#3a2a1e",
     },
@@ -102,7 +102,7 @@ export function createWeaponLoopArchetype(
     id: "socket",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.length!, 0),
+      AutoMovieCoreVector3.create(0, d.length!, 0),
     ),
     extent: null,
   });
@@ -110,13 +110,13 @@ export function createWeaponLoopArchetype(
     id: "belt",
     kind: "hook",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         side - WEAPON_LOOP_WALL / 2,
         kind === "belt" ? d.length! + strap : middle,
         0,
       ),
-      AutoMovieEngineVector3.create(-1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
   });

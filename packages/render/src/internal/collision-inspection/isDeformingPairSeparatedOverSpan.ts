@@ -1,4 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import type { IAutoMovieSpatialQueryEntry } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -201,7 +201,7 @@ function buildSweptTriangleHierarchy(
       ],
     );
   }
-  return AutoMovieEngineGeometry.buildMeshQueryHierarchy(entries);
+  return AutoMovieCoreGeometry.buildMeshQueryHierarchy(entries);
 }
 
 function boxesOverlap(

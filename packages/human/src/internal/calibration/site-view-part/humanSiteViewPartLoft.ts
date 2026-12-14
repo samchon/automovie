@@ -1,4 +1,4 @@
-import { AutoMovieEngineViewLoft } from "@automovie/engine";
+import { AutoMovieCoreViewLoft } from "@automovie/core";
 import type {
   IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanSourceRealization,
@@ -15,7 +15,7 @@ export function humanSiteViewPartLoft(
   ];
   if (definition.part === null)
     return { ...definition, loft: null, diagnostics };
-  const result: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(
+  const result: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(
     definition.part,
   );
   diagnostics.push(...result.diagnostics);

@@ -6,7 +6,7 @@ import type {
 /**
  * The shoulder's planning chart: where the arm planner moves the upper arm.
  *
- * The engine's swing-twist chart (`AutoMovieEngineSwingTwistRange.prepareChart`)
+ * The engine's swing-twist chart (`AutoMovieCoreSwingTwistRange.prepareChart`)
  * is centred on the joint's rest direction, which for the upper arm is the
  * rig's T. A hanging arm and an arm reaching forward and down then lie far from
  * that centre on different azimuths, and the planner's straight lines and its

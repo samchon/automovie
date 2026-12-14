@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
@@ -83,18 +83,18 @@ function materialSites<I extends string, D extends string>(
         );
       const from: IAutoMovieTransform = source.transform ?? IDENTITY;
       const to: IAutoMovieTransform = destination.transform ?? IDENTITY;
-      const rotation: IAutoMovieTransform["rotation"] = AutoMovieEngineQuaternion.multiply(
+      const rotation: IAutoMovieTransform["rotation"] = AutoMovieCoreQuaternion.multiply(
         to.rotation,
-        AutoMovieEngineQuaternion.inverse(from.rotation),
+        AutoMovieCoreQuaternion.inverse(from.rotation),
       );
       return {
         ...a,
         frame: AutoMovieArchetypeFrame.move(
           {
             rotation,
-            translation: AutoMovieEngineVector3.subtract(
+            translation: AutoMovieCoreVector3.subtract(
               to.translation,
-              AutoMovieEngineQuaternion.rotateVector(rotation, from.translation),
+              AutoMovieCoreQuaternion.rotateVector(rotation, from.translation),
             ),
           },
           a.frame,

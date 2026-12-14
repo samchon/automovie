@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -42,22 +42,22 @@ export function prepareCarriedBy<Instant extends string>(
     });
   const contact: boolean = (goal.align ?? "frame") === "contact";
   const laid: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareCompose(
-      AutoMovieEngineRigidTransform.prepareCompose(goal.target.transform)(
+    AutoMovieCoreRigidTransform.prepareCompose(
+      AutoMovieCoreRigidTransform.prepareCompose(goal.target.transform)(
         goal.offset ?? ORIGIN,
       ),
     )(contact ? OPPOSED : ORIGIN);
   const compose: (
     local: IAutoMovieRigidTransform,
   ) => IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareCompose(laid);
+    AutoMovieCoreRigidTransform.prepareCompose(laid);
   return (t: number): IAutoMovieResult<IAutoMovieRigidTransform | undefined, IAutoMovieMotionError, null> => {
     const site: ReturnType<typeof point> = point(t);
     if (!site.success) return site;
     return {
       ...site,
       value: compose(
-        AutoMovieEngineRigidTransform.prepareRelative(site.value)(ORIGIN),
+        AutoMovieCoreRigidTransform.prepareRelative(site.value)(ORIGIN),
       ),
     };
   };

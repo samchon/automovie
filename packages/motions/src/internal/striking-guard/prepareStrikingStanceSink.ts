@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -26,9 +26,9 @@ export function prepareStrikingStanceSink(
     flexion,
   );
   const leftHip: IAutoMovieVector3 =
-    body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!;
+    body.rest[AutoMovieCoreBoneIndex.leftUpperLeg]!;
   const rightHip: IAutoMovieVector3 =
-    body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!;
+    body.rest[AutoMovieCoreBoneIndex.rightUpperLeg]!;
   return (
     root: IAutoMovieVector3,
     yaw: number,

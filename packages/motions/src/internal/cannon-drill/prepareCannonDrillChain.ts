@@ -1,4 +1,4 @@
-import { AutoMovieEngineChain } from "@automovie/engine";
+import { AutoMovieCoreChain } from "@automovie/core";
 import type {
   IAutoMovieChain,
   IAutoMovieComposition,
@@ -186,7 +186,7 @@ export function prepareCannonDrillChain(
     gunnerPoint.node,
     n4Fire.node,
   ];
-  return new AutoMovieEngineChain({
+  return new AutoMovieCoreChain({
     type: "parallel",
     parts,
   });

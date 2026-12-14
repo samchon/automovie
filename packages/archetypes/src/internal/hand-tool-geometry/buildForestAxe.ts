@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { FOREST_AXE_HEAD_THICKNESS } from "./FOREST_AXE_HEAD_THICKNESS";
@@ -30,8 +30,8 @@ export function buildForestAxe(builder: ForestAxeBuilder, d: ForestAxeDrawn): vo
   // The head on the floor, its poll flush with the handle's back and its edge toward +Z.
   builder.box(
     "head",
-    AutoMovieEngineVector3.create(FOREST_AXE_HEAD_THICKNESS, edge, head),
-    AutoMovieEngineVector3.create(0, edge / 2, head / 2 - shaft),
+    AutoMovieCoreVector3.create(FOREST_AXE_HEAD_THICKNESS, edge, head),
+    AutoMovieCoreVector3.create(0, edge / 2, head / 2 - shaft),
     { color: "#6c7076", share: d.headMass / d.mass },
   );
   builder.affordance({
@@ -39,9 +39,9 @@ export function buildForestAxe(builder: ForestAxeBuilder, d: ForestAxeDrawn): vo
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, edge / 2, head - shaft),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, edge / 2, head - shaft),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     width: edge,
@@ -49,8 +49,8 @@ export function buildForestAxe(builder: ForestAxeBuilder, d: ForestAxeDrawn): vo
   builder.rod(
     "shaft",
     shaft,
-    AutoMovieEngineVector3.create(0, edge, 0),
-    AutoMovieEngineVector3.create(0, length, 0),
+    AutoMovieCoreVector3.create(0, edge, 0),
+    AutoMovieCoreVector3.create(0, length, 0),
     { color: "#b98d5b", share: handle / d.mass },
   );
   builder.affordance({
@@ -58,9 +58,9 @@ export function buildForestAxe(builder: ForestAxeBuilder, d: ForestAxeDrawn): vo
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, (edge + length) / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, (edge + length) / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "two-hand",

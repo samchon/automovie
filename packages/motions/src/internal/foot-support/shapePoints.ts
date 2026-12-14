@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  type AutoMovieCorePhysicsGjkTypes,
+} from "@automovie/core";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
@@ -19,8 +19,8 @@ export function shapePoints(
   pose: IAutoMovieRigidTransform,
   shape: IAutoMoviePhysicalShape,
 ): readonly IAutoMovieVector3[] {
-  const solid: AutoMovieEnginePhysicsGjkTypes.ISolid =
-    AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(pose);
+  const solid: AutoMovieCorePhysicsGjkTypes.ISolid =
+    AutoMovieCorePhysics.preparePhysicalShapeGjkSolid(shape)(pose);
   if (shape.kind === "box" || shape.kind === "hull") return solid.points;
 
   const first: IAutoMovieVector3 = solid.points[0]!;

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -65,7 +65,7 @@ export function crossRideReinGrip(
     posture,
     grip,
   ).rotation!;
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
     grip.normal,
   );
   if (shown !== undefined) {
@@ -80,11 +80,11 @@ export function crossRideReinGrip(
     const turned: IAutoMovieQuaternion =
       asked ??
       preparePoseBones(body, [bone])(shown.pose)[
-        AutoMovieEngineBoneIndex[bone]
+        AutoMovieCoreBoneIndex[bone]
       ]!.worldRotation;
-    const delta: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const delta: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       turned,
-      AutoMovieEngineQuaternion.inverse(square),
+      AutoMovieCoreQuaternion.inverse(square),
     );
     const twist: number =
       (2 *
@@ -96,7 +96,7 @@ export function crossRideReinGrip(
       Math.PI;
     return { success: true, value: twist - 360 * Math.round(twist / 360) };
   }
-  const skin: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const skin: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     grip.point,
     grip.normal,
     grip.radius ?? 0,

@@ -11,9 +11,9 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { humanStrokeArm } from "./humanStrokeArm";
 
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import { AutoMovieMotionHumanFrame } from "../../index";
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../seeded-variation/HUMAN_VARIATION_DRAW_TRUNCATE";
 import type { IHumanStrokeArm } from "./IHumanStrokeArm";
@@ -220,7 +220,7 @@ describe("repeated between stroke", () => {
     const world = (p: IAutoMovieVector3) =>
       ({
         type: "world",
-        transform: { position: p, rotation: AutoMovieEngineQuaternion.identity() },
+        transform: { position: p, rotation: AutoMovieCoreQuaternion.identity() },
       }) as const;
     const between: IAutoMovieMotionHumanRepeatBetween = {
       type: "between",
@@ -241,7 +241,7 @@ describe("repeated between stroke", () => {
       end: UNTIL,
     }));
     const readTiming = prepareHumanStrokeAt(timing);
-    const segment = AutoMovieEngineVector3.prepareLerp(A, B);
+    const segment = AutoMovieCoreVector3.prepareLerp(A, B);
     const posture: IAutoMovieMotionHumanPosture = elite.entry.posture;
     assert.ok([0.5, 0.9, 1.37, 2.2, 2.5].every((t: number): boolean =>
         vclose(
@@ -268,7 +268,7 @@ describe("repeated between stroke", () => {
     assert.ok([0.7, 1.5, 2.3].every((t: number): boolean =>
         vclose(
           slid.hold.read(posture, t).point,
-          AutoMovieEngineVector3.add(A, {
+          AutoMovieCoreVector3.add(A, {
             x: 0.14 * readTiming(t).swing,
             y: 0,
             z: 0,
@@ -423,8 +423,8 @@ describe("repeated trace stroke", () => {
       path: { type: "polyline", points: SQUARE },
       frame: frameAt(rotation),
     });
-    const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+    const identity: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
+    const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
       90,
     );
     const prepare = (rotation: IAutoMovieQuaternion, until: number = UNTIL) =>
@@ -450,9 +450,9 @@ describe("repeated trace stroke", () => {
     assert.ok(clock.bounds.every(
         (b: number): boolean =>
           vclose(wrist(straight, b), ORIGIN, 1e-12) &&
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.scale(
-              AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.length(
+            AutoMovieCoreVector3.scale(
+              AutoMovieCoreVector3.subtract(
                 wrist(straight, b + h),
                 wrist(straight, b - h),
               ),
@@ -465,21 +465,21 @@ describe("repeated trace stroke", () => {
     const offset = (stroked: typeof straight, n: number, share: number) => {
       const t: number =
         clock.bounds[n]! + (clock.bounds[n + 1]! - clock.bounds[n]!) * share;
-      return AutoMovieEngineVector3.subtract(wrist(stroked, t), ORIGIN);
+      return AutoMovieCoreVector3.subtract(wrist(stroked, t), ORIGIN);
     };
     assert.ok([0.2, 0.45, 0.8].every((share: number): boolean => {
-        const a: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        const a: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
           offset(straight, 0, share),
           1 / clock.amplitudes[0]!,
         );
-        const b: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        const b: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
           offset(straight, 2, share),
           1 / clock.amplitudes[2]!,
         );
         return (
           vclose(a, b, 1e-9) &&
           nclose(a.y, 0, 1e-12) &&
-          AutoMovieEngineVector3.length(a) > 1e-3
+          AutoMovieCoreVector3.length(a) > 1e-3
         );
       }), "every cycle draws one shape scaled by its amplitude");
 
@@ -487,7 +487,7 @@ describe("repeated trace stroke", () => {
     assert.ok([0.3, 0.6].every((share: number): boolean =>
         vclose(
           offset(turned, 1, share),
-          AutoMovieEngineQuaternion.rotateVector(turn, offset(straight, 1, share)),
+          AutoMovieCoreQuaternion.rotateVector(turn, offset(straight, 1, share)),
           1e-9,
         ),
       ), "the path rides its frame");

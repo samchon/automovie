@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -71,7 +71,7 @@ describe("QuadrupedWorldPose", (): void => {
     const local = [...pose.local];
     const bent: IAutoMovieQuaternion | undefined = local[knee];
     assert.ok(bent !== undefined);
-    local[knee] = AutoMovieEngineQuaternion.multiply(bent, AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30));
+    local[knee] = AutoMovieCoreQuaternion.multiply(bent, AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30));
     const turned: IQuadrupedWorldPosePose = { root: pose.root, local };
     const read: IQuadrupedWorldPosePose = world.read(world.emit(turned, PLACEMENT), PLACEMENT);
     assert.ok(vclose(read.root.translation, turned.root.translation, 1e-9));

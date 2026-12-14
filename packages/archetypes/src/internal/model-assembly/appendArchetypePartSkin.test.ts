@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineModelValidation } from "@automovie/engine";
+import { AutoMovieCoreModelValidation } from "@automovie/core";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -47,7 +47,7 @@ describe("appendArchetypePartSkin", (): void => {
     assert.equal(model.masses["skin"] ?? 0, 0);
     assert.ok(Math.abs((model.masses["lower"] ?? 0) + (model.masses["upper"] ?? 0) - 2) < 1e-9);
     assert.equal(model.shapes().some((shape): boolean => shape.id === "skin"), false);
-    const validation = AutoMovieEngineModelValidation.validateModel({ model });
+    const validation = AutoMovieCoreModelValidation.validateModel({ model });
     assert.ok(validation.success, validation.success ? "" : JSON.stringify(validation.errors.slice(0, 3)));
   });
 

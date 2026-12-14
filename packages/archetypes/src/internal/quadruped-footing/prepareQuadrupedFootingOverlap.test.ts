@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import { prepareQuadrupedFootingOverlap } from "./prepareQuadrupedFootingOverlap";
@@ -10,7 +10,7 @@ import { prepareQuadrupedFootingOverlap } from "./prepareQuadrupedFootingOverlap
 function box(transform: IAutoMovieTransform): number {
   const half = { x: 0.5, y: 0.25, z: 0.125 };
   const rotate = (x: number, y: number, z: number): number =>
-    AutoMovieEngineQuaternion.rotateVector(transform.rotation, { x, y, z }).y;
+    AutoMovieCoreQuaternion.rotateVector(transform.rotation, { x, y, z }).y;
   return (
     transform.translation.y -
     Math.abs(rotate(half.x, 0, 0)) -

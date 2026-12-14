@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanSupport,
@@ -22,7 +22,7 @@ export function bindTreeClimbRoute(
   stances: readonly ITreeClimbRouteStance[],
   offset: number = 0,
 ): IAutoMovieResult<IRoute, IAutoMovieMotionError, IRoute | null> {
-  const weight: number = body.massModel.mass * AutoMovieEngineGravity.STANDARD;
+  const weight: number = body.massModel.mass * AutoMovieCoreGravity.STANDARD;
   const staged: IHold[] = [];
   const out: IAutoMovieMotionHumanSupport.IStance[] = [];
   for (const { holds, event, prefer } of stances) {

@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionError,
@@ -107,11 +107,11 @@ export function prepareSupportElevatedHeel(
     prepareHumanMaterialContactPoint(face);
   if (
     supportContactOnFloor(point) ||
-    AutoMovieEngineMath.prepareConvexHull2D()(face.outline).length < 3 ||
+    AutoMovieCoreMath.prepareConvexHull2D()(face.outline).length < 3 ||
     onFace(point) === undefined
   )
     return withContactWarnings(refuseFace("the heel's face origin must be elevated and lie on its finite outline"), opening);
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     face.frame.rotation,
     HUMAN_MATERIAL_CONTACT_NORMAL,
   );
@@ -120,19 +120,19 @@ export function prepareSupportElevatedHeel(
     part === "leftFoot"
       ? body.surfaces.sockets.heelLeft
       : body.surfaces.sockets.heelRight;
-  const index: number = AutoMovieEngineBoneIndex[socket.bone];
+  const index: number = AutoMovieCoreBoneIndex[socket.bone];
   const bones: IAutoMovieSkeletonPoseResolution.IBoneDemand =
     body.poseResolution.prepareBones([socket.bone]);
   const place: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
     socket,
   );
   const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
     AutoMovieMotionHumanPosture.prepareDisplay(body);
   const opposed: number = -Math.cos(
-    AutoMovieEngineFilmTolerance.SITE_ATTITUDE *
-      AutoMovieEngineQuaternion.DEG2RAD,
+    AutoMovieCoreFilmTolerance.SITE_ATTITUDE *
+      AutoMovieCoreQuaternion.DEG2RAD,
   );
   const value: IElevatedHeel = {
     identity,
@@ -142,10 +142,10 @@ export function prepareSupportElevatedHeel(
         posture === undefined ? context.entry.pose : display(posture);
       const shown: IAutoMovieHumanoidSurfaces.IPlaceResult =
         place(bones.map(pose)[index]!);
-      const gap: number = AutoMovieEngineVector3.distance(shown.point, point);
-      const alignment: number = AutoMovieEngineVector3.dot(shown.normal, normal);
+      const gap: number = AutoMovieCoreVector3.distance(shown.point, point);
+      const alignment: number = AutoMovieCoreVector3.dot(shown.normal, normal);
       if (
-        gap > AutoMovieEngineFilmTolerance.SITE ||
+        gap > AutoMovieCoreFilmTolerance.SITE ||
         alignment > opposed ||
         onFace(shown.point) === undefined
       )

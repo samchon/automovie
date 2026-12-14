@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -43,15 +43,15 @@ export function prepareStrikingFootPoint(
     }).y;
   }
   // The pitch about the foot's own lateral axis, by degrees.
-  const pitch: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  const pitch: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   return (
     placement: IAutoMovieMotionHumanFoot.IPlacement,
     bump: number,
   ): IAutoMovieMotionHumanFoot.IPlacement => {
     if (bump <= 0) return placement;
     // Toes down about the foot's own lateral axis, keeping its heading and roll.
-    const pointed: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const pointed: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       placement.rotation,
       pitch(FOOT_POINT_DEGREES * bump),
     );

@@ -1,4 +1,4 @@
-import { AutoMovieEnginePlanarGeometry } from "@automovie/engine";
+import { AutoMovieCorePlanarGeometry } from "@automovie/core";
 import type { IAutoMoviePlanarPoint } from "@automovie/interface";
 
 import { projectTerrainSegment } from "./projectTerrainSegment";
@@ -14,7 +14,7 @@ export function measureTerrainRingDistance(
   point: IAutoMoviePlanarPoint,
   outline: readonly IAutoMoviePlanarPoint[],
 ): number {
-  if (AutoMovieEnginePlanarGeometry.pointInPolygon(point, outline)) return 0;
+  if (AutoMovieCorePlanarGeometry.pointInPolygon(point, outline)) return 0;
   let distance: number = Infinity;
   let a: IAutoMoviePlanarPoint | undefined = outline.at(-1);
   for (const b of outline) {

@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieMotionHumanVerdicts } from "@automovie/interface";
 
 import type { IHumanVerdictWatered } from "./IHumanVerdictWatered";
@@ -22,7 +22,7 @@ export function prepareHumanVerdictInWater(
     }),
   );
   const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       entered.length,
       (index: number): number => entered[index]!.time,
     );

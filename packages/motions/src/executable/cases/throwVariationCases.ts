@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieVector3,
@@ -96,7 +96,7 @@ function buildVariation(
     const bones: ReturnType<typeof performance.bones> = performance.bones("a");
     const wrist: IAutoMovieVector3[] = [];
     for (let t: number = 0; t <= release + 0.3; t += 1 / 48)
-      wrist.push(bones(t)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition);
+      wrist.push(bones(t)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition);
     const shown: ReturnType<typeof performance.prop> = performance.prop(
       BALL.subject,
     );
@@ -104,7 +104,7 @@ function buildVariation(
     for (let t: number = release; t <= performance.end; t += 1 / 480)
       miss = Math.min(
         miss,
-        AutoMovieEngineVector3.distance(shown(t).position, target),
+        AutoMovieCoreVector3.distance(shown(t).position, target),
       );
     return {
       performance,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import type { IAutoMovieHumanBindBone, IAutoMovieHumanBonePlacement, IAutoMovieMeshTopology } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -31,7 +31,7 @@ describe("buildHumanPolygon", (): void => {
     try {
       for (const [bone, part] of drawing.parts) {
         const geometry: THREE.BufferGeometry = part.geometry;
-        const topology: IAutoMovieMeshTopology = AutoMovieEngineGeometry.inspectMeshTopology({
+        const topology: IAutoMovieMeshTopology = AutoMovieCoreGeometry.inspectMeshTopology({
           positions: Array.from(geometry.getAttribute("position").array),
           indices: geometry.index === null ? null : Array.from(geometry.index.array),
           normals: null,

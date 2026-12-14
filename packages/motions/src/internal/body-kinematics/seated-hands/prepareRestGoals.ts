@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -40,7 +40,7 @@ export function prepareRestGoals(
       : [
           {
             side: "left" as const,
-            hand: AutoMovieEngineBoneIndex.leftHand,
+            hand: AutoMovieCoreBoneIndex.leftHand,
             goal: seatedHandsPrepareArmrest(body, "left", rests.left, yaw),
           },
         ]),
@@ -49,7 +49,7 @@ export function prepareRestGoals(
       : [
           {
             side: "right" as const,
-            hand: AutoMovieEngineBoneIndex.rightHand,
+            hand: AutoMovieCoreBoneIndex.rightHand,
             goal: seatedHandsPrepareArmrest(body, "right", rests.right, yaw),
           },
         ]),
@@ -74,11 +74,11 @@ export function prepareRestGoals(
         s >= 1
           ? at
           : {
-              point: AutoMovieEngineVector3.prepareLerp(
+              point: AutoMovieCoreVector3.prepareLerp(
                 wrist.worldPosition,
                 at.point,
               )(s),
-              rotation: AutoMovieEngineQuaternion.prepareSlerp(
+              rotation: AutoMovieCoreQuaternion.prepareSlerp(
                 wrist.worldRotation,
                 at.rotation!,
               )(s),

@@ -1,0 +1,7 @@
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
+
+/** The plan's unit motion axes in the caller's frame. */
+export interface IPhysicalIcpControllerMotionAxesResult {
+  x: AutoMovieCorePhysicalPlanarPolygon.IPoint;
+  y: AutoMovieCorePhysicalPlanarPolygon.IPoint;
+}

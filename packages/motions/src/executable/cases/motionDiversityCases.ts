@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieComposition,
@@ -457,14 +457,14 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
     take: AutoMovieMotionHumanPerformance,
   ): (t: number) => IAutoMovieVector3 {
     const bonesOf: ReturnType<typeof take.bones> = take.bones("a");
-    const feature: number = AutoMovieEngineBoneIndex[pair.feature];
+    const feature: number = AutoMovieCoreBoneIndex[pair.feature];
     return (t: number): IAutoMovieVector3 => {
       const bones = bonesOf(Math.min(t, take.end));
       const position: IAutoMovieVector3 = bones[feature]!.worldPosition;
       return pair.relativeToHips === true
-        ? AutoMovieEngineVector3.subtract(
+        ? AutoMovieCoreVector3.subtract(
             position,
-            bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
+            bones[AutoMovieCoreBoneIndex.hips]!.worldPosition,
           )
         : position;
     };
@@ -475,13 +475,13 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
   const readB: ReturnType<typeof prepareRead> = prepareRead(b);
   const largest: number = Math.max(
     ...seconds.map((t: number): number =>
-      AutoMovieEngineVector3.distance(readA(t), readB(t)),
+      AutoMovieCoreVector3.distance(readA(t), readB(t)),
     ),
   );
   const phaseDifference: number = Math.max(
     ...Array.from({ length: 65 }, (_, index: number): number => {
       const t: number = (index / 64) * a.end;
-      return AutoMovieEngineVector3.distance(
+      return AutoMovieCoreVector3.distance(
         readA(t),
         readB(toSecond(t)),
       );
@@ -588,12 +588,12 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
             return {
               ...pose,
               root: {
-                translation: AutoMovieEngineVector3.add(
+                translation: AutoMovieCoreVector3.add(
                   pose.root?.translation ?? origin,
                   offset,
                 ),
                 rotation:
-                  pose.root?.rotation ?? AutoMovieEngineQuaternion.identity(),
+                  pose.root?.rotation ?? AutoMovieCoreQuaternion.identity(),
                 scale: pose.root?.scale ?? { x: 1, y: 1, z: 1 },
               },
             };
@@ -712,7 +712,7 @@ function preparePhaseSecond(
     },
   );
   const segmentAt: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
       segments.length,
       (index: number): number => segments[index]!.end,
     );
@@ -770,9 +770,9 @@ function outcome(
     };
   }
   if (pair.name === "diversity-swim-sequencing") {
-    const x: number = a.bones("a")(a.end)[AutoMovieEngineBoneIndex.hips]!
+    const x: number = a.bones("a")(a.end)[AutoMovieCoreBoneIndex.hips]!
       .worldPosition.z;
-    const y: number = b.bones("a")(b.end)[AutoMovieEngineBoneIndex.hips]!
+    const y: number = b.bones("a")(b.end)[AutoMovieCoreBoneIndex.hips]!
       .worldPosition.z;
     return {
       name: "both swims finish the same distance in the same time",
@@ -784,10 +784,10 @@ function outcome(
     function arrival(take: AutoMovieMotionHumanPerformance): IAutoMovieVector3 {
       // The path ends at the closing feet; the pelvis settles behind them.
       const bones = take.bones("a")(take.end);
-      return AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(
-          bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
-          bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
+      return AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.add(
+          bones[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition,
+          bones[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition,
         ),
         0.5,
       );

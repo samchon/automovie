@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieQuaternion,
@@ -16,9 +16,9 @@ export function prepareStraight(
   to: IAutoMovieMotionHumanFoot.IPlacement,
 ): (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement {
   const ankle: (ratio: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(from.ankle, to.ankle);
+    AutoMovieCoreVector3.prepareLerp(from.ankle, to.ankle);
   const rotation: (ratio: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareSlerp(from.rotation, to.rotation);
+    AutoMovieCoreQuaternion.prepareSlerp(from.rotation, to.rotation);
   return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement => ({
     ankle: ankle(ratio),
     rotation: rotation(ratio),

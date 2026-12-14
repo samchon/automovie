@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieQuaternion,
@@ -32,8 +32,8 @@ describe("readHumanSeatedReachJointRooms", async () => {
   test("computes positive remaining flexion rooms for an upright seated trunk with horizontal thighs", () => {
     // Upright trunk along +Y and horizontal thigh along +Z => hip flexion = 90 deg, spine flexion = 0 deg.
     const bones: ({ worldPosition: IAutoMovieVector3; worldRotation: IAutoMovieQuaternion } | undefined)[] = [];
-    const set = (bone: keyof typeof AutoMovieEngineBoneIndex, p: IAutoMovieVector3): void => {
-      bones[AutoMovieEngineBoneIndex[bone]] = { worldPosition: p, worldRotation: IDENTITY };
+    const set = (bone: keyof typeof AutoMovieCoreBoneIndex, p: IAutoMovieVector3): void => {
+      bones[AutoMovieCoreBoneIndex[bone]] = { worldPosition: p, worldRotation: IDENTITY };
     };
     set("hips", { x: 0, y: 0.5, z: 0 });
     set("spine", { x: 0, y: 0.65, z: 0 });

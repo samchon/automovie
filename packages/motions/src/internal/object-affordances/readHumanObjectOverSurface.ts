@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEnginePlanarGeometry,
-  AutoMovieEnginePlanarRegion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCorePlanarGeometry,
+  AutoMovieCorePlanarRegion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -51,7 +51,7 @@ export function readHumanObjectOverSurface(
   const outline: readonly IAutoMoviePlanarPoint[] = face.outline.map(
     ({ x, z }: IAutoMovieVector3): IAutoMoviePlanarPoint => ({ x, y: z }),
   );
-  const invalid: string | null = AutoMovieEnginePlanarRegion.failure({
+  const invalid: string | null = AutoMovieCorePlanarRegion.failure({
     outer: outline,
   });
   if (invalid !== null)
@@ -62,7 +62,7 @@ export function readHumanObjectOverSurface(
     );
   if (!target.success) return withContactWarnings(target, fixed);
   const point: IAutoMovieVector3 = target.value.position;
-  const local: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(
+  const local: IAutoMovieVector3 = AutoMovieCoreRigidTransform.prepareLocalPoint(
     face.frame,
   )(point);
   const flat: IAutoMovieVector3 = { x: local.x, y: 0, z: local.z };
@@ -70,14 +70,14 @@ export function readHumanObjectOverSurface(
     ...face.outline.map((corner: IAutoMovieVector3, i: number): number => {
       const next: IAutoMovieVector3 =
         face.outline[(i + 1) % face.outline.length]!;
-      return AutoMovieEngineMath.preparePointSegmentDistance(
+      return AutoMovieCoreMath.preparePointSegmentDistance(
         { x: corner.x, y: 0, z: corner.z },
         { x: next.x, y: 0, z: next.z },
       )(flat);
     }),
   );
   if (
-    !AutoMovieEnginePlanarGeometry.pointInPolygon(
+    !AutoMovieCorePlanarGeometry.pointInPolygon(
       { x: local.x, y: local.z },
       outline,
     )

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieArchetypeError, IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeEquineLibertyCue } from "../../animals/AutoMovieArchetypeEquineLibertyCue";
@@ -99,7 +99,7 @@ describe("afterEquineFallArchetype", (): void => {
           );
           // The joint centre is the rod's -Y end. Its sphere must touch the
           // ground within the lateral planner's 1 nm contact precision.
-          const y: number = world.translation.y + AutoMovieEngineQuaternion.rotateVectorY(
+          const y: number = world.translation.y + AutoMovieCoreQuaternion.rotateVectorY(
             world.rotation, { x: 0, y: -shape.height / 2, z: 0 },
           );
           assert.ok(Math.abs(y - shape.radius) <= 1e-9, id);

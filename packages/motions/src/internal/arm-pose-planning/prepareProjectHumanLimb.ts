@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRomTolerance,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -54,7 +54,7 @@ export function prepareProjectHumanLimb(
    * twist some swivel takes, read coarse to fine: every `stepDegrees` degrees
    * either way, nearest first, the first taken one then bisected against its
    * untaken neighbour to the angle a joint is resolved to
-   * (`AutoMovieEngineRomTolerance`). A goal with no free axis, one whose
+   * (`AutoMovieCoreRomTolerance`). A goal with no free axis, one whose
    * asked turn is taken, and one no twist reaches are fitted as asked. The
    * arm planner reads the same freedom (`humanContactFreedomHeld`), so the
    * fit seeds it with an arm it need not pull off a clamp.
@@ -75,9 +75,9 @@ export function prepareProjectHumanLimb(
     if (free?.start !== undefined && free.start !== 0 && asked !== undefined) {
       const preferred: IAutoMovieHumanLimbGoal = {
         ...attached,
-        rotation: AutoMovieEngineQuaternion.multiply(
+        rotation: AutoMovieCoreQuaternion.multiply(
           asked,
-          AutoMovieEngineQuaternion.prepareAxisAngle(free.axis)(free.start),
+          AutoMovieCoreQuaternion.prepareAxisAngle(free.axis)(free.start),
         ),
       };
       const biased: IAutoMovieSeededChainFit = run(preferred);
@@ -90,12 +90,12 @@ export function prepareProjectHumanLimb(
       first.seed?.unreached !== true
     )
       return first;
-    const about: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-      AutoMovieEngineQuaternion.prepareAxisAngle(free.axis);
+    const about: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
+      AutoMovieCoreQuaternion.prepareAxisAngle(free.axis);
     function at(turn: number): IAutoMovieSeededChainFit | undefined {
       const fitted: IAutoMovieSeededChainFit = run({
         ...attached,
-        rotation: AutoMovieEngineQuaternion.multiply(asked!, about(turn)),
+        rotation: AutoMovieCoreQuaternion.multiply(asked!, about(turn)),
       });
       return fitted.seed?.unreached === true ||
         ((limb === "leftArm" || limb === "rightArm") && fitted.seed?.vanished === true)
@@ -111,7 +111,7 @@ export function prepareProjectHumanLimb(
         if (found === undefined) continue;
         let reached: number = sign * step;
         let missed: number = sign * (step - stepDegrees);
-        while (Math.abs(reached - missed) > AutoMovieEngineRomTolerance) {
+        while (Math.abs(reached - missed) > AutoMovieCoreRomTolerance) {
           const middle: number = (reached + missed) / 2;
           const fitted: IAutoMovieSeededChainFit | undefined = at(middle);
           if (fitted === undefined) missed = middle;

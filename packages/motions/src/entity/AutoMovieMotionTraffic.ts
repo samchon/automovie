@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionTraffic } from "@automovie/engine";
+import { AutoMovieCoreMotionTraffic } from "@automovie/core";
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
 import { street as streetImplementation } from "../internal/nonhuman-transport/traffic";
@@ -7,7 +7,7 @@ import { street as streetImplementation } from "../internal/nonhuman-transport/t
 export namespace AutoMovieMotionTraffic {
   /** A lane built from the route of an existing trajectory. */
   export interface ILane extends Omit<
-    AutoMovieEngineMotionTraffic.ILane,
+    AutoMovieCoreMotionTraffic.ILane,
     "path"
   > {
     /** Its centreline in the direction of travel. Its original timing is unused. */
@@ -16,7 +16,7 @@ export namespace AutoMovieMotionTraffic {
 
   /** A street with traffic entering and leaving on the film clock. */
   export interface IStreet extends Omit<
-    AutoMovieEngineMotionTraffic.IProps,
+    AutoMovieCoreMotionTraffic.IProps,
     "lanes"
   > {
     /** Centreline trajectories and lane connections. */
@@ -24,7 +24,7 @@ export namespace AutoMovieMotionTraffic {
   }
 
   /** Per-vehicle drives or the traffic kernel's first refusal. */
-  export type IResult = ReturnType<typeof AutoMovieEngineMotionTraffic.prepare>;
+  export type IResult = ReturnType<typeof AutoMovieCoreMotionTraffic.prepare>;
 
   /**
    * Stage traffic on the routes of existing lane trajectories.
@@ -35,7 +35,7 @@ export namespace AutoMovieMotionTraffic {
    *
    * @returns Drives in vehicle order, with poses, lane and event readers, or
    *   the traffic kernel's refusal and how to repair its input.
-   * @see {@link AutoMovieEngineMotionTraffic.prepare} for driving behaviour and admission.
+   * @see {@link AutoMovieCoreMotionTraffic.prepare} for driving behaviour and admission.
    * @see {@link https://dev.epicgames.com/documentation/en-us/unreal-engine/city-sample-project-unreal-engine-demonstration | Unreal City Sample, traffic on a lane network}
    */
   export function street(props: IStreet): IResult {

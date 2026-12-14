@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-} from "@automovie/engine";
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRomTolerance,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPosture,
@@ -14,7 +14,7 @@ import { humanPostureRawEligible } from "./humanPostureRawEligible";
 
 /**
  * A validated previous foot and a current orientation goal bound an interval
- * before IK. An accepted foot lies within AutoMovieEngineRomTolerance of its goal and within
+ * before IK. An accepted foot lies within AutoMovieCoreRomTolerance of its goal and within
  * STEP of the previous achieved orientation. A second ROM tolerance is reserved
  * for the independently evaluated quaternion angles. Such an interval is not
  * direct and is halved without a fit.
@@ -31,15 +31,15 @@ export function prepareHumanFreeCurveIntervalsExcludesFootTurn(
     if (goal === undefined) continue;
     const previous: IAutoMovieQuaternion = prior.rotations[3 * index + 2]!;
     const angle: number =
-      (AutoMovieEngineQuaternion.angleAfterNormalize(
+      (AutoMovieCoreQuaternion.angleAfterNormalize(
         previous,
-        AutoMovieEngineQuaternion.normalize(goal),
+        AutoMovieCoreQuaternion.normalize(goal),
       ) *
         180) /
       Math.PI;
     if (
       angle >
-      AutoMovieEngineHingedArmSwivel.STEP + 2 * AutoMovieEngineRomTolerance
+      AutoMovieCoreHingedArmSwivel.STEP + 2 * AutoMovieCoreRomTolerance
     )
       return true;
   }

@@ -1,7 +1,7 @@
 import type {
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type { IAutoMovieHingedChainGeometry } from "@automovie/interface";
 
 /**
@@ -10,10 +10,10 @@ import type { IAutoMovieHingedChainGeometry } from "@automovie/interface";
  */
 export interface IHumanArmClosedFormLimb {
   /** Bone-local offsets, the mid rest and the hinge. */
-  chain: AutoMovieEngineHingedArmSwivel.IChain;
+  chain: AutoMovieCoreHingedArmSwivel.IChain;
 
   /** The root joint (the shoulder), whose range admits the swivels. */
-  root: AutoMovieEngineKinematics.ISwivelJoint;
+  root: AutoMovieCoreKinematics.ISwivelJoint;
 
   /** The hinge's limits, radians; omitted, the geometry alone bounds it. */
   hinge?: IAutoMovieHingedChainGeometry.IRange | undefined;

@@ -1,4 +1,4 @@
-import { AutoMovieEngineViewSection } from "@automovie/engine";
+import { AutoMovieCoreViewSection } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanBodyTree,
@@ -41,7 +41,7 @@ function mass(jet: IAutoMovieSolidSurface["jet"]): IAutoMovieHumanMassPart.IInpu
     footprint: [4, 4, 4, 4],
     amplitude: 10,
     profile: [{ at: 0.5, shares: [0.8, 0.8, 0.8, 0.8] }],
-    shoulder: AutoMovieEngineViewSection.ELLIPSE,
+    shoulder: AutoMovieCoreViewSection.ELLIPSE,
     order: 16,
     samples: 16,
     gap: 1,

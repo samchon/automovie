@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanAquaticCrew,
@@ -72,20 +72,20 @@ export function admitReach(
       prepareScullStretcher(body, side);
     const wristAt: ReturnType<typeof AutoMovieMotionHumanGrip.prepareCylinder> =
       AutoMovieMotionHumanGrip.prepareCylinder(body, side);
-    const hip: number = AutoMovieEngineBoneIndex[`${side}UpperLeg`];
-    const shoulder: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
+    const hip: number = AutoMovieCoreBoneIndex[`${side}UpperLeg`];
+    const shoulder: number = AutoMovieCoreBoneIndex[`${side}UpperArm`];
     const [near, far] = sitPlaceBand(body, side);
     for (const [i, frame] of frames.entries()) {
       const key: IAutoMovieResolvedBones = keys[i]!;
       const ankle: IAutoMovieRigidTransform = frame[foot];
       const wrist: IAutoMovieRigidTransform = frame[grip];
-      const distance: number = AutoMovieEngineVector3.distance(
+      const distance: number = AutoMovieCoreVector3.distance(
         key[hip]!.worldPosition,
         footAt(ankle.position, ankle.rotation).ankle,
       );
       if (distance < near || distance > far) refuse(foot, i, ankle);
       if (
-        AutoMovieEngineVector3.distance(
+        AutoMovieCoreVector3.distance(
           key[shoulder]!.worldPosition,
           wristAt(wrist.position, wrist.rotation).point,
         ) > armLength

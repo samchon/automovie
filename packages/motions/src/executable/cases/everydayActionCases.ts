@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
@@ -68,7 +68,7 @@ function stance(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
   const { body, man, suffix }: everydayCaseKit.IContext = c;
   const m = body.measure;
   const shoulder: IAutoMovieVector3 =
-    body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!;
+    body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!;
   const pointed: IAutoMovieVector3 = {
     x: shoulder.x,
     y: shoulder.y - 0.15,
@@ -92,7 +92,7 @@ function stance(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
         kind: "surface",
         frame: {
           translation: { x: 0, y: 0, z: 0 },
-          rotation: AutoMovieEngineQuaternion.multiply(
+          rotation: AutoMovieCoreQuaternion.multiply(
             { x: 0, y: Math.sin(yaw), z: 0, w: Math.cos(yaw) },
             { x: Math.sin(pitch), y: 0, z: 0, w: Math.cos(pitch) },
           ),
@@ -110,7 +110,7 @@ function stance(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
   const wall: IAutoMovieVector3 = {
     x: 0,
     y: m.shoulderHeight - 0.12,
-    z: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - m.hand - 0.05,
+    z: body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - m.hand - 0.05,
   };
   const name: string = `everyday-stance${suffix}`;
   const performance: IAutoMovieMotionHumanPerformance.IView | null =
@@ -183,9 +183,9 @@ function stance(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
   )!;
   const shifted: number =
     bones(shift.offset + shift.motion.events.find((e) => e.name === "shifted")!.time)[
-      AutoMovieEngineBoneIndex.hips
+      AutoMovieCoreBoneIndex.hips
     ]!.worldPosition.x -
-    bones(shift.offset)[AutoMovieEngineBoneIndex.hips]!.worldPosition.x;
+    bones(shift.offset)[AutoMovieCoreBoneIndex.hips]!.worldPosition.x;
   out.push({
     name,
     times: FamilyCaseKit.times(
@@ -292,7 +292,7 @@ function seated(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
   const { body, man, suffix }: everydayCaseKit.IContext = c;
   const m = body.measure;
   const popliteal: number = m.ankleHeight + m.shank - m.thighRadius;
-  const behind: number = body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1;
+  const behind: number = body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1;
   const stool: IAutoMovieMotionHumanSit.IParams["seat"] = {
     at: { x: 0, y: 1.3 * popliteal, z: behind },
     yaw: 0,

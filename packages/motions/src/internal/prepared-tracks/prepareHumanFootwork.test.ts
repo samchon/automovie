@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidSocket,
   IAutoMovieHumanoidSurfaces,
@@ -69,20 +69,20 @@ test("the trailing heel rises on a stationary forefoot before a forward swing", 
   }
   function point(bones: IAutoMovieResolvedBones, name: AutoMovieHumanoidSocket): IAutoMovieVector3 {
     const socket: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets[name];
-    const bone: NonNullable<IAutoMovieResolvedBones[number]> = bones[AutoMovieEngineBoneIndex[socket.bone]]!;
-    return AutoMovieEngineVector3.add(
+    const bone: NonNullable<IAutoMovieResolvedBones[number]> = bones[AutoMovieCoreBoneIndex[socket.bone]]!;
+    return AutoMovieCoreVector3.add(
       bone.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, socket.point),
+      AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, socket.point),
     );
   }
   const entry: IAutoMovieResolvedBones = at(0);
   const ball: IAutoMovieVector3 = point(entry, "ballRight");
   const heel: number = point(entry, "heelRight").y;
   const toe: number = point(entry, "toeRight").y;
-  const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
+  const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
   for (const time of [0.6, 0.5, 0.4, 0.3, 0.6]) {
     const bones: IAutoMovieResolvedBones = at(time);
-    assert.ok(AutoMovieEngineVector3.distance(point(bones, "ballRight"), ball) <= tolerance, `ball slipped at ${time}`);
+    assert.ok(AutoMovieCoreVector3.distance(point(bones, "ballRight"), ball) <= tolerance, `ball slipped at ${time}`);
     assert.ok(Math.abs(point(bones, "toeRight").y - toe) <= tolerance, `toe left the floor at ${time}`);
     if (time === 0.6)
       assert.ok(point(bones, "heelRight").y > heel + tolerance, "the trailing heel stayed flat through toe-off");

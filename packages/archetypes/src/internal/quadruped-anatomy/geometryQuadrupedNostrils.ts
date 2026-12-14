@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
@@ -30,30 +30,30 @@ export function geometryQuadrupedNostrils(
     throw new RangeError(
       "Nostrils need 0 < radius < 1 and 0 <= back < 1 of their head",
     );
-  const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const span: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     head.nose,
     head.poll,
   );
-  const length: number = AutoMovieEngineVector3.length(span);
+  const length: number = AutoMovieCoreVector3.length(span);
   if (length <= 0)
     throw new RangeError("Nostrils need a head with a positive length");
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const along: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     span,
     1 / length,
   );
-  const lateral: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.cross(UP, along),
+  const lateral: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.cross(UP, along),
   );
   const radius: number = profile.radius * head.headRadius;
   const reach: number = head.headRadius - radius;
   function side(sign: number): IAutoMovieVector3 {
-    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(lateral, sign),
-        AutoMovieEngineVector3.scale(along, 1 - profile.back),
+    const direction: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.scale(lateral, sign),
+        AutoMovieCoreVector3.scale(along, 1 - profile.back),
       ),
     );
-    return AutoMovieEngineVector3.addScaled(head.nose, direction, reach);
+    return AutoMovieCoreVector3.addScaled(head.nose, direction, reach);
   }
   return { left: side(1), right: side(-1), radius };
 }

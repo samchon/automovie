@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieVector3,
@@ -23,8 +23,8 @@ export function prepareStrikePosition(
   { windup, time, through, direction, profile, chamber }: IStrikePosition,
 ): IAutoMovieMotionHumanPreparedCurve {
   const degree: 5 | 6 = profile.degree;
-  const { share }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: ReturnType<typeof AutoMovieCoreMotionSampling.prepareMinimumJerk> =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const ease: number[] = polynomialThroughReads(
     Array.from({ length: 6 }, (_: unknown, i: number): number => share(i / 5)),
     1,

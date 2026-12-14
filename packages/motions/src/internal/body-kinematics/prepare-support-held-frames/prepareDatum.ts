@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieResolvedBone,
@@ -14,7 +14,7 @@ export function prepareDatum({
   bone,
   point,
 }: IAutoMovieMotionHumanBodyFitTypes.ITarget): IDatum {
-  const index: number = AutoMovieEngineBoneIndex[bone];
+  const index: number = AutoMovieCoreBoneIndex[bone];
   return {
     bone,
     world:
@@ -22,9 +22,9 @@ export function prepareDatum({
         ? (bones) => ({ ...bones[index]!.worldPosition })
         : (bones) => {
             const pose: IAutoMovieResolvedBone = bones[index]!;
-            return AutoMovieEngineVector3.add(
+            return AutoMovieCoreVector3.add(
               pose.worldPosition,
-              AutoMovieEngineQuaternion.rotateVector(pose.worldRotation, point),
+              AutoMovieCoreQuaternion.rotateVector(pose.worldRotation, point),
             );
           },
   };

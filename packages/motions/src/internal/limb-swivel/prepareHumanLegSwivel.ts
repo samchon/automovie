@@ -1,4 +1,4 @@
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import { AutoMovieCoreHingedArmSwivel } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHingedArmSwivel,
@@ -38,14 +38,14 @@ export function prepareHumanLegSwivel(
         throw new Error(`The rig has no ${side} leg chain`);
       },
     };
-  const chain: AutoMovieEngineHingedArmSwivel.IChain = {
+  const chain: AutoMovieCoreHingedArmSwivel.IChain = {
     midOffset: rest.lowerOffset,
     midRest: rest.lowerRotation,
     endOffset: rest.effectorOffset,
     hinge: rest.hinge,
   };
   return {
-    prepared: AutoMovieEngineHingedArmSwivel.prepare(chain),
-    read: AutoMovieEngineHingedArmSwivel.prepareRead(chain),
+    prepared: AutoMovieCoreHingedArmSwivel.prepare(chain),
+    read: AutoMovieCoreHingedArmSwivel.prepareRead(chain),
   };
 }

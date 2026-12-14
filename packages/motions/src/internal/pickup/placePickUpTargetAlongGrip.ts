@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -46,9 +46,9 @@ export function placePickUpTargetAlongGrip<
       )?.length ?? 0;
   const value: Target = {
     ...target,
-    point: AutoMovieEngineVector3.add(
+    point: AutoMovieCoreVector3.add(
       target.point,
-      AutoMovieEngineVector3.scale(target.axis, (shift.value - 0.5) * length),
+      AutoMovieCoreVector3.scale(target.axis, (shift.value - 0.5) * length),
     ),
   };
   return { ...shift, value };

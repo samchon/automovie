@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanLoftMesh,
@@ -31,8 +31,8 @@ export function humanBodyRootsOriented(
       mesh,
       mesh.indices[i + 2]!,
     );
-    const u: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(b, a);
-    const v: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(c, a);
+    const u: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(b, a);
+    const v: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(c, a);
     sum +=
       (u[1] * v[2] - u[2] * v[1]) * reference[0] +
       (u[2] * v[0] - u[0] * v[2]) * reference[1] +

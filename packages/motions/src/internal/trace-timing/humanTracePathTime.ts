@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanKnotTimingLimit } from "../posture-curves/IHumanKnotTimingLimit";
@@ -59,7 +59,7 @@ export function humanTracePathTime(
     });
   }
   const begun: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       pieces.length,
       (k: number): number => pieces[k]!.start,
     );

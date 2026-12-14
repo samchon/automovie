@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieMark, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -10,7 +10,7 @@ import { ofMarksArchetype } from "./ofMarksArchetype";
 // Each contact is turned a quarter about +Z, so its +X runs along world +Y and its +Y along world -X.
 const TURNED: IAutoMovieTransform = {
   translation: { x: 1, y: 2, z: 3 },
-  rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+  rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
   scale: { x: 1, y: 1, z: 1 },
 };
 const GRIP: IAutoMovieAffordance = { id: "grip", kind: "handle", frame: TURNED, extent: null, length: 0.4 };
@@ -60,7 +60,7 @@ test("draws the default arrow length when none is asked", (): void => {
 test("places every drawn point by the archetype's placement", (): void => {
   const placement: IAutoMovieTransform = {
     translation: { x: 3, y: 0.5, z: -2 },
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
+    rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
     scale: { x: 1, y: 1, z: 1 },
   };
   const affordances: IAutoMovieAffordance[] = [GRIP, SEAT, DRAWER, HINGE];

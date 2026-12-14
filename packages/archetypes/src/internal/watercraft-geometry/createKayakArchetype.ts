@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -56,7 +56,7 @@ export function createKayakArchetype(
     draw,
   });
   hullKayak(builder, dimensions);
-  const seat: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const seat: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     KAYAK_FLOOR + 0.094,
     -0.29,
@@ -65,7 +65,7 @@ export function createKayakArchetype(
   const seatWidth: number = 0.39;
   builder.box(
     "seat-pan",
-    AutoMovieEngineVector3.create(seatWidth, 0.058, seatDepth),
+    AutoMovieCoreVector3.create(seatWidth, 0.058, seatDepth),
     { ...seat, y: seat.y - 0.029 },
     {
       color: KAYAK_POLYMER,
@@ -73,16 +73,16 @@ export function createKayakArchetype(
   );
   builder.box(
     "seat-back",
-    AutoMovieEngineVector3.create(seatWidth * 0.84, 0.17, 0.064),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(seatWidth * 0.84, 0.17, 0.064),
+    AutoMovieCoreVector3.create(
       0,
       seat.y + 0.062,
       seat.z - seatDepth * 0.48,
     ),
     {
       color: KAYAK_POLYMER,
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
-        AutoMovieEngineVector3.create(1, 0, 0),
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle(
+        AutoMovieCoreVector3.create(1, 0, 0),
 )(
         -9,
       ),

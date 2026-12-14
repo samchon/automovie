@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -40,7 +40,7 @@ export function prepareBendLowerLower(
   back: number,
   lateral?: number,
 ) => IAutoMovieMotionHumanPosture {
-  const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  const hips: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.hips]!;
   const knee: number = BEND_LOWER_KNEE[strategy];
   const lift: number = BEND_LOWER_HEEL[strategy];
   const deepestDrop: number = bendLowerHipDrop(body, knee, lift);
@@ -83,7 +83,7 @@ export function prepareBendLowerLower(
       y: hips.y - drop,
       z: hips.z - back - ratio * backAtDepth,
     });
-    const level: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const level: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       goal,
       prepareHumanFramePoint({
         origin: { x: 0, y: 0, z: 0 },
@@ -135,9 +135,9 @@ export function prepareBendLowerLower(
           ? { ...joints, leftToes: [heel, 0, 0], rightToes: [heel, 0, 0] }
           : { ...joints },
       limbs,
-      root: AutoMovieEngineVector3.subtract(
+      root: AutoMovieCoreVector3.subtract(
         goal,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           humanPostureHeading(tipped),
           hips,
         ),

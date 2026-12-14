@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -65,14 +65,14 @@ export function createRack(
     const name: string = side === 1 ? "left" : "right";
     builder.box(
       `upright-${name}`,
-      AutoMovieEngineVector3.create(RACK_POST, d.height, RACK_POST),
-      AutoMovieEngineVector3.create(side * half, d.height / 2, 0),
+      AutoMovieCoreVector3.create(RACK_POST, d.height, RACK_POST),
+      AutoMovieCoreVector3.create(side * half, d.height / 2, 0),
       { color: "#5a5f66" },
     );
     builder.box(
       `hook-${name}`,
-      AutoMovieEngineVector3.create(RACK_POST, RACK_LIP, RACK_HOOK),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(RACK_POST, RACK_LIP, RACK_HOOK),
+      AutoMovieCoreVector3.create(
         side * half,
         d.rest - RACK_SEAT - RACK_LIP / 2,
         -(RACK_POST + RACK_HOOK) / 2,
@@ -84,7 +84,7 @@ export function createRack(
     id: "rest",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.rest, -(RACK_POST + RACK_HOOK) / 2),
+      AutoMovieCoreVector3.create(0, d.rest, -(RACK_POST + RACK_HOOK) / 2),
     ),
     extent: null,
     width: d.width,

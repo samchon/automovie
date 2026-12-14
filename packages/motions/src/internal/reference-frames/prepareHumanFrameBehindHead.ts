@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
@@ -63,8 +63,8 @@ export function prepareHumanFrameBehindHead(
     body,
     region.bone === "head" ? ["head"] : [region.bone, "head"],
   );
-  const regionIndex: number = AutoMovieEngineBoneIndex[region.bone];
-  const headIndex: number = AutoMovieEngineBoneIndex.head;
+  const regionIndex: number = AutoMovieCoreBoneIndex[region.bone];
+  const headIndex: number = AutoMovieCoreBoneIndex.head;
   const only: (bones: IAutoMovieResolvedBones) => IAutoMovieResolvedBones =
     prepareReferenceOnlyBodyBones([headIndex]);
   const cast: (
@@ -87,12 +87,12 @@ export function prepareHumanFrameBehindHead(
     const head: IAutoMovieResolvedBone = bones[headIndex]!;
     const ray: IHumanBehindHeadRay = cast(
       nape.position,
-      AutoMovieEngineQuaternion.rotateVector(nape.rotation, {
+      AutoMovieCoreQuaternion.rotateVector(nape.rotation, {
         x: 0,
         y: 1,
         z: 0,
       }),
-      AutoMovieEngineQuaternion.rotateVector(head.worldRotation, {
+      AutoMovieCoreQuaternion.rotateVector(head.worldRotation, {
         x: 1,
         y: 0,
         z: 0,
@@ -109,7 +109,7 @@ export function prepareHumanFrameBehindHead(
         reason: "The body's head has no colliders behind it to lay a palm on",
         fix: "choose a body with a head collider or name a supported site",
       });
-    const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(found.normal);
+    const y: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(found.normal);
     return {
       success: true,
       value: frameHumanSurface(found.point, y, fingers(head.worldRotation)(y)),

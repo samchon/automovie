@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneNames } from "@automovie/engine";
+import { AutoMovieCoreBoneNames } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -6,7 +6,7 @@ import type {
 
 /** Select each leg's floor by canonical bone index. */
 export const LEGS: readonly (AutoMovieHumanSide | undefined)[] =
-  AutoMovieEngineBoneNames.map(
+  AutoMovieCoreBoneNames.map(
     (bone: AutoMovieHumanoidBone): AutoMovieHumanSide | undefined => {
       if (
         bone === "leftUpperLeg" ||

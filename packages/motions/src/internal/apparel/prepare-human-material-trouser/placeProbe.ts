@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineProp,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreProp,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMoviePropBox,
   IAutoMovieRigidTransform,
@@ -24,8 +24,8 @@ export function placeProbe(
   tube: ITrouserTube,
 ): ITrouserPlacement {
   const transform: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareCompose(frame)(probe.local);
-  const point = AutoMovieEngineRigidTransform.preparePoint(transform);
+    AutoMovieCoreRigidTransform.prepareCompose(frame)(probe.local);
+  const point = AutoMovieCoreRigidTransform.preparePoint(transform);
   const projected: IAutoMovieVector3[] = probe.corners.map(
     (corner): IAutoMovieVector3 => project(point(corner)),
   );
@@ -35,7 +35,7 @@ export function placeProbe(
   return {
     transform,
     walls: tube.walls.flatMap((wall, index): number[] =>
-      AutoMovieEngineProp.propBoundsOverlap(shapeBox, wall) ? [index] : [],
+      AutoMovieCoreProp.propBoundsOverlap(shapeBox, wall) ? [index] : [],
     ),
   };
 }

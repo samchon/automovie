@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanSignature,
@@ -21,11 +21,11 @@ export function prepareHumanSignatureRegion(
     reader,
   );
   const frame = reader.body.surfaces.regions[name];
-  const index: number = AutoMovieEngineBoneIndex[frame.bone];
+  const index: number = AutoMovieCoreBoneIndex[frame.bone];
   const place: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
   > =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       frame,
     );
   return (t: number): IAutoMovieVector3 => {

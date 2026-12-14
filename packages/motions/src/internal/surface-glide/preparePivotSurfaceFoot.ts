@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieQuaternion,
@@ -21,24 +21,24 @@ export function preparePivotSurfaceFoot(
   axis: IAutoMovieVector3,
 ): (goal: IAutoMovieHumanLimbGoal, degrees: number) => IAutoMovieHumanLimbGoal {
   const turn: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+    AutoMovieCoreQuaternion.prepareAxisAngle(axis);
   return (
     goal: IAutoMovieHumanLimbGoal,
     degrees: number,
   ): IAutoMovieHumanLimbGoal => {
     const before: IAutoMovieQuaternion = goal.rotation!;
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       before,
       turn(degrees),
     );
-    const correction: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      AutoMovieEngineQuaternion.rotateVector(before, contact),
-      AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+    const correction: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      AutoMovieCoreQuaternion.rotateVector(before, contact),
+      AutoMovieCoreQuaternion.rotateVector(rotation, contact),
     );
     return {
       ...goal,
-      point: AutoMovieEngineVector3.add(goal.point, correction),
-      bend: AutoMovieEngineVector3.add(goal.bend, correction),
+      point: AutoMovieCoreVector3.add(goal.point, correction),
+      bend: AutoMovieCoreVector3.add(goal.bend, correction),
       rotation,
       contact,
     };

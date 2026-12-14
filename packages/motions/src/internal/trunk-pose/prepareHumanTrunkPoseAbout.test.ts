@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
@@ -18,13 +18,13 @@ const posture: IAutoMovieMotionHumanPosture = {
 };
 /** Where a point fixed in the body's own frame lands under a posture. */
 const carried = (p: IAutoMovieMotionHumanPosture, own: IAutoMovieVector3): IAutoMovieVector3 =>
-  AutoMovieEngineVector3.add(p.root, AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(p), own));
+  AutoMovieCoreVector3.add(p.root, AutoMovieCoreQuaternion.rotateVector(humanPostureHeading(p), own));
 
 test("adds the pitch and the roll and keeps the pivot point where it was", () => {
   const point: IAutoMovieVector3 = { x: 1.1, y: 0.2, z: 2.05 };
-  const own: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(humanPostureHeading(posture)),
-    AutoMovieEngineVector3.subtract(point, posture.root),
+  const own: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(humanPostureHeading(posture)),
+    AutoMovieCoreVector3.subtract(point, posture.root),
   );
   const tilted: IAutoMovieMotionHumanPosture = about(posture, point, { pitch: 20, roll: -10 });
   assert.equal(tilted.pitch, 25);

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeCrowdBarrier } from "../../architecture/AutoMovieArchetypeCrowdBarrier";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -36,8 +36,8 @@ export function createCrowdBarrierArchetype(
     builder.rod(
       `foot-${side}`,
       r,
-      AutoMovieEngineVector3.create(x, r, 0),
-      AutoMovieEngineVector3.create(x, r, CROWD_BARRIER_ESTIMATES.foot),
+      AutoMovieCoreVector3.create(x, r, 0),
+      AutoMovieCoreVector3.create(x, r, CROWD_BARRIER_ESTIMATES.foot),
       {
         color: "#a7abb0",
       },
@@ -45,8 +45,8 @@ export function createCrowdBarrierArchetype(
     builder.rod(
       `post-${side}`,
       r,
-      AutoMovieEngineVector3.create(x, 2 * r, z),
-      AutoMovieEngineVector3.create(x, rail, z),
+      AutoMovieCoreVector3.create(x, 2 * r, z),
+      AutoMovieCoreVector3.create(x, rail, z),
       {
         color: "#a7abb0",
       },
@@ -55,8 +55,8 @@ export function createCrowdBarrierArchetype(
   builder.rod(
     "rail-top",
     r,
-    AutoMovieEngineVector3.create(-length / 2 + r, rail, z),
-    AutoMovieEngineVector3.create(length / 2 - r, rail, z),
+    AutoMovieCoreVector3.create(-length / 2 + r, rail, z),
+    AutoMovieCoreVector3.create(length / 2 - r, rail, z),
     {
       color: "#a7abb0",
     },
@@ -64,12 +64,12 @@ export function createCrowdBarrierArchetype(
   builder.rod(
     "rail-bottom",
     r,
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       -length / 2 + r,
       CROWD_BARRIER_ESTIMATES.bottomRail,
       z,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       length / 2 - r,
       CROWD_BARRIER_ESTIMATES.bottomRail,
       z,
@@ -83,8 +83,8 @@ export function createCrowdBarrierArchetype(
     builder.rod(
       `picket-${k}`,
       CROWD_BARRIER_ESTIMATES.picket / 2,
-      AutoMovieEngineVector3.create(x, CROWD_BARRIER_ESTIMATES.bottomRail, z),
-      AutoMovieEngineVector3.create(x, rail, z),
+      AutoMovieCoreVector3.create(x, CROWD_BARRIER_ESTIMATES.bottomRail, z),
+      AutoMovieCoreVector3.create(x, rail, z),
       {
         color: "#a7abb0",
       },
@@ -95,9 +95,9 @@ export function createCrowdBarrierArchetype(
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, rail, z),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, rail, z),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",

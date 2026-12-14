@@ -69,7 +69,7 @@ export namespace AutoMovieMotionCannon {
 
   /** Inputs for {@link recoil}. */
   export interface IRecoilProps<Link extends string> {
-    /** The cannon entity, e.g. from `AutoMovieEngineEntity.fromModel(gun)`. */
+    /** The cannon entity, e.g. from `AutoMovieCoreEntity.fromModel(gun)`. */
     entity: IAutoMovieEntity<Link>;
 
     /** The cannon's fixed world placement at battery. */
@@ -160,7 +160,7 @@ export namespace AutoMovieMotionCannon {
     /** Optional override muzzle speed in metres per second; defaults to `launch.speed`. */
     muzzleSpeed?: number;
 
-    /** Gravity vector in metres per second squared; defaults to `AutoMovieEngineGravity.DOWN`. */
+    /** Gravity vector in metres per second squared; defaults to `AutoMovieCoreGravity.DOWN`. */
     gravity?: IAutoMovieVector3;
 
     /** Optional shot mass in kilograms for spin-friction coupling when `ground.friction > 0`. */
@@ -210,7 +210,7 @@ export namespace AutoMovieMotionCannon {
    *
    * Reuses the gun-local muzzle frame, velocity and calibre from
    * `AutoMovieArchetypeCannon.launch` and solves exact parabolas and ground
-   * impacts once during preparation via `AutoMovieEngineMotionBallistic.prepare`
+   * impacts once during preparation via `AutoMovieCoreMotionBallistic.prepare`
    * with Magnus lift disabled (pure closed-form legs, solid-sphere gyration
    * `2/5` when ground friction is nonzero). Sampling `pose(t)`, `root(t)` and
    * `rate(t)` is pure and order-independent. Publishes `launch` and `bounce1`,

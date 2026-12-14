@@ -1,3 +1,3 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 
-export type MeetingClaspShapeDistance = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance>;
+export type MeetingClaspShapeDistance = ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapePairDistance>;

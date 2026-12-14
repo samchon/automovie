@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanPropReader,
@@ -37,8 +37,8 @@ test("uses angular and linear travel tolerances at the same film second", (): vo
     };
   };
   const context = { offset: 3, subject: "reader", prop, entry: { holds: {} } };
-  const angular = AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE;
-  const linear = AutoMovieEngineFilmTolerance.REFINEMENT;
+  const angular = AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE;
+  const linear = AutoMovieCoreFilmTolerance.REFINEMENT;
   for (const [id, middle, slack] of [
     ["swing", 4, angular],
     ["slide", 1, linear],

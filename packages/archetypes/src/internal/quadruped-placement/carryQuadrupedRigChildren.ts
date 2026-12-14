@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
@@ -40,16 +40,16 @@ export function carryQuadrupedRigChildren(
       const before: IAutoMovieTransform = neutral[at]!;
       const after: IAutoMovieTransform = result[at]!;
       if (after === before) return;
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         after.rotation,
-        AutoMovieEngineQuaternion.inverse(before.rotation),
+        AutoMovieCoreQuaternion.inverse(before.rotation),
       );
       result[place] = AutoMovieArchetypeFrame.move(
         {
           rotation,
-          translation: AutoMovieEngineVector3.subtract(
+          translation: AutoMovieCoreVector3.subtract(
             after.translation,
-            AutoMovieEngineQuaternion.rotateVector(rotation, before.translation),
+            AutoMovieCoreQuaternion.rotateVector(rotation, before.translation),
           ),
         },
         frame,

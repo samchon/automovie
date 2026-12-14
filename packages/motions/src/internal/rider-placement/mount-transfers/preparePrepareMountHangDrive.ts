@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type { IAutoMovieMotionPropDrive } from "@automovie/interface";
 
 /*
@@ -24,8 +24,8 @@ export function preparePrepareMountHangDrive(
 ): IAutoMovieMotionPropDrive {
   const [start, end]: readonly [number, number] = window;
   const span: number = end - start;
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const [from, to]: readonly [number, number] = travel;
   const delta: number = to - from;
   return {

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -34,11 +34,11 @@ export function preparePutDownTarget(
   if (onto === undefined) {
     const on: IAutoMovieMotionHumanPutDown.IParams["on"] = context.params.on;
     if (on === undefined) return { success: true, value: (): undefined => undefined };
-    const bone: number = AutoMovieEngineBoneIndex[on.bone];
+    const bone: number = AutoMovieCoreBoneIndex[on.bone];
     const frames: IHumanPoseBones = preparePoseBones(context.body, [on.bone]);
     const value: (pose: OfPose) => IAutoMovieRigidTransform = (pose: OfPose): IAutoMovieRigidTransform =>
-      AutoMovieEngineRigidTransform.prepareCompose(
-        AutoMovieEngineRigidTransform.bone(frames(pose())[bone]!),
+      AutoMovieCoreRigidTransform.prepareCompose(
+        AutoMovieCoreRigidTransform.bone(frames(pose())[bone]!),
       )(on.offset);
     return { success: true, value };
   }

@@ -10,7 +10,7 @@ export namespace IAutoMovieProjectPhysicalTargets {
    *
    * Root placements are preserved; child anchors coincide and relative
    * rotations obey the declared coordinates. Maximum changes use metres and
-   * radians. AutoMovieEnginePhysicalSimulation.prepareProjectTargets allocates
+   * radians. AutoMovieCorePhysicalSimulation.prepareProjectTargets allocates
    * a new target record with detached root poses and newly reconstructed child
    * poses; authored inputs remain available. Missing targets and unreachable
    * parents return a finding and the available projected poses. These

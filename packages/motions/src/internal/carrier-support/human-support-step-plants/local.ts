@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ISurface as IHumanSupportStepPlantsSurface } from "./ISurface";
@@ -16,8 +16,8 @@ export function local(
   surface: IHumanSupportStepPlantsSurface,
   point: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(surface.rotation),
-    AutoMovieEngineVector3.subtract(point, surface.origin),
+  return AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(surface.rotation),
+    AutoMovieCoreVector3.subtract(point, surface.origin),
   );
 }

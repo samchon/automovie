@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineEditorial,
-  AutoMovieEngineMotionTake,
-  AutoMovieEnginePlayback,
-} from "@automovie/engine";
+  AutoMovieCoreEditorial,
+  AutoMovieCoreMotionTake,
+  AutoMovieCorePlayback,
+} from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieCut,
@@ -24,24 +24,24 @@ import type { IResolvedMotionTakeCut } from "./IResolvedMotionTakeCut";
 export function resolveMotionTakeCut(
   { edit, shots }: Pick<IAutoMovieCliMotionTakeSource, "edit" | "shots">,
   selection: Parameters<
-    typeof AutoMovieEngineMotionTake.resolveMotionTakeAnchor
+    typeof AutoMovieCoreMotionTake.resolveMotionTakeAnchor
   >[2],
 ): IAutoMovieResult<IResolvedMotionTakeCut, IAutoMovieConstraintError, AutoMovieCliMotionTake.ICutTimeline | null> {
-  const cut: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(edit, [
+  const cut: IAutoMovieCut = AutoMovieCoreEditorial.cutSequence(edit, [
     ...shots,
   ]);
   if (!cut.success) return cut;
   const { sequence }: IAutoMovieCut.IData = cut.value;
   const prepared: ReturnType<
-    typeof AutoMovieEnginePlayback.preparePlaybackTimeline
-  > = AutoMovieEnginePlayback.preparePlaybackTimeline(sequence, shots);
+    typeof AutoMovieCorePlayback.preparePlaybackTimeline
+  > = AutoMovieCorePlayback.preparePlaybackTimeline(sequence, shots);
   const value: AutoMovieCliMotionTake.ICutTimeline = {
     sequence,
     shots,
     prepared,
   };
-  const anchored: ReturnType<typeof AutoMovieEngineMotionTake.resolveMotionTakeAnchor> =
-    AutoMovieEngineMotionTake.resolveMotionTakeAnchor(
+  const anchored: ReturnType<typeof AutoMovieCoreMotionTake.resolveMotionTakeAnchor> =
+    AutoMovieCoreMotionTake.resolveMotionTakeAnchor(
       sequence,
       prepared,
       selection,

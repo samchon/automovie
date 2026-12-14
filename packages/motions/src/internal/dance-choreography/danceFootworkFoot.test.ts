@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDanceFootKey,
@@ -16,7 +16,7 @@ describe("danceFootworkFoot", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const place: IAutoMovieMotionHumanFoot.IPlacement = {
       ankle: { x: 0.1, y: 0.08, z: 0 },
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
     };
     let reads: number = 0;
     function slide(arrival: number): ReturnType<typeof danceFootworkFoot> {
@@ -52,7 +52,7 @@ describe("danceFootworkFoot", () => {
 
   test("classifies plant, pivot, brush strike and zero-clearance floor slide contacts and interpolates key placements", async () => {
     const body = await humanFixtureBody("m-average");
-    const identity = AutoMovieEngineQuaternion.identity();
+    const identity = AutoMovieCoreQuaternion.identity();
     const startPlace = {
       ankle: { x: 0.1, y: 0.08, z: 0 },
       rotation: identity,

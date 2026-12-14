@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMoviePhysicalShapeBounds,
@@ -16,7 +16,7 @@ export function prepareHumanPartContacts(
   model: IAutoMovieMotionHumanAuditTangleModel.IModel,
 ): (first: number, second: number) => IHumanPartContact {
   const geometry: readonly (readonly Shape[])[] = model.parts.map(
-    ({ shapes }) => shapes.map(AutoMovieEnginePhysics.prepareShapeContact),
+    ({ shapes }) => shapes.map(AutoMovieCorePhysics.prepareShapeContact),
   );
   const rest: readonly IPlacedPart[] = place(model.rest);
   const stance: readonly IPlacedPart[] = place(model.stance);
@@ -52,7 +52,7 @@ export function prepareHumanPartContacts(
             if (gap > 0 && gap >= (least?.distance ?? below)) continue;
           }
           const found: IAutoMoviePhysicalShapePairContact =
-            AutoMovieEnginePhysics.readShapePairContact(
+            AutoMovieCorePhysics.readShapePairContact(
               one,
               two,
               poseA,
@@ -72,13 +72,13 @@ export function prepareHumanPartContacts(
       deformation(stance[first]!, stance[second]!),
     );
     return {
-      reference: depth > AutoMovieEngineFilmTolerance.SELF ? Infinity : depth,
+      reference: depth > AutoMovieCoreFilmTolerance.SELF ? Infinity : depth,
       read,
     };
   };
 }
 
-type Shape = ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact>;
+type Shape = ReturnType<typeof AutoMovieCorePhysics.prepareShapeContact>;
 type Box = IAutoMoviePhysicalShapeBounds.IResult;
 
 interface IPlacedPart {

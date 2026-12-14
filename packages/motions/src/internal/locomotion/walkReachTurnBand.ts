@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
 
 import type { IHumanFootHeadingPitch } from "../foot-support/IHumanFootHeadingPitch";
@@ -26,7 +26,7 @@ export function walkReachTurnBand(
     heading: direction.heading + turn,
     centre:
       planned +
-      AutoMovieEngineMath.wrapDegrees(direction.heading + turn - planned),
+      AutoMovieCoreMath.wrapDegrees(direction.heading + turn - planned),
     weight,
     half: WALK_REACH_TWIST / weight,
   };

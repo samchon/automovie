@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -48,16 +48,16 @@ export function readPutDownSocketTarget(
   const destination: IAutoMovieRigidTransform = receiving.value;
   const source: IAutoMovieRigidTransform = carried.value;
   const rotation: IAutoMovieRigidTransform["rotation"] =
-    AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
+    AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(
         destination.rotation,
-        AutoMovieEngineQuaternion.inverse(source.rotation),
+        AutoMovieCoreQuaternion.inverse(source.rotation),
       ),
     );
   const value: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineVector3.subtract(
+    position: AutoMovieCoreVector3.subtract(
       destination.position,
-      AutoMovieEngineQuaternion.rotateVector(rotation, source.position),
+      AutoMovieCoreQuaternion.rotateVector(rotation, source.position),
     ),
     rotation,
   };

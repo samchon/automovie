@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanColliderPlacementPlaced } from "../../collider-placement/IHumanColliderPlacementPlaced";
@@ -13,7 +13,7 @@ export function seat(
   place: Place,
   part: IHumanColliderPlacementPlaced<ISeat> | undefined,
 ): IAutoMovieVector3 {
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
     place.normal,
   );
   return part === undefined ? normal : part.prepared(place, part.pose, normal);

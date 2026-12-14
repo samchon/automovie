@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieRigidTransform,
@@ -22,7 +22,7 @@ export function preparePlaced(
   entered: number,
   full: number,
 ): Placed {
-  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const carry = prepareCarryHumanPosture(start);
   return (
     source: IAutoMovieMotionHumanPosture,
@@ -33,11 +33,11 @@ export function preparePlaced(
     const weight: number =
       entered <= 0 ? 1 : share(t / entered);
     const now: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineVector3.prepareLerp(
+      position: AutoMovieCoreVector3.prepareLerp(
         start.position,
         current.frame.position,
       )(weight),
-      rotation: AutoMovieEngineQuaternion.prepareSlerp(
+      rotation: AutoMovieCoreQuaternion.prepareSlerp(
         start.rotation,
         current.frame.rotation,
       )(weight),

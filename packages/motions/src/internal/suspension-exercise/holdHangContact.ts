@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -48,7 +48,7 @@ export function holdHangContact(
           kind: "point",
           frame: "world",
           at: ground.position,
-          normal: AutoMovieEngineQuaternion.rotateVector(ground.rotation, UP),
+          normal: AutoMovieCoreQuaternion.rotateVector(ground.rotation, UP),
         },
         kind,
         ...(hold.step === true ? { step: true } : {}),

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanGestureStroke,
@@ -65,12 +65,12 @@ export function* everydayGestureCases(
     region: IAutoMovieHumanoidSurfaces.IFrame,
   ): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
     const place: ReturnType<
-      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+      typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
     > =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
         region,
       );
-    const index: number = AutoMovieEngineBoneIndex[region.bone];
+    const index: number = AutoMovieCoreBoneIndex[region.bone];
     return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 =>
       place(bones[index]!).point;
   }
@@ -127,13 +127,13 @@ export function* everydayGestureCases(
       const tipPoint: ReturnType<typeof humanHandPrepareFrame> =
         humanHandPrepareFrame(body, "right", "indexTip", "point");
       const eye: IAutoMovieVector3 =
-        mid[AutoMovieEngineBoneIndex.rightEye]!.worldPosition;
+        mid[AutoMovieCoreBoneIndex.rightEye]!.worldPosition;
       verdicts.push(
         within(
           "fingertip on the eye-to-target line",
           angle(
-            AutoMovieEngineVector3.subtract(tipPoint(mid).point, eye),
-            AutoMovieEngineVector3.subtract(goal, eye),
+            AutoMovieCoreVector3.subtract(tipPoint(mid).point, eye),
+            AutoMovieCoreVector3.subtract(goal, eye),
           ),
           2,
           "deg",
@@ -149,8 +149,8 @@ export function* everydayGestureCases(
       verdicts.push(
         within(
           "fingertip at the face region",
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(tipFlat(mid).point, at),
+          AutoMovieCoreVector3.length(
+            AutoMovieCoreVector3.subtract(tipFlat(mid).point, at),
           ),
           0.015 + 0.012,
           "mm",
@@ -191,8 +191,8 @@ export function* everydayGestureCases(
         verdicts.push(
           within(
             `palms meet on beat ${k + 1}`,
-            AutoMovieEngineVector3.length(
-              AutoMovieEngineVector3.subtract(
+            AutoMovieCoreVector3.length(
+              AutoMovieCoreVector3.subtract(
                 palmLeft(b).point,
                 palmRight(b).point,
               ),

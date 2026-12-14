@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 
 import type { IClimbStairsPrintsMove } from "./IClimbStairsPrintsMove";
 import type { IKnot } from "./prepare-climb-stairs-weight/IKnot";
@@ -19,7 +19,7 @@ export function prepareClimbStairsWeight(
   moves: readonly IClimbStairsPrintsMove[],
   duration: number,
 ): (t: number) => number {
-  const { share: ease } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share: ease } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const knots: IKnot[] = [
     { time: 0, right: 0.5 },
     ...moves.flatMap(
@@ -39,7 +39,7 @@ export function prepareClimbStairsWeight(
       prepareSegment(knots[index]!, to, ease),
     );
   const find: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareSegment(
+    AutoMovieCoreKeyframeSearch.prepareSegment(
       knots.length,
       (index: number): number => knots[index]!.time,
       "next",

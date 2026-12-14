@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AtlatlThrowersDrawn } from "./AtlatlThrowersDrawn";
@@ -17,8 +17,8 @@ export function atlatlThrowers(builder: ThrowersBuilder, d: AtlatlThrowersDrawn)
   const grip: number = d.gripSetback;
   builder.box(
     "shaft",
-    AutoMovieEngineVector3.create(d.width, length, THROWERS_ESTIMATES.thickness),
-    AutoMovieEngineVector3.create(0, length / 2, 0),
+    AutoMovieCoreVector3.create(d.width, length, THROWERS_ESTIMATES.thickness),
+    AutoMovieCoreVector3.create(0, length / 2, 0),
     { color: "#8a6a45" },
   );
   builder.affordance({
@@ -26,9 +26,9 @@ export function atlatlThrowers(builder: ThrowersBuilder, d: AtlatlThrowersDrawn)
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, grip / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, grip / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -40,13 +40,13 @@ export function atlatlThrowers(builder: ThrowersBuilder, d: AtlatlThrowersDrawn)
     kind: "socket",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         length - d.spurSetback,
         THROWERS_ESTIMATES.thickness / 2,
       ),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

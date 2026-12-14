@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidSocket,
@@ -142,10 +142,10 @@ function readMountedDisplay({ performance }: checkSceneTakes.IPlayed): void {
     assert.equal(accent, trumpet);
     assert.equal(performance.flights(`s${index}`).length, 0);
     const prop = performance.prop(`s${index}`);
-    const upright = AutoMovieEngineQuaternion.rotateVector(prop(accent).rotation, { x: 0, y: 1, z: 0 });
+    const upright = AutoMovieCoreQuaternion.rotateVector(prop(accent).rotation, { x: 0, y: 1, z: 0 });
     assert(upright.y > 0.8, "the padded display stays upright at the shared cue");
     const bones = performance.bones(`r${index}`);
-    const hips = AutoMovieEngineBoneIndex.hips;
+    const hips = AutoMovieCoreBoneIndex.hips;
     assert(bones(accent)[hips]!.worldPosition.z > bones(accent - 0.5)[hips]!.worldPosition.z);
   }
 }
@@ -163,11 +163,11 @@ function readLoading({ composition, performance }: checkSceneTakes.IPlayed): voi
   };
   const cargo: IAutoMovieRigidTransform = requireSceneResult(performance.site("van", "cargo")(performance.end));
   const briefcase = performance.prop("case")(performance.end);
-  assert(Math.abs(briefcase.position.y - cargo.position.y) <= AutoMovieEngineFilmTolerance.SITE);
+  assert(Math.abs(briefcase.position.y - cargo.position.y) <= AutoMovieCoreFilmTolerance.SITE);
   const hinge: IAutoMovieRigidTransform = requireSceneResult(performance.site("pickup", "tailgate")(performance.end));
   const grip = model("pickup").affordance("tailgateGrip");
   const toolbox = performance.prop("toolbox")(performance.end);
-  assert(Math.abs(toolbox.position.y - hinge.position.y - grip.aperture! / 2) <= AutoMovieEngineFilmTolerance.SITE);
+  assert(Math.abs(toolbox.position.y - hinge.position.y - grip.aperture! / 2) <= AutoMovieCoreFilmTolerance.SITE);
 }
 
 /**
@@ -227,7 +227,7 @@ function checkBicycleClearance(
     );
   const samples = times.map(read);
   for (const [index, pairs] of samples.entries()) {
-    const overlap = pairs.find(({ depth }) => depth > AutoMovieEngineFilmTolerance.SELF);
+    const overlap = pairs.find(({ depth }) => depth > AutoMovieCoreFilmTolerance.SELF);
     assert.equal(
       overlap,
       undefined,
@@ -273,9 +273,9 @@ function checkRide(
   const vehicleAt = sceneAffordanceFrame.prepare(performance, model, subject);
   const socket: IAutoMovieHumanoidSurfaces.IFrame =
     actor.body.surfaces.sockets.seat;
-  const seatSocketSlot: number = AutoMovieEngineBoneIndex[socket.bone];
+  const seatSocketSlot: number = AutoMovieCoreBoneIndex[socket.bone];
   const resolveSeat =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket);
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket);
   for (const share of RIDE_SHARES) {
     const at: number = ride.offset + share * ride.motion.end;
     const bones: IAutoMovieResolvedBones =
@@ -283,9 +283,9 @@ function checkRide(
     const siteAt: sceneAffordanceFrame.AtTime = vehicleAt(at);
     const support: sceneAffordanceFrame.IPlaced = siteAt(params.seat!);
     const seatPoint: IAutoMovieVector3 = resolveSeat(bones[seatSocketSlot]!);
-    const onSeat: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(support.pose.rotation),
-      AutoMovieEngineVector3.subtract(seatPoint, support.pose.translation),
+    const onSeat: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(support.pose.rotation),
+      AutoMovieCoreVector3.subtract(seatPoint, support.pose.translation),
     );
     const lift: number = AutoMovieMotionHumanBase.seatPoint(actor.body, {
       at: { x: 0, y: 0, z: 0 },
@@ -308,7 +308,7 @@ function checkRide(
         )!.point;
         const anchor: IAutoMovieVector3 = siteAt(foot.rest).pose.translation;
         assert(
-          AutoMovieEngineVector3.distance(ball, anchor) <= AutoMovieMotionHumanFoot.BEARING,
+          AutoMovieCoreVector3.distance(ball, anchor) <= AutoMovieMotionHumanFoot.BEARING,
           label + " " + foot.rest,
         );
       }
@@ -317,7 +317,7 @@ function checkRide(
         const hand: AutoMovieHumanoidBone =
           side === "left" ? "leftHand" : "rightHand";
         const anchor: sceneAffordanceFrame.IPlaced = siteAt(grip);
-        const index = AutoMovieEngineBoneIndex[hand];
+        const index = AutoMovieCoreBoneIndex[hand];
         const selected: IAutoMovieResolvedBones = Object.assign([], {
           [index]: bones[index],
         });
@@ -350,8 +350,8 @@ function checkPush(
       actor.body.surfaces.sockets[key];
     return {
       id,
-      slot: AutoMovieEngineBoneIndex[hand.bone],
-      resolve: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(hand),
+      slot: AutoMovieCoreBoneIndex[hand.bone],
+      resolve: AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(hand),
     };
   });
   for (const fraction of PUSH_FRACTIONS) {
@@ -363,9 +363,9 @@ function checkPush(
     for (const { id, slot, resolve } of handles) {
       const wrist: IAutoMovieVector3 = resolve(bones[slot]!);
       const handle: sceneAffordanceFrame.IPlaced = siteAt(id);
-      const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(handle.pose.rotation),
-        AutoMovieEngineVector3.subtract(wrist, handle.pose.translation),
+      const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(handle.pose.rotation),
+        AutoMovieCoreVector3.subtract(wrist, handle.pose.translation),
       );
       assert(Math.hypot(local.y, local.z) <= GRIP, id + " rod axis");
       assert(
@@ -391,7 +391,7 @@ function checkTravel(
     performance.end,
   );
   assert(
-    AutoMovieEngineVector3.distance(start.position, stopped.position) > TRAVEL,
+    AutoMovieCoreVector3.distance(start.position, stopped.position) > TRAVEL,
     label,
   );
   assert.deepEqual(

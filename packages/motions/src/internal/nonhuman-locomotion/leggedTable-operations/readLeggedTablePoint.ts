@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieErrorRange,
   IAutoMovieGaitTable,
@@ -25,7 +25,7 @@ export function readLeggedTablePoint<Gait extends string, Effector extends strin
   ).change!;
   if (rule.type === "froude")
     return Math.sqrt(
-      rule.froude * AutoMovieEngineGravity.STANDARD * reading.hip,
+      rule.froude * AutoMovieCoreGravity.STANDARD * reading.hip,
     );
   if (rule.type === "mass")
     return rule.speed * (reading.mass! / rule.mass) ** rule.exponent;

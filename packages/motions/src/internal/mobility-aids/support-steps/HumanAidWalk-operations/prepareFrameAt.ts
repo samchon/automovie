@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -20,7 +20,7 @@ export function prepareFrameAt(
   moves: readonly IAdvance[],
   start: IAutoMovieRigidTransform,
 ): (t: number) => IAutoMovieRigidTransform {
-  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const first: IAutoMovieRigidTransform = structuredClone(start);
   const swings: readonly {
     move: IAdvance;
@@ -30,11 +30,11 @@ export function prepareFrameAt(
   }[] = moves.map((move: IAdvance) => ({
     move,
     duration: move.end - move.start,
-    position: AutoMovieEngineVector3.prepareLerp(
+    position: AutoMovieCoreVector3.prepareLerp(
       move.from.position,
       move.to.position,
     ),
-    rotation: AutoMovieEngineQuaternion.prepareSlerp(
+    rotation: AutoMovieCoreQuaternion.prepareSlerp(
       move.from.rotation,
       move.to.rotation,
     ),

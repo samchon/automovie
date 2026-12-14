@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineLoftPoint,
-  AutoMovieEngineViewChain,
-} from "@automovie/engine";
+  AutoMovieCoreLoftPoint,
+  AutoMovieCoreViewChain,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionJoin,
@@ -356,7 +356,7 @@ export namespace AutoMovieHumanRootMerge {
     function reach(rho: number): number {
       const fields: number[] = values.map((r: number[]): number => r[knot]!);
       fields[row] = rho;
-      return AutoMovieEngineViewChain.radius(
+      return AutoMovieCoreViewChain.radius(
         AutoMovieHumanConicSection.chain(fields, child.layout),
         phase,
       );
@@ -411,7 +411,7 @@ export namespace AutoMovieHumanRootMerge {
     const rings: AutoMovieVector3Tuple[][] = [...stations, ...dome].map(
       (s: number): AutoMovieVector3Tuple[] => {
         const point: (t: number) => AutoMovieVector3Tuple =
-          humanCalibratedSection(AutoMovieEngineLoftPoint.sampler(chain, s));
+          humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(chain, s));
         return Array.from(
           { length: REGISTER_PHASES },
           (_: unknown, k: number): AutoMovieVector3Tuple =>

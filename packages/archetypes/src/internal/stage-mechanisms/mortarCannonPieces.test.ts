@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -30,11 +30,11 @@ function rod(gun: Gun, id: string): { radius: number; from: IAutoMovieVector3; t
   assert.ok(part !== undefined && part.transform !== null, id);
   const geometry = part.geometry;
   assert.ok(geometry.type === "primitive" && geometry.shape.type === "cylinder", id);
-  const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(part.transform.rotation, { x: 0, y: geometry.shape.height / 2, z: 0 });
+  const half: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(part.transform.rotation, { x: 0, y: geometry.shape.height / 2, z: 0 });
   return {
     radius: geometry.shape.radius,
-    from: AutoMovieEngineVector3.subtract(part.transform.translation, half),
-    to: AutoMovieEngineVector3.add(part.transform.translation, half),
+    from: AutoMovieCoreVector3.subtract(part.transform.translation, half),
+    to: AutoMovieCoreVector3.add(part.transform.translation, half),
   };
 }
 
@@ -45,7 +45,7 @@ function ends(gun: Gun, id: string, a: IAutoMovieVector3, b: IAutoMovieVector3):
 }
 
 function out(gun: Gun, id: AutoMovieArchetypeCannon.Affordance): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(gun.affordance(id).frame.rotation, { x: 0, y: 1, z: 0 });
+  return AutoMovieCoreQuaternion.rotateVector(gun.affordance(id).frame.rotation, { x: 0, y: 1, z: 0 });
 }
 
 // A 0.5 m wide bed is 0.2 m high and pivots its tube 0.2 m above it; a 0.6 m tube of 0.2 m bore at 45 degrees.
@@ -65,7 +65,7 @@ test("points the muzzle along the bore and the vent square to it", (): void => {
   assert.ok(vclose(GUN.affordance("muzzle").frame.translation, { x: 0, y: 0.4 + HALF, z: HALF }, 1e-12));
   const along: IAutoMovieVector3 = { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2 };
   assert.ok(vclose(out(GUN, "muzzle"), along, 1e-12));
-  assert.ok(Math.abs(AutoMovieEngineVector3.dot(out(GUN, "vent"), along)) <= 1e-12);
+  assert.ok(Math.abs(AutoMovieCoreVector3.dot(out(GUN, "vent"), along)) <= 1e-12);
   // The vent sits a twentieth of the length up the bore from the breech.
   assert.ok(vclose(GUN.affordance("vent").frame.translation, { x: 0, y: 0.4 - HALF + 0.03 * Math.SQRT1_2, z: -HALF + 0.03 * Math.SQRT1_2 }, 1e-12));
 });

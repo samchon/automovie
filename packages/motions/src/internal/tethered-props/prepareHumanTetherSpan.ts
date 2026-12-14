@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformanceState,
@@ -39,7 +39,7 @@ export function prepareHumanTetherSpan(
     const to: IAutoMovieVector3 = line.far(line.toFrame(t));
     const length: number = line.out(line.paid?.(t) ?? 0);
     const taut: boolean =
-      AutoMovieEngineVector3.distance(from, to) >= length - 1e-9;
+      AutoMovieCoreVector3.distance(from, to) >= length - 1e-9;
     return {
       from,
       to,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -15,7 +15,7 @@ export function pointingReach(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): number {
-  const tip: number = AutoMovieEngineVector3.length(
+  const tip: number = AutoMovieCoreVector3.length(
     humanHandPrepareOffset(body, side, "indexTip", "point")().point,
   );
   return POINT_REACH * (body.measure.upperArm + body.measure.forearm) + tip;

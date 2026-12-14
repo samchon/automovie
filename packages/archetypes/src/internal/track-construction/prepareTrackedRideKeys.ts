@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieTrackedRide } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -19,7 +19,7 @@ export function prepareTrackedRideKeys(
 ): AutoMovieArchetype.IAdmission<IAutoMovieTrackedRide.IMark[]> {
   const keys: IAutoMovieTrackedRide.IMark[] = [schedule[0]!];
   const firstAt: (distance: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
       stations.length,
       (index: number): number => stations[index]!,
     );

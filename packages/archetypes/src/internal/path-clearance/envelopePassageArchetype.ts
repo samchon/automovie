@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFraming,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreFraming,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieComputeModelRestExtent,
   IAutoMovieQuaternion,
@@ -43,18 +43,18 @@ export function envelopePassageArchetype(
     const sample: AutoMovieArchetypeRide.ISample<string, string> =
       ride.at(seconds);
     const posed: IAutoMovieComputeModelRestExtent.IResult =
-      AutoMovieEngineFraming.computeModelRestExtent(sample.archetype);
+      AutoMovieCoreFraming.computeModelRestExtent(sample.archetype);
     if (posed !== null) {
       grow(posed.min.x, posed.min.z);
       grow(posed.max.x, posed.max.z);
     }
 
     // A carried body's world points, such as a seated rider's bones, brought into the root's frame.
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       sample.placement.rotation,
     );
     for (const point of carried(seconds)) {
-      const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         inverse,
         {
           x: point.x - sample.placement.translation.x,

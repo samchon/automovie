@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMatrix4,
-  AutoMovieEngineStaging,
-} from "@automovie/engine";
+  AutoMovieCoreMatrix4,
+  AutoMovieCoreStaging,
+} from "@automovie/core";
 import type {
   IAutoMovieStageSetPiece,
   IAutoMovieSubjectBox,
@@ -16,13 +16,13 @@ export function stagedBox(
   piece: IAutoMovieStageSetPiece,
   rest: IAutoMovieSubjectBox,
 ): IAutoMovieSubjectBox {
-  const matrix: number[] = AutoMovieEngineStaging.setPieceMatrix(piece);
+  const matrix: number[] = AutoMovieCoreStaging.setPieceMatrix(piece);
   const min: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
   const max: IAutoMovieVector3 = { x: -Infinity, y: -Infinity, z: -Infinity };
   for (const x of [rest.min.x, rest.max.x])
     for (const y of [rest.min.y, rest.max.y])
       for (const z of [rest.min.z, rest.max.z]) {
-        const corner: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformPoint(
+        const corner: IAutoMovieVector3 = AutoMovieCoreMatrix4.transformPoint(
           matrix,
           { x, y, z },
         );

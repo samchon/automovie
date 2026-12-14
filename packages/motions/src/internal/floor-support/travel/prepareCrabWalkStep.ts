@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 import { CRAB_WALK_LIFT } from "./CRAB_WALK_LIFT";
 import type { ICrabWalkClock } from "./ICrabWalkClock";
@@ -18,8 +18,8 @@ export function prepareCrabWalkStep(
 ): (progress: number) => readonly [number, number] {
   const { cycles }: Pick<ICrabWalkClock, "cycles"> = clock;
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (progress: number): readonly [number, number] => {
     const c: number = progress - phase;
     if (c <= 0) return [0, 0];

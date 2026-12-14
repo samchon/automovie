@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
@@ -35,8 +35,8 @@ export function layEquineSurcingle(
   };
   builder.box(
     "surcingle",
-    AutoMovieEngineVector3.create(0.3, 0.03, 0.1),
-    AutoMovieEngineVector3.create(0, back + 0.015, z),
+    AutoMovieCoreVector3.create(0.3, 0.03, 0.1),
+    AutoMovieCoreVector3.create(0, back + 0.015, z),
     quiet,
   );
 
@@ -52,7 +52,7 @@ export function layEquineSurcingle(
           from * (1 - k / EQUINE_SURCINGLE_STRAP.segments),
           EQUINE_SURCINGLE_STRAP.radius,
         );
-        return AutoMovieEngineVector3.create(
+        return AutoMovieCoreVector3.create(
           sign * at.across,
           axis + at.along,
           z,
@@ -76,17 +76,17 @@ export function layEquineSurcingle(
     ["right", -1],
   ] as const) {
     const x: number = (sign * EQUINE_SURCINGLE_SPREAD) / 2;
-    const grip: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const grip: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       x,
       top + EQUINE_SURCINGLE_HANDLE.rise,
       z,
     );
-    const fore: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const fore: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       x,
       grip.y,
       z + EQUINE_SURCINGLE_HANDLE.length / 2,
     );
-    const aft: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const aft: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       x,
       grip.y,
       z - EQUINE_SURCINGLE_HANDLE.length / 2,
@@ -95,14 +95,14 @@ export function layEquineSurcingle(
     builder.rod(
       `handle-${side}-fore`,
       0.012,
-      AutoMovieEngineVector3.create(x, back + 0.03, fore.z),
+      AutoMovieCoreVector3.create(x, back + 0.03, fore.z),
       fore,
       quiet,
     );
     builder.rod(
       `handle-${side}-aft`,
       0.012,
-      AutoMovieEngineVector3.create(x, back + 0.03, aft.z),
+      AutoMovieCoreVector3.create(x, back + 0.03, aft.z),
       aft,
       quiet,
     );
@@ -112,8 +112,8 @@ export function layEquineSurcingle(
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
         grip,
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "power",
@@ -126,12 +126,12 @@ export function layEquineSurcingle(
   const middle: number = z - 0.05 - EQUINE_SURCINGLE_PAD.length / 2;
   builder.box(
     "pad",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       EQUINE_SURCINGLE_PAD.width,
       EQUINE_SURCINGLE_PAD.thick,
       EQUINE_SURCINGLE_PAD.length,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       back + EQUINE_SURCINGLE_PAD.thick / 2,
       middle,
@@ -142,7 +142,7 @@ export function layEquineSurcingle(
     id: "pad",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, top, middle),
+      AutoMovieCoreVector3.create(0, top, middle),
     ),
     extent: null,
     width: EQUINE_SURCINGLE_PAD.width,
@@ -152,7 +152,7 @@ export function layEquineSurcingle(
     id: "seat",
     kind: "seat",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, top, z - 0.08),
+      AutoMovieCoreVector3.create(0, top, z - 0.08),
     ),
     extent: null,
     depth: EQUINE_SURCINGLE_SEAT,

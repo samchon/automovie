@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematicsJointRotation,
-} from "@automovie/engine";
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematicsJointRotation,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanArmGeometry,
@@ -25,11 +25,11 @@ export function prepareDecodeHumanArm(
   turned?: IAutoMovieQuaternion,
 ) => IAutoMovieMotionHumanArmClearance.IArm {
   const decompose: ReturnType<
-    typeof AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation
+    typeof AutoMovieCoreKinematicsJointRotation.prepareDecomposeJointRotation
   > =
-    AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
+    AutoMovieCoreKinematicsJointRotation.prepareDecomposeJointRotation(
       setup.basis(setup.bones.upper, "decomposeJointRotation axes"),
-      AutoMovieEngineHumanoidRestFrame[setup.bones.upper],
+      AutoMovieCoreHumanoidRestFrame[setup.bones.upper],
       {
         bone: setup.bones.upper,
         constraint:

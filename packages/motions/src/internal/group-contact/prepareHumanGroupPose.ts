@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -47,7 +47,7 @@ export function prepareHumanGroupPose(
   for (const { shapes } of body.colliders.segments)
     for (const shape of shapes)
       if (!queries.has(shape))
-        queries.set(shape, { shape, bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape) });
+        queries.set(shape, { shape, bounds: AutoMovieCorePhysics.preparePhysicalShapeBounds(shape) });
   const last: number = person.segments.at(-1)?.end ?? Infinity;
   const representative: (t: number) => number = segment.composed.representative;
   const poses: Map<number, IGroupPose> = new Map();

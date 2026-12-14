@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
@@ -83,7 +83,7 @@ function quadrupedDatumRide<Affordance extends string, D extends string>(
   if (!footing.success) return footing;
   const start = footing.value!.landing(
     { x: trajectory.start.x, y: 0, z: trajectory.start.z },
-    AutoMovieEngineQuaternion.identity(),
+    AutoMovieCoreQuaternion.identity(),
   );
   if (!start.success) return start;
   const datum: number = start.value.point.y;
@@ -110,7 +110,7 @@ function quadrupedDatumRide<Affordance extends string, D extends string>(
   function raise(placement: IAutoMovieTransform): IAutoMovieTransform {
     return {
       ...placement,
-      translation: AutoMovieEngineVector3.add(placement.translation, {
+      translation: AutoMovieCoreVector3.add(placement.translation, {
         x: 0,
         y: datum,
         z: 0,

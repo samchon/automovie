@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineNaturalSpline,
-  AutoMovieEngineViewChain,
-} from "@automovie/engine";
+  AutoMovieCoreNaturalSpline,
+  AutoMovieCoreViewChain,
+} from "@automovie/core";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieHumanConicRecentre,
@@ -66,17 +66,17 @@ export function humanConicRecentreShift(
   ): (s: number) => number[] {
     const fields: IAutoMovieNaturalCubicSpline[] = rows.map(
       (row: readonly number[]): IAutoMovieNaturalCubicSpline =>
-        AutoMovieEngineNaturalSpline.create(knots, row),
+        AutoMovieCoreNaturalSpline.create(knots, row),
     );
     return (s: number): number[] =>
       fields.map((field: IAutoMovieNaturalCubicSpline): number =>
-        AutoMovieEngineNaturalSpline.evaluate(field, s),
+        AutoMovieCoreNaturalSpline.evaluate(field, s),
       );
   }
   const [before, after] = [read(family.values), read(values)];
   const [cu, cv] = [
-    AutoMovieEngineNaturalSpline.create(knots, line.u),
-    AutoMovieEngineNaturalSpline.create(knots, line.v),
+    AutoMovieCoreNaturalSpline.create(knots, line.u),
+    AutoMovieCoreNaturalSpline.create(knots, line.v),
   ];
   for (const s of stations) {
     const [old, own] = [before(s), after(s)];
@@ -85,8 +85,8 @@ export function humanConicRecentreShift(
       humanConicSectionResolve(own, layout).input,
     ];
     const move: AutoMovieVector2Tuple = [
-      AutoMovieEngineNaturalSpline.evaluate(cu, s),
-      AutoMovieEngineNaturalSpline.evaluate(cv, s),
+      AutoMovieCoreNaturalSpline.evaluate(cu, s),
+      AutoMovieCoreNaturalSpline.evaluate(cv, s),
     ];
     const same: boolean = a.points.every(
       (p: readonly number[], k: number): boolean => {
@@ -114,7 +114,7 @@ export function humanConicRecentreShift(
           s +
           " is not the same chain about the new origin (an extreme changes side or a guide stands at its box bound)",
       );
-    const fault: string | null = AutoMovieEngineViewChain.of(b).fault;
+    const fault: string | null = AutoMovieCoreViewChain.of(b).fault;
     if (fault !== null)
       throw new Error(
         "recentre: the section at " +

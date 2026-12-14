@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 
@@ -13,11 +13,11 @@ import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
  */
 export function prepareKneelTravel(clearance: number): (time: number) => number {
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   if (clearance <= HUMAN_FOOT_BEARING) return share;
   const margin: number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(
+    AutoMovieCoreMotionSampling.prepareMinimumJerkTime()(
       HUMAN_FOOT_BEARING / clearance,
     ) / 2;
   const duration: number = 1 - 2 * margin;

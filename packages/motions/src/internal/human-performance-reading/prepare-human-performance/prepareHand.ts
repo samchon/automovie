@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanSegment,
   IAutoMovieRigidTransform,
@@ -71,17 +71,17 @@ export function prepareHand(
   // Position and two frame axes, with a Euclidean millimetre budget.
   function coordinates(t: number): readonly number[] {
     const frame: IAutoMovieRigidTransform = read(t);
-    const x: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const x: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+      AutoMovieCoreQuaternion.rotateVector(frame.rotation, {
         x: length,
         y: 0,
         z: 0,
       }),
     );
-    const z: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const z: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+      AutoMovieCoreQuaternion.rotateVector(frame.rotation, {
         x: 0,
         y: 0,
         z: length,
@@ -109,27 +109,27 @@ export function prepareHand(
   return (t: number): IAutoMovieRigidTransform => {
     const v: readonly number[] = position(Math.min(end, Math.max(start, t)));
     const origin: IAutoMovieVector3 = { x: v[0]!, y: v[1]!, z: v[2]! };
-    const xAxis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract({ x: v[3]!, y: v[4]!, z: v[5]! }, origin),
+    const xAxis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract({ x: v[3]!, y: v[4]!, z: v[5]! }, origin),
     );
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const toward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       { x: v[6]!, y: v[7]!, z: v[8]! },
       origin,
     );
-    const zAxis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
+    const zAxis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(
         toward,
-        AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.scale(
           xAxis,
-          AutoMovieEngineVector3.dot(toward, xAxis),
+          AutoMovieCoreVector3.dot(toward, xAxis),
         ),
       ),
     );
     return {
       position: origin,
-      rotation: AutoMovieEngineMath.quaternionFromBasis(
+      rotation: AutoMovieCoreMath.quaternionFromBasis(
         xAxis,
-        AutoMovieEngineVector3.cross(zAxis, xAxis),
+        AutoMovieCoreVector3.cross(zAxis, xAxis),
         zAxis,
       ),
     };

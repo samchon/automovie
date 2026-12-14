@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionEvent,
@@ -98,7 +98,7 @@ export function prepareInchwormCrawl(
   // height over gravity (equal Froude number, Alexander 1984), times the
   // manner's tempo: the fold, each step and the rise.
   const scale: number =
-    Math.sqrt(m.hipHeight / AutoMovieEngineGravity.STANDARD) *
+    Math.sqrt(m.hipHeight / AutoMovieCoreGravity.STANDARD) *
     modifiers.tempo;
   const step: number = INCHWORM_STEP * scale;
 

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineMotionCycle,
-  AutoMovieEngineMotionTrajectoryPlanner,
-} from "@automovie/engine";
+  AutoMovieCoreMotionCycle,
+  AutoMovieCoreMotionTrajectoryPlanner,
+} from "@automovie/core";
 import type { IAutoMovieMotionCycle } from "@automovie/interface";
 
 import type { ILeggedStride } from "../leggedStrides-operations/ILeggedStride";
@@ -13,7 +13,7 @@ type Gait = "walk" | "trot";
 
 /** A 4 m straight at a steady 1 m/s, which ends moving at 4 s. */
 const PLAN = (() => {
-  const planned = AutoMovieEngineMotionTrajectoryPlanner.plan({
+  const planned = AutoMovieCoreMotionTrajectoryPlanner.plan({
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: 4 }],
     cruise: 1,
@@ -29,7 +29,7 @@ function clock(length: number): {
   cycle: IAutoMovieMotionCycle.IPlannedDistance;
   ends: { count: number };
 } {
-  const result = AutoMovieEngineMotionCycle.prepareFromDistance({
+  const result = AutoMovieCoreMotionCycle.prepareFromDistance({
     name: "gait",
     profile: PLAN.profile!,
     strides: [{ speed: 1, length }],

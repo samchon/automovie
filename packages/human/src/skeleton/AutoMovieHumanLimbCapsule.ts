@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBindingLimb,
@@ -88,7 +88,7 @@ export namespace AutoMovieHumanLimbCapsule {
    * @returns Distance from its start to its end, metres.
    */
   export function length(limb: IAutoMovieHumanBindingLimb): number {
-    return AutoMovieEngineSolidVector.distance(limb.to, limb.from);
+    return AutoMovieCoreSolidVector.distance(limb.to, limb.from);
   }
 
   /**

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 import type { EquineExpressionAdmissionHeld } from "./EquineExpressionAdmissionHeld";
 
@@ -9,8 +9,8 @@ import type { EquineExpressionAdmissionHeld } from "./EquineExpressionAdmissionH
  * @returns The reader of the film second: the share, 0 to 1.
  */
 export function prepareEnvelopeEquineExpressionAdmission(cue: EquineExpressionAdmissionHeld): (t: number) => number {
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (t: number): number => {
     if (t <= cue.from || t >= cue.to) return 0;
     return share(

@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -70,7 +70,7 @@ export function prepareBodyFloorShapes(body: IAutoMovieMotionHumanBody): {
           sphere: shape.kind === "sphere",
           transform: shape.transform,
           hullCoords,
-          bounds: AutoMovieEnginePhysics.preparePhysicalShapeBoundsFromFrame(shape),
+          bounds: AutoMovieCorePhysics.preparePhysicalShapeBoundsFromFrame(shape),
           candidates:
             shape.kind === "hull" ? undefined : prepareCandidates(shape),
         };

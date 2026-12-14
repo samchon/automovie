@@ -2,20 +2,20 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineDefaultHumanoidRom,
-  AutoMovieEngineSwingTwistRange,
-} from "@automovie/engine";
+  AutoMovieCoreDefaultHumanoidRom,
+  AutoMovieCoreSwingTwistRange,
+} from "@automovie/core";
 
 import { prepareRadiusAround } from "./prepareRadiusAround";
 
 describe("prepareRadiusAround", () => {
   test("returns the minimum swing radius across the queried azimuth arc, including wraparound and full circle", () => {
-    const frame = AutoMovieEngineSwingTwistRange.humanoid(
+    const frame = AutoMovieCoreSwingTwistRange.humanoid(
       "leftUpperArm",
-      AutoMovieEngineDefaultHumanoidRom.leftUpperArm!,
+      AutoMovieCoreDefaultHumanoidRom.leftUpperArm!,
     )!;
     const minRadius = prepareRadiusAround(frame);
-    const radiusAt = AutoMovieEngineSwingTwistRange.prepareRadius(frame);
+    const radiusAt = AutoMovieCoreSwingTwistRange.prepareRadius(frame);
     const globalMin: number = Math.min(...frame.region.table);
 
     // Zero extent equals exact point radius.

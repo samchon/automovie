@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionChain,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionChain,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionChain,
   IAutoMovieQuaternion,
@@ -29,8 +29,8 @@ export function prepareBend(
   target: IAutoMovieVector3,
   bendDirection?: IAutoMovieVector3,
 ) => readonly IAutoMovieQuaternion[] | null {
-  const reach: ReturnType<typeof AutoMovieEngineMotionChain.prepareReach> =
-    AutoMovieEngineMotionChain.prepareReach({
+  const reach: ReturnType<typeof AutoMovieCoreMotionChain.prepareReach> =
+    AutoMovieCoreMotionChain.prepareReach({
       chain: [...pair],
       point,
       solver: { type: "twoBone" },
@@ -42,32 +42,32 @@ export function prepareBend(
     target: IAutoMovieVector3,
     bendDirection?: IAutoMovieVector3,
   ): readonly IAutoMovieQuaternion[] | null => {
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       target,
       root,
     );
     const side: IAutoMovieVector3 = bendDirection ??
-      AutoMovieEngineQuaternion.rotateVector(parent.rotation, bend);
-    const squared: number = AutoMovieEngineVector3.dot(line, line);
+      AutoMovieCoreQuaternion.rotateVector(parent.rotation, bend);
+    const squared: number = AutoMovieCoreVector3.dot(line, line);
     if (
       squared === 0 ||
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(
           side,
-          AutoMovieEngineVector3.scale(
+          AutoMovieCoreVector3.scale(
             line,
-            AutoMovieEngineVector3.dot(side, line) / squared,
+            AutoMovieCoreVector3.dot(side, line) / squared,
           ),
         ),
       ) <=
-        STRAIGHT * AutoMovieEngineVector3.length(side)
+        STRAIGHT * AutoMovieCoreVector3.length(side)
     )
       return null;
     return reach({
       base: [...guides],
       parent,
       target,
-      pole: AutoMovieEngineVector3.add(root, side),
+      pole: AutoMovieCoreVector3.add(root, side),
     }).rotations;
   };
 }

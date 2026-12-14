@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -35,23 +35,23 @@ export function prepareHoldInfantCrook(
 ) => IHoldInfantCrookCrook {
   const upper: number =
     side === "left"
-      ? AutoMovieEngineBoneIndex.leftUpperArm
-      : AutoMovieEngineBoneIndex.rightUpperArm;
+      ? AutoMovieCoreBoneIndex.leftUpperArm
+      : AutoMovieCoreBoneIndex.rightUpperArm;
   const lower: number =
     side === "left"
-      ? AutoMovieEngineBoneIndex.leftLowerArm
-      : AutoMovieEngineBoneIndex.rightLowerArm;
+      ? AutoMovieCoreBoneIndex.leftLowerArm
+      : AutoMovieCoreBoneIndex.rightLowerArm;
   const wristBone: number =
     side === "left"
-      ? AutoMovieEngineBoneIndex.leftHand
-      : AutoMovieEngineBoneIndex.rightHand;
+      ? AutoMovieCoreBoneIndex.leftHand
+      : AutoMovieCoreBoneIndex.rightHand;
   function length(from: number, to: number): number {
-    return AutoMovieEngineVector3.distance(body.rest[from]!, body.rest[to]!);
+    return AutoMovieCoreVector3.distance(body.rest[from]!, body.rest[to]!);
   }
   function radians(degrees: number): number {
     return (degrees * Math.PI) / 180;
   }
-  const hangs: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const hangs: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     UP,
     -Math.cos(radians(HOLD_INFANT_CROOK_DATA_FLEXION)),
   );
@@ -60,7 +60,7 @@ export function prepareHoldInfantCrook(
   const turned: number = -Math.cos(radians(HOLD_INFANT_CROOK_DATA_ACROSS));
   const ahead: number = Math.sin(radians(HOLD_INFANT_CROOK_DATA_ACROSS));
   const along: number = Math.cos(radians(HOLD_INFANT_CROOK_RISE[hold]));
-  const risen: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const risen: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     UP,
     -Math.sin(radians(HOLD_INFANT_CROOK_RISE[hold])),
   );
@@ -70,27 +70,27 @@ export function prepareHoldInfantCrook(
     forward: IAutoMovieVector3,
     toward: IAutoMovieVector3,
   ): IHoldInfantCrookCrook => {
-    const elbow: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const elbow: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       shoulder,
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.add(
           hangs,
-          AutoMovieEngineVector3.scale(forward, flexed),
+          AutoMovieCoreVector3.scale(forward, flexed),
         ),
         arm,
       ),
     );
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(toward, turned),
-      AutoMovieEngineVector3.scale(forward, ahead),
+    const across: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.scale(toward, turned),
+      AutoMovieCoreVector3.scale(forward, ahead),
     );
     return {
       elbow,
-      wrist: AutoMovieEngineVector3.add(
+      wrist: AutoMovieCoreVector3.add(
         elbow,
-        AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.scale(across, along),
+        AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.add(
+            AutoMovieCoreVector3.scale(across, along),
             risen,
           ),
           forearm,

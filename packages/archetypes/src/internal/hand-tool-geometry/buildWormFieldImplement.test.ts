@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -63,7 +63,7 @@ test("faces the coil end along the axis at the origin and holds the staff above 
   const model = worm();
   const face: IAutoMovieAffordance = model.affordance("face");
   near(face.frame.translation, { x: 0, y: 0, z: 0 });
-  near(AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 });
+  near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 });
   assert.equal(face.direction, "along");
   const shaft: IAutoMovieAffordance = model.affordance("shaft");
   near(shaft.frame.translation, { x: 0, y: (W.iron + W.length) / 2, z: 0 });

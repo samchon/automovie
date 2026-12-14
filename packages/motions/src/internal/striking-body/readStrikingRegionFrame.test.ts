@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { readStrikingRegionFrame } from "./readStrikingRegionFrame";
@@ -19,5 +19,5 @@ test("moves the frame over the surface for a tangent offset", async () => {
   const stored = body.surfaces.regions.abdomen;
   const raised = readStrikingRegionFrame(body, "abdomen", { up: 0.05, out: 0 });
   assert.equal(raised.bone, stored.bone);
-  assert.ok(AutoMovieEngineVector3.distance(raised.point, stored.point) > 0.01);
+  assert.ok(AutoMovieCoreVector3.distance(raised.point, stored.point) > 0.01);
 });

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionHumanSegment,
@@ -31,7 +31,7 @@ export function readDirectHeldInstants(
   if (entryTime < end) {
     const probe: number = Math.min(
       end,
-      AutoMovieEngineMath.adjacentFloat64(entryTime, true),
+      AutoMovieCoreMath.adjacentFloat64(entryTime, true),
     );
     if (probe > entryTime && Object.is(representative(probe), entryTime))
       add(entryTime);
@@ -43,7 +43,7 @@ export function readDirectHeldInstants(
     if (opened >= entryTime && opened < end) {
       const probe: number = Math.min(
         end,
-        AutoMovieEngineMath.adjacentFloat64(opened, true),
+        AutoMovieCoreMath.adjacentFloat64(opened, true),
       );
       if (probe > opened && Object.is(representative(probe), opened))
         add(opened);
@@ -53,7 +53,7 @@ export function readDirectHeldInstants(
   if (ended >= entryTime && ended < end) {
     const probe: number = Math.min(
       end,
-      AutoMovieEngineMath.adjacentFloat64(ended, true),
+      AutoMovieCoreMath.adjacentFloat64(ended, true),
     );
     if (probe > ended && Object.is(representative(probe), ended)) add(ended);
   }

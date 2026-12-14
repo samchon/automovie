@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -48,7 +48,7 @@ import { prepareOffset as humanHandPrepareOffset } from "./prepareOffset";
  * world forward as closely as a direction across the normal allows;
  * HumanHand.rotation does the same for the anatomical pair of where the
  * fingers point and where the palm faces (rest: left fingers +X, right fingers
- * -X, both palms -Y, `AutoMovieEngineHumanoidRestFrame`).
+ * -X, both palms -Y, `AutoMovieCoreHumanoidRestFrame`).
  *
  * Shapes are the only finger angles a law writes, since a hand's pre-shape is a
  * posture of the fingers themselves, not a goal any effector reaches (Jeannerod
@@ -64,7 +64,7 @@ import { prepareOffset as humanHandPrepareOffset } from "./prepareOffset";
  *   thumb folded over them;
  * - `fist`: proximal phalanges 85, the middle 95 and the distal 90 degrees, the
  *   distal at the end of its range (80 to 90 in every located norm,
- *   `AutoMovieEngineDefaultHumanoidRom`), and the thumb's proximal 40 and distal 50 degrees
+ *   `AutoMovieCoreDefaultHumanoidRom`), and the thumb's proximal 40 and distal 50 degrees
  *   across the curled fingers;
  * - `bridge`: a sprinter's set hand, every finger straight and the thumb at its
  *   neutral, standing palmar of the knuckles' plane and spread from the
@@ -109,7 +109,7 @@ export function halfBreadth(
   if (body.colliders.bones.every((solid) => solid !== bone)) return undefined;
   const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
   const still: (IAutoMovieResolvedBone | undefined)[] = [];
-  still[AutoMovieEngineBoneIndex[bone]] = {
+  still[AutoMovieCoreBoneIndex[bone]] = {
     bone,
     localRotation: identity,
     worldPosition: { x: 0, y: 0, z: 0 },
@@ -123,29 +123,29 @@ export function halfBreadth(
     "palm",
     "flat",
   )();
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
     frame.normal,
   );
-  const lateral: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.cross(normal, frame.forward),
+  const lateral: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.cross(normal, frame.forward),
   );
   // Through the palm's thickness: a hand's length each way along the
   // normal spans it wherever the line meets the solid.
   const reach: number = body.measure.hand;
   function meets(at: number): boolean {
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       frame.point,
-      AutoMovieEngineVector3.scale(lateral, at),
+      AutoMovieCoreVector3.scale(lateral, at),
     );
     return (
       sample.segment(
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           point,
-          AutoMovieEngineVector3.scale(normal, reach),
+          AutoMovieCoreVector3.scale(normal, reach),
         ),
-        AutoMovieEngineVector3.subtract(
+        AutoMovieCoreVector3.subtract(
           point,
-          AutoMovieEngineVector3.scale(normal, reach),
+          AutoMovieCoreVector3.scale(normal, reach),
         ),
       ).distance <= 0
     );

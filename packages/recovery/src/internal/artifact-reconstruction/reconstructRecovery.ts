@@ -1,4 +1,4 @@
-import { AutoMovieEngineCurve } from "@automovie/engine";
+import { AutoMovieCoreCurve } from "@automovie/core";
 import type {
   IAutoMovieContourLoft64,
   IAutoMovieModel,
@@ -64,8 +64,8 @@ export function reconstructRecovery(
   for (const [key, id] of analytic.closedGroups) replacements.set(key, id);
   const delegated: Map<string, string> = new Map();
   const declaredGaps: Map<string, string> = new Map();
-  const contour: ReturnType<typeof AutoMovieEngineCurve.realizeContourLoft64> =
-    AutoMovieEngineCurve.realizeContourLoft64({
+  const contour: ReturnType<typeof AutoMovieCoreCurve.realizeContourLoft64> =
+    AutoMovieCoreCurve.realizeContourLoft64({
       ...bundle.loft,
       intervals: bundle.loft.intervals.map(
         (

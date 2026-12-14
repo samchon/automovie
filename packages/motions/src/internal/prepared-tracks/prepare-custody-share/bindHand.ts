@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -92,7 +92,7 @@ export function bindHand(
   const displayed: IAutoMovieResolvedBone =
     preparePoseBones(context.body, [hand])(
       context.entry.pose,
-    )[AutoMovieEngineBoneIndex[hand]]!;
+    )[AutoMovieCoreBoneIndex[hand]]!;
   const entry: IAutoMovieRigidTransform = {
     position: displayed.worldPosition,
     rotation: displayed.worldRotation,
@@ -108,29 +108,29 @@ export function bindHand(
   if (!sampled.success) return withContactWarnings(sampled, grip);
   const nominalContact: IAutoMovieVector3 = sampled.value.goal.contact!;
   const wrist: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareRelative(entryFrame)(entry);
-  const point: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
+    AutoMovieCoreRigidTransform.prepareRelative(entryFrame)(entry);
+  const point: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(
     wrist,
   )(nominalContact);
-  const gap: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(point, site.frame.translation),
+  const gap: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(point, site.frame.translation),
   );
   let contact: IAutoMovieVector3 = nominalContact;
-  if (gap > AutoMovieEngineFilmTolerance.SITE) {
+  if (gap > AutoMovieCoreFilmTolerance.SITE) {
     // A preceding pickup may have gripped the affordance with a calibrated
     // capsule standoff, oblique tilt, box pinch, or `along` offset along the
     // handle axis. Admit when the entry contact lies within this affordance's
     // span and no other affordance of the prop is strictly closer.
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       point,
       site.frame.translation,
     );
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       site.frame.rotation,
       { x: 1, y: 0, z: 0 },
     );
-    const along: number = AutoMovieEngineVector3.dot(delta, axis);
-    const perp: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const along: number = AutoMovieCoreVector3.dot(delta, axis);
+    const perp: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       delta,
       axis,
       -along,
@@ -140,13 +140,13 @@ export function bindHand(
       Math.max(site.aperture ?? 0, 0.04) / 2 + 0.05;
     const withinSite: boolean =
       Math.abs(along) <= halfLength + 0.05 &&
-      AutoMovieEngineVector3.length(perp) <= radialBound;
+      AutoMovieCoreVector3.length(perp) <= radialBound;
     const otherCloser: boolean = (model.prop.affordances ?? []).some(
       (other): boolean =>
         other.id !== site.id &&
         other.grip !== undefined &&
-        AutoMovieEngineVector3.distance(point, other.frame.translation) +
-          AutoMovieEngineFilmTolerance.SITE <
+        AutoMovieCoreVector3.distance(point, other.frame.translation) +
+          AutoMovieCoreFilmTolerance.SITE <
           gap,
     );
     if (!withinSite || otherCloser)
@@ -156,19 +156,19 @@ export function bindHand(
         value: site.id,
         reason: `${context.subject}'s ${side} entry grip is on a different point of "${prop}"`,
         fix: "name the site already in that hand",
-      }, film, AutoMovieEngineRigidTransform.preparePoint(entryFrame)(point));
+      }, film, AutoMovieCoreRigidTransform.preparePoint(entryFrame)(point));
     // Keep the exact entered rigid Child Of local contact for `site` so
     // downstream driven-grip verification tracks the actual entered grip.
-    contact = AutoMovieEngineRigidTransform.prepareLocalPoint(wrist)(
+    contact = AutoMovieCoreRigidTransform.prepareLocalPoint(wrist)(
       site.frame.translation,
     );
   }
   if (
-    AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(opening.position, entryFrame.position),
-    ) > AutoMovieEngineFilmTolerance.SITE ||
-    AutoMovieEngineQuaternion.angle(opening.rotation, entryFrame.rotation) >
-      (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180
+    AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(opening.position, entryFrame.position),
+    ) > AutoMovieCoreFilmTolerance.SITE ||
+    AutoMovieCoreQuaternion.angle(opening.rotation, entryFrame.rotation) >
+      (AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI) / 180
   )
     return refuseHumanMotion({
       kind: "parameter",

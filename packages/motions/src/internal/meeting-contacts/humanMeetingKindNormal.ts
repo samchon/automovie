@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanMeetingKindMet } from "./IHumanMeetingKindMet";
@@ -16,12 +16,12 @@ export function humanMeetingKindNormal(own: IHumanMeetingKindMet, partner: IHuma
     z: other.z - from.z,
   };
   return own.declared.facing(
-    AutoMovieEngineVector3.length(flat) < 1e-9
+    AutoMovieCoreVector3.length(flat) < 1e-9
       ? {
           x: Math.sin((own.role.posture.yaw * Math.PI) / 180),
           y: 0,
           z: Math.cos((own.role.posture.yaw * Math.PI) / 180),
         }
-      : AutoMovieEngineVector3.normalize(flat),
+      : AutoMovieCoreVector3.normalize(flat),
   );
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCurlChainUntilContact,
@@ -64,7 +64,7 @@ export function prepareHumanGripPhalanges(
         )
         .map(
           (shape: ICapsule["shape"], at: number): ICapsule => ({
-            index: AutoMovieEngineBoneIndex[name],
+            index: AutoMovieCoreBoneIndex[name],
             shape,
             rest:
               name === neighbour && overlap !== undefined && at === 0

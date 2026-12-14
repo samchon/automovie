@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -155,7 +155,7 @@ export function planForehand(
     type: "offset",
     of: centre,
     transform: {
-      position: AutoMovieEngineVector3.scale(line, -distance),
+      position: AutoMovieCoreVector3.scale(line, -distance),
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     },
     axes: "world",

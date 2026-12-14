@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 import type { IEquineLateralWindow } from "./IEquineLateralWindow";
 
@@ -7,8 +7,8 @@ import type { IEquineLateralWindow } from "./IEquineLateralWindow";
  * leg's ends, one between its ramps.
  */
 export function prepareEnteredEquineLateral(window: IEquineLateralWindow): (t: number) => number {
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (t: number): number =>
     share(
       Math.min(

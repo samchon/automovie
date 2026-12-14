@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -13,7 +13,7 @@ import { prepareHumanChainWrite } from "./prepareHumanChainWrite";
 describe("prepareHumanChainWrite", async () => {
   const body = await humanFixtureBody("m-average");
   const context = motionActionContext(body, {});
-  const identity = AutoMovieEngineQuaternion.identity();
+  const identity = AutoMovieCoreQuaternion.identity();
 
   test("decomposes chain rotations to clinical joint angles, strips moved limb goals, and preserves unaffected limb goals", () => {
     const chain = prepareHumanChain(body, ["rightUpperArm", "rightLowerArm"]);

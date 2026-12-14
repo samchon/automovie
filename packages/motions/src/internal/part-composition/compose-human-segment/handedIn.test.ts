@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 
 import type { IReleased } from "./IReleased";
 import { handedIn } from "./handedIn";
@@ -35,8 +35,8 @@ describe("handedIn", () => {
 
   test("hands in the entry joints an earlier overlay ending there covers", () => {
     const joints = handedIn([earlier, overlay], overlay);
-    assert.deepEqual(joints[AutoMovieEngineBoneIndex.leftLowerArm], [30, 0, 0]);
-    assert.equal(joints[AutoMovieEngineBoneIndex.rightLowerArm], undefined);
+    assert.deepEqual(joints[AutoMovieCoreBoneIndex.leftLowerArm], [30, 0, 0]);
+    assert.equal(joints[AutoMovieCoreBoneIndex.rightLowerArm], undefined);
   });
 
   test("hands in nothing from an overlay that ends elsewhere or shares no channel", () => {

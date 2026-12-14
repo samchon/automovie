@@ -1,4 +1,4 @@
-import type { AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
+import type { AutoMovieCorePhysicsGjkTypes } from "@automovie/core";
 
 import type { ISockFaceProbe } from "./ISockFaceProbe";
 import type { ISockFaceScreen } from "./ISockFaceScreen";
@@ -18,8 +18,8 @@ export function placeSockSolids(
   probes: readonly ISockFaceProbe[],
   observed: readonly (readonly ISockObservedSolid[])[],
   screens: readonly ISockFaceScreen[],
-  admit: AutoMovieEnginePhysicsGjkTypes.IAdmittedQueries["admit"],
-): (AutoMovieEnginePhysicsGjkTypes.IAdmittedSolid | undefined)[][] {
+  admit: AutoMovieCorePhysicsGjkTypes.IAdmittedQueries["admit"],
+): (AutoMovieCorePhysicsGjkTypes.IAdmittedSolid | undefined)[][] {
   const reached: boolean[][] = observed.map((solids): boolean[] =>
     solids.map((): boolean => false),
   );
@@ -27,7 +27,7 @@ export function placeSockSolids(
     for (const { probe, observation } of pairs)
       reached[observation]![probe] = true;
   return observed.map(
-    (solids, observation): (AutoMovieEnginePhysicsGjkTypes.IAdmittedSolid | undefined)[] =>
+    (solids, observation): (AutoMovieCorePhysicsGjkTypes.IAdmittedSolid | undefined)[] =>
       solids.map((limb, probe) =>
         reached[observation]![probe]
           ? admit(probes[probe]!.placeSolid(limb.pose))

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineVector3,
-  type IAutoMovieEngineKernelError,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreVector3,
+  type IAutoMovieCoreKernelError,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieQuaternion,
@@ -36,7 +36,7 @@ export function prepareLeggedFittedArticulation(
   IAutoMovieMotionError,
   ILeggedFittedArticulationPrefix | null
 > {
-  const { RIGID, SITE_ATTITUDE } = AutoMovieEngineFilmTolerance;
+  const { RIGID, SITE_ATTITUDE } = AutoMovieCoreFilmTolerance;
   const misses: Map<number, IAutoMovieMotionError> = new Map();
   // Segment keys whose Hermite polynomial and adjacent tangents were identical
   // and passed all interior probes in an earlier round of this same fit.
@@ -58,7 +58,7 @@ export function prepareLeggedFittedArticulation(
         const observed: IAutoMovieMotionError = observeFailure(error, time);
         return { success: false, value: null, errors: [observed] };
       }
-      const miss: number = AutoMovieEngineVector3.distance(frame.position, goal.target);
+      const miss: number = AutoMovieCoreVector3.distance(frame.position, goal.target);
       if (miss > RIGID)
         return { success: false, value: null, errors: [finding(
           "position", time, miss, RIGID,
@@ -95,7 +95,7 @@ export function prepareLeggedFittedArticulation(
       for (let i: number = 1; i < times.length; ++i)
         if (passedSegments.has(segmentSignature(i))) segmentClean[i] = 1;
       let worst: number = 1;
-      const firstAfter: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      const firstAfter: (t: number) => number = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
         times.length, (index: number): number => times[index]!,
       );
       return (t: number): number => {
@@ -113,7 +113,7 @@ export function prepareLeggedFittedArticulation(
           segmentFailed[next] = 1;
           return Infinity;
         }
-        const position: number = AutoMovieEngineVector3.distance(frame.position, goal.target);
+        const position: number = AutoMovieCoreVector3.distance(frame.position, goal.target);
         const attitude: number = readLeggedAttitudeDegrees(frame.rotation, goal.rotation);
         const positionError: number = position / RIGID;
         const attitudeError: number = goal.planted === true || (keys[next - 1]!.flat && keys[next]!.flat)
@@ -181,7 +181,7 @@ function finding(
 ): IAutoMovieMotionError {
   const axis: string = `sole.${cause}`;
   const unit: string = cause === "attitude" ? "deg" : "m";
-  const source: IAutoMovieEngineKernelError = {
+  const source: IAutoMovieCoreKernelError = {
     domain: "constraint",
     kind: cause === "fit" ? "rom" : "physics",
     severity: "error",

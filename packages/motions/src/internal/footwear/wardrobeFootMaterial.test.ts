@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -56,10 +56,10 @@ describe("wardrobeFootMaterial (#4671)", async () => {
     leftShape.kind === "capsule" || leftShape.kind === "sphere"
       ? leftShape.radius
       : 0.05;
-  const leftCenter: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
+  const leftCenter: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(
     leftPose,
   )(leftShape.transform.position);
-  const rightCenter: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
+  const rightCenter: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(
     rightPose,
   )(rightLeg.shapes[0]!.transform.position);
 
@@ -81,7 +81,7 @@ describe("wardrobeFootMaterial (#4671)", async () => {
   // Place the shoe box 10 mm inside the left shin along +Z, clear of the right shin.
   const entryOverlap: number = 0.01;
   const entryShoe: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineVector3.add(leftCenter, {
+    position: AutoMovieCoreVector3.add(leftCenter, {
       x: 0,
       y: 0,
       z: leftRadius + half - entryOverlap,
@@ -89,7 +89,7 @@ describe("wardrobeFootMaterial (#4671)", async () => {
     rotation: IDENTITY,
   };
   const deeperShoe: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineVector3.add(leftCenter, {
+    position: AutoMovieCoreVector3.add(leftCenter, {
       x: 0,
       y: 0,
       z: leftRadius + half - entryOverlap - 0.005,
@@ -119,7 +119,7 @@ describe("wardrobeFootMaterial (#4671)", async () => {
     assert.ok(strictAtEntry !== undefined);
     assert.ok(strictAtEntry.parts.startsWith("leftLowerLeg/"));
     assert.ok(strictAtEntry.parts.endsWith("shoe/sole"));
-    assert.ok(-strictAtEntry.gap > AutoMovieEngineFilmTolerance.RIGID);
+    assert.ok(-strictAtEntry.gap > AutoMovieCoreFilmTolerance.RIGID);
 
     const baselined: ReturnType<typeof wardrobeFootMaterial> =
       wardrobeFootMaterial(context, "left", "right", shoe, entryShoe);
@@ -158,7 +158,7 @@ describe("wardrobeFootMaterial (#4671)", async () => {
     const palm = body.colliders.segments.find(({ bone }) => bone === "leftHand")!;
     const [placedPalm] = prepareHumanColliderPlacementPlace([palm])(bones);
     const onPalm: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineRigidTransform.preparePoint(placedPalm!.pose)(
+      position: AutoMovieCoreRigidTransform.preparePoint(placedPalm!.pose)(
         palm.shapes[0]!.transform.position,
       ),
       rotation: IDENTITY,

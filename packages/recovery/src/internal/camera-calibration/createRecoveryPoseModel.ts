@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMatrix3,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMatrix3,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IRecoveryInverseCameraChart } from "./IRecoveryInverseCameraChart";
@@ -34,17 +34,17 @@ export function createRecoveryPoseModel(
     projection[1]! / norm,
     projection[2]! / norm,
   ];
-  const b: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+  const b: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
     { x: t[0], y: t[1], z: t[2] },
     { x: a[0], y: a[1], z: a[2] },
   );
   const tangent: [number, number, number][] = [a, [b.x, b.y, b.z]];
-  const tx: number[] = AutoMovieEngineMatrix3.skew(t);
-  const inverseTranspose: number[] = AutoMovieEngineMatrix3.transpose(
+  const tx: number[] = AutoMovieCoreMatrix3.skew(t);
+  const inverseTranspose: number[] = AutoMovieCoreMatrix3.transpose(
     second.inverse,
   );
   const essentials: number[][] = [
-    AutoMovieEngineMatrix3.multiply(tx, pose.rotation),
+    AutoMovieCoreMatrix3.multiply(tx, pose.rotation),
   ];
   for (const axis of [
     [1, 0, 0],
@@ -52,25 +52,25 @@ export function createRecoveryPoseModel(
     [0, 0, 1],
   ])
     essentials.push(
-      AutoMovieEngineMatrix3.multiply(
+      AutoMovieCoreMatrix3.multiply(
         tx,
-        AutoMovieEngineMatrix3.multiply(
-          AutoMovieEngineMatrix3.skew(axis),
+        AutoMovieCoreMatrix3.multiply(
+          AutoMovieCoreMatrix3.skew(axis),
           pose.rotation,
         ),
       ),
     );
   for (const direction of tangent)
     essentials.push(
-      AutoMovieEngineMatrix3.multiply(
-        AutoMovieEngineMatrix3.skew(direction),
+      AutoMovieCoreMatrix3.multiply(
+        AutoMovieCoreMatrix3.skew(direction),
         pose.rotation,
       ),
     );
   const matrices: number[][] = essentials.map((essential: number[]): number[] =>
-    AutoMovieEngineMatrix3.multiply(
+    AutoMovieCoreMatrix3.multiply(
       inverseTranspose,
-      AutoMovieEngineMatrix3.multiply(essential, first.inverse),
+      AutoMovieCoreMatrix3.multiply(essential, first.inverse),
     ),
   );
   return { matrix: matrices[0]!, derivatives: matrices.slice(1), tangent };

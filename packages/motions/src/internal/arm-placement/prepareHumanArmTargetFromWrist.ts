@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanHand,
@@ -21,7 +21,7 @@ export function prepareHumanArmTargetFromWrist(
   wrist: IAutoMovieMotionHumanHand.IWrist,
   bend: IAutoMovieVector3,
 ) => IAutoMovieHumanLimbGoal {
-  const hasContact: boolean = AutoMovieEngineVector3.length(contact) >= 1e-9;
+  const hasContact: boolean = AutoMovieCoreVector3.length(contact) >= 1e-9;
   return (
     wrist: IAutoMovieMotionHumanHand.IWrist,
     bend: IAutoMovieVector3,

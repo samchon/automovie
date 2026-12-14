@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineDefaultJointAxes,
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineSwingTwistRange,
-} from "@automovie/engine";
+  AutoMovieCoreDefaultJointAxes,
+  AutoMovieCoreHumanoidJointAxes,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreSwingTwistRange,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -23,7 +23,7 @@ export function prepareHumanJointBlendFrame(
   bone: AutoMovieHumanoidBone,
 ): IHumanJointBlendFrame | null {
   const constraint: IAutoMovieJointConstraint | null =
-    AutoMovieEngineKinematics.getConstraint(
+    AutoMovieCoreKinematics.getConstraint(
       bone,
       readHumanBone(body, bone)?.constraint ?? null,
     );
@@ -41,18 +41,18 @@ export function prepareHumanJointBlendFrame(
     [...body.skeleton.bones].reverse().find(
       (row: IAutoMovieBone): boolean =>
         row.bone === bone && row.axes !== undefined,
-    )?.axes ?? AutoMovieEngineHumanoidJointAxes[bone];
+    )?.axes ?? AutoMovieCoreHumanoidJointAxes[bone];
   const swing: IAutoMovieJointConstraint["swingTwist"] = constraint?.swingTwist;
   const frame: IAutoMovieJointRotationFrame | undefined =
     swing === undefined || swing === null
       ? undefined
-      : AutoMovieEngineSwingTwistRange.fromAxes(bone, axes);
+      : AutoMovieCoreSwingTwistRange.fromAxes(bone, axes);
   return {
-    basis: AutoMovieEngineKinematics.normalizeJointAxes(
-      axes ?? AutoMovieEngineDefaultJointAxes,
+    basis: AutoMovieCoreKinematics.normalizeJointAxes(
+      axes ?? AutoMovieCoreDefaultJointAxes,
       "jointToQuaternion axes",
     ),
-    rest: AutoMovieEngineHumanoidRestFrame[bone],
+    rest: AutoMovieCoreHumanoidRestFrame[bone],
     domain: {
       bone,
       constraint:
@@ -64,6 +64,6 @@ export function prepareHumanJointBlendFrame(
     range:
       frame === undefined || constraint === null
         ? undefined
-        : AutoMovieEngineSwingTwistRange.prepare(bone, frame, constraint),
+        : AutoMovieCoreSwingTwistRange.prepare(bone, frame, constraint),
   };
 }

@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -111,7 +111,7 @@ export function duckUnder<Instant extends string>(
         bone,
         blend: "add",
         angles: keys.map(
-          (key: IKey): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+          (key: IKey): AutoMovieCoreMotionKeyCurve.IVectorKey => {
             const [f, a, w]: IAngles = angles(key.posture) ?? [0, 0, 0];
             return {
               type: "stop",

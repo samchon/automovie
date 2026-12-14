@@ -184,7 +184,7 @@ export namespace IAutoMovieMotionHumanArmCarry {
     /**
      * The radius about its site the hand's contact may land within on the hold,
      * metres: the site's own, or the region's extent; when absent, the skin's
-     * 10 mm give (`AutoMovieEngineFilmTolerance.SELF`).
+     * 10 mm give (`AutoMovieCoreFilmTolerance.SELF`).
      */
     disc?: number;
     /**

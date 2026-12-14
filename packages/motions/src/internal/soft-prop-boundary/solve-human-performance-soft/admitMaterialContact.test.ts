@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 
 
 import { admitMaterialContact } from "./admitMaterialContact";
 
 describe("admitMaterialContact", () => {
-  const SITE: number = AutoMovieEngineFilmTolerance.SITE;
+  const SITE: number = AutoMovieCoreFilmTolerance.SITE;
   // Particle 1 sits at the origin; particles 0 and 2 are far from it.
   const positions: Float64Array = new Float64Array([9, 8, 7, 0, 0, 0, -9, -9, -9]);
 

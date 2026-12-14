@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -98,7 +98,7 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
   // over its last step, but neither push turns the body. Each push poses the
   // body from its entry stance, so no part carries it beneath. A residual
   // rate that would move the root less than the film's refinement over the
-  // push (`AutoMovieEngineFilmTolerance`), such as a settled stand's or a
+  // push (`AutoMovieCoreFilmTolerance`), such as a settled stand's or a
   // landing's round-off, is rest.
   const pushKind: string = feet === "both" ? "two-foot" : "one-foot";
   const beneath: number = context.beneath?.length ?? 0;
@@ -111,29 +111,29 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
       reason: `the prepared ${pushKind} push poses the body from its entry stance, but ${beneath} part${beneath === 1 ? "" : "s"} carry it beneath`,
       fix: "lay the take-off on the act's own base, with no part beneath it",
     });
-  const linear: number = AutoMovieEngineVector3.length(
+  const linear: number = AutoMovieCoreVector3.length(
     context.entry.velocity.linear,
   );
-  const drift: number = AutoMovieEngineFilmTolerance.REFINEMENT / (end - start);
+  const drift: number = AutoMovieCoreFilmTolerance.REFINEMENT / (end - start);
   if (feet === "both" && linear > drift)
     return refuseHumanMotion({
       kind: "base",
       axis: "entry.velocity.linear",
       value: linear,
       feasible: { kind: "range", minimum: 0, maximum: drift, unit: "m/s" },
-      reason: `the prepared two-foot push lowers from rest, but the entry moves the root at ${linear.toFixed(4)} m/s, past the ${drift.toFixed(4)} m/s that stays within ${1000 * AutoMovieEngineFilmTolerance.REFINEMENT} mm over the push`,
+      reason: `the prepared two-foot push lowers from rest, but the entry moves the root at ${linear.toFixed(4)} m/s, past the ${drift.toFixed(4)} m/s that stays within ${1000 * AutoMovieCoreFilmTolerance.REFINEMENT} mm over the push`,
       fix: "enter the push from a still stance, or take off from the run on one foot",
     });
-  const angular: number = AutoMovieEngineVector3.length(
+  const angular: number = AutoMovieCoreVector3.length(
     context.entry.velocity.angular,
   );
   const angularLimit: number = feet === "both"
-    ? AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE
-    : AutoMovieEngineFilmTolerance.SITE_ATTITUDE / 2;
+    ? AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE
+    : AutoMovieCoreFilmTolerance.SITE_ATTITUDE / 2;
   const turn: number = feet === "both"
     ? (angularLimit * Math.PI) / 180 / (end - start)
     : (angularLimit * Math.PI) / 180 /
-      (AutoMovieEngineMotionSampling.carriedRatePeak() * (end - start));
+      (AutoMovieCoreMotionSampling.carriedRatePeak() * (end - start));
   if (angular > turn)
     return refuseHumanMotion({
       kind: "base",
@@ -273,7 +273,7 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
     velocity,
     propulsion,
   );
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const rate: number = 1 / propulsion;
   const swing: ReturnType<typeof prepareHumanFlightPushArms> = prepareHumanFlightPushArms(
     entry.joints,
@@ -391,9 +391,9 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
     );
     const flat: IAutoMovieMotionHumanFoot.IPlacement = context.entry.feet[side];
     const offset: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "ball")();
-    const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const contact: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       flat.ankle,
-      AutoMovieEngineQuaternion.rotateVector(flat.rotation, offset),
+      AutoMovieCoreQuaternion.rotateVector(flat.rotation, offset),
     );
     // The push leaves whatever level ground the foot bears on, a platform as
     // the floor: its stated height, or its level frame, under the ball.
@@ -406,7 +406,7 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
     );
     if (!plane.success) return plane;
     if (!isLevelFlightSupport({ position: contact, rotation: flat.rotation }) ||
-        Math.abs(contact.y - plane.value) > AutoMovieEngineFilmTolerance.SITE)
+        Math.abs(contact.y - plane.value) > AutoMovieCoreFilmTolerance.SITE)
       return withContactWarnings(flightTakeoffRefusal("base", bearing.kind, "both feet must start flat on the level support they bear on", context.offset + start, contact), plane);
     const toesBone: AutoMovieHumanoidBone = `${side}Toes`;
     const toeJoint: IAutoMovieJointPose | undefined =

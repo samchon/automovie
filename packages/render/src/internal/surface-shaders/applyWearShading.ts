@@ -1,4 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import type {
   IAutoMovieMaterialWear,
   IAutoMovieMeasureFeatureEdges,
@@ -30,7 +30,7 @@ export function applyWearShading(
     );
   const reach: number = Math.max(wear.edge?.width ?? 0, wear.grime?.width ?? 0);
   const measured: IAutoMovieMeasureFeatureEdges.IResult =
-    AutoMovieEngineGeometry.measureFeatureEdges({
+    AutoMovieCoreGeometry.measureFeatureEdges({
       positions: position.array,
       indices,
       reach,

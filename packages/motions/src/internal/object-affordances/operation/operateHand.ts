@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -102,7 +102,7 @@ export function operateHand(
   const end: number = props.clock.time("strokeEnd");
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   // The hand's turn a quarter about up, the side's way, read by every sample.
-  const quarter: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
+  const quarter: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
     up,
   )(side === "left" ? -90 : 90);
   // The hand's target rows, the surface's offset read once.
@@ -154,7 +154,7 @@ export function operateHand(
     const upright: boolean =
       mechanism.kind !== "button" && Math.abs(now.normal.y) < props.upright;
     const spin: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle(now.normal)(
+      AutoMovieCoreQuaternion.prepareAxisAngle(now.normal)(
         mechanism.kind !== "knob"
           ? 0
           : (upright ? (side === "left" ? 90 : -90) : 0) +
@@ -166,7 +166,7 @@ export function operateHand(
       place: upright
         ? {
             point: now.point,
-            normal: AutoMovieEngineQuaternion.rotateVector(spin, up),
+            normal: AutoMovieCoreQuaternion.rotateVector(spin, up),
           }
         : now,
       forward:
@@ -175,18 +175,18 @@ export function operateHand(
             ? ahead
             : up
           : upright
-            ? AutoMovieEngineQuaternion.rotateVector(
+            ? AutoMovieCoreQuaternion.rotateVector(
                 spin,
-                AutoMovieEngineVector3.scale(
-                  AutoMovieEngineVector3.normalize(
-                    AutoMovieEngineVector3.cross(up, now.normal),
+                AutoMovieCoreVector3.scale(
+                  AutoMovieCoreVector3.normalize(
+                    AutoMovieCoreVector3.cross(up, now.normal),
                   ),
                   side === "left" ? 1 : -1,
                 ),
               )
             : mechanism.kind === "knob"
-              ? AutoMovieEngineQuaternion.rotateVector(spin, ahead)
-              : AutoMovieEngineQuaternion.rotateVector(quarter, ahead),
+              ? AutoMovieCoreQuaternion.rotateVector(spin, ahead)
+              : AutoMovieCoreQuaternion.rotateVector(quarter, ahead),
     };
   }
   if (

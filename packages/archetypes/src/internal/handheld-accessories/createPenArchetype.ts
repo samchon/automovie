@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -30,8 +30,8 @@ export function createPenArchetype(
   builder.rod(
     "barrel",
     thick / 2,
-    AutoMovieEngineVector3.create(0, thick / 2, 0),
-    AutoMovieEngineVector3.create(0, thick / 2, length),
+    AutoMovieCoreVector3.create(0, thick / 2, 0),
+    AutoMovieCoreVector3.create(0, thick / 2, length),
     { color: "#2a4d8f" },
   );
   builder.affordance({
@@ -39,9 +39,9 @@ export function createPenArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, thick / 2, length - 0.03),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, thick / 2, length - 0.03),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "precision",
@@ -52,8 +52,8 @@ export function createPenArchetype(
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, thick / 2, length),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, thick / 2, length),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
   });

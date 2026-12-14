@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
@@ -29,9 +29,9 @@ export function prepareRoot(
     at: IAutoMovieVector3,
     heading: Pick<IAutoMovieMotionHumanPosture, RootHeading>,
   ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.subtract(
+    AutoMovieCoreVector3.subtract(
       at,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         humanPostureHeading(heading),
         socket,
       ),

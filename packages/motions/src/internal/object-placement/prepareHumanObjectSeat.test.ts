@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -40,7 +40,7 @@ describe("prepareHumanObjectSeat", () => {
     ));
     const placed: ReturnType<IAutoMovieMotionHumanObject.SeatReader> = readChair({
       position: { x: 2, y: 0, z: 3 },
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
     });
 
     // +90 deg yaw rotates (0, 0.45, 0.1) to (0.1, 0.45, 0) + (2, 0, 3) = (2.1, 0.45, 3).

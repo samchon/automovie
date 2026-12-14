@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -57,7 +57,7 @@ beforeAll(async () => {
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   const feet = body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
   leg = (posture, side) => {
-    const foot = feet.map(display(posture))[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+    const foot = feet.map(display(posture))[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
     return { point: foot.worldPosition, rotation: foot.worldRotation };
   };
   const offsets = {
@@ -65,7 +65,7 @@ beforeAll(async () => {
     right: prepareHumanFootOffset(body, "right", "sole")(),
   };
   sole = (goal, side) =>
-    AutoMovieEngineVector3.add(goal.point, AutoMovieEngineQuaternion.rotateVector(goal.rotation, offsets[side]));
+    AutoMovieCoreVector3.add(goal.point, AutoMovieCoreQuaternion.rotateVector(goal.rotation, offsets[side]));
 });
 
 /** Reads an act of `parts` over the entered base. */
@@ -148,8 +148,8 @@ void describe("footPlant", () => {
     const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(footPlant(context, props));
     const held: IFootFrame = leg(act([part])((phases.time("on") + phases.time("off")) / 2), "left");
     // The leg goal is the placement itself: binary64 rounding only.
-    assert.ok(AutoMovieEngineVector3.distance(sole(held, "left"), props.target.transform.position) <= 1e-9);
-    assert.ok(Math.abs(Math.abs(AutoMovieEngineQuaternion.dot(held.rotation, yawTurn(10))) - 1) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(sole(held, "left"), props.target.transform.position) <= 1e-9);
+    assert.ok(Math.abs(Math.abs(AutoMovieCoreQuaternion.dot(held.rotation, yawTurn(10))) - 1) <= 1e-9);
     assert.deepEqual(part.contacts, [
       {
         part: "leftFoot",
@@ -175,13 +175,13 @@ void describe("footPlant", () => {
     const left: IAutoMovieVector3 = leg(act([requireMotionValue(footPlant(context, plant("left")))])(middle), "left").point;
     const right: IAutoMovieVector3 = leg(act([requireMotionValue(footPlant(context, plant("right")))])(middle), "right").point;
     // The fixture body is bilaterally symmetric to its recorded precision.
-    assert.ok(AutoMovieEngineVector3.distance(right, { ...left, x: -left.x }) <= 1e-6);
+    assert.ok(AutoMovieCoreVector3.distance(right, { ...left, x: -left.x }) <= 1e-6);
   });
 
   test("refuses a target beyond the straight leg's reach from hip to ankle", () => {
-    const length: number = AutoMovieEngineVector3.distance(
-      context.body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!,
-      context.body.rest[AutoMovieEngineBoneIndex.leftFoot]!,
+    const length: number = AutoMovieCoreVector3.distance(
+      context.body.rest[AutoMovieCoreBoneIndex.leftUpperLeg]!,
+      context.body.rest[AutoMovieCoreBoneIndex.leftFoot]!,
     );
     const error: ReturnType<typeof readMotionFinding> = readMotionFinding(footPlant(context, plant("left", 2)));
     assert.deepEqual([error.kind, error.axis], ["reach", "target"]);

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieAffordance,
@@ -40,7 +40,7 @@ function wearable(...affordances: IAutoMovieAffordance[]): IAutoMovieMotionHuman
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
   assert.ok(
-    AutoMovieEngineVector3.distance(actual, expected) < 1e-9,
+    AutoMovieCoreVector3.distance(actual, expected) < 1e-9,
     `${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`,
   );
 }
@@ -56,19 +56,19 @@ describe("prepareWearablePlacement", () => {
       const { align, place, trunk }: IPreparedWearablePlacement =
         requireMotionValue(prepareWearablePlacement(body, wearable(wear), region));
       const at: ReturnType<typeof trunk> = trunk(posture);
-      const into: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(wear.frame.rotation, UP);
+      const into: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(wear.frame.rotation, UP);
       for (const turn of [0, 70]) {
         const frame: IAutoMovieRigidTransform = place(at, align(at, posture.yaw), turn);
         near(
-          AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.add(
             frame.position,
-            AutoMovieEngineQuaternion.rotateVector(frame.rotation, wear.frame.translation),
+            AutoMovieCoreQuaternion.rotateVector(frame.rotation, wear.frame.translation),
           ),
           at.point,
         );
         near(
-          AutoMovieEngineQuaternion.rotateVector(frame.rotation, into),
-          AutoMovieEngineVector3.scale(at.normal, -1),
+          AutoMovieCoreQuaternion.rotateVector(frame.rotation, into),
+          AutoMovieCoreVector3.scale(at.normal, -1),
         );
       }
     }

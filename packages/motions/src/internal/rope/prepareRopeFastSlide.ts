@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -79,10 +79,10 @@ export function prepareRopeFastSlide(
   const root = entry.pose.root;
   if (root === null || context.carrier !== undefined || entry.time !== context.offset ||
     (context.beneath?.length ?? 0) !== 0 ||
-    AutoMovieEngineVector3.length(entry.velocity.linear) * duration > AutoMovieEngineFilmTolerance.REFINEMENT ||
-    AutoMovieEngineVector3.length(entry.velocity.angular) * duration > REST_TURN ||
+    AutoMovieCoreVector3.length(entry.velocity.linear) * duration > AutoMovieCoreFilmTolerance.REFINEMENT ||
+    AutoMovieCoreVector3.length(entry.velocity.angular) * duration > REST_TURN ||
     entry.velocity.spins.some((rate): boolean => rate !== undefined &&
-      AutoMovieEngineVector3.length(rate) * duration > REST_TURN))
+      AutoMovieCoreVector3.length(rate) * duration > REST_TURN))
     return entryRefusal("pose", "a slide starts from a stationary displayed lock", context.offset);
 
   const staged: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
@@ -138,24 +138,24 @@ export function prepareRopeFastSlide(
   const hands: IAutoMovieVector3[] = SIDES.map(
     (side): IAutoMovieVector3 => AutoMovieMotionHumanObject.prepareGrip(body, { side })(bones).position,
   );
-  const left: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftToes]!.worldPosition;
-  const right: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.rightToes]!.worldPosition;
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(left, right)(
+  const left: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.leftToes]!.worldPosition;
+  const right: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.rightToes]!.worldPosition;
+  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(left, right)(
     0.5,
   );
   const along = (point: IAutoMovieVector3): number =>
-    AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(point, bar.low),
+    AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(point, bar.low),
       bar.axis,
     );
   const off = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.subtract(
+    AutoMovieCoreVector3.subtract(
       point,
-      AutoMovieEngineVector3.addScaled(bar.low, bar.axis, along(point)),
+      AutoMovieCoreVector3.addScaled(bar.low, bar.axis, along(point)),
     );
-  const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
-  if ([...hands, centre].some((point): boolean => AutoMovieEngineVector3.length(off(point)) > tolerance) ||
-    AutoMovieEngineVector3.dot(off(left), off(right)) >= 0)
+  const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
+  if ([...hands, centre].some((point): boolean => AutoMovieCoreVector3.length(off(point)) > tolerance) ||
+    AutoMovieCoreVector3.dot(off(left), off(right)) >= 0)
     return ropeLineRefusal("line", site, "the displayed palms must meet the bar and both feet must straddle it", context.offset);
 
   const stations: number[] = [...hands, left, right].map(along);
@@ -163,7 +163,7 @@ export function prepareRopeFastSlide(
     return ropeLineRefusal("line", site, "a displayed station is outside the bar's ends", context.offset);
   const lowest: number = Math.min(...prepareHumanColliderPlacement(body)(bones).flatMap(
     ({ pose, shapes }): number[] => shapes.map(
-      (shape): number => AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowest(shape)(pose),
+      (shape): number => AutoMovieCorePhysics.preparePhysicalShapeBoundsLowest(shape)(pose),
     ),
   ));
   const maximum: number = Math.max(
@@ -207,7 +207,7 @@ export function prepareRopeFastSlide(
           time: "end",
           root: {
             ...from,
-            position: AutoMovieEngineVector3.addScaled(
+            position: AutoMovieCoreVector3.addScaled(
               from.position,
               bar.axis,
               -distance,
@@ -285,5 +285,5 @@ const PARTS: readonly IAutoMovieMotionHumanPreparedContact["part"][] = [
   "leftFoot",
   "rightFoot",
 ];
-const REST_TURN: number = AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI / 180;
+const REST_TURN: number = AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI / 180;
 const UPRIGHT: number = Math.cos(REST_TURN);

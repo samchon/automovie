@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
 /**
@@ -10,7 +10,7 @@ export function prepareField(
 ): (distance: number) => string {
   if (trajectory.profile === null) return (): string => "trajectory.samples";
   const spansBy: (distance: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       trajectory.legSpans.length,
       (at: number): number => trajectory.legSpans[at]!.from,
     );

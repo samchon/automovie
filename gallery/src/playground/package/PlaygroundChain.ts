@@ -1,4 +1,4 @@
-import { AutoMovieEngineScheduleCut } from "@automovie/engine";
+import { AutoMovieCoreScheduleCut } from "@automovie/core";
 import type {
   IAutoMovieChain,
   IAutoMovieComposition,
@@ -58,7 +58,7 @@ export namespace PlaygroundChain {
           ? base
           : { ...base, catching: action.catching });
         if (action.until !== undefined)
-          next = next.until(AutoMovieEngineScheduleCut.normalize(action.until));
+          next = next.until(AutoMovieCoreScheduleCut.normalize(action.until));
         const over = action.over;
         if (over !== undefined && over.length !== 0)
           next = next.over((overlay) => prefix(overlay, over, subject));

@@ -21,7 +21,7 @@ import {
  *
  * Each bone is an exact damped harmonic oscillator driven by its driver's
  * motion, evaluated piecewise exact under a piecewise-linear drive (Franklin,
- * Powell and Workman 1998; engine `AutoMovieEngineMotionSecondary`), so the
+ * Powell and Workman 1998; engine `AutoMovieCoreMotionSecondary`), so the
  * result does not depend on the sampling step and no state carries from one
  * sample to the next.
  */

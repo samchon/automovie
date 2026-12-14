@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -16,8 +16,8 @@ export function fist(
     side === "left"
       ? body.surfaces.sockets.fistLeft.point
       : body.surfaces.sockets.fistRight.point;
-  const length: number = AutoMovieEngineVector3.length(reach);
-  return AutoMovieEngineVector3.scale(
+  const length: number = AutoMovieCoreVector3.length(reach);
+  return AutoMovieCoreVector3.scale(
     reach,
     Math.max(0, length - body.measure.forearmRadius) / Math.max(1e-9, length),
   );

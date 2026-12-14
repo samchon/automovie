@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieVector3,
@@ -20,9 +20,9 @@ export function prepareTurnWrist(
   wrist: IAutoMovieMotionHumanHand.IWrist,
   time: number,
 ) => IAutoMovieMotionHumanHand.IWrist {
-  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const turn = AutoMovieEngineQuaternion.prepareAxisAngle(axis);
-  const after = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+  const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
+  const turn = AutoMovieCoreQuaternion.prepareAxisAngle(axis);
+  const after = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
     keys.length,
     (i) => keys[i]!.time,
   );
@@ -35,17 +35,17 @@ export function prepareTurnWrist(
   });
   return (wrist, time) => {
     if (time <= keys[0]!.time || keys[keys.length - 1]!.time <= time) return wrist;
-    const rotation = AutoMovieEngineQuaternion.multiply(
+    const rotation = AutoMovieCoreQuaternion.multiply(
       wrist.rotation,
       turn(intervals[after(time) - 1]!(time)),
     );
     return {
-      point: AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.add(
+      point: AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.add(
           wrist.point,
-          AutoMovieEngineQuaternion.rotateVector(wrist.rotation, contact),
+          AutoMovieCoreQuaternion.rotateVector(wrist.rotation, contact),
         ),
-        AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+        AutoMovieCoreQuaternion.rotateVector(rotation, contact),
       ),
       rotation,
     };

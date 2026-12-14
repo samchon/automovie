@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  type AutoMovieCorePhysicsGjkTypes,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMoviePhysicalShape,
@@ -85,14 +85,14 @@ describe("prepareFixedArmCollisionSolid", () => {
     bind(counted(10));
     assert.equal(placements, 0);
     assert.equal(pointsReadsA, 0);
-    const first0: AutoMovieEnginePhysicsGjkTypes.ISolid = solidAt0();
+    const first0: AutoMovieCorePhysicsGjkTypes.ISolid = solidAt0();
     assert.equal(placements, 1);
     const readsAfterFirst: number = pointsReadsA;
     assert.ok(readsAfterFirst > 0);
 
     // Repeated reads return the cached world solid instance; the two poses stay distinct.
-    const second0: AutoMovieEnginePhysicsGjkTypes.ISolid = solidAt0();
-    const first5: AutoMovieEnginePhysicsGjkTypes.ISolid = solidAt5();
+    const second0: AutoMovieCorePhysicsGjkTypes.ISolid = solidAt0();
+    const first5: AutoMovieCorePhysicsGjkTypes.ISolid = solidAt5();
     assert.equal(first0, second0);
     assert.equal(first0, otherConsumer(), "one placement across certificates");
     assert.notEqual(first0, first5);
@@ -102,8 +102,8 @@ describe("prepareFixedArmCollisionSolid", () => {
 
     // Verify world placement via GJK distance between the two placed cubes:
     // [0, 1] vs [5, 6] along X -> exact clearance = 4 m.
-    const gjk: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
-      AutoMovieEnginePhysics.preparePhysicalShapeGjk();
+    const gjk: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeGjk> =
+      AutoMovieCorePhysics.preparePhysicalShapeGjk();
     assert.ok(Math.abs(gjk(first0, first5).lower - 4) <= 1e-12);
     assert.equal(pointsReadsA, readsAfterFirst);
 
@@ -123,7 +123,7 @@ describe("prepareFixedArmCollisionSolid", () => {
     };
     const solidBig: ReturnType<typeof bind> = bind(frameWith(distinctHull, 5).shapes[0]!);
     assert.equal(pointsReadsB, 0);
-    const firstBig: AutoMovieEnginePhysicsGjkTypes.ISolid = solidBig();
+    const firstBig: AutoMovieCorePhysicsGjkTypes.ISolid = solidBig();
     assert.ok(pointsReadsB > 0);
     // [0, 1] vs [5, 7] -> clearance = 4 m; [0, 2] at x=5 vs [0, 1] at x=5 overlap (lower <= 0).
     assert.ok(Math.abs(gjk(first0, firstBig).lower - 4) <= 1e-12);

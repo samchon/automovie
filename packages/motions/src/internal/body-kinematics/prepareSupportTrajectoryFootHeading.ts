@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -21,8 +21,8 @@ export function prepareSupportTrajectoryFootHeading(
 ): (posture: IAutoMovieMotionHumanPosture) => number {
   const left: boolean = foot === "left";
   const index: number = left
-    ? AutoMovieEngineBoneIndex.leftFoot
-    : AutoMovieEngineBoneIndex.rightFoot;
+    ? AutoMovieCoreBoneIndex.leftFoot
+    : AutoMovieCoreBoneIndex.rightFoot;
   const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
     left ? "leftFoot" : "rightFoot",
   ]);

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type { IAutoMovieMotionHumanArmPlanned } from "@automovie/interface";
 
 /**
@@ -13,7 +13,7 @@ export function prepareProgress(
   const { start, ready } = span;
   if (ready === start) return (t: number): number => (t < ready ? 0 : 1);
   const duration: number = ready - start;
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (t: number): number => share((t - start) / duration);
 }

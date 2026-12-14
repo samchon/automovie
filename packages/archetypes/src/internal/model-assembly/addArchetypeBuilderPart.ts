@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieGeometry,
   IAutoMovieModelPart,
@@ -50,7 +50,7 @@ export function addArchetypeBuilderPart(
     inventory.materials.set(material, {
       id: material,
       name: null,
-      baseColor: AutoMovieEngineMath.srgbHexToLinearColor(hex),
+      baseColor: AutoMovieCoreMath.srgbHexToLinearColor(hex),
       metallic: 0,
       roughness: 0.8,
       emissive: null,

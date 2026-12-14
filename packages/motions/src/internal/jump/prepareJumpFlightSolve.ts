@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -57,16 +57,16 @@ export function prepareJumpFlightSolve(
         reason: `the landing lies ${rise.toFixed(3)} m up and the body's centre must rise ${climb.toFixed(3)} m to reach it, above the ${apex.toFixed(3)} m apex asked`,
         fix: "jump higher, or onto a lower surface",
       });
-    const vy: number = Math.sqrt(2 * AutoMovieEngineGravity.STANDARD * apex);
+    const vy: number = Math.sqrt(2 * AutoMovieCoreGravity.STANDARD * apex);
     const T: number =
       (vy +
         Math.sqrt(
           Math.max(
             0,
-            vy * vy - 2 * AutoMovieEngineGravity.STANDARD * (comL.y - comT.y),
+            vy * vy - 2 * AutoMovieCoreGravity.STANDARD * (comL.y - comT.y),
           ),
         )) /
-      AutoMovieEngineGravity.STANDARD;
+      AutoMovieCoreGravity.STANDARD;
     const launch: IAutoMovieVector3 = {
       x: (comL.x - comT.x) / T,
       y: vy,
@@ -81,7 +81,7 @@ export function prepareJumpFlightSolve(
         launch,
         land: {
           x: launch.x,
-          y: vy - AutoMovieEngineGravity.STANDARD * T,
+          y: vy - AutoMovieCoreGravity.STANDARD * T,
           z: launch.z,
         },
       },

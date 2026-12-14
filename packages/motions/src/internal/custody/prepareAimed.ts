@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -42,7 +42,7 @@ export function prepareAimed(
         const arrival: IAutoMovieVector3 = frame.value.position;
         const goal: IAutoMovieVector3 = shift === undefined
           ? arrival
-          : AutoMovieEngineVector3.add(arrival, shift);
+          : AutoMovieCoreVector3.add(arrival, shift);
         return {
           ...frame,
           value: {
@@ -67,7 +67,7 @@ export function prepareAimed(
           type: "angle",
           point: target,
           elevation: aim.elevation,
-          ...(shift === undefined ? {} : { scattered: AutoMovieEngineVector3.add(target, shift) }),
+          ...(shift === undefined ? {} : { scattered: AutoMovieCoreVector3.add(target, shift) }),
         };
         const velocity: ReturnType<typeof aimHumanCustodyAngle> =
           aimHumanCustodyAngle(point, angle, context.offset + t);

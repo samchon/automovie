@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -92,13 +92,13 @@ export function prepareHeldText(
     const local: IAutoMovieRigidTransform | undefined = target.type === "offset"
       ? target.transform
       : undefined;
-    const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
+    const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
     if ((hover && (local?.position.y ?? 0) <= 0) ||
         (!hover && local !== undefined &&
           (Math.abs(local.position.y) > tolerance ||
             Math.abs(local.position.x) > width / 2 ||
             Math.abs(local.position.z) > depth / 2 ||
-            AutoMovieEngineVector3.distance(AutoMovieEngineQuaternion.rotateVector(local.rotation, UP), UP) > tolerance)))
+            AutoMovieCoreVector3.distance(AutoMovieCoreQuaternion.rotateVector(local.rotation, UP), UP) > tolerance)))
       return refuseHumanMotion({
         kind: "affordance", axis, value: target,
         reason: hover ? "the lifted pad must clear the screen face" : "the tap must lie on the finite screen face and use its outward normal",
@@ -153,11 +153,11 @@ export function prepareHeldText(
     // contact angles while the wrist follows the authored lift, even at
     // the digit's extension limit (Drake FixedOffsetFrame).
     const inPad: IAutoMovieRigidTransform = tap.key.type === "offset"
-      ? AutoMovieEngineRigidTransform.prepareRelative(tap.key.transform)(wrist)
+      ? AutoMovieCoreRigidTransform.prepareRelative(tap.key.transform)(wrist)
       : wrist;
     wrists.push([time, wrist], [phases.time(tap.released), wrist]);
     if (tap.hover.type === "offset")
-      wrists.push([lifted, AutoMovieEngineRigidTransform.prepareCompose(tap.hover.transform)(inPad)]);
+      wrists.push([lifted, AutoMovieCoreRigidTransform.prepareCompose(tap.hover.transform)(inPad)]);
     bound.push({ ...tap, key: key.value, hover: hover.value });
   }
   const last: IStroke = bound.at(-1)!;

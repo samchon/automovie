@@ -1,3 +1,3 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 
-export type ShapeContact = ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact>;
+export type ShapeContact = ReturnType<typeof AutoMovieCorePhysics.prepareShapeContact>;

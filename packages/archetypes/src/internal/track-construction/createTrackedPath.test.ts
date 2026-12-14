@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -25,9 +25,9 @@ test("banks a graded straight about its three-dimensional tangent", (): void => 
   assert.equal(path.length, 5);
   const middle = path.frame(2.5);
   near(middle.translation, { x: 1, y: 3.5, z: 7 });
-  near(AutoMovieEngineQuaternion.rotateVector(middle.rotation, { x: 0, y: 0, z: 1 }), { x: 0, y: 0.6, z: 0.8 });
+  near(AutoMovieCoreQuaternion.rotateVector(middle.rotation, { x: 0, y: 0, z: 1 }), { x: 0, y: 0.6, z: 0.8 });
   // The level right (1, 0, 0) turned 30 degrees toward the track's up (0, 0.8, -0.6).
-  near(AutoMovieEngineQuaternion.rotateVector(middle.rotation, { x: 1, y: 0, z: 0 }), {
+  near(AutoMovieCoreQuaternion.rotateVector(middle.rotation, { x: 1, y: 0, z: 0 }), {
     x: Math.sqrt(3) / 2,
     y: 0.4,
     z: -0.3,

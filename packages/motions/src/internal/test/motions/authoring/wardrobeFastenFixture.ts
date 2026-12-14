@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineMath, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreMath, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieMotionFrameTargetSite, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFasten, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanProp, IAutoMoviePhysicalShape, IAutoMoviePose, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { requireMotionValue } from "../requireMotionValue";
@@ -86,19 +86,19 @@ export namespace wardrobeFastenFixture {
         pose,
       );
     const middle: IAutoMovieVector3 = {
-      x: AutoMovieEngineMath.midpoint(thumb.point.x, index.point.x),
-      y: AutoMovieEngineMath.midpoint(thumb.point.y, index.point.y),
-      z: AutoMovieEngineMath.midpoint(thumb.point.z, index.point.z),
+      x: AutoMovieCoreMath.midpoint(thumb.point.x, index.point.x),
+      y: AutoMovieCoreMath.midpoint(thumb.point.y, index.point.y),
+      z: AutoMovieCoreMath.midpoint(thumb.point.z, index.point.z),
     };
     const centre: IAutoMovieVector3 = { ...middle, z: middle.z + 0.025 };
     const wrist: IAutoMovieVector3 = body.poseResolution.prepareBones(["rightHand"])
-      .map(pose)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      .map(pose)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
+    const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
       row.name === "button"
-        ? AutoMovieEngineVector3.subtract(wrist, centre)
+        ? AutoMovieCoreVector3.subtract(wrist, centre)
         : index.normal,
     );
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
     const hardware: IAutoMoviePhysicalShape =
       row.name === "button"
         ? {
@@ -115,7 +115,7 @@ export namespace wardrobeFastenFixture {
             halfExtents: { x: 0.003, y: RADIUS, z: 0.003 },
             transform: {
               position: centre,
-              rotation: AutoMovieEngineMath.rotationBetween(UP, normal),
+              rotation: AutoMovieCoreMath.rotationBetween(UP, normal),
             },
           };
     const affordances: readonly IAutoMovieAffordance[] = [
@@ -126,8 +126,8 @@ export namespace wardrobeFastenFixture {
       testAffordance(
         "thumb",
         "surface",
-        AutoMovieEngineVector3.addScaled(centre, normal, RADIUS),
-        AutoMovieEngineMath.rotationBetween(UP, normal),
+        AutoMovieCoreVector3.addScaled(centre, normal, RADIUS),
+        AutoMovieCoreMath.rotationBetween(UP, normal),
         { rides: "slider" },
       ),
       row.name === "button"
@@ -135,16 +135,16 @@ export namespace wardrobeFastenFixture {
             "opening",
             "circular-aperture",
             shift(centre, STROKE / 2),
-            AutoMovieEngineMath.rotationBetween(UP, X),
+            AutoMovieCoreMath.rotationBetween(UP, X),
             { radius: 0.006 },
           )
         : testAffordance(
             "index",
             "surface",
-            AutoMovieEngineVector3.addScaled(centre, normal, -RADIUS),
-            AutoMovieEngineMath.rotationBetween(
+            AutoMovieCoreVector3.addScaled(centre, normal, -RADIUS),
+            AutoMovieCoreMath.rotationBetween(
               UP,
-              AutoMovieEngineVector3.scale(normal, -1),
+              AutoMovieCoreVector3.scale(normal, -1),
             ),
             { rides: "slider" },
           ),
@@ -181,7 +181,7 @@ export namespace wardrobeFastenFixture {
   }
 
   function shift(point: IAutoMovieVector3, travel: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.addScaled(point, X, travel);
+    return AutoMovieCoreVector3.addScaled(point, X, travel);
   }
 
   function site(id: string): IAutoMovieMotionFrameTargetSite {

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -41,14 +41,14 @@ export namespace StanceVerdicts {
     const bonesOf: ReturnType<typeof performance.bones> =
       performance.bones(subject);
     const place: ReturnType<
-      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
-    > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+      typeof AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace
+    > = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
       body.massModel,
     );
     const extrapolate: ReturnType<
-      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate
-    > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate(
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+      typeof AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate
+    > = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate(
+      AutoMovieCoreKinematics.resolveAutoMovieCenterOfMassPendulum(
         body.measure.hipHeight,
       ),
     );
@@ -74,7 +74,7 @@ export namespace StanceVerdicts {
               z: (b.z - a.z) / span,
             }
           : { x: 0, y: 0, z: 0 };
-      return -AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
+      return -AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassMargin(
         readFoot(bonesOf(t)).base([side]),
       )(extrapolate(centre(t), velocity));
     };
@@ -151,9 +151,9 @@ export namespace StanceVerdicts {
   ): (t: number) => number {
     const bonesOf: ReturnType<typeof performance.bones> =
       performance.bones(subject);
-    const first: number = AutoMovieEngineBoneIndex[a];
-    const middle: number = AutoMovieEngineBoneIndex[b];
-    const last: number = AutoMovieEngineBoneIndex[c];
+    const first: number = AutoMovieCoreBoneIndex[a];
+    const middle: number = AutoMovieCoreBoneIndex[b];
+    const last: number = AutoMovieCoreBoneIndex[c];
     return (t: number): number => {
       const bones = bonesOf(t);
       const p: IAutoMovieVector3 = bones[first]!.worldPosition;

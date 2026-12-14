@@ -81,7 +81,7 @@ export namespace IAutoMovieHumanMassPart {
 
     /**
      * The sourced conic shoulder of the sections, or the ellipse's
-     * (`AutoMovieEngineViewSection.ELLIPSE`), the least-information conic.
+     * (`AutoMovieCoreViewSection.ELLIPSE`), the least-information conic.
      */
     shoulder: number;
 

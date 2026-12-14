@@ -1,8 +1,8 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShape,
@@ -23,24 +23,24 @@ export function bearingPoints(
   surface: IAutoMoviePhysicalShape,
   band: number,
 ): IAutoMovieVector3[] {
-  const normal = AutoMovieEngineQuaternion.rotateVector(site.rotation, DOWN);
+  const normal = AutoMovieCoreQuaternion.rotateVector(site.rotation, DOWN);
   const points: IAutoMovieVector3[] = [];
   for (const actor of actors)
     for (const shape of actor.shapes)
       for (const {
         pointA,
         pointB,
-      } of AutoMovieEnginePhysics.preparePhysicalShapeContactManifold(
+      } of AutoMovieCorePhysics.preparePhysicalShapeContactManifold(
         shape,
         surface,
         band,
       )(actor.pose, owner, normal))
         if (
-          AutoMovieEngineVector3.distance(pointA, pointB) <= band &&
+          AutoMovieCoreVector3.distance(pointA, pointB) <= band &&
           Math.abs(
-            AutoMovieEngineVector3.dot(
+            AutoMovieCoreVector3.dot(
               normal,
-              AutoMovieEngineVector3.subtract(pointB, site.position),
+              AutoMovieCoreVector3.subtract(pointB, site.position),
             ),
           ) <= HUMAN_BODY_FIT_TOLERANCE
         )

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieResult, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeStartingGate } from "../../sport/AutoMovieArchetypeStartingGate";
 import { createStartingGateArchetype } from "./createStartingGateArchetype";
@@ -42,9 +42,9 @@ test("hangs two front leaves per stall on hinges that open both out toward +Z wi
     assert.deepEqual(door.follows, door.id === "door0" ? undefined : { type: "ratio", id: "door0", ratio: 1 });
     // Turning a point on the leaf, toward the stall's middle (local +X), about the hinge axis (local +Y) by a
     // positive quarter turn carries it out toward +Z.
-    const axis = AutoMovieEngineQuaternion.rotateVector(door.frame.rotation, { x: 0, y: 1, z: 0 });
-    const reach = AutoMovieEngineQuaternion.rotateVector(door.frame.rotation, { x: 1, y: 0, z: 0 });
-    const swung = AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.prepareAxisAngle(axis)(90), reach);
+    const axis = AutoMovieCoreQuaternion.rotateVector(door.frame.rotation, { x: 0, y: 1, z: 0 });
+    const reach = AutoMovieCoreQuaternion.rotateVector(door.frame.rotation, { x: 1, y: 0, z: 0 });
+    const swung = AutoMovieCoreQuaternion.rotateVector(AutoMovieCoreQuaternion.prepareAxisAngle(axis)(90), reach);
     assert.ok(swung.z > 1 - 1e-9, `${door.id} ${JSON.stringify(swung)}`);
   }
 });
@@ -57,10 +57,10 @@ test("hinges each rear door at its +X partition so it swings back toward -Z", ()
   assert.ok(rear !== undefined && depth !== undefined && partition !== undefined);
   assert.ok(Math.abs(rear.frame.translation.x - (PITCH - partition) / 2) <= ROUNDING);
   assert.ok(Math.abs(rear.frame.translation.z + depth) <= ROUNDING);
-  const axis = AutoMovieEngineQuaternion.rotateVector(rear.frame.rotation, { x: 0, y: 1, z: 0 });
-  const reach = AutoMovieEngineQuaternion.rotateVector(rear.frame.rotation, { x: 1, y: 0, z: 0 });
+  const axis = AutoMovieCoreQuaternion.rotateVector(rear.frame.rotation, { x: 0, y: 1, z: 0 });
+  const reach = AutoMovieCoreQuaternion.rotateVector(rear.frame.rotation, { x: 1, y: 0, z: 0 });
   near(reach, { x: -1, y: 0, z: 0 }, "reaches toward -X");
-  assert.ok(AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.prepareAxisAngle(axis)(90), reach).z < -1 + 1e-9);
+  assert.ok(AutoMovieCoreQuaternion.rotateVector(AutoMovieCoreQuaternion.prepareAxisAngle(axis)(90), reach).z < -1 + 1e-9);
 });
 
 test("refuses a stall count that is not a whole number from one to the most a gate carries", (): void => {

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -102,8 +102,8 @@ export function keyedLimb(
     context.beneath?.length
       ? prepareAssembleHumanPosture(context.body)
       : undefined;
-  const { share }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: ReturnType<typeof AutoMovieCoreMotionSampling.prepareMinimumJerk> =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const blend: ReturnType<typeof prepareHumanReachTrajectoryBlend> =
     prepareHumanReachTrajectoryBlend();
   const rise: (ratio: number) => number = trajectory.rise ?? share;
@@ -210,7 +210,7 @@ export function keyedLimb(
     const frame: IAutoMovieRigidTransform | undefined = displacement.value;
     if (frame === undefined) return { ...displacement, value: placed };
     const point: IAutoMovieVector3 =
-      AutoMovieEngineRigidTransform.preparePoint(frame)(placed.goal.point);
+      AutoMovieCoreRigidTransform.preparePoint(frame)(placed.goal.point);
     // Leave a site past the arm's reach for settled contact verification.
     return {
       ...displacement,

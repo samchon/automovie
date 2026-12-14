@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
@@ -19,7 +19,7 @@ export function raiseQuadrupedLamenessArchetype(
   lift: number,
 ): number {
   const root: IAutoMovieVector3 = rootQuadrupedLamenessArchetype(parts, "neck");
-  const head: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const head: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     centreQuadrupedLamenessArchetype(parts, "head"),
     root,
   );

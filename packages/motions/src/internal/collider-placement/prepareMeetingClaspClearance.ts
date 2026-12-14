@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type { IAutoMovieMotionHumanColliders } from "@automovie/interface";
 
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
@@ -23,7 +23,7 @@ export function prepareMeetingClaspClearance(
           second: j,
           shapes: a.shapes.flatMap((u) =>
             b.shapes.map((v) =>
-              AutoMovieEnginePhysics.preparePhysicalShapePairDistance(u, v),
+              AutoMovieCorePhysics.preparePhysicalShapePairDistance(u, v),
             ),
           ),
         });

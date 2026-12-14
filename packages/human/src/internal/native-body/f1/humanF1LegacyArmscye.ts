@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineLoftPoint,
-  AutoMovieEngineNaturalSpline,
-} from "@automovie/engine";
+  AutoMovieCoreLoftPoint,
+  AutoMovieCoreNaturalSpline,
+} from "@automovie/core";
 import type {
   IAutoMovieConstructionPortLoop,
   IAutoMovieHumanConicLoft,
@@ -50,7 +50,7 @@ export function humanF1LegacyArmscye(
 
   // The arm's ring at its rail curve (`AutoMovieHumanF1RootRails.forArm`), read from a loft of its first stations alone.
   const along: (psi: number) => number =
-    AutoMovieEngineNaturalSpline.periodic(
+    AutoMovieCoreNaturalSpline.periodic(
       humanF1RootRailsForArm(side).map(past),
     );
   const loft: IAutoMovieViewLoft.IResult = humanConicLoftCreate(
@@ -67,7 +67,7 @@ export function humanF1LegacyArmscye(
     throw new Error("the arm's first stations do not loft");
   const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
   const behind: (psi: number) => number =
-    AutoMovieEngineNaturalSpline.periodic(
+    AutoMovieCoreNaturalSpline.periodic(
       humanF1RootRailsForArm(side).map(
         (mm: number): number =>
           (HUMAN_F1_RAIL_MM.arm - mm) /
@@ -79,7 +79,7 @@ export function humanF1LegacyArmscye(
     (_: unknown, j: number): [number, number] => {
       const psi: number = (2 * Math.PI * j) / (4 * HUMAN_F1_SHOULDER_COLUMNS);
       const p: IHumanF1Chart = chart(
-        humanCalibratedValue(AutoMovieEngineLoftPoint.point(chain, along(psi), psi)),
+        humanCalibratedValue(AutoMovieCoreLoftPoint.point(chain, along(psi), psi)),
       );
       // The floor under the crease, met by a smooth maximum: held by a plain one, the loop ran level along the floor and turned up at a
       // corner at each end, and the band stood a box-shaped notch at the back of the armpit. Behind the crease, where the rail comes up to

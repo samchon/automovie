@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
+import { AutoMovieCoreMotionTrajectoryPlanner } from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieEntity,
@@ -351,7 +351,7 @@ export namespace vehicleEntities {
     trajectory: IAutoMovieMotionTrajectory.ITrajectory,
   ): IAutoMovieMotionTrajectory.IPlan {
     const result: IAutoMovieMotionTrajectory.IResult =
-      AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory);
+      AutoMovieCoreMotionTrajectoryPlanner.plan(trajectory);
     if (!result.success)
       throw new Error(
         `the trajectory is refused: ${result.errors[0]!.path}: ${result.errors[0]!.reason}`,

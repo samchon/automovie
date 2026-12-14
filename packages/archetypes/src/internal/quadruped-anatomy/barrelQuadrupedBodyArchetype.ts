@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { IQuadrupedAttachmentsBarrel } from "../quadruped-equipment/IQuadrupedAttachmentsBarrel";
@@ -15,8 +15,8 @@ export function barrelQuadrupedBodyArchetype(
   function part(solid: IQuadrupedAttachmentsBarrel): AutoMovieArchetypeQuadrupedBody.IBarrelPart {
     return {
       section: { ...rig.barrel },
-      length: AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(solid.to, solid.from),
+      length: AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(solid.to, solid.from),
       ),
       ...(solid.capDepth === undefined ? {} : { capDepth: solid.capDepth }),
     };

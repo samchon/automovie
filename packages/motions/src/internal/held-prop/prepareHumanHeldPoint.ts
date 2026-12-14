@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -41,17 +41,17 @@ export function readHumanHeldPoint(
         fix: "name one of the prop's contacts, or hold a prop that declares it",
       }, filmTime);
     const value: IAutoMovieMotionHumanHeld.IPointResult = {
-      point: AutoMovieEngineVector3.add(
+      point: AutoMovieCoreVector3.add(
         held.frame.position,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           held.frame.rotation,
           found.frame.translation,
         ),
       ),
-      direction: AutoMovieEngineVector3.normalize(
-        AutoMovieEngineQuaternion.rotateVector(
+      direction: AutoMovieCoreVector3.normalize(
+        AutoMovieCoreQuaternion.rotateVector(
           held.frame.rotation,
-          AutoMovieEngineQuaternion.rotateVector(found.frame.rotation, {
+          AutoMovieCoreQuaternion.rotateVector(found.frame.rotation, {
             x: 0,
             y: 1,
             z: 0,

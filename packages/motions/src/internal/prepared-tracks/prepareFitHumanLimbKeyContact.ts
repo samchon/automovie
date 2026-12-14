@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreHumanoidJointAxes,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieFitDigitToTarget,
@@ -37,8 +37,8 @@ export function prepareFitHumanLimbKeyContact(
   const bones = [chain.upper, chain.lower, chain.effector];
   const readSeed: ReturnType<typeof prepareReadHumanLimbSeed> =
     prepareReadHumanLimbSeed(body, limb);
-  const elbow: number = AutoMovieEngineBoneIndex[chain.lower];
-  const wrist: number = AutoMovieEngineBoneIndex[chain.effector];
+  const elbow: number = AutoMovieCoreBoneIndex[chain.lower];
+  const wrist: number = AutoMovieCoreBoneIndex[chain.effector];
   const room = prepareHumanArmOvershoot(body, side);
   return (fitted, goal, placed): IAutoMovieSeededChainFit => {
     if (goal.contact === undefined || goal.rotation === undefined) return fitted;
@@ -46,11 +46,11 @@ export function prepareFitHumanLimbKeyContact(
       position: goal.point,
       rotation: goal.rotation,
     };
-    const target: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(frame)(
+    const target: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(frame)(
       goal.contact,
     );
-    const contact: ReturnType<typeof AutoMovieEngineKinematics.prepareFitDigitToTarget> =
-      AutoMovieEngineKinematics.prepareFitDigitToTarget({
+    const contact: ReturnType<typeof AutoMovieCoreKinematics.prepareFitDigitToTarget> =
+      AutoMovieCoreKinematics.prepareFitDigitToTarget({
         skeleton: body.skeleton,
         topology: body.topology,
         rig: body.poseResolution,
@@ -60,8 +60,8 @@ export function prepareFitHumanLimbKeyContact(
           point: goal.contact,
           normal: { x: 0, y: -1, z: 0 },
         },
-        jointAxes: AutoMovieEngineHumanoidJointAxes,
-        restFrames: AutoMovieEngineHumanoidRestFrame,
+        jointAxes: AutoMovieCoreHumanoidJointAxes,
+        restFrames: AutoMovieCoreHumanoidRestFrame,
       });
     // The hinged wrist fit can lose the contact if the preferred hand turn
     // has no reachable wrist. Prioritize the actual hand point over its turn.
@@ -69,7 +69,7 @@ export function prepareFitHumanLimbKeyContact(
       fitted.pose,
       target,
     );
-    if (closed.residual > AutoMovieEngineFilmTolerance.REFINEMENT) return fitted;
+    if (closed.residual > AutoMovieCoreFilmTolerance.REFINEMENT) return fitted;
     const joints = new Set(bones);
     const candidate: IAutoMoviePose = {
       ...fitted.pose,

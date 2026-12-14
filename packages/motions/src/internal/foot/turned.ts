@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -68,9 +68,9 @@ export function turned<Instant extends string>(
   const attitude: { heading: number; pitch: number } = humanFootHeadingPitch(
     foot.rotation,
   );
-  const socket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const socket: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     foot.ankle,
-    AutoMovieEngineQuaternion.rotateVector(foot.rotation, offset),
+    AutoMovieCoreQuaternion.rotateVector(foot.rotation, offset),
   );
   const step: number =
     (2 *
@@ -78,8 +78,8 @@ export function turned<Instant extends string>(
         Math.max(
           -1,
           1 -
-            AutoMovieEngineFilmTolerance.SLIP /
-              AutoMovieEngineVector3.length(offset),
+            AutoMovieCoreFilmTolerance.SLIP /
+              AutoMovieCoreVector3.length(offset),
         ),
       ) *
       180) /
@@ -129,9 +129,9 @@ export function turned<Instant extends string>(
               context.entry.posture,
               {
                 rotation,
-                ankle: AutoMovieEngineVector3.subtract(
+                ankle: AutoMovieCoreVector3.subtract(
                   socket,
-                  AutoMovieEngineQuaternion.rotateVector(rotation, offset),
+                  AutoMovieCoreQuaternion.rotateVector(rotation, offset),
                 ),
               },
               true,

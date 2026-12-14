@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPosture,
@@ -60,10 +60,10 @@ export function prepareBraceBody(scope: IBraceBodyScope): BraceBodyBodyAt {
     prepareLowerHumanPosture(body)();
   const {
     share,
-  }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const rootAt: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
-    AutoMovieEngineVector3.prepareLerp(start, goal);
+  }: ReturnType<typeof AutoMovieCoreMotionSampling.prepareMinimumJerk> =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
+  const rootAt: ReturnType<typeof AutoMovieCoreVector3.prepareLerp> =
+    AutoMovieCoreVector3.prepareLerp(start, goal);
   const incline: ReturnType<typeof prepareHumanTrunkPoseIncline> =
     prepareHumanTrunkPoseIncline();
   const leftHand: ReturnType<typeof prepareHumanHandFingers> =
@@ -122,7 +122,7 @@ export function prepareBraceBody(scope: IBraceBodyScope): BraceBodyBodyAt {
           adjust,
           {
             root: HUMAN_BALANCE_TOLERANCE,
-            angle: AutoMovieEngineRomTolerance,
+            angle: AutoMovieCoreRomTolerance,
             step: HUMAN_ARM_TRAJECTORY_STEP,
           },
         );
@@ -132,7 +132,7 @@ export function prepareBraceBody(scope: IBraceBodyScope): BraceBodyBodyAt {
   const settling: number = swing.set - swing.end;
   // The heel pitch is solved at knots AutoKnots
   // places (Vitenti et al. 2024, arXiv:2412.13423) to the rise's angular
-  // resolution (`AutoMovieEngineRomTolerance`), knots forced where the foot leaves and
+  // resolution (`AutoMovieCoreRomTolerance`), knots forced where the foot leaves and
   // lands, and read from their trajectory.
   const rise: (t: number) => number[] = prepareHumanSampledTrajectory({
     start: 0,
@@ -146,7 +146,7 @@ export function prepareBraceBody(scope: IBraceBodyScope): BraceBodyBodyAt {
               (1 - share((t - swing.end) / settling)) *
               pitchOf(corrected(rawAt(t), t), unloaded),
           ],
-    tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
+    tolerance: { kind: "absolute", absolute: AutoMovieCoreRomTolerance },
     step: HUMAN_ARM_TRAJECTORY_STEP,
   });
   function bodyAt(t: number): IAutoMovieMotionHumanPosture {
@@ -167,7 +167,7 @@ export function prepareBraceBody(scope: IBraceBodyScope): BraceBodyBodyAt {
       if (raised !== posture) {
         const flat: IAutoMovieHumanLimbGoal = posture.limbs[leg]!;
         const rolled: IAutoMovieHumanLimbGoal = raised.limbs[leg]!;
-        const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const point: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
           ball({ ankle: flat.point, rotation: flat.rotation! }),
           ball({ ankle: { x: 0, y: 0, z: 0 }, rotation: rolled.rotation! }),
         );

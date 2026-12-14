@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionError, IAutoMovieMotionHumanInteractionMesh, IAutoMovieVector3 } from "@automovie/interface";
 
 import { HUMAN_BODY_FIT_TOLERANCE } from "../body-fit/HUMAN_BODY_FIT_TOLERANCE";
@@ -14,11 +14,11 @@ function signedSixVolume(
   c: IAutoMovieVector3,
   d: IAutoMovieVector3,
 ): number {
-  return AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(b, a),
-    AutoMovieEngineVector3.cross(
-      AutoMovieEngineVector3.subtract(c, a),
-      AutoMovieEngineVector3.subtract(d, a),
+  return AutoMovieCoreVector3.dot(
+    AutoMovieCoreVector3.subtract(b, a),
+    AutoMovieCoreVector3.cross(
+      AutoMovieCoreVector3.subtract(c, a),
+      AutoMovieCoreVector3.subtract(d, a),
     ),
   );
 }
@@ -44,17 +44,17 @@ describe("humanInteractionMeshAdapt", () => {
 
     assert.equal(adapted.points.length, 4);
     assert.ok(
-      AutoMovieEngineVector3.distance(adapted.points[0]!, { x: 0.2, y: -0.1, z: 0.3 }) <=
+      AutoMovieCoreVector3.distance(adapted.points[0]!, { x: 0.2, y: -0.1, z: 0.3 }) <=
         HUMAN_BODY_FIT_TOLERANCE,
     );
     assert.ok(
       Math.abs(
-        AutoMovieEngineVector3.distance(adapted.points[0]!, adapted.points[1]!) - 1.25,
+        AutoMovieCoreVector3.distance(adapted.points[0]!, adapted.points[1]!) - 1.25,
       ) <= HUMAN_BODY_FIT_TOLERANCE,
     );
     assert.ok(
-      AutoMovieEngineVector3.distance(
-        AutoMovieEngineVector3.subtract(adapted.points[3]!, adapted.points[0]!),
+      AutoMovieCoreVector3.distance(
+        AutoMovieCoreVector3.subtract(adapted.points[3]!, adapted.points[0]!),
         { x: 0, y: 0, z: 1.1 },
       ) <= HUMAN_BODY_FIT_TOLERANCE,
     );

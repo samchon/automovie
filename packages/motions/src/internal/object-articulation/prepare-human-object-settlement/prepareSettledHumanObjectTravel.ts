@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 
 import type { IHumanObjectWriter } from "./IHumanObjectWriter";
@@ -20,7 +20,7 @@ export function prepareSettledHumanObjectTravel(
   const read: readonly ((t: number) => IHumanObjectWriter | undefined)[] = histories.map(
     (history: readonly IHumanObjectWriter[]): ((t: number) => IHumanObjectWriter | undefined) => {
       const after: (t: number) => number =
-        AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        AutoMovieCoreKeyframeSearch.prepareFirstAfter(
           history.length,
           (i: number): number => history[i]!.start,
         );

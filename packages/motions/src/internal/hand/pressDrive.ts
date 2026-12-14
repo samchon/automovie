@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -62,7 +62,7 @@ export function pressDrive(
     travel: prepareHumanCurve({
       type: "scalar",
       keys: stops.map(
-        (stop: IPressStop): AutoMovieEngineMotionKeyCurve.IKey => ({
+        (stop: IPressStop): AutoMovieCoreMotionKeyCurve.IKey => ({
           type: "stop",
           time: stop.time,
           value: rest * (1 - stop.depth) + declared * stop.depth,

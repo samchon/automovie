@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanSupportCarry,
   IAutoMovieVector3,
@@ -14,10 +14,10 @@ export function stance(
   toward: IAutoMovieVector3,
   x: number,
 ): IAutoMovieMotionHumanSupportCarry.ICarry {
-  const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(toward, x);
+  const shift: IAutoMovieVector3 = AutoMovieCoreVector3.scale(toward, x);
   return {
     point: (p: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(p, shift),
+      AutoMovieCoreVector3.add(p, shift),
     turn: { x: 0, y: 0, z: 0, w: 1 },
     yaw: 0,
   };

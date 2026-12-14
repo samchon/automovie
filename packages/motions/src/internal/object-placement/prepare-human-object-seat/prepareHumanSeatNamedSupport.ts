@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -57,14 +57,14 @@ export function prepareHumanSeatNamedSupport(
       frame: (
         world: IAutoMovieRigidTransform,
       ): IAutoMovieMotionHumanSeated.IHandhold => ({
-        position: AutoMovieEngineVector3.add(
+        position: AutoMovieCoreVector3.add(
           world.position,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             world.rotation,
             named.frame.translation,
           ),
         ),
-        rotation: AutoMovieEngineQuaternion.multiply(
+        rotation: AutoMovieCoreQuaternion.multiply(
           world.rotation,
           named.frame.rotation,
         ),

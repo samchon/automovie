@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -14,8 +14,8 @@ export function rotationVector(
   a: IAutoMovieQuaternion,
   b: IAutoMovieQuaternion,
 ): IAutoMovieVector3 {
-  let q: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.inverse(a),
+  let q: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+    AutoMovieCoreQuaternion.inverse(a),
     b,
   );
   if (q.w < 0) q = { x: -q.x, y: -q.y, z: -q.z, w: -q.w };

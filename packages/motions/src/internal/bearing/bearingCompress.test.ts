@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionError, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPhases } from "@automovie/interface";
 
 import { bearingCompress } from "./bearingCompress";
@@ -115,6 +115,6 @@ test("yields the own chest site inward along its surface normal", async () => {
   if (track.type !== "compression") return;
   assert.equal(track.bone, sternum.bone);
   assert.deepEqual(track.point, sternum.point);
-  assert.deepEqual(track.inward, AutoMovieEngineVector3.scale(sternum.normal, -1));
+  assert.deepEqual(track.inward, AutoMovieCoreVector3.scale(sternum.normal, -1));
   assert.deepEqual(part.inputs, [{ name: track.input, target: BY }]);
 });

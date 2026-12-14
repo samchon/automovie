@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -171,7 +171,7 @@ export function planCatchObject(
       : (landmark?.(contact) ??
         (spherical ? context.entry.posture : neutral));
   const meet: IAutoMovieVector3 = timing.before(contact);
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+  const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
     timing.speed,
   );
   // The carrier the catch moves with, when it meets a placed flight: a
@@ -189,10 +189,10 @@ export function planCatchObject(
   const receptionSpeed: IAutoMovieVector3 = ((): IAutoMovieVector3 => {
     if (!spherical || moving === undefined) return timing.speed;
     const before: number = contact - lead;
-    return AutoMovieEngineVector3.subtract(
+    return AutoMovieCoreVector3.subtract(
       timing.speed,
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(meet, carried(meet, before, landmark?.(before))),
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.subtract(meet, carried(meet, before, landmark?.(before))),
         1 / lead,
       ),
     );
@@ -204,8 +204,8 @@ export function planCatchObject(
   // standing catcher's is the ball's own.
   const arriving: IAutoMovieVector3 = ((): IAutoMovieVector3 => {
     if (spherical)
-      return AutoMovieEngineVector3.length(receptionSpeed) > 1e-9
-        ? AutoMovieEngineVector3.normalize(receptionSpeed)
+      return AutoMovieCoreVector3.length(receptionSpeed) > 1e-9
+        ? AutoMovieCoreVector3.normalize(receptionSpeed)
         : along;
     if (landmark === undefined) return along;
     const step: number = HUMAN_SEGMENT_CLOCK_STEP;
@@ -213,12 +213,12 @@ export function planCatchObject(
     const behind: IAutoMovieVector3 = landmark(
       Math.max(0, contact - step),
     ).root;
-    const body: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(ahead, behind),
+    const body: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.subtract(ahead, behind),
       1 / (contact + step - Math.max(0, contact - step)),
     );
-    return AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(timing.speed, body),
+    return AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(timing.speed, body),
     );
   })();
   const shoulderBones: readonly AutoMovieHumanoidBone[] = [
@@ -229,12 +229,12 @@ export function planCatchObject(
     body,
     shoulderBones,
   )(prepareResolveHumanPosture(body, shoulderBones)(standing).pose);
-  const shoulders: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
-    bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
-    bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+  const shoulders: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
+    bones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition,
+    bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition,
   )(0.5);
-  const distance: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(meet, shoulders),
+  const distance: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(meet, shoulders),
   );
   if (distance > arm + m.hand + m.shoulderHalfWidth)
     return withContactWarnings(refuseHumanMotion({
@@ -299,7 +299,7 @@ export function planCatchObject(
     carrierPosture?: IAutoMovieMotionHumanPosture,
   ): IAutoMovieVector3 {
     if (t < secured) return throughGive(t);
-    return AutoMovieEngineVector3.prepareLerp(
+    return AutoMovieCoreVector3.prepareLerp(
       carried(given, t, carrierPosture),
       chestward(posture),
     )(carrying(t));
@@ -345,29 +345,29 @@ export function planCatchObject(
   // the vertical's for a ball flying along the catcher's left.
   const across: IAutoMovieVector3 = ((): IAutoMovieVector3 => {
     const stance: IAutoMovieVector3 = spherical
-      ? AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.subtract(
-            bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
-            bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+      ? AutoMovieCoreVector3.normalize(
+          AutoMovieCoreVector3.subtract(
+            bones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition,
+            bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition,
           ),
         )
       : left;
-    const lateral: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const lateral: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       stance,
-      AutoMovieEngineVector3.scale(
+      AutoMovieCoreVector3.scale(
         arriving,
-        AutoMovieEngineVector3.dot(stance, arriving),
+        AutoMovieCoreVector3.dot(stance, arriving),
       ),
     );
-    if (AutoMovieEngineVector3.length(lateral) > 1e-9)
-      return AutoMovieEngineVector3.normalize(lateral);
+    if (AutoMovieCoreVector3.length(lateral) > 1e-9)
+      return AutoMovieCoreVector3.normalize(lateral);
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-    return AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
+    return AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(
         up,
-        AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.scale(
           arriving,
-          AutoMovieEngineVector3.dot(up, arriving),
+          AutoMovieCoreVector3.dot(up, arriving),
         ),
       ),
     );
@@ -391,9 +391,9 @@ export function planCatchObject(
     side: AutoMovieHumanSide,
     angle: number,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(arriving, Math.cos(angle)),
-      AutoMovieEngineVector3.scale(
+    return AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.scale(arriving, Math.cos(angle)),
+      AutoMovieCoreVector3.scale(
         across,
         Math.sin(angle) * (side === "left" ? 1 : -1),
       ),
@@ -416,13 +416,13 @@ export function planCatchObject(
     carried: IAutoMovieVector3,
     finger: ReturnType<typeof fingers>,
   ): IAutoMovieQuaternion {
-    const outward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const outward: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       left,
       side === "left" ? 1 : -1,
     );
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       carried,
-      AutoMovieEngineVector3.scale(outward, radius),
+      AutoMovieCoreVector3.scale(outward, radius),
     );
     return prepareHumanHandTarget(body, side, outward, {
       surface: "palm",
@@ -482,7 +482,7 @@ export function planCatchObject(
           )
         : undefined;
     const movedDeg: number =
-      (AutoMovieEngineVector3.angleBetween(nominal, outward) * 180) / Math.PI;
+      (AutoMovieCoreVector3.angleBetween(nominal, outward) * 180) / Math.PI;
     const otherNominal: IAutoMovieVector3 | undefined =
       sides.length === 2
         ? beside(
@@ -494,18 +494,18 @@ export function planCatchObject(
       movedDeg > optical + 1e-6 && otherNominal !== undefined
         ? Math.max(
             0,
-            ((AutoMovieEngineVector3.angleBetween(outward, otherNominal) -
+            ((AutoMovieCoreVector3.angleBetween(outward, otherNominal) -
               2 * first) *
               90) /
               Math.PI,
           )
         : Math.max(0, optical - movedDeg);
     return {
-      point: AutoMovieEngineVector3.add(
+      point: AutoMovieCoreVector3.add(
         meet,
-        AutoMovieEngineVector3.scale(outward, reach),
+        AutoMovieCoreVector3.scale(outward, reach),
       ),
-      facing: AutoMovieEngineVector3.scale(outward, -1),
+      facing: AutoMovieCoreVector3.scale(outward, -1),
       forward: finger(outward, meet),
       ...(band === undefined
         ? {}
@@ -524,32 +524,32 @@ export function planCatchObject(
     nominal: IAutoMovieVector3,
   ): IAutoMovieVector3 {
     const shoulder: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex[`${side}UpperArm`]]!.worldPosition;
     const local: IAutoMovieMotionHumanHand.IFrame =
       humanHandPrepareOffset(body, side, "palm", "flat")();
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
       local.normal,
     );
-    const depth: number = AutoMovieEngineVector3.dot(local.point, normal);
-    const inset: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.cross(local.point, normal),
+    const depth: number = AutoMovieCoreVector3.dot(local.point, normal);
+    const inset: number = AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.cross(local.point, normal),
     );
     const reach: number = radius + supports[side]!;
     const effectiveRadius: number = reach + depth;
     const wristRadius: number = Math.hypot(effectiveRadius, inset);
     const tangentAngle: number = Math.atan2(inset, effectiveRadius);
     const maxArm: number = armReach(side);
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const toward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       shoulder,
       meet,
     );
-    const distance: number = AutoMovieEngineVector3.length(toward);
+    const distance: number = AutoMovieCoreVector3.length(toward);
     if (distance <= 1e-9) return nominal;
-    const unitToward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const unitToward: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       toward,
       1 / distance,
     );
-    const currentAngle: number = AutoMovieEngineVector3.angleBetween(
+    const currentAngle: number = AutoMovieCoreVector3.angleBetween(
       nominal,
       unitToward,
     );
@@ -599,33 +599,33 @@ export function planCatchObject(
       obliqueStepDeg,
     )(nominal, unitToward);
     const minReceiving: number = 0.05;
-    const aligned: number = AutoMovieEngineVector3.dot(candidate, arriving);
+    const aligned: number = AutoMovieCoreVector3.dot(candidate, arriving);
     if (aligned >= minReceiving) return candidate;
     // Keep the palm cleanly on the receiving hemisphere (`dot(outward, arriving) >= 0.22`)
     // by projecting `candidate` onto the receiving cone so the incoming ball
     // never clips the hand collider before contact.
-    const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const tangent: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       candidate,
-      AutoMovieEngineVector3.scale(arriving, aligned),
+      AutoMovieCoreVector3.scale(arriving, aligned),
     );
-    const tangentLen: number = AutoMovieEngineVector3.length(tangent);
+    const tangentLen: number = AutoMovieCoreVector3.length(tangent);
     if (tangentLen <= 1e-9) return arriving;
-    return AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(
+    return AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.scale(
           tangent,
           Math.sqrt(1 - minReceiving * minReceiving) / tangentLen,
         ),
-        AutoMovieEngineVector3.scale(arriving, minReceiving),
+        AutoMovieCoreVector3.scale(arriving, minReceiving),
       ),
     );
   }
   function armReach(side: AutoMovieHumanSide): number {
     return (
-      AutoMovieEngineVector3.length(
+      AutoMovieCoreVector3.length(
         readHumanBone(body, `${side}LowerArm`)!.rest.translation,
       ) +
-      AutoMovieEngineVector3.length(
+      AutoMovieCoreVector3.length(
         readHumanBone(body, `${side}Hand`)!.rest.translation,
       )
     );
@@ -640,44 +640,44 @@ export function planCatchObject(
     direction: IAutoMovieVector3 = giveDirection,
   ): number {
     const shoulder: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex[`${side}UpperArm`]]!.worldPosition;
     const local: IAutoMovieMotionHumanHand.IFrame =
       humanHandPrepareOffset(body, side, "palm", "flat")();
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
       local.normal,
     );
-    const depth: number = AutoMovieEngineVector3.dot(local.point, normal);
-    const inset: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.cross(local.point, normal),
+    const depth: number = AutoMovieCoreVector3.dot(local.point, normal);
+    const inset: number = AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.cross(local.point, normal),
     );
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const toward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       shoulder,
       at.point,
     );
-    const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    const tangent: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
       at.facing,
-      AutoMovieEngineVector3.cross(toward, at.facing),
+      AutoMovieCoreVector3.cross(toward, at.facing),
     );
-    const from: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.scale(at.facing, -depth),
+    const from: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.scale(at.facing, -depth),
         toward,
       ),
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.length(tangent) > 1e-9 ? tangent : at.forward,
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.normalize(
+          AutoMovieCoreVector3.length(tangent) > 1e-9 ? tangent : at.forward,
         ),
         inset,
       ),
     );
-    const across: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.cross(from, direction),
+    const across: number = AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.cross(from, direction),
     );
     const span: number = armReach(side);
     return across > span
       ? 0
       : Math.sqrt(span * span - across * across) -
-        AutoMovieEngineVector3.dot(from, direction);
+        AutoMovieCoreVector3.dot(from, direction);
   }
   function opticalBand(side: AutoMovieHumanSide): number {
     return ((Math.PI / 2 - spread(side)) * 90) / Math.PI;
@@ -687,16 +687,16 @@ export function planCatchObject(
   // square to the preferred contact's direction.
   function turning(side: AutoMovieHumanSide): IHumanPalmOnSphereAxes {
     const outward: IAutoMovieVector3 = beside(side, spread(side));
-    const first: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.cross(
+    const first: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.cross(
         outward,
-        AutoMovieEngineVector3.scale(across, side === "left" ? 1 : -1),
+        AutoMovieCoreVector3.scale(across, side === "left" ? 1 : -1),
       ),
     );
     return {
       first,
-      second: AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.cross(first, outward),
+      second: AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.cross(first, outward),
       ),
     };
   }
@@ -724,8 +724,8 @@ export function planCatchObject(
     return (values: readonly number[]): ICatchGrip => {
       const moved: IHumanPalmOnSpherePlace =
         place === undefined ? at : place(at, values[0]!, values[1]!);
-      const outward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.scale(moved.facing, -1),
+      const outward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.scale(moved.facing, -1),
       );
       const prepared: ReturnType<typeof prepareHumanHandTarget> =
         prepareHumanHandTarget(body, side, outward, {
@@ -760,7 +760,7 @@ export function planCatchObject(
     rotation: IAutoMovieQuaternion | undefined,
   ) => IAutoMovieMotionHumanArmTarget.ITarget {
     const inverse: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.inverse(meeting0);
+      AutoMovieCoreQuaternion.inverse(meeting0);
     return (
       posture: IAutoMovieMotionHumanPosture,
       centre: IAutoMovieVector3,
@@ -769,13 +769,13 @@ export function planCatchObject(
       const facing: IAutoMovieVector3 =
         rotation === undefined
           ? outward
-          : AutoMovieEngineQuaternion.rotateVector(
-              AutoMovieEngineQuaternion.multiply(rotation, inverse),
+          : AutoMovieCoreQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.multiply(rotation, inverse),
               outward,
             );
-      const back: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const back: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         centre,
-        AutoMovieEngineVector3.scale(facing, reach),
+        AutoMovieCoreVector3.scale(facing, reach),
       );
       const placed: IAutoMovieMotionHumanArmTarget.ITarget = prepared(
         posture,
@@ -822,23 +822,23 @@ export function planCatchObject(
     if (!reachLimited) return giveDirection;
     const needed: number = Math.max(0.05, giveLength.value);
     if (minGiveAlong(giveDirection) >= needed) return giveDirection;
-    const toChest: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const toChest: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       chestward(standing),
       meet,
     );
-    const toChestLen: number = AutoMovieEngineVector3.length(toChest);
+    const toChestLen: number = AutoMovieCoreVector3.length(toChest);
     if (toChestLen <= 1e-9) return giveDirection;
-    const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const inward: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       toChest,
       1 / toChestLen,
     );
     const dirAt = (u: number): IAutoMovieVector3 => {
-      const blended: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(giveDirection, 1 - u),
-        AutoMovieEngineVector3.scale(inward, u),
+      const blended: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.scale(giveDirection, 1 - u),
+        AutoMovieCoreVector3.scale(inward, u),
       );
-      const len: number = AutoMovieEngineVector3.length(blended);
-      return len > 1e-9 ? AutoMovieEngineVector3.scale(blended, 1 / len) : inward;
+      const len: number = AutoMovieCoreVector3.length(blended);
+      return len > 1e-9 ? AutoMovieCoreVector3.scale(blended, 1 / len) : inward;
     };
     if (minGiveAlong(inward) < needed) return inward;
     let lo: number = 0;
@@ -861,18 +861,18 @@ export function planCatchObject(
         ),
       )
     : giveLength.value;
-  const given: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const given: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     meet,
-    AutoMovieEngineVector3.scale(cushionDirection, give),
+    AutoMovieCoreVector3.scale(cushionDirection, give),
   );
   const giving: number = secured - contact;
   // Start no faster than the ball or the give's constant-deceleration speed.
   const meeting: number = Math.min(
-    AutoMovieEngineVector3.length(receptionSpeed),
+    AutoMovieCoreVector3.length(receptionSpeed),
     (2 * give) / giving,
   );
   const gave = prepareCatchGave((meeting * giving) / give);
-  const giveLine = AutoMovieEngineVector3.prepareLerp(meet, given);
+  const giveLine = AutoMovieCoreVector3.prepareLerp(meet, given);
   const shaping = prepareMotionClock(clock, "reach", "prepare").progress;
   const reaching = prepareMotionClock(clock, "reach", "contact").linear;
   const turningIn = prepareMotionClock(
@@ -883,7 +883,7 @@ export function planCatchObject(
   const turnWithGive = spherical
     ? prepareMotionClock(clock, "contact", "secured").progress
     : turningIn;
-  const jerk = AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+  const jerk = AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
   function weight(t: number): number {
     return jerk(reaching(t));
   }
@@ -909,9 +909,9 @@ export function planCatchObject(
       const turn =
         finish === undefined
           ? undefined
-          : AutoMovieEngineQuaternion.prepareSlerp(held.meeting0, finish);
+          : AutoMovieCoreQuaternion.prepareSlerp(held.meeting0, finish);
       const preContactLead: number = reachLimited
-        ? Math.max(0, AutoMovieEngineVector3.dot(held.outward, arriving))
+        ? Math.max(0, AutoMovieCoreVector3.dot(held.outward, arriving))
         : 1;
       // The hand is taken from where the reach begins: before it a carrier's
       // arm and fingers stay its own. Palms fitted to a sphere are flat by
@@ -939,9 +939,9 @@ export function planCatchObject(
             ? aimed(
                 posture,
                 carried(
-                  AutoMovieEngineVector3.add(
+                  AutoMovieCoreVector3.add(
                     meet,
-                    AutoMovieEngineVector3.scale(
+                    AutoMovieCoreVector3.scale(
                       giveDirection,
                       meeting * preContactLead * (t - contact),
                     ),
@@ -1005,7 +1005,7 @@ export function planCatchObject(
     const reach: number = radius + supports[side]!;
     const freedom: IAutoMovieMotionContactFreedomSphere = {
       type: "sphere",
-      normal: AutoMovieEngineVector3.normalize(
+      normal: AutoMovieCoreVector3.normalize(
         humanHandPrepareOffset(body, side, "palm", shape)().normal,
       ),
       ...(at.incomingBand === undefined

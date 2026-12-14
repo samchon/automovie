@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftRelief,
@@ -47,7 +47,7 @@ export function carryHumanBreastMound(
   const start: number = hold - spans * pitch;
   const frame: IAutoMovieLoftSectionFrame = part.axis.at(root);
   const axis: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    AutoMovieEngineSolidVector.cross(frame.v, frame.u),
+    AutoMovieCoreSolidVector.cross(frame.v, frame.u),
   );
   const gain: number = advanceMm * (pitch / (hold - root)) ** 3;
   // Two opposite periodic cubic B-spline windows sum identically to 1 around the section.

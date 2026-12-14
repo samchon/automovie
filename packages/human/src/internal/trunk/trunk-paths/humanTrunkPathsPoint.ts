@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineLoftRelief,
-  AutoMovieEngineSplineCurve,
-} from "@automovie/engine";
+  AutoMovieCoreLoftRelief,
+  AutoMovieCoreSplineCurve,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanTrunkQuadrant,
@@ -32,7 +32,7 @@ export function humanTrunkPathsPoint(
   let lo: number = side === "front" ? 0 : L;
   let hi: number = side === "front" ? L : S;
   function zAt(t: number): number {
-    return AutoMovieEngineSplineCurve.evaluate(
+    return AutoMovieCoreSplineCurve.evaluate(
       controls,
       HUMAN_TRUNK_QUADRANT_ORDER,
       t,
@@ -45,7 +45,7 @@ export function humanTrunkPathsPoint(
     else hi = mid;
   }
   const t: number = (lo + hi) / 2;
-  const p: [number, number, number, number] = AutoMovieEngineSplineCurve.evaluate(
+  const p: [number, number, number, number] = AutoMovieCoreSplineCurve.evaluate(
     controls,
     HUMAN_TRUNK_QUADRANT_ORDER,
     t,
@@ -54,7 +54,7 @@ export function humanTrunkPathsPoint(
   let y: number = s.y;
   let zz: number = p[1];
   for (const r of reliefs) {
-    const d: number = AutoMovieEngineLoftRelief.height(r, s.y, t)[0];
+    const d: number = AutoMovieCoreLoftRelief.height(r, s.y, t)[0];
     x += d * r.axis[0];
     y += d * r.axis[1];
     zz += d * r.axis[2];

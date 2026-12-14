@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -35,10 +35,10 @@ export function prepareLayPreparedLevel(
     posture.joints[bone] = turn(
       posture.joints[bone],
       world,
-      AutoMovieEngineQuaternion.prepareSlerp(
-        AutoMovieEngineQuaternion.identity(),
-        AutoMovieEngineMath.prepareRotationBetween(
-          AutoMovieEngineQuaternion.rotateVector(world, axis),
+      AutoMovieCoreQuaternion.prepareSlerp(
+        AutoMovieCoreQuaternion.identity(),
+        AutoMovieCoreMath.prepareRotationBetween(
+          AutoMovieCoreQuaternion.rotateVector(world, axis),
         )(toward),
       )(weight(t)),
     );

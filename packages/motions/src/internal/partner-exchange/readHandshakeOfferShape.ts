@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 import { HANDSHAKE_OFFER_ELBOW } from "./HANDSHAKE_OFFER_ELBOW";
 import { HANDSHAKE_OFFER_RESOLUTION } from "./HANDSHAKE_OFFER_RESOLUTION";
@@ -70,7 +70,7 @@ export function readHandshakeOfferShape(
     ? 0
     : !fits(offered)
       ? offered
-      : AutoMovieEngineMath.bracketedBisection(
+      : AutoMovieCoreMath.bracketedBisection(
           (angle: number): boolean => !fits(angle),
           0,
           offered,

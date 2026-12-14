@@ -1,4 +1,4 @@
-import { type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import { type AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieMotionHumanActionContext,
@@ -62,7 +62,7 @@ export function prepareHumanLegTrack(
       prepareHumanCurve({
         type: "vector",
         keys: props.keys.map(
-          (key: IHumanLegKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+          (key: IHumanLegKey): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
             type: key.type,
             time: key.time,
             value: key.ankle,
@@ -74,7 +74,7 @@ export function prepareHumanLegTrack(
       prepareHumanCurve({
         type: "rotation",
         keys: props.keys.map(
-          (key: IHumanLegKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+          (key: IHumanLegKey): AutoMovieCoreMotionKeyCurve.IRotationKey => ({
             type: key.type,
             time: key.time,
             value: key.rotation,

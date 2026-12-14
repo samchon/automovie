@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+  type AutoMovieCorePhysicsGjkTypes,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -42,8 +42,8 @@ export function prepareHumanMaterialContactPair(
   otherNormal: IAutoMovieVector3,
   tolerance: number,
 ) => IHumanMaterialContactPair | undefined {
-  const ownIndex: number = AutoMovieEngineBoneIndex[own];
-  const otherIndex: number = AutoMovieEngineBoneIndex[other];
+  const ownIndex: number = AutoMovieCoreBoneIndex[own];
+  const otherIndex: number = AutoMovieCoreBoneIndex[other];
 
   // The segments carrying each bone are the ones its placement returns, in
   // their order, so every shape and every pair of shapes is prepared once
@@ -72,7 +72,7 @@ export function prepareHumanMaterialContactPair(
         segment.shapes.map((shape: IMaterialPairShapeOf) =>
           other.shapes.map(
             (target: IMaterialPairShapeOf): IMaterialPairDistance =>
-              AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+              AutoMovieCorePhysics.preparePhysicalShapePairDistance(
                 shape,
                 target,
               ),
@@ -86,7 +86,7 @@ export function prepareHumanMaterialContactPair(
     (_, at: number) => ({ at, shapes: otherShapes[at]! }),
   );
   return (a, b, ownNormal, otherNormal, tolerance) => {
-    if (AutoMovieEngineVector3.dot(ownNormal, otherNormal) >= 0)
+    if (AutoMovieCoreVector3.dot(ownNormal, otherNormal) >= 0)
       return undefined;
     const ownBone: IAutoMovieResolvedBone | undefined = a[ownIndex];
     const otherBone: IAutoMovieResolvedBone | undefined = b[otherIndex];
@@ -104,22 +104,22 @@ export function prepareHumanMaterialContactPair(
               x.prepared.distances[y.prepared.at]![p]![q]!;
             const gap: number = distance(x.pose, y.pose);
             if (Math.abs(gap) > tolerance || Math.abs(gap) >= best) continue;
-            const ax: AutoMovieEnginePhysicsGjkTypes.Support = isMaterialPairSupported(
+            const ax: AutoMovieCorePhysicsGjkTypes.Support = isMaterialPairSupported(
               ours,
               x.pose,
             );
-            const by: AutoMovieEnginePhysicsGjkTypes.Support = isMaterialPairSupported(
+            const by: AutoMovieCorePhysicsGjkTypes.Support = isMaterialPairSupported(
               target,
               y.pose,
             );
             const onOther: IAutoMovieVector3 =
-              AutoMovieEnginePhysics.physicalShapeGjkWitness(
+              AutoMovieCorePhysics.physicalShapeGjkWitness(
                 ax,
                 by,
                 1e-8,
               ).point;
             const onOwn: IAutoMovieVector3 =
-              AutoMovieEnginePhysics.physicalShapeGjkWitness(
+              AutoMovieCorePhysics.physicalShapeGjkWitness(
                 by,
                 ax,
                 1e-8,
@@ -134,8 +134,8 @@ export function prepareHumanMaterialContactPair(
               onOwn,
             );
             if (
-              AutoMovieEngineVector3.dot(receiving.normal, otherNormal) < 0 ||
-              AutoMovieEngineVector3.dot(held.normal, ownNormal) < 0
+              AutoMovieCoreVector3.dot(receiving.normal, otherNormal) < 0 ||
+              AutoMovieCoreVector3.dot(held.normal, ownNormal) < 0
             )
               continue;
             function contact(
@@ -145,14 +145,14 @@ export function prepareHumanMaterialContactPair(
               receiving: IAutoMovieResolvedBone,
             ): IAutoMovieMotionHumanContactWindow.IMaterial {
         const inverse: IAutoMovieRigidTransform["rotation"] =
-                AutoMovieEngineQuaternion.inverse(receiving.worldRotation);
+                AutoMovieCoreQuaternion.inverse(receiving.worldRotation);
         return {
           bone: isMaterialPairSupported,
-          point: AutoMovieEngineQuaternion.rotateVector(
+          point: AutoMovieCoreQuaternion.rotateVector(
             inverse,
-            AutoMovieEngineVector3.subtract(point, receiving.worldPosition),
+            AutoMovieCoreVector3.subtract(point, receiving.worldPosition),
           ),
-          normal: AutoMovieEngineQuaternion.rotateVector(inverse, normal),
+          normal: AutoMovieCoreQuaternion.rotateVector(inverse, normal),
           clearance: gap,
         };
       }

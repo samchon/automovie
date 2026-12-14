@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -15,10 +15,10 @@ export function prepareWalkPoleCarriageLocal(
   root: IAutoMovieVector3,
 ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
   const inverse: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.inverse(heading);
+    AutoMovieCoreQuaternion.inverse(heading);
   return (point: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(point, root),
+      AutoMovieCoreVector3.subtract(point, root),
     );
 }

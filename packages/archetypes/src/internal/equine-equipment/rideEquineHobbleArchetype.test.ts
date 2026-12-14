@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeHobble } from "../../animals/AutoMovieArchetypeHobble";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -44,8 +44,8 @@ describe("rideEquineHobbleArchetype", (): void => {
       const rightPart = sample.archetype.parts.find((part) => part.id === rightId);
       assert.ok(leftPart?.transform !== null && leftPart?.transform !== undefined);
       assert.ok(rightPart?.transform !== null && rightPart?.transform !== undefined);
-      assert.ok(AutoMovieEngineVector3.distance(leftPart.transform.translation, expectedLeft.translation) <= 1e-12);
-      assert.ok(AutoMovieEngineVector3.distance(rightPart.transform.translation, expectedRight.translation) <= 1e-12);
+      assert.ok(AutoMovieCoreVector3.distance(leftPart.transform.translation, expectedLeft.translation) <= 1e-12);
+      assert.ok(AutoMovieCoreVector3.distance(rightPart.transform.translation, expectedRight.translation) <= 1e-12);
     }
   });
 });

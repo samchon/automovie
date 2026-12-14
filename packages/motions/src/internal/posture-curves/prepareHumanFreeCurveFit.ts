@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -116,55 +116,55 @@ export function prepareHumanFreeCurveFit(
       const knee: IAutoMovieResolvedBone = bones[leg.knee]!;
       const foot: IAutoMovieResolvedBone = bones[leg.foot]!;
       const length: number =
-        AutoMovieEngineVector3.distance(hip.worldPosition, knee.worldPosition) +
-        AutoMovieEngineVector3.distance(knee.worldPosition, foot.worldPosition);
+        AutoMovieCoreVector3.distance(hip.worldPosition, knee.worldPosition) +
+        AutoMovieCoreVector3.distance(knee.worldPosition, foot.worldPosition);
       const precision: number = length * radians;
       if (
         precision <= 0 ||
-        AutoMovieEngineVector3.distance(foot.worldPosition, goal.point) >
+        AutoMovieCoreVector3.distance(foot.worldPosition, goal.point) >
           precision
       )
         return undefined;
       if (
         goal.rotation !== undefined &&
-        (AutoMovieEngineQuaternion.angleAfterNormalize(
+        (AutoMovieCoreQuaternion.angleAfterNormalize(
           foot.worldRotation,
-          AutoMovieEngineQuaternion.normalize(goal.rotation),
+          AutoMovieCoreQuaternion.normalize(goal.rotation),
         ) *
           180) /
           Math.PI >
-          AutoMovieEngineRomTolerance
+          AutoMovieCoreRomTolerance
       )
         return undefined;
-      const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const reach: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         goal.point,
         hip.worldPosition,
       );
-      const distance: number = AutoMovieEngineVector3.length(reach);
+      const distance: number = AutoMovieCoreVector3.length(reach);
       if (distance <= precision) return undefined;
-      const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      const axis: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
         reach,
         1 / distance,
       );
       function off(point: IAutoMovieVector3): IAutoMovieVector3 {
-        const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
           point,
           hip.worldPosition,
         );
-        return AutoMovieEngineVector3.subtract(
+        return AutoMovieCoreVector3.subtract(
           offset,
-          AutoMovieEngineVector3.scale(
+          AutoMovieCoreVector3.scale(
             axis,
-            AutoMovieEngineVector3.dot(offset, axis),
+            AutoMovieCoreVector3.dot(offset, axis),
           ),
         );
       }
       const bent: IAutoMovieVector3 = off(knee.worldPosition);
       const asked: IAutoMovieVector3 = off(goal.bend);
       if (
-        AutoMovieEngineVector3.length(bent) <= precision ||
-        AutoMovieEngineVector3.length(asked) <= precision ||
-        AutoMovieEngineVector3.dot(bent, asked) <= 0
+        AutoMovieCoreVector3.length(bent) <= precision ||
+        AutoMovieCoreVector3.length(asked) <= precision ||
+        AutoMovieCoreVector3.dot(bent, asked) <= 0
       )
         return undefined;
       rotations.push(hip.worldRotation, knee.worldRotation, foot.worldRotation);
@@ -191,8 +191,8 @@ export function prepareHumanFreeCurveFit(
     twist: number | null,
   ): boolean {
     return (
-      (legality[AutoMovieEngineBoneIndex[bone]]?.({ bone, flexion, abduction, twist }) ?? Infinity) <=
-      AutoMovieEngineRomTolerance
+      (legality[AutoMovieCoreBoneIndex[bone]]?.({ bone, flexion, abduction, twist }) ?? Infinity) <=
+      AutoMovieCoreRomTolerance
     );
   }
 
@@ -236,13 +236,13 @@ export function prepareHumanFreeCurveFit(
       value.rotations.length === prior.rotations.length &&
       value.rotations.every(
         (rotation: IAutoMovieQuaternion, i: number): boolean =>
-          (AutoMovieEngineQuaternion.angleAfterNormalize(
+          (AutoMovieCoreQuaternion.angleAfterNormalize(
             rotation,
             prior.rotations[i]!,
           ) *
             180) /
             Math.PI <=
-          AutoMovieEngineHingedArmSwivel.STEP,
+          AutoMovieCoreHingedArmSwivel.STEP,
       );
     if (!continuous) {
       return { kind: "refine" };
@@ -261,7 +261,7 @@ export function prepareHumanFreeCurveFit(
       before !== undefined &&
       seed.branch === before.branch &&
       Math.abs(seed.swivel - before.swivel) <
-        AutoMovieEngineHingedArmSwivel.STEP - tolerance
+        AutoMovieCoreHingedArmSwivel.STEP - tolerance
     );
   }
   return { cold, observe, correct };

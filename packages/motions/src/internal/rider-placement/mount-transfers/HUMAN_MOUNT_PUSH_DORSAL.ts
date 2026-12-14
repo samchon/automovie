@@ -1,4 +1,4 @@
-import { AutoMovieEngineAnkleDorsiflexion } from "@automovie/engine";
+import { AutoMovieCoreAnkleDorsiflexion } from "@automovie/core";
 
 /*
  * The legs of getting onto a high seat (`HumanMountOn`) in closed form: the
@@ -11,6 +11,6 @@ import { AutoMovieEngineAnkleDorsiflexion } from "@automovie/engine";
 /**
  * How far an ankle may dorsiflex off the floor before its foot turns,
  * degrees: a weightless ankle's range less a margin, so the foot stays within
- * it (`AutoMovieEngineAnkleDorsiflexion.unloaded`, provisional margin).
+ * it (`AutoMovieCoreAnkleDorsiflexion.unloaded`, provisional margin).
  */
-export const HUMAN_MOUNT_PUSH_DORSAL: number = AutoMovieEngineAnkleDorsiflexion.unloaded - 3;
+export const HUMAN_MOUNT_PUSH_DORSAL: number = AutoMovieCoreAnkleDorsiflexion.unloaded - 3;

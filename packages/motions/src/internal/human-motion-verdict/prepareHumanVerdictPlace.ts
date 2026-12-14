@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieMotionHumanVerdicts } from "@automovie/interface";
 
 import type { HumanVerdictPlace } from "./HumanVerdictPlace";
@@ -19,7 +19,7 @@ export function prepareHumanVerdictPlace(
     }),
   );
   const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       spans.length,
       (index: number): number => spans[index]!.entryTime,
     );

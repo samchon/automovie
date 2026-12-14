@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -34,14 +34,14 @@ export function hoofEquineEncounter<Id extends string, D extends string>(
     from,
     false,
   );
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     me.placement.rotation,
   );
   return {
-    point: AutoMovieEngineQuaternion.rotateVector(
+    point: AutoMovieCoreQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(aimed.point, me.placement.translation),
+      AutoMovieCoreVector3.subtract(aimed.point, me.placement.translation),
     ),
-    normal: AutoMovieEngineQuaternion.rotateVector(inverse, aimed.normal),
+    normal: AutoMovieCoreQuaternion.rotateVector(inverse, aimed.normal),
   };
 }

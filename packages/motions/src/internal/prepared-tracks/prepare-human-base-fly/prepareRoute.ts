@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieVector3,
@@ -26,8 +26,8 @@ export function prepareRoute(
       type: "vector",
       keys: [{ type: "stop", time: start, value: points[0]! }],
     });
-  const share = AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
-  const inverse = AutoMovieEngineMotionSampling.prepareMinimumJerkTime();
+  const share = AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
+  const inverse = AutoMovieCoreMotionSampling.prepareMinimumJerkTime();
   const duration: number = end - start;
   const times: number[] = [...new Set(
     route.lengths.map((distance: number): number =>

@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanF1NativeRoot,
@@ -37,19 +37,19 @@ export function readHumanRootLevels(
         if (!sampled.success) return sampled;
         const jet: IAutoMovieSolidSurface.IJet = sampled.value;
         const c: number = (2 * Math.PI * k) / input.count;
-        const ray: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
-          AutoMovieEngineSolidVector.scale(
+        const ray: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+          AutoMovieCoreSolidVector.scale(
             jet.u,
             input.loop.semi.stationMetres * 1000 * Math.cos(c),
           ),
-          AutoMovieEngineSolidVector.scale(
+          AutoMovieCoreSolidVector.scale(
             jet.v,
             input.loop.sense * input.loop.semi.phaseRadians * Math.sin(c),
           ),
         );
         return {
           ...sampled,
-          value: AutoMovieEngineSolidVector.dot(field.gradient(points[k]!), ray),
+          value: AutoMovieCoreSolidVector.dot(field.gradient(points[k]!), ray),
         };
       },
     );

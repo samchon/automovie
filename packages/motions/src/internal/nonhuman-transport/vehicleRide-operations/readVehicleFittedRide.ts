@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionGroundFit } from "@automovie/engine";
+import { AutoMovieCoreMotionGroundFit } from "@automovie/core";
 import type {
   IAutoMovieMotionGround,
   IAutoMovieMotionGroundFit,
@@ -21,11 +21,11 @@ export function readVehicleFittedRide(
   result: "placement" | "residuals",
 ): VehicleFittedRide | VehicleDriveRefusal {
   const fit:
-    | ReturnType<typeof AutoMovieEngineMotionGroundFit.prepareFit>
-    | ReturnType<typeof AutoMovieEngineMotionGroundFit.preparePlacement> =
+    | ReturnType<typeof AutoMovieCoreMotionGroundFit.prepareFit>
+    | ReturnType<typeof AutoMovieCoreMotionGroundFit.preparePlacement> =
     result === "residuals"
-      ? AutoMovieEngineMotionGroundFit.prepareFit({ contacts })
-      : AutoMovieEngineMotionGroundFit.preparePlacement({ contacts });
+      ? AutoMovieCoreMotionGroundFit.prepareFit({ contacts })
+      : AutoMovieCoreMotionGroundFit.preparePlacement({ contacts });
   function at(
     state: IAutoMovieMotionTrajectory.IState,
     t: number,

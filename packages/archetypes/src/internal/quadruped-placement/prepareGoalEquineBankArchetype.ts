@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieQuaternion,
@@ -42,13 +42,13 @@ export function prepareGoalEquineBankArchetype(
     const from: number = goal.x ?? neutral.x;
     const x: number = from + (neutral.x - from) * amount;
     const z: number = goal.z + (tucked - goal.z) * amount;
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       placement.rotation,
     );
     const found = footing.landing(
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         placement.translation,
-        AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
+        AutoMovieCoreQuaternion.rotateVector(placement.rotation, {
           x,
           y: neutral.y,
           z,
@@ -62,19 +62,19 @@ export function prepareGoalEquineBankArchetype(
       ...goal,
       x,
       z,
-      orientation: AutoMovieEngineQuaternion.prepareSlerp(
-        goal.orientation ?? AutoMovieEngineQuaternion.identity(),
-        AutoMovieEngineQuaternion.multiply(inverse, landing.rotation),
+      orientation: AutoMovieCoreQuaternion.prepareSlerp(
+        goal.orientation ?? AutoMovieCoreQuaternion.identity(),
+        AutoMovieCoreQuaternion.multiply(inverse, landing.rotation),
       )(amount),
       surface: {
-        point: AutoMovieEngineQuaternion.rotateVector(
+        point: AutoMovieCoreQuaternion.rotateVector(
           inverse,
-          AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.subtract(
             landing.point,
             placement.translation,
           ),
         ),
-        normal: AutoMovieEngineQuaternion.rotateVector(
+        normal: AutoMovieCoreQuaternion.rotateVector(
           inverse,
           landing.normal,
         ),

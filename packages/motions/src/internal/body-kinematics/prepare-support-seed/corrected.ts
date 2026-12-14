@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
@@ -26,9 +26,9 @@ export function corrected(
   const current: IAutoMovieVector3 =
     target.point === undefined
       ? frame.worldPosition
-      : AutoMovieEngineVector3.add(
+      : AutoMovieCoreVector3.add(
           frame.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             frame.worldRotation,
             target.point,
           ),

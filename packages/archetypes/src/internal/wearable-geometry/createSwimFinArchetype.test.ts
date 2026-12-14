@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieResult, IAutoMovieAffordance } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -36,6 +36,6 @@ describe("createSwimFinArchetype", (): void => {
     );
     const wear: IAutoMovieAffordance = model.affordance("wear");
     assert.ok(vclose(wear.frame.translation, { x: 0, y: 0.07, z: 0.04 }));
-    assert.ok(vclose(AutoMovieEngineQuaternion.rotateVector(wear.frame.rotation, UP), UP));
+    assert.ok(vclose(AutoMovieCoreQuaternion.rotateVector(wear.frame.rotation, UP), UP));
   });
 });

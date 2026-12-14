@@ -1,4 +1,4 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
+import { AutoMovieCoreNaturalSpline } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyCalibration,
@@ -69,7 +69,7 @@ export function humanLegLawPrepare(
 
   // The prior's channels.
   function spline(values: readonly number[]): IAutoMovieNaturalCubicSpline {
-    return AutoMovieEngineNaturalSpline.create(
+    return AutoMovieCoreNaturalSpline.create(
       HUMAN_LEG_PRIOR_PRIOR.stations,
       values,
     );
@@ -94,7 +94,7 @@ export function humanLegLawPrepare(
     return [
       u,
       Math.log((girth * ratio) / hull / length) -
-        AutoMovieEngineNaturalSpline.evaluate(profile, u),
+        AutoMovieCoreNaturalSpline.evaluate(profile, u),
     ];
   }
 
@@ -110,7 +110,7 @@ export function humanLegLawPrepare(
     [
       0,
       Math.log(ankleSection.radius / length) -
-        AutoMovieEngineNaturalSpline.evaluate(profile, 0),
+        AutoMovieCoreNaturalSpline.evaluate(profile, 0),
     ],
     key(
       HUMAN_LEG_PRIOR_PRIOR.calf.station,
@@ -144,7 +144,7 @@ export function humanLegLawPrepare(
     forward: spline(HUMAN_LEG_PRIOR_PRIOR.forward),
     axis: humanLegLawAxisCurves(),
     shape,
-    correction: AutoMovieEngineNaturalSpline.create(
+    correction: AutoMovieCoreNaturalSpline.create(
       keys.map((k: [number, number]): number => k[0]),
       keys.map((k: [number, number]): number => k[1]),
     ),

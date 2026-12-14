@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionRotorcraft } from "@automovie/engine";
+import { AutoMovieCoreMotionRotorcraft } from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
@@ -12,7 +12,7 @@ import type {
 export function bind<Link extends string>(
   entity: IAutoMovieEntity<Link>,
   offset: number,
-  plan: AutoMovieEngineMotionRotorcraft.IPlan,
+  plan: AutoMovieCoreMotionRotorcraft.IPlan,
   links: readonly Link[],
 ): IAutoMovieResult.ISuccess<IAutoMovieMotionEntityPlan<Link>, never> {
   const { start, end, at, turns, instants } = plan;

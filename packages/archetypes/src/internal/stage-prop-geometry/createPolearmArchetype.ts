@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -77,8 +77,8 @@ export function createPolearmArchetype(
   builder.rod(
     "shaft",
     d.diameter! / 2,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, length, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, length, 0),
     {
       color: "#b98d5b",
       ...(kind === "staff" ? {} : { share: 1 - share }),
@@ -89,9 +89,9 @@ export function createPolearmArchetype(
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, length / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, length / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "two-hand",
@@ -104,9 +104,9 @@ export function createPolearmArchetype(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, length / 2, 0),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, length / 2, 0),
+        AutoMovieCoreVector3.create(0, 0, -1),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",
@@ -115,12 +115,12 @@ export function createPolearmArchetype(
   if (kind !== "staff")
     builder.box(
       "head",
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         d.headWidth! * POLEARM_HEAD_THICKNESS,
         head,
         d.headWidth!,
       ),
-      AutoMovieEngineVector3.create(0, length + head / 2, 0),
+      AutoMovieCoreVector3.create(0, length + head / 2, 0),
       { color: "#c9ccd1", share },
     );
   builder.affordance({
@@ -128,7 +128,7 @@ export function createPolearmArchetype(
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, length + head, 0),
+      AutoMovieCoreVector3.create(0, length + head, 0),
     ),
     extent: null,
   });
@@ -137,9 +137,9 @@ export function createPolearmArchetype(
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

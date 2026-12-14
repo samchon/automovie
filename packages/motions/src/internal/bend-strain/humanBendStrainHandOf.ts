@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -17,7 +17,7 @@ export function humanBendStrainHandOf(
   const bone: "leftHand" | "rightHand" =
     side === "left" ? "leftHand" : "rightHand";
   return {
-    range: AutoMovieEngineKinematics.getConstraint(
+    range: AutoMovieCoreKinematics.getConstraint(
       bone,
       readHumanBone(body, bone)?.constraint ?? null,
     ),

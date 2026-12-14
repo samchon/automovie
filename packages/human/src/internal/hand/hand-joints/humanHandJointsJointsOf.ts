@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHandDigit,
@@ -45,13 +45,13 @@ export function humanHandJointsJointsOf(
         joints.frame,
       );
       const back: number =
-        AutoMovieEngineSolidVector.dot(
-          AutoMovieEngineSolidVector.sub(roots[i]!, stations[i]!),
+        AutoMovieCoreSolidVector.dot(
+          AutoMovieCoreSolidVector.sub(roots[i]!, stations[i]!),
           joints.frame.along,
-        ) / AutoMovieEngineSolidVector.dot(d1, joints.frame.along);
-      joints.mcps[i] = AutoMovieEngineSolidVector.sub(
+        ) / AutoMovieCoreSolidVector.dot(d1, joints.frame.along);
+      joints.mcps[i] = AutoMovieCoreSolidVector.sub(
         roots[i]!,
-        AutoMovieEngineSolidVector.scale(d1, back),
+        AutoMovieCoreSolidVector.scale(d1, back),
       );
     }
   }

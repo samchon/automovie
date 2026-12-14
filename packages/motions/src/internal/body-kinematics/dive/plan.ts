@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineAnkleDorsiflexion,
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreAnkleDorsiflexion,
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -72,7 +72,7 @@ import { TURN as DIVE_TURN } from "./TURN";
  * Toe-off, in a dive: over the crouch's last `TOE_OFF` seconds each planted
  * foot rolls about its ball, the heel rising, by the angle (solved on the
  * planted take-off, `SECANT`) that brings the take-off's ankle to what a
- * weightless ankle reaches (`AutoMovieEngineAnkleDorsiflexion.unloaded`), so the feet leave
+ * weightless ankle reaches (`AutoMovieCoreAnkleDorsiflexion.unloaded`), so the feet leave
  * the floor plantarflexed, as the push-off's plantarflexion leaves them, and
  * stay so in the air.
  *
@@ -221,10 +221,10 @@ export function plan(
     return {
       left:
         (joints.leftFoot?.[0] ?? 0) -
-        AutoMovieEngineAnkleDorsiflexion.unloaded,
+        AutoMovieCoreAnkleDorsiflexion.unloaded,
       right:
         (joints.rightFoot?.[0] ?? 0) -
-        AutoMovieEngineAnkleDorsiflexion.unloaded,
+        AutoMovieCoreAnkleDorsiflexion.unloaded,
     };
   }
   const lift: DiveLift = diveLift({ kind, excess, rolled });
@@ -261,9 +261,9 @@ export function plan(
     if (bone !== undefined) lowest = Math.min(lowest, bone.worldPosition.y);
   const startHips: IAutoMovieVector3 = preparePoseBones(body, HUMAN_BONES_HIPS)(
     prepareResolveHumanPosture(body, HUMAN_BONES_HIPS)(takeoff).pose,
-  )[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+  )[AutoMovieCoreBoneIndex.hips]!.worldPosition;
   const landedHips: IAutoMovieVector3 =
-    landedBones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    landedBones[AutoMovieCoreBoneIndex.hips]!.worldPosition;
   const landed: IAutoMovieVector3 = {
     x: startHips.x + away.x * DIVE_REACH[kind] * stature - landedHips.x,
     y: ankles.y - lowest,
@@ -272,7 +272,7 @@ export function plan(
 
   const duration: number = crouch + travel + rest;
   const landingTime: number = crouch + travel;
-  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   function ratio(t: number): number {
     return t / duration;
   }

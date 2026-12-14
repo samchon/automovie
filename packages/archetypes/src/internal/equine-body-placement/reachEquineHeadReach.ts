@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -27,9 +27,9 @@ export function reachEquineHeadReach(
 ): AutoMovieArchetype.IAdmission<IEquineHeadReachTurn> {
   const local: IAutoMovieVector3 = toBodyEquineHeadReach(
     bars,
-    AutoMovieEngineVector3.subtract(target, bars.root),
+    AutoMovieCoreVector3.subtract(target, bars.root),
   );
-  const a: number = AutoMovieEngineVector3.distance(bars.poll, bars.root);
+  const a: number = AutoMovieCoreVector3.distance(bars.poll, bars.root);
   const b: number = bars.muzzle + gap;
   const horizontal: number = Math.hypot(local.x, local.z);
   const distance: number = Math.hypot(horizontal, local.y);
@@ -64,11 +64,11 @@ export function reachEquineHeadReach(
     y: 0,
     z: Math.cos(bearing),
   };
-  const poll: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.scale(forward, a * Math.cos(elevation)),
+  const poll: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+    AutoMovieCoreVector3.scale(forward, a * Math.cos(elevation)),
     { x: 0, y: a * Math.sin(elevation), z: 0 },
   );
-  const towards: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const towards: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     local,
     poll,
   );

@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadJet,
@@ -129,7 +129,7 @@ export namespace AutoMovieHumanHeadMath {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): number {
-    return AutoMovieEngineSolidVector.distance(a, b);
+    return AutoMovieCoreSolidVector.distance(a, b);
   }
 
   /** Between two points. */
@@ -153,7 +153,7 @@ export namespace AutoMovieHumanHeadMath {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.sub(a, b);
+    return AutoMovieCoreSolidVector.sub(a, b);
   }
 
   /**

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionClock,
@@ -352,10 +352,10 @@ export function planBallSport(
                 z: Math.cos(below),
               });
               return {
-                point: AutoMovieEngineVector3.add(
-                  AutoMovieEngineVector3.add(
+                point: AutoMovieCoreVector3.add(
+                  AutoMovieCoreVector3.add(
                     shoulders(posture),
-                    AutoMovieEngineVector3.scale(along, arm),
+                    AutoMovieCoreVector3.scale(along, arm),
                   ),
                   pad,
                 ),
@@ -471,10 +471,10 @@ export function planBallSport(
         return pivot(entry, { pitch, roll: 0 });
       }
       // Behind the head as the arched trunk carries it, at the head's middle.
-      const drawn: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const drawn: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         prepareHumanPlacedJoint(body, "head")(tilted(-ARCH)),
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(heading, -BEHIND * arm),
+        AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.scale(heading, -BEHIND * arm),
           {
             x: 0,
             y: m.headRadius,
@@ -484,28 +484,28 @@ export function planBallSport(
       );
       // The release lies where the line rising at RELEASE from there meets the arms' reach about the flexed shoulders.
       const rise: number = (RELEASE * Math.PI) / 180;
-      const line: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(heading, Math.cos(rise)),
+      const line: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.scale(heading, Math.cos(rise)),
         { x: 0, y: Math.sin(rise), z: 0 },
       );
-      const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const from: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         drawn,
         prepareHumanPlacedShoulders(body)(tilted(FLEX)),
       );
-      const b: number = AutoMovieEngineVector3.dot(from, line);
+      const b: number = AutoMovieCoreVector3.dot(from, line);
       const travel: number =
         -b +
         Math.sqrt(
           Math.max(
             0,
             b * b -
-              AutoMovieEngineVector3.dot(from, from) +
+              AutoMovieCoreVector3.dot(from, from) +
               (REACH * arm) ** 2,
           ),
         );
-      const released: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const released: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         drawn,
-        AutoMovieEngineVector3.scale(line, travel),
+        AutoMovieCoreVector3.scale(line, travel),
       );
 
       const release: ReturnType<typeof throwInRelease> =
@@ -515,7 +515,7 @@ export function planBallSport(
         warnings: [...phaseResult.warnings, ...(release.warnings ?? [])],
       };
       thrown = release.value;
-      const delivery = AutoMovieEngineVector3.prepareLerp(drawn, released);
+      const delivery = AutoMovieCoreVector3.prepareLerp(drawn, released);
       for (const side of ["left", "right"] as const) {
         const beside: IAutoMovieVector3 = local({
           x: (side === "left" ? 1 : -1) * BALL,
@@ -538,7 +538,7 @@ export function planBallSport(
             span,
             together: stretching(),
             place: (_posture: IAutoMovieMotionHumanPosture, t: number) => ({
-              point: AutoMovieEngineVector3.add(
+              point: AutoMovieCoreVector3.add(
                 delivery(stroke(t)),
                 beside,
               ),

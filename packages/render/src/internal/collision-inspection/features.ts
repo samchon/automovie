@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -22,7 +22,7 @@ export function features(shape: IAutoMoviePhysicalShape): IFeaturesResult {
     case "box": {
       const h = shape.halfExtents;
       return {
-        points: AutoMovieEngineVector3.boxCorners(
+        points: AutoMovieCoreVector3.boxCorners(
           { x: -h.x, y: -h.y, z: -h.z },
           { x: h.x, y: h.y, z: h.z },
         ).map((p) => new THREE.Vector3(p.x, p.y, p.z)),

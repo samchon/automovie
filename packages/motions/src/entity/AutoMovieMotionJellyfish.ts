@@ -1,11 +1,11 @@
-import { AutoMovieEngineMotionJet } from "@automovie/engine";
+import { AutoMovieCoreMotionJet } from "@automovie/core";
 
 import { pulse as pulseImplementation } from "../internal/nonhuman-propulsion/jellyfish-motion/pulse";
 
 /** Jet swimming for a jellyfish bell. */
 export namespace AutoMovieMotionJellyfish {
   /** The bell dimensions, pulse timing and straight world course. */
-  export type IPulse = AutoMovieEngineMotionJet.IProps;
+  export type IPulse = AutoMovieCoreMotionJet.IProps;
 
   /**
    * Swim along a straight course with repeated bell pulses.
@@ -21,12 +21,12 @@ export namespace AutoMovieMotionJellyfish {
    *
    * @param props The bell geometry, water, timing and world placement.
    * @returns The prepared swim or the jet kernel's refusal and correction.
-   * @see {@link AutoMovieEngineMotionJet.prepare} for admission and the pulse model.
+   * @see {@link AutoMovieCoreMotionJet.prepare} for admission and the pulse model.
    * @see {@link https://doi.org/10.1017/jfm.2013.434 | Alben, Miller and Peng, jet-propelled swimming}
    */
   export function pulse(
     props: IPulse,
-  ): ReturnType<typeof AutoMovieEngineMotionJet.prepare> {
+  ): ReturnType<typeof AutoMovieCoreMotionJet.prepare> {
     return pulseImplementation(props);
   }
 }

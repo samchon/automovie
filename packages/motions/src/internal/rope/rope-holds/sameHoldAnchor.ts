@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { HangHoldAnchor } from "../../suspension-exercise/HangHoldAnchor";
 
@@ -13,5 +13,5 @@ import type { HangHoldAnchor } from "../../suspension-exercise/HangHoldAnchor";
 export function sameHoldAnchor(a: HangHoldAnchor, b: HangHoldAnchor): boolean {
   if (a.type === "site")
     return b.type === "site" && a.entity === b.entity && a.site === b.site;
-  return b.type === "surface" && AutoMovieEngineVector3.equals(a.under, b.under);
+  return b.type === "surface" && AutoMovieCoreVector3.equals(a.under, b.under);
 }

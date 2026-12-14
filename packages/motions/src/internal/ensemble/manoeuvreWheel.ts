@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanEnsemble,
@@ -71,7 +71,7 @@ export function manoeuvreWheel(
     manoeuvre.time,
   );
   const target: number = line.frame(manoeuvre.time).heading;
-  const sweep: number = AutoMovieEngineMath.wrapDegrees(
+  const sweep: number = AutoMovieCoreMath.wrapDegrees(
     target - origin.heading,
   );
 

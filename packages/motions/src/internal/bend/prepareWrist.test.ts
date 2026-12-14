@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import type { IArm } from "./IArm";
 import { prepareWrist } from "./prepareWrist";
@@ -21,7 +21,7 @@ describe("prepareWrist", () => {
       radius: 0.05,
     };
     const read = prepareWrist(arm);
-    const identity = AutoMovieEngineQuaternion.identity();
+    const identity = AutoMovieCoreQuaternion.identity();
     // Identity hand: wrist = point - palm.point = (1, 1.22, 0.42).
     assert.ok(
       vclose(
@@ -31,7 +31,7 @@ describe("prepareWrist", () => {
       ),
     );
     // 90 deg about +Y maps local +Z to +X, so R * (0, -0.02, 0.08) = (0.08, -0.02, 0).
-    const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+    const turn = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
     assert.ok(
       vclose(
         read({ point: { x: 1, y: 1.2, z: 0.5 }, frame: turn, hand: turn }),

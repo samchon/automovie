@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanMeeting,
@@ -28,10 +28,10 @@ export function prepareHumanMeetingKindDeclared(
       site: true,
       pivot: (role: IAutoMovieMotionMeetingRole): IHumanMeetingKindPivot => {
         const hips: IAutoMovieVector3 =
-          role.bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+          role.bones[AutoMovieCoreBoneIndex.hips]!.worldPosition;
         return {
           point: hips,
-          radius: AutoMovieEngineVector3.distance(hips, humanMeetingKindSite(role, contact)),
+          radius: AutoMovieCoreVector3.distance(hips, humanMeetingKindSite(role, contact)),
         };
       },
       band: (): null => null,
@@ -41,11 +41,11 @@ export function prepareHumanMeetingKindDeclared(
     };
   const right: boolean = side === "right";
   const shoulder: number = right
-    ? AutoMovieEngineBoneIndex.rightUpperArm
-    : AutoMovieEngineBoneIndex.leftUpperArm;
+    ? AutoMovieCoreBoneIndex.rightUpperArm
+    : AutoMovieCoreBoneIndex.leftUpperArm;
   const hand: number = right
-    ? AutoMovieEngineBoneIndex.rightHand
-    : AutoMovieEngineBoneIndex.leftHand;
+    ? AutoMovieCoreBoneIndex.rightHand
+    : AutoMovieCoreBoneIndex.leftHand;
   return {
     name,
     site: false,

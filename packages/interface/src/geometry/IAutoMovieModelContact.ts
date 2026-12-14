@@ -37,7 +37,7 @@ export interface IAutoMovieModelContact {
    * How the pair meets, the first that applies:
    *
    * - `crossing`: the surfaces pass through each other, transversely or flat in
-   *   one plane, by `AutoMovieEngineMeshCrossingQuery.measure` in either
+   *   one plane, by `AutoMovieCoreMeshCrossingQuery.measure` in either
    *   direction;
    * - `contained`: one part lies wholly inside the other, its share being 1;
    * - `touching`: the gap is at most the caller's contact distance;

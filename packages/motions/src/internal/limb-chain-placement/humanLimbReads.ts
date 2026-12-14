@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionPlanting,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionPlanting,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -35,17 +35,17 @@ export function humanLimbReads(
   resolution: IAutoMovieSkeletonPoseResolution.IRig,
   chains: Readonly<
     Partial<
-      Record<AutoMovieHumanLimb, AutoMovieEngineMotionPlanting.IChainConstants>
+      Record<AutoMovieHumanLimb, AutoMovieCoreMotionPlanting.IChainConstants>
     >
   >,
 ): IAutoMovieMotionHumanLimbReads.IReads {
   const bones: (IAutoMovieBone | undefined)[] = [];
   for (const bone of skeleton.bones)
-    bones[AutoMovieEngineBoneIndex[bone.bone]] ??= bone;
+    bones[AutoMovieCoreBoneIndex[bone.bone]] ??= bone;
   // A bone's ancestors, nearest first, each name resolved to its record once.
   function ancestors(name: AutoMovieHumanoidBone): AutoMovieHumanoidBone[] {
     const parent: AutoMovieHumanoidBone | null | undefined =
-      bones[AutoMovieEngineBoneIndex[name]]?.parent;
+      bones[AutoMovieCoreBoneIndex[name]]?.parent;
     return parent === null || parent === undefined
       ? []
       : [parent, ...ancestors(parent)];
@@ -54,7 +54,7 @@ export function humanLimbReads(
     obstacles: readonly AutoMovieHumanoidBone[],
     own: readonly AutoMovieHumanoidBone[],
     effector: AutoMovieHumanoidBone,
-    constants: AutoMovieEngineMotionPlanting.IChainConstants | undefined,
+    constants: AutoMovieCoreMotionPlanting.IChainConstants | undefined,
   ): IAutoMovieMotionHumanLimbReads.IRead {
     // The view's bones: the obstacles and the limb's own, closed under
     // parents as `HumanLimbView.of` climbs them.
@@ -79,7 +79,7 @@ export function humanLimbReads(
     other: AutoMovieHumanSide,
     own: readonly AutoMovieHumanoidBone[],
     hand: AutoMovieHumanoidBone,
-    constants: AutoMovieEngineMotionPlanting.IChainConstants | undefined,
+    constants: AutoMovieCoreMotionPlanting.IChainConstants | undefined,
   ): readonly [
     IAutoMovieMotionHumanLimbReads.IRead,
     IAutoMovieMotionHumanLimbReads.IRead,
@@ -92,7 +92,7 @@ export function humanLimbReads(
   function leg(
     own: readonly AutoMovieHumanoidBone[],
     foot: AutoMovieHumanoidBone,
-    constants: AutoMovieEngineMotionPlanting.IChainConstants | undefined,
+    constants: AutoMovieCoreMotionPlanting.IChainConstants | undefined,
   ): readonly [
     IAutoMovieMotionHumanLimbReads.IRead,
     IAutoMovieMotionHumanLimbReads.IRead,

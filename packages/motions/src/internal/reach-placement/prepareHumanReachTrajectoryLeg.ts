@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanoidSurfaces,
@@ -117,15 +117,15 @@ export function prepareHumanReachTrajectoryLeg(
     bend: IAutoMovieVector3,
   ): IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null> => {
     const rotation: IAutoMovieQuaternion = align({
-      normal: AutoMovieEngineQuaternion.rotateVector(at.rotation, UP),
-      forward: AutoMovieEngineQuaternion.rotateVector(at.rotation, FORWARD),
+      normal: AutoMovieCoreQuaternion.rotateVector(at.rotation, UP),
+      forward: AutoMovieCoreQuaternion.rotateVector(at.rotation, FORWARD),
     });
     const freedom: ReturnType<typeof free> = free(t, at.position, rotation);
     if (!freedom.success) return freedom;
     const value: IAutoMovieHumanLimbGoal = {
-      point: AutoMovieEngineVector3.subtract(
+      point: AutoMovieCoreVector3.subtract(
         at.position,
-        AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+        AutoMovieCoreQuaternion.rotateVector(rotation, contact),
       ),
       rotation,
       bend,

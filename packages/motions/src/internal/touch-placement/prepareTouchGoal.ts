@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmCarry,
@@ -72,7 +72,7 @@ export function prepareTouchGoal(
   const lie: ReturnType<typeof prepareHumanTouchLaidLie> =
     prepareHumanTouchLaidLie(body, side, props.lay, props.elbow);
   const about: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const oscillation: (t: number) => number =
     prepareMotionClockWave(clock, ["strokeStart", "strokeEnd"], props.count);
   const strokeLinear: (t: number) => number = clock.linear(
@@ -118,19 +118,19 @@ export function prepareTouchGoal(
     ): IAutoMovieHumanLimbGoal => {
       const place: ReturnType<IAutoMovieMotionHumanTouch.ITouch["region"]> =
         props.region(posture, t, projection);
-      const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
         place.normal,
       );
       const tangent: IAutoMovieVector3 = tangentOf(normal, posture.yaw);
       const u: number = strokeLinear(t);
       const lift: number = lifted * Math.sin(cycles * u) ** 2;
       const travel: number = still ? 0 : travelled * oscillation(t);
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(
+      const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.add(
           place.point,
-          AutoMovieEngineVector3.scale(normal, standoff + lift),
+          AutoMovieCoreVector3.scale(normal, standoff + lift),
         ),
-        AutoMovieEngineVector3.scale(tangent, travel),
+        AutoMovieCoreVector3.scale(tangent, travel),
       );
       const frame: IAutoMovieMotionHumanFrame = {
         origin: posture.root,
@@ -142,10 +142,10 @@ export function prepareTouchGoal(
       const rotation: IAutoMovieQuaternion | undefined =
         kept === undefined
           ? undefined
-          : AutoMovieEngineQuaternion.normalize(
-              AutoMovieEngineQuaternion.multiply(
+          : AutoMovieCoreQuaternion.normalize(
+              AutoMovieCoreQuaternion.multiply(
                 prepareHumanTouchUprightTip(normal)(lean),
-                AutoMovieEngineQuaternion.multiply(
+                AutoMovieCoreQuaternion.multiply(
                   about(posture.yaw - held.yaw),
                   kept,
                 ),
@@ -159,7 +159,7 @@ export function prepareTouchGoal(
       const turning: ((degrees: number) => IAutoMovieQuaternion) | undefined =
         turn === undefined
           ? undefined
-          : AutoMovieEngineQuaternion.prepareAxisAngle(normal);
+          : AutoMovieCoreQuaternion.prepareAxisAngle(normal);
       const goal: IAutoMovieHumanLimbGoal = laid(degrees);
       if (turn === undefined || !offersFamily) return goal;
       return {
@@ -180,7 +180,7 @@ export function prepareTouchGoal(
         const along: IAutoMovieVector3 =
           degrees === 0
             ? tangent
-            : AutoMovieEngineQuaternion.rotateVector(
+            : AutoMovieCoreQuaternion.rotateVector(
                 turning!(degrees),
                 tangent,
               );
@@ -204,9 +204,9 @@ export function prepareTouchGoal(
             : {
                 rotation,
                 ...(props.limits === undefined ? {} : { limits: props.limits }),
-                point: AutoMovieEngineVector3.subtract(
+                point: AutoMovieCoreVector3.subtract(
                   point,
-                  AutoMovieEngineQuaternion.rotateVector(
+                  AutoMovieCoreQuaternion.rotateVector(
                     rotation,
                     laid.contact ?? { x: 0, y: 0, z: 0 },
                   ),

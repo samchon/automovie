@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -37,16 +37,16 @@ export function createEaselArchetype(
   for (const side of [-1, 1])
     builder.box(
       `leg${side}`,
-      AutoMovieEngineVector3.create(0.03, tall, 0.03),
-      AutoMovieEngineVector3.create((side * EASEL_SIZE.width) / 2, tall / 2, 0.05),
+      AutoMovieCoreVector3.create(0.03, tall, 0.03),
+      AutoMovieCoreVector3.create((side * EASEL_SIZE.width) / 2, tall / 2, 0.05),
       {
         color: "#7a5a3a",
       },
     );
   builder.box(
     "ledge",
-    AutoMovieEngineVector3.create(EASEL_SIZE.width + 0.06, 0.03, 0.06),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(EASEL_SIZE.width + 0.06, 0.03, 0.06),
+    AutoMovieCoreVector3.create(
       0,
       EASEL_SIZE.centre - EASEL_SIZE.height / 2 - 0.015,
       0,
@@ -55,8 +55,8 @@ export function createEaselArchetype(
   );
   builder.box(
     "canvas",
-    AutoMovieEngineVector3.create(EASEL_SIZE.width, EASEL_SIZE.height, 0.02),
-    AutoMovieEngineVector3.create(0, EASEL_SIZE.centre, 0),
+    AutoMovieCoreVector3.create(EASEL_SIZE.width, EASEL_SIZE.height, 0.02),
+    AutoMovieCoreVector3.create(0, EASEL_SIZE.centre, 0),
     {
       color: "#f3efe6",
     },
@@ -65,9 +65,9 @@ export function createEaselArchetype(
     id: "canvas",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, EASEL_SIZE.centre, -0.01),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, EASEL_SIZE.centre, -0.01),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width: EASEL_SIZE.width,

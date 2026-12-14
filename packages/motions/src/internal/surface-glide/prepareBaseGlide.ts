@@ -1,14 +1,14 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineMotionPath,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineMotionTrajectory,
-  AutoMovieEngineMotionVehicle,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3 as Vector,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCoreMotionPath,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreMotionTrajectory,
+  AutoMovieCoreMotionVehicle,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3 as Vector,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -103,7 +103,7 @@ function prepareGlide<Instant extends string>(
   );
   if (!crouch.success) return crouch;
   const { thigh, shank }: typeof body.measure = body.measure;
-  const radians: number = crouch.value * AutoMovieEngineQuaternion.DEG2RAD;
+  const radians: number = crouch.value * AutoMovieCoreQuaternion.DEG2RAD;
   const chord: number = Math.hypot(
     thigh + shank * Math.cos(radians),
     shank * Math.sin(radians),
@@ -123,10 +123,10 @@ function prepareGlide<Instant extends string>(
     root.rotation,
     start.joints.hips,
   );
-  const lean: ReturnType<typeof AutoMovieEngineMotionVehicle.prepareLean> =
-    AutoMovieEngineMotionVehicle.prepareLean(undefined);
-  const roll: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-    AutoMovieEngineQuaternion.prepareAxisAngle(FORWARD);
+  const lean: ReturnType<typeof AutoMovieCoreMotionVehicle.prepareLean> =
+    AutoMovieCoreMotionVehicle.prepareLean(undefined);
+  const roll: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
+    AutoMovieCoreQuaternion.prepareAxisAngle(FORWARD);
   if (!entry.feet.left.planted || !entry.feet.right.planted)
     return refuseHumanMotion({
       kind: "base",
@@ -169,8 +169,8 @@ function prepareGlide<Instant extends string>(
     );
     const lowered: IGlideStage<number> = stanceDrop(leftFoot, rightFoot);
     if (!lowered.success) return withContactWarnings(lowered, firstLeft, firstRight);
-    const bind: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
-      AutoMovieEngineRigidTransform.prepareRelative(opening);
+    const bind: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
+      AutoMovieCoreRigidTransform.prepareRelative(opening);
     const local: IAutoMovieRigidTransform = bind({
       ...root,
       position: { ...root.position, y: root.position.y - lowered.value },
@@ -226,10 +226,10 @@ function prepareGlide<Instant extends string>(
           a.transform,
           b.transform,
         );
-        const carried: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(frame)(
+        const carried: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(frame)(
           local,
         );
-        const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        const lateral: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
           frame.rotation,
           ACROSS,
         );
@@ -245,11 +245,11 @@ function prepareGlide<Instant extends string>(
           : Vector.dot(lateral, Vector.normalize(Vector.subtract(towing.position, carried.position))) * tow.acceleration;
         const bank: number = Math.atan2(
           Vector.dot(lateral, acceleration) - pull,
-          AutoMovieEngineGravity.STANDARD,
+          AutoMovieCoreGravity.STANDARD,
         );
         return posture(
           carried.position,
-          AutoMovieEngineQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(
             carried.rotation,
             roll((-bank * 180) / Math.PI),
           ),
@@ -305,7 +305,7 @@ function prepareGlide<Instant extends string>(
       Vector.add(leftContact.position, rightContact.position),
       0.5,
     );
-    const pathResult: ReturnType<typeof AutoMovieEngineMotionPath.prepare> = AutoMovieEngineMotionPath.prepare(
+    const pathResult: ReturnType<typeof AutoMovieCoreMotionPath.prepare> = AutoMovieCoreMotionPath.prepare(
       {
         points: [startCentre, ...route.path],
       },
@@ -322,7 +322,7 @@ function prepareGlide<Instant extends string>(
       };
     if (pathResult.value === null)
       throw new Error("An admitted glide path must provide its course.");
-    const path: AutoMovieEngineMotionPath.IPrepared = pathResult.value;
+    const path: AutoMovieCoreMotionPath.IPrepared = pathResult.value;
     const span: number = to - from;
     const average: number = path.length / span;
     if (average > speed || (route.stop === true && average >= speed))
@@ -353,7 +353,7 @@ function prepareGlide<Instant extends string>(
       ? Math.min(SURFACE_GLIDE_BRAKE * span, 2 * (span - path.length / speed))
       : 0;
     const cruise: number = path.length / (span - brake / 2);
-    const planned: ReturnType<typeof AutoMovieEngineMotionTrajectory.speedProfile> = AutoMovieEngineMotionTrajectory.speedProfile(
+    const planned: ReturnType<typeof AutoMovieCoreMotionTrajectory.speedProfile> = AutoMovieCoreMotionTrajectory.speedProfile(
       {
         start: from,
         speed: cruise,
@@ -403,16 +403,16 @@ function prepareGlide<Instant extends string>(
       left: humanSupportFrameContact(context, "leftFoot"),
       right: humanSupportFrameContact(context, "rightFoot"),
     };
-    const first: AutoMovieEngineMotionPath.ISample = path.at(0);
-    const inPath: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
-      AutoMovieEngineRigidTransform.prepareRelative(firstFrame(first));
+    const first: AutoMovieCoreMotionPath.ISample = path.at(0);
+    const inPath: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
+      AutoMovieCoreRigidTransform.prepareRelative(firstFrame(first));
     const localRoot: IAutoMovieRigidTransform = inPath(root);
     const localLeft: IAutoMovieRigidTransform = inPath(leftContact);
     const localRight: IAutoMovieRigidTransform = inPath(rightContact);
-    const fromLeft: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
-      AutoMovieEngineRigidTransform.prepareRelative(leftSite);
-    const fromRight: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
-      AutoMovieEngineRigidTransform.prepareRelative(rightSite);
+    const fromLeft: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
+      AutoMovieCoreRigidTransform.prepareRelative(leftSite);
+    const fromRight: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
+      AutoMovieCoreRigidTransform.prepareRelative(rightSite);
     const leftAnkle: IAutoMovieRigidTransform = fromLeft(ORIGIN);
     const rightAnkle: IAutoMovieRigidTransform = fromRight(ORIGIN);
     const offsets: Record<AutoMovieHumanSide, IAutoMovieRigidTransform> = {
@@ -423,8 +423,8 @@ function prepareGlide<Instant extends string>(
       left: leftSite.position,
       right: rightSite.position,
     };
-    const minJerk: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
-      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const minJerk: ReturnType<typeof AutoMovieCoreMotionSampling.prepareMinimumJerk> =
+      AutoMovieCoreMotionSampling.prepareMinimumJerk();
     const acquireRate: number = 1 / (SURFACE_GLIDE_ACQUIRE * span);
     const brakeStart: number = to - brake;
     const brakeRate: number = brake === 0 ? 0 : 1 / brake;
@@ -440,7 +440,7 @@ function prepareGlide<Instant extends string>(
         time: stroke.start,
       }),
     );
-    const sample: AutoMovieEngineMotionPath.IPrepared["at"] = path.at;
+    const sample: AutoMovieCoreMotionPath.IPrepared["at"] = path.at;
     const contacts = SIDES.flatMap(windows);
     const part = prepareHumanPlan({
       end,
@@ -455,21 +455,21 @@ function prepareGlide<Instant extends string>(
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         if (t <= from) return start;
         const state: IAutoMovieSpeedProfile.IState = trajectory.at(t);
-        const path: AutoMovieEngineMotionPath.ISample = sample(Math.min(state.distance, trajectory.length));
+        const path: AutoMovieCoreMotionPath.ISample = sample(Math.min(state.distance, trajectory.length));
         const frame: IAutoMovieRigidTransform = firstFrame(path);
-        const carry: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
-          AutoMovieEngineRigidTransform.prepareCompose(frame);
+        const carry: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose> =
+          AutoMovieCoreRigidTransform.prepareCompose(frame);
         const settle: number = minJerk.share((t - from) * acquireRate);
         const upright: number = minJerk.share((t - brakeStart) * brakeRate);
         const lowered: IAutoMovieRigidTransform = carry({
           ...localRoot,
           position: Vector.addScaled(localRoot.position, UP, -drop * settle * (1 - upright)),
         });
-        const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame.rotation, ACROSS);
+        const lateral: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(frame.rotation, ACROSS);
         const bank: number = lean({ speed: state.speed, curvature: Vector.dot(path.curvature, lateral) });
         return posture(
           lowered.position,
-          AutoMovieEngineQuaternion.multiply(lowered.rotation, roll(-bank)),
+          AutoMovieCoreQuaternion.multiply(lowered.rotation, roll(-bank)),
           foot("left", localLeft),
           foot("right", localRight),
         );
@@ -489,7 +489,7 @@ function prepareGlide<Instant extends string>(
               z: local.position.z - push * outward,
             },
           });
-          const ankle: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(rider)(offsets[side]);
+          const ankle: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(rider)(offsets[side]);
           return { ankle: ankle.position, rotation: ankle.rotation };
         }
       },
@@ -503,7 +503,7 @@ function prepareGlide<Instant extends string>(
           ...warnings,
         };
 
-    function locatePath(source: AutoMovieEngineMotionPath.IError): IAutoMovieMotionError {
+    function locatePath(source: AutoMovieCoreMotionPath.IError): IAutoMovieMotionError {
       const index: string | undefined = /^\$input\.points\[(\d+)\]/u.exec(
         source.path,
       )?.[1];
@@ -615,7 +615,7 @@ function prepareGlide<Instant extends string>(
         reason: "the contact must be a declared site of a runner worn on this foot",
         fix: "name a site of the runner attached to that foot",
       }, context.offset, root.position);
-    const value: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(worn.offset)(
+    const value: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(worn.offset)(
       {
         position: material.frame.translation,
         rotation: material.frame.rotation,
@@ -626,7 +626,7 @@ function prepareGlide<Instant extends string>(
 
   function onFoot(site: IAutoMovieRigidTransform, side: AutoMovieHumanSide): IAutoMovieRigidTransform {
     const { ankle, rotation } = entry.feet[side];
-    return AutoMovieEngineRigidTransform.prepareCompose({ position: ankle, rotation })(
+    return AutoMovieCoreRigidTransform.prepareCompose({ position: ankle, rotation })(
       site,
     );
   }
@@ -640,7 +640,7 @@ function prepareGlide<Instant extends string>(
 
     function dropFor(hip: IAutoMovieVector3, { ankle }: IAutoMovieMotionHumanFoot.IPlacement): IGlideStage<number> {
       const across: number = Math.hypot(hip.x - ankle.x, hip.z - ankle.z);
-      if (across > chord + AutoMovieEngineFilmTolerance.REFINEMENT)
+      if (across > chord + AutoMovieCoreFilmTolerance.REFINEMENT)
         return refuseHumanMotion({
           kind: "reach",
           performer: context.subject,

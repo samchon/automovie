@@ -1,14 +1,14 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 
 import type { IHumanAuditJointPoints } from "./IHumanAuditJointPoints";
 import { prepareHumanAuditQuarter } from "./prepareHumanAuditQuarter";
 
 describe("prepareHumanAuditQuarter", () => {
   test("ignores smooth cubic motion whose third displacement difference vanishes", () => {
-    const hips: number = AutoMovieEngineBoneIndex.hips;
+    const hips: number = AutoMovieCoreBoneIndex.hips;
     const cubic = (t: number): IHumanAuditJointPoints => {
       const pts: IHumanAuditJointPoints = [];
       pts[hips] = { x: t * t * t, y: 0.9, z: 2 * t * t };
@@ -23,8 +23,8 @@ describe("prepareHumanAuditQuarter", () => {
   });
 
   test("locates a step discontinuity on the jumping bone and reports its step magnitude", () => {
-    const hand: number = AutoMovieEngineBoneIndex.leftHand;
-    const hips: number = AutoMovieEngineBoneIndex.hips;
+    const hand: number = AutoMovieCoreBoneIndex.leftHand;
+    const hips: number = AutoMovieCoreBoneIndex.hips;
     const stepped = (t: number): IHumanAuditJointPoints => {
       const pts: IHumanAuditJointPoints = [];
       pts[hips] = { x: 0, y: 0.9, z: 0.1 * t };

@@ -1,7 +1,7 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 
 import assert from "node:assert/strict";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
@@ -76,7 +76,7 @@ describe("createLongToolArchetype", (): void => {
       // The poll is flush with the handle's back.
       assert.ok(Math.abs(archetypeExtent(tool, "z").low + diameter / 2) <= 1e-9, `${seed}`);
       assert.ok(Math.abs(face.frame.translation.z - (tool.dimensions.headLength! - diameter / 2)) <= 1e-9, `${seed}`);
-      assert.ok(Math.abs(AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-9, `${seed}`);
+      assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-9, `${seed}`);
     }
   });
 });

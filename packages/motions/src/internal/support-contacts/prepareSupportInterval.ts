@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -125,7 +125,7 @@ export function prepareSupportInterval(
   const floorShapes: ReturnType<typeof prepareBodyFloorShapes> =
     prepareBodyFloorShapes(body);
   const segBoneIndices: readonly number[] = floorShapes.segments.map(
-    ({ bone }): number => AutoMovieEngineBoneIndex[bone],
+    ({ bone }): number => AutoMovieCoreBoneIndex[bone],
   );
   function segmentMinY(segIdx: number, bones: IAutoMovieResolvedBones): number {
     const bone: IAutoMovieResolvedBone | undefined = bones[segBoneIndices[segIdx]!];
@@ -156,11 +156,11 @@ export function prepareSupportInterval(
           if (y < minY) minY = y;
         }
       } else {
-        const centre = AutoMovieEngineVector3.add(
+        const centre = AutoMovieCoreVector3.add(
           bone.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, t),
+          AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, t),
         );
-        const rotation = AutoMovieEngineQuaternion.multiply(bone.worldRotation, sr);
+        const rotation = AutoMovieCoreQuaternion.multiply(bone.worldRotation, sr);
         const y: number = shape.bounds(centre, rotation).min.y;
         if (y < minY) minY = y;
       }
@@ -384,7 +384,7 @@ export function prepareSupportInterval(
         ],
         tolerance: {
           kind: "absolute",
-          absolute: AutoMovieEngineFilmTolerance.REFINEMENT / 2,
+          absolute: AutoMovieCoreFilmTolerance.REFINEMENT / 2,
         },
         step,
       });
@@ -459,8 +459,8 @@ export function prepareSupportInterval(
       const sampleAt = pinned.sample;
       const curveTolerance: number =
         station !== undefined
-          ? AutoMovieEngineFilmTolerance.REFINEMENT / 2
-          : AutoMovieEngineFilmTolerance.REFINEMENT;
+          ? AutoMovieCoreFilmTolerance.REFINEMENT / 2
+          : AutoMovieCoreFilmTolerance.REFINEMENT;
       const rootCurve: (w: number) => readonly number[] = sampleAdaptiveLinear(
         (w: number): readonly number[] => {
           const bounded: IAutoMovieMotionHumanPosture = pinned.placed(

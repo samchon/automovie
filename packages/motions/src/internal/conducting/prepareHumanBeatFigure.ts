@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -155,7 +155,7 @@ export function prepareHumanBeatFigure(
   };
   const positions: readonly IAutoMovieVector3[] = ictuses.map(
     (key: AutoMovieMotionHumanInstrumentStroke.IIctus): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(center, {
+      AutoMovieCoreVector3.add(center, {
         x: inward * key.inward * HUMAN_BEAT_FIGURE_HALF,
         y: key.up * HUMAN_BEAT_FIGURE_HALF,
         z: 0,
@@ -163,7 +163,7 @@ export function prepareHumanBeatFigure(
   );
   const points: IAutoMovieVector3[] = [
     tip,
-    AutoMovieEngineVector3.add(center, {
+    AutoMovieCoreVector3.add(center, {
       x: 0,
       y: HUMAN_BEAT_FIGURE_HALF,
       z: 0,
@@ -177,15 +177,15 @@ export function prepareHumanBeatFigure(
     const next: number | undefined = beats[i + 1];
     if (next === undefined) continue;
     points.push(
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.prepareLerp(
+      AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.prepareLerp(
           position,
           positions[(i + 1) % meter]!,
         )(0.5),
         HUMAN_BEAT_FIGURE_REBOUND,
       ),
     );
-    ratios.push(AutoMovieEngineMath.midpoint(time, next) / phases.end);
+    ratios.push(AutoMovieCoreMath.midpoint(time, next) / phases.end);
   }
   points.push(tip);
   ratios.push(1);

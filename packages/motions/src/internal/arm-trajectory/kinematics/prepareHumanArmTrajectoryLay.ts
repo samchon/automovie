@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
@@ -85,8 +85,8 @@ export function prepareHumanArmTrajectoryLay(
   // 6 w^5`, whose peak speed is `HumanArmTrajectoryModel.UNIT` times the arc
   // over the span, the law's own pace on a straight lay.
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const reached: readonly number[] = times
     .slice(from + 1, to)
     .map((t: number): number => share((t - start) / length));
@@ -154,8 +154,8 @@ export function prepareHumanArmTrajectoryLay(
         for (const p of HUMAN_ARM_TRAJECTORY_SPEED)
           step = Math.max(
             step,
-            AutoMovieEngineVector3.length(
-              AutoMovieEngineVector3.subtract(
+            AutoMovieCoreVector3.length(
+              AutoMovieCoreVector3.subtract(
                 now[a]!.probes[p]![0],
                 before[a]!.probes[p]![0],
               ),

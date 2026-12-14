@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanArmAngles,
@@ -73,7 +73,7 @@ describe("prepareHumanArmJointTrajectory", () => {
     const rest: IAutoMoviePose = prepareResolveHumanPosture(body)(standing).pose;
     const hang: IAutoMovieVector3 = preparePoseBones(body)(
       rest,
-    )[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
+    )[AutoMovieCoreBoneIndex.leftHand]!.worldPosition;
     const held: Partial<
       Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
     > = { left: AutoMovieMotionHumanReach.prepareAngles("left")(rest) };

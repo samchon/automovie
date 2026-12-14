@@ -1,13 +1,13 @@
 import {
-  AutoMovieEngineAnkleDorsiflexion,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreAnkleDorsiflexion,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -77,7 +77,7 @@ export function prepareHumanShuffleRoot(
           ? []
           : feetWindows.find((foot: IHumanShuffleFootWindows): boolean => foot.side === side)!.windows;
       const swinging: (t: number) => IHumanShuffleSpan | undefined =
-        AutoMovieEngineKeyframeSearch.prepareFirstContaining(windows);
+        AutoMovieCoreKeyframeSearch.prepareFirstContaining(windows);
       const landing: ReadonlySet<number> = new Set(windows.map(({ end }): number => end));
       return {
         side,
@@ -96,7 +96,7 @@ export function prepareHumanShuffleRoot(
       (
         _unused: unknown,
         k: number,
-      ): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+      ): AutoMovieCoreMotionKeyCurve.IRotationKey => ({
         type: "stop",
         time: shuffle.lift + k * shuffle.span,
         value: humanPostureHeading({
@@ -113,7 +113,7 @@ export function prepareHumanShuffleRoot(
   const hipOffsets: Record<AutoMovieHumanSide, IAutoMovieVector3> =
     prepareHipJoints(context.body)(
       { x: 0, y: 0, z: 0 },
-      AutoMovieEngineQuaternion.identity(),
+      AutoMovieCoreQuaternion.identity(),
       posture.joints.hips,
     );
   const short: ReturnType<ReturnType<typeof prepareHumanPostureShort>> =
@@ -121,8 +121,8 @@ export function prepareHumanShuffleRoot(
   const leanOf: ReturnType<typeof prepareWalkLegLean> = prepareWalkLegLean(
     context.body,
   );
-  const dorsal: number = AutoMovieEngineAnkleDorsiflexion.unloaded - WALK_LEG_ANKLE;
-  const keys: AutoMovieEngineMotionKeyCurve.IVectorKey[] = [];
+  const dorsal: number = AutoMovieCoreAnkleDorsiflexion.unloaded - WALK_LEG_ANKLE;
+  const keys: AutoMovieCoreMotionKeyCurve.IVectorKey[] = [];
   for (const [i, time] of times.entries()) {
     const ankles: IAutoMovieVector3[] = feet.map(
       ({ ankle }: IFoot): IAutoMovieVector3 => ankle(time),
@@ -136,10 +136,10 @@ export function prepareHumanShuffleRoot(
         { entered }: IFoot,
         j: number,
       ): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.addScaled(
+        AutoMovieCoreVector3.addScaled(
           previous,
-          AutoMovieEngineVector3.horizontal(
-            AutoMovieEngineVector3.subtract(nominal[j]!, entered),
+          AutoMovieCoreVector3.horizontal(
+            AutoMovieCoreVector3.subtract(nominal[j]!, entered),
           ),
           0.5,
         ),
@@ -147,8 +147,8 @@ export function prepareHumanShuffleRoot(
     );
     let y: number = root.y;
     if (i !== 0) {
-      const place: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
-        AutoMovieEngineRigidTransform.preparePoint({
+      const place: ReturnType<typeof AutoMovieCoreRigidTransform.preparePoint> =
+        AutoMovieCoreRigidTransform.preparePoint({
           position: root,
           rotation: heading(time),
         });
@@ -183,7 +183,7 @@ export function prepareHumanShuffleRoot(
         }
         y = excess(highest) >= 0
           ? highest
-          : AutoMovieEngineMath.bracketedRoot(excess, y, highest, AutoMovieEngineFilmTolerance.REFINEMENT);
+          : AutoMovieCoreMath.bracketedRoot(excess, y, highest, AutoMovieCoreFilmTolerance.REFINEMENT);
       }
     }
     keys.push({

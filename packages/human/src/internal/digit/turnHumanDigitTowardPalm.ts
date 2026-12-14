@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /** Turn a digit direction toward the palm in their plane by degrees. */
@@ -10,20 +10,20 @@ export function turnHumanDigitTowardPalm(
   palmar: AutoMovieVector3Tuple,
   degrees: number,
 ): AutoMovieVector3Tuple {
-  const normal: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple(
-    AutoMovieEngineSolidVector.sub(
+  const normal: AutoMovieVector3Tuple = AutoMovieCoreVector3.normalizeTuple(
+    AutoMovieCoreSolidVector.sub(
       palmar,
-      AutoMovieEngineSolidVector.scale(
+      AutoMovieCoreSolidVector.scale(
         direction,
-        AutoMovieEngineSolidVector.dot(palmar, direction),
+        AutoMovieCoreSolidVector.dot(palmar, direction),
       ),
     ),
   );
   const radians: number = (degrees * Math.PI) / 180;
-  return AutoMovieEngineVector3.normalizeTuple(
-    AutoMovieEngineSolidVector.add(
-      AutoMovieEngineSolidVector.scale(direction, Math.cos(radians)),
-      AutoMovieEngineSolidVector.scale(normal, Math.sin(radians)),
+  return AutoMovieCoreVector3.normalizeTuple(
+    AutoMovieCoreSolidVector.add(
+      AutoMovieCoreSolidVector.scale(direction, Math.cos(radians)),
+      AutoMovieCoreSolidVector.scale(normal, Math.sin(radians)),
     ),
   );
 }

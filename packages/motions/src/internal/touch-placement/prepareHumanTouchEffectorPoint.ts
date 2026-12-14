@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -32,8 +32,8 @@ export function prepareHumanTouchEffectorPoint(
 ) => IAutoMovieVector3 {
   const index: number =
     side === "left"
-      ? AutoMovieEngineBoneIndex.leftHand
-      : AutoMovieEngineBoneIndex.rightHand;
+      ? AutoMovieCoreBoneIndex.leftHand
+      : AutoMovieCoreBoneIndex.rightHand;
   const { point }: IAutoMovieMotionHumanTouchEffector.ILocalResult =
     prepareHumanTouchEffectorLocal(body, side)(effector).value;
   return (
@@ -43,9 +43,9 @@ export function prepareHumanTouchEffectorPoint(
     )[],
   ): IAutoMovieVector3 => {
     const hand = bones[index]!;
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       hand.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, point),
+      AutoMovieCoreQuaternion.rotateVector(hand.worldRotation, point),
     );
   };
 }

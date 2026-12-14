@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineSwingTwistRange,
-} from "@automovie/engine";
+  AutoMovieCoreHumanoidJointAxes,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreSwingTwistRange,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -33,30 +33,30 @@ export function prepareWrist(
 ) => [number, number, number] {
   // The hand's rest, axes, rotation domain and range clamp, prepared once.
   const found: IAutoMovieBone | undefined = readHumanBone(body, hand);
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    found?.rest.rotation ?? AutoMovieEngineQuaternion.identity(),
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
+    found?.rest.rotation ?? AutoMovieCoreQuaternion.identity(),
   );
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
-    AutoMovieEngineKinematics.skeletonJointAxes(
+    AutoMovieCoreKinematics.skeletonJointAxes(
       body.skeleton,
-      AutoMovieEngineHumanoidJointAxes,
+      AutoMovieCoreHumanoidJointAxes,
     );
   const domain: IAutoMovieJointRotationDomain = {
     bone: hand,
-    constraint: AutoMovieEngineKinematics.getConstraint(
+    constraint: AutoMovieCoreKinematics.getConstraint(
       hand,
       found?.constraint ?? null,
     ),
   };
   const decompose: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareDecomposeJointRotation
-  > = AutoMovieEngineKinematics.prepareDecomposeJointRotation(
+    typeof AutoMovieCoreKinematics.prepareDecomposeJointRotation
+  > = AutoMovieCoreKinematics.prepareDecomposeJointRotation(
     axes[hand],
-    AutoMovieEngineHumanoidRestFrame[hand],
+    AutoMovieCoreHumanoidRestFrame[hand],
     domain,
   );
   const clamp: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
-    AutoMovieEngineKinematics.prepareClampJointToSkeletonResolved(
+    AutoMovieCoreKinematics.prepareClampJointToSkeletonResolved(
       hand,
       found,
       (): IAutoMovieJointRotationFrame | undefined =>
@@ -64,17 +64,17 @@ export function prepareWrist(
         domain.constraint.swingTwist === undefined ||
         domain.constraint.swingTwist === null
           ? undefined
-          : AutoMovieEngineSwingTwistRange.fromAxes(hand, axes[hand]),
+          : AutoMovieCoreSwingTwistRange.fromAxes(hand, axes[hand]),
     );
   return (
     forearm: IAutoMovieQuaternion,
     rotation: IAutoMovieQuaternion,
   ): [number, number, number] => {
-    const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
+    const local: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(
         inverse,
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.inverse(forearm),
+        AutoMovieCoreQuaternion.multiply(
+          AutoMovieCoreQuaternion.inverse(forearm),
           rotation,
         ),
       ),

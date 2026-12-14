@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
@@ -91,12 +91,12 @@ export function prepareFlightLandingPart(
   if (!recover.success) return recover;
   const ascentRate: number = 1 / (end - lowest);
   const compressionRate: number = compression === 0 ? 0 : 1 / compression;
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const down: IAutoMovieVector3 = {
     ...posture.root,
     y: posture.root.y - sink,
   };
-  const rise: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const rise: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     standing,
     down,
   );
@@ -157,8 +157,8 @@ export function prepareFlightLandingPart(
   ): ((posture: IAutoMovieMotionHumanPosture, t: number) => IAutoMovieHumanLimbGoal) | undefined => {
     const touch: IFlightLanding["feet"]["left"]["touch"] = feet[side].touch;
     if (touch === undefined) return undefined;
-    const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
-      AutoMovieEngineQuaternion.prepareSlerp(
+    const turn: ReturnType<typeof AutoMovieCoreQuaternion.prepareSlerp> =
+      AutoMovieCoreQuaternion.prepareSlerp(
         touch.rotation,
         feet[side].rotation,
       );
@@ -174,9 +174,9 @@ export function prepareFlightLandingPart(
       );
       return goal(
         posed,
-        AutoMovieEngineVector3.subtract(
+        AutoMovieCoreVector3.subtract(
           touch.contact,
-          AutoMovieEngineQuaternion.rotateVector(rotation, touch.ball),
+          AutoMovieCoreQuaternion.rotateVector(rotation, touch.ball),
         ),
         rotation,
         true,
@@ -185,8 +185,8 @@ export function prepareFlightLandingPart(
   };
   const leftRoll: ReturnType<typeof rolling> = rolling("left");
   const rightRoll: ReturnType<typeof rolling> = rolling("right");
-  const heading: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
-    AutoMovieEngineQuaternion.prepareSlerp(
+  const heading: ReturnType<typeof AutoMovieCoreQuaternion.prepareSlerp> =
+    AutoMovieCoreQuaternion.prepareSlerp(
       humanPostureHeading(posture),
       humanPostureHeading({ yaw: posture.yaw, pitch: 0, roll: 0 }),
     );
@@ -238,7 +238,7 @@ export function prepareFlightLandingPart(
       joints,
       ...humanPostureHeadingAngles(heading(up)),
       root: ascending
-        ? AutoMovieEngineVector3.addScaled(down, rise, up)
+        ? AutoMovieCoreVector3.addScaled(down, rise, up)
         : { ...posture.root, y: posture.root.y - sink * drop },
     };
     return {

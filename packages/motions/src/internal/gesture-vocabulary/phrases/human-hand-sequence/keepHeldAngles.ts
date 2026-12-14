@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -21,7 +21,7 @@ export function keepHeldAngles(
   for (const contact of contacts)
     if (
       contact.digit.bones.some((bone: AutoMovieHumanoidBone): boolean => {
-        const slot: number = AutoMovieEngineBoneIndex[bone];
+        const slot: number = AutoMovieCoreBoneIndex[bone];
         return !sameAngles(before[slot] ?? ZERO, after[slot] ?? ZERO);
       })
     )

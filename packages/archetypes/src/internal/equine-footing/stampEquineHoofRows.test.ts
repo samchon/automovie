@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/AutoMovieArchetypeEquineComfortCue";
@@ -58,8 +58,8 @@ describe("stampEquineHoofRows", (): void => {
   test("returns to its start, lifting the hoof once the weight has moved", (): void => {
     assert.equal(plan.end, START);
     assert.deepEqual(plan.keys, [0.35, 1]);
-    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+      AutoMovieCoreMotionSampling.prepareMinimumJerk();
     for (const event of plan.events)
       assert.ok(Math.abs(share(event.time) - 0.35) < 1e-9, event.label);
     assert.deepEqual(

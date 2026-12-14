@@ -91,7 +91,7 @@ export namespace IAutoMovieHumanTrunkViews {
     /**
      * What owns the section's fullness here. It is a taut-tape girth (mm)
      * solved on the site's box, or a sourced conic shoulder in `(0, 1)` without
-     * a tape. `AutoMovieEngineViewSection.ELLIPSE` is the ellipse's shoulder.
+     * a tape. `AutoMovieCoreViewSection.ELLIPSE` is the ellipse's shoulder.
      */
     fullness: IFullness;
   }

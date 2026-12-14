@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
@@ -30,13 +30,13 @@ export function earEquineExpressionPose(
   head: IAutoMovieQuaternion,
 ): IAutoMovieTransform {
   if (channel === undefined || channel.share <= 0) return frame;
-  const now: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const now: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     frame.rotation,
     UP,
   );
-  const wanted: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const wanted: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     head,
-    AutoMovieEngineVector3.normalize({
+    AutoMovieCoreVector3.normalize({
       x: sign * channel.direction.x,
       y: channel.direction.y,
       z: channel.direction.z,
@@ -44,11 +44,11 @@ export function earEquineExpressionPose(
   );
   return {
     ...frame,
-    rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.prepareSlerp(
-          AutoMovieEngineQuaternion.identity(),
-          AutoMovieEngineMath.rotationBetween(now, wanted),
+    rotation: AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.prepareSlerp(
+          AutoMovieCoreQuaternion.identity(),
+          AutoMovieCoreMath.rotationBetween(now, wanted),
         )(channel.share),
         frame.rotation,
       ),

@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import { AutoMovieCoreLoftChain } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanSurfaceContext,
@@ -19,8 +19,8 @@ export function humanBodySurfaceReadRingVertices(
   station: number,
   phases: readonly number[],
 ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
-  const ring: ReturnType<typeof AutoMovieEngineLoftChain.ring> =
-    AutoMovieEngineLoftChain.ring(target, station, phases);
+  const ring: ReturnType<typeof AutoMovieCoreLoftChain.ring> =
+    AutoMovieCoreLoftChain.ring(target, station, phases);
   if (!ring.success) return ring;
   return {
     ...ring,

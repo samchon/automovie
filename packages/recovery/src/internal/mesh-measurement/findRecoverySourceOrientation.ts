@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePlanarArea,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCorePlanarArea,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -30,11 +30,11 @@ export function findRecoverySourceOrientation(
   }
   let volume: number = 0;
   skin.triangles.forEach((t: [number, number, number], i: number): void => {
-    volume += AutoMovieEngineSolidVector.dot(
+    volume += AutoMovieCoreSolidVector.dot(
       skin.vertices[t[0]],
-      AutoMovieEngineSolidVector.cross(
-        AutoMovieEngineSolidVector.sub(skin.vertices[t[1]], skin.vertices[t[0]]),
-        AutoMovieEngineSolidVector.sub(skin.vertices[t[2]], skin.vertices[t[0]]),
+      AutoMovieCoreSolidVector.cross(
+        AutoMovieCoreSolidVector.sub(skin.vertices[t[1]], skin.vertices[t[0]]),
+        AutoMovieCoreSolidVector.sub(skin.vertices[t[2]], skin.vertices[t[0]]),
       ),
     );
     for (let k: number = 0; k < 3; k++) {
@@ -65,15 +65,15 @@ export function findRecoverySourceOrientation(
       const triangle: number | undefined = (
         edges.get(key(a.a, a.b)) ?? []
       ).find((t: number): boolean => other.includes(t));
-      if (triangle === undefined || AutoMovieEngineSolidVector.distance(a.p, b.p) < 1e-12) continue;
+      if (triangle === undefined || AutoMovieCoreSolidVector.distance(a.p, b.p) < 1e-12) continue;
       const t: [number, number, number] = skin.triangles[triangle];
-      const normal: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
-        AutoMovieEngineSolidVector.cross(
-          AutoMovieEngineSolidVector.sub(
+      const normal: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+        AutoMovieCoreSolidVector.cross(
+          AutoMovieCoreSolidVector.sub(
             skin.vertices[t[1]],
             skin.vertices[t[0]],
           ),
-          AutoMovieEngineSolidVector.sub(
+          AutoMovieCoreSolidVector.sub(
             skin.vertices[t[2]],
             skin.vertices[t[0]],
           ),
@@ -81,16 +81,16 @@ export function findRecoverySourceOrientation(
         outward,
       );
       const sense: number = Math.sign(
-        AutoMovieEngineSolidVector.dot(
-          AutoMovieEngineSolidVector.sub(b.p, a.p),
-          AutoMovieEngineSolidVector.cross(plane.n, normal),
+        AutoMovieCoreSolidVector.dot(
+          AutoMovieCoreSolidVector.sub(b.p, a.p),
+          AutoMovieCoreSolidVector.cross(plane.n, normal),
         ),
       );
       if (sense)
         return (
           sense *
           Math.sign(
-            AutoMovieEnginePlanarArea.measureTuples(
+            AutoMovieCorePlanarArea.measureTuples(
               polyline.pts.map(
                 (p: IAutoMovieMeshPlaneIntersection): AutoMovieVector2Tuple =>
                   projectRecoveryPlanePoint(plane, p.p),

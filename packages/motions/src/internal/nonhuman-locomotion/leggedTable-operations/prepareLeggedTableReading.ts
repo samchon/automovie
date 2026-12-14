@@ -1,4 +1,4 @@
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 import type {
   IAutoMovieGaitTable,
   IAutoMovieMotionLegged,
@@ -27,8 +27,8 @@ export function prepareLeggedTableReading<
     (props.seed === undefined
       ? 0
       : 2 *
-          AutoMovieEngineRandom.createRandom(
-            AutoMovieEngineRandom.deriveSeed(props.seed, "legged", "tempo"),
+          AutoMovieCoreRandom.createRandom(
+            AutoMovieCoreRandom.deriveSeed(props.seed, "legged", "tempo"),
           ).float(0) -
         1);
   const limbs: readonly IAutoMovieGaitTable.ILimb<Effector, string>[] =

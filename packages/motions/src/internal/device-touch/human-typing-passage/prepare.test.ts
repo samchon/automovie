@@ -1,4 +1,4 @@
-import { AutoMovieEngineTransform } from "@automovie/engine";
+import { AutoMovieCoreTransform } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
@@ -21,7 +21,7 @@ test("typing reads the deck and its cover together and preserves a blocked hinge
   const deck: IAutoMovieMotionHumanProp = typingWitness.keyboardAt(body);
   const controls: IAutoMovieAffordance[] = [
     ...(deck.affordances ?? []),
-    { id: "lid", kind: "hinge", frame: AutoMovieEngineTransform.identity(), extent: null, parts: ["cover"] },
+    { id: "lid", kind: "hinge", frame: AutoMovieCoreTransform.identity(), extent: null, parts: ["cover"] },
   ];
   const blocked: IAutoMovieArchetypeError = {
     domain: "archetype", archetype: "keyboard", kind: "articulation", severity: "error",

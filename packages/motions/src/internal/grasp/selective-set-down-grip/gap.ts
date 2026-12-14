@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
@@ -16,7 +16,7 @@ export function gap(
 ): number {
   return Math.min(
     ...segment.shapes.map((s): number =>
-      AutoMovieEnginePhysics.preparePhysicalShapePairDistance(s, shape)(
+      AutoMovieCorePhysics.preparePhysicalShapePairDistance(s, shape)(
         segment.pose,
         frame,
       ),

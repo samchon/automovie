@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -36,7 +36,7 @@ test("puts the bowl beyond the handle, its far side at the read length", (): voi
 test("opens the bowl toward +Z at its rim", (): void => {
   const face: IAutoMovieAffordance = requireArchetypeFixture(createLadleArchetype({}, 1)).affordance("face");
   near(face.frame.translation, { x: 0, y: LENGTH - BOWL / 2, z: BOWL / 2 });
-  near(AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 });
+  near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 });
   assert.equal(face.direction, "normal");
 });
 

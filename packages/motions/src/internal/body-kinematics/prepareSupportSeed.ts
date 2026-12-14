@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -125,7 +125,7 @@ export function prepareSupportSeed(
     const nextKnee: SeedPoint =
       placed === undefined
         ? undefined
-        : AutoMovieEngineVector3.add(
+        : AutoMovieCoreVector3.add(
             bones[placed.effector.index]!.worldPosition,
             placed.correction,
           );
@@ -141,9 +141,9 @@ export function prepareSupportSeed(
         if (limb === undefined) return limbs;
         const end: IAutoMovieResolvedBone = bones[limb.endAt]!;
         return limb.written(limbs, {
-          point: AutoMovieEngineVector3.add(end.worldPosition, correction),
+          point: AutoMovieCoreVector3.add(end.worldPosition, correction),
           rotation: end.worldRotation,
-          bend: AutoMovieEngineVector3.add(
+          bend: AutoMovieCoreVector3.add(
             bones[limb.middleAt]!.worldPosition,
             move,
           ),
@@ -156,9 +156,9 @@ export function prepareSupportSeed(
       nextKnee === undefined || near.goal(held) !== undefined
         ? held
         : near.written(held, {
-            point: AutoMovieEngineVector3.add(
+            point: AutoMovieCoreVector3.add(
               nextKnee,
-              AutoMovieEngineVector3.subtract(
+              AutoMovieCoreVector3.subtract(
                 bones[near.endAt]!.worldPosition,
                 bones[near.middleAt]!.worldPosition,
               ),
@@ -169,7 +169,7 @@ export function prepareSupportSeed(
           });
     const shifted: IAutoMovieMotionHumanPosture = {
       ...from,
-      root: AutoMovieEngineVector3.add(from.root, move),
+      root: AutoMovieCoreVector3.add(from.root, move),
       limbs,
     };
     const fitted: IAutoMoviePose = whole(shifted).pose;

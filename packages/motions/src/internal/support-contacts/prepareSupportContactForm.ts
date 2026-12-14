@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanSupport,
@@ -51,7 +51,7 @@ export function prepareSupportContactForm(
     const bones: IAutoMovieResolvedBones = preparePoseBones(body, demanded)(
       quietPose,
     );
-    for (const name of demanded) toes.set(name, toeDown(bones[AutoMovieEngineBoneIndex[name]]));
+    for (const name of demanded) toes.set(name, toeDown(bones[AutoMovieCoreBoneIndex[name]]));
     return toes.get(bone);
   }
   const left: ISide = {

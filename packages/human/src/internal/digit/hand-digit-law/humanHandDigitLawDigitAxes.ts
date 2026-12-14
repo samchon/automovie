@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHandDigitLaw,
@@ -12,10 +12,10 @@ export function humanHandDigitLawDigitAxes(
   t: AutoMovieVector3Tuple,
 ): IAutoMovieHumanHandDigitLaw.DigitAxesResult {
   const k: number = t[1];
-  const b: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple([
+  const b: AutoMovieVector3Tuple = AutoMovieCoreVector3.normalizeTuple([
     -k * t[0],
     1 - k * t[1],
     -k * t[2],
   ]);
-  return [b, AutoMovieEngineSolidVector.cross(t, b)];
+  return [b, AutoMovieCoreSolidVector.cross(t, b)];
 }

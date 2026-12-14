@@ -1,8 +1,8 @@
-import type { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import type { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 /** A head cue's window and its place in the time-ordered head cues. */
 export interface IEquineExpressionHeadWindow
-  extends AutoMovieEngineKeyframeSearch.IInterval {
+  extends AutoMovieCoreKeyframeSearch.IInterval {
   /** The cue's place in the time-ordered head cues. */
   index: number;
 }

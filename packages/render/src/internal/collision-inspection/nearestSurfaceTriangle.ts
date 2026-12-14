@@ -1,4 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import * as THREE from "three";
 
 import type { ICollisionTriangleSurface } from "./ICollisionTriangleSurface";
@@ -11,7 +11,7 @@ import type { INearestSurfaceTriangle } from "./INearestSurfaceTriangle";
  *
  * Mirrors FCL `MeshDistanceTraversalNode` (`ae86ecd`,
  * `include/fcl/narrowphase/detail/traversal/distance/mesh_distance_traversal_node-inl.h`,
- * BSD-3-Clause) and `@automovie/engine`'s `createSignedMeshQueryVisit`: visits
+ * BSD-3-Clause) and `@automovie/core`'s `createSignedMeshQueryVisit`: visits
  * the nearer child box first and prunes any node or leaf triangle whose box
  * squared distance exceeds the running best. Ties break by smallest triangle
  * ordinal so the winning triangle matches a linear scan in submitted order.
@@ -35,7 +35,7 @@ export function nearestSurfaceTriangle(
     if (node.type === "leaf") {
       for (const entry of node.triangles) {
         if (
-          AutoMovieEngineGeometry.boundMeshQueryPoint(entry, query, bestSq) >
+          AutoMovieCoreGeometry.boundMeshQueryPoint(entry, query, bestSq) >
           bestSq
         )
           continue;
@@ -60,12 +60,12 @@ export function nearestSurfaceTriangle(
       }
       return;
     }
-    const leftDistSq: number = AutoMovieEngineGeometry.boundMeshQueryPoint(
+    const leftDistSq: number = AutoMovieCoreGeometry.boundMeshQueryPoint(
       node.left,
       query,
       bestSq,
     );
-    const rightDistSq: number = AutoMovieEngineGeometry.boundMeshQueryPoint(
+    const rightDistSq: number = AutoMovieCoreGeometry.boundMeshQueryPoint(
       node.right,
       query,
       bestSq,
@@ -81,7 +81,7 @@ export function nearestSurfaceTriangle(
 
   visit(
     hierarchy,
-    AutoMovieEngineGeometry.boundMeshQueryPoint(hierarchy, query, bestSq),
+    AutoMovieCoreGeometry.boundMeshQueryPoint(hierarchy, query, bestSq),
   );
   return {
     nearest: owner < 0 ? Infinity : Math.sqrt(bestSq),

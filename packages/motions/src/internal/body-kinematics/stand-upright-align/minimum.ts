@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 import { STAND_UPRIGHT_LOW } from "../../locomotion/STAND_UPRIGHT_LOW";
 
@@ -13,7 +13,7 @@ export function minimum(
   lo: number,
   hi: number,
 ): number {
-  return AutoMovieEngineMath.bracketedMinimum(
+  return AutoMovieCoreMath.bracketedMinimum(
     cost,
     lo,
     hi,

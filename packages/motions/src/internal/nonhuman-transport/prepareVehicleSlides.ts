@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionVehicle,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionVehicle,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
@@ -30,7 +30,7 @@ export function prepareVehicleSlides<Link extends string>(
   const windows: IWindow[] = [];
   const errors: IAutoMovieMotionVehicleDrive.IError[] = [];
   const knots: number[] = [...trajectory.knots];
-  const ideal = AutoMovieEngineMotionVehicle.prepareAckermann(vehicle);
+  const ideal = AutoMovieCoreMotionVehicle.prepareAckermann(vehicle);
   const grid = sampleVehicleRollGrid(trajectory.knots)
     .map((t) => trajectory.at(t).distance);
   for (const [index, slip] of slips.entries()) {
@@ -49,7 +49,7 @@ export function prepareVehicleSlides<Link extends string>(
       continue;
     }
     if (slip.angle === 0 && !slip.handbrake) continue;
-    const read = AutoMovieEngineMotionVehicle.prepareSlip({
+    const read = AutoMovieCoreMotionVehicle.prepareSlip({
       ...vehicle,
       ...slip,
     });
@@ -131,7 +131,7 @@ export function prepareVehicleSlides<Link extends string>(
       });
     }
     if (exceeded.size > 0) continue;
-    const after = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    const after = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       stations.length,
       (i) => stations[i]!,
     );
@@ -160,7 +160,7 @@ export function prepareVehicleSlides<Link extends string>(
   }
   if (errors.length > 0) return { success: false, value: null, errors };
   if (windows.length === 0) return undefined;
-  const after = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+  const after = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
     windows.length,
     (i) => windows[i]!.from,
   );

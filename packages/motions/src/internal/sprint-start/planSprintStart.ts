@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -198,23 +198,23 @@ export function planSprintStart(
     "ready",
   ).progress;
   const hipsRest: IAutoMovieVector3 =
-    body.rest[AutoMovieEngineBoneIndex.hips]!;
-  const standingHips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    body.rest[AutoMovieCoreBoneIndex.hips]!;
+  const standingHips: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     entry.root,
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       humanPostureHeading(entry),
       hipsRest,
     ),
   );
-  const hipsAt: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
-    AutoMovieEngineVector3.prepareLerp(standingHips, target.hips);
+  const hipsAt: ReturnType<typeof AutoMovieCoreVector3.prepareLerp> =
+    AutoMovieCoreVector3.prepareLerp(standingHips, target.hips);
   const ahead: IAutoMovieVector3 = humanFrameForward(entry.yaw);
   // The drive's excursions off the set, the hips' push, the trunk's rise and
   // the rear foot's recovery, are free-space amplitudes, so the manner's
   // extent sizes them; the set keeps its contacts and measured offsets.
   const extent: number = modifiers.extent;
   const push: IAutoMovieVector3 = {
-    ...AutoMovieEngineVector3.scale(ahead, 0.12 * body.measure.stature * extent),
+    ...AutoMovieCoreVector3.scale(ahead, 0.12 * body.measure.stature * extent),
     y: 0.04 * body.measure.stature * extent,
   };
   const pitchDelta: number = target.pitch - entry.pitch;
@@ -282,8 +282,8 @@ export function planSprintStart(
         : prepareHumanLegArc(
             block,
             {
-              ankle: AutoMovieEngineVector3.add(block.ankle, {
-                ...AutoMovieEngineVector3.scale(
+              ankle: AutoMovieCoreVector3.add(block.ankle, {
+                ...AutoMovieCoreVector3.scale(
                   ahead,
                   0.24 * body.measure.stature * extent,
                 ),

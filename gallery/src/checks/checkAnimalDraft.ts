@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
 import { strict as assert } from "node:assert";
 
 import type { checkSceneTakes } from "./checkSceneTakes";
@@ -13,11 +13,11 @@ export const checkAnimalDraft: checkSceneTakes.IReader = {
     const ox: ReturnType<typeof performance.site> = performance.site("ox", "hitch");
     const cart: ReturnType<typeof performance.site> = performance.site("ox-cart", "coupling");
     const end = Math.min(2, performance.end);
-    assert(AutoMovieEngineVector3.distance(requireSceneResult(dog(0)).position, requireSceneResult(dog(end)).position) > 0.5);
-    assert(AutoMovieEngineVector3.distance(requireSceneResult(cart(0)).position, requireSceneResult(cart(end)).position) > 0.5);
+    assert(AutoMovieCoreVector3.distance(requireSceneResult(dog(0)).position, requireSceneResult(dog(end)).position) > 0.5);
+    assert(AutoMovieCoreVector3.distance(requireSceneResult(cart(0)).position, requireSceneResult(cart(end)).position) > 0.5);
     for (const time of [0, end / 2, end]) {
-      const gap: number = AutoMovieEngineVector3.distance(requireSceneResult(ox(time)).position, requireSceneResult(cart(time)).position);
-      assert(gap <= AutoMovieEngineFilmTolerance.SITE, `The cart coupling misses the posed ox at ${time} s`);
+      const gap: number = AutoMovieCoreVector3.distance(requireSceneResult(ox(time)).position, requireSceneResult(cart(time)).position);
+      assert(gap <= AutoMovieCoreFilmTolerance.SITE, `The cart coupling misses the posed ox at ${time} s`);
     }
   },
 };

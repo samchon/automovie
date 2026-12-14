@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanColliderPlacementPlaced } from "../collider-placement/IHumanColliderPlacementPlaced";
@@ -40,7 +40,7 @@ export function prepareHumanPlacedColliderDistance<Result>(
       // A containing sphere cannot improve a distance it already lies beyond.
       if (
         best !== undefined &&
-        AutoMovieEngineMath.closestPointsBetweenSegments(
+        AutoMovieCoreMath.closestPointsBetweenSegments(
           a,
           b,
           bound.centre,

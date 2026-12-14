@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -35,12 +35,12 @@ describe("planEquineHobbleRows", (): void => {
     }));
     assert.ok(plan.keys.length > 0);
     assert.ok(plan.events.length > 0);
-    const advance = AutoMovieEngineVector3.subtract(
+    const advance = AutoMovieCoreVector3.subtract(
       plan.end.anchors.leftFore,
       rest.anchors.leftFore,
     );
     assert.ok(Math.abs(advance.z - 0.4) <= 1e-9);
-    const hindAdvance = AutoMovieEngineVector3.subtract(
+    const hindAdvance = AutoMovieCoreVector3.subtract(
       plan.end.anchors.leftHind,
       rest.anchors.leftHind,
     );

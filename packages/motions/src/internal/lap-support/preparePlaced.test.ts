@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieRigidTransform,
@@ -11,7 +11,7 @@ import type { ILap } from "./ILap";
 import { preparePlaced } from "./preparePlaced";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
-const TURN_90 = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+const TURN_90 = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
 
 describe("preparePlaced", () => {
   const start: IAutoMovieRigidTransform = {

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionStack } from "@automovie/engine";
+import { AutoMovieCoreMotionStack } from "@automovie/core";
 import type { IAutoMovieMotionInfluence } from "@automovie/interface";
 
 /**
@@ -9,7 +9,7 @@ import type { IAutoMovieMotionInfluence } from "@automovie/interface";
 export function prepareInfluenceKeyWeight(
   influence: IAutoMovieMotionInfluence,
 ): (t: number) => number {
-  const weight: (t: number) => number = AutoMovieEngineMotionStack.prepareWeight(
+  const weight: (t: number) => number = AutoMovieCoreMotionStack.prepareWeight(
     influence,
   );
   const { start, end, fall, peak }: IAutoMovieMotionInfluence = influence;

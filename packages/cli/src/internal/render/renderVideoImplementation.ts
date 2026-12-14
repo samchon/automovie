@@ -1,4 +1,4 @@
-import { AutoMovieEngineSound } from "@automovie/engine";
+import { AutoMovieCoreSound } from "@automovie/core";
 import type {
   IAutoMovieCaptureSubject,
   IAutoMovieControlRecord,
@@ -575,7 +575,7 @@ export async function renderVideoImplementation(
       };
       const createLoudnessMeter: (channels: 1 | 2) => IAutoMovieLoudnessMeter =
         props.host.render.createAutoMovieLoudnessMeter ??
-        AutoMovieEngineSound.createLoudnessMeter;
+        AutoMovieCoreSound.createLoudnessMeter;
 
       async function decodeReference(): Promise<
         Awaited<ReturnType<typeof runDeliveryReferenceDecode>>

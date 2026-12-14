@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -63,7 +63,7 @@ export function placeBoard(
   return {
     success: true,
     value: (frame: IAutoMovieRigidTransform): IAutoMovieMotionHumanTypeText.IBoard => {
-      const away: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const away: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         frame.rotation,
         {
           x: 0,
@@ -72,9 +72,9 @@ export function placeBoard(
         },
       );
       return {
-        at: AutoMovieEngineVector3.add(
+        at: AutoMovieCoreVector3.add(
           frame.position,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             frame.rotation,
             found.frame.translation,
           ),

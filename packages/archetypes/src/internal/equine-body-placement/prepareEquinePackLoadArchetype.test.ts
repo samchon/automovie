@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeEquinePackLoad } from "../../animals/AutoMovieArchetypeEquinePackLoad";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -25,7 +25,7 @@ describe("prepareEquinePackLoadArchetype", (): void => {
       assert.equal(model.parts.length, 1);
       const box = model.parts[0];
       assert.ok(box !== undefined && box.transform !== null && box.geometry.type === "primitive" && box.geometry.shape.type === "box");
-      assert.ok(AutoMovieEngineVector3.distance(box.transform.translation, { x: 0, y: 0.1, z: 0 }) <= 1e-12);
+      assert.ok(AutoMovieCoreVector3.distance(box.transform.translation, { x: 0, y: 0.1, z: 0 }) <= 1e-12);
       assert.equal(model.properties.mass, 30);
     }
   });

@@ -16,7 +16,7 @@ import type { IAutoMovieMotionSlot } from "./IAutoMovieMotionSlot";
  * body. Readers of performers and of props implement it. Every member is
  * required, so a reader proves what it states: a reader with no analytic
  * derivative answers `rate` with null, and the engine then differentiates
- * centrally (`AutoMovieEngineMotionFrame.sample`). Every read is a pure
+ * centrally (`AutoMovieCoreMotionFrame.sample`). Every read is a pure
  * function of its arguments: the same second reads the same in any order.
  */
 export interface IAutoMovieMotionEntityReader {

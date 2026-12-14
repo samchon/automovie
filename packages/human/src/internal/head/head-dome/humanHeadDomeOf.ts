@@ -1,4 +1,4 @@
-import { AutoMovieEngineViewAxis } from "@automovie/engine";
+import { AutoMovieCoreViewAxis } from "@automovie/core";
 import type {
   IAutoMovieHumanHeadDome,
   IAutoMovieViewPart,
@@ -85,7 +85,7 @@ export function humanHeadDomeOf(dome: IAutoMovieHumanHeadDome.IDome): IAutoMovie
   }
   return {
     name: dome.name,
-    axis: AutoMovieEngineViewAxis.straight(origin, u, v),
+    axis: AutoMovieCoreViewAxis.straight(origin, u, v),
     stations,
     front: {
       positive: outline(dome.extents[0], 1),

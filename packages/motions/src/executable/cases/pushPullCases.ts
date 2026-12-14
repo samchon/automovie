@@ -3,11 +3,11 @@ import {
   AutoMovieArchetypeSled,
 } from "@automovie/archetypes";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -30,7 +30,7 @@ const subject = "a";
 const sled = "sled";
 const sides = ["left", "right"] as const;
 const radius = AutoMovieArchetypeSled.POLE / 2;
-const identity = AutoMovieEngineQuaternion.identity();
+const identity = AutoMovieCoreQuaternion.identity();
 /** Load transport and open-palm pressure on the same two-post apparatus. */
 export function* pushPullCases(
   bodies: readonly string[] = ["m-average"],
@@ -94,8 +94,8 @@ function capture(
   const posture = performance.posture(subject);
   const checks: IMotionCaptureCase.IVerdict[] =
     everydayVerdicts.standard(performance, subject, who.body);
-  const siteTolerance: number = AutoMovieEngineFilmTolerance.SITE;
-  const slipTolerance: number = AutoMovieEngineFilmTolerance.SLIP;
+  const siteTolerance: number = AutoMovieCoreFilmTolerance.SITE;
+  const slipTolerance: number = AutoMovieCoreFilmTolerance.SLIP;
   const diagnostics: IAutoMovieMotionError[] = [];
 
   for (const side of sides) {
@@ -127,20 +127,20 @@ function capture(
     }
     checks.push(TouchVerdicts.within(
       `${side} ${press ? "palm on material" : "grip on handle"}`,
-      (t): number => AutoMovieEngineVector3.distance(hand(bones(t)), point(t)),
+      (t): number => AutoMovieCoreVector3.distance(hand(bones(t)), point(t)),
       hold,
       siteTolerance,
     ));
     if (row === "drag") {
-      const handIndex: number = AutoMovieEngineBoneIndex[`${side}Hand`];
-      const shoulderIndex: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
+      const handIndex: number = AutoMovieCoreBoneIndex[`${side}Hand`];
+      const shoulderIndex: number = AutoMovieCoreBoneIndex[`${side}UpperArm`];
       checks.push({
         name: `${side} arm trails the shoulder and hips`,
         passed: hold.every((t): boolean => {
           const posed = bones(t);
           const wrist = posed[handIndex]!.worldPosition;
           const shoulder = posed[shoulderIndex]!.worldPosition;
-          const hip = posed[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+          const hip = posed[AutoMovieCoreBoneIndex.hips]!.worldPosition;
           return wrist.y < shoulder.y && wrist.z < shoulder.z && point(t).z < hip.z;
         }),
         detail: "wrist below and behind the shoulder, with the handle behind the hip",
@@ -154,10 +154,10 @@ function capture(
   );
   const initial = bones(0);
   const chest = (posed: ReturnType<typeof bones>): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.subtract(
-      (posed[AutoMovieEngineBoneIndex.upperChest] ??
-        posed[AutoMovieEngineBoneIndex.chest])!.worldPosition,
-      posed[AutoMovieEngineBoneIndex.hips]!.worldPosition,
+    AutoMovieCoreVector3.subtract(
+      (posed[AutoMovieCoreBoneIndex.upperChest] ??
+        posed[AutoMovieCoreBoneIndex.chest])!.worldPosition,
+      posed[AutoMovieCoreBoneIndex.hips]!.worldPosition,
     );
   const neutral: number = chest(initial).z;
   const lean: number =
@@ -172,9 +172,9 @@ function capture(
     checks.push(
       TouchVerdicts.within(
         "the pressed prop stays where it stands",
-        (t): number => AutoMovieEngineVector3.distance(readProp(t).position, entry.position),
+        (t): number => AutoMovieCoreVector3.distance(readProp(t).position, entry.position),
         [0, ...hold, release, performance.end],
-        AutoMovieEngineFilmTolerance.REFINEMENT,
+        AutoMovieCoreFilmTolerance.REFINEMENT,
       ),
       {
         name: "the authored stationary dwell",
@@ -184,8 +184,8 @@ function capture(
       everydayVerdicts.within(
         "the pressed prop keeps its entry rotation",
         Math.max(...hold.map((t) =>
-          (AutoMovieEngineQuaternion.angle(readProp(t).rotation, entry.rotation) * 180) / Math.PI)),
-        AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+          (AutoMovieCoreQuaternion.angle(readProp(t).rotation, entry.rotation) * 180) / Math.PI)),
+        AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
         "deg",
       ),
     );

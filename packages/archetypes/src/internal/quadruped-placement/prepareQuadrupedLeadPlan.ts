@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -23,11 +23,11 @@ export function prepareQuadrupedLeadPlan(
   maximumWidth?: number,
   handHeight?: number,
 ): AutoMovieArchetype.IAdmission<IQuadrupedLeadPlan> {
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     rig.poll,
     rig.neck,
   );
-  const length: number = AutoMovieEngineVector3.length(axis);
+  const length: number = AutoMovieCoreVector3.length(axis);
   const errors: IAutoMovieArchetypeError[] = [];
   if (length <= 0)
     errors.push(createArchetypeError({
@@ -53,11 +53,11 @@ export function prepareQuadrupedLeadPlan(
     return { ...aperture, errors: [...errors, ...aperture.errors] };
   if (errors.length !== 0)
     return { success: false, value: null, errors, warnings: aperture.warnings };
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.add(rig.neck, rig.poll),
+  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    AutoMovieCoreVector3.add(rig.neck, rig.poll),
     0.5,
   );
-  const half: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const half: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     axis,
     tack.width / (2 * length),
   );
@@ -84,8 +84,8 @@ export function prepareQuadrupedLeadPlan(
   const dirX: number = run / tack.leadLength;
   const dirY: number = rise / tack.leadLength;
   const value: IQuadrupedLeadPlan = {
-    from: AutoMovieEngineVector3.subtract(centre, half),
-    to: AutoMovieEngineVector3.add(centre, half),
+    from: AutoMovieCoreVector3.subtract(centre, half),
+    to: AutoMovieCoreVector3.add(centre, half),
     collar: prepareAnnularFitting(rig.neckRadius, attached.x, tack.width),
     attached,
     end,
@@ -93,12 +93,12 @@ export function prepareQuadrupedLeadPlan(
     length: tack.leadLength,
     aperture: aperture.value,
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(attached, end),
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.add(attached, end),
         0.5,
       ),
-      AutoMovieEngineVector3.create(-dirY, dirX, 0),
-      AutoMovieEngineVector3.create(dirX, dirY, 0),
+      AutoMovieCoreVector3.create(-dirY, dirX, 0),
+      AutoMovieCoreVector3.create(dirX, dirY, 0),
     ),
   };
   return { ...aperture, value };

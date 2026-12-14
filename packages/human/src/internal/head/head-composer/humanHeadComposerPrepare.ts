@@ -1,4 +1,4 @@
-import { AutoMovieEngineViewLoft } from "@automovie/engine";
+import { AutoMovieCoreViewLoft } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanEar,
@@ -36,7 +36,7 @@ export function humanHeadComposerPrepare(
   let mass: IAutoMovieViewLoft.IResult | undefined;
   function loft(): IAutoMovieViewLoft.IResult {
     if (mass === undefined)
-      mass = AutoMovieEngineViewLoft.create(canonical.closed().tape.part);
+      mass = AutoMovieCoreViewLoft.create(canonical.closed().tape.part);
     return mass;
   }
   const value: IAutoMovieHumanHeadComposer.IBase = {

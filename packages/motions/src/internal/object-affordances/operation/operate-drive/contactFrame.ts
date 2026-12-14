@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieRigidTransform,
@@ -13,14 +13,14 @@ export function contactFrame(
   affordance: IAutoMovieAffordance,
 ): IAutoMovieRigidTransform {
   return {
-    position: AutoMovieEngineVector3.add(
+    position: AutoMovieCoreVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         frame.rotation,
         affordance.frame.translation,
       ),
     ),
-    rotation: AutoMovieEngineQuaternion.multiply(
+    rotation: AutoMovieCoreQuaternion.multiply(
       frame.rotation,
       affordance.frame.rotation,
     ),

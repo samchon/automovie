@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineCurveMath64,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreCurveMath64,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootGeometry,
@@ -56,7 +56,7 @@ export namespace AutoMovieHumanFootGeometry {
     b: AutoMovieVector3Tuple,
     f: number,
   ): AutoMovieVector3Tuple {
-    return AutoMovieEngineCurveMath64.mix(a, b, f);
+    return AutoMovieCoreCurveMath64.mix(a, b, f);
   }
 
   /** `a + b`. */
@@ -64,7 +64,7 @@ export namespace AutoMovieHumanFootGeometry {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.add(a, b);
+    return AutoMovieCoreSolidVector.add(a, b);
   }
 
   /** `a - b`. */
@@ -72,7 +72,7 @@ export namespace AutoMovieHumanFootGeometry {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.sub(a, b);
+    return AutoMovieCoreSolidVector.sub(a, b);
   }
 
   /** `a s`. */
@@ -80,7 +80,7 @@ export namespace AutoMovieHumanFootGeometry {
     a: AutoMovieVector3Tuple,
     s: number,
   ): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.scale(a, s);
+    return AutoMovieCoreSolidVector.scale(a, s);
   }
 
   /** Dot product. */
@@ -88,7 +88,7 @@ export namespace AutoMovieHumanFootGeometry {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): number {
-    return AutoMovieEngineSolidVector.dot(a, b);
+    return AutoMovieCoreSolidVector.dot(a, b);
   }
 
   /** Cross product. */
@@ -96,7 +96,7 @@ export namespace AutoMovieHumanFootGeometry {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.cross(a, b);
+    return AutoMovieCoreSolidVector.cross(a, b);
   }
 
   /** Unit vector; zero stays zero. */

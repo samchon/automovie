@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+  type AutoMovieCorePhysicsGjkTypes,
+} from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -24,7 +24,7 @@ import { without } from "./without";
  * A centred astride position supported on the actual seat deck. The pelvis
  * rests on its lowest feature and slides only along the deck's sagittal line.
  * A translated solid sweeps exactly its two-placement convex hull
- * (`AutoMovieEnginePhysics.physicalShapeGjkCast`, the cast hull of Bullet and Tesseract). Use its
+ * (`AutoMovieCorePhysics.physicalShapeGjkCast`, the cast hull of Bullet and Tesseract). Use its
  * whole-span separation and the disjoint projections of convex solids
  * (Gottschalk, Lin and Manocha 1996, §5) to bound each obstruction.
  * Tighten each obstruction by the exact prefix and suffix casts so an
@@ -39,14 +39,14 @@ export function prepareMountSeat(
   input: IPrepareMountSeatInput,
 ): IPrepareMountSeatSeat | undefined {
   const { deck, pelvis, obstacles } = input;
-  const support = AutoMovieEnginePhysics.preparePhysicalShapeBounds(deck.shape)(
+  const support = AutoMovieCorePhysics.preparePhysicalShapeBounds(deck.shape)(
     deck.pose,
   );
   if (pelvis.length === 0 || support.min.x > 0 || support.max.x < 0)
     return undefined;
   const bodies = pelvis.map((part: IPrepareMountSeatSolid) => ({
     part,
-    bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(part.shape)(
+    bounds: AutoMovieCorePhysics.preparePhysicalShapeBounds(part.shape)(
       part.pose,
     ),
   }));
@@ -55,25 +55,25 @@ export function prepareMountSeat(
   const tolerance: number = seatPrecision(support, rise);
   let clear: Span[] = [[support.min.z, support.max.z]];
   const surrounding = obstacles.map((part: IPrepareMountSeatSolid) => ({
-    bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(part.shape)(
+    bounds: AutoMovieCorePhysics.preparePhysicalShapeBounds(part.shape)(
       part.pose,
     ),
     faces: boxFaces(part),
-    solid: AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(part.shape)(
+    solid: AutoMovieCorePhysics.preparePhysicalShapeGjkSolid(part.shape)(
       part.pose,
     ),
   }));
   for (const { part: body, bounds } of bodies) {
     const raised: IAutoMovieRigidTransform = {
       ...body.pose,
-      position: AutoMovieEngineVector3.add(body.pose.position, {
+      position: AutoMovieCoreVector3.add(body.pose.position, {
         x: 0,
         y: rise,
         z: 0,
       }),
     };
-    const solid: AutoMovieEnginePhysicsGjkTypes.ISolid =
-      AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(body.shape)(raised);
+    const solid: AutoMovieCorePhysicsGjkTypes.ISolid =
+      AutoMovieCorePhysics.preparePhysicalShapeGjkSolid(body.shape)(raised);
     for (const { solid: obstacle, bounds: limits, faces } of surrounding) {
       if (
         limits.max.x <= bounds.min.x ||
@@ -106,7 +106,7 @@ export function prepareMountSeat(
   clear.sort((a: Span, b: Span): number => b[1] - b[0] - (a[1] - a[0]));
   const bears = prepareBearsPatch(deck, pelvis, support.max.y, tolerance);
   for (const range of clear) {
-    const z: number = AutoMovieEngineMath.midpoint(range[0], range[1]);
+    const z: number = AutoMovieCoreMath.midpoint(range[0], range[1]);
     const shift: IAutoMovieVector3 = { x: 0, y: rise, z };
     if (bears(shift)) return { point: shift, range };
   }

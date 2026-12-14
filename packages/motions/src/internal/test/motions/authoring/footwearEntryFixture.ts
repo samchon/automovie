@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -45,7 +45,7 @@ export function footwearEntryFixture(body: IAutoMovieMotionHumanBody): {
             body.measure.ankleHeight +
             body.measure.shank -
             body.measure.thighRadius,
-          z: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1,
+          z: body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1,
         },
         yaw: 0,
         depth: 0.45,

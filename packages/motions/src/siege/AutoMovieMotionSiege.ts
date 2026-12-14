@@ -1,7 +1,7 @@
 import type {
-  AutoMovieEngineMotionBallistic,
-  AutoMovieEnginePhysicalProjectile,
-} from "@automovie/engine";
+  AutoMovieCoreMotionBallistic,
+  AutoMovieCorePhysicalProjectile,
+} from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
@@ -29,8 +29,8 @@ export namespace AutoMovieMotionSiege {
     | "launch"
     | "aim"
     | "impactPlane"
-    | AutoMovieEngineMotionBallistic.FlightLegRefusal
-    | AutoMovieEnginePhysicalProjectile.PlaneContactRefusal;
+    | AutoMovieCoreMotionBallistic.FlightLegRefusal
+    | AutoMovieCorePhysicalProjectile.PlaneContactRefusal;
 
   /** Refusal causes for impact-driven wall fracture preparation. */
   export type WallBreakCause =

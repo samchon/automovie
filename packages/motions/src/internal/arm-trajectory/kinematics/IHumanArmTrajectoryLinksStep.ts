@@ -1,4 +1,4 @@
-import type { AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
+import type { AutoMovieCorePhysicsGjkTypes } from "@automovie/core";
 
 /**
  * An arm's solids at one frame of an interval.
@@ -12,5 +12,5 @@ export interface IHumanArmTrajectoryLinksStep {
   /**
    * The arm's solids there, by part (`shapes`).
    */
-  solids: readonly (AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined)[];
+  solids: readonly (AutoMovieCorePhysicsGjkTypes.ISolid[] | undefined)[];
 }

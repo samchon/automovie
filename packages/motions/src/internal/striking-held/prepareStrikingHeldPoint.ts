@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieVector3,
@@ -21,8 +21,8 @@ export function prepareStrikingHeldPoint(
   return (
     frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
   ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       frame.point,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, offset),
+      AutoMovieCoreQuaternion.rotateVector(frame.rotation, offset),
     );
 }

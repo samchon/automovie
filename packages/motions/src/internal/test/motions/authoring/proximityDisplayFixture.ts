@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 import { requireMotionValue } from "../requireMotionValue";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -95,10 +95,10 @@ export namespace proximityDisplayFixture {
     const { body, prepareBones } = performance.preparePerformer(subject);
     const frame = body.surfaces.regions.seat;
     const bones = prepareBones([frame.bone]);
-    const place = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+    const place = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       frame,
     );
     return (time: number): IAutoMovieVector3 =>
-      place(bones(time)[AutoMovieEngineBoneIndex[frame.bone]]!).point;
+      place(bones(time)[AutoMovieCoreBoneIndex[frame.bone]]!).point;
   }
 }

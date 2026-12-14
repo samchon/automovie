@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineTransform, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreTransform, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieEnvironmentModule, IAutoMovieTransform } from "@automovie/interface";
 
 import { passageLanding } from "./passageLanding";
 
-const TURN = AutoMovieEngineQuaternion.prepareAxisAngle(AutoMovieEngineVector3.create(0, 1, 0))(90);
+const TURN = AutoMovieCoreQuaternion.prepareAxisAngle(AutoMovieCoreVector3.create(0, 1, 0))(90);
 
 function at(x: number, y: number, z: number): IAutoMovieTransform {
-  return { ...AutoMovieEngineTransform.identity(), translation: AutoMovieEngineVector3.create(x, y, z), rotation: TURN };
+  return { ...AutoMovieCoreTransform.identity(), translation: AutoMovieCoreVector3.create(x, y, z), rotation: TURN };
 }
 
 const ANCHORS: Record<string, IAutoMovieTransform> = {
@@ -22,7 +22,7 @@ const ANCHORS: Record<string, IAutoMovieTransform> = {
 const CONTEXT: IAutoMovieEnvironmentModule.IContext = {
   id: "street/bridge",
   seed: undefined,
-  frame: AutoMovieEngineTransform.identity(),
+  frame: AutoMovieCoreTransform.identity(),
   anchor: (name: string) => {
     const anchor: IAutoMovieTransform | undefined = ANCHORS[name];
     if (anchor === undefined) throw new Error(`no anchor ${name}`);

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPosture,
@@ -47,7 +47,7 @@ export function prepareHumanTrunkBones(
   const authored: ReturnType<typeof prepareAuthoredHumanTrunkPose> =
     prepareAuthoredHumanTrunkPose(body);
   const indices: readonly number[] = input.bones.map(
-    (bone: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[bone],
+    (bone: AutoMovieHumanoidBone): number => AutoMovieCoreBoneIndex[bone],
   );
   return (
     posture: IAutoMovieMotionHumanPosture,

@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -55,16 +55,16 @@ function prepareUnreachable(
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   const shoulder = body.poseResolution.resolveMap(
     display(base),
-  )[AutoMovieEngineBoneIndex[upper]]!.worldPosition;
-  const elbow = AutoMovieEngineVector3.addScaled(
+  )[AutoMovieCoreBoneIndex[upper]]!.worldPosition;
+  const elbow = AutoMovieCoreVector3.addScaled(
     shoulder,
-    AutoMovieEngineVector3.normalize({ x: sign * 0.12, y: -0.18, z: 0.22 }),
-    AutoMovieEngineVector3.length(chain.lowerOffset),
+    AutoMovieCoreVector3.normalize({ x: sign * 0.12, y: -0.18, z: 0.22 }),
+    AutoMovieCoreVector3.length(chain.lowerOffset),
   );
-  const wrist = AutoMovieEngineVector3.addScaled(
+  const wrist = AutoMovieCoreVector3.addScaled(
     elbow,
-    AutoMovieEngineVector3.normalize({ x: sign * 0.09, y: 0.22, z: 0.06 }),
-    AutoMovieEngineVector3.length(chain.effectorOffset),
+    AutoMovieCoreVector3.normalize({ x: sign * 0.09, y: 0.22, z: 0.06 }),
+    AutoMovieCoreVector3.length(chain.effectorOffset),
   );
   const normal: IAutoMovieVector3 = { x: sign, y: 0, z: 0 };
   const reach = humanHandPrepareReach(body, side, "palm", "flat")({
@@ -72,18 +72,18 @@ function prepareUnreachable(
     normal,
     forward: UP,
   });
-  const palm = AutoMovieEngineVector3.add(
+  const palm = AutoMovieCoreVector3.add(
     wrist,
-    AutoMovieEngineVector3.subtract(wrist, reach.point),
+    AutoMovieCoreVector3.subtract(wrist, reach.point),
   );
   const shift: IAutoMovieVector3 = { x: -palm.x, y: 0, z: 0 };
   const posture: IAutoMovieMotionHumanPosture = {
     ...base,
-    root: AutoMovieEngineVector3.add(base.root, shift),
+    root: AutoMovieCoreVector3.add(base.root, shift),
     limbs: {
       [limb]: {
-        point: AutoMovieEngineVector3.add(wrist, shift),
-        bend: AutoMovieEngineVector3.add(elbow, shift),
+        point: AutoMovieCoreVector3.add(wrist, shift),
+        bend: AutoMovieCoreVector3.add(elbow, shift),
         rotation: reach.rotation,
         elbow: "strain",
       },
@@ -91,7 +91,7 @@ function prepareUnreachable(
   };
   return [
     displayedEntry(body, name, subject, side, posture, display),
-    AutoMovieEngineVector3.add(palm, shift),
+    AutoMovieCoreVector3.add(palm, shift),
   ];
 }
 
@@ -135,7 +135,7 @@ function displayedEntry(
 ): ITabletopEntry {
   const pose = display(posture);
   const bones = body.poseResolution.resolveMap(pose);
-  const rotation = AutoMovieEngineQuaternion.identity();
+  const rotation = AutoMovieCoreQuaternion.identity();
   return {
     role: {
       name,
@@ -181,7 +181,7 @@ function bottomOf(
   const segments = prepareHumanColliderPlacementPlace(affected)(bones);
   const points = segments.flatMap((segment) =>
     segment.shapes.map((shape) =>
-      AutoMovieEnginePhysics.preparePhysicalShapeSupport(shape)(
+      AutoMovieCorePhysics.preparePhysicalShapeSupport(shape)(
         segment.pose,
         DOWN,
       ),
@@ -203,7 +203,7 @@ function checkCrossOverlap(
   type Segments = ReturnType<typeof place>;
   const a: Segments = place(first);
   const b: Segments = place(second);
-  const back: IAutoMovieVector3 = AutoMovieEngineVector3.scale(normal, -1);
+  const back: IAutoMovieVector3 = AutoMovieCoreVector3.scale(normal, -1);
   const aHand: Segments[number] | undefined = a.find(
     (part: Segments[number]): boolean => part.bone === "leftHand",
   );
@@ -227,9 +227,9 @@ function checkCrossOverlap(
     for (const segment of segments)
       for (const shape of segment.shapes) {
         const support: IAutoMovieVector3 =
-          AutoMovieEnginePhysics.preparePhysicalShapeSupport(shape)(segment.pose, towards);
-        const reach: number = AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(support, position),
+          AutoMovieCorePhysics.preparePhysicalShapeSupport(shape)(segment.pose, towards);
+        const reach: number = AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.subtract(support, position),
           towards,
         );
         whole = Math.max(whole, reach);
@@ -252,11 +252,11 @@ function checkCrossOverlap(
   );
   for (const one of aHand.shapes)
     for (const other of bHand.shapes) {
-      const gap: number = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+      const gap: number = AutoMovieCorePhysics.preparePhysicalShapePairDistance(
         one, other,
       )(aHand.pose, bHand.pose);
       assert.ok(
-        gap >= -AutoMovieEngineFilmTolerance.SELF,
+        gap >= -AutoMovieCoreFilmTolerance.SELF,
         `cross-performer hand overlap stays within skin give: ${gap} m`,
       );
     }
@@ -283,7 +283,7 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 const DOWN: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
 
-const RIGID: number = AutoMovieEngineFilmTolerance.RIGID;
+const RIGID: number = AutoMovieCoreFilmTolerance.RIGID;
 
 const PAD_WIDTH: number = 0.1;
 
@@ -307,8 +307,8 @@ const SWIVELED_ARM: ArmAngles = [
   [-61.6908023285, -5.2184278109, 0],
 ];
 
-function near(a: IAutoMovieVector3, b: IAutoMovieVector3, limit: number = AutoMovieEngineFilmTolerance.SITE): boolean {
-  return AutoMovieEngineVector3.distance(a, b) <= limit;
+function near(a: IAutoMovieVector3, b: IAutoMovieVector3, limit: number = AutoMovieCoreFilmTolerance.SITE): boolean {
+  return AutoMovieCoreVector3.distance(a, b) <= limit;
 }
 
 /**
@@ -353,20 +353,20 @@ describe("prepareReach tabletop clasp", () => {
     const cast = closed.map(({ role }) => role);
     const { point: position, normal, forward } = a.palm;
     checkCrossOverlap(body, [a.role.bones, b.role.bones], position, normal);
-    assert.ok(AutoMovieEngineVector3.dot(normal, { x: 1, y: 0, z: 0 }) > 0.996);
-    assert.ok(AutoMovieEngineVector3.dot(forward, UP) > 0.996);
+    assert.ok(AutoMovieCoreVector3.dot(normal, { x: 1, y: 0, z: 0 }) > 0.996);
+    assert.ok(AutoMovieCoreVector3.dot(forward, UP) > 0.996);
     assert.ok(
-      near(b.palm.point, position, AutoMovieEngineFilmTolerance.REFINEMENT),
+      near(b.palm.point, position, AutoMovieCoreFilmTolerance.REFINEMENT),
     );
     assert.ok(
-      near(b.palm.normal, AutoMovieEngineVector3.scale(normal, -1), 1e-8),
+      near(b.palm.normal, AutoMovieCoreVector3.scale(normal, -1), 1e-8),
     );
     assert.ok(near(b.palm.forward, forward, 1e-8));
     assert.ok(
-      AutoMovieEngineVector3.distance(a.pad.frame.position, b.pad.frame.position) > PAD_WIDTH,
+      AutoMovieCoreVector3.distance(a.pad.frame.position, b.pad.frame.position) > PAD_WIDTH,
     );
-    const rotation = AutoMovieEngineMath.quaternionFromBasis(
-      AutoMovieEngineVector3.cross(normal, forward),
+    const rotation = AutoMovieCoreMath.quaternionFromBasis(
+      AutoMovieCoreVector3.cross(normal, forward),
       normal,
       forward,
     );
@@ -442,7 +442,7 @@ describe("prepareReach tabletop clasp", () => {
     const shownClosed = checkClasp(left, closed);
     for (const [{ role, side }, bones] of [[a, shownClosed[0]], [b, shownClosed[1]]] as const)
       for (const bone of [`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`] as const) {
-        const index: number = AutoMovieEngineBoneIndex[bone];
+        const index: number = AutoMovieCoreBoneIndex[bone];
         assert.ok(
           near(bones[index]!.worldPosition, role.bones[index]!.worldPosition),
           bone,
@@ -455,8 +455,8 @@ describe("prepareReach tabletop clasp", () => {
         ...props.clasp,
         transform: {
           position,
-          rotation: AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.prepareAxisAngle(normal)(1),
+          rotation: AutoMovieCoreQuaternion.multiply(
+            AutoMovieCoreQuaternion.prepareAxisAngle(normal)(1),
             rotation,
           ),
         },
@@ -478,14 +478,14 @@ describe("prepareReach tabletop clasp", () => {
     ));
     assert.notEqual(attempted, id);
     assert.ok(
-      AutoMovieEngineVector3.distance(first.pad.frame.position, second.pad.frame.position) > PAD_WIDTH,
+      AutoMovieCoreVector3.distance(first.pad.frame.position, second.pad.frame.position) > PAD_WIDTH,
     );
     const shownRefit = checkClasp(fitted, enters);
     for (const [{ role, side }, bones] of [
       [first, shownRefit[0]],
       [second, shownRefit[1]],
     ] as const) {
-      const elbow: number = AutoMovieEngineBoneIndex[`${side}LowerArm`];
+      const elbow: number = AutoMovieCoreBoneIndex[`${side}LowerArm`];
       assert.ok(
         near(bones[elbow]!.worldPosition, role.bones[elbow]!.worldPosition, RIGID),
         `${role.name} displayed elbow stays at entry`,
@@ -598,7 +598,7 @@ describe("prepareReach tabletop clasp", () => {
             type: "world",
             transform: {
               position: oldPosition,
-              rotation: AutoMovieEngineMath.quaternionFromBasis(
+              rotation: AutoMovieCoreMath.quaternionFromBasis(
                 { x: 0, y: 0, z: 1 },
                 { x: 1, y: 0, z: 0 },
                 UP,
@@ -638,20 +638,20 @@ describe("prepareReach tabletop clasp", () => {
     function prepareOpenEntry(entry: ITabletopEntry, turn: number): ITabletopEntry {
       const { role, side } = entry;
       const hand = `${side}Hand` as const;
-      const upper = AutoMovieEngineBoneIndex[`${side}UpperArm`];
-      const lower = AutoMovieEngineBoneIndex[`${side}LowerArm`];
-      const wrist = AutoMovieEngineBoneIndex[hand];
+      const upper = AutoMovieCoreBoneIndex[`${side}UpperArm`];
+      const lower = AutoMovieCoreBoneIndex[`${side}LowerArm`];
+      const wrist = AutoMovieCoreBoneIndex[hand];
       const shoulder = role.bones[upper]!.worldPosition;
       const elbow = role.bones[lower]!.worldPosition;
       const wristPoint = role.bones[wrist]!.worldPosition;
-      const swivel = AutoMovieEngineQuaternion.prepareAxisAngle(
-        AutoMovieEngineVector3.subtract(wristPoint, shoulder),
+      const swivel = AutoMovieCoreQuaternion.prepareAxisAngle(
+        AutoMovieCoreVector3.subtract(wristPoint, shoulder),
       )(turn);
-      const bend = AutoMovieEngineVector3.add(
+      const bend = AutoMovieCoreVector3.add(
         shoulder,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           swivel,
-          AutoMovieEngineVector3.subtract(elbow, shoulder),
+          AutoMovieCoreVector3.subtract(elbow, shoulder),
         ),
       );
       const posture: IAutoMovieMotionHumanPosture = {
@@ -673,12 +673,12 @@ describe("prepareReach tabletop clasp", () => {
       assert.ok(near(placedElbow, bend, RIGID));
       assert.ok(near(key.role.bones[wrist]!.worldPosition, wristPoint, RIGID));
       assert.ok(
-        near(key.palm.point, position, AutoMovieEngineFilmTolerance.REFINEMENT),
+        near(key.palm.point, position, AutoMovieCoreFilmTolerance.REFINEMENT),
       );
       assert.ok(near(key.palm.normal, entry.palm.normal, 1e-8));
       assert.ok(near(key.palm.forward, forward, 1e-8));
       assert.ok(
-        AutoMovieEngineVector3.distance(placedElbow, elbow) > 2 * AutoMovieEngineFilmTolerance.SITE,
+        AutoMovieCoreVector3.distance(placedElbow, elbow) > 2 * AutoMovieCoreFilmTolerance.SITE,
         `${role.name} supported elbow differs from the other admissible elbow`,
       );
 
@@ -696,7 +696,7 @@ describe("prepareReach tabletop clasp", () => {
         display,
       );
       assert.ok(
-        AutoMovieEngineVector3.distance(result.palm.point, position) > 2 * AutoMovieEngineFilmTolerance.SITE,
+        AutoMovieCoreVector3.distance(result.palm.point, position) > 2 * AutoMovieCoreFilmTolerance.SITE,
         `${role.name} enters with palm away from the clasp`,
       );
       assert.ok(near(result.pad.frame.position, key.pad.frame.position, RIGID));
@@ -725,17 +725,17 @@ describe("prepareReach tabletop clasp", () => {
         );
         assert.ok(near(frame.position, position) && near(palm.point, position));
         assert.ok(
-          AutoMovieEngineVector3.dot(palm.normal, expectedNormal) > 0.996,
+          AutoMovieCoreVector3.dot(palm.normal, expectedNormal) > 0.996,
         );
-        assert.ok(AutoMovieEngineVector3.dot(palm.forward, forward) > 0.996);
-        assert.ok(AutoMovieEngineVector3.dot(palm.forward, UP) > 0.996);
+        assert.ok(AutoMovieCoreVector3.dot(palm.forward, forward) > 0.996);
+        assert.ok(AutoMovieCoreVector3.dot(palm.forward, UP) > 0.996);
         return [bones, palm];
       }
       const [firstBones, firstPalm] = read(entries[0], a.palm.normal);
       const [secondBones, secondPalm] = read(entries[1], b.palm.normal);
       assert.ok(near(firstPalm.point, secondPalm.point));
       assert.ok(
-        AutoMovieEngineVector3.dot(firstPalm.normal, secondPalm.normal) < -0.996,
+        AutoMovieCoreVector3.dot(firstPalm.normal, secondPalm.normal) < -0.996,
       );
       checkCrossOverlap(body, [firstBones, secondBones], position, normal);
       return [firstBones, secondBones];

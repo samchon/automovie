@@ -1,4 +1,4 @@
-import { AutoMovieEngineResolve } from "@automovie/engine";
+import { AutoMovieCoreResolve } from "@automovie/core";
 import type { IAutoMovieClip, IAutoMovieLight } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -37,8 +37,8 @@ export function applySceneLightMotion(
   clips: readonly IAutoMovieClip[],
   seconds: number,
   resolve: (light: string) => THREE.Light | undefined,
-): ReturnType<typeof AutoMovieEngineResolve.resolveShotLighting> {
-  const resolved: ReturnType<typeof AutoMovieEngineResolve.resolveShotLighting> = AutoMovieEngineResolve.resolveShotLighting(
+): ReturnType<typeof AutoMovieCoreResolve.resolveShotLighting> {
+  const resolved: ReturnType<typeof AutoMovieCoreResolve.resolveShotLighting> = AutoMovieCoreResolve.resolveShotLighting(
     {
       lights,
       clips,

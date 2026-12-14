@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -38,10 +38,10 @@ export function heldLine(
   if (!to.success) return withContactWarnings(to, hand);
   const from: ReturnType<typeof site> = site(axis.from);
   if (!from.success) return withContactWarnings(from, hand, to);
-  const value: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(hand.value.rotation),
-      AutoMovieEngineVector3.subtract(to.value.position, from.value.position),
+  const value: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(hand.value.rotation),
+      AutoMovieCoreVector3.subtract(to.value.position, from.value.position),
     ),
   );
   return withContactWarnings({ success: true, value }, hand, to, from);

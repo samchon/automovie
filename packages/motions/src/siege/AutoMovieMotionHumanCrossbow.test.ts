@@ -4,7 +4,7 @@ import {
   AutoMovieArchetypeStageShaftToken,
   AutoMovieArchetypeStageStockBowProp,
 } from "@automovie/archetypes";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -57,7 +57,7 @@ function joint(
   bones: IAutoMovieResolvedBones,
   bone: AutoMovieHumanoidBone,
 ): IAutoMovieVector3 {
-  const { x, y, z } = bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+  const { x, y, z } = bones[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
   return { x, y, z };
 }
 

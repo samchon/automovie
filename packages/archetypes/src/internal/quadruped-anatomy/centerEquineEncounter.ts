@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -16,6 +16,6 @@ export function centerEquineEncounter<Id extends string, D extends string>(
   const shape: IEquineEncounterBar = barEquineEncounter(sample.archetype, id);
   return AutoMovieArchetypeFrame.point(
     sample.placement,
-    AutoMovieEngineVector3.prepareLerp(shape.from, shape.to)(0.5),
+    AutoMovieCoreVector3.prepareLerp(shape.from, shape.to)(0.5),
   );
 }

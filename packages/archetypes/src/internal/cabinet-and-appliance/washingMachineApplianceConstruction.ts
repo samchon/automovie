@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -34,8 +34,8 @@ export function washingMachineApplianceConstruction(builder: ApplianceConstructi
   builder.rod(
     "door-ring",
     radius,
-    AutoMovieEngineVector3.create(0, centre, body),
-    AutoMovieEngineVector3.create(0, centre, depth),
+    AutoMovieCoreVector3.create(0, centre, body),
+    AutoMovieCoreVector3.create(0, centre, depth),
     {
       color: "#c9ccd1",
     },
@@ -43,11 +43,11 @@ export function washingMachineApplianceConstruction(builder: ApplianceConstructi
   builder.rod(
     "door-handle",
     0.01,
-    AutoMovieEngineVector3.create(radius - 0.04, centre - 0.05, depth + 0.01),
-    AutoMovieEngineVector3.create(radius - 0.04, centre + 0.05, depth + 0.01),
+    AutoMovieCoreVector3.create(radius - 0.04, centre - 0.05, depth + 0.01),
+    AutoMovieCoreVector3.create(radius - 0.04, centre + 0.05, depth + 0.01),
     { color: APPLIANCE_CONSTRUCTION_DARK },
   );
-  const dial: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const dial: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     width / 2 - 0.1,
     height - APPLIANCE_CONSTRUCTION_ESTIMATES.panel / 2,
     body,
@@ -56,7 +56,7 @@ export function washingMachineApplianceConstruction(builder: ApplianceConstructi
     "dial",
     0.03,
     dial,
-    AutoMovieEngineVector3.add(dial, AutoMovieEngineVector3.create(0, 0, 0.03)),
+    AutoMovieCoreVector3.add(dial, AutoMovieCoreVector3.create(0, 0, 0.03)),
     {
       color: APPLIANCE_CONSTRUCTION_METAL,
     },
@@ -65,7 +65,7 @@ export function washingMachineApplianceConstruction(builder: ApplianceConstructi
     id: "door",
     kind: "hinge",
     frame: sideHingeApplianceConstruction(
-      AutoMovieEngineVector3.create(-radius, centre, depth),
+      AutoMovieCoreVector3.create(-radius, centre, depth),
       -1,
     ),
     extent: null,
@@ -78,9 +78,9 @@ export function washingMachineApplianceConstruction(builder: ApplianceConstructi
     // The handle is a round bar wrapped alike from any side, like the fridge's.
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(radius - 0.04, centre, depth + 0.01),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(radius - 0.04, centre, depth + 0.01),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -92,7 +92,7 @@ export function washingMachineApplianceConstruction(builder: ApplianceConstructi
     id: "top",
     kind: "stack-top",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, depth / 2),
+      AutoMovieCoreVector3.create(0, height, depth / 2),
     ),
     extent: rectangleApplianceConstruction(width, depth),
   });

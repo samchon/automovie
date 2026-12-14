@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { chordQuadrupedBarrel } from "../quadruped-anatomy/chordQuadrupedBarrel";
@@ -142,7 +142,7 @@ export function connectQuadrupedAttachments(
     const a: number = cap * cap;
     const b: number = section * section;
     const upper: number = Math.hypot(cap * beyond, section * radial);
-    const lambda: number = AutoMovieEngineMath.bracketedBisection(
+    const lambda: number = AutoMovieCoreMath.bracketedBisection(
       (value: number): boolean => Math.hypot(cap * beyond / (a + value), section * radial / (b + value)) > 1,
       0,
       upper,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -62,17 +62,17 @@ export function createKendoArmourArchetype(
     builder.ball(
       "shell",
       radius,
-      AutoMovieEngineVector3.create(0, centre, 0),
+      AutoMovieCoreVector3.create(0, centre, 0),
       indigo,
     );
     builder.box(
       "grille",
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0.8 * d.width,
         0.5 * d.height,
         KENDO_ARMOUR_PAD,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         centre - 0.1 * d.height,
         d.depth / 2 - KENDO_ARMOUR_PAD / 2,
@@ -81,30 +81,30 @@ export function createKendoArmourArchetype(
     );
     builder.box(
       "flaps",
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         1.3 * d.width,
         0.12 * d.height,
         0.8 * d.depth,
       ),
-      AutoMovieEngineVector3.create(0, 0.12 * d.height, -0.1 * d.depth),
+      AutoMovieCoreVector3.create(0, 0.12 * d.height, -0.1 * d.depth),
       indigo,
     );
     builder.box(
       "throatFlap",
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0.4 * d.width,
         0.3 * d.height,
         KENDO_ARMOUR_PAD,
       ),
-      AutoMovieEngineVector3.create(0, 0.15 * d.height, 0.4 * d.depth),
+      AutoMovieCoreVector3.create(0, 0.15 * d.height, 0.4 * d.depth),
       indigo,
     );
     builder.affordance({
       id: "wear",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, d.height - KENDO_ARMOUR_PAD, 0),
-        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieCoreVector3.create(0, d.height - KENDO_ARMOUR_PAD, 0),
+        AutoMovieCoreVector3.create(0, -1, 0),
       ),
       extent: null,
     });
@@ -113,8 +113,8 @@ export function createKendoArmourArchetype(
       kind: "surface",
       direction: "normal",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, d.height, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, d.height, 0),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
       extent: null,
     });
@@ -123,12 +123,12 @@ export function createKendoArmourArchetype(
       kind: "surface",
       direction: "normal",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           0,
           0.15 * d.height,
           0.4 * d.depth + KENDO_ARMOUR_PAD / 2,
         ),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
     });
@@ -137,16 +137,16 @@ export function createKendoArmourArchetype(
     // are struck where they turn back toward the flanks.
     builder.box(
       "plate",
-      AutoMovieEngineVector3.create(d.width, d.height, KENDO_ARMOUR_PAD),
-      AutoMovieEngineVector3.create(0, 0, d.depth - KENDO_ARMOUR_PAD / 2),
+      AutoMovieCoreVector3.create(d.width, d.height, KENDO_ARMOUR_PAD),
+      AutoMovieCoreVector3.create(0, 0, d.depth - KENDO_ARMOUR_PAD / 2),
       lacquer,
     );
     builder.affordance({
       id: "wear",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, 0, 0),
-        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieCoreVector3.create(0, 0, 0),
+        AutoMovieCoreVector3.create(0, 0, -1),
       ),
       extent: null,
     });
@@ -159,12 +159,12 @@ export function createKendoArmourArchetype(
         kind: "surface",
         direction: "normal",
         frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(
             sign * 0.4 * d.width,
             -0.2 * d.height,
             d.depth,
           ),
-          AutoMovieEngineVector3.create(sign, 0, 1),
+          AutoMovieCoreVector3.create(sign, 0, 1),
         ),
         extent: null,
       });
@@ -173,15 +173,15 @@ export function createKendoArmourArchetype(
     // fingers toward +Y and the back of the hand toward -Z.
     builder.box(
       "mitten",
-      AutoMovieEngineVector3.create(d.width, 0.45 * d.height, d.depth),
-      AutoMovieEngineVector3.create(0, 0.775 * d.height, 0),
+      AutoMovieCoreVector3.create(d.width, 0.45 * d.height, d.depth),
+      AutoMovieCoreVector3.create(0, 0.775 * d.height, 0),
       indigo,
     );
     builder.rod(
       "cuff",
       d.depth / 2,
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, 0.55 * d.height, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0.55 * d.height, 0),
       {
         color: "#6d4b2f",
       },
@@ -190,12 +190,12 @@ export function createKendoArmourArchetype(
       id: "wear",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           0,
           0.7 * d.height,
           -d.depth / 2 + KENDO_ARMOUR_PAD,
         ),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
     });
@@ -204,8 +204,8 @@ export function createKendoArmourArchetype(
       kind: "surface",
       direction: "normal",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, 0.3 * d.height, -d.depth / 2),
-        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieCoreVector3.create(0, 0.3 * d.height, -d.depth / 2),
+        AutoMovieCoreVector3.create(0, 0, -1),
       ),
       extent: null,
     });
@@ -213,8 +213,8 @@ export function createKendoArmourArchetype(
     // The belt across the lower abdomen and three front flaps below it.
     builder.box(
       "belt",
-      AutoMovieEngineVector3.create(d.width, 0.2 * d.height, d.depth),
-      AutoMovieEngineVector3.create(0, 0, d.depth / 2),
+      AutoMovieCoreVector3.create(d.width, 0.2 * d.height, d.depth),
+      AutoMovieCoreVector3.create(0, 0, d.depth / 2),
       indigo,
     );
     for (const [id, x] of [
@@ -224,12 +224,12 @@ export function createKendoArmourArchetype(
     ] as const)
       builder.box(
         id,
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           0.3 * d.width,
           d.height,
           KENDO_ARMOUR_PAD,
         ),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           (x * d.width) / 3,
           -d.height / 2,
           d.depth + KENDO_ARMOUR_PAD / 2,
@@ -240,8 +240,8 @@ export function createKendoArmourArchetype(
       id: "wear",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, 0, 0),
-        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieCoreVector3.create(0, 0, 0),
+        AutoMovieCoreVector3.create(0, 0, -1),
       ),
       extent: null,
     });

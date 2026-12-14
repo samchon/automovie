@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -21,7 +21,7 @@ function builder(): AutoMovieArchetypeBuilder<AutoMovieArchetypeStageWeaponProp.
 }
 
 function axis(rotation: { x: number; y: number; z: number; w: number }, local: { x: number; y: number; z: number }) {
-  return AutoMovieEngineQuaternion.rotateVector(rotation, local);
+  return AutoMovieCoreQuaternion.rotateVector(rotation, local);
 }
 
 test("marks the left edge's middle, facing out of a straight edge along -X", (): void => {
@@ -37,6 +37,6 @@ test("turns the out direction square to a slanted left edge, away from the blade
   const made = builder();
   addRearStagePoleBladeProp(made, [0.6, -0.02, 0.02], [0.8, -0.1, 0.02], 1);
   const out = axis(made.build(1).affordance("rear").frame.rotation, { x: 0, y: 1, z: 0 });
-  assert.ok(Math.abs(AutoMovieEngineVector3.dot(out, AutoMovieEngineVector3.normalize({ x: -0.08, y: 0.2, z: 0 }))) <= 1e-12);
+  assert.ok(Math.abs(AutoMovieCoreVector3.dot(out, AutoMovieCoreVector3.normalize({ x: -0.08, y: 0.2, z: 0 }))) <= 1e-12);
   assert.ok(out.x < 0 && out.y < 0);
 });

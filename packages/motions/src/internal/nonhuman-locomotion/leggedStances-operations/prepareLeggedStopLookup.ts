@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 /** Read the first declared stop at or after lift and before touchdown. */
 export function prepareLeggedStopLookup(
@@ -8,7 +8,7 @@ export function prepareLeggedStopLookup(
   if (stops.length <= 4 || !stops.every((stop, i) => i === 0 || stops[i - 1]! <= stop))
     return (lift, touchdown) => stops.find((stop) => lift <= stop && stop < touchdown);
 
-  const first: (lift: number) => number = AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+  const first: (lift: number) => number = AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
     stops.length,
     (i: number): number => stops[i]!,
   );

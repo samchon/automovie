@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { rigEquineArchetype } from "../quadruped-anatomy/rigEquineArchetype";
@@ -16,11 +16,11 @@ describe("layEquineSaddle", (): void => {
     const seat: number | undefined = horse.dimensions.seatSize;
     assert.ok(seat !== undefined);
     const rise: number = EQUINE_SADDLE_TREE_STOCK.gripRise;
-    assert.ok(AutoMovieEngineVector3.distance(horse.affordance("pommel").frame.translation, { x: 0, y: top + rise, z: rig.hitch.z + seat / 2 }) <= 1e-9);
-    assert.ok(AutoMovieEngineVector3.distance(horse.affordance("cantle").frame.translation, { x: 0, y: top + rise, z: rig.hitch.z - seat / 2 }) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(horse.affordance("pommel").frame.translation, { x: 0, y: top + rise, z: rig.hitch.z + seat / 2 }) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(horse.affordance("cantle").frame.translation, { x: 0, y: top + rise, z: rig.hitch.z - seat / 2 }) <= 1e-9);
     // The seat's front is the twist's ramp foot, 5 cm ahead of the hitch less the grips' rise and radius.
     const front: number = rig.hitch.z + 0.05 - (EQUINE_SADDLE_TREE_STOCK.gripRise + EQUINE_SADDLE_TREE_STOCK.gripRadius);
-    assert.ok(AutoMovieEngineVector3.distance(horse.affordance("seat").frame.translation, { x: 0, y: top, z: front }) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(horse.affordance("seat").frame.translation, { x: 0, y: top, z: front }) <= 1e-9);
   });
 
   test("rests the rider's feet in the two stirrups, hung below the tree on either side", (): void => {

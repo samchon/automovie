@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -113,12 +113,12 @@ export function* gymnasticsCases(
       right: prepareHumanTouchEffectorPoint(body, "right", palm),
     };
     const hands: Record<AutoMovieHumanSide, number> = {
-      left: AutoMovieEngineBoneIndex.leftHand,
-      right: AutoMovieEngineBoneIndex.rightHand,
+      left: AutoMovieCoreBoneIndex.leftHand,
+      right: AutoMovieCoreBoneIndex.rightHand,
     };
     const shouldersAt: Record<AutoMovieHumanSide, number> = {
-      left: AutoMovieEngineBoneIndex.leftUpperArm,
-      right: AutoMovieEngineBoneIndex.rightUpperArm,
+      left: AutoMovieCoreBoneIndex.leftUpperArm,
+      right: AutoMovieCoreBoneIndex.rightUpperArm,
     };
     function palmAt(t: number, side: AutoMovieHumanSide): IAutoMovieVector3 {
       return palmPoints[side](bonesOf(t));
@@ -132,13 +132,13 @@ export function* gymnasticsCases(
     const verdicts: IMotionCaptureCase.IVerdict[] = [
       ...everydayVerdicts.standard(performance, "a", body),
     ];
-    const model = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
+    const model = AutoMovieCoreKinematics.resolveAutoMovieCenterOfMass(
       body.skeleton,
       body.profile,
     );
     const massAt: ReturnType<
-      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
-    > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+      typeof AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace
+    > = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
       model,
     );
     for (const side of ["left", "right"] as const) {
@@ -148,8 +148,8 @@ export function* gymnasticsCases(
         TouchVerdicts.within(
           `${side} hand slip`,
           (t: number): number =>
-            AutoMovieEngineVector3.length(
-              AutoMovieEngineVector3.subtract(palmAt(t, side), first),
+            AutoMovieCoreVector3.length(
+              AutoMovieCoreVector3.subtract(palmAt(t, side), first),
             ),
           contact,
           0.005,
@@ -177,13 +177,13 @@ export function* gymnasticsCases(
     const mid: number = (inverted + release) / 2;
     const bones = bonesOf(mid);
     const shoulders: number =
-      (bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition.y +
-        bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.y) /
+      (bones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition.y +
+        bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition.y) /
       2;
-    const hips: number = bones[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
+    const hips: number = bones[AutoMovieCoreBoneIndex.hips]!.worldPosition.y;
     const ankles: number = Math.min(
-      bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition.y,
-      bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition.y,
+      bones[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition.y,
+      bones[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition.y,
     );
     verdicts.push(
       {
@@ -203,7 +203,7 @@ export function* gymnasticsCases(
           const a: IAutoMovieVector3 = { ...palmAt(t, "left"), y: 0 };
           const b: IAutoMovieVector3 = { ...palmAt(t, "right"), y: 0 };
           const floor: IAutoMovieVector3 = { ...com, y: 0 };
-          return AutoMovieEngineMath.closestPointsBetweenSegments(
+          return AutoMovieCoreMath.closestPointsBetweenSegments(
             a,
             b,
             floor,
@@ -313,7 +313,7 @@ function diveCase(
   const entry: number = TouchVerdicts.event(performance, "a", "waterEntry");
   const bonesOf: ReturnType<typeof performance.bones> = performance.bones("a");
   const y = (t: number, bone: (typeof UNDER)[number]): number =>
-    bonesOf(t)[AutoMovieEngineBoneIndex[bone]]!.worldPosition.y;
+    bonesOf(t)[AutoMovieCoreBoneIndex[bone]]!.worldPosition.y;
   // The hand bone's origin is the wrist.
   const leading: number = Math.min(y(entry, "leftHand"), y(entry, "rightHand"));
   const highest: number = Math.max(
@@ -419,7 +419,7 @@ function saltoCase(
   // The flight runs from the floor beneath the entry root to the spot, and the
   // root follows it at its own height, so the hips land level over the spot.
   const hips: IAutoMovieVector3 =
-    performance.bones("a")(touchdown)[AutoMovieEngineBoneIndex.hips]!
+    performance.bones("a")(touchdown)[AutoMovieCoreBoneIndex.hips]!
       .worldPosition;
   return {
     name,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -28,7 +28,7 @@ export function seatsCarCabin(
     l,
     "driverSeat",
     "driver",
-    AutoMovieEngineVector3.create(reference.x, l.surface, reference.z),
+    AutoMovieCoreVector3.create(reference.x, l.surface, reference.z),
     0.5,
     { left: "driverLeftRest", right: "accelerator" },
     { right: "rightSteeringGrip" },
@@ -38,7 +38,7 @@ export function seatsCarCabin(
     l,
     "passengerSeat",
     "passenger",
-    AutoMovieEngineVector3.create(-reference.x, l.surface, reference.z),
+    AutoMovieCoreVector3.create(-reference.x, l.surface, reference.z),
     0.5,
     { left: "passengerLeftRest", right: "passengerRightRest" },
   );
@@ -48,7 +48,7 @@ export function seatsCarCabin(
       l,
       "rearSeat",
       "rear",
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         l.surface,
         l.door - CAR_RECIPE_REAR_DOOR + CAR_RECIPE_REAR_SGRP,

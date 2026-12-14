@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -30,16 +30,16 @@ export function createStagePercussionRifleArchetype(
   builder.rod(
     "nipple",
     0.003,
-    AutoMovieEngineVector3.create(0.012, 0.004, breech + 0.01),
-    AutoMovieEngineVector3.create(0.012, 0.016, breech + 0.01),
+    AutoMovieCoreVector3.create(0.012, 0.004, breech + 0.01),
+    AutoMovieCoreVector3.create(0.012, 0.016, breech + 0.01),
     {
       color: "#55595f",
     },
   );
   builder.box(
     "hammer",
-    AutoMovieEngineVector3.create(0.008, 0.045, 0.01),
-    AutoMovieEngineVector3.create(0.014, 0.01, breech - 0.025),
+    AutoMovieCoreVector3.create(0.008, 0.045, 0.01),
+    AutoMovieCoreVector3.create(0.014, 0.01, breech - 0.025),
     {
       color: "#55595f",
     },
@@ -48,7 +48,7 @@ export function createStagePercussionRifleArchetype(
     id: "nipple",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0.012, 0.016, breech + 0.01),
+      AutoMovieCoreVector3.create(0.012, 0.016, breech + 0.01),
     ),
     extent: null,
   });
@@ -57,9 +57,9 @@ export function createStagePercussionRifleArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0.014, 0.034, breech - 0.025),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0.014, 0.034, breech - 0.025),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
   });

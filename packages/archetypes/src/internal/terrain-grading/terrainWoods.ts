@@ -1,9 +1,9 @@
 import {
-  AutoMovieEnginePlanarGeometry,
-  AutoMovieEnginePlanarRegion,
-  AutoMovieEngineRandom,
-  AutoMovieEngineSpace,
-} from "@automovie/engine";
+  AutoMovieCorePlanarGeometry,
+  AutoMovieCorePlanarRegion,
+  AutoMovieCoreRandom,
+  AutoMovieCoreSpace,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieEnvironmentModule,
@@ -43,7 +43,7 @@ import type { ITerrainWoodSpeciesWeight } from "./ITerrainWoodSpeciesWeight";
  * a trail through the wood removes only the trees it touches. The trunk radius
  * is the largest among the weighted species, at the wood's scale.
  *
- * Every draw reads the counter stream of `AutoMovieEngineRandom.deriveSeed(seed, "woods",
+ * Every draw reads the counter stream of `AutoMovieCoreRandom.deriveSeed(seed, "woods",
  * name)` at the cell's index, so a site depends only on the seed, the recipe
  * and its cell: the block's first two words jitter it, the third chooses its
  * species by weight and the fourth orders it. With `count`, the first `count`
@@ -68,7 +68,7 @@ export function terrainWoods(
   ) => string | null,
 ): IAutoMovieResult<ITerrainVegetation, IAutoMovieArchetypeError, ITerrainVegetation | null> {
   const heightAt: (x: number, z: number) => number =
-    AutoMovieEngineSpace.prepareSurfaceHeightAt({ height: ground });
+    AutoMovieCoreSpace.prepareSurfaceHeightAt({ height: ground });
   const instanceSets: IAutoMovieInstanceSetDesign[] = [];
   const models: IAutoMovieModel[] = [];
   const errors: IAutoMovieArchetypeError[] = [];
@@ -103,7 +103,7 @@ export function terrainWoods(
         y: z,
       }),
     );
-    const failure: string | null = AutoMovieEnginePlanarRegion.failure(
+    const failure: string | null = AutoMovieCorePlanarRegion.failure(
       {
         outer: outline,
       },
@@ -165,7 +165,7 @@ export function terrainWoods(
       );
     }
     if (errors.length !== prior) continue;
-    const seed: string = AutoMovieEngineRandom.deriveSeed(
+    const seed: string = AutoMovieCoreRandom.deriveSeed(
       String(context.seed ?? 0),
       "woods",
       name,
@@ -221,7 +221,7 @@ export function terrainWoods(
       ));
       continue;
     }
-    const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(seed);
+    const random: IAutoMovieRandom = AutoMovieCoreRandom.createRandom(seed);
     const sites: ISite[] = [];
     for (let row: number = 0; row < rows; ++row)
       for (let column: number = 0; column < columns; ++column) {
@@ -235,7 +235,7 @@ export function terrainWoods(
         const z: number =
           minZ + (row + 0.5) * cell + (jz / 4294967296 - 0.5) * 0.5 * spacing;
         if (
-          !AutoMovieEnginePlanarGeometry.pointInPolygon({ x, y: z }, outline) ||
+          !AutoMovieCorePlanarGeometry.pointInPolygon({ x, y: z }, outline) ||
           x - trunk < 0 ||
           z - trunk < 0 ||
           x + trunk > width ||
@@ -330,8 +330,8 @@ export function terrainWoods(
       },
       anchor: { x: origin.x, y: 0, z: origin.z },
       facingDeg: 0,
-      seed: AutoMovieEngineRandom.createRandom(
-        AutoMovieEngineRandom.deriveSeed(seed, "slots"),
+      seed: AutoMovieCoreRandom.createRandom(
+        AutoMovieCoreRandom.deriveSeed(seed, "slots"),
       ).uint32(0),
       variation: {
         scale: { min: scale, max: scale },

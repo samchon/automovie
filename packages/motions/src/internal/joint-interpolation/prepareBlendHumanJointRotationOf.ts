@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKinematicsJointRotation,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreKinematicsJointRotation,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import type { IHumanJointBlendFrame } from "./IHumanJointBlendFrame";
@@ -14,13 +14,13 @@ export function prepareBlendHumanJointRotationOf({
   of: readonly [number, number, number],
 ) => IAutoMovieQuaternion {
   const compose: ReturnType<
-    typeof AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis
-  > = AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+    typeof AutoMovieCoreKinematicsJointRotation.prepareJointToQuaternionOnBasis
+  > = AutoMovieCoreKinematicsJointRotation.prepareJointToQuaternionOnBasis(
     basis,
     rest,
   );
   return (of: readonly [number, number, number]): IAutoMovieQuaternion =>
-    AutoMovieEngineQuaternion.normalize(
+    AutoMovieCoreQuaternion.normalize(
       compose({ flexion: of[0], abduction: of[1], twist: of[2] }),
     );
 }

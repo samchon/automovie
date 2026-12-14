@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
@@ -104,13 +104,13 @@ export function prepareHumanArmTrajectoryWaypoint(
           if (on !== undefined && owners[i] !== on.owner) continue;
           const shape: IAutoMovieMotionHumanArmGeometry.IShape = candidates[i]!;
           // O(1) bounding-sphere reject before exact convex distance query.
-          const cutoff: number = Math.min(least, AutoMovieEngineFilmTolerance.SELF);
+          const cutoff: number = Math.min(least, AutoMovieCoreFilmTolerance.SELF);
           const dx: number = px - shape.centre.x;
           const dy: number = py - shape.centre.y;
           const dz: number = pz - shape.centre.z;
           const limit: number = shape.radius + cutoff;
           if (limit >= 0 && dx * dx + dy * dy + dz * dz > limit * limit) continue;
-          const d: number = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+          const d: number = AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(
             shape.shape,
           )(shape.pose)(site.point, site.point);
           if (d < least) {
@@ -120,20 +120,20 @@ export function prepareHumanArmTrajectoryWaypoint(
         }
 
         // A site touches the collider its point lies on, within the depth a
-        // pressed skin gives (`AutoMovieEngineFilmTolerance.SELF`); a site
+        // pressed skin gives (`AutoMovieCoreFilmTolerance.SELF`); a site
         // in free space, however near a collider, touches none.
-        if (best < 0 || least > AutoMovieEngineFilmTolerance.SELF)
+        if (best < 0 || least > AutoMovieCoreFilmTolerance.SELF)
           return UNTOUCHED;
         const s: IAutoMovieMotionHumanArmGeometry.IShape = candidates[best]!;
         return {
           touched: best,
           height: on === undefined ? least : undefined,
-          normal: AutoMovieEnginePhysics.preparePhysicalShapeNormal(s.shape)(
+          normal: AutoMovieCorePhysics.preparePhysicalShapeNormal(s.shape)(
             s.pose,
           )(
             site.point,
-            AutoMovieEngineVector3.normalize(
-              AutoMovieEngineVector3.subtract(site.point, s.centre),
+            AutoMovieCoreVector3.normalize(
+              AutoMovieCoreVector3.subtract(site.point, s.centre),
             ),
           ),
         };

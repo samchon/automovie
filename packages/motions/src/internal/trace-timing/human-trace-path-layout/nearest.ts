@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -25,9 +25,9 @@ export function nearest(
     AutoMovieMotionHumanFrame.prepareAt(context, { target })(0);
   if (!placed.success) return placed;
   const frame: IAutoMovieRigidTransform = placed.value;
-  const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(frame.rotation),
-    AutoMovieEngineVector3.subtract(context.entry.posture.root, frame.position),
+  const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(frame.rotation),
+    AutoMovieCoreVector3.subtract(context.entry.posture.root, frame.position),
   );
   return { ...placed, value: Math.atan2(local.z, local.x) };
 }

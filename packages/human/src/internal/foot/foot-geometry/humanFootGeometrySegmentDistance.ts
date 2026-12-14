@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /** Distance from a point to a segment. */
@@ -7,15 +7,15 @@ export function humanFootGeometrySegmentDistance(
   a: AutoMovieVector3Tuple,
   b: AutoMovieVector3Tuple,
 ): number {
-  const ab: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(b, a);
+  const ab: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(b, a);
   const f: number = Math.min(
     1,
     Math.max(
       0,
-      AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, a), ab) / AutoMovieEngineSolidVector.dot(ab, ab),
+      AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(p, a), ab) / AutoMovieCoreSolidVector.dot(ab, ab),
     ),
   );
   return Math.hypot(
-    ...AutoMovieEngineSolidVector.sub(p, AutoMovieEngineSolidVector.add(a, AutoMovieEngineSolidVector.scale(ab, f))),
+    ...AutoMovieCoreSolidVector.sub(p, AutoMovieCoreSolidVector.add(a, AutoMovieCoreSolidVector.scale(ab, f))),
   );
 }

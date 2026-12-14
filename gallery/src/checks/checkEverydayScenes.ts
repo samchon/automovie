@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionEvent,
@@ -124,14 +124,14 @@ function checkGrappling({ performance }: checkSceneTakes.IPlayed): void {
   assert.equal(first.length, 2);
   assert.equal(second.length, first.length);
   const actors = ["ari", "bez"].map((subject) => performance.bones(subject));
-  const hips = AutoMovieEngineBoneIndex.hips;
+  const hips = AutoMovieCoreBoneIndex.hips;
   for (const [index, action] of first.entries()) {
     const other = second[index]!;
     for (const event of ["accent", "settled"]) {
       const time = cue(action, event);
       assert(Math.abs(time - cue(other, event)) <= 1e-9);
       const [a, b] = actors.map((read) => read(time)[hips]!.worldPosition);
-      assert(AutoMovieEngineVector3.distance(a!, b!) > 1, "the reactions stay on each actor's own mark");
+      assert(AutoMovieCoreVector3.distance(a!, b!) > 1, "the reactions stay on each actor's own mark");
     }
     assert(
       [...action.motion.contacts, ...other.motion.contacts].every(({ support }) => support.kind !== "person"),
@@ -160,7 +160,7 @@ function checkArmWrestle({ performance }: checkSceneTakes.IPlayed): void {
         kind === "grip" && part === "rightHand" && support.kind === "person" && support.subject === partner,
       ));
     }
-  const elbow: number = AutoMovieEngineBoneIndex.rightLowerArm;
+  const elbow: number = AutoMovieCoreBoneIndex.rightLowerArm;
   const subjects = ["tad", "uri"] as const;
   const palms = subjects.map((subject) =>
     AutoMovieMotionHumanHandFrame.prepareAt(performance, subject, "right", "palm", "flat"),
@@ -171,14 +171,14 @@ function checkArmWrestle({ performance }: checkSceneTakes.IPlayed): void {
   const turn = cue(challenger, "turn");
   for (const time of [set, go, turn, pin]) {
     assert(
-      AutoMovieEngineVector3.distance(palms[0]!(time).point, palms[1]!(time).point) <=
-        AutoMovieEngineFilmTolerance.SITE,
+      AutoMovieCoreVector3.distance(palms[0]!(time).point, palms[1]!(time).point) <=
+        AutoMovieCoreFilmTolerance.SITE,
       "the displayed right palms stay clasped",
     );
     for (const [index, read] of bones.entries())
       assert(
-        AutoMovieEngineVector3.distance(read(time)[elbow]!.worldPosition, bearings[index]!) <=
-          AutoMovieEngineFilmTolerance.SITE,
+        AutoMovieCoreVector3.distance(read(time)[elbow]!.worldPosition, bearings[index]!) <=
+          AutoMovieCoreFilmTolerance.SITE,
         "the displayed right elbow stays on the tabletop",
       );
   }
@@ -190,12 +190,12 @@ function checkFingers({ performance }: checkSceneTakes.IPlayed): void {
   const paper: IAutoMovieRigidTransform = requireSceneResult(performance.site("paper", "face")(write));
   const nib: IAutoMovieRigidTransform = requireSceneResult(performance.site("pen", "face")(write));
   const normal = (rotation: typeof paper.rotation) =>
-    AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+    AutoMovieCoreQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
   const onPlane = (point: typeof paper.position, site: typeof paper): boolean =>
-    Math.abs(AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(point, site.position),
+    Math.abs(AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(point, site.position),
       normal(site.rotation),
-    )) <= AutoMovieEngineFilmTolerance.SITE;
+    )) <= AutoMovieCoreFilmTolerance.SITE;
   assert(onPlane(nib.position, paper), "the pen nib lands on the writing surface");
   const start = requireSceneResult(performance.time({ of: "pen-turn", event: "start" }));
   const turned = requireSceneResult(performance.time({ of: "pen-turn", event: "regrasped" }));
@@ -203,7 +203,7 @@ function checkFingers({ performance }: checkSceneTakes.IPlayed): void {
   const before: IAutoMovieRigidTransform["rotation"] = requireSceneResult(prop(start)).rotation;
   const after: IAutoMovieRigidTransform["rotation"] = requireSceneResult(prop(turned)).rotation;
   assert(
-    Math.abs(AutoMovieEngineQuaternion.dot(before, after)) < 1 - 1e-6,
+    Math.abs(AutoMovieCoreQuaternion.dot(before, after)) < 1 - 1e-6,
     "the held pen changes its displayed orientation during the regrasp",
   );
 
@@ -212,12 +212,12 @@ function checkFingers({ performance }: checkSceneTakes.IPlayed): void {
   const guitar = named(performance.segments("gui"), "play");
   const phrase = cue(guitar, "note1");
   const thigh = guitar.context.body.surfaces.regions.thighFrontLeft;
-  const thighPoint = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(thigh);
-  const thighBone = AutoMovieEngineBoneIndex[thigh.bone];
+  const thighPoint = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(thigh);
+  const thighBone = AutoMovieCoreBoneIndex[thigh.bone];
   const lap: IAutoMovieRigidTransform = requireSceneResult(performance.site("guitar", "lap")(phrase));
   const posedThigh = performance.bones("gui")(phrase)[thighBone]!;
   assert(
-    AutoMovieEngineVector3.distance(lap.position, thighPoint(posedThigh)) <= AutoMovieEngineFilmTolerance.SITE,
+    AutoMovieCoreVector3.distance(lap.position, thighPoint(posedThigh)) <= AutoMovieCoreFilmTolerance.SITE,
     "the displayed guitar rim rests on the playing actor's thigh",
   );
   const thumb = AutoMovieMotionHumanHandFrame.prepareAt(performance, "wri", "right", "thumbPad");
@@ -262,12 +262,12 @@ function checkDinner({ performance }: checkSceneTakes.IPlayed): void {
   const mouthTime: number = eating.offset + mouth.time;
   for (const time of [loadTime, mouthTime])
     assert.ok(
-      AutoMovieEngineVector3.distance(portion(time).position, requireSceneResult(spoon(time)).position) <=
-        AutoMovieEngineFilmTolerance.SITE,
+      AutoMovieCoreVector3.distance(portion(time).position, requireSceneResult(spoon(time)).position) <=
+        AutoMovieCoreFilmTolerance.SITE,
       "the portion stays on the displayed spoon bowl",
     );
   assert.ok(
-    portion(mouthTime).position.y - portion(loadTime).position.y > AutoMovieEngineFilmTolerance.SITE,
+    portion(mouthTime).position.y - portion(loadTime).position.y > AutoMovieCoreFilmTolerance.SITE,
     "lifting the spoon carries the portion off the plate",
   );
 }
@@ -383,15 +383,15 @@ function checkThinkingHold(
     return pairs.map(({ name, hand, support }) => {
       const from = hand(bones);
       const to = support(bones);
-      const gap = AutoMovieEngineVector3.distance(from, to);
-      assert(gap <= AutoMovieEngineFilmTolerance.SITE, `${name} misses by ${gap} m at ${time} s`);
+      const gap = AutoMovieCoreVector3.distance(from, to);
+      assert(gap <= AutoMovieCoreFilmTolerance.SITE, `${name} misses by ${gap} m at ${time} s`);
       return [from, to];
     });
   }
 
   function locate(surface: IAutoMovieHumanoidSurfaces.IFrame) {
-    const place = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface);
-    const index = AutoMovieEngineBoneIndex[surface.bone];
+    const place = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface);
+    const index = AutoMovieCoreBoneIndex[surface.bone];
     return (bones: IAutoMovieResolvedBones) => place(bones[index]!);
   }
 }
@@ -444,7 +444,7 @@ function checkHipHold(
   assert(named(eve, "kneel").end <= ready, label + " touches after the kneel");
   assert(named(eve, "wipe").entryTime > relax, label + " wipes after the touch");
   const surface = body.surfaces.regions.hipRight;
-  const locate = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface);
+  const locate = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface);
   const colliders = AutoMovieMotionHumanPosture.prepareColliderDistance(body);
   const posed = performance.bones("eve");
   for (
@@ -457,9 +457,9 @@ function checkHipHold(
 
     // The visible hip is a physical patch. Read its central skin point on
     // the posed pelvis independently of the aim used to bring the hand in.
-    const hand = AutoMovieEngineBoneIndex.rightHand;
+    const hand = AutoMovieCoreBoneIndex.rightHand;
     const selected: IAutoMovieResolvedBones = Object.assign([], { [hand]: bones[hand] });
-    const point = locate(bones[AutoMovieEngineBoneIndex[surface.bone]]!);
+    const point = locate(bones[AutoMovieCoreBoneIndex[surface.bone]]!);
     const distance: number = colliders(selected)(point, point).distance;
     assert(
       distance <= 0 && distance >= -PRESS,

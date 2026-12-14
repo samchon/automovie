@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPutDownPlacement,
@@ -49,7 +49,7 @@ export function prepareHumanCustodyDemands(
     });
     if (!admitted.success) return [];
     const tool: IAutoMovieMotionHumanStrikingHeld.ITool = admitted.value;
-    const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareParent(
+    const frame: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareParent(
       tool.held!.frame,
     )(destination);
     return [

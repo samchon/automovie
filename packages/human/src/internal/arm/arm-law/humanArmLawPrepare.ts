@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineEnvelope,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreEnvelope,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmAxis,
@@ -193,8 +193,8 @@ function build(
     normal: AutoMovieVector3Tuple,
     surface: (s: number) => AutoMovieVector3Tuple,
   ): number {
-    return AutoMovieEngineSolidVector.dot(
-      AutoMovieEngineSolidVector.sub(surface(s), point),
+    return AutoMovieCoreSolidVector.dot(
+      AutoMovieCoreSolidVector.sub(surface(s), point),
       normal,
     );
   }
@@ -252,8 +252,8 @@ function build(
     for (let i: number = 0; i < BISECTIONS; i++) {
       const mid: number = (lo + hi) / 2;
       if (
-        AutoMovieEngineSolidVector.dot(
-          AutoMovieEngineSolidVector.sub(axis.at(mid), point),
+        AutoMovieCoreSolidVector.dot(
+          AutoMovieCoreSolidVector.sub(axis.at(mid), point),
           normal,
         ) > 0
       )
@@ -268,7 +268,7 @@ function build(
   // whatever the hand's scales.
   const handPrior: IAutoMovieHumanArmPrior.IHandPrior =
     HUMAN_ARM_PRIOR_PRIOR.hand;
-  const origin: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+  const origin: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
     wrist,
     humanHandMapHandPoint(shape.creaseCentre, hand, [0, 0, 0]),
   );
@@ -344,8 +344,8 @@ function build(
         c: IAutoMovieHumanLimbRootStrip.IJet,
         m: number,
       ): AutoMovieVector3Tuple => [
-        AutoMovieEngineSolidVector.norm(
-          AutoMovieEngineSolidVector.sub(ends[m]!.point, c.point),
+        AutoMovieCoreSolidVector.norm(
+          AutoMovieCoreSolidVector.sub(ends[m]!.point, c.point),
         ),
         0,
         0,
@@ -360,15 +360,15 @@ function build(
   // square plane by the quintic smoothstep, with no step in their slope or
   // curvature at either end.
   const level: AutoMovieVector3Tuple = [0, 1, 0];
-  const smooth = AutoMovieEngineEnvelope.prepareSmooth();
-  const smoother: (u: number) => number = AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
-  const squareOwn: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+  const smooth = AutoMovieCoreEnvelope.prepareSmooth();
+  const smoother: (u: number) => number = AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
+  const squareOwn: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
     axis.heading(ownWalk),
     -1,
   );
   function stripNormal(w: number): AutoMovieVector3Tuple {
     const x: number = smoother(w);
-    return AutoMovieEngineVector3.normalizeTuple([
+    return AutoMovieCoreVector3.normalizeTuple([
       level[0] + x * (squareOwn[0] - level[0]),
       level[1] + x * (squareOwn[1] - level[1]),
       level[2] + x * (squareOwn[2] - level[2]),
@@ -382,12 +382,12 @@ function build(
     if (q <= join) return square;
     if (q > qOwn) return stripNormal(wOf(q));
     const s: number = walkOf(q);
-    const bone: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+    const bone: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
       axis.heading(s),
       -1,
     );
     const w: number = smooth((q - join) / (WRIST_TURN * inputs.scale));
-    return AutoMovieEngineVector3.normalizeTuple([
+    return AutoMovieCoreVector3.normalizeTuple([
       square[0] + w * (bone[0] - square[0]),
       square[1] + w * (bone[1] - square[1]),
       square[2] + w * (bone[2] - square[2]),
@@ -464,19 +464,19 @@ function build(
     n: AutoMovieVector3Tuple,
   ): number {
     const u: AutoMovieVector3Tuple = humanHandVectorAcross([1, 0, 0], n);
-    const v: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(n, u);
+    const v: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(n, u);
     const walk: number = crossing(at, n);
     return humanHandVectorHull(
       Array.from(
         { length: GIRTH_PHASES },
         (_: unknown, i: number): [number, number] => {
-          const p: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+          const p: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
             cut(at, n, (HUMAN_HAND_VECTOR_TWO_PI * i) / GIRTH_PHASES, walk),
             at,
           );
           return [
-            AutoMovieEngineSolidVector.dot(p, u),
-            AutoMovieEngineSolidVector.dot(p, v),
+            AutoMovieCoreSolidVector.dot(p, u),
+            AutoMovieCoreSolidVector.dot(p, v),
           ];
         },
       ),

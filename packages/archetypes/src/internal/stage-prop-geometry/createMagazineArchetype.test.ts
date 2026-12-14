@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { createMagazineArchetype } from "./createMagazineArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -23,7 +23,7 @@ test("stands the body on its base with the feed lips at the top", (): void => {
   assert.deepEqual(magazine.affordance("feed").frame.translation, { x: 0, y: length, z: 0 });
   const base = magazine.affordance("base");
   assert.deepEqual(base.frame.translation, { x: 0, y: 0, z: 0 });
-  assert.ok(vclose(AutoMovieEngineQuaternion.rotateVector(base.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 }, 1e-12));
+  assert.ok(vclose(AutoMovieCoreQuaternion.rotateVector(base.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 }, 1e-12));
   const grip = magazine.affordance("grip");
   assert.equal(grip.frame.translation.y, length / 2);
   assert.equal(grip.aperture, width);

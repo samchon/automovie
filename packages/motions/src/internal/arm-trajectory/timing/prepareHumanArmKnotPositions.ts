@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import type {
   IHumanQuinticSegmentBoundary,
@@ -50,7 +50,7 @@ export function prepareHumanArmKnotPositions(
 ) => (t: number) => IHumanArmTrajectoryKnotPosition {
   const last: number = knots.length - 1;
   const segmentAt: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareSegment(
+    AutoMovieCoreKeyframeSearch.prepareSegment(
       knots.length,
       (index: number): number => knots[index]!,
       "next",

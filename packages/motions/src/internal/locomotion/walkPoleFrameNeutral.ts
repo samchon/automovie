@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IWalkPoleFrameHand } from "../pole-vault/IWalkPoleFrameHand";
@@ -16,7 +16,7 @@ import type { IWalkPoleFramePole } from "../pole-vault/IWalkPoleFramePole";
  */
 export function walkPoleFrameNeutral(pole: IWalkPoleFramePole): number {
   const hand: IWalkPoleFrameHand = pole.hands[0]!;
-  const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     hand.held.rotation,
     pole.axis,
   );
@@ -26,9 +26,9 @@ export function walkPoleFrameNeutral(pole: IWalkPoleFramePole): number {
         -1,
         Math.min(
           1,
-          -AutoMovieEngineVector3.dot(
+          -AutoMovieCoreVector3.dot(
             hand.proximal,
-            AutoMovieEngineVector3.normalize(along),
+            AutoMovieCoreVector3.normalize(along),
           ),
         ),
       ),

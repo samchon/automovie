@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePlanarGeometry,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePlanarGeometry,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -55,17 +55,17 @@ export function prepareHumanOnTop(
       const placed: ReturnType<NonNullable<typeof frame>> | undefined = frame?.(film);
       if (placed?.value === null && !placed.success) return { ...placed, value: null };
       const top: IAutoMovieRigidTransform = placed?.value ??
-        AutoMovieEngineRigidTransform.prepareCompose(reader.frame(film))(local);
+        AutoMovieCoreRigidTransform.prepareCompose(reader.frame(film))(local);
       function contains(): boolean {
-        const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(top.rotation, UP);
+        const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(top.rotation, UP);
         if (up.y < HUMAN_ON_TOP_LEVEL) return false;
-        const point: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
-          AutoMovieEngineRigidTransform.inverse(top),
+        const point: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(
+          AutoMovieCoreRigidTransform.inverse(top),
         )(query.point);
-        if (Math.abs(point.y) > AutoMovieEngineFilmTolerance.REFINEMENT) return false;
+        if (Math.abs(point.y) > AutoMovieCoreFilmTolerance.REFINEMENT) return false;
         return outline === undefined
           ? Math.abs(point.x) <= halfWidth && Math.abs(point.z) <= halfDepth
-          : AutoMovieEnginePlanarGeometry.pointInPolygon({ x: point.x, y: point.z }, outline);
+          : AutoMovieCorePlanarGeometry.pointInPolygon({ x: point.x, y: point.z }, outline);
       }
       const value: boolean = contains();
       return placed === undefined ? { success: true, value } : { ...placed, value };

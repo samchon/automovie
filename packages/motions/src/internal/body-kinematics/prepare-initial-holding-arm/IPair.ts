@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 
 /**
  * One reading of the holding arm at an abduction: the forearm's or the hand's
@@ -7,5 +7,5 @@ import { AutoMovieEnginePhysics } from "@automovie/engine";
 export interface IPair {
   first: number;
   second: number;
-  contact: ReturnType<typeof AutoMovieEnginePhysics.prepareShapePairContact>;
+  contact: ReturnType<typeof AutoMovieCorePhysics.prepareShapePairContact>;
 }

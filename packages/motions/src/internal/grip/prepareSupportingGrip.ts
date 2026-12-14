@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -76,7 +76,7 @@ export function prepareSupportingGrip(
           value: {
             posture,
             frame,
-            site: AutoMovieEngineRigidTransform.prepareCompose(frame)(local),
+            site: AutoMovieCoreRigidTransform.prepareCompose(frame)(local),
             reader: { prop, frame: (): IAutoMovieRigidTransform => frame },
           },
         },

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -95,8 +95,8 @@ export function prepareHumanMountOffSupportsFeet(
     const knee: IAutoMovieResolvedBone | undefined =
       bones[
         side === "left"
-          ? AutoMovieEngineBoneIndex.leftLowerLeg
-          : AutoMovieEngineBoneIndex.rightLowerLeg
+          ? AutoMovieCoreBoneIndex.leftLowerLeg
+          : AutoMovieCoreBoneIndex.rightLowerLeg
       ];
     if (knee === undefined) continue;
     const measured: ReturnType<typeof prepareHumanMountOffSupportsMaterial> = prepareHumanMountOffSupportsMaterial(

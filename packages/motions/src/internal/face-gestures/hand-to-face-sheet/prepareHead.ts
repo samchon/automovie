@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -38,7 +38,7 @@ export function prepareHead(
   const lay: ReturnType<typeof prepareLay> = prepareLay(context, side);
   return (posture: IAutoMovieMotionHumanPosture): number => {
     const seen: ISight = sight(posture);
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       lay(posture, seen).point,
       seen.eyes,
     );

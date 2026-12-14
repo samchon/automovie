@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionError,
@@ -96,7 +96,7 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
   const groundLevel: boolean =
     contact.target.type === "surface" ||
     (still?.value !== undefined &&
-      Math.abs(still.value.position.y) <= AutoMovieEngineFilmTolerance.SITE);
+      Math.abs(still.value.position.y) <= AutoMovieCoreFilmTolerance.SITE);
   if (groundLevel && contact.kind !== "grip" &&
       shaped.region !== undefined && support.kind === "ground") {
     const bearing: IAutoMovieHumanoidSurfaces.IFrame =

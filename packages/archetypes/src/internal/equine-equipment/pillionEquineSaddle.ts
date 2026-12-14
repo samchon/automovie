@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -29,12 +29,12 @@ export function pillionEquineSaddle(
   const top: number = rig.back + EQUINE_SADDLE_PILLION.thick;
   builder.box(
     "pillionPad",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       EQUINE_SADDLE_SEAT_WIDTH,
       EQUINE_SADDLE_PILLION.thick,
       EQUINE_SADDLE_PILLION.depth,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       top - EQUINE_SADDLE_PILLION.thick / 2,
       front - EQUINE_SADDLE_PILLION.depth / 2,
@@ -45,7 +45,7 @@ export function pillionEquineSaddle(
     id: "pillion",
     kind: "seat",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, top, front),
+      AutoMovieCoreVector3.create(0, top, front),
     ),
     extent: null,
     depth: EQUINE_SADDLE_PILLION.depth,

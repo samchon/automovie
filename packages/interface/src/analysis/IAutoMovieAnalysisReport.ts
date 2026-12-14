@@ -5,7 +5,7 @@ import type { IAutoMovieAnalysisGap } from "./IAutoMovieAnalysisGap";
  * A bounded verdict over every analysis run of one design revision.
  *
  * One row per domain, and at most the caller-selected positive gap bound,
- * defaulting to `AutoMovieEngineAnalysisReportMaxGaps` (16). `omittedGaps`
+ * defaulting to `AutoMovieCoreAnalysisReportMaxGaps` (16). `omittedGaps`
  * counts gaps beyond the bound.
  *
  * A required unanswered domain, superseded revision or unavailable metric

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionBallistic,
-  AutoMovieEnginePhysicalProjectile,
-} from "@automovie/engine";
+  AutoMovieCoreMotionBallistic,
+  AutoMovieCorePhysicalProjectile,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionInterval,
@@ -23,8 +23,8 @@ import { prepareFractureLeg } from "./prepareFractureLeg";
 /**
  * Drop the staged pieces from rest and hold each one at its floor contact.
  *
- * @see AutoMovieEngineMotionBallistic.prepareFlight
- * @see AutoMovieEnginePhysicalProjectile.firstPlaneContact
+ * @see AutoMovieCoreMotionBallistic.prepareFlight
+ * @see AutoMovieCorePhysicalProjectile.firstPlaneContact
  */
 export function fractureSettle(
   props: AutoMovieMotionProp.IFractureFall,
@@ -65,7 +65,7 @@ export function fractureSettle(
           ),
         };
   }
-  const leg: AutoMovieEngineMotionBallistic.IFlightLeg = flight.value;
+  const leg: AutoMovieCoreMotionBallistic.IFlightLeg = flight.value;
   const rotation: IAutoMovieRigidTransform["rotation"] = {
     ...frame.rotation,
   };
@@ -88,8 +88,8 @@ export function fractureSettle(
       continue;
     }
     const contact: ReturnType<
-      typeof AutoMovieEnginePhysicalProjectile.firstPlaneContact
-    > = AutoMovieEnginePhysicalProjectile.firstPlaneContact(
+      typeof AutoMovieCorePhysicalProjectile.firstPlaneContact
+    > = AutoMovieCorePhysicalProjectile.firstPlaneContact(
       leg,
       [floor.value],
       {
@@ -162,11 +162,11 @@ export function fractureSettle(
     contacts: Object.freeze(contacts),
     at: (t: number): readonly AutoMovieMotionProp.IFracturePiecePlacement[] | null => {
       if (t < start) return null;
-      const falling: AutoMovieEngineMotionBallistic.IFlightLegState | null =
+      const falling: AutoMovieCoreMotionBallistic.IFlightLegState | null =
         t < last ? leg.at(t - start) : null;
       return landings.map(
         ({ shard, time, height }): AutoMovieMotionProp.IFracturePiecePlacement => {
-          const moving: AutoMovieEngineMotionBallistic.IFlightLegState | null =
+          const moving: AutoMovieCoreMotionBallistic.IFlightLegState | null =
             t < time ? falling : null;
           // Rounding near the cue cannot move a sample past its support.
           const y: number =

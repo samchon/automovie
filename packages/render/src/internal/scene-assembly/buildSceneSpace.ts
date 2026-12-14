@@ -1,4 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import type {
   IAutoMovieSpace,
   IAutoMovieTessellation,
@@ -25,7 +25,7 @@ export function buildSceneSpace(space: IAutoMovieSpace): THREE.Group {
     // A footprint that encloses no area tessellates to nothing and draws no
     // mesh.
     const tessellation: IAutoMovieTessellation | null =
-      AutoMovieEngineGeometry.tessellateSurface(surface);
+      AutoMovieCoreGeometry.tessellateSurface(surface);
     if (tessellation === null) continue;
     const geometry: THREE.BufferGeometry = writeTessellationGeometry(
       new THREE.BufferGeometry(),

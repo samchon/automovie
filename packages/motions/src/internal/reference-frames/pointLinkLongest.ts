@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieBone } from "@automovie/interface";
 
 /**
@@ -14,8 +14,8 @@ export function pointLinkLongest(
       child: IAutoMovieBone,
     ): IAutoMovieBone | undefined =>
       far === undefined ||
-      AutoMovieEngineVector3.length(child.rest.translation) >
-        AutoMovieEngineVector3.length(far.rest.translation)
+      AutoMovieCoreVector3.length(child.rest.translation) >
+        AutoMovieCoreVector3.length(far.rest.translation)
         ? child
         : far,
     undefined,

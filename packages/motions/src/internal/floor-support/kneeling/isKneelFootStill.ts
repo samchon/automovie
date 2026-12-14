@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { IKneelFootKey } from "./IKneelFootKey";
 import { STILL } from "./is-kneel-foot-still/STILL";
@@ -11,8 +11,8 @@ import { STILL } from "./is-kneel-foot-still/STILL";
  */
 export function isKneelFootStill(from: IKneelFootKey, to: IKneelFootKey): boolean {
   return (
-    AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(from.at, to.at),
+    AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(from.at, to.at),
     ) <= STILL
   );
 }

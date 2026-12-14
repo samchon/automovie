@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -47,12 +47,12 @@ export function prepareHumanFootAt(
       heading,
       roll,
     )(pitch);
-    const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const offset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       rotation,
       local(toes),
     );
     return (at: IAutoMovieVector3): IAutoMovieMotionHumanFoot.IPlacement => ({
-      ankle: AutoMovieEngineVector3.subtract(at, offset),
+      ankle: AutoMovieCoreVector3.subtract(at, offset),
       rotation: { ...rotation },
     });
   };

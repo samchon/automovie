@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -42,8 +42,8 @@ export function createSnorkelArchetype(
   builder.rod(
     "barrel",
     0.011,
-    AutoMovieEngineVector3.create(0.04, 0, -0.03),
-    AutoMovieEngineVector3.create(0.04, d.length, -0.03),
+    AutoMovieCoreVector3.create(0.04, 0, -0.03),
+    AutoMovieCoreVector3.create(0.04, d.length, -0.03),
     {
       color: "#f2c230",
     },
@@ -51,8 +51,8 @@ export function createSnorkelArchetype(
   builder.rod(
     "mouthpiece",
     0.011,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0.04, 0, -0.03),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0.04, 0, -0.03),
     {
       color: "#1f2a36",
     },
@@ -61,9 +61,9 @@ export function createSnorkelArchetype(
     id: "wear",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -71,7 +71,7 @@ export function createSnorkelArchetype(
     id: "top",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0.04, d.length, -0.03),
+      AutoMovieCoreVector3.create(0.04, d.length, -0.03),
     ),
     extent: null,
   });

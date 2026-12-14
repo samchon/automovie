@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -56,8 +56,8 @@ export function bearingLoad(
   const { body }: IAutoMovieMotionHumanActionContext = context;
   // VRM 1.0 allows either chest bone to be absent and requires the spine.
   const upper: AutoMovieHumanoidBone =
-    body.bones[AutoMovieEngineBoneIndex.upperChest]?.bone ??
-    body.bones[AutoMovieEngineBoneIndex.chest]?.bone ??
+    body.bones[AutoMovieCoreBoneIndex.upperChest]?.bone ??
+    body.bones[AutoMovieCoreBoneIndex.chest]?.bone ??
     "spine";
   const posture: ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> =
     prepareHumanBeneathObservation(context)(time);
@@ -66,9 +66,9 @@ export function bearingLoad(
     "hips",
     upper,
   ])(posture.value);
-  const trunk: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    bones[AutoMovieEngineBoneIndex[upper]]!.worldPosition,
-    bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
+  const trunk: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+    bones[AutoMovieCoreBoneIndex[upper]]!.worldPosition,
+    bones[AutoMovieCoreBoneIndex.hips]!.worldPosition,
   );
   const upperMass: number = model.segments.reduce(
     (sum: number, segment: IAutoMovieResolveCenterOfMass.ISegment): number =>

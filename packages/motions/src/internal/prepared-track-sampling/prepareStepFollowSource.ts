@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -180,15 +180,15 @@ export function prepareStepFollowSource(
   const heading: IAutoMovieQuaternion = humanPostureHeading(
     context.entry.posture,
   );
-  const forward: IAutoMovieVector3 = AutoMovieEngineVector3.fromHeading(
+  const forward: IAutoMovieVector3 = AutoMovieCoreVector3.fromHeading(
     context.entry.posture.yaw,
   );
-  const { REFINEMENT, REFINEMENT_ANGLE } = AutoMovieEngineFilmTolerance;
-  const angle: number = REFINEMENT_ANGLE * AutoMovieEngineQuaternion.DEG2RAD;
+  const { REFINEMENT, REFINEMENT_ANGLE } = AutoMovieCoreFilmTolerance;
+  const angle: number = REFINEMENT_ANGLE * AutoMovieCoreQuaternion.DEG2RAD;
   const readRotation = prepareReadPreparedRotation(root.rotation);
   if (root.rotation.coefficients.some((value): boolean => value !== 0) ||
       root.rotation.times.some((time): boolean =>
-        AutoMovieEngineQuaternion.angle(heading, readRotation(time)) > angle,
+        AutoMovieCoreQuaternion.angle(heading, readRotation(time)) > angle,
       ))
     return refuse("the walk changes heading or differs from the follower's entry heading");
   let progress: number = 0;
@@ -198,26 +198,26 @@ export function prepareStepFollowSource(
     if (!lift.name.includes("ToeOff") || land.name.replace(/(?:Heel|Forefoot)Strike/, "ToeOff") !== lift.name ||
         lift.time >= land.time || (i > 0 && swings[i - 2]!.name.startsWith(lift.name.slice(0, lift.name.indexOf("ToeOff")))))
       return refuse("the foot events do not alternate through a complete walking step");
-    const displaced: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
-      AutoMovieEngineVector3.subtract(readRoot(land.time), first),
+    const displaced: IAutoMovieVector3 = AutoMovieCoreVector3.horizontal(
+      AutoMovieCoreVector3.subtract(readRoot(land.time), first),
     );
-    const along: number = AutoMovieEngineVector3.dot(forward, displaced);
+    const along: number = AutoMovieCoreVector3.dot(forward, displaced);
     if (along < progress - REFINEMENT ||
-        AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(forward, displaced)) > REFINEMENT)
+        AutoMovieCoreVector3.length(AutoMovieCoreVector3.cross(forward, displaced)) > REFINEMENT)
       return refuse("the heel strikes do not advance on a straight path");
     progress = along;
   }
   if (progress <= REFINEMENT || root.position.times.at(-1)! > swings.at(-1)!.time)
     return refuse("the root does not settle at the last heel strike");
   const across: IAutoMovieVector3 = { x: forward.z, y: 0, z: -forward.x };
-  const stance: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const stance: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     context.entry.feet.left.ankle,
     context.entry.feet.right.ankle,
   );
-  const halfStance: number = Math.abs(AutoMovieEngineVector3.dot(across, stance)) / 2;
+  const halfStance: number = Math.abs(AutoMovieCoreVector3.dot(across, stance)) / 2;
   const { times, degree, coefficients } = root.position;
   const powers: number = degree + 1;
-  const centre: number = AutoMovieEngineVector3.dot(across, first);
+  const centre: number = AutoMovieCoreVector3.dot(across, first);
   // The triangle inequality in unit segment time bounds the entire sway.
   for (let i: number = 0; i + 1 < times.length; ++i) {
     const x: number = i * 3 * powers;
@@ -233,7 +233,7 @@ export function prepareStepFollowSource(
     if (lateral > halfStance + REFINEMENT)
       return refuse("the root leaves its straight walking corridor between heel strikes");
   }
-  const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const shift: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     context.entry.posture.root,
     first,
   );
@@ -262,18 +262,18 @@ export function prepareStepFollowSource(
     ))
       return refuse(`another joint track overwrites the ${side} leg`);
     const entered = context.entry.feet[side];
-    const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const ankle: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       prepareReadPreparedVector(leg.position)(root.start),
       shift,
     );
-    if (AutoMovieEngineVector3.distance(entered.ankle, ankle) > REFINEMENT ||
-        AutoMovieEngineQuaternion.angle(entered.rotation, prepareReadPreparedRotation(leg.rotation)(root.start)) > angle)
+    if (AutoMovieCoreVector3.distance(entered.ankle, ankle) > REFINEMENT ||
+        AutoMovieCoreQuaternion.angle(entered.rotation, prepareReadPreparedRotation(leg.rotation)(root.start)) > angle)
       return refuse(`the ${side} foot does not enter on the corresponding footprint`);
     tracks.push(leg, toe);
   }
   const clear: ReturnType<typeof walkClear> = walkClear({
     ...context,
-    params: { to: AutoMovieEngineVector3.add(last, shift) },
+    params: { to: AutoMovieCoreVector3.add(last, shift) },
   });
   if (!clear.success) return clear;
 

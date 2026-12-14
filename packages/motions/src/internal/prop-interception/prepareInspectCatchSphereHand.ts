@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -35,9 +35,9 @@ export function prepareInspectCatchSphereHand(
     side,
   );
   if (!hasCatchSpherePalmCollider(body, socket)) return (): undefined => undefined;
-  const index: number = AutoMovieEngineBoneIndex[socket.bone];
+  const index: number = AutoMovieCoreBoneIndex[socket.bone];
   const place =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       socket,
     );
   const distance = prepareHumanCollidersDistance(body);
@@ -49,14 +49,14 @@ export function prepareInspectCatchSphereHand(
     const hand: IAutoMovieResolvedBone | undefined = bones[index];
     if (hand === undefined) return undefined;
     const pad: ReturnType<typeof place> = place(hand);
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const toward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       centre,
       pad.point,
     );
-    const length: number = AutoMovieEngineVector3.length(toward);
+    const length: number = AutoMovieCoreVector3.length(toward);
     if (length === 0) return undefined;
     const facing: number =
-      AutoMovieEngineVector3.dot(toward, pad.normal) / length;
+      AutoMovieCoreVector3.dot(toward, pad.normal) / length;
     const palmGap: number =
       distance(listResolvedBones([hand]))(centre).distance - radius;
     if (

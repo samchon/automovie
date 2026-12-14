@@ -16,7 +16,7 @@ export namespace AutoMovieArchetypeSnake {
    * The body is `SEGMENTS` links of equal length. The head's link rides the
    * model's root; each later link hangs on a hinge, `segment1` to
    * `segment11`, at its joint with the link ahead, about `+Y`, riding the
-   * hinge ahead of it. `AutoMovieEngineEntity.fromModel(snake)` lowers them
+   * hinge ahead of it. `AutoMovieCoreEntity.fromModel(snake)` lowers them
    * to the rig's chain in that order, and `AutoMovieMotionSnake.serpentine`
    * prepares its wave on `SEGMENTS` links of `length / SEGMENTS`. A ball
    * closes each joint, so a bent body reads continuous. The mass is the

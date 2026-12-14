@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLimits,
@@ -44,11 +44,11 @@ export function prepareTurning(
     0,
   );
   return (gap: IGap): number | null => {
-    const r: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const r: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       gap.shoulder,
       gap.pivot,
     );
-    const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const v: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       gap.target,
       gap.pivot,
     );

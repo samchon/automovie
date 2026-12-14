@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
@@ -26,22 +26,22 @@ export function prepareHumanFootOffset(
   side: AutoMovieHumanSide,
   point: HumanFootOffsetPreparePoint,
 ): (toes?: number) => IAutoMovieVector3 {
-  const index: number = AutoMovieEngineBoneIndex[`${side}Foot`];
+  const index: number = AutoMovieCoreBoneIndex[`${side}Foot`];
   const foot: IAutoMovieVector3 = body.rest[index]!;
   if (point === "mtp") {
-    const joint: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      body.rest[AutoMovieEngineBoneIndex[`${side}Toes`]]!,
+    const joint: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      body.rest[AutoMovieCoreBoneIndex[`${side}Toes`]]!,
       foot,
     );
     return (): IAutoMovieVector3 => ({ ...joint });
   }
   const socket: IAutoMovieHumanoidSurfaces.IFrame =
     body.surfaces.sockets[`${point}${side === "left" ? "Left" : "Right"}`];
-  const owner: number = AutoMovieEngineBoneIndex[socket.bone];
+  const owner: number = AutoMovieCoreBoneIndex[socket.bone];
   const local: IAutoMovieVector3 = socket.point;
   if (owner === index) return (): IAutoMovieVector3 => local;
   const read: ReturnType<typeof prepareHumanFootOffsetArticulated> = prepareHumanFootOffsetArticulated(
-    AutoMovieEngineVector3.subtract(body.rest[owner]!, foot),
+    AutoMovieCoreVector3.subtract(body.rest[owner]!, foot),
     local,
   );
   return (toes: number = 0): IAutoMovieVector3 => read(toes);

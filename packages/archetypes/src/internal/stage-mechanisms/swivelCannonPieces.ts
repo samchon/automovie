@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IArchetypeBuilderTypesOptions } from "../model-assembly/IArchetypeBuilderTypesOptions";
@@ -25,8 +25,8 @@ export function swivelCannonPieces(builder: CannonPiecesBuilder, d: CannonPieces
   builder.rod(
     "pin",
     outer / 2,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, e.pin, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, e.pin, 0),
     iron,
   );
   for (const [side, sign] of [
@@ -36,31 +36,31 @@ export function swivelCannonPieces(builder: CannonPiecesBuilder, d: CannonPieces
     builder.rod(
       `yoke-${side}`,
       outer / 4,
-      AutoMovieEngineVector3.create(0, e.pin, 0),
-      AutoMovieEngineVector3.create((sign * e.spread) / 2, axis, 0),
+      AutoMovieCoreVector3.create(0, e.pin, 0),
+      AutoMovieCoreVector3.create((sign * e.spread) / 2, axis, 0),
       iron,
     );
   builder.rod(
     "tube",
     outer,
-    AutoMovieEngineVector3.create(0, axis, -length / 2),
-    AutoMovieEngineVector3.create(0, axis, length / 2),
+    AutoMovieCoreVector3.create(0, axis, -length / 2),
+    AutoMovieCoreVector3.create(0, axis, length / 2),
     { color: "#8c6a3a" },
   );
   builder.rod(
     "tiller",
     outer / 3,
-    AutoMovieEngineVector3.create(0, axis, -length / 2),
-    AutoMovieEngineVector3.create(0, axis, -length / 2 - e.tiller),
+    AutoMovieCoreVector3.create(0, axis, -length / 2),
+    AutoMovieCoreVector3.create(0, axis, -length / 2 - e.tiller),
     { color: "#6b5a3e" },
   );
   builder.affordance({
     id: "traverse",
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, e.pin, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, e.pin, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     travel: 180,
@@ -71,9 +71,9 @@ export function swivelCannonPieces(builder: CannonPiecesBuilder, d: CannonPieces
     id: "elevation",
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, axis, 0),
-      AutoMovieEngineVector3.create(-1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, axis, 0),
+      AutoMovieCoreVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     travel: e.tilt,
@@ -86,9 +86,9 @@ export function swivelCannonPieces(builder: CannonPiecesBuilder, d: CannonPieces
     kind: "socket",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, axis, length / 2),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, axis, length / 2),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     rides: "elevation",
@@ -98,13 +98,13 @@ export function swivelCannonPieces(builder: CannonPiecesBuilder, d: CannonPieces
     kind: "socket",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         axis + outer,
         -length / 2 + length * CANNON_PIECES_ESTIMATES.vent,
       ),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     rides: "elevation",
@@ -114,9 +114,9 @@ export function swivelCannonPieces(builder: CannonPiecesBuilder, d: CannonPieces
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, axis, -length / 2 - e.tiller / 2),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, axis, -length / 2 - e.tiller / 2),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",

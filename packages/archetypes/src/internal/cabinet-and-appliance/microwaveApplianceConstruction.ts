@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { APPLIANCE_CONSTRUCTION_DARK } from "./APPLIANCE_CONSTRUCTION_DARK";
@@ -40,20 +40,20 @@ export function microwaveApplianceConstruction(builder: ApplianceConstructionBui
   ] as const)
     builder.box(
       id,
-      AutoMovieEngineVector3.create(wall + cw, wall, shell),
-      AutoMovieEngineVector3.create(left + (wall + cw) / 2, y, shell / 2),
+      AutoMovieCoreVector3.create(wall + cw, wall, shell),
+      AutoMovieCoreVector3.create(left + (wall + cw) / 2, y, shell / 2),
       { color: APPLIANCE_CONSTRUCTION_WHITE },
     );
   builder.box(
     "side",
-    AutoMovieEngineVector3.create(wall, ch, shell),
-    AutoMovieEngineVector3.create(left + wall / 2, height / 2, shell / 2),
+    AutoMovieCoreVector3.create(wall, ch, shell),
+    AutoMovieCoreVector3.create(left + wall / 2, height / 2, shell / 2),
     { color: APPLIANCE_CONSTRUCTION_WHITE },
   );
   builder.box(
     "back",
-    AutoMovieEngineVector3.create(cw, ch, back),
-    AutoMovieEngineVector3.create(centre, height / 2, back / 2),
+    AutoMovieCoreVector3.create(cw, ch, back),
+    AutoMovieCoreVector3.create(centre, height / 2, back / 2),
     {
       color: APPLIANCE_CONSTRUCTION_WHITE,
     },
@@ -61,14 +61,14 @@ export function microwaveApplianceConstruction(builder: ApplianceConstructionBui
   const panel: number = width - wall - cw;
   builder.box(
     "panel",
-    AutoMovieEngineVector3.create(panel, height, depth),
-    AutoMovieEngineVector3.create(width / 2 - panel / 2, height / 2, depth / 2),
+    AutoMovieCoreVector3.create(panel, height, depth),
+    AutoMovieCoreVector3.create(width / 2 - panel / 2, height / 2, depth / 2),
     { color: APPLIANCE_CONSTRUCTION_DARK },
   );
   builder.box(
     "door-leaf",
-    AutoMovieEngineVector3.create(wall + cw, height, door),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(wall + cw, height, door),
+    AutoMovieCoreVector3.create(
       left + (wall + cw) / 2,
       height / 2,
       shell + door / 2,
@@ -79,7 +79,7 @@ export function microwaveApplianceConstruction(builder: ApplianceConstructionBui
     id: "door",
     kind: "hinge",
     frame: sideHingeApplianceConstruction(
-      AutoMovieEngineVector3.create(left, height / 2, depth),
+      AutoMovieCoreVector3.create(left, height / 2, depth),
       -1,
     ),
     extent: null,
@@ -89,7 +89,7 @@ export function microwaveApplianceConstruction(builder: ApplianceConstructionBui
     id: "floor",
     kind: "stack-top",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(centre, wall, back + cd / 2),
+      AutoMovieCoreVector3.create(centre, wall, back + cd / 2),
     ),
     extent: rectangleApplianceConstruction(cw, cd),
   });
@@ -97,7 +97,7 @@ export function microwaveApplianceConstruction(builder: ApplianceConstructionBui
     id: "top",
     kind: "stack-top",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, depth / 2),
+      AutoMovieCoreVector3.create(0, height, depth / 2),
     ),
     extent: rectangleApplianceConstruction(width, depth),
   });

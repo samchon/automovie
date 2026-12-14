@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineNaturalSpline,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreNaturalSpline,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanHeadCompiled,
   IAutoMovieHumanHeadNoseFrame,
@@ -24,20 +24,20 @@ export function humanHeadNoseBridgePrepareRidge(
 ): (frame: IAutoMovieHumanHeadNoseFrame.IFrame, a: number) => number {
   const nasion: number = knots[0]!;
   const smoother: (ratio: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+    AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
   return (frame: IAutoMovieHumanHeadNoseFrame.IFrame, a: number): number => {
     const v: number = frame.v;
     return v > nasion && v < 1
       ? Math.max(
           0,
-          AutoMovieEngineNaturalSpline.evaluate(compiled.profile, v),
+          AutoMovieCoreNaturalSpline.evaluate(compiled.profile, v),
         ) *
           smoother((1 - v) / HUMAN_HEAD_NOSE_BRIDGE_ROOT) *
           frame.lead *
           humanHeadMathBell(
             a /
               (frame.width *
-                AutoMovieEngineNaturalSpline.evaluate(compiled.dorsum, v)),
+                AutoMovieCoreNaturalSpline.evaluate(compiled.dorsum, v)),
           )
       : 0;
   };

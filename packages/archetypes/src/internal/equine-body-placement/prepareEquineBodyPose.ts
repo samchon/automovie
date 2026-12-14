@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieArticulatedRigReader,
@@ -48,7 +48,7 @@ export function prepareEquineBodyPose<Id extends string, D extends string>(
   const carriers = admitQuadrupedCarriage(animal, record.value.species);
   if (!carriers.success) return carriers;
   const reader: IAutoMovieArticulatedRigReader<AutoMovieArchetypeQuadrupedBody.Bone> =
-    AutoMovieEngineKinematics.prepareArticulatedRig(
+    AutoMovieCoreKinematics.prepareArticulatedRig(
       prepareOfQuadrupedSkeletonArchetype(animal)(animal),
     );
   // The reader lists its links in its own order; the rest frames are at the skeleton's places.
@@ -79,9 +79,9 @@ export function prepareEquineBodyPose<Id extends string, D extends string>(
         (bone: AutoMovieArchetypeQuadrupedBody.Bone): IAutoMovieVector3 =>
           rest[QUADRUPED_SKELETON_INDEX[bone]]!.translation,
       ),
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         last.translation,
-        AutoMovieEngineQuaternion.rotateVector(last.rotation, {
+        AutoMovieCoreQuaternion.rotateVector(last.rotation, {
           x: 0,
           y: length,
           z: 0,
@@ -135,23 +135,23 @@ export function prepareEquineBodyPose<Id extends string, D extends string>(
     const source: readonly IAutoMovieVector3[] = chains[limb];
     if (state.kind === "folded")
       return foldEquineBodyPose(state.chain, state.turns);
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       trunk.rotation,
     );
     return solvers[limb]
       .oriented(
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           inverse,
           state.direction ??
-            AutoMovieEngineVector3.subtract(source[4]!, source[3]!),
+            AutoMovieCoreVector3.subtract(source[4]!, source[3]!),
         ),
         true,
       )
       .solve(
         source[0]!,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           inverse,
-          AutoMovieEngineVector3.subtract(state.anchor, trunk.translation),
+          AutoMovieCoreVector3.subtract(state.anchor, trunk.translation),
         ),
         state.fold,
       );
@@ -189,7 +189,7 @@ export function prepareEquineBodyPose<Id extends string, D extends string>(
       )
         throw new RangeError(`The ${limb}'s terminal part is not a bar`);
       const unit: IAutoMovieVector3 =
-        AutoMovieEngineVector3.normalize(direction);
+        AutoMovieCoreVector3.normalize(direction);
       return geometry.shape.type === "capsule"
         ? geometry.shape.radius
         : geometry.shape.radius * Math.hypot(unit.x, unit.z);
@@ -210,8 +210,8 @@ export function prepareEquineBodyPose<Id extends string, D extends string>(
       if (goal.tail !== undefined && goal.tail !== 0)
         curlQuadrupedTail(
           posed,
-          AutoMovieEngineQuaternion.prepareAxisAngle(
-            AutoMovieEngineQuaternion.rotateVector(goal.trunk.rotation, EQUINE_LATERAL),
+          AutoMovieCoreQuaternion.prepareAxisAngle(
+            AutoMovieCoreQuaternion.rotateVector(goal.trunk.rotation, EQUINE_LATERAL),
           )(goal.tail),
         ).forEach((frame: IAutoMovieTransform, k: number): void => {
           posed[QUADRUPED_SKELETON_INDEX[AutoMovieArchetypeQuadrupedBody.TAIL[k]!]] = frame;
@@ -239,17 +239,17 @@ export function prepareEquineBodyPose<Id extends string, D extends string>(
           (bone: AutoMovieArchetypeQuadrupedBody.Bone, k: number): void => {
             const frame: IAutoMovieTransform = rest[QUADRUPED_SKELETON_INDEX[bone]]!;
             const turn: IAutoMovieQuaternion =
-              AutoMovieEngineMath.rotationBetween(
-                AutoMovieEngineVector3.subtract(source[k + 1]!, source[k]!),
-                AutoMovieEngineVector3.subtract(solved[k + 1]!, solved[k]!),
+              AutoMovieCoreMath.rotationBetween(
+                AutoMovieCoreVector3.subtract(source[k + 1]!, source[k]!),
+                AutoMovieCoreVector3.subtract(solved[k + 1]!, solved[k]!),
               );
             posed[QUADRUPED_SKELETON_INDEX[bone]] = AutoMovieArchetypeFrame.move(
               goal.trunk,
               {
                 ...frame,
                 translation: { ...solved[k]! },
-                rotation: AutoMovieEngineQuaternion.normalize(
-                  AutoMovieEngineQuaternion.multiply(turn, frame.rotation),
+                rotation: AutoMovieCoreQuaternion.normalize(
+                  AutoMovieCoreQuaternion.multiply(turn, frame.rotation),
                 ),
               },
             );

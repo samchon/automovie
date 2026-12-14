@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieBone,
   IAutoMoviePhysicalSimulationInput,
@@ -42,7 +42,7 @@ export function reachHumanSimulation(
     (
       sum: number,
       impulse: IAutoMoviePhysicalSimulationInput.IInput["impulses"][number],
-    ): number => sum + AutoMovieEngineVector3.length(impulse.impulse),
+    ): number => sum + AutoMovieCoreVector3.length(impulse.impulse),
     0,
   );
   let speed: number = 0;
@@ -71,8 +71,8 @@ export function reachHumanSimulation(
       if (last !== undefined)
         speed = Math.max(
           speed,
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(position, last),
+          AutoMovieCoreVector3.length(
+            AutoMovieCoreVector3.subtract(position, last),
           ) * rate,
         );
       last = position;

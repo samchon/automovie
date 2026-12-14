@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionTake } from "@automovie/engine";
+import { AutoMovieCoreMotionTake } from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieMotionTake,
@@ -92,7 +92,7 @@ export async function prepareMotionTake(
     if (!originalCut.success) return { ...originalCut, value: originalCut.value === null ? null : { cut: originalCut.value } };
     warnings.push(...(originalCut.warnings ?? []));
     parentCut = originalCut.value;
-    AutoMovieEngineMotionTake.verifyMotionTake(original.take, {
+    AutoMovieCoreMotionTake.verifyMotionTake(original.take, {
       production: parent.production,
       take: parent.take,
       anchor: parentCut.anchor,
@@ -107,7 +107,7 @@ export async function prepareMotionTake(
   const parentAnchor: IAutoMovieMotionTakeAnchor | undefined =
     parentCut?.anchor;
   const selection:
-    | Parameters<typeof AutoMovieEngineMotionTake.resolveMotionTakeAnchor>[2]
+    | Parameters<typeof AutoMovieCoreMotionTake.resolveMotionTakeAnchor>[2]
     | undefined =
     parentAnchor ??
     saved?.anchor ??
@@ -145,7 +145,7 @@ export async function prepareMotionTake(
         "Keep the original anchor while changing only the eligible continuation.")],
       ...(warnings.length !== 0 ? { warnings } : {}),
     };
-  const take: IAutoMovieMotionTake = AutoMovieEngineMotionTake.admitMotionTake({
+  const take: IAutoMovieMotionTake = AutoMovieCoreMotionTake.admitMotionTake({
     version: 1,
     production: recipe.production,
     take: recipe.take,
@@ -155,7 +155,7 @@ export async function prepareMotionTake(
     provenance,
     ...(lineage === undefined ? {} : { parent: lineage }),
   });
-  if (saved) AutoMovieEngineMotionTake.verifyMotionTake(saved, take);
+  if (saved) AutoMovieCoreMotionTake.verifyMotionTake(saved, take);
   return {
     success: true,
     value: {

@@ -1,4 +1,4 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
+import { AutoMovieCoreNaturalSpline } from "@automovie/core";
 import type {
   IAutoMovieHumanHeadCompiled,
   IAutoMovieHumanHeadPrior,
@@ -22,11 +22,11 @@ export function humanHeadLandmarksCompile(
 ): IAutoMovieHumanHeadCompiled {
   return {
     prior,
-    profile: AutoMovieEngineNaturalSpline.create(
+    profile: AutoMovieCoreNaturalSpline.create(
       prior.face.profileKnots,
       prior.face.profile,
     ),
-    dorsum: AutoMovieEngineNaturalSpline.create(
+    dorsum: AutoMovieCoreNaturalSpline.create(
       prior.face.profileKnots,
       prior.face.dorsum,
     ),

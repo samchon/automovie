@@ -1,8 +1,8 @@
 import { nclose } from "@automovie/config";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPrepared,
@@ -174,7 +174,7 @@ describe("prepareObjectThrow (#4955 weapon throws, attitudes, styles, and implem
     assert.equal(knifeLaunch.attitude?.kind, "spin");
     if (knifeLaunch.attitude?.kind === "spin") {
       assert.ok(
-        nclose(AutoMovieEngineVector3.length(knifeLaunch.attitude.axis), 1, 1e-6),
+        nclose(AutoMovieCoreVector3.length(knifeLaunch.attitude.axis), 1, 1e-6),
         "spin axis is unit length",
       );
       const flightTime: number =
@@ -328,7 +328,7 @@ describe("prepareObjectThrow (#4955 weapon throws, attitudes, styles, and implem
     const midFlight = readProp(releaseTime + 0.25);
     assert.ok(midFlight.position.z > readProp(releaseTime).position.z);
     assert.ok(
-      AutoMovieEngineQuaternion.angle(midFlight.rotation, readProp(releaseTime).rotation) >= 0,
+      AutoMovieCoreQuaternion.angle(midFlight.rotation, readProp(releaseTime).rotation) >= 0,
     );
 
     // Full performance sling throw: sling remains held while stone launches cleanly

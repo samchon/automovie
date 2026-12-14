@@ -1,4 +1,4 @@
-import { AutoMovieEngineFluid, AutoMovieEngineGravity, type AutoMovieEngineWaterSurface } from "@automovie/engine";
+import { AutoMovieCoreFluid, AutoMovieCoreGravity, type AutoMovieCoreWaterSurface } from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieError,
@@ -22,7 +22,7 @@ export function playgroundWaterLaw(
   object: IPlaygroundComposition.IObject,
   end: number,
   hull?: playgroundWaterLaw.IHull,
-  preparedOcean?: AutoMovieEngineWaterSurface.IPrepared,
+  preparedOcean?: AutoMovieCoreWaterSurface.IPrepared,
   preparedModel?: SceneArchetype.Model,
 ): IAutoMovieResult<playgroundWaterLaw.Reader, IAutoMovieError, null> {
   if (object.producer !== "createPoolWater" || object.yaw !== 0 || object.rotation !== undefined)
@@ -63,7 +63,7 @@ export function playgroundWaterLaw(
       origin: { x: object.x - width / 2, y: level - depth, z: object.z - length / 2 },
     },
     solver: {
-      fixedStepDuration: dt, gravity: AutoMovieEngineGravity.STANDARD, drag: 0, dryDepth: 0,
+      fixedStepDuration: dt, gravity: AutoMovieCoreGravity.STANDARD, drag: 0, dryDepth: 0,
       referenceDepth: depth, maxSteps: Math.ceil(end / dt),
     },
     boundaries: { xMin: "wall", xMax: "wall", zMin: "wall", zMax: "wall" },
@@ -77,12 +77,12 @@ export function playgroundWaterLaw(
     }] : [],
   };
   const validation = PlaygroundConstraintRefusal.located(
-    AutoMovieEngineFluid.validateFluidDomain({ domain }),
+    AutoMovieCoreFluid.validateFluidDomain({ domain }),
     object.subject,
   );
   const warnings: IAutoMovieError[] = [...(model.warnings ?? []), ...(validation.warnings ?? [])];
   if (!validation.success) return { ...validation, warnings };
-  const initial: IAutoMovieFluidState = AutoMovieEngineFluid.simulateFluidDomain(domain, 0);
+  const initial: IAutoMovieFluidState = AutoMovieCoreFluid.simulateFluidDomain(domain, 0);
 
   if (law.name === "AutoMovieMotionWave.spray") {
     // Flat, sealed water at rest is a fixed point. The spray clock advances
@@ -118,7 +118,7 @@ export function playgroundWaterLaw(
   }
 
   const readSurface: (state: IAutoMovieFluidState) => IAutoMovieFluidSurface =
-    AutoMovieEngineFluid.prepareFluidSurfaceGeometry(domain);
+    AutoMovieCoreFluid.prepareFluidSurfaceGeometry(domain);
   const rest: IAutoMovieFluidSurface = readSurface(initial);
   if (law.name === "AutoMovieMotionSail.prepareWake") {
     if (hull === undefined)
@@ -177,7 +177,7 @@ export function playgroundWaterLaw(
     };
     return { success: true, value, warnings };
   }
-  const prepared: IAutoMovieResult<AutoMovieEngineWaterSurface.IPrepared, IAutoMovieError, null> =
+  const prepared: IAutoMovieResult<AutoMovieCoreWaterSurface.IPrepared, IAutoMovieError, null> =
     preparedOcean === undefined ? ocean(law, object) : { success: true, value: preparedOcean };
   warnings.push(...(prepared.warnings ?? []));
   if (!prepared.success) return { ...prepared, warnings };
@@ -225,7 +225,7 @@ export namespace playgroundWaterLaw {
   export interface IPlacedOcean {
     law: IPlaygroundOcean;
     object: IPlaygroundComposition.IObject;
-    surface: AutoMovieEngineWaterSurface.IPrepared;
+    surface: AutoMovieCoreWaterSurface.IPrepared;
   }
 
   /** Prepare each ocean once for both carrier placement and take sampling. */
@@ -269,7 +269,7 @@ export namespace playgroundWaterLaw {
 function ocean(
   law: IPlaygroundOcean,
   object: IPlaygroundComposition.IObject,
-): IAutoMovieResult<AutoMovieEngineWaterSurface.IPrepared, IAutoMovieError, null> {
+): IAutoMovieResult<AutoMovieCoreWaterSurface.IPrepared, IAutoMovieError, null> {
   const result = AutoMovieMotionWave.ocean({
     ...law.params,
     level: (object.y ?? 0) + law.params.level,

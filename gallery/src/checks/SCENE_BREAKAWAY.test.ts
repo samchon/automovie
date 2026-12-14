@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -26,10 +26,10 @@ for (const job of checkSceneTakes.list(["breakaway"]))
     const track: SceneTrack.IPrepared = SceneTrack.prepare(baked.track);
     const impact: SceneTrack.IPlacement[] = track.sample(fracture.impact)[group]!;
     const gap: number = impact[0]!.position.y - surface;
-    assert(Math.abs(gap) <= AutoMovieEngineFilmTolerance.SITE,
+    assert(Math.abs(gap) <= AutoMovieCoreFilmTolerance.SITE,
       `the carton breaks ${gap} m above the mat`);
     for (const piece of impact.slice(1))
-      assert(AutoMovieEngineVector3.length(piece.position) <= AutoMovieEngineFilmTolerance.SITE,
+      assert(AutoMovieCoreVector3.length(piece.position) <= AutoMovieCoreFilmTolerance.SITE,
         `${piece.bone} has already separated at contact`);
 
     const previous: Map<string, number> = new Map();
@@ -38,7 +38,7 @@ for (const job of checkSceneTakes.list(["breakaway"]))
       const poses: SceneTrack.IPlacement[] = track.sample(time)[group]!;
       for (const { bone, position } of poses.slice(1)) {
         const clearance: number = poses[0]!.position.y + position.y - surface;
-        assert(clearance >= -AutoMovieEngineFilmTolerance.RIGID && clearance <= AutoMovieEngineFilmTolerance.SITE,
+        assert(clearance >= -AutoMovieCoreFilmTolerance.RIGID && clearance <= AutoMovieCoreFilmTolerance.SITE,
           `${bone} is ${clearance} m off the mat at ${time} s`);
         const distance: number = Math.hypot(position.x, position.z);
         assert(distance >= (previous.get(bone) ?? 0), `${bone} reverses at ${time} s`);
@@ -47,5 +47,5 @@ for (const job of checkSceneTakes.list(["breakaway"]))
     }
     assert.equal(previous.size, 4);
     for (const [bone, distance] of previous)
-      assert(distance > AutoMovieEngineFilmTolerance.SITE, `${bone} never separates`);
+      assert(distance > AutoMovieCoreFilmTolerance.SITE, `${bone} never separates`);
   });

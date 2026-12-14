@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
@@ -46,15 +46,15 @@ export function prepareHumanChainPlace(
     prepareHumanChainAxesOf(body);
   const links: readonly ILink[] = chain.bones.map(
     (bone: AutoMovieHumanoidBone): ILink => ({
-      index: AutoMovieEngineBoneIndex[bone],
-      compose: AutoMovieEngineKinematics.prepareJointToQuaternion(
+      index: AutoMovieCoreBoneIndex[bone],
+      compose: AutoMovieCoreKinematics.prepareJointToQuaternion(
         axesOf(bone),
-        AutoMovieEngineHumanoidRestFrame[bone],
+        AutoMovieCoreHumanoidRestFrame[bone],
       ),
     }),
   );
   const parent: number | undefined =
-    chain.parent === null ? undefined : AutoMovieEngineBoneIndex[chain.parent];
+    chain.parent === null ? undefined : AutoMovieCoreBoneIndex[chain.parent];
   return (posture: IAutoMovieMotionHumanPosture): IHumanChainPlaced => {
     const fitted: boolean = held.some((of): boolean => of(posture.limbs));
     const pose: IAutoMoviePose = fitted
@@ -63,7 +63,7 @@ export function prepareHumanChainPlace(
     const bones: IAutoMovieResolvedBones = posed(pose);
     const records: (IAutoMovieJointPose | undefined)[] = [];
     for (const joint of pose.joints)
-      records[AutoMovieEngineBoneIndex[joint.bone]] = joint;
+      records[AutoMovieCoreBoneIndex[joint.bone]] = joint;
     const root: IAutoMovieResolvedBone | undefined =
       parent === undefined ? undefined : bones[parent];
     return {

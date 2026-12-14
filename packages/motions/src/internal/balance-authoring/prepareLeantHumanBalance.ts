@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -28,7 +28,7 @@ export function prepareLeantHumanBalance(
   opening: number = 0,
 ): IAutoMovieResult<(t: number) => IAutoMovieResult<ILeantBalance, IAutoMovieMotionError, null>, IAutoMovieMotionError, null> {
   const weight: number =
-    context.body.massModel.mass * AutoMovieEngineGravity.STANDARD;
+    context.body.massModel.mass * AutoMovieCoreGravity.STANDARD;
   const forces: ReturnType<typeof prepareHumanBalanceForces> = prepareHumanBalanceForces(
     context,
     force,
@@ -45,10 +45,10 @@ export function prepareLeantHumanBalance(
     if (!applied.success) return withContactWarnings(applied, stood);
     const moment: IAutoMovieVector3 = applied.value.reduce(
       (sum: IAutoMovieVector3, applied: IHumanBalanceAppliedForce): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           sum,
-          AutoMovieEngineVector3.cross(
-            AutoMovieEngineVector3.subtract(applied.at, base),
+          AutoMovieCoreVector3.cross(
+            AutoMovieCoreVector3.subtract(applied.at, base),
             applied.force,
           ),
         ),

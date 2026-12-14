@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -24,17 +24,17 @@ export function addRearStagePoleBladeProp(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         ((lower[1] + upper[1]) / 2) * height,
         ((lower[0] + upper[0]) / 2) * height,
         0,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         lower[0] - upper[0],
         upper[1] - lower[1],
         0,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         upper[1] - lower[1],
         upper[0] - lower[0],
         0,

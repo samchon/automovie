@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanObjectPlacementSelection,
@@ -13,7 +13,7 @@ export function prepareHumanObjectFrame(): (
   placement: IAutoMovieMotionHumanObject.IPlacement,
 ) => IAutoMovieRigidTransform {
   const turn: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   return (
     placement: IAutoMovieMotionHumanObject.IPlacement,
   ): IAutoMovieRigidTransform => {

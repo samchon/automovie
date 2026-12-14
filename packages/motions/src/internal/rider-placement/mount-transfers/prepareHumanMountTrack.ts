@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -36,21 +36,21 @@ export function prepareHumanMountTrack(
     hip: IAutoMovieVector3,
     goal: IAutoMovieHumanLimbGoal,
   ): IAutoMovieHumanLimbGoal => {
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       goal.point,
       hip,
     );
-    if (AutoMovieEngineVector3.length(line) < 1e-9) return goal;
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(line);
+    if (AutoMovieCoreVector3.length(line) < 1e-9) return goal;
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(line);
     const turn: (degrees: number) => IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+      AutoMovieCoreQuaternion.prepareAxisAngle(axis);
     const turned = (degrees: number): IAutoMovieHumanLimbGoal => ({
       ...goal,
-      bend: AutoMovieEngineVector3.add(
+      bend: AutoMovieCoreVector3.add(
         hip,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           turn(degrees),
-          AutoMovieEngineVector3.subtract(goal.bend, hip),
+          AutoMovieCoreVector3.subtract(goal.bend, hip),
         ),
       ),
     });

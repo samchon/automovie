@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -19,9 +19,9 @@ export function readHumanPresentedPalm(
   body: IAutoMovieMotionHumanActionContext["body"],
   side: AutoMovieHumanSide,
 ): IAutoMovieVector3 {
-  const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  const hips: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.hips]!;
   const shoulder: IAutoMovieVector3 =
-    body.rest[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!;
+    body.rest[AutoMovieCoreBoneIndex[`${side}UpperArm`]]!;
   return {
     x: 0,
     y: (hips.y + shoulder.y) / 2,

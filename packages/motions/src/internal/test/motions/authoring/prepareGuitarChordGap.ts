@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -36,7 +36,7 @@ export function prepareGuitarChordGap(
       placeCapsule(placed, part),
     );
     return Math.min(...a.flatMap((first: ICapsule): number[] => b.map((second: ICapsule): number =>
-      AutoMovieEngineMath.segmentSegmentDistance(first.start, first.end, second.start, second.end) - first.radius - second.radius,
+      AutoMovieCoreMath.segmentSegmentDistance(first.start, first.end, second.start, second.end) - first.radius - second.radius,
     )));
   };
 
@@ -44,13 +44,13 @@ export function prepareGuitarChordGap(
   function capsules(prefix: string): ICapsule[] {
     return body.colliders.segments.flatMap((segment): ICapsule[] => {
       if (!segment.bone.startsWith(prefix)) return [];
-      const local = AutoMovieEngineRigidTransform.prepareCompose({
+      const local = AutoMovieCoreRigidTransform.prepareCompose({
         position: segment.offset,
         rotation: segment.rotation,
       });
       return segment.shapes.flatMap((shape): ICapsule[] => {
         if (shape.kind !== "capsule") return [];
-        const point = AutoMovieEngineRigidTransform.preparePoint(
+        const point = AutoMovieCoreRigidTransform.preparePoint(
           local(shape.transform),
         );
         return [
@@ -68,8 +68,8 @@ export function prepareGuitarChordGap(
 
 /** Place a capsule spine using the displayed phalanx. */
 function placeCapsule(placed: IAutoMovieResolvedBones, capsule: ICapsule): ICapsule {
-  const bone = placed[AutoMovieEngineBoneIndex[capsule.bone]]!;
-  const point = AutoMovieEngineRigidTransform.preparePoint({
+  const bone = placed[AutoMovieCoreBoneIndex[capsule.bone]]!;
+  const point = AutoMovieCoreRigidTransform.preparePoint({
     position: bone.worldPosition,
     rotation: bone.worldRotation,
   });

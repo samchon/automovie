@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionCycle } from "@automovie/engine";
+import { AutoMovieCoreMotionCycle } from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionCycle,
@@ -120,7 +120,7 @@ export function prepareVehicleWheels<Link extends string>(
       (each: IRolling<Link>): IAutoMovieMotionCycle => {
         const roll: IPreparedVehicleRollDistance = each.covered;
         const circumference: number = 2 * Math.PI * each.radius;
-        return AutoMovieEngineMotionCycle.prepareFromTurns({
+        return AutoMovieCoreMotionCycle.prepareFromTurns({
           name: `spin:${each.spin}`,
           turns: (t: number): number => roll.at(t) / circumference,
           period: (t: number): number => {

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -25,7 +25,7 @@ export function prepareElbow(
   // (`prepareHumanPostureBones`).
   const left: boolean = side === "left";
   const bone: AutoMovieHumanoidBone = left ? "leftLowerArm" : "rightLowerArm";
-  const index: number = AutoMovieEngineBoneIndex[bone];
+  const index: number = AutoMovieCoreBoneIndex[bone];
   const posed: ReturnType<typeof prepareHumanPostureBones> =
     prepareHumanPostureBones(context.body, [bone]);
   return (

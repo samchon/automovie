@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -88,14 +88,14 @@ export function planStrikingBlade(
   const left: boolean = tool.side === "left";
   const other: AutoMovieHumanSide = left ? "right" : "left";
   const upperArm: number = left
-    ? AutoMovieEngineBoneIndex.leftUpperArm
-    : AutoMovieEngineBoneIndex.rightUpperArm;
+    ? AutoMovieCoreBoneIndex.leftUpperArm
+    : AutoMovieCoreBoneIndex.rightUpperArm;
   const lowerArm: number = left
-    ? AutoMovieEngineBoneIndex.leftLowerArm
-    : AutoMovieEngineBoneIndex.rightLowerArm;
+    ? AutoMovieCoreBoneIndex.leftLowerArm
+    : AutoMovieCoreBoneIndex.rightLowerArm;
   const handBone: number = left
-    ? AutoMovieEngineBoneIndex.leftHand
-    : AutoMovieEngineBoneIndex.rightHand;
+    ? AutoMovieCoreBoneIndex.leftHand
+    : AutoMovieCoreBoneIndex.rightHand;
   // The arm goals of the holding side and of the other.
   function onMine(
     goal: IAutoMovieHumanLimbGoal,
@@ -153,7 +153,7 @@ export function planStrikingBlade(
     handBones,
   )(context.entry.pose);
   const held: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {
-    point: AutoMovieEngineVector3.subtract(
+    point: AutoMovieCoreVector3.subtract(
       prepareFrame(body, tool.side, "grip")(bones).point,
       context.entry.posture.root,
     ),
@@ -235,11 +235,11 @@ export function planStrikingBlade(
     if (weight >= 1) return at;
     // The blend runs from the hold at the root of this moment to the path.
     return {
-      point: AutoMovieEngineVector3.prepareLerp(
-        AutoMovieEngineVector3.add(posture.root, held.point),
+      point: AutoMovieCoreVector3.prepareLerp(
+        AutoMovieCoreVector3.add(posture.root, held.point),
         at.point,
       )(weight),
-      rotation: AutoMovieEngineQuaternion.prepareSlerp(
+      rotation: AutoMovieCoreQuaternion.prepareSlerp(
         held.rotation,
         at.rotation,
       )(weight),
@@ -281,10 +281,10 @@ export function planStrikingBlade(
     read?: () => IAutoMovieResolvedBones,
   ): IAutoMovieVector3 {
     const bones: IAutoMovieResolvedBones = read?.() ?? trunkAt(posture);
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       bones[upperArm]!.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(
-        bones[AutoMovieEngineBoneIndex.chest]!.worldRotation,
+      AutoMovieCoreQuaternion.rotateVector(
+        bones[AutoMovieCoreBoneIndex.chest]!.worldRotation,
         hint,
       ),
     );
@@ -303,11 +303,11 @@ export function planStrikingBlade(
     const at: IAutoMovieResolvedBones = trunkAt(context.entry.posture);
     return {
       reference: entered.reference,
-      hint: AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(
-          at[AutoMovieEngineBoneIndex.chest]!.worldRotation,
+      hint: AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(
+          at[AutoMovieCoreBoneIndex.chest]!.worldRotation,
         ),
-        AutoMovieEngineVector3.subtract(
+        AutoMovieCoreVector3.subtract(
           entered.bend,
           at[upperArm]!.worldPosition,
         ),
@@ -342,11 +342,11 @@ export function planStrikingBlade(
     const bones: IAutoMovieResolvedBones = trunkAt(stood);
     return {
       reference: referenceAt(posed),
-      hint: AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(
-          bones[AutoMovieEngineBoneIndex.chest]!.worldRotation,
+      hint: AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(
+          bones[AutoMovieCoreBoneIndex.chest]!.worldRotation,
         ),
-        AutoMovieEngineVector3.subtract(elbow, bones[upperArm]!.worldPosition),
+        AutoMovieCoreVector3.subtract(elbow, bones[upperArm]!.worldPosition),
       ),
     };
   }
@@ -636,10 +636,10 @@ function prepareTwoHandedSeeds(
     s1: IAutoMovieSwivelSeed,
     u: number,
   ): IAutoMovieSwivelSeed => {
-    const delta: number = AutoMovieEngineMath.wrapDegrees(
+    const delta: number = AutoMovieCoreMath.wrapDegrees(
       s1.swivel - s0.swivel,
     );
-    const swivel: number = AutoMovieEngineMath.wrapDegrees(
+    const swivel: number = AutoMovieCoreMath.wrapDegrees(
       s0.swivel + u * delta,
     );
     const twist: number | undefined =
@@ -660,7 +660,7 @@ function prepareTwoHandedSeeds(
     s0 !== undefined &&
     s1 !== undefined &&
     s0.branch === s1.branch &&
-    Math.abs(AutoMovieEngineMath.wrapDegrees(s1.swivel - s0.swivel)) <=
+    Math.abs(AutoMovieCoreMath.wrapDegrees(s1.swivel - s0.swivel)) <=
       MAX_SWIVEL_STEP;
 
   const verifyInterval = (

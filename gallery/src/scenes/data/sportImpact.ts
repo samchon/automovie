@@ -2,7 +2,7 @@ import {
   AutoMovieArchetypeFrame,
   AutoMovieArchetypePuttingGreen,
 } from "@automovie/archetypes";
-import { AutoMovieEngineAir, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreAir, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieBallisticSolution,
   IAutoMovieMotionFrameTarget,
@@ -30,7 +30,7 @@ const SUPPORT: AutoMovieMotionHumanSport.IImplementImpact["support"] = {
 const RELEASE: IAutoMovieVector3 = { x: 0.18, y: 1.53, z: 5.65 };
 const PLATE: IAutoMovieVector3 = { x: 0.24, y: 1.05, z: 0.63 };
 const PITCH: IAutoMovieBallisticSolution | null =
-  AutoMovieEngineAir.prepareSolveBallisticLaunch(RELEASE, 14)(PLATE);
+  AutoMovieCoreAir.prepareSolveBallisticLaunch(RELEASE, 14)(PLATE);
 if (PITCH === null) throw new Error("The authored pitch cannot pass the plate");
 
 export const PITCH_AIR_TIME: number = PITCH.time;
@@ -134,7 +134,7 @@ function contact(
   const { rotation } = AutoMovieArchetypeFrame.facing(centre, normal, tangent);
   const guide: IAutoMovieMotionFrameTarget = {
     type: "world",
-    transform: { position: AutoMovieEngineVector3.add(centre, normal), rotation },
+    transform: { position: AutoMovieCoreVector3.add(centre, normal), rotation },
   };
   return {
     type: "offset",

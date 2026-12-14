@@ -1,4 +1,4 @@
-import type { AutoMovieEnginePhysics } from "@automovie/engine";
+import type { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
@@ -14,5 +14,5 @@ export interface IHumanGroupShapeQuery {
   bounds: (pose: IAutoMovieRigidTransform) => IAutoMoviePhysicalShapeBounds.IResult;
 
   /** The shape's contact query, prepared on the first narrow read. */
-  prepared?: ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact>;
+  prepared?: ReturnType<typeof AutoMovieCorePhysics.prepareShapeContact>;
 }

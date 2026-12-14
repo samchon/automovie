@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -45,10 +45,10 @@ export namespace stepLocomoteGroundChecks {
         ? "Left"
         : "Right";
       const socket = body.surfaces.sockets[`${contact.socket}${side}`];
-      const locate = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      const locate = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
         socket,
       );
-      const index: number = AutoMovieEngineBoneIndex[socket.bone];
+      const index: number = AutoMovieCoreBoneIndex[socket.bone];
       const first: IAutoMovieVector3 = locate(
         bones(contact.start * motion.end)[index]!,
       );
@@ -56,11 +56,11 @@ export namespace stepLocomoteGroundChecks {
         bones((contact.start + contact.end) * motion.end / 2)[index]!,
       );
       assert.ok(
-        Math.abs(middle.y - height(middle.z)) <= AutoMovieEngineFilmTolerance.SITE,
+        Math.abs(middle.y - height(middle.z)) <= AutoMovieCoreFilmTolerance.SITE,
         `${contact.part} ${contact.socket} leaves the ground at its plant midpoint`,
       );
       assert.ok(
-        vclose(first, middle, AutoMovieEngineFilmTolerance.SLIP),
+        vclose(first, middle, AutoMovieCoreFilmTolerance.SLIP),
         `${contact.part} ${contact.socket} slides during its plant`,
       );
     }
@@ -92,12 +92,12 @@ export namespace stepLocomoteGroundChecks {
       const a: IAutoMovieResolvedBones = before(time);
       const b: IAutoMovieResolvedBones = after(time);
       for (const bone of ["hips", "leftFoot", "rightFoot"] as const) {
-        const index: number = AutoMovieEngineBoneIndex[bone];
+        const index: number = AutoMovieCoreBoneIndex[bone];
         assert.ok(
           vclose(
             a[index]!.worldPosition,
             b[index]!.worldPosition,
-            AutoMovieEngineFilmTolerance.REFINEMENT,
+            AutoMovieCoreFilmTolerance.REFINEMENT,
           ),
         );
       }

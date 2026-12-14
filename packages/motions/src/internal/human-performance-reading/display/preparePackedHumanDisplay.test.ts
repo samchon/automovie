@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -184,7 +184,7 @@ describe("preparePackedHumanDisplay", () => {
           const sampleBase: number =
             (f * offsets.length + s) * rowsPerSample * PACKED_HUMAN_DISPLAY_STRIDE;
           for (let b: number = 0; b < BODY_ORDER.length; ++b) {
-            const bone = frame.bones![AutoMovieEngineBoneIndex[BODY_ORDER[b]!]]!;
+            const bone = frame.bones![AutoMovieCoreBoneIndex[BODY_ORDER[b]!]]!;
             const base: number = sampleBase + b * PACKED_HUMAN_DISPLAY_STRIDE;
             assert.equal(track.values[base], bone.worldPosition.x);
             assert.equal(track.values[base + 1], bone.worldPosition.y);

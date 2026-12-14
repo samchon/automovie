@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMoviePhysicalShape,
@@ -43,7 +43,7 @@ export function admitQuadrupedEquipmentBox(
     },
     halfExtents: { x: size.x / 2, y: size.y / 2, z: size.z / 2 },
   };
-  const distanceTo = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+  const distanceTo = AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(
     shape,
   )(pose);
   for (const sphere of spheres) {

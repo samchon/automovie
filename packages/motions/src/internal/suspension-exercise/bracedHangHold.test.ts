@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -15,7 +15,7 @@ describe("bracedHangHold", async () => {
   const context = motionActionContext(body, {});
 
   test("extracts world point, normal, along axis, default grip/bear kind, and ground support for a surface target", () => {
-    const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+    const turn = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
     const target = { type: "site" as const, entity: "bar", site: "left" };
     const held: IHangBracedHold = requireMotionValue(bracedHangHold(
       context,

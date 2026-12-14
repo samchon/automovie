@@ -1,4 +1,4 @@
-import { AutoMovieEnginePlayback } from "@automovie/engine";
+import { AutoMovieCorePlayback } from "@automovie/core";
 import type {
   IAutoMoviePlaybackEntry,
   IAutoMoviePlaybackLayer,
@@ -29,13 +29,13 @@ export async function placeDrawLayer(
     );
   if (
     seconds >= entry.start &&
-    AutoMovieEnginePlayback.playbackEntryAt(entries, seconds).entry === layer.entry
+    AutoMovieCorePlayback.playbackEntryAt(entries, seconds).entry === layer.entry
   )
     return scene.seek(seconds);
   if (scene.seekShot !== undefined)
     return scene.seekShot(
       layer.shot,
-      AutoMovieEnginePlayback.playbackEntryTime(entry, seconds),
+      AutoMovieCorePlayback.playbackEntryTime(entry, seconds),
       seconds,
     );
 

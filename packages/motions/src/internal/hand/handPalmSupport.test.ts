@@ -1,5 +1,5 @@
 import { vclose } from "@automovie/config";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -28,7 +28,7 @@ test("places open-palm support on either material wall of a round bar", async ()
     const placed: IAutoMovieRigidTransform = requireMotionValue(AutoMovieMotionHumanFrame.prepareAt(context, { target: face.target })(0));
     assert.ok(vclose(placed.position, { ...centre, z: centre.z + sign * 0.018 }, 1e-9));
     assert.ok(vclose(
-      AutoMovieEngineQuaternion.rotateVector(placed.rotation, { x: 0, y: 1, z: 0 }),
+      AutoMovieCoreQuaternion.rotateVector(placed.rotation, { x: 0, y: 1, z: 0 }),
       normal,
       1e-9,
     ));

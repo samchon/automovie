@@ -1,12 +1,12 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { HumanFootRotation } from "./HumanFootRotation";
 
 const toes = (heading: number, pitch: number, roll: number = 0) =>
-  AutoMovieEngineQuaternion.rotateVector(HumanFootRotation(heading, pitch, roll), { x: 0, y: 0, z: 1 });
+  AutoMovieCoreQuaternion.rotateVector(HumanFootRotation(heading, pitch, roll), { x: 0, y: 0, z: 1 });
 
 test("points the toes along +Z at no heading and turns them to +X at 90", () => {
   assert.ok(vclose(toes(0, 0), { x: 0, y: 0, z: 1 }, 1e-15));

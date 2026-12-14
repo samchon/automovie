@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -57,7 +57,7 @@ export function steady<Instant extends string>(
   const placed: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> = readHumanValidation(
     context,
     () =>
-      AutoMovieEngineRigidTransform.prepareCompose(reader.frame(film))({
+      AutoMovieCoreRigidTransform.prepareCompose(reader.frame(film))({
         position: affordance.frame.translation,
         rotation: affordance.frame.rotation,
       }),

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBalance,
   IAutoMovieSolveHalfPlaneProgram,
@@ -27,12 +27,12 @@ export function braceSupportShift(
   radius: number,
 ): IAutoMovieVector3 {
   const hull: IAutoMovieVector3[] =
-    AutoMovieEngineMath.prepareConvexHull2D()(set.points);
+    AutoMovieCoreMath.prepareConvexHull2D()(set.points);
   if (hull.length < 3) return { x: 0, y: 0, z: 0 };
   const reaches: IAutoMovieVector3[] = [];
   for (const direction of [
     left,
-    AutoMovieEngineVector3.scale(left, -1),
+    AutoMovieCoreVector3.scale(left, -1),
     back,
   ]) {
     const margin: number = prepareHumanBalanceAlong(entry.points, direction)(
@@ -40,9 +40,9 @@ export function braceSupportShift(
     );
     if (margin > 0)
       reaches.push(
-        AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.scale(
           direction,
-          margin + AutoMovieEngineFilmTolerance.SLIP,
+          margin + AutoMovieCoreFilmTolerance.SLIP,
         ),
       );
   }
@@ -80,7 +80,7 @@ export function braceSupportShift(
   }
   if (areaTwice <= 0) return { x: 0, y: 0, z: 0 };
   const { point }: IAutoMovieSolveHalfPlaneProgram.IResult =
-    AutoMovieEngineMath.solveHalfPlaneProgram(
+    AutoMovieCoreMath.solveHalfPlaneProgram(
       [...boundary, ...inset],
       radius,
       { x: momentX / (3 * areaTwice), y: momentZ / (3 * areaTwice) },

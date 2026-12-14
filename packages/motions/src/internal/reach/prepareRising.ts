@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLimits,
@@ -34,7 +34,7 @@ export function prepareRising(
       ? Infinity
       : Math.max(Math.abs(flexion.minimum), Math.abs(flexion.maximum));
   return (gap: IGap): number | null => {
-    const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const v: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       gap.target,
       gap.shoulder,
     );

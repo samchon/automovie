@@ -1,4 +1,4 @@
-import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
+import { AutoMovieCoreDefaultHumanoidRom } from "@automovie/core";
 import type {
   IAutoMovieBone,
   IAutoMovieJointAxes,
@@ -18,7 +18,7 @@ export function trunkTurn(
   bone: IAutoMovieBone,
 ): number {
   const limit: IAutoMovieJointConstraint | undefined =
-    bone.constraint ?? AutoMovieEngineDefaultHumanoidRom[bone.bone];
+    bone.constraint ?? AutoMovieCoreDefaultHumanoidRom[bone.bone];
   if (limit === undefined || limit.swingTwist !== undefined) return Math.PI;
   const a: number = excursion(limit.abduction);
   const t: number = excursion(limit.twist);

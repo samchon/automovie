@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFrame,
@@ -26,7 +26,7 @@ export function prepareHumanTrunkPoseTip(
   pitch: number,
   back: number,
 ) => IAutoMovieMotionHumanPosture {
-  const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  const hips: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.hips]!;
   return (
     posture: IAutoMovieMotionHumanPosture,
     pitch: number,
@@ -45,10 +45,10 @@ export function prepareHumanTrunkPoseTip(
       ...posture,
       pitch: posture.pitch + pitch,
     };
-    const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const offset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       humanPostureHeading(tipped),
       hips,
     );
-    return { ...tipped, root: AutoMovieEngineVector3.subtract(target, offset) };
+    return { ...tipped, root: AutoMovieCoreVector3.subtract(target, offset) };
   };
 }

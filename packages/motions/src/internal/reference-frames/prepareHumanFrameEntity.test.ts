@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { nclose, vclose } from "@automovie/config";
-import { AutoMovieEngineMotionFrame } from "@automovie/engine";
+import { AutoMovieCoreMotionFrame } from "@automovie/core";
 import { test } from "vitest";
 import type {
   IAutoMovieMotionError,
@@ -66,7 +66,7 @@ test("a supported instant retains both missing velocity neighbours in time order
   assert.equal(sampled.success, false);
   assert.equal(sampled.value, null);
   assert.equal(sampled.errors.length, 2);
-  const step: number = AutoMovieEngineMotionFrame.STEP;
+  const step: number = AutoMovieCoreMotionFrame.STEP;
   assert.ok(nclose(sampled.errors[0]!.location!.filmTime!, 2.5 - step, 1e-12));
   assert.ok(nclose(sampled.errors[1]!.location!.filmTime!, 2.5 + step, 1e-12));
 });
@@ -125,7 +125,7 @@ test("a moving pair of sites retains both warnings and refuses a missing endpoin
   assert.deepEqual(sampled.warnings?.map((item: IAutoMovieMotionError): string => item.axis),
     ["left", "right", "left", "right", "left", "right"]);
   const failed: ReturnType<typeof reader.sample> =
-    reader.sample(0.5 - AutoMovieEngineMotionFrame.STEP);
+    reader.sample(0.5 - AutoMovieCoreMotionFrame.STEP);
   assert.equal(failed.success, false);
   assert.equal(failed.value, null);
   assert.equal(failed.errors.length, 1);

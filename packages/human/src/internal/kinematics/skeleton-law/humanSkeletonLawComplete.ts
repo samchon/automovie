@@ -1,4 +1,4 @@
-import { AutoMovieEngineCurveMath64 } from "@automovie/engine";
+import { AutoMovieCoreCurveMath64 } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanCalibrationBone,
@@ -30,7 +30,7 @@ export function humanSkeletonLawComplete(
     bones.push({ bone, parent, position, toward, tip });
   }
   const { occiput, crown }: IAutoMovieHumanHeadLane.ISkeleton = head.skeleton;
-  const atlas: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.mix(
+  const atlas: AutoMovieVector3Tuple = AutoMovieCoreCurveMath64.mix(
     neckBase,
     occiput,
     0.85,

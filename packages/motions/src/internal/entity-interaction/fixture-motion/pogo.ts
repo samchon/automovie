@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionHop } from "@automovie/engine";
+import { AutoMovieCoreMotionHop } from "@automovie/core";
 import type {
   IAutoMovieMotionPose,
   IAutoMovieRigidTransform,
@@ -12,7 +12,7 @@ import { refuseFixture } from "../fixtureAdmission-operations/refuseFixture";
 /**
  * Bounce a pogo stick repeatedly against one fixed ground point.
  *
- * @see {@link AutoMovieEngineMotionHop.prepare} for the spring and flight phases.
+ * @see {@link AutoMovieCoreMotionHop.prepare} for the spring and flight phases.
  * @see {@link https://github.com/erincatto/box2d/blob/178495ba35695aefe9c321e569d2277f06db3b90/src/prismatic_joint.c | Box2D's axial spring and joint limits, MIT}
  * @see {@link https://github.com/ethz-adrl/towr/blob/d6c6787aba07302b44cb6e19b9356abdb34be594/towr/src/monoped_gait_generator.cc | TOWR's alternating support and flight, BSD-3-Clause}
  */
@@ -60,7 +60,7 @@ export function pogo<Link extends string>(
       ],
     };
   }
-  const result = AutoMovieEngineMotionHop.prepare({
+  const result = AutoMovieCoreMotionHop.prepare({
     ...hop,
     direction: { x: 0, y: 0, z: 1 },
     distance: 0,

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -48,13 +48,13 @@ export function humanGraspHandOblique(
   const { hand: wrist, little, thumb, index }: IHandBones =
     side === "left" ? LEFT : RIGHT;
   const hand: IAutoMovieResolvedBone = rest[wrist]!;
-  const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const unturn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     hand.worldRotation,
   );
   function local(bone: number): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(
+    return AutoMovieCoreQuaternion.rotateVector(
       unturn,
-      AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.subtract(
         rest[bone]!.worldPosition,
         hand.worldPosition,
       ),
@@ -66,28 +66,28 @@ export function humanGraspHandOblique(
     "grip",
     "flat",
   )();
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
     grip.normal,
   );
   const onPalm: (direction: IAutoMovieVector3) => IAutoMovieVector3 =
     prepareOnPalm(normal);
   // The wrist joint is the hand bone's origin.
-  const hypothenar: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const hypothenar: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     local(little),
     0.5,
   );
-  const web: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+  const web: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
     local(thumb),
     local(index),
   )(0.5);
   const line: IAutoMovieVector3 = onPalm(
-    AutoMovieEngineVector3.subtract(web, hypothenar),
+    AutoMovieCoreVector3.subtract(web, hypothenar),
   );
   const angle: number =
     (Math.acos(
       Math.min(
         1,
-        Math.abs(AutoMovieEngineVector3.dot(line, onPalm(grip.forward))),
+        Math.abs(AutoMovieCoreVector3.dot(line, onPalm(grip.forward))),
       ),
     ) *
       180) /
@@ -108,11 +108,11 @@ function prepareOnPalm(
   normal: IAutoMovieVector3,
 ): (direction: IAutoMovieVector3) => IAutoMovieVector3 {
   return (direction: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.addScaled(
+    AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.addScaled(
         direction,
         normal,
-        -AutoMovieEngineVector3.dot(direction, normal),
+        -AutoMovieCoreVector3.dot(direction, normal),
       ),
     );
 }
@@ -132,13 +132,13 @@ function prepareAlong(
 ): (tilt: number) => number {
   return (tilt: number): number => {
     const wrist: IAutoMovieMotionHumanHand.IWrist = laid(REFERENCE, tilt);
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(
-        AutoMovieEngineQuaternion.multiply(wrist.rotation, rest),
+    const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(
+        AutoMovieCoreQuaternion.multiply(wrist.rotation, rest),
       ),
       REFERENCE.axis,
     );
-    return Math.abs(AutoMovieEngineVector3.dot(onPalm(axis), line));
+    return Math.abs(AutoMovieCoreVector3.dot(onPalm(axis), line));
   };
 }
 
@@ -153,17 +153,17 @@ interface IHandBones {
 }
 
 const LEFT: Readonly<IHandBones> = {
-  hand: AutoMovieEngineBoneIndex.leftHand,
-  little: AutoMovieEngineBoneIndex.leftLittleProximal,
-  thumb: AutoMovieEngineBoneIndex.leftThumbProximal,
-  index: AutoMovieEngineBoneIndex.leftIndexProximal,
+  hand: AutoMovieCoreBoneIndex.leftHand,
+  little: AutoMovieCoreBoneIndex.leftLittleProximal,
+  thumb: AutoMovieCoreBoneIndex.leftThumbProximal,
+  index: AutoMovieCoreBoneIndex.leftIndexProximal,
 };
 
 const RIGHT: Readonly<IHandBones> = {
-  hand: AutoMovieEngineBoneIndex.rightHand,
-  little: AutoMovieEngineBoneIndex.rightLittleProximal,
-  thumb: AutoMovieEngineBoneIndex.rightThumbProximal,
-  index: AutoMovieEngineBoneIndex.rightIndexProximal,
+  hand: AutoMovieCoreBoneIndex.rightHand,
+  little: AutoMovieCoreBoneIndex.rightLittleProximal,
+  thumb: AutoMovieCoreBoneIndex.rightThumbProximal,
+  index: AutoMovieCoreBoneIndex.rightIndexProximal,
 };
 
 /**

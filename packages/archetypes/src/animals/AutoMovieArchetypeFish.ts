@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypeFish {
    * pectoral fins; each later link hangs on a hinge, `segment1` to
    * `segment5`, at its joint with the link ahead, about `+Y`, riding the hinge
    * ahead of it. The dorsal fin rides the link under it and the caudal fin the
-   * last, so the last link runs to the tail's tip. `AutoMovieEngineEntity
+   * last, so the last link runs to the tail's tip. `AutoMovieCoreEntity
    * .fromModel(fish)` lowers the hinges to the rig's chain in that order, and
    * `AutoMovieMotionFish.bodyTail` prepares its wave on those links. The mass
    * is FishBase's length-weight relation for the species at the drawn length.

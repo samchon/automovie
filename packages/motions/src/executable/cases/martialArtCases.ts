@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -90,7 +90,7 @@ export function* martialArtCases(
       const bonesOf: ReturnType<typeof performance.bones> =
         performance.bones("a");
       function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return bonesOf(t)[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+        return bonesOf(t)[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
       }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", body),
@@ -144,8 +144,8 @@ export function* martialArtCases(
             right: prepareHumanTouchEffectorPoint(body, "right", fist),
           };
           function reach(t: number, side: AutoMovieHumanSide): number {
-            return AutoMovieEngineVector3.length(
-              AutoMovieEngineVector3.subtract(
+            return AutoMovieCoreVector3.length(
+              AutoMovieCoreVector3.subtract(
                 fists[side](bonesOf(t)),
                 at(t, `${side}UpperArm`),
               ),
@@ -221,8 +221,8 @@ export function* martialArtCases(
               const b = palms[side](bonesOf(t + 1 / 24));
               fastest = Math.max(
                 fastest,
-                AutoMovieEngineVector3.length(
-                  AutoMovieEngineVector3.subtract(b, a),
+                AutoMovieCoreVector3.length(
+                  AutoMovieCoreVector3.subtract(b, a),
                 ) * 24,
               );
             }

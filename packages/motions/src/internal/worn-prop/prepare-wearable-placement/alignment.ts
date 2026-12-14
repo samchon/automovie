@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanTrunk,
@@ -27,7 +27,7 @@ export function alignment(
   at: IAutoMovieMotionHumanTrunk.IRegionResult,
   yaw: number,
 ) => IAutoMovieQuaternion {
-  const into: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const into: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     wear.frame.rotation,
     UP,
   );
@@ -42,7 +42,7 @@ export function alignment(
     yaw: number,
   ): IAutoMovieQuaternion =>
     align({
-      normal: AutoMovieEngineVector3.scale(at.normal, -1),
+      normal: AutoMovieCoreVector3.scale(at.normal, -1),
       forward: along
         ? UP
         : prepareHumanFramePoint({ origin: ZERO, yaw })({

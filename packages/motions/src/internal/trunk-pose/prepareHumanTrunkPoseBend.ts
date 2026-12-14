@@ -86,7 +86,7 @@ export function prepareHumanTrunkPoseBend(
   ): IAutoMovieMotionHumanPosture => ({
     ...posture,
     // The side bend is about each joint's +Z, negative to the performer's
-    // left (`AutoMovieEngineHumanoidJointAxes`), so a bend to the left is a
+    // left (`AutoMovieCoreHumanoidJointAxes`), so a bend to the left is a
     // negative abduction.
     joints: abducted(flexed({ ...posture.joints }, flexion), -side),
   });

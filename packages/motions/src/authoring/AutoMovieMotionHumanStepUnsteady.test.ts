@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
@@ -158,8 +158,8 @@ describe("AutoMovieMotionHumanStep.prepareWalk unsteady options", () => {
         .map(({ time }): number => {
           const bones = display(read(time, [], undefined, context.entry.posture)).bones;
           return Math.abs(
-            bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition.x -
-              bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition.x,
+            bones[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition.x -
+              bones[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition.x,
           );
         });
       assert.ok(gaps.length >= 2, `${gaps.length} interior heel strikes`);

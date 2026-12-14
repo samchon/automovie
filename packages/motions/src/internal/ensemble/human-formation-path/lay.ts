@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionTrajectory,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionTrajectory,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanFormationHeading,
@@ -28,7 +28,7 @@ import { refuse } from "./refuse";
  * faces at any second, read in closed form.
  *
  * The origin's distance along the path comes from the engine's speed profile
- * (`AutoMovieEngineMotionTrajectory.speedProfile`, P13, one owner of travel timing): a single cruising speed is
+ * (`AutoMovieCoreMotionTrajectory.speedProfile`, P13, one owner of travel timing): a single cruising speed is
  * one stretch that accelerates, cruises and brakes to a stop at the path's end;
  * speed marks are held stretches and constant-rate changes at the frame's
  * acceleration, the last speed held until the frame brakes onto the end. The
@@ -169,7 +169,7 @@ export function lay(
     }
   }
   const planned =
-    AutoMovieEngineMotionTrajectory.speedProfile({
+    AutoMovieCoreMotionTrajectory.speedProfile({
       start,
       speed: 0,
       acceleration,
@@ -210,8 +210,8 @@ export function lay(
 
   // The stretch at a distance: the last that has started.
   const started: ReturnType<
-    typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
-  > = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    typeof AutoMovieCoreKeyframeSearch.prepareFirstAfter
+  > = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
     stretches.length,
     (index: number): number => stretches[index]!.start,
   );
@@ -219,7 +219,7 @@ export function lay(
     return Math.max(0, started(s) - 1);
   }
   function blend(a: number, b: number, u: number): number {
-    return a + AutoMovieEngineMath.wrapDegrees(b - a) * u;
+    return a + AutoMovieCoreMath.wrapDegrees(b - a) * u;
   }
   // The heading at a distance: the stretch's, blended across each corner.
   function along(s: number): number {

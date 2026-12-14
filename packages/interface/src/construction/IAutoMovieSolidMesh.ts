@@ -71,7 +71,7 @@ export namespace IAutoMovieSolidMesh {
 
     /**
      * The edge incidence of the triangles read so far, kept with a mesh made by
-     * AutoMovieEngineSolidMesh.create; a mesh without one is read whole on demand.
+     * AutoMovieCoreSolidMesh.create; a mesh without one is read whole on demand.
      */
     ledger?: IAutoMovieSolidMesh.ILedger;
   }
@@ -124,7 +124,7 @@ export namespace IAutoMovieSolidMesh {
     chart: [number, number][];
 
     /**
-     * Each point's face on an atlas host (`AutoMovieEngineSolidRail.IRail.hostFace`);
+     * Each point's face on an atlas host (`AutoMovieCoreSolidRail.IRail.hostFace`);
      * absent, every point on the one face.
      */
     faces?: number[];

@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -47,7 +47,7 @@ export function prepareToolTraceElbow(
     ): IElbowResult => ({
       success: true,
       value: {
-        bend: AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(
+        bend: AutoMovieCoreRigidTransform.prepareLocalPoint(frame)(
           preset(posture),
         ),
       },
@@ -69,7 +69,7 @@ export function prepareToolTraceElbow(
       return {
         ...target,
         value: {
-          bend: AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(
+          bend: AutoMovieCoreRigidTransform.prepareLocalPoint(frame)(
             target.value.position,
           ),
         },
@@ -100,7 +100,7 @@ export function prepareToolTraceElbow(
       goal: IToolTraceGoal,
     ): IElbowResult => {
     const world: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareCompose(frame)({
+      AutoMovieCoreRigidTransform.prepareCompose(frame)({
         position: goal.point,
         rotation: goal.rotation,
       });
@@ -114,7 +114,7 @@ export function prepareToolTraceElbow(
     return {
       ...solved,
       value: {
-        bend: AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(
+        bend: AutoMovieCoreRigidTransform.prepareLocalPoint(frame)(
           solved.value,
         ),
         elbow: "placed",

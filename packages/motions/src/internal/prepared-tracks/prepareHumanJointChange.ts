@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPosture,
@@ -22,13 +22,13 @@ export function prepareHumanJointChange(
   start: number,
   end: number,
 ): IAutoMovieMotionHumanPreparedTrack[] {
-  const angles: readonly AutoMovieEngineMotionKeyCurve.IVectorKey[] = keys.map(
+  const angles: readonly AutoMovieCoreMotionKeyCurve.IVectorKey[] = keys.map(
     ({
       type,
       time,
       changed,
       beneath,
-    }: IHumanChangeKey): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+    }: IHumanChangeKey): AutoMovieCoreMotionKeyCurve.IVectorKey => {
       const to: IAutoMovieMotionHumanPosture["joints"][AutoMovieHumanoidBone] =
         changed.joints[bone];
       const from: IAutoMovieMotionHumanPosture["joints"][AutoMovieHumanoidBone] =
@@ -45,8 +45,8 @@ export function prepareHumanJointChange(
     },
   );
   return angles.some(
-    (key: AutoMovieEngineMotionKeyCurve.IVectorKey): boolean =>
-      AutoMovieEngineVector3.length(key.value) > 0,
+    (key: AutoMovieCoreMotionKeyCurve.IVectorKey): boolean =>
+      AutoMovieCoreVector3.length(key.value) > 0,
   )
     ? [
         prepareHumanJointTrack({

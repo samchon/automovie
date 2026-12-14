@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanLadder,
   IAutoMovieVector3,
@@ -48,13 +48,13 @@ export function prepareRung(
         z: ahead,
       });
     const lane: number = Math.max(-rung.width / 2, Math.min(rung.width / 2, x));
-    const center: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const center: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       rung.center,
       rung.axis,
       lane,
     );
     return surface === "crown"
-      ? AutoMovieEngineVector3.add(center, rung.crown)
+      ? AutoMovieCoreVector3.add(center, rung.crown)
       : center;
   };
 }

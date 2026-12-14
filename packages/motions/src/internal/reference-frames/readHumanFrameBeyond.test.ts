@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanFrame,
@@ -68,7 +68,7 @@ test("reads the far solid boundary in the rotated approach's floor frame", async
   const accepted = readHumanFrameBeyond(context, { obstacle: "wall" });
   assert(accepted.success && accepted.value !== null);
   close(accepted.value.position, { x: 2.25, y: 0, z: 0 });
-  close(AutoMovieEngineQuaternion.rotateVector(accepted.value.rotation, forward), { x: 1, y: 0, z: 0 });
+  close(AutoMovieCoreQuaternion.rotateVector(accepted.value.rotation, forward), { x: 1, y: 0, z: 0 });
   const negative = readHumanFrameBeyond(context, { obstacle: "wall", clearance: -0.01 });
   assert(!negative.success);
   assert.equal(negative.errors[0]!.axis, "clearance");
@@ -88,7 +88,7 @@ test("admits exact foot room at the elevated edge and supplies precise missing a
   const after = readHumanFrameBeyond(context, request);
   assert(after.success && after.value !== null);
   close(after.value.position, { x: 0, y: 0.5, z: 2.1 });
-  close(AutoMovieEngineQuaternion.rotateVector(after.value.rotation, up), up);
+  close(AutoMovieCoreQuaternion.rotateVector(after.value.rotation, up), up);
   const inclusive = 2 - foot;
   const far = readHumanFrameBeyond(context, { ...request, clearance: inclusive });
   assert(far.success && far.value !== null);

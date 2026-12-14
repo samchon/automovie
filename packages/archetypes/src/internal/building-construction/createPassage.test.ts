@@ -2,7 +2,7 @@ import { nclose } from "@automovie/config";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineTransform, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreTransform, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
@@ -15,14 +15,14 @@ import { AutoMovieArchetypeStairs } from "../../architecture/AutoMovieArchetypeS
 import { createPassage } from "./createPassage";
 
 function at(x: number, y: number, z: number): IAutoMovieTransform {
-  return { ...AutoMovieEngineTransform.identity(), translation: AutoMovieEngineVector3.create(x, y, z) };
+  return { ...AutoMovieCoreTransform.identity(), translation: AutoMovieCoreVector3.create(x, y, z) };
 }
 
 function context(anchors: Record<string, IAutoMovieTransform>): IAutoMovieEnvironmentModule.IContext {
   return {
     id: "site/span",
     seed: undefined,
-    frame: AutoMovieEngineTransform.identity(),
+    frame: AutoMovieCoreTransform.identity(),
     anchor: (name: string) => {
       const anchor: IAutoMovieTransform | undefined = anchors[name];
       if (anchor === undefined) throw new Error(`no anchor ${name}`);
@@ -101,7 +101,7 @@ describe("bridge and ramp", (): void => {
     near(deck?.polygon[2], 3, 1, -0.5);
     const piece = span.set?.[0];
     near(
-      piece?.rotation && AutoMovieEngineQuaternion.rotateVector(piece.rotation, { x: 0, y: 0, z: 1 }),
+      piece?.rotation && AutoMovieCoreQuaternion.rotateVector(piece.rotation, { x: 0, y: 0, z: 1 }),
       1,
       0,
       0,

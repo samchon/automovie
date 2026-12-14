@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeStreetFixture } from "../../architecture/AutoMovieArchetypeStreetFixture";
 import type { AutoMovieArchetypeTrafficCone } from "../../architecture/AutoMovieArchetypeTrafficCone";
@@ -29,8 +29,8 @@ export function createTrafficConeArchetype(
   const base: number = CONE.base * height;
   builder.box(
     "base",
-    AutoMovieEngineVector3.create(base, plate, base),
-    AutoMovieEngineVector3.create(0, plate / 2, 0),
+    AutoMovieCoreVector3.create(base, plate, base),
+    AutoMovieCoreVector3.create(0, plate / 2, 0),
     {
       color: "#1d1d1d",
     },
@@ -43,8 +43,8 @@ export function createTrafficConeArchetype(
     builder.rod(
       `cone-${k + 1}`,
       foot + (top - foot) * share,
-      AutoMovieEngineVector3.create(0, plate + k * rise, 0),
-      AutoMovieEngineVector3.create(0, plate + (k + 1) * rise, 0),
+      AutoMovieCoreVector3.create(0, plate + k * rise, 0),
+      AutoMovieCoreVector3.create(0, plate + (k + 1) * rise, 0),
       { color: k === 1 ? "#f2f2f2" : "#ff6a13" },
     );
   }
@@ -53,9 +53,9 @@ export function createTrafficConeArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, height, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, height, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",

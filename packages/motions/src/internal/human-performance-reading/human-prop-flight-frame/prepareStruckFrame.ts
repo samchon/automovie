@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieRigidTransform,
@@ -21,11 +21,11 @@ export function prepareStruckFrame(
 ): (t: number) => IAutoMovieRigidTransform | undefined {
   switch (struck.kind) {
     case "person": {
-      const index: number = AutoMovieEngineBoneIndex[struck.bone];
+      const index: number = AutoMovieCoreBoneIndex[struck.bone];
       const shown: ReturnType<typeof prepareHumanPerformanceBones> =
         prepareHumanPerformanceBones(self, struck.subject);
       return (t: number): IAutoMovieRigidTransform =>
-        AutoMovieEngineRigidTransform.bone(shown(t)[index]!);
+        AutoMovieCoreRigidTransform.bone(shown(t)[index]!);
     }
     case "prop":
       return prepareHumanPerformanceProp(self, struck.subject);

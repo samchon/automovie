@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -63,7 +63,7 @@ test("faces the foot down at the origin and holds the lever two-handed over its 
   const model = handspike();
   const face: IAutoMovieAffordance = model.affordance("face");
   near(face.frame.translation, { x: 0, y: 0, z: 0 });
-  near(AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 });
+  near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 });
   assert.equal(face.direction, "normal");
   const shaft: IAutoMovieAffordance = model.affordance("shaft");
   near(shaft.frame.translation, { x: 0, y: (H.conical + H.length) / 2, z: 0 });

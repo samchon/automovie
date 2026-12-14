@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
@@ -95,12 +95,12 @@ export function throwingThrowObject(
         },
         drive: {
           type: "speed",
-          speed: AutoMovieEngineVector3.length(velocity),
+          speed: AutoMovieCoreVector3.length(velocity),
         },
         impact: 1,
-        through: AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(release.rotation),
-          AutoMovieEngineVector3.normalize(velocity),
+        through: AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.inverse(release.rotation),
+          AutoMovieCoreVector3.normalize(velocity),
         ),
         follow,
         start: "start",

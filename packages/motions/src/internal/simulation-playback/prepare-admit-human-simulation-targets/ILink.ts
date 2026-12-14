@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMovieQuaternion,
@@ -21,8 +21,8 @@ export interface ILink {
   anchor: IAutoMovieQuaternion;
 
   /** The joint's rotation projection. */
-  project: ReturnType<typeof AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation>;
+  project: ReturnType<typeof AutoMovieCorePhysics.prepareProjectPhysicalJointRotation>;
 
   /** The parent frame's anchor point in world space. */
-  parentPoint: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalSupportPoint>;
+  parentPoint: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalSupportPoint>;
 }

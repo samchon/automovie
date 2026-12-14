@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
@@ -124,10 +124,10 @@ export function prepareKeyedHumanArmTransports(
       if (was === undefined || now === undefined) return undefined;
       return {
         none: false,
-        wrist: AutoMovieEngineVector3.subtract(now.wrist, was.wrist),
-        hand: AutoMovieEngineQuaternion.multiply(
+        wrist: AutoMovieCoreVector3.subtract(now.wrist, was.wrist),
+        hand: AutoMovieCoreQuaternion.multiply(
           now.hand,
-          AutoMovieEngineQuaternion.inverse(was.hand),
+          AutoMovieCoreQuaternion.inverse(was.hand),
         ),
         swivel: ((((now.swivel - was.swivel) % 360) + 540) % 360) - 180,
         flexion: now.flexion - was.flexion,
@@ -175,12 +175,12 @@ export function prepareKeyedHumanArmTransports(
             const s: number = u * u * u * (10 - 15 * u + 6 * u * u);
             const q: number[] | undefined = keyOf[a]!(k).place(
               {
-                wrist: AutoMovieEngineVector3.add(
+                wrist: AutoMovieCoreVector3.add(
                   mine.wrist,
-                  AutoMovieEngineVector3.prepareLerp(l.wrist, r.wrist)(s),
+                  AutoMovieCoreVector3.prepareLerp(l.wrist, r.wrist)(s),
                 ),
-                hand: AutoMovieEngineQuaternion.multiply(
-                  AutoMovieEngineQuaternion.prepareSlerp(l.hand, r.hand)(s),
+                hand: AutoMovieCoreQuaternion.multiply(
+                  AutoMovieCoreQuaternion.prepareSlerp(l.hand, r.hand)(s),
                   mine.hand,
                 ),
                 swivel: mine.swivel + l.swivel + s * (r.swivel - l.swivel),
@@ -332,11 +332,11 @@ export function prepareKeyedHumanArmTransports(
                   continue;
                 const candidate: IAutoMovieVector3 =
                   embedded.direction ??
-                  AutoMovieEngineVector3.subtract(placed.wrist, embedded.point);
-                const len: number = AutoMovieEngineVector3.length(candidate);
+                  AutoMovieCoreVector3.subtract(placed.wrist, embedded.point);
+                const len: number = AutoMovieCoreVector3.length(candidate);
                 if (len <= 1e-9) continue;
                 worstDepthMm = embedded.short;
-                escapeNormal = AutoMovieEngineVector3.scale(candidate, 1 / len);
+                escapeNormal = AutoMovieCoreVector3.scale(candidate, 1 / len);
               }
               const frame = c.frames[a]![m]!;
               const placedArm = evaluation.placed[a]?.[m];
@@ -352,11 +352,11 @@ export function prepareKeyedHumanArmTransports(
                 const probePoint: IAutoMovieVector3 =
                   placedArm?.probes[pair.probe]?.[0] ?? placed.wrist;
                 const candidate: IAutoMovieVector3 =
-                  AutoMovieEngineVector3.subtract(probePoint, shape.centre);
-                const len: number = AutoMovieEngineVector3.length(candidate);
+                  AutoMovieCoreVector3.subtract(probePoint, shape.centre);
+                const len: number = AutoMovieCoreVector3.length(candidate);
                 if (len <= 1e-9) continue;
                 worstDepthMm = pair.short;
-                escapeNormal = AutoMovieEngineVector3.scale(candidate, 1 / len);
+                escapeNormal = AutoMovieCoreVector3.scale(candidate, 1 / len);
               }
             }
             for (const stepIdx of [m - 1, m]) {
@@ -371,43 +371,43 @@ export function prepareKeyedHumanArmTransports(
                   continue;
                 const candidate: IAutoMovieVector3 =
                   swept.near.normal ??
-                  AutoMovieEngineVector3.subtract(placed.wrist, swept.near.point);
-                const len: number = AutoMovieEngineVector3.length(candidate);
+                  AutoMovieCoreVector3.subtract(placed.wrist, swept.near.point);
+                const len: number = AutoMovieCoreVector3.length(candidate);
                 if (len <= 1e-9) continue;
                 worstDepthMm = shortMm;
-                escapeNormal = AutoMovieEngineVector3.scale(candidate, 1 / len);
+                escapeNormal = AutoMovieCoreVector3.scale(candidate, 1 / len);
               }
             }
             if (escapeNormal !== undefined) {
               const setup: IAutoMovieMotionHumanArmGeometry.ISetup = c.setups[a]!;
-              const upperLen: number = AutoMovieEngineVector3.length(
+              const upperLen: number = AutoMovieCoreVector3.length(
                 setup.rest.lower.translation,
               );
-              const lowerLen: number = AutoMovieEngineVector3.length(
+              const lowerLen: number = AutoMovieCoreVector3.length(
                 setup.rest.hand.translation,
               );
               const minReach: number = Math.abs(upperLen - lowerLen) + 0.015;
               const maxReach: number = upperLen + lowerLen - 0.015;
               const clampReach = (target: IAutoMovieVector3): IAutoMovieVector3 => {
-                const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+                const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
                   target,
                   placed.shoulder,
                 );
-                const dist: number = AutoMovieEngineVector3.length(offset);
+                const dist: number = AutoMovieCoreVector3.length(offset);
                 if (dist <= 1e-9 || (dist >= minReach && dist <= maxReach))
                   return target;
                 const clamped: number = Math.min(
                   maxReach,
                   Math.max(minReach, dist),
                 );
-                return AutoMovieEngineVector3.addScaled(
+                return AutoMovieCoreVector3.addScaled(
                   placed.shoulder,
                   offset,
                   clamped / dist,
                 );
               };
               const baseShift: number = worstDepthMm / 1000 + 0.025;
-              const lifted: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+              const lifted: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
                 {
                   x: escapeNormal.x,
                   y: escapeNormal.y + 0.5,
@@ -416,21 +416,21 @@ export function prepareKeyedHumanArmTransports(
               );
               const proposals: readonly IAutoMovieVector3[] = [
                 clampReach(
-                  AutoMovieEngineVector3.addScaled(
+                  AutoMovieCoreVector3.addScaled(
                     placed.wrist,
                     escapeNormal,
                     baseShift,
                   ),
                 ),
                 clampReach(
-                  AutoMovieEngineVector3.addScaled(
+                  AutoMovieCoreVector3.addScaled(
                     placed.wrist,
                     lifted,
                     baseShift + 0.035,
                   ),
                 ),
                 clampReach(
-                  AutoMovieEngineVector3.addScaled(
+                  AutoMovieCoreVector3.addScaled(
                     placed.wrist,
                     escapeNormal,
                     baseShift + 0.06,

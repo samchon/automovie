@@ -7,9 +7,9 @@ import type { IAutoMovieIndoorCondition } from "./IAutoMovieIndoorCondition";
 /**
  * Everything one envelope study is configured with.
  *
- * `AutoMovieEngineAnalysis.envelope` throws on a blank id, subject or revision,
+ * `AutoMovieCoreAnalysis.envelope` throws on a blank id, subject or revision,
  * an invalid context, an undeclared instant, an indoor humidity outside
- * `[0, 1]`, no assembly or more than `AutoMovieEngineAnalysisMaxSamples`, a
+ * `[0, 1]`, no assembly or more than `AutoMovieCoreAnalysisMaxSamples`, a
  * malformed assembly, layer or bridge, or a malformed target.
  */
 export interface IAutoMovieEnvelopeRequest {
@@ -36,7 +36,7 @@ export interface IAutoMovieEnvelopeRequest {
 
   /**
    * Envelope build-ups; at least one, at most
-   * `AutoMovieEngineAnalysisMaxSamples`, with unique ids.
+   * `AutoMovieCoreAnalysisMaxSamples`, with unique ids.
    */
   assemblies: readonly IAutoMovieEnvelopeAssembly[];
 

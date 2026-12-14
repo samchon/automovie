@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
+import { AutoMovieCoreRigidCarrierSample } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieQuaternion,
@@ -20,7 +20,7 @@ export interface IPedalRide {
   strayed: (
     film: number,
     now: IAutoMovieRigidTransform,
-    sample?: AutoMovieEngineRigidCarrierSample.IRead,
+    sample?: AutoMovieCoreRigidCarrierSample.IRead,
   ) => IAutoMovieVector3;
   ankled: (
     goal: IAutoMovieHumanLimbGoal,

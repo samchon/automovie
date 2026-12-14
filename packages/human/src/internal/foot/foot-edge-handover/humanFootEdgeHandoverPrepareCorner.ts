@@ -1,4 +1,4 @@
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
+import { AutoMovieCoreEnvelope } from "@automovie/core";
 
 /**
  * Share of the derived tangent and curvature as a contact edge rises over
@@ -9,6 +9,6 @@ import { AutoMovieEngineEnvelope } from "@automovie/engine";
  */
 export function humanFootEdgeHandoverPrepareCorner(corner: number): (height: number) => number {
   const smooth: (ratio: number) => number =
-    AutoMovieEngineEnvelope.prepareSmooth();
+    AutoMovieCoreEnvelope.prepareSmooth();
   return (height: number): number => smooth(height / corner);
 }

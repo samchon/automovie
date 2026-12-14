@@ -1,6 +1,6 @@
 /**
  * Vertical body-mass oscillation attached to a gait cycle.
- * `AutoMovieEngineMotionClip.prepareGaitMotion` evaluates
+ * `AutoMovieCoreMotionClip.prepareGaitMotion` evaluates
  * `center + amplitude * sin(2 * PI * cycle)` on local Y at each bake sample,
  * with identity rotation and scale; absent rootBob leaves the root unauthored.
  * The resulting clip linearly interpolates those root samples during playback.

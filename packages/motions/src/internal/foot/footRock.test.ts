@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -54,7 +54,7 @@ beforeAll(async () => {
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   const feet = body.poseResolution.prepareBones(["leftFoot"]);
   left = (posture) => {
-    const foot = feet.map(display(posture))[AutoMovieEngineBoneIndex.leftFoot]!;
+    const foot = feet.map(display(posture))[AutoMovieCoreBoneIndex.leftFoot]!;
     return { point: foot.worldPosition, rotation: foot.worldRotation };
   };
   const offsets = {
@@ -62,7 +62,7 @@ beforeAll(async () => {
     heel: prepareHumanFootOffset(body, "left", "heel")(),
   };
   socket = (goal, point) =>
-    AutoMovieEngineVector3.add(goal.point, AutoMovieEngineQuaternion.rotateVector(goal.rotation, offsets[point]));
+    AutoMovieCoreVector3.add(goal.point, AutoMovieCoreQuaternion.rotateVector(goal.rotation, offsets[point]));
 });
 
 /** Reads an act of `parts` over the entered base. */
@@ -98,14 +98,14 @@ void describe("footRock", () => {
       const rocked: ReturnType<typeof act> = act([requireMotionValue(footRock(context, rock(point, angle)))]);
       const start: IFootFrame = left(base(on));
       const peak: IFootFrame = left(rocked((on + off) / 2));
-      assert.ok(AutoMovieEngineVector3.distance(left(rocked(on)).point, start.point) <= 1e-9, point);
-      assert.ok(AutoMovieEngineVector3.distance(left(rocked(off)).point, left(base(off)).point) <= 1e-9, point);
+      assert.ok(AutoMovieCoreVector3.distance(left(rocked(on)).point, start.point) <= 1e-9, point);
+      assert.ok(AutoMovieCoreVector3.distance(left(rocked(off)).point, left(base(off)).point) <= 1e-9, point);
       // Degrees through one quaternion round trip: 1e-6 degrees.
       const before = humanFootHeadingPitch(start.rotation);
       const after = humanFootHeadingPitch(peak.rotation);
       assert.ok(Math.abs(after.pitch - (before.pitch + sign * angle)) <= 1e-6, point);
       assert.ok(Math.abs(after.heading - before.heading) <= 1e-6, point);
-      assert.ok(AutoMovieEngineVector3.distance(socket(peak, point), socket(start, point)) <= 1e-9, point);
+      assert.ok(AutoMovieCoreVector3.distance(socket(peak, point), socket(start, point)) <= 1e-9, point);
     }
   });
 
@@ -142,6 +142,6 @@ void describe("footRock", () => {
     const after = humanFootHeadingPitch(peak.rotation);
     assert.ok(Math.abs(after.heading - before.heading) <= 1e-6);
     assert.ok(Math.abs(after.pitch - (before.pitch - 20)) <= 1e-6);
-    assert.ok(AutoMovieEngineVector3.distance(socket(peak, "ball"), socket(start, "ball")) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(socket(peak, "ball"), socket(start, "ball")) <= 1e-9);
   });
 });

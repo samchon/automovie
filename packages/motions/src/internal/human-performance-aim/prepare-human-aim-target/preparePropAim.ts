@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneNames,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneNames,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieArchetypeError,
@@ -63,7 +63,7 @@ export function preparePropAim(
   const bones: ReturnType<typeof own.prepareBones>[] | undefined = own.subject === undefined || point === undefined ||
     (bound.tethered.length === 0 && (bound.grips?.length === 0 || prop.fixed === true || prop.motion !== undefined))
     ? undefined
-    : AutoMovieEngineBoneNames.map((bone: AutoMovieHumanoidBone): ReturnType<typeof own.prepareBones> => own.prepareBones([bone]));
+    : AutoMovieCoreBoneNames.map((bone: AutoMovieHumanoidBone): ReturnType<typeof own.prepareBones> => own.prepareBones([bone]));
   return (
     t: number,
     posture: IAutoMovieMotionHumanPosture,
@@ -114,11 +114,11 @@ export function preparePropAim(
       success: true,
       ...(warnings.length === 0 ? {} : { warnings }),
       value: {
-        point: AutoMovieEngineVector3.add(
+        point: AutoMovieCoreVector3.add(
           placed.position,
-          AutoMovieEngineQuaternion.rotateVector(placed.rotation, local.point),
+          AutoMovieCoreQuaternion.rotateVector(placed.rotation, local.point),
         ),
-        normal: AutoMovieEngineQuaternion.rotateVector(
+        normal: AutoMovieCoreQuaternion.rotateVector(
           placed.rotation,
           local.normal,
         ),

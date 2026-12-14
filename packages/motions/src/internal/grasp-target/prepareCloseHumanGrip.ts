@@ -1,13 +1,13 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineKinematicsChains,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineSkeletonPose,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreHumanoidJointAxes,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreKinematicsChains,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreSkeletonPose,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieGripKind,
   AutoMovieHumanSide,
@@ -77,8 +77,8 @@ export function prepareCloseHumanGrip(
   const rest: IAutoMovieResolvedBone =
     neutral[
       left
-        ? AutoMovieEngineBoneIndex.leftHand
-        : AutoMovieEngineBoneIndex.rightHand
+        ? AutoMovieCoreBoneIndex.leftHand
+        : AutoMovieCoreBoneIndex.rightHand
     ]!;
   const rows: readonly IRow[] = prepareRows(body, side, kind, neutral);
   // A slab held against the palm keeps the digits behind its far face; a
@@ -90,9 +90,9 @@ export function prepareCloseHumanGrip(
     kind === "power" || kind === "two-hand"
       ? prepareFarFaces(
           rest.worldPosition,
-          AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.add(
             rest.worldPosition,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               rest.worldRotation,
               humanHandPrepareOffset(body, side, "palm", "relaxed")().point,
             ),
@@ -110,9 +110,9 @@ export function prepareCloseHumanGrip(
   // `src/DBase/graspit_db_planner.cpp`, `testGraspDynamic`): a pinch taken
   // from above a flat part, its palm down, rests the thumb below the
   // fingers' pads.
-  const palmPoint: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const palmPoint: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     rest.worldPosition,
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       rest.worldRotation,
       humanHandPrepareOffset(body, side, "palm", "flat")().point,
     ),
@@ -135,9 +135,9 @@ export function prepareCloseHumanGrip(
     others: readonly IAutoMovieCurlChainUntilContact.ICollider[] = [],
   ): IAutoMovieMotionHumanGrip.ICloseResult => {
     // Carry the object into the rest hand's frame: rest = R0 R^-1 (world - W) + P0.
-    const carry: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const carry: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       rest.worldRotation,
-      AutoMovieEngineQuaternion.inverse(hand.rotation),
+      AutoMovieCoreQuaternion.inverse(hand.rotation),
     );
     const carried: (
       c: IAutoMovieCurlChainUntilContact.ICollider,
@@ -146,15 +146,15 @@ export function prepareCloseHumanGrip(
     ): IAutoMovieCurlChainUntilContact.ICollider => ({
       shape: c.shape,
       frame: {
-        position: AutoMovieEngineVector3.add(
+        position: AutoMovieCoreVector3.add(
           rest.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             carry,
-            AutoMovieEngineVector3.subtract(c.frame.position, hand.point),
+            AutoMovieCoreVector3.subtract(c.frame.position, hand.point),
           ),
         ),
-        rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(carry, c.frame.rotation),
+        rotation: AutoMovieCoreQuaternion.normalize(
+          AutoMovieCoreQuaternion.multiply(carry, c.frame.rotation),
         ),
       },
     });
@@ -396,12 +396,12 @@ function prepareCurl(
 ): Curl {
   const skeleton: string = body.skeleton.id;
   const curl: ReturnType<
-    typeof AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact
-  > = AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact({
+    typeof AutoMovieCoreKinematicsChains.prepareCurlChainUntilContact
+  > = AutoMovieCoreKinematicsChains.prepareCurlChainUntilContact({
     skeleton: body.skeleton,
     chains: [chain],
-    jointAxes: AutoMovieEngineHumanoidJointAxes,
-    restFrames: AutoMovieEngineHumanoidRestFrame,
+    jointAxes: AutoMovieCoreHumanoidJointAxes,
+    restFrames: AutoMovieCoreHumanoidRestFrame,
     topology: body.topology,
     resolution: body.poseResolution,
   });
@@ -500,13 +500,13 @@ function prepareFarFaces(
         const shape: IAutoMoviePhysicalShape = collider.shape;
         if (shape.kind !== "box") return [];
         const rotation: IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(
             collider.frame.rotation,
             shape.transform.rotation,
           );
-        const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
           collider.frame.position,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             collider.frame.rotation,
             shape.transform.position,
           ),
@@ -523,9 +523,9 @@ function prepareFarFaces(
         if (across !== 1) return [];
         // The palm's centre in the box's own frame: over the broad face when
         // it lies within the face's outline across both broad axes.
-        const over: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(rotation),
-          AutoMovieEngineVector3.subtract(palm, centre),
+        const over: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.inverse(rotation),
+          AutoMovieCoreVector3.subtract(palm, centre),
         );
         if (
           (!thinX && Math.abs(over.x) > half.x) ||
@@ -538,13 +538,13 @@ function prepareFarFaces(
           y: thinY ? 1 : 0,
           z: thinZ ? 1 : 0,
         };
-        const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
           rotation,
           unit,
         );
         const far: number =
-          AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.subtract(centre, wrist),
+          AutoMovieCoreVector3.dot(
+            AutoMovieCoreVector3.subtract(centre, wrist),
             axis,
           ) >= 0
             ? 1
@@ -565,9 +565,9 @@ function prepareFarFaces(
               },
             },
             frame: {
-              position: AutoMovieEngineVector3.add(
+              position: AutoMovieCoreVector3.add(
                 centre,
-                AutoMovieEngineVector3.scale(
+                AutoMovieCoreVector3.scale(
                   axis,
                   far * ((thinX ? half.x : thinY ? half.y : half.z) + thickness),
                 ),
@@ -589,9 +589,9 @@ function prepareSpreadHook(
   bone: AutoMovieHumanoidBone,
 ): Missed {
   const range: IRange | null =
-    AutoMovieEngineKinematics.getConstraint(
+    AutoMovieCoreKinematics.getConstraint(
       bone,
-      body.bones[AutoMovieEngineBoneIndex[bone]]?.constraint ?? null,
+      body.bones[AutoMovieCoreBoneIndex[bone]]?.constraint ?? null,
     )?.abduction ?? null;
   if (range === null)
     return (
@@ -637,9 +637,9 @@ function prepareBarStart(
   from: IAutoMovieMotionHumanPosture["joints"],
 ) => IAutoMovieMotionHumanPosture["joints"] {
   const line: ReturnType<typeof prepareBarLine> = prepareBarLine(
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       rest.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         rest.worldRotation,
         humanHandPrepareOffset(body, side, "palm", "flat")().point,
       ),
@@ -665,31 +665,31 @@ function findPalmBars(
   for (const collider of colliders) {
     const { shape, frame } = collider;
     if (shape.kind !== "capsule") continue;
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       frame.rotation,
       shape.transform.rotation,
     );
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       rotation,
       { x: 0, y: 1, z: 0 },
     );
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         frame.rotation,
         shape.transform.position,
       ),
     );
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       socket,
       centre,
     );
     const along: number = Math.max(
       -shape.halfLength,
-      Math.min(shape.halfLength, AutoMovieEngineVector3.dot(offset, axis)),
+      Math.min(shape.halfLength, AutoMovieCoreVector3.dot(offset, axis)),
     );
-    const distance: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.addScaled(offset, axis, -along),
+    const distance: number = AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.addScaled(offset, axis, -along),
     );
     if (distance <= 2.5 * shape.radius) bars.push(collider);
   }
@@ -708,31 +708,31 @@ function prepareBarLine(
     let line: IAutoMovieVector3 | undefined;
     for (const { shape, frame } of colliders) {
       if (shape.kind !== "capsule") continue;
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         frame.rotation,
         shape.transform.rotation,
       );
-      const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         rotation,
         { x: 0, y: 1, z: 0 },
       );
-      const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         frame.position,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           frame.rotation,
           shape.transform.position,
         ),
       );
-      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         socket,
         centre,
       );
       const along: number = Math.max(
         -shape.halfLength,
-        Math.min(shape.halfLength, AutoMovieEngineVector3.dot(offset, axis)),
+        Math.min(shape.halfLength, AutoMovieCoreVector3.dot(offset, axis)),
       );
-      const distance: number = AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.addScaled(offset, axis, -along),
+      const distance: number = AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.addScaled(offset, axis, -along),
       );
       if (distance <= 2 * shape.radius && distance < nearest) {
         nearest = distance;
@@ -767,8 +767,8 @@ function prepareWrapped(
   line: IAutoMovieVector3,
   from: IAutoMovieMotionHumanPosture["joints"],
 ) => IAutoMovieMotionHumanPosture["joints"] {
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreQuaternion.rotateVector(
       rest.worldRotation,
       humanHandPrepareOffset(body, side, "grip", "flat")().normal,
     ),
@@ -795,8 +795,8 @@ function prepareWrapped(
     line: IAutoMovieVector3,
     from: IAutoMovieMotionHumanPosture["joints"],
   ): IAutoMovieMotionHumanPosture["joints"] => {
-    const square: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.cross(normal, onPalm(line)),
+    const square: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.cross(normal, onPalm(line)),
     );
     return left
       ? {
@@ -823,11 +823,11 @@ function prepareOnPalm(
   normal: IAutoMovieVector3,
 ): (direction: IAutoMovieVector3) => IAutoMovieVector3 {
   return (direction: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.addScaled(
+    AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.addScaled(
         direction,
         normal,
-        -AutoMovieEngineVector3.dot(direction, normal),
+        -AutoMovieCoreVector3.dot(direction, normal),
       ),
     );
 }
@@ -844,16 +844,16 @@ function prepareKnuckle(
   const skeleton: string = body.skeleton.id;
   const proximal: AutoMovieHumanoidBone = bones[0]!;
   const intermediate: AutoMovieHumanoidBone = bones[1]!;
-  const proximalPlace: number = AutoMovieEngineBoneIndex[proximal];
-  const intermediatePlace: number = AutoMovieEngineBoneIndex[intermediate];
-  const bound = AutoMovieEngineSkeletonPose.prepareNeutralChildDirection(
+  const proximalPlace: number = AutoMovieCoreBoneIndex[proximal];
+  const intermediatePlace: number = AutoMovieCoreBoneIndex[intermediate];
+  const bound = AutoMovieCoreSkeletonPose.prepareNeutralChildDirection(
     body.poseResolution,
     proximal,
     intermediate,
   );
   let posed: IHumanPoseBones | undefined;
   const range: IRange | null | undefined =
-    AutoMovieEngineKinematics.getConstraint(
+    AutoMovieCoreKinematics.getConstraint(
       proximal,
       body.bones[proximalPlace]?.constraint ?? null,
     )?.abduction;
@@ -877,7 +877,7 @@ function prepareKnuckle(
       ],
     });
     return onPalm(
-      AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.subtract(
         placed[intermediatePlace]!.worldPosition,
         placed[proximalPlace]!.worldPosition,
       ),
@@ -887,8 +887,8 @@ function prepareKnuckle(
   function turn(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
     return (
       (Math.atan2(
-        AutoMovieEngineVector3.dot(normal, AutoMovieEngineVector3.cross(a, b)),
-        AutoMovieEngineVector3.dot(a, b),
+        AutoMovieCoreVector3.dot(normal, AutoMovieCoreVector3.cross(a, b)),
+        AutoMovieCoreVector3.dot(a, b),
       ) *
         180) /
       Math.PI
@@ -903,17 +903,17 @@ function prepareKnuckle(
     at: readonly [number, number, number] = [0, 0, 0],
   ): [number, number, number] => {
     let finger: IAutoMovieVector3 = read(at, at[1]);
-    let facing: number = AutoMovieEngineVector3.dot(finger, square);
+    let facing: number = AutoMovieCoreVector3.dot(finger, square);
     // One degree of abduction turns the finger this sense about the normal.
     let observed: number = turn(finger, read(at, at[1] + 1));
     const ambiguity: number = 8 * Number.EPSILON;
     if (bound !== undefined && !(Math.abs(facing) > ambiguity && Math.abs(observed) > ambiguity)) {
       finger = direction(at, at[1]);
-      facing = AutoMovieEngineVector3.dot(finger, square);
+      facing = AutoMovieCoreVector3.dot(finger, square);
       observed = turn(finger, direction(at, at[1] + 1));
     }
     const toward: IAutoMovieVector3 =
-      facing >= 0 ? square : AutoMovieEngineVector3.scale(square, -1);
+      facing >= 0 ? square : AutoMovieCoreVector3.scale(square, -1);
     const sense: number = Math.sign(observed) || 1;
     const asked: number = at[1] + sense * turn(finger, toward);
     return [
@@ -966,12 +966,12 @@ function prepareClearThumb(
     ? "leftThumbMetacarpal"
     : "rightThumbMetacarpal";
   const flexion: IRange | null | undefined =
-    AutoMovieEngineKinematics.getConstraint(
+    AutoMovieCoreKinematics.getConstraint(
       base,
       body.bones[
         left
-          ? AutoMovieEngineBoneIndex.leftThumbMetacarpal
-          : AutoMovieEngineBoneIndex.rightThumbMetacarpal
+          ? AutoMovieCoreBoneIndex.leftThumbMetacarpal
+          : AutoMovieCoreBoneIndex.rightThumbMetacarpal
       ]?.constraint ?? null,
     )?.flexion;
   const least: number | undefined = flexion?.min;

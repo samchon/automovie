@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { prepareClimbStairsRailLine } from "./prepareClimbStairsRailLine";
 
@@ -9,7 +9,7 @@ const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 describe("prepareClimbStairsRailLine", () => {
   test("returns null for a vertical bar whose axis lies within 60 degrees of vertical", () => {
     // Rotate +X by +90 deg about +Z to point straight up along +Y.
-    const vertical = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
+    const vertical = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
     const line = prepareClimbStairsRailLine(
       { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
       {
@@ -21,7 +21,7 @@ describe("prepareClimbStairsRailLine", () => {
   });
 
   test("transforms a horizontal bar into world space and bounds its grip half-span by aperture", () => {
-    const quarterY = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+    const quarterY = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
     // Model rotated +90 deg about +Y sends local +X to world -Z.
     const line = prepareClimbStairsRailLine(
       { position: { x: 1, y: 0.5, z: 2 }, rotation: quarterY },

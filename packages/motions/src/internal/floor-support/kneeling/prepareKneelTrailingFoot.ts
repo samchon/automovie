@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -43,8 +43,8 @@ export function prepareKneelTrailingFoot(
     prepareHumanRangeLimit(`${side}Foot`)("flexion") ?? 20;
   const extension: number =
     prepareHumanRangeLimit(`${side}Toes`)("flexion") ?? 60;
-  const toe: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(
+  const toe: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(
       prepareHumanFootOffset(body, side, "toe")(),
       prepareHumanFootOffset(body, side, "mtp")(),
     ),
@@ -81,35 +81,35 @@ export function prepareKneelTrailingFoot(
         placed.heading,
         placed.pitch,
       );
-      const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const reach: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         pose.ankle,
         hip,
       );
-      const d: number = Math.max(1e-9, AutoMovieEngineVector3.length(reach));
-      const u: IAutoMovieVector3 = AutoMovieEngineVector3.scale(reach, 1 / d);
-      const pole: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const d: number = Math.max(1e-9, AutoMovieCoreVector3.length(reach));
+      const u: IAutoMovieVector3 = AutoMovieCoreVector3.scale(reach, 1 / d);
+      const pole: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         forward,
-        AutoMovieEngineVector3.scale(u, AutoMovieEngineVector3.dot(forward, u)),
+        AutoMovieCoreVector3.scale(u, AutoMovieCoreVector3.dot(forward, u)),
       );
       const a: number = Math.min(
         m.thigh,
         (m.thigh * m.thigh - m.shank * m.shank + d * d) / (2 * d),
       );
-      const knee: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const knee: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         hip,
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(u, a),
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.normalize(pole),
+        AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.scale(u, a),
+          AutoMovieCoreVector3.scale(
+            AutoMovieCoreVector3.normalize(pole),
             Math.sqrt(Math.max(0, m.thigh * m.thigh - a * a)),
           ),
         ),
       );
-      const shank: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const shank: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         knee,
         pose.ankle,
       );
-      const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         pose.rotation,
         {
           x: 0,
@@ -117,7 +117,7 @@ export function prepareKneelTrailingFoot(
           z: 0,
         },
       );
-      const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const ahead: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         pose.rotation,
         {
           x: 0,
@@ -127,8 +127,8 @@ export function prepareKneelTrailingFoot(
       );
       return (
         (Math.atan2(
-          AutoMovieEngineVector3.dot(shank, ahead),
-          AutoMovieEngineVector3.dot(shank, up),
+          AutoMovieCoreVector3.dot(shank, ahead),
+          AutoMovieCoreVector3.dot(shank, up),
         ) *
           180) /
         Math.PI

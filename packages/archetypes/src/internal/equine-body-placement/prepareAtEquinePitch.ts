@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreGravity, AutoMovieCoreMath } from "@automovie/core";
 
 import type { IEquinePitchPlan } from "./IEquinePitchPlan";
 import type { IEquinePitchTilt } from "./IEquinePitchTilt";
@@ -15,7 +15,7 @@ export function prepareAtEquinePitch(pitch: IEquinePitchPlan): (t: number) => IE
     pitch;
   const flight: number = landing - takeoff;
   const lifting: (u: number) => number =
-    AutoMovieEngineMath.prepareCubicHermiteValue(
+    AutoMovieCoreMath.prepareCubicHermiteValue(
       0,
       0,
       rise,
@@ -23,7 +23,7 @@ export function prepareAtEquinePitch(pitch: IEquinePitchPlan): (t: number) => IE
       takeoff - push,
     );
   const settling: (u: number) => number =
-    AutoMovieEngineMath.prepareCubicHermiteValue(
+    AutoMovieCoreMath.prepareCubicHermiteValue(
       rise + turn * flight,
       turn,
       0,
@@ -41,7 +41,7 @@ export function prepareAtEquinePitch(pitch: IEquinePitchPlan): (t: number) => IE
     } else if (t >= landing) {
       const left: number = absorb - t;
       height =
-        (-(launch - AutoMovieEngineGravity.STANDARD * flight) * left * left) /
+        (-(launch - AutoMovieCoreGravity.STANDARD * flight) * left * left) /
         (2 * (absorb - landing));
       angle = settling((t - landing) / (absorb - landing));
     } else {
@@ -49,7 +49,7 @@ export function prepareAtEquinePitch(pitch: IEquinePitchPlan): (t: number) => IE
       height =
         (launch * (takeoff - push)) / 2 +
         launch * tau -
-        (AutoMovieEngineGravity.STANDARD * tau * tau) / 2;
+        (AutoMovieCoreGravity.STANDARD * tau * tau) / 2;
       angle = rise + turn * tau;
     }
     const turned: IEquinePitchTilt = aboutEquinePitch(centre, angle);

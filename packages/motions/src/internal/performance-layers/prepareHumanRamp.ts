@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
@@ -13,7 +13,7 @@ export function prepareHumanRamp(
   fade: number,
 ): IAutoMovieMotionHumanPreparedCurve {
   const ramp: number = Math.min(fade, (end - start) / 2);
-  const keys: AutoMovieEngineMotionKeyCurve.IKey[] = [];
+  const keys: AutoMovieCoreMotionKeyCurve.IKey[] = [];
   if (ramp > 0 && start > -Infinity)
     keys.push(
       { type: "stop", time: start, value: 0 },

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -22,14 +22,14 @@ describe("prepareHumanChainPlace", async () => {
     const read = preparePoseBones(body)(placed.pose);
     assert.equal(placed.frames.length, bones.length);
     bones.forEach((bone, i) => {
-      const record = read[AutoMovieEngineBoneIndex[bone]]!;
+      const record = read[AutoMovieCoreBoneIndex[bone]]!;
       assert.deepEqual(placed.frames[i], { position: record.worldPosition, rotation: record.worldRotation });
     });
   });
 
   test("hangs the chain from its parent bone's world frame", () => {
     const placed = place(bent);
-    const parent = preparePoseBones(body)(placed.pose)[AutoMovieEngineBoneIndex[chain.parent!]]!;
+    const parent = preparePoseBones(body)(placed.pose)[AutoMovieCoreBoneIndex[chain.parent!]]!;
     assert.deepEqual(placed.parent, { position: parent.worldPosition, rotation: parent.worldRotation });
   });
 

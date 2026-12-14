@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -36,12 +36,12 @@ export function createForkArchetype(
   });
   builder.box(
     "tines",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       HAND_TOOL_DRAW_TINES.width,
       HAND_TOOL_DRAW_TINES.length,
       0.002,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       handle + HAND_TOOL_DRAW_TINES.length / 2,
       0,
@@ -53,9 +53,9 @@ export function createForkArchetype(
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, length, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, length, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

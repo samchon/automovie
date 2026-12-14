@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanDigitGoal,
@@ -30,12 +30,12 @@ export function prepareCarryHumanDigitGoal(
     goal: IAutoMovieHumanDigitGoal,
   ): IHumanDigitCarried => {
     const placed: IAutoMovieResolvedBone = preparePoseBones(body, [bone])(pose)[
-    AutoMovieEngineBoneIndex[bone]
+    AutoMovieCoreBoneIndex[bone]
   ]!;
     return {
-    point: AutoMovieEngineVector3.add(
+    point: AutoMovieCoreVector3.add(
       placed.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         placed.worldRotation,
         goal.point,
       ),
@@ -43,7 +43,7 @@ export function prepareCarryHumanDigitGoal(
     ...(goal.normal === undefined
       ? {}
       : {
-          normal: AutoMovieEngineQuaternion.rotateVector(
+          normal: AutoMovieCoreQuaternion.rotateVector(
             placed.worldRotation,
             goal.normal,
           ),

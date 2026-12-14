@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
@@ -46,8 +46,8 @@ export const BOW_BANDS: Readonly<
     depth: AutoMovieArchetypeBand.metres(0.03, 0.04, BOW_POWER_SOURCE, true),
     draw: AutoMovieArchetypeBand.of(
       "N",
-      49 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
-      54 * AutoMovieArchetypeUnits.POUND * AutoMovieEngineGravity.STANDARD,
+      49 * AutoMovieArchetypeUnits.POUND * AutoMovieCoreGravity.STANDARD,
+      54 * AutoMovieArchetypeUnits.POUND * AutoMovieCoreGravity.STANDARD,
       BOW_KSL_SOURCE,
       true,
     ),

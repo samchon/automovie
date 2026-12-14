@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -67,9 +67,9 @@ export function prepareAssign(
   const { to, from, onto }: IAutoMovieMotionHumanSurface.ISupportStepParams =
     context.params;
   const turnUp: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(HUMAN_SUPPORT_STEP_DATA_UP);
+    AutoMovieCoreQuaternion.prepareAxisAngle(HUMAN_SUPPORT_STEP_DATA_UP);
   // The way the arrival lies from the entry's root.
-  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const toward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     to,
     context.entry.posture.root,
   );
@@ -164,7 +164,7 @@ export function prepareAssign(
               rotation: goal.rotation ?? turnUp(middle.yaw),
             });
             const centre: IAutoMovieVector3 =
-              AutoMovieEngineVector3.prepareLerp(sole[0]!, sole[2]!)(0.5);
+              AutoMovieCoreVector3.prepareLerp(sole[0]!, sole[2]!)(0.5);
             if (window.start > 0) {
               if (onto === undefined)
                 plant.arrived =
@@ -238,16 +238,16 @@ export function prepareAssign(
                 if (neighbors === null) return window;
                 for (const s of neighbors) {
                   const edge: IAutoMovieVector3 =
-                    AutoMovieEngineQuaternion.rotateVector(s.rotation, {
+                    AutoMovieCoreQuaternion.rotateVector(s.rotation, {
                       x: 0,
                       y: 0,
                       z: 1,
                     });
                   const ahead: boolean =
-                    AutoMovieEngineVector3.dot(edge, toward) > 0;
+                    AutoMovieCoreVector3.dot(edge, toward) > 0;
                   const shifted: IAutoMovieVector3[] = footprint.map(
                     (p: IAutoMovieVector3): IAutoMovieVector3 =>
-                      AutoMovieEngineVector3.add(p, shift),
+                      AutoMovieCoreVector3.add(p, shift),
                   );
                   const along: number = outside(
                     s,
@@ -255,21 +255,21 @@ export function prepareAssign(
                     ahead === plant.arrived,
                   );
                   const length: IAutoMovieVector3 =
-                    AutoMovieEngineVector3.normalize(
-                      AutoMovieEngineVector3.subtract(
+                    AutoMovieCoreVector3.normalize(
+                      AutoMovieCoreVector3.subtract(
                         footprint[2]!,
                         footprint[0]!,
                       ),
                     );
-                  const facing: number = AutoMovieEngineVector3.dot(
+                  const facing: number = AutoMovieCoreVector3.dot(
                     length,
                     edge,
                   );
-                  shift = AutoMovieEngineVector3.add(
+                  shift = AutoMovieCoreVector3.add(
                     shift,
                     Math.abs(facing) > HUMAN_SUPPORT_STEP_PLANTS_HEAD_ON
-                      ? AutoMovieEngineVector3.scale(length, along / facing)
-                      : AutoMovieEngineVector3.scale(edge, along),
+                      ? AutoMovieCoreVector3.scale(length, along / facing)
+                      : AutoMovieCoreVector3.scale(edge, along),
                   );
                 }
               }
@@ -285,8 +285,8 @@ export function prepareAssign(
                 unplace = (point: IAutoMovieVector3): IAutoMovieVector3 =>
                   departing(leaving(point));
               } else unplace = prepareSpan(from, down, 0);
-              plant.shift = AutoMovieEngineVector3.subtract(
-                unplace(AutoMovieEngineVector3.add(mid, shift)),
+              plant.shift = AutoMovieCoreVector3.subtract(
+                unplace(AutoMovieCoreVector3.add(mid, shift)),
                 unplace(mid),
               );
             }

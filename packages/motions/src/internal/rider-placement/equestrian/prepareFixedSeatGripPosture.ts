@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -72,7 +72,7 @@ export function prepareFixedSeatGripPosture(
     if (arm === undefined) return undefined;
     arms.push(arm);
   }
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     seat.rotation,
     {
       x: 0,
@@ -82,8 +82,8 @@ export function prepareFixedSeatGripPosture(
   );
   const available: number = Math.max(
     0,
-    AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(seat.position, bearing),
+    AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(seat.position, bearing),
       forward,
     ),
   );
@@ -93,29 +93,29 @@ export function prepareFixedSeatGripPosture(
     z: -Math.sin(seated.yaw * RADIANS),
   };
   const turning: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+    AutoMovieCoreQuaternion.prepareAxisAngle(axis);
   function targets(angle: number, shift: number, points: Points): ITarget[] {
     const q: IAutoMovieQuaternion = turning(angle),
-      pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      pivot: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         bearing,
-        AutoMovieEngineVector3.scale(forward, shift),
+        AutoMovieCoreVector3.scale(forward, shift),
       );
     return arms.map((arm: IClavicle): ITarget => {
-      const parent: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const parent: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         pivot,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           q,
           arm.rel,
         ),
       );
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
           q,
           arm.placed.worldRotation,
         ),
         target: IAutoMovieVector3 = points[arm.side]!;
-      const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(rotation),
-        AutoMovieEngineVector3.subtract(target, parent),
+      const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(rotation),
+        AutoMovieCoreVector3.subtract(target, parent),
       );
       const a: number = maximum(
           arm.sign * local.x,
@@ -135,22 +135,22 @@ export function prepareFixedSeatGripPosture(
     upper: number = available,
     preferred: number = 0;
   for (const t of targets(degrees, available, wrists)) {
-    const best: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const best: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       t.parent,
-      AutoMovieEngineQuaternion.rotateVector(t.rotation, tip(t.arm, ...t.best)),
+      AutoMovieCoreQuaternion.rotateVector(t.rotation, tip(t.arm, ...t.best)),
     );
-    const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const off: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       t.target,
-      AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.subtract(
         best,
-        AutoMovieEngineVector3.scale(forward, available),
+        AutoMovieCoreVector3.scale(forward, available),
       ),
     );
-    const along: number = AutoMovieEngineVector3.dot(off, forward),
-      across: number = AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
+    const along: number = AutoMovieCoreVector3.dot(off, forward),
+      across: number = AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(
           off,
-          AutoMovieEngineVector3.scale(forward, along),
+          AutoMovieCoreVector3.scale(forward, along),
         ),
       );
     if (across > t.arm.arm) return undefined;
@@ -168,7 +168,7 @@ export function prepareFixedSeatGripPosture(
   if (lower > upper) return undefined;
   const station: number = Math.max(lower, Math.min(upper, preferred));
   return {
-    shift: AutoMovieEngineVector3.scale(forward, station),
+    shift: AutoMovieCoreVector3.scale(forward, station),
     joints: (angle: number, ratio: number, points: Points): FixedSeatJoints => {
       const joints: FixedSeatJoints = {};
       for (const t of targets(angle, station * ratio, points)) {
@@ -176,12 +176,12 @@ export function prepareFixedSeatGripPosture(
           f: number = arm.start[0],
           a: number = arm.start[1];
         const demand: number =
-          (AutoMovieEngineVector3.dot(t.local, t.local) +
+          (AutoMovieCoreVector3.dot(t.local, t.local) +
             arm.length * arm.length -
             arm.arm * arm.arm) /
           2;
         function score(s: number): number {
-          return AutoMovieEngineVector3.dot(
+          return AutoMovieCoreVector3.dot(
             t.local,
             tip(arm, f + (t.best[0] - f) * s, a + (t.best[1] - a) * s),
           );

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -41,18 +41,18 @@ export function plantHumanPhysicalSole(
     findLowestHumanPhysicalSoleVertex(own, { [own[0]!.bone]: pose }, "forefoot")!.world(
       pose,
     );
-  const turnBy = AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+  const turnBy = AutoMovieCoreQuaternion.prepareAxisAngle(axis);
   function turned(degrees: number): IAutoMovieRigidTransform {
     const turn: IAutoMovieQuaternion = turnBy(degrees);
     return {
-      position: AutoMovieEngineVector3.add(
+      position: AutoMovieCoreVector3.add(
         pivot,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           turn,
-          AutoMovieEngineVector3.subtract(pose.position, pivot),
+          AutoMovieCoreVector3.subtract(pose.position, pivot),
         ),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(turn, pose.rotation),
+      rotation: AutoMovieCoreQuaternion.multiply(turn, pose.rotation),
     };
   }
   function gap(degrees: number): number {

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  type AutoMovieCorePhysicsGjkTypes,
+} from "@automovie/core";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
@@ -19,7 +19,7 @@ function at(position: IAutoMovieVector3): IAutoMovieRigidTransform {
   return { position, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 }
 
-function solid(radius: number, x: number): AutoMovieEnginePhysicsGjkTypes.ISolid {
+function solid(radius: number, x: number): AutoMovieCorePhysicsGjkTypes.ISolid {
   const sphere: IAutoMoviePhysicalShape = {
     id: "s",
     material: "skin",
@@ -27,7 +27,7 @@ function solid(radius: number, x: number): AutoMovieEnginePhysicsGjkTypes.ISolid
     radius,
     transform: at({ x: 0, y: 0, z: 0 }),
   };
-  return AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(sphere)(at({ x, y: 0, z: 0 }));
+  return AutoMovieCorePhysics.preparePhysicalShapeGjkSolid(sphere)(at({ x, y: 0, z: 0 }));
 }
 
 // Two spheres' signed distance is their centres' less their radii, which GJK
@@ -68,10 +68,10 @@ describe("prepareHumanLinkCertificateCertify", () => {
 
     // Work-count guard: when solid[0] already violates floor (0.15 < 0.3), solid[1] is never read.
     let secondReads: number = 0;
-    const guardedSolids: AutoMovieEnginePhysicsGjkTypes.ISolid[] = [near];
+    const guardedSolids: AutoMovieCorePhysicsGjkTypes.ISolid[] = [near];
     Object.defineProperty(guardedSolids, 1, {
       enumerable: true,
-      get(): AutoMovieEnginePhysicsGjkTypes.ISolid {
+      get(): AutoMovieCorePhysicsGjkTypes.ISolid {
         secondReads++;
         return far;
       },

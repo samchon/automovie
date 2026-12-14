@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
-import { AutoMovieEngineFilmTolerance, AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance, AutoMovieCorePhysics } from "@automovie/core";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieAffordance,
@@ -206,14 +206,14 @@ function hangOnStockHorse(
       let gap: number = Infinity;
       for (const part of parts)
         for (const shape of part.shapes) {
-          const distance: number = AutoMovieEnginePhysics.prepareShapePairContact(
+          const distance: number = AutoMovieCorePhysics.prepareShapePairContact(
             shape, deck,
           )(part.pose, hung.frame).distance;
-          assert.ok(distance >= -AutoMovieEngineFilmTolerance.RIGID, `${part.bone} into ${id}: ${distance} m`);
+          assert.ok(distance >= -AutoMovieCoreFilmTolerance.RIGID, `${part.bone} into ${id}: ${distance} m`);
           if (side === "hips" ? part.bone === "hips" : part.bone === `${side}Foot` || part.bone === `${side}Toes`)
             gap = Math.min(gap, distance);
         }
-      assert.ok(gap <= AutoMovieEngineFilmTolerance.SITE, `${id} gap: ${gap} m`);
+      assert.ok(gap <= AutoMovieCoreFilmTolerance.SITE, `${id} gap: ${gap} m`);
     }
   }
   return result;

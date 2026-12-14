@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieIndexedSoftCloth } from "@automovie/interface";
 
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";
@@ -54,10 +54,10 @@ describe("prepareHumanSoftBoundaryBones", async () => {
     )("actor");
 
     assert.equal(bones(0).length, 0);
-    assert.ok(bones(1)[AutoMovieEngineBoneIndex.rightHand] !== undefined);
-    assert.ok(bones(2)[AutoMovieEngineBoneIndex.rightHand] !== undefined);
-    assert.ok(bones(3)[AutoMovieEngineBoneIndex.rightHand] !== undefined);
-    assert.equal(bones(1)[AutoMovieEngineBoneIndex.leftHand], undefined);
+    assert.ok(bones(1)[AutoMovieCoreBoneIndex.rightHand] !== undefined);
+    assert.ok(bones(2)[AutoMovieCoreBoneIndex.rightHand] !== undefined);
+    assert.ok(bones(3)[AutoMovieCoreBoneIndex.rightHand] !== undefined);
+    assert.equal(bones(1)[AutoMovieCoreBoneIndex.leftHand], undefined);
     assert.equal(bones(4).length, 0);
   });
 
@@ -70,6 +70,6 @@ describe("prepareHumanSoftBoundaryBones", async () => {
     };
     const bones = prepareHumanSoftBoundaryBones(state, anchored, [], 2, 0.5)("actor");
     for (const k of [0, 1, 2])
-      assert.ok(bones(k)[AutoMovieEngineBoneIndex.head] !== undefined, `step ${k}`);
+      assert.ok(bones(k)[AutoMovieCoreBoneIndex.head] !== undefined, `step ${k}`);
   });
 });

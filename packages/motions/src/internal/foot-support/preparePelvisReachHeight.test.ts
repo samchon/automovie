@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -19,9 +19,9 @@ describe("preparePelvisReachHeight", async () => {
   const reach: number = PELVIS_REACH_STRAIGHT * (body.measure.thigh + body.measure.shank);
   const hip = (height: number): Record<AutoMovieHumanSide, IAutoMovieVector3> =>
     hipJoints(
-      AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.subtract(
         { ...hips, y: height },
-        AutoMovieEngineQuaternion.rotateVector(humanFrameTurn(0), body.rest[AutoMovieEngineBoneIndex.hips]!),
+        AutoMovieCoreQuaternion.rotateVector(humanFrameTurn(0), body.rest[AutoMovieCoreBoneIndex.hips]!),
       ),
       humanFrameTurn(0),
     );

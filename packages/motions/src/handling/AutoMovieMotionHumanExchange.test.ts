@@ -4,12 +4,12 @@ import {
   test,
 } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDominance,
@@ -82,7 +82,7 @@ function bottle(): IAutoMovieMotionHumanProp {
     subject: "bottle",
     frame: {
       position: { x: -0.18, y: 0.9, z: 0.3 },
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
     },
     points: {},
     shapes: [
@@ -91,7 +91,7 @@ function bottle(): IAutoMovieMotionHumanProp {
         material: "glass",
         transform: {
           position: { x: 0, y: 0.095, z: 0 },
-          rotation: AutoMovieEngineQuaternion.identity(),
+          rotation: AutoMovieCoreQuaternion.identity(),
         },
         kind: "capsule",
         radius: 0.035,
@@ -113,13 +113,13 @@ function bottle(): IAutoMovieMotionHumanProp {
   };
 }
 
-function lay(facing: number): ReturnType<typeof AutoMovieEngineQuaternion.identity> {
-  return AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(facing),
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
-        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
+function lay(facing: number): ReturnType<typeof AutoMovieCoreQuaternion.identity> {
+  return AutoMovieCoreQuaternion.normalize(
+    AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(facing),
+      AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+        AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
       ),
     ),
   );
@@ -303,11 +303,11 @@ describe("AutoMovieMotionHumanExchange", () => {
       const ready: number = part.offset + event(part, "ready");
       const wrist = (subject: string, side: string): IAutoMovieVector3 =>
         performance.bones(subject)(ready)[
-          AutoMovieEngineBoneIndex[`${side}Hand` as "leftHand"]
+          AutoMovieCoreBoneIndex[`${side}Hand` as "leftHand"]
         ]!.worldPosition;
       const other: string = hand === "left" ? "right" : "left";
-      const named: number = AutoMovieEngineVector3.distance(wrist("a", hand), wrist("b", hand));
-      const unnamed: number = AutoMovieEngineVector3.distance(wrist("a", other), wrist("b", other));
+      const named: number = AutoMovieCoreVector3.distance(wrist("a", hand), wrist("b", hand));
+      const unnamed: number = AutoMovieCoreVector3.distance(wrist("a", other), wrist("b", other));
       assert.ok(
         named < unnamed,
         `a ${hand}-handed shake joins the ${hand} hands: ${named} m against ${unnamed} m`,
@@ -339,7 +339,7 @@ describe("AutoMovieMotionHumanExchange", () => {
 describe("handling handshake offer entry", () => {
   /** Read a displayed joint centre in world metres. */
   function position(bones: IAutoMovieResolvedBones, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-    return bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+    return bones[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
   }
 
   /** Coincident joint centres are compared within one tenth of a millimetre. */
@@ -357,7 +357,7 @@ describe("handling handshake offer entry", () => {
       standing.entry.pose,
     );
     const shoulder: IAutoMovieVector3 = position(standBones, "rightUpperArm");
-    const chest: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    const chest: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
       shoulder,
       position(standBones, "leftUpperArm"),
     )(0.5);
@@ -485,7 +485,7 @@ describe("handling handshake offer entry", () => {
         );
         const [distance]: NonNullable<ReturnType<ReturnType<typeof AutoMovieMotionHumanClearance.prepareQuery>>["value"]> =
           requireMotionValue(clearance(at, time));
-        assert.ok(distance!.distance >= -AutoMovieEngineFilmTolerance.SELF, `the ring clears its own thigh at ${time} s`);
+        assert.ok(distance!.distance >= -AutoMovieCoreFilmTolerance.SELF, `the ring clears its own thigh at ${time} s`);
         assert.ok(vclose(
             position(bones, "leftHand"),
             position(initial, "leftHand"),
@@ -495,12 +495,12 @@ describe("handling handshake offer entry", () => {
           for (const bone of ["rightHand", "rightRingDistal"] as const)
             assert.ok(vclose(position(bones, bone), position(initial, bone), POSITION_ERROR), `${bone} recovers the entry at ${time} s`);
         if (time === ready || time === relax) {
-          const wrist = bones[AutoMovieEngineBoneIndex.rightHand]!;
-          const palm: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint({
+          const wrist = bones[AutoMovieCoreBoneIndex.rightHand]!;
+          const palm: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint({
             position: wrist.worldPosition,
             rotation: wrist.worldRotation,
           })(body.surfaces.sockets.palmRight.point);
-          assert.ok(AutoMovieEngineVector3.distance(palm, site) <= AutoMovieEngineFilmTolerance.SITE, "the displayed palm meets the offer site");
+          assert.ok(AutoMovieCoreVector3.distance(palm, site) <= AutoMovieCoreFilmTolerance.SITE, "the displayed palm meets the offer site");
         }
       }
       for (const time of [relax! + approach / 2, approach / 2, ready!, relax!])
@@ -563,7 +563,7 @@ describe("handling handshake declined", () => {
       subject,
     );
     return (t: number): IAutoMovieVector3 =>
-      bones(t)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+      bones(t)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
   }
 
   /**
@@ -645,9 +645,9 @@ describe("handling handshake declined", () => {
       take,
       "refuser",
     );
-    assert.ok(AutoMovieEngineVector3.distance(offeredHand(offer.entryTime), offeredHand(ready)) > 0.1 &&
-        AutoMovieEngineVector3.distance(refusingHand(refusal.entryTime), refusingHand(ready)) < 1e-6 &&
-        AutoMovieEngineVector3.distance(offeredHand(offer.entryTime), offeredHand(offer.end)) < 0.005, "only the offering hand leaves its entry pose and returns to it");
+    assert.ok(AutoMovieCoreVector3.distance(offeredHand(offer.entryTime), offeredHand(ready)) > 0.1 &&
+        AutoMovieCoreVector3.distance(refusingHand(refusal.entryTime), refusingHand(ready)) < 1e-6 &&
+        AutoMovieCoreVector3.distance(offeredHand(offer.entryTime), offeredHand(offer.end)) < 0.005, "only the offering hand leaves its entry pose and returns to it");
   });
 });
 
@@ -675,7 +675,7 @@ describe("handling receive kept offer", () => {
     const shoulder: IAutoMovieVector3 = body.poseResolution.resolveMap(
       entry.entry.pose,
     )[
-      AutoMovieEngineBoneIndex.rightUpperArm
+      AutoMovieCoreBoneIndex.rightUpperArm
     ]!.worldPosition;
     const contact: IAutoMovieVector3 = {
       x: shoulder.x,

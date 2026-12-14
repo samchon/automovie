@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -26,7 +26,7 @@ export function addOutlineStagePoleBladeProp(
       for (const [y, left, right] of [lower, upper])
         for (const x of [left, right])
           for (const z of [-halfThickness, halfThickness])
-            points.push(AutoMovieEngineVector3.create(x * height, y * height, z));
+            points.push(AutoMovieCoreVector3.create(x * height, y * height, z));
       builder.convex(`${id}-${index}`, points, undefined, { color: "#968ccc" });
     }
     lower = upper;

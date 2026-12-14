@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieQuaternion,
@@ -13,20 +13,20 @@ import type { HumanHandAxis } from "./HumanHandAxis";
 function projected(
   frame: Pick<IAutoMovieMotionHumanHand.IFrame, HumanHandAxis>,
 ): IAutoMovieQuaternion | undefined {
-  const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(frame.normal);
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const n: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(frame.normal);
+  const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     frame.forward,
-    AutoMovieEngineVector3.scale(
+    AutoMovieCoreVector3.scale(
       n,
-      AutoMovieEngineVector3.dot(frame.forward, n),
+      AutoMovieCoreVector3.dot(frame.forward, n),
     ),
   );
-  if (AutoMovieEngineVector3.length(across) < 1e-9) return undefined;
-  const f: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(across);
-  return AutoMovieEngineMath.quaternionFromBasis(
+  if (AutoMovieCoreVector3.length(across) < 1e-9) return undefined;
+  const f: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(across);
+  return AutoMovieCoreMath.quaternionFromBasis(
     n,
     f,
-    AutoMovieEngineVector3.cross(n, f),
+    AutoMovieCoreVector3.cross(n, f),
   );
 }
 

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionBound } from "@automovie/engine";
+import { AutoMovieCoreMotionBound } from "@automovie/core";
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 import { HUMAN_GROUP_FIXED_TRANSLATION_CELL as FIXED } from "./HUMAN_GROUP_FIXED_TRANSLATION_CELL";
@@ -18,7 +18,7 @@ export function prepareHumanGroupTravel(
   right: ITranslation,
   window: IAutoMovieMotionInterval,
   additionalSpeed: number = 0,
-): AutoMovieEngineMotionBound.IWindow | undefined {
+): AutoMovieCoreMotionBound.IWindow | undefined {
   const a: ITranslationCell = left.cell(window.start);
   const b: ITranslationCell = right.cell(window.start);
   const base: number | undefined = a.origin === b.origin
@@ -30,7 +30,7 @@ export function prepareHumanGroupTravel(
       ? bound(a, b, window.end, base)
       : bound(a, FIXED, window.end, base);
   if (speed === undefined) return undefined;
-  const travel = AutoMovieEngineMotionBound.prepare([{ ...window, speed }]);
+  const travel = AutoMovieCoreMotionBound.prepare([{ ...window, speed }]);
   if (!travel.success || travel.value === null) return undefined;
   const covered = travel.value.prepareWindow(window);
   return covered.success ? (covered.value ?? undefined) : undefined;

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
 import { IDENTITY } from "../../reference-frames/IDENTITY";
@@ -16,7 +16,7 @@ export function carryBetween(
     type: "offset",
     of: { type: "root" },
     transform: {
-      position: AutoMovieEngineVector3.prepareLerp(
+      position: AutoMovieCoreVector3.prepareLerp(
         carryRootPosition(holds[0]!),
         carryRootPosition(holds[1]!),
       )(0.5),

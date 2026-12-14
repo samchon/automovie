@@ -6,7 +6,7 @@ import type { IAutoMovieLoftSectionPhase } from "./IAutoMovieLoftSectionPhase";
 /**
  * Cartesian readings of a prepared native section in its two-dimensional chart.
  *
- * AutoMovieEngineLoftSectionNative prepares conic quarters or the declared G1 chain's
+ * AutoMovieCoreLoftSectionNative prepares conic quarters or the declared G1 chain's
  * readers at a fixed station, then reads the requested orders at the same polar
  * phase. Chart positions use millimetres, phase uses radians, and the
  * independent physical station uses millimetres. These are surface partials,

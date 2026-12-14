@@ -1,7 +1,7 @@
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -22,7 +22,7 @@ describe("leanOnSole", () => {
     if (left.target.type !== "world" || right.target.type !== "world") return;
 
     // Level rotation has zero X/Z tilt: +Y stays vertical (0, 1, 0).
-    const up = AutoMovieEngineQuaternion.rotateVector(left.target.transform.rotation, {
+    const up = AutoMovieCoreQuaternion.rotateVector(left.target.transform.rotation, {
       x: 0,
       y: 1,
       z: 0,

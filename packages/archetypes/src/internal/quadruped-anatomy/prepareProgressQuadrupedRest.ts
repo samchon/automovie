@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
 
@@ -9,8 +9,8 @@ import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovi
 export function prepareProgressQuadrupedRest(
   span: AutoMovieArchetypeQuadrupedRestPlan.IWindow,
 ): (value: number) => number {
-  const { profile }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { profile }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (value: number): number => {
     if (value <= span.startShare) return 0;
     if (value >= span.endShare) return 1;

@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineGravity,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreGravity,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
@@ -250,7 +250,7 @@ export namespace AutoMovieMotionHumanAerial {
         const body = context.body;
         const assemble = prepareAssembleHumanPosture(body);
         const bonesAt = preparePoseBones(body);
-        const comAt = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+        const comAt = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
           body.massModel,
         );
         const legBones: ReadonlySet<string> = new Set([
@@ -271,20 +271,20 @@ export namespace AutoMovieMotionHumanAerial {
             ];
           }
         }
-        const g: number = AutoMovieEngineGravity.STANDARD;
+        const g: number = AutoMovieCoreGravity.STANDARD;
         const vy: number = solved.value.velocity.y;
         const frame: IAutoMovieQuaternion | undefined =
           p.axis === "sagittal" ? FLIGHT_ROTATION_SIDEWAYS : undefined;
-        const spinTurn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        const spinTurn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
           FLIGHT_ROTATION_SOMERSAULT(360 * p.somersaults),
           FLIGHT_ROTATION_TWIST(360 * (p.twists ?? 0)),
         );
         const relativeTurn: IAutoMovieQuaternion =
           frame === undefined
             ? spinTurn
-            : AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineQuaternion.multiply(frame, spinTurn),
-                AutoMovieEngineQuaternion.inverse(frame),
+            : AutoMovieCoreQuaternion.multiply(
+                AutoMovieCoreQuaternion.multiply(frame, spinTurn),
+                AutoMovieCoreQuaternion.inverse(frame),
               );
         for (let pass: number = 0; pass < 3; ++pass) {
           const lifted = prepareHumanBeneathObservation(
@@ -307,10 +307,10 @@ export namespace AutoMovieMotionHumanAerial {
           const lastCentre: IAutoMovieVector3 = comAt(last);
           const q0: IAutoMovieQuaternion = humanPostureHeading(entry);
           const orientation: IAutoMovieQuaternion =
-            AutoMovieEngineQuaternion.multiply(q0, relativeTurn);
-          const origin: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+            AutoMovieCoreQuaternion.multiply(q0, relativeTurn);
+          const origin: IAutoMovieVector3 = AutoMovieCoreVector3.add(
             entry.root,
-            AutoMovieEngineQuaternion.rotateVector(q0, firstCentre),
+            AutoMovieCoreQuaternion.rotateVector(q0, firstCentre),
           );
           const lower: number = Math.min(
             ...(["ballLeft", "heelLeft", "ballRight", "heelRight"] as const).map(
@@ -318,12 +318,12 @@ export namespace AutoMovieMotionHumanAerial {
                 const socket: IAutoMovieHumanoidSurfaces.IFrame =
                   body.surfaces.sockets[name];
                 const point: IAutoMovieVector3 =
-                  AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+                  AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
                     socket,
-                  )(last[AutoMovieEngineBoneIndex[socket.bone]]!);
-                return AutoMovieEngineQuaternion.rotateVector(
+                  )(last[AutoMovieCoreBoneIndex[socket.bone]]!);
+                return AutoMovieCoreQuaternion.rotateVector(
                   orientation,
-                  AutoMovieEngineVector3.subtract(point, lastCentre),
+                  AutoMovieCoreVector3.subtract(point, lastCentre),
                 ).y;
               },
             ),
@@ -334,7 +334,7 @@ export namespace AutoMovieMotionHumanAerial {
           const landingDuration: number = (vy + Math.sqrt(discriminant)) / g;
           if (landingDuration <= 0) break;
           const terminalCentre: IAutoMovieVector3 =
-            AutoMovieEngineQuaternion.rotateVector(orientation, lastCentre);
+            AutoMovieCoreQuaternion.rotateVector(orientation, lastCentre);
           const vx: number =
             (target.x + terminalCentre.x - origin.x) / landingDuration;
           const vz: number =

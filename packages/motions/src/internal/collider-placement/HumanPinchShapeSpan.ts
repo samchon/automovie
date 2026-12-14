@@ -1,3 +1,3 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 
-export type HumanPinchShapeSpan = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan>;
+export type HumanPinchShapeSpan = ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeSpan>;

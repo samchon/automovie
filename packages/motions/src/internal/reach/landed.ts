@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -48,7 +48,7 @@ export function landed(
       fix: "state a positive follow-through",
     }, filmTime);
   const contact: number = (1 + Math.sqrt(1 - Math.sqrt(impact))) / 2;
-  const { share }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: ReturnType<typeof AutoMovieCoreMotionSampling.prepareMinimumJerk> = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const covered: number = share(contact);
   const length: number = follow / (1 - covered);
   const duration: number = (1.875 * length * impact) / speed;

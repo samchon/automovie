@@ -224,11 +224,11 @@ async function drawPicks(
       ? entry[1].split(",").length
       : 0;
   const {
-    AutoMovieEngineCaptureRecord,
-  }: typeof import("@automovie/engine") = await import("@automovie/engine");
+    AutoMovieCoreCaptureRecord,
+  }: typeof import("@automovie/core") = await import("@automovie/core");
   const results: IAutoMovieInspectionPick[] | null =
     record(row) && row.success === true
-      ? AutoMovieEngineCaptureRecord.picks(row.picks)
+      ? AutoMovieCoreCaptureRecord.picks(row.picks)
       : null;
   if (results === null || asked === 0 || results.length !== asked)
     throw new Error(
@@ -345,15 +345,15 @@ async function readClock(
   sha256: string,
 ): Promise<IAutoMovieReviewClock | null> {
   const {
-    AutoMovieEngineFrameClock,
-  }: typeof import("@automovie/engine") = await import("@automovie/engine");
+    AutoMovieCoreFrameClock,
+  }: typeof import("@automovie/core") = await import("@automovie/core");
   if (
     !record(delivery) ||
     !record(delivery.source) ||
     delivery.source.sha256 !== sha256 ||
     !record(delivery.expected) ||
     !positiveInteger(delivery.expected.frameCount) ||
-    !AutoMovieEngineFrameClock.isRatio(delivery.expected.frameRate) ||
+    !AutoMovieCoreFrameClock.isRatio(delivery.expected.frameRate) ||
     !record(delivery.streams) ||
     !record(delivery.streams.video)
   )
@@ -366,8 +366,8 @@ async function readClock(
     !record(video.end) ||
     video.start.ticks !== 0 ||
     !positiveInteger(video.end.ticks) ||
-    !AutoMovieEngineFrameClock.isRatio(video.start.timeBase) ||
-    !AutoMovieEngineFrameClock.isRatio(video.end.timeBase) ||
+    !AutoMovieCoreFrameClock.isRatio(video.start.timeBase) ||
+    !AutoMovieCoreFrameClock.isRatio(video.end.timeBase) ||
     video.end.timeBase[0] !== video.start.timeBase[0] ||
     video.end.timeBase[1] !== video.start.timeBase[1]
   )
@@ -376,13 +376,13 @@ async function readClock(
   const timeBase: IAutoMovieDeliveryContentAudit.Ratio = video.start.timeBase;
   const rate: IAutoMovieDeliveryContentAudit.Ratio =
     delivery.expected.frameRate;
-  const ticksPerFrame: number | null = AutoMovieEngineFrameClock.ticksPerFrame(
+  const ticksPerFrame: number | null = AutoMovieCoreFrameClock.ticksPerFrame(
     timeBase,
     rate,
   );
   if (
     ticksPerFrame === null ||
-    AutoMovieEngineFrameClock.boundary(count, ticksPerFrame) !== video.end.ticks
+    AutoMovieCoreFrameClock.boundary(count, ticksPerFrame) !== video.end.ticks
   )
     return null;
   return { frameCount: count, timeBase, ticksPerFrame };

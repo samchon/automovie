@@ -5,7 +5,7 @@ import type { IAutoMovieJointPose } from "@automovie/interface";
  * section 3.3) read them for a free hand attitude: the shoulder's three angles,
  * the hinge, and the wrist's three as one spherical joint whose distal twist
  * the rig takes in the forearm; their ranges, the terms of F, and their check
- * by the rig's own clamp (`AutoMovieEngineKinematics.clampJointToSkeleton`), in the fit's frame (a left
+ * by the rig's own clamp (`AutoMovieCoreKinematics.clampJointToSkeleton`), in the fit's frame (a left
  * arm is solved as its mirror image's right) and named on the arm's own side.
  */
 

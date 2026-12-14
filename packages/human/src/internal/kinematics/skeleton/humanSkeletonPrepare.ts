@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieHumanPoseProjectionEvaluator,
   IAutoMovieGeometryError,
@@ -111,10 +111,10 @@ export function humanSkeletonPrepare(
     (joint: IAutoMovieHumanJointCentres.IJoint): IAutoMovieHumanBindBone => ({
       bone: joint.bone,
       parent: joint.parent,
-      position: AutoMovieEngineSolidVector.scale(joint.position, scale),
+      position: AutoMovieCoreSolidVector.scale(joint.position, scale),
       tip: joint.tip === null
         ? null
-        : AutoMovieEngineSolidVector.scale(joint.tip, scale),
+        : AutoMovieCoreSolidVector.scale(joint.tip, scale),
       radius: joint.radius * scale,
     }),
   );

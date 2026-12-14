@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieJointAxes,
   IAutoMovieVector3,
@@ -22,22 +22,22 @@ export function readUnmadeBoundWrist(
 ): IWrist | null {
   if (props.handAxes === undefined || props.handRange === null) return null;
   const basis: IAutoMovieJointAxes =
-    AutoMovieEngineKinematics.normalizeJointAxes(
+    AutoMovieCoreKinematics.normalizeJointAxes(
       props.handAxes,
       "AutoMovieMotionHumanBendUnmadeBound axes",
     );
   if (basis.rotationOrder === "flexion-abduction-twist") return null;
   if (basis.twistPlacement === "distal") return null;
   if (
-    AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.cross(basis.twist, unit),
+    AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.cross(basis.twist, unit),
     ) > 1e-12
   )
     return null;
   const handed: number =
-    AutoMovieEngineVector3.dot(
+    AutoMovieCoreVector3.dot(
       basis.twist,
-      AutoMovieEngineVector3.cross(basis.flexion, basis.abduction),
+      AutoMovieCoreVector3.cross(basis.flexion, basis.abduction),
     ) >= 0
       ? 1
       : -1;
@@ -51,7 +51,7 @@ export function readUnmadeBoundWrist(
   return {
     flexion: basis.flexion,
     abduction: basis.abduction,
-    sigma: handed * AutoMovieEngineVector3.dot(basis.twist, unit) > 0 ? 1 : -1,
+    sigma: handed * AutoMovieCoreVector3.dot(basis.twist, unit) > 0 ? 1 : -1,
     frame: props.handFrame,
     flexionReserve,
     abductionReserve,

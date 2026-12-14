@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -59,8 +59,8 @@ export function createWeaponRackArchetype(
   const half: number = d.width! / 2;
   builder.box(
     "base",
-    AutoMovieEngineVector3.create(d.width!, WEAPON_RACK_BASE, d.depth!),
-    AutoMovieEngineVector3.create(0, WEAPON_RACK_BASE / 2, 0),
+    AutoMovieCoreVector3.create(d.width!, WEAPON_RACK_BASE, d.depth!),
+    AutoMovieCoreVector3.create(0, WEAPON_RACK_BASE / 2, 0),
     {
       color: "#5a3e2b",
     },
@@ -72,16 +72,16 @@ export function createWeaponRackArchetype(
     builder.rod(
       id,
       WEAPON_RACK_POST / 2,
-      AutoMovieEngineVector3.create(x, WEAPON_RACK_BASE, 0),
-      AutoMovieEngineVector3.create(x, d.height!, 0),
+      AutoMovieCoreVector3.create(x, WEAPON_RACK_BASE, 0),
+      AutoMovieCoreVector3.create(x, d.height!, 0),
       {
         color: "#5a3e2b",
       },
     );
   builder.box(
     "rail",
-    AutoMovieEngineVector3.create(d.width!, WEAPON_RACK_POST, WEAPON_RACK_POST),
-    AutoMovieEngineVector3.create(0, d.height! - WEAPON_RACK_POST / 2, 0),
+    AutoMovieCoreVector3.create(d.width!, WEAPON_RACK_POST, WEAPON_RACK_POST),
+    AutoMovieCoreVector3.create(0, d.height! - WEAPON_RACK_POST / 2, 0),
     {
       color: "#5a3e2b",
     },
@@ -101,7 +101,7 @@ export function createWeaponRackArchetype(
       id: slot,
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(x, WEAPON_RACK_BASE, 0),
+        AutoMovieCoreVector3.create(x, WEAPON_RACK_BASE, 0),
       ),
       extent: null,
       width: inner / WEAPON_RACK_SLOTS,
@@ -111,13 +111,13 @@ export function createWeaponRackArchetype(
       id: rail,
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           x,
           d.height! - WEAPON_RACK_POST / 2,
           WEAPON_RACK_POST / 2,
         ),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
     });

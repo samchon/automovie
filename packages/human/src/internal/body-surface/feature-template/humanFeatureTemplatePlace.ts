@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
@@ -35,7 +35,7 @@ export function humanFeatureTemplatePlace(template: AutoMovieHumanFeatureTemplat
     centre: humanSegmentFrameToWorld(frame, template.centre),
     along,
     across,
-    normal: AutoMovieEngineSolidVector.cross(along, across),
+    normal: AutoMovieCoreSolidVector.cross(along, across),
   };
 }
 

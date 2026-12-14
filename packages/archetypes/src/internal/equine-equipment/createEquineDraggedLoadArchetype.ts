@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineMotionTrajectory,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreMotionTrajectory,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieIntegrateMotionTrajectory,
@@ -132,7 +132,7 @@ export function createEquineDraggedLoadArchetype(
   if (!terrain.success)
     return { ...terrain, errors: [...refusedArchetypeConstruction(errors).errors, ...terrain.errors] };
   if (errors.length !== 0) return refusedArchetypeConstruction(errors);
-  const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+  const middle: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
     left!,
     right!,
   )(0.5);
@@ -150,13 +150,13 @@ export function createEquineDraggedLoadArchetype(
     ride.plan.at(0).placement,
     "z",
   );
-  const forward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+  const forward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
     x: ahead.x,
     y: 0,
     z: ahead.z,
   });
   const path: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-    AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+    AutoMovieCoreMotionTrajectory.integrateMotionTrajectory({
       f: (
         t: number,
         x: readonly number[],
@@ -180,10 +180,10 @@ export function createEquineDraggedLoadArchetype(
       end: Math.max(ride.duration, 1e-3),
     }).value;
 
-  const { profile }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { profile }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const heading: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(UP);
+    AutoMovieCoreQuaternion.prepareAxisAngle(UP);
 
   return { ...terrain, value: { duration: ride.duration, at, lines } };
 
@@ -198,7 +198,7 @@ export function createEquineDraggedLoadArchetype(
     const point: IAutoMovieVector3 = { x: x[0]!, y: 0, z: x[1]! };
     const landing = footing?.landing(
       point,
-      AutoMovieEngineQuaternion.identity(),
+      AutoMovieCoreQuaternion.identity(),
     );
     if (landing?.success === false)
       return {
@@ -215,7 +215,7 @@ export function createEquineDraggedLoadArchetype(
         plane.normal.z * (x[1]! - plane.point.z)) /
         plane.normal.y;
     const sink: number = depth - (depth + lift) * lifted(t);
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       rotateBetweenUnitDirections(UP, plane.normal),
       heading((yaw * 180) / Math.PI),
     );
@@ -225,9 +225,9 @@ export function createEquineDraggedLoadArchetype(
       z: x[1]!,
     };
     const placement: IAutoMovieTransform = {
-      translation: AutoMovieEngineVector3.subtract(
+      translation: AutoMovieCoreVector3.subtract(
         target,
-        AutoMovieEngineQuaternion.rotateVector(rotation, coupling),
+        AutoMovieCoreQuaternion.rotateVector(rotation, coupling),
       ),
       rotation,
       scale: { ...AutoMovieArchetypeFrame.UNIT },

@@ -1,4 +1,4 @@
-import type { AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
+import type { AutoMovieCorePhysicsGjkTypes } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareHumanArmSweepHalfStepCarry } from "../clearance/prepareHumanArmSweepHalfStepCarry";
@@ -28,18 +28,18 @@ export function castHumanArmLink(
   part: number,
   from: number,
   through: number,
-): AutoMovieEnginePhysicsGjkTypes.ISolid[] {
-  const first: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[] =
+): AutoMovieCorePhysicsGjkTypes.ISolid[] {
+  const first: readonly AutoMovieCorePhysicsGjkTypes.ISolid[] =
     steps[from]?.solids[part] ?? [];
   return first.map(
     (
-      _: AutoMovieEnginePhysicsGjkTypes.ISolid,
+      _: AutoMovieCorePhysicsGjkTypes.ISolid,
       i: number,
-    ): AutoMovieEnginePhysicsGjkTypes.ISolid => {
+    ): AutoMovieCorePhysicsGjkTypes.ISolid => {
       const points: IAutoMovieVector3[] = [];
       let radius: number = 0;
       for (let j: number = from; j <= through; ++j) {
-        const at: AutoMovieEnginePhysicsGjkTypes.ISolid | undefined =
+        const at: AutoMovieCorePhysicsGjkTypes.ISolid | undefined =
           steps[j]!.solids[part]?.[i];
         if (at === undefined) continue;
         radius = Math.max(radius, at.radius);

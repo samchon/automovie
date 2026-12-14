@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import type { IHumanSimulationMember } from "./IHumanSimulationMember";
 import type { IGrip } from "./bind-human-simulation-grips/IGrip";
@@ -42,7 +42,7 @@ export function prepareHumanSimulationGripGroups(
     groups.push(labelComponents(directed, members));
   }
   const after: (step: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       steps.length,
       (index: number): number => steps[index]!,
     );

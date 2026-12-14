@@ -3,10 +3,10 @@ import { test } from "vitest";
 import { AutoMovieArchetypeWheelchair } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineMotionTrajectoryPlanner,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreMotionTrajectoryPlanner,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionPose,
   IAutoMovieMotionTrajectory,
@@ -24,8 +24,8 @@ import { AutoMovieMotionVehicle } from "./AutoMovieMotionVehicle";
 test("reports each unavailable driving link on the public vehicle result", () => {
   const chair = requireArchetypeFixture(AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled" }));
   const vehicle = AutoMovieArchetypeWheelchair.vehicle(chair);
-  const entity = AutoMovieEngineEntity.fromModel(chair);
-  const trajectory = AutoMovieEngineMotionTrajectoryPlanner.timed([
+  const entity = AutoMovieCoreEntity.fromModel(chair);
+  const trajectory = AutoMovieCoreMotionTrajectoryPlanner.timed([
     { time: 0, x: 0, z: 0 },
     { time: 1, x: 0, z: 1 },
   ]);
@@ -57,7 +57,7 @@ test("reports each unavailable driving link on the public vehicle result", () =>
 test("rolls a wheelchair's rear wheels apart by its track times the swept heading", () => {
   const chair = requireArchetypeFixture(AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled" }));
   const planned: IAutoMovieMotionTrajectory.IResult =
-    AutoMovieEngineMotionTrajectoryPlanner.timed([
+    AutoMovieCoreMotionTrajectoryPlanner.timed([
       { time: 0, x: 0, z: 0 },
       { time: 1, x: 0.15, z: 1 },
       { time: 2, x: 0.6, z: 2 },
@@ -66,13 +66,13 @@ test("rolls a wheelchair's rear wheels apart by its track times the swept headin
   if (!planned.success) throw new Error(planned.errors[0]!.reason);
   const driven: IAutoMovieMotionVehicleDrive.IResult<string> =
     AutoMovieMotionVehicle.drive({
-      entity: AutoMovieEngineEntity.fromModel(chair),
+      entity: AutoMovieCoreEntity.fromModel(chair),
       vehicle: AutoMovieArchetypeWheelchair.vehicle(chair),
       trajectory: planned.value,
     });
   if (!driven.success) throw new Error(driven.errors[0]!.reason);
   const heading = (pose: IAutoMovieMotionPose<string>): number => {
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       pose.root.rotation,
       { x: 0, y: 0, z: 1 },
     );

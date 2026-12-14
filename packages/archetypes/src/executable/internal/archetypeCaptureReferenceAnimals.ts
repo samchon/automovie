@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieArchetypeCamel } from "../../animals/AutoMovieArchetypeCamel";
@@ -146,8 +146,8 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
   function equippedOx(): Extract<ReturnType<typeof AutoMovieArchetypeOx.create>, IAutoMovieResult.ISuccess<unknown>>["value"] {
     const oxRig: AutoMovieArchetypeQuadrupedBody.IRig =
       AutoMovieArchetypeQuadrupedBody.rig(buildOxBody(), ox().dimensions);
-    const neckLength: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(oxRig.poll, oxRig.neck),
+    const neckLength: number = AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(oxRig.poll, oxRig.neck),
     );
 
     // Explicit gallery dimensions derived from the rest landmarks, not maker or population data.
@@ -217,7 +217,7 @@ function lead(
   rig: AutoMovieArchetypeQuadrupedBody.IRig,
 ): AutoMovieArchetypeQuadrupedLead.IParams {
   return {
-    width: AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(rig.poll, rig.neck)) / 8,
+    width: AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(rig.poll, rig.neck)) / 8,
     thickness: rig.neckRadius / 16,
     leadLength: rig.barrel.halfDepth * 2,
     leadRadius: rig.neckRadius / 32,

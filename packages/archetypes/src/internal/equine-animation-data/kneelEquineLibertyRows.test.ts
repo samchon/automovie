@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -23,7 +23,7 @@ describe("kneelEquineLibertyRows", (): void => {
   function lowered(rise: number): AutoMovieArchetypeFrame.IMotion {
     const shoulder: number = rest?.y ?? Number.NaN;
     return {
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
       translation: { x: 0, y: height + (forearm ?? Number.NaN) + rise - shoulder, z: 0 },
     };
   }
@@ -31,19 +31,19 @@ describe("kneelEquineLibertyRows", (): void => {
   test("stands the forearm upright on the carpus, the upper bar reaching the shoulder", (): void => {
     assert.ok(upper !== undefined && forearm !== undefined && cannon !== undefined && pastern !== undefined && rest !== undefined);
     const trunk = lowered(0.6 * upper);
-    const shoulder: IAutoMovieVector3 = AutoMovieEngineVector3.add(rest, trunk.translation);
+    const shoulder: IAutoMovieVector3 = AutoMovieCoreVector3.add(rest, trunk.translation);
     const knelt = kneelEquineLibertyRows(body, trunk, "leftFore", forward, height, -1);
     assert.equal(knelt.kind, "placed");
     assert.equal(knelt.fold, EQUINE_LIBERTY_CONSTANTS_KNEEL_FOLD);
-    assert.deepEqual(knelt.direction, AutoMovieEngineVector3.scale(forward, -1));
+    assert.deepEqual(knelt.direction, AutoMovieCoreVector3.scale(forward, -1));
     // The cannon and pastern lie back along the floor from the carpus.
-    const carpus: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(knelt.anchor, forward, cannon + pastern);
+    const carpus: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(knelt.anchor, forward, cannon + pastern);
     assert.ok(Math.abs(knelt.anchor.y - height) <= 1e-12);
     assert.ok(Math.abs(carpus.x - shoulder.x) <= 1e-12);
     // A 3-4-5 triangle: the shoulder 0.6 of the upper bar over the elbow, 0.8 of it ahead.
     assert.ok(Math.abs(shoulder.z - carpus.z - 0.8 * upper) <= 1e-9);
     const elbow: IAutoMovieVector3 = { ...carpus, y: height + forearm };
-    assert.ok(Math.abs(AutoMovieEngineVector3.distance(elbow, shoulder) - upper) <= 1e-9);
+    assert.ok(Math.abs(AutoMovieCoreVector3.distance(elbow, shoulder) - upper) <= 1e-9);
   });
 
   test("lays the limb forward with a positive along, mirrored about the shoulder", (): void => {
@@ -66,9 +66,9 @@ describe("kneelEquineLibertyRows", (): void => {
   test("reads the shoulder through the trunk's motion", (): void => {
     assert.ok(upper !== undefined);
     const trunk = lowered(0.6 * upper);
-    const moved = { ...trunk, translation: AutoMovieEngineVector3.add(trunk.translation, { x: 0.5, y: 0, z: 2 }) };
+    const moved = { ...trunk, translation: AutoMovieCoreVector3.add(trunk.translation, { x: 0.5, y: 0, z: 2 }) };
     const at = kneelEquineLibertyRows(body, trunk, "leftFore", forward, height, -1);
     const shifted = kneelEquineLibertyRows(body, moved, "leftFore", forward, height, -1);
-    assert.ok(AutoMovieEngineVector3.distance(shifted.anchor, AutoMovieEngineVector3.add(at.anchor, { x: 0.5, y: 0, z: 2 })) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(shifted.anchor, AutoMovieCoreVector3.add(at.anchor, { x: 0.5, y: 0, z: 2 })) <= 1e-9);
   });
 });

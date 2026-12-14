@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -18,14 +18,14 @@ export function emitAnnularFitting<I extends string, D extends string>(
   to: IAutoMovieVector3,
   color: string,
 ): void {
-  const at: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.add(from, to),
+  const at: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    AutoMovieCoreVector3.add(from, to),
     0.5,
   );
   const rotation: AutoMovieArchetypeBuilder.IOptions["rotation"] =
-    AutoMovieEngineMath.rotationBetween(
+    AutoMovieCoreMath.rotationBetween(
       UP,
-      AutoMovieEngineVector3.subtract(to, from),
+      AutoMovieCoreVector3.subtract(to, from),
     );
   idsAnnularFitting(id).forEach((part: string, index: number): void => {
     builder.convex(part, cells[index]!, at, { color, rotation });

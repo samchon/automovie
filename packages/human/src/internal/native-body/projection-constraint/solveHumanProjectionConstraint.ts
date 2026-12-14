@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 import type { AutoMovieHumanF1ProjectionConstraint } from "../../../generation/AutoMovieHumanF1ProjectionConstraint";
 import type { IHumanProjectionConstraintParams } from "./IHumanProjectionConstraintParams";
@@ -15,7 +15,7 @@ import type { IHumanProjectionConstraintParams } from "./IHumanProjectionConstra
  *   monotonicity `bust(p_k) >= bust(p_{k-1}) - tolerance`.
  * - Rejects unidentifiable multi-hit plateaus, reports unavailability when no
  *   unique bracket exists, and solves a unique sign-change bracket via
- *   `AutoMovieEngineMath.bracketedRoot` followed by an exact residual postcheck.
+ *   `AutoMovieCoreMath.bracketedRoot` followed by an exact residual postcheck.
  */
 export function solveHumanProjectionConstraint(
   base: number,
@@ -118,7 +118,7 @@ export function solveHumanProjectionConstraint(
       ),
     };
   const bracket: readonly [IProbe, IProbe] = brackets[0]!;
-  const projection: number = AutoMovieEngineMath.bracketedRoot(
+  const projection: number = AutoMovieCoreMath.bracketedRoot(
     (p: number): number => evaluate(p) - target,
     bracket[0].p,
     bracket[1].p,

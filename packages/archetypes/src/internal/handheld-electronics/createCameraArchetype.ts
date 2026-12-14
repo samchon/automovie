@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -32,22 +32,22 @@ export function createCameraArchetype(
   const grip: number = depth / 2;
   builder.box(
     "body",
-    AutoMovieEngineVector3.create(width - 2 * grip, height, depth),
-    AutoMovieEngineVector3.create(grip, height / 2, 0),
+    AutoMovieCoreVector3.create(width - 2 * grip, height, depth),
+    AutoMovieCoreVector3.create(grip, height / 2, 0),
     { color: "#2c2f33" },
   );
   builder.rod(
     "grip",
     grip,
-    AutoMovieEngineVector3.create(-width / 2 + grip, 0, 0),
-    AutoMovieEngineVector3.create(-width / 2 + grip, height, 0),
+    AutoMovieCoreVector3.create(-width / 2 + grip, 0, 0),
+    AutoMovieCoreVector3.create(-width / 2 + grip, height, 0),
     { color: "#2c2f33" },
   );
   builder.rod(
     "lens",
     height * 0.35,
-    AutoMovieEngineVector3.create(grip, height / 2, depth / 2),
-    AutoMovieEngineVector3.create(grip, height / 2, depth / 2 + 0.02),
+    AutoMovieCoreVector3.create(grip, height / 2, depth / 2),
+    AutoMovieCoreVector3.create(grip, height / 2, depth / 2 + 0.02),
     { color: "#55595f" },
   );
   builder.affordance({
@@ -55,9 +55,9 @@ export function createCameraArchetype(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(-width / 2 + grip, height / 2, 0),
-      AutoMovieEngineVector3.create(-1, 0, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(-width / 2 + grip, height / 2, 0),
+      AutoMovieCoreVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -74,9 +74,9 @@ export function createCameraArchetype(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(width / 2, height / 2, grip / 2),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(width / 2, height / 2, grip / 2),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "precision",
@@ -88,9 +88,9 @@ export function createCameraArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(grip, height / 2, depth / 2 + 0.02),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(grip, height / 2, depth / 2 + 0.02),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -99,9 +99,9 @@ export function createCameraArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(grip, height / 2, -depth / 2),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(grip, height / 2, -depth / 2),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(-1, 0, 0),
     ),
     extent: null,
     width: width * 0.6,
@@ -111,7 +111,7 @@ export function createCameraArchetype(
     id: "button",
     kind: "button",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(-width / 2 + grip, height, 0),
+      AutoMovieCoreVector3.create(-width / 2 + grip, height, 0),
     ),
     extent: null,
   });

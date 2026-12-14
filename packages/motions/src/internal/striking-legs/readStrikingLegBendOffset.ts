@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -17,12 +17,12 @@ export function readStrikingLegBendOffset(
   body: IStrikingLegBendBody,
   rotation: IAutoMovieQuaternion,
 ): IAutoMovieVector3 {
-  const toes: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const toes: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
     { x: 0, y: 0, z: 1 },
   );
-  return AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.scale(toes, 0.5 * body.measure.shank),
+  return AutoMovieCoreVector3.add(
+    AutoMovieCoreVector3.scale(toes, 0.5 * body.measure.shank),
     { x: 0, y: body.measure.shank, z: 0 },
   );
 }

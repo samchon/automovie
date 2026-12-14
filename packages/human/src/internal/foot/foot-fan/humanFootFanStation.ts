@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootWebLine,
@@ -13,16 +13,16 @@ export function humanFootFanStation(
   line: IAutoMovieHumanFootWebLine.IWebLine,
   p: AutoMovieVector3Tuple,
 ): number {
-  const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+  const r: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
     p,
     line.origin,
   );
-  const b: number = AutoMovieEngineSolidVector.dot(r, line.back);
+  const b: number = AutoMovieCoreSolidVector.dot(r, line.back);
 
   // Outside the window the planes are the switch's, read directly.
   const direct: number =
     b < 0
-      ? line.square * (1 - Math.atan2(-b, -AutoMovieEngineSolidVector.dot(r, line.lateral)) / line.yaw)
+      ? line.square * (1 - Math.atan2(-b, -AutoMovieCoreSolidVector.dot(r, line.lateral)) / line.yaw)
       : line.square + line.turnLever * Math.atan2(b, -r[1]);
   const w: number = humanFootFanWindow(line);
   if (direct <= line.square - w || direct >= line.square + w) return direct;
@@ -30,9 +30,9 @@ export function humanFootFanStation(
   // Inside it, the side of the plane a point is on changes once.
   function side(s: number): number {
     const f: IAutoMovieLoftSectionFrame = humanFootFanPlane(line, s);
-    return AutoMovieEngineSolidVector.dot(
+    return AutoMovieCoreSolidVector.dot(
       r,
-      AutoMovieEngineSolidVector.cross(f.u, f.v),
+      AutoMovieCoreSolidVector.cross(f.u, f.v),
     );
   }
   let lo: number = line.square - w;

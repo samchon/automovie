@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieGaitTable } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
@@ -40,7 +40,7 @@ export function pointQuadrupedChange(
   const rule: IAutoMovieGaitTable.IChange =
     ofQuadrupedGaitArchetype(species, high).change!;
   if (rule.type === "froude")
-    return Math.sqrt(rule.froude * AutoMovieEngineGravity.STANDARD * hip);
+    return Math.sqrt(rule.froude * AutoMovieCoreGravity.STANDARD * hip);
   if (rule.type === "mass")
     return rule.speed * (dimensions.mass! / rule.mass) ** rule.exponent;
   if (rule.type === "speed")

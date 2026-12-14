@@ -1,4 +1,4 @@
-import { AutoMovieEngineEntity, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreEntity, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieEntity,
@@ -34,8 +34,8 @@ test("draws the little bluestem clump's band middles with five culm hinges", ():
 });
 
 test("is an entity whose culms bend a quarter turn either way, siblings on the root", (): void => {
-  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(requireArchetypeFixture(createGrass({})));
-  const prepared = AutoMovieEngineEntity.prepare(entity);
+  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(requireArchetypeFixture(createGrass({})));
+  const prepared = AutoMovieCoreEntity.prepare(entity);
   for (const id of ["culm0", "culm1", "culm2", "culm3", "culm4"] as const) {
     const link: IAutoMovieArticulatedRig.IBone<string> = entity.rig.bones.find(
       ({ bone }) => bone === id,
@@ -48,7 +48,7 @@ test("is an entity whose culms bend a quarter turn either way, siblings on the r
     const rest = prepared.pose({ root: ROOT, links: {}, travels: {} }).links[id]!;
     const bent = prepared.pose({ root: ROOT, links: {}, travels: { [id]: 30 } }).links[id]!;
     const up = (rotation: IAutoMovieQuaternion): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 });
+      AutoMovieCoreQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 });
     assert.ok(up(rest.rotation).y > 0.7, `${id} stands up`);
     assert.ok(up(bent.rotation).z > up(rest.rotation).z + 0.3, `${id} leans toward +Z`);
     assert.deepEqual(bent.position, rest.position);

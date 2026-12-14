@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBallSport,
@@ -89,7 +89,7 @@ describe("aim", () => {
     const speed: number = push(aim(
       await context("dribbleRelease"), rotated(HELD), "dribbleRelease", PHRASES.dribbleRelease, undefined,
     ));
-    const g: number = AutoMovieEngineGravity.STANDARD;
+    const g: number = AutoMovieCoreGravity.STANDARD;
     const drop: number = HELD - 0.04 - RADIUS;
     const rebound: number = (0.8 ** 2 * (speed ** 2 + 2 * g * drop)) / (2 * g);
     assert.ok(Math.abs(rebound - drop) < 1e-9, `rebound ${rebound} m, drop ${drop} m`);
@@ -109,7 +109,7 @@ describe("aim", () => {
   });
 
   test("pushes a dribble so the rebound returns to the held centre", async () => {
-    const g: number = AutoMovieEngineGravity.STANDARD;
+    const g: number = AutoMovieCoreGravity.STANDARD;
     const drop: number = HELD - RADIUS;
     for (const e of [0.6, 0.8, 0.9]) {
       const v: number = push(
@@ -132,7 +132,7 @@ describe("aim", () => {
       await context("dribbleRelease");
     const arm: number = c.body.measure.upperArm + c.body.measure.forearm;
     const expected: number =
-      1.3 * Math.sqrt(AutoMovieEngineGravity.STANDARD * arm);
+      1.3 * Math.sqrt(AutoMovieCoreGravity.STANDARD * arm);
     for (const e of [undefined, 0, 1, 1.2]) {
       const v: number = push(
         aim(c, ball(e), "dribbleRelease", PHRASES.dribbleRelease, undefined),

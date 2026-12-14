@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -63,14 +63,14 @@ export function prepareSurfaces(
       origin: Pick<IAutoMovieRigidTransform, "position" | "rotation">,
     ): IAutoMovieRigidTransform {
       return {
-        position: AutoMovieEngineVector3.add(
+        position: AutoMovieCoreVector3.add(
           origin.position,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             origin.rotation,
             item.frame.translation,
           ),
         ),
-        rotation: AutoMovieEngineQuaternion.multiply(
+        rotation: AutoMovieCoreQuaternion.multiply(
           origin.rotation,
           item.frame.rotation,
         ),
@@ -92,7 +92,7 @@ export function prepareSurfaces(
       })
       .filter(
         (surface: IHumanSupportStepPlantsSurface): boolean =>
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             surface.rotation,
             HUMAN_SUPPORT_STEP_DATA_UP,
           ).y >=

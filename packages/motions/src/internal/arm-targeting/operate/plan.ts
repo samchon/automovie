@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -185,8 +185,8 @@ export function prepareOperatePlan(
       )(context.entry.pose),
       { origin: context.entry.posture.root, yaw: context.entry.posture.yaw },
     );
-  const distance: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(
+  const distance: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(
       place.point,
       prepareHumanArmTargetPoint(origin)(context.entry.posture),
     ),
@@ -399,7 +399,7 @@ export function prepareOperatePlan(
       )().point;
       return {
         ...placed,
-        offset: AutoMovieEngineVector3.prepareLerp(
+        offset: AutoMovieCoreVector3.prepareLerp(
           relaxedContact,
           shapeContact,
         )(w),

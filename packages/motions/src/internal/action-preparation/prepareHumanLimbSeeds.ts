@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineHingedArmSwivel,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreHingedArmSwivel,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieJointPose,
@@ -180,7 +180,7 @@ function emptyArms(): ReturnType<TrajectoryLimbSwivelsReader> {
 function prescribed(seed: IAutoMovieSwivelSeed): IAutoMovieSwivelNear {
   return {
     ...seed,
-    tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+    tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
     prescribed: true,
   };
 }
@@ -189,7 +189,7 @@ function prescribed(seed: IAutoMovieSwivelSeed): IAutoMovieSwivelNear {
 function continued(seed: IAutoMovieSwivelSeed): IAutoMovieSwivelNear {
   return {
     ...seed,
-    tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+    tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
   };
 }
 
@@ -231,13 +231,13 @@ function keep(
   const byBone: (IAutoMovieJointPose | undefined)[] = [];
   for (const joint of fitted.pose.joints)
     if (motionHumanChannel(joint.bone).endsWith("Leg"))
-      byBone[AutoMovieEngineBoneIndex[joint.bone]] = joint;
+      byBone[AutoMovieCoreBoneIndex[joint.bone]] = joint;
   return {
     start,
     end,
     joints: act.body.skeleton.bones.map(
       ({ bone }): IAutoMovieJointPose | undefined =>
-        byBone[AutoMovieEngineBoneIndex[bone]],
+        byBone[AutoMovieCoreBoneIndex[bone]],
     ),
     seeds: {
       leftLeg: fitted.seeds.leftLeg ?? null,

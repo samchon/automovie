@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 import type { IQuadrupedForeAttachment } from "./IQuadrupedForeAttachment";
 
@@ -51,7 +51,7 @@ export function turnsQuadrupedForeFlexion(
   const xy2: readonly number[] = add(y2, q2, x2);
   const k: readonly number[] = combine(constant, -2 * dot, -2 * cross);
   const k2: readonly number[] = multiply(multiply(k, k), q2);
-  const roots: number[] = AutoMovieEngineMath.polynomialUnitRoots(y);
+  const roots: number[] = AutoMovieCoreMath.polynomialUnitRoots(y);
   for (const angle of limits) {
     const c: number = Math.cos(angle);
     const s: number = Math.sin(angle);
@@ -73,7 +73,7 @@ export function turnsQuadrupedForeFlexion(
       multiply(projected, projected),
       -4 * upper2,
     );
-    roots.push(...AutoMovieEngineMath.polynomialUnitRoots(equation));
+    roots.push(...AutoMovieCoreMath.polynomialUnitRoots(equation));
   }
   return roots.map(
     (root: number): number => 2 * Math.atan(half * (2 * root - 1)),

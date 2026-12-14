@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -56,8 +56,8 @@ export function seatLadderAccessGrips(
 ): Pick<IAutoMovieMotionHumanActionPlan, "posture" | "preparePosture"> {
   const {
     share,
-  }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  }: ReturnType<typeof AutoMovieCoreMotionSampling.prepareMinimumJerk> =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const hands: ReturnType<typeof prepareHangHands> = prepareHangHands(body);
@@ -165,8 +165,8 @@ export function seatLadderAccessGrips(
         resolve(middle).pose,
       )[ARMS[side].upper]!.worldPosition;
       const behind: boolean =
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(grip.point, shoulder),
+        AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.subtract(grip.point, shoulder),
           humanFrameForward(middle.yaw),
         ) < 0;
       if (behind) return [];
@@ -185,7 +185,7 @@ export function seatLadderAccessGrips(
             ? rung
             : hands(
                 grip.rung.normal,
-                AutoMovieEngineVector3.scale(grip.rung.axis, -1),
+                AutoMovieCoreVector3.scale(grip.rung.axis, -1),
               ))(side),
         },
       ];
@@ -201,7 +201,7 @@ export function seatLadderAccessGrips(
   function index(side: AutoMovieHumanSide): (t: number) => ISeat | undefined {
     const seats: readonly ISeat[] = tracks[side];
     const opened: (t: number) => number =
-      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      AutoMovieCoreKeyframeSearch.prepareFirstAfter(
         seats.length,
         (i: number): number => seats[i]!.start - seats[i]!.prepare,
       );
@@ -256,7 +256,7 @@ export function seatLadderAccessGrips(
         const c: number[] = (t < active.start ? active.onto : active.off)(t);
         const wrist: IAutoMovieVector3 = { x: c[0]!, y: c[1]!, z: c[2]! };
         const turned: IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.normalize({
+          AutoMovieCoreQuaternion.normalize({
             x: c[3]!,
             y: c[4]!,
             z: c[5]!,
@@ -265,15 +265,15 @@ export function seatLadderAccessGrips(
         const elbow: IAutoMovieVector3 = { x: c[7]!, y: c[8]!, z: c[9]! };
         limbs[arm] = {
           ...target,
-          point: AutoMovieEngineVector3.prepareLerp(
+          point: AutoMovieCoreVector3.prepareLerp(
             wrist,
             target.point,
           )(weight),
-          rotation: AutoMovieEngineQuaternion.prepareSlerp(
+          rotation: AutoMovieCoreQuaternion.prepareSlerp(
             turned,
             target.rotation!,
           )(weight),
-          bend: AutoMovieEngineVector3.prepareLerp(elbow, target.bend!)(weight),
+          bend: AutoMovieCoreVector3.prepareLerp(elbow, target.bend!)(weight),
         };
       }
       return { ...posture, limbs };

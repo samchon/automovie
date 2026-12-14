@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -47,17 +47,17 @@ export function createLureArchetype(
   const width: number = d.length / 4;
   builder.box(
     "body",
-    AutoMovieEngineVector3.create(width, width, d.length),
-    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(width, width, d.length),
+    AutoMovieCoreVector3.create(0, 0, 0),
     { color: "#c0c4c8" },
   );
   builder.affordance({
     id: "eye",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, d.length / 2),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, d.length / 2),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

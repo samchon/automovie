@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieBinary64Dyadic,
   IAutoMovieVector3,
@@ -46,7 +46,7 @@ export function fractureEnergyArchetype(
     .filter((value: number): boolean => value !== 0)
     .map((value: number): IAutoMovieBinary64Dyadic => {
       const term: IAutoMovieBinary64Dyadic =
-        AutoMovieEngineMath.decomposeFiniteBinary64(value);
+        AutoMovieCoreMath.decomposeFiniteBinary64(value);
       return {
         significand: term.significand * term.significand,
         exponent: 2 * term.exponent,
@@ -56,14 +56,14 @@ export function fractureEnergyArchetype(
     ...squares.map((term: IAutoMovieBinary64Dyadic): number => term.exponent),
   );
   const massTerm: IAutoMovieBinary64Dyadic =
-    AutoMovieEngineMath.decomposeFiniteBinary64(mass);
+    AutoMovieCoreMath.decomposeFiniteBinary64(mass);
 
   /**
    * Compare exactly at one nonnegative finite candidate energy.
    */
   function enough(candidate: number): boolean {
     const budget: IAutoMovieBinary64Dyadic =
-      AutoMovieEngineMath.decomposeFiniteBinary64(candidate);
+      AutoMovieCoreMath.decomposeFiniteBinary64(candidate);
     const power: number = massTerm.exponent + budget.exponent;
     const base: number = Math.min(lowest, power);
     let required: bigint = 0n;

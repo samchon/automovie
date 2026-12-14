@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -33,7 +33,7 @@ function prepareOriented(
         yaw: posture.yaw,
       })({ x: 0, y: 0, z: 1 });
       forward =
-        Math.abs(AutoMovieEngineVector3.dot(heading, normal)) < ALONG
+        Math.abs(AutoMovieCoreVector3.dot(heading, normal)) < ALONG
           ? heading
           : { x: 0, y: 1, z: 0 };
     }

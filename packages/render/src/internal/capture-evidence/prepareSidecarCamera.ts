@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineCamera,
-  AutoMovieEngineProjection,
-} from "@automovie/engine";
+  AutoMovieCoreCamera,
+  AutoMovieCoreProjection,
+} from "@automovie/core";
 import type {
   IAutoMovieResolvedCamera,
   IAutoMovieShot,
@@ -12,21 +12,21 @@ import type {
  * error to the first read.
  */
 export function prepareSidecarCamera(
-  props: Parameters<typeof AutoMovieEngineProjection.preparePoseKeypointCamera>[0],
+  props: Parameters<typeof AutoMovieCoreProjection.preparePoseKeypointCamera>[0],
   motion: IAutoMovieShot["cameraMotion"],
-): (t: number) => AutoMovieEngineProjection.IPoseKeypointCamera {
+): (t: number) => AutoMovieCoreProjection.IPoseKeypointCamera {
   try {
     const { camera } = props;
     const projectThrough =
-      AutoMovieEngineProjection.preparePoseKeypointCamera(props);
+      AutoMovieCoreProjection.preparePoseKeypointCamera(props);
     const cameraAt: (t: number) => IAutoMovieResolvedCamera =
-      AutoMovieEngineCamera.prepareResolveCameraAt(
+      AutoMovieCoreCamera.prepareResolveCameraAt(
         camera.transform,
         motion,
         camera.id,
       );
     if (motion !== null) return (t) => projectThrough(cameraAt(t));
-    const fixed: AutoMovieEngineProjection.IPoseKeypointCamera =
+    const fixed: AutoMovieCoreProjection.IPoseKeypointCamera =
       projectThrough(cameraAt(0));
     return () => fixed;
   } catch (error) {

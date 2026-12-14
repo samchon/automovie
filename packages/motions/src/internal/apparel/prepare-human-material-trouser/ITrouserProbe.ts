@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -13,6 +13,6 @@ export interface ITrouserProbe {
   slot: number;
   local: IAutoMovieRigidTransform;
   prepared: ShapeContact;
-  segment: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance>;
+  segment: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance>;
   corners: IAutoMovieVector3[];
 }

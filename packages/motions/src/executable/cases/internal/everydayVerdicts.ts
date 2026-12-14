@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineDefaultHumanoidRom,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreDefaultHumanoidRom,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -128,18 +128,18 @@ export namespace everydayVerdicts {
     end: number,
   ): Record<AutoMovieHumanSide, number> {
     const worst: Record<AutoMovieHumanSide, number> = { left: 0, right: 0 };
-    const left: number = AutoMovieEngineBoneIndex.leftLowerArm;
-    const right: number = AutoMovieEngineBoneIndex.rightLowerArm;
+    const left: number = AutoMovieCoreBoneIndex.leftLowerArm;
+    const right: number = AutoMovieCoreBoneIndex.rightLowerArm;
     function scan(start: number, stop: number): void {
       const frames: number = Math.floor((stop - start + 1e-9) * 24);
       if (frames < 1) return;
       let previous: IAutoMovieResolvedBones = bonesOf(start);
       for (let frame: number = 1; frame <= frames; ++frame) {
         const current: IAutoMovieResolvedBones = bonesOf(start + frame / 24);
-        worst.left = Math.max(worst.left, AutoMovieEngineVector3.distance(
+        worst.left = Math.max(worst.left, AutoMovieCoreVector3.distance(
           previous[left]!.worldPosition, current[left]!.worldPosition,
         ));
-        worst.right = Math.max(worst.right, AutoMovieEngineVector3.distance(
+        worst.right = Math.max(worst.right, AutoMovieCoreVector3.distance(
           previous[right]!.worldPosition, current[right]!.worldPosition,
         ));
         previous = current;
@@ -181,9 +181,9 @@ export namespace everydayVerdicts {
       Record<AutoMovieHumanoidBone, (joint: IAutoMovieJointPose) => number>
     > = {};
     for (const [bone, constraint] of Object.entries(
-      AutoMovieEngineDefaultHumanoidRom,
+      AutoMovieCoreDefaultHumanoidRom,
     ) as [AutoMovieHumanoidBone, IAutoMovieJointConstraint | undefined][])
-      scores[bone] = AutoMovieEngineKinematics.prepareJointRomOvershoot(
+      scores[bone] = AutoMovieCoreKinematics.prepareJointRomOvershoot(
         bone,
         constraint ?? null,
       );
@@ -208,21 +208,21 @@ export namespace everydayVerdicts {
     body: IAutoMovieMotionHumanBody,
   ): (t: number) => number {
     const model: IAutoMovieResolveCenterOfMass.IModel =
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
+      AutoMovieCoreKinematics.resolveAutoMovieCenterOfMass(
         body.skeleton,
         body.profile,
       );
     const bonesOf: ReturnType<typeof performance.bones> =
       performance.bones(subject);
     const place: ReturnType<
-      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
-    > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+      typeof AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace
+    > = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
       model,
     );
     const extrapolate: ReturnType<
-      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate
-    > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate(
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+      typeof AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate
+    > = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate(
+      AutoMovieCoreKinematics.resolveAutoMovieCenterOfMassPendulum(
         body.measure.hipHeight,
       ),
     );
@@ -241,7 +241,7 @@ export namespace everydayVerdicts {
         z: (b.z - a.z) / (2 * h),
       };
       const middle: IAutoMovieResolvedBones = bonesOf(t);
-      return AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
+      return AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassMargin(
         readFoot(middle).base(),
       )(extrapolate(place(middle), velocity));
     };

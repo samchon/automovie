@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
 
 import type { IEffector } from "./IEffector";
@@ -36,7 +36,7 @@ export function effectorOf(
   return {
     limb,
     target,
-    index: AutoMovieEngineBoneIndex[target.bone],
+    index: AutoMovieCoreBoneIndex[target.bone],
     x: holds("x"),
     y,
     z: holds("z"),

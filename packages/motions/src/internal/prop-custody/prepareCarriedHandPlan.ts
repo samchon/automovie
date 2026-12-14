@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -42,18 +42,18 @@ export function prepareCarriedHandPlan(
     frame === undefined
       ? undefined
       : preparePoseBones(context.body, [frame])(context.entry.pose)[
-          AutoMovieEngineBoneIndex[frame]
+          AutoMovieCoreBoneIndex[frame]
         ];
   const inverse: IAutoMovieQuaternion =
     at === undefined
-      ? AutoMovieEngineQuaternion.identity()
-      : AutoMovieEngineQuaternion.inverse(at.worldRotation);
+      ? AutoMovieCoreQuaternion.identity()
+      : AutoMovieCoreQuaternion.inverse(at.worldRotation);
   function local(p: IAutoMovieVector3): IAutoMovieVector3 {
     return at === undefined
       ? p
-      : AutoMovieEngineQuaternion.rotateVector(
+      : AutoMovieCoreQuaternion.rotateVector(
           inverse,
-          AutoMovieEngineVector3.subtract(p, at.worldPosition),
+          AutoMovieCoreVector3.subtract(p, at.worldPosition),
         );
   }
   const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
@@ -95,8 +95,8 @@ export function prepareCarriedHandPlan(
                 ...(goal.rotation === undefined
                   ? {}
                   : {
-                      rotation: AutoMovieEngineQuaternion.normalize(
-                        AutoMovieEngineQuaternion.multiply(
+                      rotation: AutoMovieCoreQuaternion.normalize(
+                        AutoMovieCoreQuaternion.multiply(
                           inverse,
                           goal.rotation,
                         ),

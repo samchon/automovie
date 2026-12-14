@@ -1,4 +1,4 @@
-import { AutoMovieEngineText } from "@automovie/engine";
+import { AutoMovieCoreText } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryBoundaryCut,
@@ -301,7 +301,7 @@ export function createRecoveryChartBoundaryNetworkRegistry(
       maximumPointChange,
       pair,
       indexed,
-      compare: AutoMovieEngineText.compareCodeUnits,
+      compare: AutoMovieCoreText.compareCodeUnits,
       blend,
       normal,
     },

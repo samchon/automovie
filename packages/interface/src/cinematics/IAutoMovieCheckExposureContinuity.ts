@@ -1,5 +1,5 @@
 /**
- * Data contracts of `AutoMovieEngineExposure.checkAutoMovieExposureContinuity`,
+ * Data contracts of `AutoMovieCoreExposure.checkAutoMovieExposureContinuity`,
  * which compares each cut's exposure with the previous cut of the same
  * screenplay scene.
  */

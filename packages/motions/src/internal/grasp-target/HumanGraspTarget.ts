@@ -1,8 +1,8 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieCurlChainUntilContact,
@@ -59,9 +59,9 @@ export function prepareHumanGraspTargetModel(
       fix: "give the prop the shapes the fingers close on",
     }, filmTime);
   function pointAt(frame: IAutoMovieRigidTransform): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         frame.rotation,
         affordance.frame.translation,
       ),
@@ -76,16 +76,16 @@ export function prepareHumanGraspTargetModel(
     affordance.aperture ??
     ((): number => {
       let nearest: IAutoMoviePhysicalShape = shapes[0]!;
-      let nearestDistance: number = AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
+      let nearestDistance: number = AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(
           nearest.transform.position,
           affordance.frame.translation,
         ),
       );
       for (let index: number = 1; index < shapes.length; ++index) {
         const shape: IAutoMoviePhysicalShape = shapes[index]!;
-        const candidate: number = AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(
+        const candidate: number = AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(
             shape.transform.position,
             affordance.frame.translation,
           ),
@@ -96,12 +96,12 @@ export function prepareHumanGraspTargetModel(
         }
       }
       const [low, high]: readonly [number, number] =
-        AutoMovieEnginePhysics.preparePhysicalShapeSpan(nearest)(
+        AutoMovieCorePhysics.preparePhysicalShapeSpan(nearest)(
           {
             position: { x: 0, y: 0, z: 0 },
             rotation: { x: 0, y: 0, z: 0, w: 1 },
           },
-          AutoMovieEngineQuaternion.rotateVector(affordance.frame.rotation, {
+          AutoMovieCoreQuaternion.rotateVector(affordance.frame.rotation, {
             x: 0,
             y: -1,
             z: 0,
@@ -110,18 +110,18 @@ export function prepareHumanGraspTargetModel(
       return high - low;
     })();
   function read(frame: IAutoMovieRigidTransform): IHumanGraspFrame {
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       frame.rotation,
       affordance.frame.rotation,
     );
     return {
       point: pointAt(frame),
-      approach: AutoMovieEngineQuaternion.rotateVector(turn, {
+      approach: AutoMovieCoreQuaternion.rotateVector(turn, {
         x: 0,
         y: -1,
         z: 0,
       }),
-      axis: AutoMovieEngineQuaternion.rotateVector(turn, { x: 1, y: 0, z: 0 }),
+      axis: AutoMovieCoreQuaternion.rotateVector(turn, { x: 1, y: 0, z: 0 }),
       width,
     };
   }

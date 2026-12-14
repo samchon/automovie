@@ -1,4 +1,4 @@
-import { AutoMovieEnginePlayback } from "@automovie/engine";
+import { AutoMovieCorePlayback } from "@automovie/core";
 import type {
   IAutoMoviePlaybackTimeline,
   IAutoMovieSequence,
@@ -20,8 +20,8 @@ export function frameSamples(
   times: number[],
   frameDir: string,
 ): IAutoMovieSequenceRenderFrame[] {
-  const cursor: ReturnType<typeof AutoMovieEnginePlayback.playbackCursor> =
-    AutoMovieEnginePlayback.playbackCursor(sequence, timeline);
+  const cursor: ReturnType<typeof AutoMovieCorePlayback.playbackCursor> =
+    AutoMovieCorePlayback.playbackCursor(sequence, timeline);
   return times.map(
     (time: number, index: number): IAutoMovieSequenceRenderFrame => {
       const sample: ReturnType<typeof cursor> = cursor(time);

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -42,7 +42,7 @@ export function custodyPreparePutDownAperture(
   if (errors.length > 0) return { success: false, value: null, errors, warnings };
   const seat: IAutoMovieVector3 = positions.get(onto.point)!;
   function offset(site: string): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.subtract(positions.get(site)!, seat);
+    return AutoMovieCoreVector3.subtract(positions.get(site)!, seat);
   }
   const staged: ReturnType<typeof preparePutDownPlan> = withContactWarnings(
     preparePutDownPlan(

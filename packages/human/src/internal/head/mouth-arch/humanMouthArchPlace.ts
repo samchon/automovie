@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   IAutoMovieHumanMouthArch,
   IAutoMovieHumanMouthPrior,
@@ -77,5 +77,5 @@ export function humanMouthArchPlace(
  */
 function unit(v: [number, number, number]): [number, number, number] {
   // A zero vector stays zero.
-  return AutoMovieEngineSolidVector.unit(v) ?? [0, 0, 0];
+  return AutoMovieCoreSolidVector.unit(v) ?? [0, 0, 0];
 }

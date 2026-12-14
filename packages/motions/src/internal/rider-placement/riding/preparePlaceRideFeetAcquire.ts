@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPosture,
@@ -24,7 +24,7 @@ export function preparePlaceRideFeetAcquire(
   t: number,
   weight: number,
 ) => IAutoMovieHumanLimbGoal {
-  const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({
+  const pitch = AutoMovieCoreQuaternion.prepareAxisAngle({
     x: 1,
     y: 0,
     z: 0,
@@ -41,22 +41,22 @@ export function preparePlaceRideFeetAcquire(
     const level: IAutoMovieQuaternion = humanPostureHeading(pose);
     const entry: IAutoMovieQuaternion = goal.rotation ?? level;
     const target: IAutoMovieMotionHumanProp.IPlacedPoint = foot.at(t);
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(level),
+    const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(level),
       target.normal,
     );
-    const bearing: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const bearing: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       level,
       pitch((Math.atan2(normal.z, normal.y) * 180) / Math.PI),
     );
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareSlerp(
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareSlerp(
       entry,
       bearing,
     )(weight);
-    const ball: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
-      AutoMovieEngineVector3.add(
+    const ball: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
+      AutoMovieCoreVector3.add(
         goal.point,
-        AutoMovieEngineQuaternion.rotateVector(entry, foot.contact),
+        AutoMovieCoreQuaternion.rotateVector(entry, foot.contact),
       ),
       target.point,
     )(weight);
@@ -64,9 +64,9 @@ export function preparePlaceRideFeetAcquire(
     const { seed: _seed, ...entering }: IAutoMovieHumanLimbGoal = goal;
     return {
       ...entering,
-      point: AutoMovieEngineVector3.subtract(
+      point: AutoMovieCoreVector3.subtract(
         ball,
-        AutoMovieEngineQuaternion.rotateVector(rotation, foot.contact),
+        AutoMovieCoreQuaternion.rotateVector(rotation, foot.contact),
       ),
       contact: foot.contact,
       rotation,

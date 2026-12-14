@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -26,13 +26,13 @@ export function humanColliderPlacementSided(
   ): IAutoMovieMotionHumanColliders.ISegment | null {
     const rest: IAutoMovieVector3 | undefined =
       body.rest[
-        AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone]
+        AutoMovieCoreBoneIndex[segment.bone as AutoMovieHumanoidBone]
       ];
     return rest === undefined
       ? null
       : {
           bone: segment.bone,
-          offset: AutoMovieEngineVector3.subtract(
+          offset: AutoMovieCoreVector3.subtract(
             segment.neutral.position,
             rest,
           ),

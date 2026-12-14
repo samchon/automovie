@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineIllinois,
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineViewSection,
-} from "@automovie/engine";
+  AutoMovieCoreIllinois,
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreViewSection,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanDigitWalk,
@@ -27,13 +27,13 @@ export function humanHandAttachmentAttach(
 ): IAutoMovieHumanHandAttachment.IAttached {
   const joint: AutoMovieVector3Tuple = input.centres[0]!;
   const first: AutoMovieVector3Tuple = input.centres[1]!;
-  const length: number = AutoMovieEngineSolidVector.norm(
-    AutoMovieEngineSolidVector.sub(first, joint),
+  const length: number = AutoMovieCoreSolidVector.norm(
+    AutoMovieCoreSolidVector.sub(first, joint),
   );
   if (length <= 0)
     throw new Error(`The ${input.name} first bone has no direction`);
-  const tangent: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
-    AutoMovieEngineSolidVector.sub(first, joint),
+  const tangent: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+    AutoMovieCoreSolidVector.sub(first, joint),
     1 / length,
   );
   const { root, section, jointSection }: Placement = inside(
@@ -45,15 +45,15 @@ export function humanHandAttachmentAttach(
   );
   const chordV: [number, number] = chord(section);
   const u: AutoMovieVector3Tuple = humanHandVectorAcross(input.dorsal, tangent);
-  if (AutoMovieEngineSolidVector.norm(u) <= 0)
+  if (AutoMovieCoreSolidVector.norm(u) <= 0)
     throw new Error(`No actual dorsal frame for ${input.name}`);
-  const v: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(u, tangent);
+  const v: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(u, tangent);
   const dorsalChord: IAutoMovieHumanHandAttachment.IConnection["dorsalChord"] =
     {
       lower: edge(
         parent,
         root,
-        AutoMovieEngineSolidVector.scale(u, -1),
+        AutoMovieCoreSolidVector.scale(u, -1),
         section,
         -1,
       ),
@@ -68,9 +68,9 @@ export function humanHandAttachmentAttach(
   const quarterRays: IAutoMovieHumanHandAttachment.IConnection["quarterRays"] =
     [0, 1, 2, 3].map((q: number): IAutoMovieHumanHandAttachment.IEdge => {
       const phi: number = ((q + 0.5) * Math.PI) / 2;
-      const direction: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
-        AutoMovieEngineSolidVector.scale(u, Math.cos(phi)),
-        AutoMovieEngineSolidVector.scale(v, Math.sin(phi)),
+      const direction: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+        AutoMovieCoreSolidVector.scale(u, Math.cos(phi)),
+        AutoMovieCoreSolidVector.scale(v, Math.sin(phi)),
       );
       return edge(parent, root, direction, section, 1);
     }) as IAutoMovieHumanHandAttachment.IConnection["quarterRays"];
@@ -199,11 +199,11 @@ function chord(
       "The hand attachment is outside the actual radial supports",
     );
   function horizontal(phase: number): number {
-    return AutoMovieEngineViewSection.radius(shape, phase)[0] * Math.cos(phase);
+    return AutoMovieCoreViewSection.radius(shape, phase)[0] * Math.cos(phase);
   }
   const result: number[] = [];
   for (const from of [0, Math.PI]) {
-    const phase: number | null = AutoMovieEngineIllinois.root(
+    const phase: number | null = AutoMovieCoreIllinois.root(
       (angle: number): number => horizontal(angle) - across,
       from,
       from + Math.PI,
@@ -213,7 +213,7 @@ function chord(
     if (phase === null || Math.abs(horizontal(phase) - across) > 1e-7)
       throw new Error("The actual hand-parent depth chord failed its residual");
     result.push(
-      AutoMovieEngineViewSection.radius(shape, phase)[0] * Math.sin(phase),
+      AutoMovieCoreViewSection.radius(shape, phase)[0] * Math.sin(phase),
     );
   }
   return [Math.min(...result), Math.max(...result)];
@@ -224,7 +224,7 @@ function chord(
  * parent's changing planes.
  *
  * The search bisects on its own rather than calling
- * `AutoMovieEngineMath.bracketedCrossing`, for two reasons. A reading may be
+ * `AutoMovieCoreMath.bracketedCrossing`, for two reasons. A reading may be
  * unavailable where the parent has no normal coordinate, and the bisection
  * treats it as outside; the engine crossing needs a numeric reading at every
  * probe. The caller also consumes the parent sections read at both bracket
@@ -242,9 +242,9 @@ function edge(
   function at(distance: number): IAutoMovieHumanHandAttachment.ISection | null {
     return humanHandParentReadLocate(
       parent,
-      AutoMovieEngineSolidVector.add(
+      AutoMovieCoreSolidVector.add(
         root,
-        AutoMovieEngineSolidVector.scale(direction, distance),
+        AutoMovieCoreSolidVector.scale(direction, distance),
       ),
     );
   }
@@ -265,18 +265,18 @@ function edge(
       const pole: IAutoMovieHumanHandAttachment.ISection | null =
         humanHandParentReadLocate(parent, parent.part.axis.at(station).origin);
       if (pole?.kind !== "pole") continue;
-      const delta: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+      const delta: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
         pole.frame.origin,
         root,
       );
-      const distance: number = AutoMovieEngineSolidVector.dot(delta, direction);
+      const distance: number = AutoMovieCoreSolidVector.dot(delta, direction);
       if (
         distance >= low &&
         distance <= high &&
-        AutoMovieEngineSolidVector.norm(
-          AutoMovieEngineSolidVector.sub(
+        AutoMovieCoreSolidVector.norm(
+          AutoMovieCoreSolidVector.sub(
             delta,
-            AutoMovieEngineSolidVector.scale(direction, distance),
+            AutoMovieCoreSolidVector.scale(direction, distance),
           ),
         ) <= 1e-9
       ) {
@@ -320,7 +320,7 @@ function edge(
     }
   }
   return {
-    direction: AutoMovieEngineSolidVector.scale(direction, sign),
+    direction: AutoMovieCoreSolidVector.scale(direction, sign),
     ordinate: (sign * (low + high)) / 2,
     bracket: [sign * low, sign * high],
     inside,
@@ -347,9 +347,9 @@ function inside(
   let chosen: IAutoMovieHumanHandAttachment.ISection | null = null;
   let margin: number = 0;
   for (let index: number = 1; index <= 64; index++) {
-    const point: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+    const point: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
       joint,
-      AutoMovieEngineSolidVector.scale(tangent, (-length * index) / 64),
+      AutoMovieCoreSolidVector.scale(tangent, (-length * index) / 64),
     );
     const section: IAutoMovieHumanHandAttachment.ISection | null =
       humanHandParentReadLocate(parent, point);

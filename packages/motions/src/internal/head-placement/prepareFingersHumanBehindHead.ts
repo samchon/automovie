@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieQuaternion,
@@ -32,26 +32,26 @@ export function prepareFingersHumanBehindHead(
   return (
     head: IAutoMovieQuaternion,
   ): ((normal: IAutoMovieVector3) => IAutoMovieVector3) => {
-    const headUp: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const headUp: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       head,
       { x: 0, y: 1, z: 0 },
     );
-    const headLeft: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const headLeft: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       head,
       { x: 1, y: 0, z: 0 },
     );
     return (normal: IAutoMovieVector3): IAutoMovieVector3 => {
       // Up the head first, then across it square to the skin and to up, so the
       // turn toward the midline never tips the fingers down.
-      const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      const up: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
         squareHumanFrameVector(headUp, normal),
       );
-      const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      const across: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
         squareHumanFrameVector(squareHumanFrameVector(headLeft, normal), up),
       );
-      return AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.addScaled(
-          AutoMovieEngineVector3.scale(across, sign),
+      return AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.addScaled(
+          AutoMovieCoreVector3.scale(across, sign),
           up,
           nape,
         ),

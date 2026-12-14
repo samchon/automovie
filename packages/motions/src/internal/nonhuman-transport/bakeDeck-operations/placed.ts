@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPrecisionDeck,
   IAutoMoviePhysicalSimulationInput,
@@ -37,9 +37,9 @@ export function placed(
       segments: {
         [root]: {
           ...rigid.pose,
-          position: AutoMovieEngineVector3.add(
+          position: AutoMovieCoreVector3.add(
             rigid.pose.position,
-            AutoMovieEngineVector3.scale(velocity, 1 / RATE),
+            AutoMovieCoreVector3.scale(velocity, 1 / RATE),
           ),
         },
       },

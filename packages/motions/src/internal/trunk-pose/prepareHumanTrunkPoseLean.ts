@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -56,22 +56,22 @@ export function prepareHumanTrunkPoseLean(
     // A free arm hangs plumb from the shoulder the hinge carries: the arm
     // moves by the shoulder's displacement and keeps its world attitude.
     const rotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle(hip.axis)(degrees);
+      AutoMovieCoreQuaternion.prepareAxisAngle(hip.axis)(degrees);
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...hinged.limbs };
     for (const arm of hanging) {
-      const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.add(
+      const shift: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.add(
           hip.point,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             rotation,
-            AutoMovieEngineVector3.subtract(arm.shoulder, hip.point),
+            AutoMovieCoreVector3.subtract(arm.shoulder, hip.point),
           ),
         ),
         arm.shoulder,
       );
       const goal: IAutoMovieHumanLimbGoal = {
-        point: AutoMovieEngineVector3.add(arm.wrist, shift),
-        bend: AutoMovieEngineVector3.add(arm.elbow, shift),
+        point: AutoMovieCoreVector3.add(arm.wrist, shift),
+        bend: AutoMovieCoreVector3.add(arm.elbow, shift),
         rotation: arm.rotation,
       };
       if (arm.side === "left") limbs.leftArm = goal;

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieAffordanceCoupling,
   IAutoMovieVector3,
@@ -47,7 +47,7 @@ export function wheelsCarBody(
     ["rear-left", 1, -wheelbase / 2],
     ["rear-right", -1, -wheelbase / 2],
   ] as const) {
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       (x * track) / 2,
       radius,
       z,
@@ -55,14 +55,14 @@ export function wheelsCarBody(
     builder.rod(
       `wheel-${name}`,
       radius,
-      AutoMovieEngineVector3.create(x * (l.half - 0.18), radius, z),
-      AutoMovieEngineVector3.create(x * (l.half + 0.02), radius, z),
+      AutoMovieCoreVector3.create(x * (l.half - 0.18), radius, z),
+      AutoMovieCoreVector3.create(x * (l.half + 0.02), radius, z),
       { color: CAR_TYRE_RUBBER, surface: "rubber" },
     );
     builder.box(
       `hub-${name}`,
-      AutoMovieEngineVector3.create(0.01, radius * 1.6, 0.05),
-      AutoMovieEngineVector3.create(x * (l.half + 0.025), radius, z),
+      AutoMovieCoreVector3.create(0.01, radius * 1.6, 0.05),
+      AutoMovieCoreVector3.create(x * (l.half + 0.025), radius, z),
       { color: CAR_BRIGHT_METAL },
     );
     const suspension: AutoMovieArchetypeCar.Affordance =
@@ -72,7 +72,7 @@ export function wheelsCarBody(
       kind: "slider",
       frame: AutoMovieArchetypeFrame.facing(
         centre,
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, 0, 1),
         UP,
       ),
       extent: null,
@@ -98,7 +98,7 @@ export function wheelsCarBody(
         frame: AutoMovieArchetypeFrame.facing(
           centre,
           UP,
-          AutoMovieEngineVector3.create(0, 0, 1),
+          AutoMovieCoreVector3.create(0, 0, 1),
         ),
         extent: null,
         travel: ackermannCarRecipe(lock / ratio, wheelbase, track / 2),
@@ -126,7 +126,7 @@ export function wheelsCarBody(
       kind: "knob",
       frame: AutoMovieArchetypeFrame.facing(
         centre,
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
         UP,
       ),
       extent: null,

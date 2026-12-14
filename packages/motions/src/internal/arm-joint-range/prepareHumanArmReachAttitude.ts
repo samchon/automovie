@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMotionKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
@@ -41,7 +41,7 @@ import { prepareHumanArmReachJointsTerms } from "./prepareHumanArmReachJointsTer
  * Returns: The reader, at what the law asks, of the attitude whose arm keeps
  * every joint nearest the middle of its range. It refuses when a joint at that
  * arm lies past its range by more than the range tolerance
- * (`AutoMovieEngineRomTolerance`).
+ * (`AutoMovieCoreRomTolerance`).
  */
 export function prepareHumanArmReachAttitude(
   fixed: IHumanArmReachRequestFixed,
@@ -59,7 +59,7 @@ export function prepareHumanArmReachAttitude(
       feasible: {
         kind: "range",
         minimum: 0,
-        maximum: AutoMovieEngineRomTolerance,
+        maximum: AutoMovieCoreRomTolerance,
         unit: "degrees",
       },
       reason: `the ${side} arm nearest the middle of its joints' ranges with the asked hand attitude turned about its free axis (Tolani, Goswami and Badler 2000, section 3.3) takes the ${found.past.bone}'s ${found.past.axis} ${found.past.degrees.toFixed(1)} degrees past its range (turned ${found.result.turn.toFixed(1)} degrees)`,
@@ -99,14 +99,14 @@ function prepareResolve({
   const readFree: ReturnType<typeof prepareReadHumanLimbFreeAngles> =
     prepareReadHumanLimbFreeAngles(body, limb);
   return (request: IHumanArmReachRequest): IResolved => {
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
       request.axis,
     );
     const about: (angle: number) => IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+      AutoMovieCoreQuaternion.prepareAxisAngle(axis);
     function turned(turn: number): IAutoMovieQuaternion {
-      return AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(about(turn), request.requested),
+      return AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(about(turn), request.requested),
       );
     }
     function goal(turn: number): IAutoMovieHumanLimbGoal {
@@ -139,7 +139,7 @@ function prepareResolve({
       x: readonly number[],
       family: IFamily,
     ): IHumanArmReachJointsFreeAngles {
-      const free: AutoMovieEngineMotionKinematics.IHingedChainFreeFit | null =
+      const free: AutoMovieCoreMotionKinematics.IHingedChainFreeFit | null =
         readFree(fitted.pose, goal(x[1]!), x[0]!, branch);
       if (free === null || free.charts.effector === null)
         throw new Error(`The ${limb} has no wrist to turn`);

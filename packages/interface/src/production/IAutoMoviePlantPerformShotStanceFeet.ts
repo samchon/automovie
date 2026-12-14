@@ -56,7 +56,7 @@ export namespace IAutoMoviePlantPerformShotStanceFeet {
     /**
      * Synchronous per-actor clinical axis lookup, or undefined. Missing
      * callback/answer delegates to
-     * AutoMovieEngineMotionPlanting.preparePlantStanceFeet defaults; records
+     * AutoMovieCoreMotionPlanting.preparePlantStanceFeet defaults; records
      * are not retained and exceptions propagate.
      */
     jointAxes:

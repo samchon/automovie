@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 import { ARCHETYPE_MASS_ARITHMETIC_HIGH } from "./ARCHETYPE_MASS_ARITHMETIC_HIGH";
 import { ARCHETYPE_MASS_ARITHMETIC_NORMAL } from "./ARCHETYPE_MASS_ARITHMETIC_NORMAL";
@@ -41,11 +41,11 @@ export function ratioArchetypeMassArithmetic(a: number, b: number, c: number, d:
   return quotientArchetypeMassArithmetic(
     multiplyArchetypeMassArithmetic(
       [a, b],
-      AutoMovieEngineMath.decomposeFiniteBinary64,
+      AutoMovieCoreMath.decomposeFiniteBinary64,
     ),
     multiplyArchetypeMassArithmetic(
       [c, d],
-      AutoMovieEngineMath.decomposeFiniteBinary64,
+      AutoMovieCoreMath.decomposeFiniteBinary64,
     ),
   );
 }

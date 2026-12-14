@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineLoftPoint,
-  AutoMovieEngineNaturalSpline,
-} from "@automovie/engine";
+  AutoMovieCoreLoftPoint,
+  AutoMovieCoreNaturalSpline,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
@@ -67,9 +67,9 @@ export function humanF1LegacyMammary(
     t[0]! * up[1]! - t[1]! * up[0]!,
   ];
   const chest: (clock: number) => number =
-    AutoMovieEngineNaturalSpline.periodic(HUMAN_F1_BREAST_CHEST_MM);
+    AutoMovieCoreNaturalSpline.periodic(HUMAN_F1_BREAST_CHEST_MM);
   const railAt: (t: number) => number[] = humanCalibratedSection(
-    AutoMovieEngineLoftPoint.sampler(chain, rail),
+    AutoMovieCoreLoftPoint.sampler(chain, rail),
   );
   const ring: number[][] = Array.from(
     { length: 4 * HUMAN_F1_SHOULDER_COLUMNS },

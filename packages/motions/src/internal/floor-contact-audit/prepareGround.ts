@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieRigidTransform,
@@ -18,7 +18,7 @@ export function prepareGround(
   return [
     {
       clearance: prepareHumanGroundClearance(frame),
-      pose: AutoMovieEngineRigidTransform.prepareRelative(frame),
+      pose: AutoMovieCoreRigidTransform.prepareRelative(frame),
     },
   ];
 }

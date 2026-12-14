@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanFollow,
@@ -57,7 +57,7 @@ export function prepareReadUnfollowed(
     },
   );
   const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       demands.length,
       (index: number): number => demands[index]!.time,
     );

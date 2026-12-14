@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieQuaternion,
@@ -40,10 +40,10 @@ export function bindDisplaySite(demand: IPropDemand, id: string): number {
       frame,
       site === undefined ? declared! : site.frame.translation,
     );
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
       site === undefined
         ? frame.rotation
-        : AutoMovieEngineQuaternion.multiply(
+        : AutoMovieCoreQuaternion.multiply(
             frame.rotation,
             site.frame.rotation,
           ),
@@ -55,7 +55,7 @@ export function bindDisplaySite(demand: IPropDemand, id: string): number {
           ? {
               type: "normal",
               point: position,
-              normal: AutoMovieEngineQuaternion.rotateVector(
+              normal: AutoMovieCoreQuaternion.rotateVector(
                 frame.rotation,
                 point!.normal,
               ),
@@ -80,7 +80,7 @@ export function bindDisplaySite(demand: IPropDemand, id: string): number {
         return {
           frame: {
             position: moved.point,
-            rotation: AutoMovieEngineQuaternion.normalize(
+            rotation: AutoMovieCoreQuaternion.normalize(
               moved.rotation ?? frame.rotation,
             ),
           },

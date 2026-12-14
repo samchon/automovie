@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineViewOutline,
-  AutoMovieEngineViewOutlineRead,
-} from "@automovie/engine";
+  AutoMovieCoreViewOutline,
+  AutoMovieCoreViewOutlineRead,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanHeadBackProfile,
   IAutoMovieHumanHeadLayout,
@@ -22,11 +22,11 @@ export function humanHeadVaultBackProfile(
   if (plan.neck.curves !== undefined) {
     const neck: NonNullable<typeof plan.neck.curves> = plan.neck.curves;
     const sourceResult: IAutoMovieViewOutline.IResult =
-      AutoMovieEngineViewOutline.create(neck.centre);
+      AutoMovieCoreViewOutline.create(neck.centre);
     if (!sourceResult.success)
       throw new Error(`Neck posterior origin: ${humanResultReason(sourceResult)}`);
     const source: IAutoMovieViewOutline.IOutline = sourceResult.value;
-    const valueResult = AutoMovieEngineViewOutlineRead.value(
+    const valueResult = AutoMovieCoreViewOutlineRead.value(
       source,
       neck.band[1],
     );

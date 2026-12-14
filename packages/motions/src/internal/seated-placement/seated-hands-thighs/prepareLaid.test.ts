@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
@@ -12,7 +12,7 @@ describe("prepareLaid", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const entry = motionActionContext(body, {}).entry;
   const bones = motionActionContext.prepareDisplay(body)(entry.posture).bones;
-  const thigh = bones[AutoMovieEngineBoneIndex.leftUpperLeg]!;
+  const thigh = bones[AutoMovieCoreBoneIndex.leftUpperLeg]!;
   const identity = { x: 0, y: 0, z: 0, w: 1 };
 
   test("lifts a prepared skin point along the normal by reach plus the palm-curve sagitta", () => {
@@ -39,6 +39,6 @@ describe("prepareLaid", async () => {
     // When slid is true, bypasses prepared.skin and casts freshly against the thigh collider.
     const slidPlaced = laid(entry.posture, identity, thigh, thigh.worldPosition, normal, true);
     assert.equal(skinCalls, 1);
-    assert.ok(AutoMovieEngineVector3.distance(slidPlaced, thigh.worldPosition) > 0.01);
+    assert.ok(AutoMovieCoreVector3.distance(slidPlaced, thigh.worldPosition) > 0.01);
   });
 });

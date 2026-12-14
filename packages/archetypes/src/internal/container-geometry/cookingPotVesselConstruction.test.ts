@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -33,7 +33,7 @@ test("runs a saucepan's long handle out from its wall below the rim", (): void =
   close(x.high, SAUCEPAN.radius + VESSEL_HANDLE, "end");
   const handle: IAutoMovieAffordance = pan.affordance("handle");
   near(handle.frame.translation, { x: SAUCEPAN.radius + VESSEL_HANDLE / 2, y: SAUCEPAN.height - VESSEL_GRIP, z: 0 });
-  near(AutoMovieEngineQuaternion.rotateVector(handle.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 1, y: 0, z: 0 });
+  near(AutoMovieCoreQuaternion.rotateVector(handle.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 1, y: 0, z: 0 });
   assert.equal(handle.length, VESSEL_HANDLE);
   assert.equal(handle.grip, "power");
   assert.equal(pan.affordances.some((affordance) => affordance.id === "leftHandle"), false);
@@ -48,7 +48,7 @@ test("hangs a stockpot's two hook handles 3 cm off opposite walls, each braced b
   ] satisfies ["leftHandle" | "rightHandle", number][]) {
     const handle: IAutoMovieAffordance = pot.affordance(id);
     near(handle.frame.translation, { x: sign * (STOCKPOT.radius + 0.03), y, z: 0 });
-    near(AutoMovieEngineQuaternion.rotateVector(handle.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 0, z: 1 });
+    near(AutoMovieCoreQuaternion.rotateVector(handle.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 0, z: 1 });
     assert.equal(handle.grip, "hook");
     assert.equal(handle.length, 0.1);
     close(archetypeExtent(pot, "z", [id]).size, 0.1, `${id} bar`);

@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointConstraint,
@@ -15,7 +15,7 @@ export function prepareFlexed(
 ): (share: number) => IAngles {
   const [flexion, abduction, twist] = angles;
   const constraint: IAutoMovieJointConstraint | null =
-    AutoMovieEngineKinematics.getConstraint(bone, null);
+    AutoMovieCoreKinematics.getConstraint(bone, null);
   const most: number = constraint?.flexion?.max ?? flexion;
   const room: number = Math.max(0, most - flexion);
   return (share: number): IAngles => [flexion + share * room, abduction, twist];

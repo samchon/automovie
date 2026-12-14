@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
@@ -31,7 +31,7 @@ export function humanF1NativeSitesRuns(input: AutoMovieHumanF1NativeSites.IInput
     ...trunkAxis.at(0).origin,
   ] as AutoMovieVector3Tuple;
   const tangent: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    AutoMovieEngineSolidVector.sub(
+    AutoMovieCoreSolidVector.sub(
       [...trunkAxis.at(trunkLength).origin] as AutoMovieVector3Tuple,
       foot0,
     ),
@@ -41,8 +41,8 @@ export function humanF1NativeSitesRuns(input: AutoMovieHumanF1NativeSites.IInput
       name,
     );
     if (found === undefined) throw new Error("native sites need the segment frame " + name);
-    return AutoMovieEngineSolidVector.dot(
-      AutoMovieEngineSolidVector.sub(found.origin, foot0),
+    return AutoMovieCoreSolidVector.dot(
+      AutoMovieCoreSolidVector.sub(found.origin, foot0),
       tangent,
     );
   }

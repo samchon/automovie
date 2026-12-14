@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEvaluator,
@@ -47,9 +47,9 @@ export function prepareLayPreparedCompression(
             depth,
             Math.max(
               0,
-              AutoMovieEngineVector3.dot(
-                AutoMovieEngineVector3.subtract(
-                  AutoMovieEngineRigidTransform.prepareLocalPoint(
+              AutoMovieCoreVector3.dot(
+                AutoMovieCoreVector3.subtract(
+                  AutoMovieCoreRigidTransform.prepareLocalPoint(
                     place(posture),
                   )(inputs[source!]!.transform.position),
                   point,

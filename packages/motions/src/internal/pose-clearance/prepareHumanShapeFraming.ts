@@ -1,8 +1,8 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalHullFaces,
@@ -31,19 +31,19 @@ export function prepareHumanShapeFraming(
       pose: IAutoMovieMotionHumanColliders.IPlaced["pose"],
     ): IHumanShapeFramingFramed => ({ ...sphere(pose) });
   const hullFaces: readonly IAutoMoviePhysicalHullFaces.IFace[] =
-    AutoMovieEnginePhysics.physicalShapeHull(shape).faces;
+    AutoMovieCorePhysics.physicalShapeHull(shape).faces;
   const { position, rotation } = shape.transform;
   return (
     pose: IAutoMovieMotionHumanColliders.IPlaced["pose"],
   ): IHumanShapeFramingFramed => ({
     ...sphere(pose),
     hullFaces,
-    origin: AutoMovieEngineVector3.add(
+    origin: AutoMovieCoreVector3.add(
       pose.position,
-      AutoMovieEngineQuaternion.rotateVector(pose.rotation, position),
+      AutoMovieCoreQuaternion.rotateVector(pose.rotation, position),
     ),
-    inverse: AutoMovieEngineQuaternion.inverse(
-      AutoMovieEngineQuaternion.multiply(pose.rotation, rotation),
+    inverse: AutoMovieCoreQuaternion.inverse(
+      AutoMovieCoreQuaternion.multiply(pose.rotation, rotation),
     ),
   });
 }

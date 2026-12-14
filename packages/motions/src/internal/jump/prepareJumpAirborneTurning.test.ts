@@ -2,9 +2,9 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanPostureRotation,
   IAutoMovieMotionHumanPosture,
@@ -79,7 +79,7 @@ describe("prepareJumpAirborneTurning", () => {
     ).flight?.momentum;
     assert.ok(left?.kind === "turns" && left.frame !== undefined);
     const quarter: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
     const dot: number =
       left.frame.x * quarter.x +
       left.frame.y * quarter.y +
@@ -92,7 +92,7 @@ describe("prepareJumpAirborneTurning", () => {
     const asked: number[] = [];
     const turn: IAutoMovieHumanPostureRotation = {
       about: { x: 0, y: 1, z: 1 },
-      turn: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(60),
+      turn: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(60),
     };
     const readers: IJumpAirborneTurningReaders = requireMotionValue(
       backward.turned((seconds: number): IAutoMovieHumanPostureRotation => {
@@ -102,7 +102,7 @@ describe("prepareJumpAirborneTurning", () => {
     );
     const at = (t: number): IAutoMovieMotionHumanPosture => readers.landed(STILL, t);
     const decayed: number =
-      AutoMovieEngineMotionSampling.prepareInertializeOffset(60, 0, 0.4)(0.2).value;
+      AutoMovieCoreMotionSampling.prepareInertializeOffset(60, 0, 0.4)(0.2).value;
     const mid: IAutoMovieMotionHumanPosture = at(1.4);
     assert.equal(at(1.1), STILL, "before touchdown");
     assert.equal(at(1.7), STILL, "after the absorption");

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieQrDesignReduction,
   IAutoMovieRecoveryCameraMapBudget,
@@ -46,7 +46,7 @@ export function factorRecoveryMapDesign(
   };
   const compressed: IAutoMovieQrDesignReduction | null =
     rows.length >= 2 * width
-      ? AutoMovieEngineMath.reduceQrDesign(rows, right, {
+      ? AutoMovieCoreMath.reduceQrDesign(rows, right, {
           maxEntries: budget.maxLinearEntries,
           maxWork: rows.length * width * (width + 1),
         })
@@ -54,7 +54,7 @@ export function factorRecoveryMapDesign(
   const solveRows: number[][] = compressed?.rows ?? rows;
   const solveRight: readonly number[] = compressed?.right ?? right;
   const rank: IAutoMovieSingularDecomposition =
-    AutoMovieEngineMath.decomposeSingularMatrix(solveRows, options);
+    AutoMovieCoreMath.decomposeSingularMatrix(solveRows, options);
   const designRatio: number =
     rank.singularValues[width - 1]! / rank.singularValues[0]!;
   if (designRatio < minimumRatio)

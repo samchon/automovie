@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPreparedJoint,
@@ -14,7 +14,7 @@ import type { IDigitKey } from "./IDigitKey";
  */
 export function digitTracks(
   shapes: readonly IDigitKey[],
-  weight: readonly AutoMovieEngineMotionKeyCurve.IKey[],
+  weight: readonly AutoMovieCoreMotionKeyCurve.IKey[],
   window: { start: number; end: number },
 ): IAutoMovieMotionHumanPreparedJoint[] {
   // Every shape sets the same digit bones but for a flat hand's opening, so
@@ -39,7 +39,7 @@ export function digitTracks(
           (
             shape: IDigitKey,
             i: number,
-          ): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+          ): AutoMovieCoreMotionKeyCurve.IVectorKey => {
             const angles: readonly [number, number, number] = shape.joints[
               bone
             ] ?? [0, 0, 0];

@@ -1,4 +1,4 @@
-import { AutoMovieEngineAffordanceValidation } from "@automovie/engine";
+import { AutoMovieCoreAffordanceValidation } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMark,
@@ -135,7 +135,7 @@ export function ofMarksArchetype(
     else if (kind === "slider" && affordance.travel !== undefined) {
       // The run from the other way's end to the forward one, the range the articulation owner states.
       const run: IOfRun =
-        AutoMovieEngineAffordanceValidation.affordanceTravelRange(affordance);
+        AutoMovieCoreAffordanceValidation.affordanceTravelRange(affordance);
       marks.push({
         ...base,
         shape: {

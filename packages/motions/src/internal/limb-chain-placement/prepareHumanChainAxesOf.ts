@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
@@ -13,6 +13,6 @@ export function prepareHumanChainAxesOf(
   body: IAutoMovieMotionHumanBody,
 ): (bone: AutoMovieHumanoidBone) => IAutoMovieJointAxes | undefined {
   return (bone: AutoMovieHumanoidBone): IAutoMovieJointAxes | undefined =>
-    body.bones[AutoMovieEngineBoneIndex[bone]]?.axes ??
+    body.bones[AutoMovieCoreBoneIndex[bone]]?.axes ??
     body.poseResolution.jointAxes[bone];
 }

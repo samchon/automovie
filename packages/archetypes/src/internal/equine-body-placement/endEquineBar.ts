@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
@@ -12,7 +12,7 @@ import { halfEquineBar } from "./halfEquineBar";
  * @returns The end, in the part's parent space.
  */
 export function endEquineBar(part: IAutoMovieModelPart): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
+  return AutoMovieCoreVector3.add(
     part.transform!.translation,
     halfEquineBar(part),
   );

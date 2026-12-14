@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPosture,
@@ -76,7 +76,7 @@ export function prepareImmersion(
   if (!measured.success) return measured;
   const gap = measured.value;
   const duration: number = stop - time;
-  const clearance: number = gap + AutoMovieEngineFilmTolerance.SITE;
+  const clearance: number = gap + AutoMovieCoreFilmTolerance.SITE;
   const holds = admitHumanNumericRange("immersion duration", duration, {
     kind: "range",
     minimum: (2 * clearance) / -velocity.y,
@@ -91,14 +91,14 @@ export function prepareImmersion(
       : prepareHumanFlightWaterImmersionFixedShape(entry.posture);
   const rootFromHips: IAutoMovieVector3 = profile.lead === "foot"
     ? profile.rootFromHips
-    : AutoMovieEngineVector3.subtract(posture.root, hips);
+    : AutoMovieCoreVector3.subtract(posture.root, hips);
 
   // Uniform braking from the measured velocity, as in the drop arrest.
   // OpenStax University Physics Volume 1, §3.4, equations 3.12 and 3.13.
   const halfRate: number = 0.5 / duration;
   const stopped: IAutoMovieMotionHumanPosture = {
     ...posture,
-    root: AutoMovieEngineVector3.addScaled(
+    root: AutoMovieCoreVector3.addScaled(
       posture.root,
       velocity,
       duration / 2,
@@ -140,12 +140,12 @@ export function prepareImmersion(
     if (t < time)
       return {
         ...posture,
-        root: AutoMovieEngineVector3.add(hipsAt(t), rootFromHips),
+        root: AutoMovieCoreVector3.add(hipsAt(t), rootFromHips),
       };
     const elapsed: number = t - time;
     return {
       ...posture,
-      root: AutoMovieEngineVector3.addScaled(
+      root: AutoMovieCoreVector3.addScaled(
         posture.root,
         velocity,
         elapsed * (1 - elapsed * halfRate),

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 import { WALK_FOOT_STANCE_RISE } from "../walk-foot-contacts/WALK_FOOT_STANCE_RISE";
 import { STEP_OVER_CLEARANCE_MAXIMUM_BIN_REFINEMENTS as MAXIMUM_BIN_REFINEMENTS } from "./STEP_OVER_CLEARANCE_MAXIMUM_BIN_REFINEMENTS";
@@ -21,8 +21,8 @@ export function prepareStepOverClearance(
   revision(t: number): number;
   include(t: number, lift: number): boolean;
 } {
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const duration: number = end - start;
   const count: number = Math.max(
     4,

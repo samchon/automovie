@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
@@ -31,7 +31,7 @@ export function prepareCarryHumanPosture(
 ) => (
   frame: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
 ) => IAutoMovieMotionHumanPosture {
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     origin.rotation,
   );
   const faced: number = heading(origin.rotation);
@@ -56,7 +56,7 @@ export function prepareCarryHumanPosture(
     return (
       frame: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
     ): IAutoMovieMotionHumanPosture => {
-      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         frame.rotation,
         inverse,
       );

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryMapMetric,
@@ -15,7 +15,7 @@ export function createRecoveryMapMetric(
   budget: IAutoMovieRecoveryCameraMapBudget,
 ): IAutoMovieRecoveryMapMetric {
   const cameraWidth: number = cameraScales.length;
-  const camera: number[][] = AutoMovieEngineMath.reduceQrDesign(
+  const camera: number[][] = AutoMovieCoreMath.reduceQrDesign(
     reduced,
     new Array<number>(reduced.length).fill(0),
     {

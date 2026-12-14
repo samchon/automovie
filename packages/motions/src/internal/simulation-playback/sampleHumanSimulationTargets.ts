@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPerformance,
@@ -34,7 +34,7 @@ export function sampleHumanSimulationTargets(
       if (sites !== undefined) {
         const frames: (IAutoMovieResolvedBone | undefined)[] = [];
         for (const bone of sites) {
-          const i: number = AutoMovieEngineBoneIndex[bone];
+          const i: number = AutoMovieCoreBoneIndex[bone];
           frames[i] = bones[i];
         }
         impulseFrames[step] = frames;

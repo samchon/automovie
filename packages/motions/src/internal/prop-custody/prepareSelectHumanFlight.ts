@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieMotionHumanPropFlight } from "@automovie/interface";
 
 /**
@@ -38,7 +38,7 @@ export function prepareSelectHumanFlight<
     })
   ) {
     const firstFuture: (t: number) => number =
-      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      AutoMovieCoreKeyframeSearch.prepareFirstAfter(
         flights.length,
         (index: number): number => flights[index]!.launch,
       );

@@ -1,13 +1,13 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 import type { IAutoMovieRandom } from "@automovie/interface";
 
 import { reaction } from "./reaction";
 
 const ROUNDING: number = 64 * Number.EPSILON;
-const BASE: IAutoMovieRandom = AutoMovieEngineRandom.createRandom("0000000000000000");
+const BASE: IAutoMovieRandom = AutoMovieCoreRandom.createRandom("0000000000000000");
 
 function indexed(samples: readonly number[]): IAutoMovieRandom {
   return {

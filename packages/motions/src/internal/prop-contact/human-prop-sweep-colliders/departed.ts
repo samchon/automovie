@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineAir,
-  AutoMovieEnginePhysicalProjectile,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAir,
+  AutoMovieCorePhysicalProjectile,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieProjectile,
   IAutoMovieProjectileFirstContact,
@@ -24,15 +24,15 @@ export function departed(
   contact: IAutoMovieResolveContactEvents.IInitialContact,
   surface: HumanPropSweepCollidersSurface,
 ): IAutoMovieResolveContactEvents.IDeparture | undefined {
-  const state: IAutoMovieProjectileState = AutoMovieEngineAir.prepareProjectile(
+  const state: IAutoMovieProjectileState = AutoMovieCoreAir.prepareProjectile(
     projectile,
   )(contact.start);
   const end: IAutoMovieVector3 =
     options.tail === undefined || state.rotation === undefined
       ? state.position
-      : AutoMovieEngineVector3.add(
+      : AutoMovieCoreVector3.add(
           state.position,
-          AutoMovieEngineQuaternion.rotateVector(state.rotation, options.tail),
+          AutoMovieCoreQuaternion.rotateVector(state.rotation, options.tail),
         );
   const face: IHumanPropSweepCollidersSurface = surface(
     state.position,
@@ -40,15 +40,15 @@ export function departed(
     contact.start,
   );
   if (
-    AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(state.velocity, face.velocity),
+    AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(state.velocity, face.velocity),
       face.normal,
     ) <= 0
   )
     return undefined;
   const t: number =
     contact.start +
-    AutoMovieEnginePhysicalProjectile.prepareContactStep(
+    AutoMovieCorePhysicalProjectile.prepareContactStep(
       projectile,
       options,
     )({ start: contact.start, end: contact.end });

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
@@ -57,19 +57,19 @@ export function layoutCarBody(
   // SAE J1516: the ball of foot lies its tool reference distance ahead of the seating reference point, and the heel point 203 mm back down the pedal plane from it.
   const pedal: number = pedalPlaneCarRecipe(d.seatHeight!);
   const slope: number = pedal * AutoMovieArchetypeUnits.DEGREE;
-  const ball: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const ball: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     sx,
     floor + CAR_RECIPE_BALL * Math.sin(slope),
     sz + seatAftCarRecipe(d.seatHeight!),
   );
-  const heel: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const heel: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     sx,
     floor,
     ball.z - CAR_RECIPE_BALL * Math.cos(slope),
   );
 
   // The steering wheel from the ball of foot and the heel point; the firewall ahead of the front doors.
-  const wheel: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const wheel: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     sx,
     heel.y + CAR_RECIPE_WHEEL_HEIGHT,
     ball.z - CAR_RECIPE_WHEEL_AFT,
@@ -100,7 +100,7 @@ export function layoutCarBody(
         : kind === "pickup"
           ? rear + d.bedLength!
           : door - CAR_RECIPE_REAR_DOOR,
-    reference: AutoMovieEngineVector3.create(sx, sy, sz),
+    reference: AutoMovieCoreVector3.create(sx, sy, sz),
     heel,
     ball,
     pedal,

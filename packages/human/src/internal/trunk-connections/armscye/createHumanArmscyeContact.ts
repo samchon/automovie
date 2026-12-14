@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineLoftViewFullSource,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreLoftViewFullSource,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftSectionFrame,
@@ -71,9 +71,9 @@ export function createHumanArmscyeContact(
     return humanJoinLoopCreate(trunk, arm, count, rule.side);
 
   const host: IAutoMovieLoftViewFullSource.IReader =
-    humanCalibratedValue(AutoMovieEngineLoftViewFullSource.create(trunk));
+    humanCalibratedValue(AutoMovieCoreLoftViewFullSource.create(trunk));
   const part: IAutoMovieLoftViewFullSource.IReader =
-    humanCalibratedValue(AutoMovieEngineLoftViewFullSource.create(arm));
+    humanCalibratedValue(AutoMovieCoreLoftViewFullSource.create(arm));
 
   if (rule.type === "ring") {
     if (rule.near <= 0)
@@ -90,7 +90,7 @@ export function createHumanArmscyeContact(
 
   const foot: IAutoMovieLoftSectionFrame = trunk.axis.at(host.domain[0]);
   const head: IAutoMovieLoftSectionFrame = trunk.axis.at(host.domain[1]);
-  const along: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+  const along: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
     head.origin,
     foot.origin,
   );
@@ -100,41 +100,41 @@ export function createHumanArmscyeContact(
     along[1] / length,
     along[2] / length,
   ];
-  const uDrift: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+  const uDrift: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
     head.u,
     foot.u,
   );
   if (
     Math.abs(length - (host.domain[1] - host.domain[0])) > 1e-6 ||
     Math.hypot(uDrift[0], uDrift[1], uDrift[2]) > 1e-9 ||
-    Math.abs(AutoMovieEngineSolidVector.dot(tangent, foot.u)) > 1e-9
+    Math.abs(AutoMovieCoreSolidVector.dot(tangent, foot.u)) > 1e-9
   )
     throw new Error(
       "armscye: the trunk's path is not straight with level sections",
     );
 
   function chart(p: Readonly<AutoMovieVector3Tuple>): [number, number, number] {
-    const q: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+    const q: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
       p,
       foot.origin,
     );
-    const qu: number = AutoMovieEngineSolidVector.dot(q, foot.u);
-    const qv: number = AutoMovieEngineSolidVector.dot(q, foot.v);
+    const qu: number = AutoMovieCoreSolidVector.dot(q, foot.u);
+    const qv: number = AutoMovieCoreSolidVector.dot(q, foot.v);
     return [
-      host.domain[0] + AutoMovieEngineSolidVector.dot(q, tangent),
+      host.domain[0] + AutoMovieCoreSolidVector.dot(q, tangent),
       Math.atan2(qv, qu),
       Math.hypot(qu, qv),
     ];
   }
 
   function skin(station: number, phase: number): number {
-    const q: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+    const q: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
       humanCalibratedValue(host.point(station, phase)),
       trunk.axis.at(station).origin,
     );
     return Math.hypot(
-      AutoMovieEngineSolidVector.dot(q, foot.u),
-      AutoMovieEngineSolidVector.dot(q, foot.v),
+      AutoMovieCoreSolidVector.dot(q, foot.u),
+      AutoMovieCoreSolidVector.dot(q, foot.v),
     );
   }
 

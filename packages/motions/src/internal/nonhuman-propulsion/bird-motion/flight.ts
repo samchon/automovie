@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionFlight } from "@automovie/engine";
+import { AutoMovieCoreMotionFlight } from "@automovie/core";
 
 import type { AutoMovieMotionBird } from "../../../entity/AutoMovieMotionBird";
 import { bindWings } from "./bindWings";
@@ -12,8 +12,8 @@ import { bindWings } from "./bindWings";
 export function flight<Link extends string>(
   props: AutoMovieMotionBird.IFlight<Link>,
 ): AutoMovieMotionBird.IFlightResult<Link> {
-  const course: ReturnType<typeof AutoMovieEngineMotionFlight.prepare> =
-    AutoMovieEngineMotionFlight.prepare(props.course);
+  const course: ReturnType<typeof AutoMovieCoreMotionFlight.prepare> =
+    AutoMovieCoreMotionFlight.prepare(props.course);
   const wings = bindWings(props, course.value);
   const warnings: AutoMovieMotionBird.IFlightError[] = [
     ...(course.warnings?.map((error) => ({

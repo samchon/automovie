@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 
 import { bindTreeClimbRoute } from "./bindTreeClimbRoute";
 import type { IHold } from "./tree-climb-route/IHold";
@@ -26,7 +26,7 @@ const TREE: ITree = {
   }],
 };
 const BODY: ITreeClimbRouteBody = { massModel: { mass: 80 } };
-const WEIGHT: number = 80 * AutoMovieEngineGravity.STANDARD;
+const WEIGHT: number = 80 * AutoMovieCoreGravity.STANDARD;
 
 function hold(part: IHold["part"], out?: number): IHold {
   return {

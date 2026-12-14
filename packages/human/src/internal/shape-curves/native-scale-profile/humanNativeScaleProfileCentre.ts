@@ -1,4 +1,4 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
+import { AutoMovieCoreNaturalSpline } from "@automovie/core";
 import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 
 import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
@@ -34,15 +34,15 @@ export function humanNativeScaleProfileCentre(
     );
   const splines: IAutoMovieNaturalCubicSpline[] = [u, v].map(
     (values: readonly number[]): IAutoMovieNaturalCubicSpline =>
-      AutoMovieEngineNaturalSpline.create(knots, values),
+      AutoMovieCoreNaturalSpline.create(knots, values),
   );
   const [first, last]: [number, number] = [knots[0]!, knots.at(-1)!];
   function read(k: 0 | 1, station: number): [number, number, number] {
     const end: number | null =
       station < first ? first : station > last ? last : null;
-    if (end === null) return AutoMovieEngineNaturalSpline.read(splines[k]!, station);
+    if (end === null) return AutoMovieCoreNaturalSpline.read(splines[k]!, station);
     const [value, slope]: [number, number, number] =
-      AutoMovieEngineNaturalSpline.read(splines[k]!, end);
+      AutoMovieCoreNaturalSpline.read(splines[k]!, end);
     return [value + slope * (station - end), slope, 0];
   }
   return {

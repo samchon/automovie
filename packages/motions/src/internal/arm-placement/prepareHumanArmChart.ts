@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineSwingTwistRange,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreSwingTwistRange,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieSwingTwistChartPosition,
@@ -25,25 +25,25 @@ export function prepareHumanArmChart(
 ): IHumanArmChart {
   if (setup.planningChart !== undefined) return setup.planningChart();
   const joint = setup.joint;
-  const read = AutoMovieEngineSwingTwistRange.prepareRead(joint);
-  const engine = AutoMovieEngineSwingTwistRange.prepareChart(
+  const read = AutoMovieCoreSwingTwistRange.prepareRead(joint);
+  const engine = AutoMovieCoreSwingTwistRange.prepareChart(
     setup.constraint.upper,
     joint,
   );
-  const radius = AutoMovieEngineSwingTwistRange.prepareRadius(joint);
-  const placed = AutoMovieEngineSwingTwistRange.preparePlaced(joint);
+  const radius = AutoMovieCoreSwingTwistRange.prepareRadius(joint);
+  const placed = AutoMovieCoreSwingTwistRange.preparePlaced(joint);
   const clinical = prepareReadHumanArmJointRotation(setup, setup.bones.upper);
   // The rest direction, the centre (forward) and the hanging arm, in the
   // joint's frame.
   const rest: IAutoMovieVector3 = read(
-    AutoMovieEngineQuaternion.identity(),
+    AutoMovieCoreQuaternion.identity(),
   ).direction;
   const forward: ReturnType<typeof read> = read(clinical([90, 0, 0]));
-  const most: number = 180 - AutoMovieEngineRomTolerance;
+  const most: number = 180 - AutoMovieCoreRomTolerance;
   // A restricted shoulder can put the forward pose on its boundary. A polar
   // chart there has outward rays of zero length. Use the joint's native disc
   // in that case, including its original radii for the trajectory rate bound.
-  if (forward.swing + AutoMovieEngineRomTolerance >= radius(forward.azimuth))
+  if (forward.swing + AutoMovieCoreRomTolerance >= radius(forward.azimuth))
     return {
       table: joint.region.table,
       greatest: joint.region.greatest,
@@ -59,22 +59,22 @@ export function prepareHumanArmChart(
   const centre: IAutoMovieVector3 = forward.direction;
   const hanging: IAutoMovieVector3 = read(clinical([0, 0, 0])).direction;
   // The azimuth's zero points from the centre toward the hanging arm.
-  const e1: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(
+  const e1: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(
       hanging,
-      AutoMovieEngineVector3.scale(
+      AutoMovieCoreVector3.scale(
         centre,
-        AutoMovieEngineVector3.dot(hanging, centre),
+        AutoMovieCoreVector3.dot(hanging, centre),
       ),
     ),
   );
-  const e2: IAutoMovieVector3 = AutoMovieEngineVector3.cross(centre, e1);
+  const e2: IAutoMovieVector3 = AutoMovieCoreVector3.cross(centre, e1);
   const radians: number = Math.PI / 180;
 
   function direction(azimuth: number, swing: number): IAutoMovieVector3 {
     const a: number = azimuth * radians;
     const s: number = swing * radians;
-    return AutoMovieEngineVector3.normalize({
+    return AutoMovieCoreVector3.normalize({
       x: Math.cos(s) * centre.x + Math.sin(s) * (Math.cos(a) * e1.x + Math.sin(a) * e2.x),
       y: Math.cos(s) * centre.y + Math.sin(s) * (Math.cos(a) * e1.y + Math.sin(a) * e2.y),
       z: Math.cos(s) * centre.z + Math.sin(s) * (Math.cos(a) * e1.z + Math.sin(a) * e2.z),
@@ -85,14 +85,14 @@ export function prepareHumanArmChart(
   function engineOf(d: IAutoMovieVector3, twist: number): IAutoMovieSwingTwistChartPosition {
     const cos: number = Math.max(
       -1,
-      Math.min(1, AutoMovieEngineVector3.dot(rest, d)),
+      Math.min(1, AutoMovieCoreVector3.dot(rest, d)),
     );
     const angle: number = Math.acos(cos) / radians;
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(rest, d);
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.cross(rest, d);
     const swing: IAutoMovieQuaternion =
-      AutoMovieEngineVector3.length(axis) === 0
-        ? AutoMovieEngineQuaternion.identity()
-        : AutoMovieEngineQuaternion.prepareAxisAngle(axis)(angle);
+      AutoMovieCoreVector3.length(axis) === 0
+        ? AutoMovieCoreQuaternion.identity()
+        : AutoMovieCoreQuaternion.prepareAxisAngle(axis)(angle);
     const reading = read(swing);
     const k: number = reading.swing / radius(reading.azimuth);
     const turn: number = reading.azimuth * radians;
@@ -106,7 +106,7 @@ export function prepareHumanArmChart(
   }
   function placeable(d: IAutoMovieVector3): boolean {
     return (
-      Math.acos(Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(rest, d)))) / radians <
+      Math.acos(Math.max(-1, Math.min(1, AutoMovieCoreVector3.dot(rest, d)))) / radians <
       most
     );
   }
@@ -149,12 +149,12 @@ export function prepareHumanArmChart(
     encode(q: IAutoMovieQuaternion): IAutoMovieSwingTwistChartPosition {
       const d: IAutoMovieVector3 = read(q).direction;
       const swing: number =
-        Math.acos(Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(centre, d)))) /
+        Math.acos(Math.max(-1, Math.min(1, AutoMovieCoreVector3.dot(centre, d)))) /
         radians;
       const azimuth: number =
         swing === 0
           ? 0
-          : Math.atan2(AutoMovieEngineVector3.dot(d, e2), AutoMovieEngineVector3.dot(d, e1)) /
+          : Math.atan2(AutoMovieCoreVector3.dot(d, e2), AutoMovieCoreVector3.dot(d, e1)) /
             radians;
       const k: number = swing / along(table, azimuth);
       return {

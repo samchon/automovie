@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 /**
  * Smootherstep window: 1 up to `from`, falling to 0 at `to`, flat to the
@@ -12,6 +12,6 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 export function humanTrunkSolvePrepareWindow(from: number, to: number): (z: number) => number {
   const span: number = to - from;
   const smoother: (ratio: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+    AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
   return (z: number): number => 1 - smoother((z - from) / span);
 }

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanColliders,
@@ -29,7 +29,7 @@ import { prepareWalkLegCapsulesToes } from "./prepareWalkLegCapsulesToes";
  * rotation), and the deepest probe of either leg's thigh, shank, foot or toes
  * in a segment of the other beyond the probe's own reference depth there
  * (`AutoMovieMotionHumanAuditTangleModel.excess`). A planner that keeps it
- * within the audit's give (`AutoMovieEngineFilmTolerance.SELF`) keeps
+ * within the audit's give (`AutoMovieCoreFilmTolerance.SELF`) keeps
  * two legs that cross, as a sideways recovery's do, clear of each other where
  * the audit would find them run through each other.
  */
@@ -69,19 +69,19 @@ export function prepareWalkLegClearanceExcess(
       end: IAutoMovieVector3,
     ): IAxis {
       const { lo, hi } = segment.capsule!;
-      const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(end, joint),
+      const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.subtract(end, joint),
       );
       return {
         segment,
         place,
-        from: AutoMovieEngineVector3.add(
+        from: AutoMovieCoreVector3.add(
           joint,
-          AutoMovieEngineVector3.scale(along, lo),
+          AutoMovieCoreVector3.scale(along, lo),
         ),
-        to: AutoMovieEngineVector3.add(
+        to: AutoMovieCoreVector3.add(
           joint,
-          AutoMovieEngineVector3.scale(along, hi),
+          AutoMovieCoreVector3.scale(along, hi),
         ),
       };
     }
@@ -94,13 +94,13 @@ export function prepareWalkLegClearanceExcess(
       return {
         segment,
         place,
-        from: AutoMovieEngineVector3.add(
+        from: AutoMovieCoreVector3.add(
           joint,
-          AutoMovieEngineQuaternion.rotateVector(leg.rotation, from),
+          AutoMovieCoreQuaternion.rotateVector(leg.rotation, from),
         ),
-        to: AutoMovieEngineVector3.add(
+        to: AutoMovieCoreVector3.add(
           joint,
-          AutoMovieEngineQuaternion.rotateVector(leg.rotation, to),
+          AutoMovieCoreQuaternion.rotateVector(leg.rotation, to),
         ),
       };
     }
@@ -221,8 +221,8 @@ export function prepareWalkLegClearanceExcess(
       for (let k: number = 0; k < pair.probes.length; k++) {
         const local: IAutoMovieVector3 = relative(pair.probes[k]!);
         if (
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(local, sphere.centre),
+        AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(local, sphere.centre),
         ) >= sphere.radius
       )
         continue;

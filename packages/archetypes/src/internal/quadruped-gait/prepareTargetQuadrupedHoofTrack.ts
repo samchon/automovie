@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieQuaternion,
@@ -86,13 +86,13 @@ export function prepareTargetQuadrupedHoofTrack(
   const turned: ((amount: number) => IAutoMovieQuaternion) | undefined =
     next === undefined
       ? undefined
-      : AutoMovieEngineQuaternion.prepareSlerp(from.rotation, next.rotation);
+      : AutoMovieCoreQuaternion.prepareSlerp(from.rotation, next.rotation);
   const fromNormal: IAutoMovieVector3 | undefined = from.ground?.normal;
   const toNormal: IAutoMovieVector3 | undefined = next?.ground?.normal;
   const normalAt: ((amount: number) => IAutoMovieVector3) | undefined =
     fromNormal === undefined || toNormal === undefined
       ? undefined
-      : AutoMovieEngineVector3.prepareLerp(fromNormal, toNormal);
+      : AutoMovieCoreVector3.prepareLerp(fromNormal, toNormal);
   const value: QuadrupedHoofTrackTarget = (state: AutoMovieArchetypeTrajectory.IState, amount: number, share?: number): QuadrupedHoofTrackAim => {
     const chord: IAutoMovieVector3 = path?.(state.placement, amount, share) ?? from.point;
     // Crests between footholds use the actual height at the moving hoof.
@@ -102,12 +102,12 @@ export function prepareTargetQuadrupedHoofTrack(
       beneath !== undefined && beneath.point.y > chord.y ? beneath : undefined;
     const world: IAutoMovieVector3 =
       raised === undefined ? chord : { ...chord, y: raised.point.y };
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       state.placement.rotation,
     );
-    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(world, state.placement.translation),
+      AutoMovieCoreVector3.subtract(world, state.placement.translation),
     );
     const normal: IAutoMovieVector3 =
       fromNormal === undefined
@@ -116,15 +116,15 @@ export function prepareTargetQuadrupedHoofTrack(
           ? raised.normal
           : normalAt === undefined
             ? fromNormal
-            : AutoMovieEngineVector3.normalize(normalAt(amount));
-    const localNormal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+            : AutoMovieCoreVector3.normalize(normalAt(amount));
+    const localNormal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       inverse,
       normal,
     );
     return {
       x: local.x,
       z: local.z,
-      orientation: AutoMovieEngineQuaternion.multiply(inverse, turned?.(amount) ?? from.rotation),
+      orientation: AutoMovieCoreQuaternion.multiply(inverse, turned?.(amount) ?? from.rotation),
       ...(fromNormal === undefined && localNormal.y === 1
         ? {}
         : { surface: { point: local, normal: localNormal } }),

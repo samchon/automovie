@@ -1,4 +1,4 @@
-import { AutoMovieEngineCompositionContact } from "@automovie/engine";
+import { AutoMovieCoreCompositionContact } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPreparedWeapon,
@@ -63,7 +63,7 @@ export function arrestHumanStrikes(
   for (const strike of strikes)
     if (!byWeapon.has(strike.swept.id)) byWeapon.set(strike.swept.id, strike);
   const events: readonly IAutoMovieResolveContactEvents.IEvent[] =
-    AutoMovieEngineCompositionContact.prepareResolveEvents({
+    AutoMovieCoreCompositionContact.prepareResolveEvents({
       weapons: strikes.map(
         (strike: IStriking): IHumanSweptWeapon => strike.swept,
       ),

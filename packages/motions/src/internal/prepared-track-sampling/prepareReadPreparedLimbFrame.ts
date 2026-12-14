@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieQuaternion,
@@ -32,9 +32,9 @@ export function prepareReadPreparedLimbFrame(
     const at: IAutoMovieVector3 = point(t);
     return {
       rotation,
-      position: AutoMovieEngineVector3.subtract(
+      position: AutoMovieCoreVector3.subtract(
         at,
-        AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
+        AutoMovieCoreQuaternion.rotateVector(rotation, pivot),
       ),
     };
   };

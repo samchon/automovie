@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieModel,
   IAutoMoviePropBox,
@@ -29,7 +29,7 @@ export function locateFurnishingRect(
   heading: number,
 ): IFurnishingRectPlacement {
   const rotation: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
       heading % 360,
     );
   return {

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionTrajectory,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionTrajectory,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanContactWindow,
@@ -33,7 +33,7 @@ type Reading = IAutoMovieResult<SupportFrame, IAutoMovieMotionError, SupportFram
  * first one on a prop or a person, the ground when every one is on the ground.
  * The velocity and the acceleration are the central differences of the
  * support's origin at the engine's plan-time step
- * (`AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep()`). A performer's region is read only at and
+ * (`AutoMovieCoreMotionTrajectory.integrateMotionTrajectoryStep()`). A performer's region is read only at and
  * before the second evaluated (contract), so its differences are backward ones
  * over the same step.
  */
@@ -67,7 +67,7 @@ export function prepareAt(
     });
   }
   const h: number =
-    AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
+    AutoMovieCoreMotionTrajectory.integrateMotionTrajectoryStep();
   const twice: number = 2 * h;
   const frameAt: ReturnType<typeof prepareMovingFrame> =
     measured ?? prepareMovingFrame(context, support);
@@ -98,30 +98,30 @@ export function prepareAt(
     const before: IAutoMovieVector3 = first.value.position;
     const after: IAutoMovieVector3 = last.value.position;
     const velocity: IAutoMovieVector3 = person
-      ? AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.subtract(frame.position, after),
+      ? AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.subtract(frame.position, after),
           rate,
         )
-      : AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.subtract(after, before),
+      : AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.subtract(after, before),
           centred,
         );
     const acceleration: IAutoMovieVector3 = person
-      ? AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.subtract(
+      ? AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.add(
+            AutoMovieCoreVector3.subtract(
               frame.position,
-              AutoMovieEngineVector3.scale(after, 2),
+              AutoMovieCoreVector3.scale(after, 2),
             ),
             before,
           ),
           squared,
         )
-      : AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.subtract(
+      : AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.add(
+            AutoMovieCoreVector3.subtract(
               after,
-              AutoMovieEngineVector3.scale(frame.position, 2),
+              AutoMovieCoreVector3.scale(frame.position, 2),
             ),
             before,
           ),
@@ -130,7 +130,7 @@ export function prepareAt(
     const value: SupportFrame = {
       support,
       position: frame.position,
-      rotation: AutoMovieEngineQuaternion.normalize(frame.rotation),
+      rotation: AutoMovieCoreQuaternion.normalize(frame.rotation),
       velocity,
       acceleration,
     };

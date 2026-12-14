@@ -1,8 +1,8 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMoviePhysicalShapeNearest,
@@ -53,7 +53,7 @@ export function prepareHumanArmTrajectoryLimits(
     ): ILimit => ({
       contact: limit.contact,
       pad: humanArmTrajectoryPairsPreparePad(limit.contact),
-      offset: AutoMovieEngineVector3.subtract(limit.contact, site.contact),
+      offset: AutoMovieCoreVector3.subtract(limit.contact, site.contact),
       allowance: Math.max(
         0,
         1000 * limit.bound - HUMAN_ARM_TRAJECTORY_TOLERANCE,
@@ -76,17 +76,17 @@ export function prepareHumanArmTrajectoryLimits(
     return material.concat(
       limits.map((limit: ILimit): IHumanArmTrajectoryLimitsRead => {
         const contact: IAutoMovieVector3 = limit.pad(own);
-        const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
           at.point,
-          AutoMovieEngineQuaternion.rotateVector(rotation, limit.offset),
+          AutoMovieCoreQuaternion.rotateVector(rotation, limit.offset),
         );
         return {
           contact,
           point,
           distance:
             1000 *
-            AutoMovieEngineVector3.length(
-              AutoMovieEngineVector3.subtract(contact, point),
+            AutoMovieCoreVector3.length(
+              AutoMovieCoreVector3.subtract(contact, point),
             ),
           allowance: limit.allowance,
         };
@@ -163,7 +163,7 @@ function prepareSkin(
     for (const placed of colliders(own)) {
       if (
         nearest !== undefined &&
-        AutoMovieEngineVector3.distance(placed.centre, point) - placed.radius >
+        AutoMovieCoreVector3.distance(placed.centre, point) - placed.radius >
           nearest.distance
       )
         continue;
@@ -187,10 +187,10 @@ function prepareSkin(
 }
 
 function prepareNearest(
-  shape: Parameters<typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest>[0],
-): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest> {
+  shape: Parameters<typeof AutoMovieCorePhysics.preparePhysicalShapeNearest>[0],
+): ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeNearest> {
   try {
-    return AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape);
+    return AutoMovieCorePhysics.preparePhysicalShapeNearest(shape);
   } catch (error) {
     return (): never => {
       throw error;

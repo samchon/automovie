@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieHumanoidSurfaces,
@@ -45,15 +45,15 @@ export function prepareSelfAim(
       fix: "aim at one of the regions the body declares",
     }, t);
   const place: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
   > =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       region,
     );
   const bones: ReturnType<typeof own.prepareBones> = own.prepareBones([
     region.bone,
   ]);
-  const index: number = AutoMovieEngineBoneIndex[region.bone];
+  const index: number = AutoMovieCoreBoneIndex[region.bone];
   return (
     _: number,
     posture: IAutoMovieMotionHumanPosture,

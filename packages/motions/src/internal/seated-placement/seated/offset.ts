@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IRest } from "./IRest";
@@ -12,8 +12,8 @@ import type { IRest } from "./IRest";
  * Returns: The offset.
  */
 export function offset(body: IRest): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
-    body.rest[AutoMovieEngineBoneIndex.hips]!,
+  return AutoMovieCoreVector3.add(
+    body.rest[AutoMovieCoreBoneIndex.hips]!,
     body.surfaces.sockets.seat.point,
   );
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -31,7 +31,7 @@ export function controlsCarCabin(
   > = l.d;
   const sx: number = l.reference.x;
   const tilt: number = d.steeringAngle! * AutoMovieArchetypeUnits.DEGREE;
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     Math.sin(tilt),
     -Math.cos(tilt),
@@ -40,19 +40,19 @@ export function controlsCarCabin(
   builder.rod(
     "steering-rim",
     d.steeringDiameter! / 2,
-    AutoMovieEngineVector3.subtract(
+    AutoMovieCoreVector3.subtract(
       hub,
-      AutoMovieEngineVector3.scale(axis, 0.015),
+      AutoMovieCoreVector3.scale(axis, 0.015),
     ),
-    AutoMovieEngineVector3.add(hub, AutoMovieEngineVector3.scale(axis, 0.015)),
+    AutoMovieCoreVector3.add(hub, AutoMovieCoreVector3.scale(axis, 0.015)),
     { color: CAR_DARK_TRIM },
   );
   builder.rod(
     "steering-column",
     0.02,
-    AutoMovieEngineVector3.subtract(
+    AutoMovieCoreVector3.subtract(
       hub,
-      AutoMovieEngineVector3.scale(axis, 0.3),
+      AutoMovieCoreVector3.scale(axis, 0.3),
     ),
     hub,
     { color: CAR_GREY_TRIM },
@@ -60,18 +60,18 @@ export function controlsCarCabin(
   builder.rod(
     "steering-spoke",
     0.008,
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       hub,
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(axis, 0.02),
-        AutoMovieEngineVector3.create(-d.steeringDiameter! / 2, 0, 0),
+      AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.scale(axis, 0.02),
+        AutoMovieCoreVector3.create(-d.steeringDiameter! / 2, 0, 0),
       ),
     ),
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       hub,
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(axis, 0.02),
-        AutoMovieEngineVector3.create(d.steeringDiameter! / 2, 0, 0),
+      AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.scale(axis, 0.02),
+        AutoMovieCoreVector3.create(d.steeringDiameter! / 2, 0, 0),
       ),
     ),
     { color: CAR_BRIGHT_METAL },
@@ -82,7 +82,7 @@ export function controlsCarCabin(
     frame: AutoMovieArchetypeFrame.facing(
       hub,
       axis,
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",
@@ -94,9 +94,9 @@ export function controlsCarCabin(
 
   // The right grasp is on the rim and turns with the same column. The rim's
   // round section is wrapped alike from any side, like a rail.
-  const rim: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const rim: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     hub,
-    AutoMovieEngineVector3.create(-d.steeringDiameter! / 2, 0, 0),
+    AutoMovieCoreVector3.create(-d.steeringDiameter! / 2, 0, 0),
   );
   builder.affordance({
     id: "rightSteeringGrip",
@@ -105,9 +105,9 @@ export function controlsCarCabin(
     frame: AutoMovieArchetypeFrame.facing(
       rim,
       axis,
-      AutoMovieEngineVector3.cross(
+      AutoMovieCoreVector3.cross(
         axis,
-        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieCoreVector3.create(-1, 0, 0),
       ),
     ),
     extent: null,
@@ -128,33 +128,33 @@ export function controlsCarCabin(
       id,
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(x, l.floor, l.heel.z),
+        AutoMovieCoreVector3.create(x, l.floor, l.heel.z),
       ),
       extent: null,
     });
 
   // The accelerator on the pedal plane at the ball of foot under the right foot; its plate faces the sole, out of the plane toward the seat.
   const slope: number = l.pedal * AutoMovieArchetypeUnits.DEGREE;
-  const sole: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const sole: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     Math.cos(slope),
     -Math.sin(slope),
   );
-  const at: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const at: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     sx - CAR_RECIPE_FOOT,
     l.ball.y,
     l.ball.z,
   );
   builder.box(
     "pedal-accelerator",
-    AutoMovieEngineVector3.create(0.05, 0.01, 0.08),
+    AutoMovieCoreVector3.create(0.05, 0.01, 0.08),
     at,
     {
       color: CAR_DARK_TRIM,
       rotation: AutoMovieArchetypeFrame.facing(
         at,
         sole,
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ).rotation,
     },
   );
@@ -162,9 +162,9 @@ export function controlsCarCabin(
     id: "accelerator",
     kind: "pedal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.add(at, AutoMovieEngineVector3.scale(sole, 0.005)),
+      AutoMovieCoreVector3.add(at, AutoMovieCoreVector3.scale(sole, 0.005)),
       sole,
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width: 0.05,

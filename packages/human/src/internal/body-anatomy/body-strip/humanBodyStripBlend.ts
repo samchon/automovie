@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyStrip,
@@ -37,12 +37,12 @@ export function humanBodyStripBlend(
           -12 * w2 + 28 * w3 - 15 * w4,
           30 * w2 - 60 * w3 + 30 * w4,
         ];
-  return AutoMovieEngineSolidVector.sum(
-    AutoMovieEngineSolidVector.scale(c.A, h[0]!),
-    AutoMovieEngineSolidVector.scale(c.a1, h[1]! * c.l),
-    AutoMovieEngineSolidVector.scale(c.a2, h[2]! * c.l * c.l),
-    AutoMovieEngineSolidVector.scale(c.c2, h[3]! * c.l * c.l),
-    AutoMovieEngineSolidVector.scale(c.c1, h[4]! * c.l),
-    AutoMovieEngineSolidVector.scale(c.C, h[5]!),
+  return AutoMovieCoreSolidVector.sum(
+    AutoMovieCoreSolidVector.scale(c.A, h[0]!),
+    AutoMovieCoreSolidVector.scale(c.a1, h[1]! * c.l),
+    AutoMovieCoreSolidVector.scale(c.a2, h[2]! * c.l * c.l),
+    AutoMovieCoreSolidVector.scale(c.c2, h[3]! * c.l * c.l),
+    AutoMovieCoreSolidVector.scale(c.c1, h[4]! * c.l),
+    AutoMovieCoreSolidVector.scale(c.C, h[5]!),
   );
 }

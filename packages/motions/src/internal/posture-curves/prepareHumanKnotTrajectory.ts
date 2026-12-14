@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import type { IHumanKnot } from "./IHumanKnot";
 import type { IHumanKnotPiece } from "./IHumanKnotPiece";
@@ -49,7 +49,7 @@ export function prepareHumanKnotTrajectory(
     knots[knots.length - 1]!.position,
     zero,
   );
-  const after: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+  const after: (t: number) => number = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
     spans.length,
     (index: number): number => spans[index]!.start,
   );

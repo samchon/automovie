@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -31,14 +31,14 @@ export function admitCarry(
   filmTime?: number,
 ): IAutoMovieResult<null, IAutoMovieMotionError> {
   const anchor: IAutoMovieResolvedBone =
-    bones[AutoMovieEngineBoneIndex[carry.frame]]!;
-  const hand: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[HAND[side]]]!.worldPosition;
+    bones[AutoMovieCoreBoneIndex[carry.frame]]!;
+  const hand: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex[HAND[side]]]!.worldPosition;
   const miss: number =
-    AutoMovieEngineVector3.distance(
+    AutoMovieCoreVector3.distance(
       hand,
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         anchor.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           anchor.worldRotation,
           carry.position,
         ),

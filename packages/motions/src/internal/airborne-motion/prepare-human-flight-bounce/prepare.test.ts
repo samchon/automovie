@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieMotionHumanFlight } from "@automovie/interface";
 
 import { prepare } from "./prepare";
 import { readMotionFinding } from "../../test/motions/readMotionFinding";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 
-const G: number = AutoMovieEngineGravity.STANDARD;
+const G: number = AutoMovieCoreGravity.STANDARD;
 const MASS: number = 60;
 const BED: IAutoMovieMotionHumanFlight.IBed = {
   bed: { type: "world", transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
@@ -49,7 +49,7 @@ test("finds the cubic bed's depth within the refinement resolution", () => {
   const speed: number = Math.sqrt(2 * G * 0.6);
   const depth: number = ((one.duration - one.touchdowns[0]! - 0.8) * speed * 2) / Math.PI;
   const energy = (x: number): number => (3000 * x ** 2) / 2 + (4e5 * x ** 4) / 4 - MASS * G * (0.6 + x);
-  const step: number = AutoMovieEngineFilmTolerance.REFINEMENT;
+  const step: number = AutoMovieCoreFilmTolerance.REFINEMENT;
   // The residual changes sign within one refinement step of the depth.
   assert.ok(energy(depth - step) < 0 && energy(depth + step) > 0, `${depth}`);
 });

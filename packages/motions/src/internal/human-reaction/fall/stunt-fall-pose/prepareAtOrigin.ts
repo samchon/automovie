@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -36,7 +36,7 @@ export function prepareAtOrigin(
             ...pose,
             root: {
               ...pose.root,
-              translation: AutoMovieEngineVector3.subtract(
+              translation: AutoMovieCoreVector3.subtract(
                 pose.root.translation,
                 posture.root,
               ),

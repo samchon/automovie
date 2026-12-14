@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieVector3,
@@ -188,9 +188,9 @@ export function walkStepsFootprints(
     const contact: IAutoMovieVector3 | undefined =
       inherited === undefined
         ? undefined
-        : AutoMovieEngineVector3.add(
+        : AutoMovieCoreVector3.add(
             inherited.placement.ankle,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               inherited.placement.rotation,
               inherited.contact ?? prepareHumanFootOffset(body, side, socket)(),
             ),

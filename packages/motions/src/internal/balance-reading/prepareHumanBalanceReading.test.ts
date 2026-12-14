@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -35,7 +35,7 @@ describe("prepareHumanBalanceReading", async (): Promise<void> => {
   test("proposes a support move only when asked and the centre leaves the base", (): void => {
     const leaning: IAutoMovieMotionHumanPosture = {
       ...standing,
-      root: AutoMovieEngineVector3.add(standing.root, { x: 0, y: 0, z: 0.35 }),
+      root: AutoMovieCoreVector3.add(standing.root, { x: 0, y: 0, z: 0.35 }),
     };
     const unasked = prepareHumanBalanceReading(body)(leaning);
     assert.ok(unasked.margin < 0);
@@ -45,7 +45,7 @@ describe("prepareHumanBalanceReading", async (): Promise<void> => {
     assert.ok(asked.candidate >= -unasked.margin - 1e-9);
     const recovered = prepareHumanBalanceReading(body)({
       ...leaning,
-      root: AutoMovieEngineVector3.add(leaning.root, { x: 0, y: 0, z: -asked.candidate }),
+      root: AutoMovieCoreVector3.add(leaning.root, { x: 0, y: 0, z: -asked.candidate }),
     });
     assert.ok(recovered.margin > unasked.margin);
     // Moving root alone leaves the planted legs behind, recovering most of the rigid COM offset.

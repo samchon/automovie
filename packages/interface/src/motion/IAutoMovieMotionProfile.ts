@@ -22,7 +22,7 @@ import type { IAutoMovieMotionProfileTrapezoid } from "./IAutoMovieMotionProfile
  * Values are in the joint's unit (degrees for a revolute or continuous joint,
  * metres for a prismatic one) and seconds are film seconds. Before its start a
  * profile holds its first value at rest. The engine's
- * `AutoMovieEngineMotionProfile.prepare` admits a profile and plans it.
+ * `AutoMovieCoreMotionProfile.prepare` admits a profile and plans it.
  */
 export type IAutoMovieMotionProfile =
   | IAutoMovieMotionProfileMinimumJerk

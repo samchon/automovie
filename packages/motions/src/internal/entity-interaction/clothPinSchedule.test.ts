@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineViolationCollector } from "@automovie/engine";
+import { AutoMovieCoreViolationCollector } from "@automovie/core";
 import type {
   IAutoMovieIndexedSoftCloth,
   IAutoMovieSoftBodyResolvedAnchor,
@@ -39,7 +39,7 @@ function pin(particle: number, x: number): IAutoMovieSoftBodyResolvedAnchor {
 }
 
 test("places changed pin positions on fixed film keys without depending on pin order", () => {
-  const findings = new AutoMovieEngineViolationCollector();
+  const findings = new AutoMovieCoreViolationCollector();
   const times = validateClothExchangePins(
     {
       domain: patch,
@@ -58,7 +58,7 @@ test("places changed pin positions on fixed film keys without depending on pin o
 });
 
 test("locates duplicates and substitutions against the initial material pin set", () => {
-  const findings = new AutoMovieEngineViolationCollector();
+  const findings = new AutoMovieCoreViolationCollector();
   validateClothExchangePins(
     {
       domain: patch,
@@ -79,7 +79,7 @@ test("locates duplicates and substitutions against the initial material pin set"
 });
 
 test("refuses an over-budget pin schedule before placing any film keys", () => {
-  const findings = new AutoMovieEngineViolationCollector();
+  const findings = new AutoMovieCoreViolationCollector();
   const pins: IAutoMovieSoftBodyResolvedAnchor[] = [pin(0, 0)];
   assert.deepEqual(
     validateClothExchangePins(

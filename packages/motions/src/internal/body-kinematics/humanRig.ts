@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-} from "@automovie/engine";
+  AutoMovieCoreHumanoidJointAxes,
+  AutoMovieCoreHumanoidRestFrame,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePoseRig,
@@ -18,7 +18,7 @@ import type {
 export function humanRig(body: IAutoMovieMotionHumanBody): IAutoMoviePoseRig {
   return {
     skeleton: body.skeleton,
-    jointAxes: AutoMovieEngineHumanoidJointAxes,
-    restFrames: AutoMovieEngineHumanoidRestFrame,
+    jointAxes: AutoMovieCoreHumanoidJointAxes,
+    restFrames: AutoMovieCoreHumanoidRestFrame,
   };
 }

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineNaturalSpline,
-  AutoMovieEngineViewAxisJet,
-} from "@automovie/engine";
+  AutoMovieCoreNaturalSpline,
+  AutoMovieCoreViewAxisJet,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanConicRecentre,
   IAutoMovieViewAxis,
@@ -26,8 +26,8 @@ export function humanConicRecentreAxis(
   line: IAutoMovieHumanConicRecentre.ILine,
 ): IAutoMovieViewAxis.IAxis {
   const [cu, cv] = [
-    AutoMovieEngineNaturalSpline.create(knots, line.u),
-    AutoMovieEngineNaturalSpline.create(knots, line.v),
+    AutoMovieCoreNaturalSpline.create(knots, line.u),
+    AutoMovieCoreNaturalSpline.create(knots, line.v),
   ];
   type V = [number, number, number];
   function mix(terms: readonly (readonly [number, readonly number[]])[]): V {
@@ -48,8 +48,8 @@ export function humanConicRecentreAxis(
       ...frame,
       origin: mix([
         [1, frame.origin],
-        [AutoMovieEngineNaturalSpline.evaluate(cu, station), frame.u],
-        [AutoMovieEngineNaturalSpline.evaluate(cv, station), frame.v],
+        [AutoMovieCoreNaturalSpline.evaluate(cu, station), frame.u],
+        [AutoMovieCoreNaturalSpline.evaluate(cv, station), frame.v],
       ]),
     };
   }
@@ -63,12 +63,12 @@ export function humanConicRecentreAxis(
       const j: IAutoMovieViewAxisJet.IJet | null = base.jet!(station);
       if (j === null) return null;
       const [u0, v0] = [
-        AutoMovieEngineNaturalSpline.evaluate(cu, station),
-        AutoMovieEngineNaturalSpline.evaluate(cv, station),
+        AutoMovieCoreNaturalSpline.evaluate(cu, station),
+        AutoMovieCoreNaturalSpline.evaluate(cv, station),
       ];
       const [[u1, u2], [v1, v2]] = [
-        AutoMovieEngineNaturalSpline.derivative(cu, station),
-        AutoMovieEngineNaturalSpline.derivative(cv, station),
+        AutoMovieCoreNaturalSpline.derivative(cu, station),
+        AutoMovieCoreNaturalSpline.derivative(cv, station),
       ];
       const moved: IAutoMovieViewAxisJet.IJet = {
         value: {
@@ -102,7 +102,7 @@ export function humanConicRecentreAxis(
           ]),
         },
       };
-      return AutoMovieEngineViewAxisJet.parameter(moved, parameter, station);
+      return AutoMovieCoreViewAxisJet.parameter(moved, parameter, station);
     },
   };
 }

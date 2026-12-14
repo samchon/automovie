@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type { IAutoMovieMotionHumanAudit } from "@automovie/interface";
 
 /** Default film bounds for the human audit.
@@ -9,11 +9,11 @@ import type { IAutoMovieMotionHumanAudit } from "@automovie/interface";
 export const HUMAN_MOTION_AUDIT_LIMITS: Readonly<
   Record<IAutoMovieMotionHumanAudit.Check, number>
 > = {
-  tangle: AutoMovieEngineFilmTolerance.SELF,
-  floor: AutoMovieEngineFilmTolerance.SELF,
-  slip: AutoMovieEngineFilmTolerance.SLIP,
-  lift: AutoMovieEngineFilmTolerance.SELF,
-  jump: AutoMovieEngineFilmTolerance.JUMP,
+  tangle: AutoMovieCoreFilmTolerance.SELF,
+  floor: AutoMovieCoreFilmTolerance.SELF,
+  slip: AutoMovieCoreFilmTolerance.SLIP,
+  lift: AutoMovieCoreFilmTolerance.SELF,
+  jump: AutoMovieCoreFilmTolerance.JUMP,
   reversal: 0.05,
   speed: 30,
   balance: 0,

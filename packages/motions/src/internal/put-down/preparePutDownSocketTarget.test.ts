@@ -1,7 +1,7 @@
 import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanProp,
@@ -36,7 +36,7 @@ describe("preparePutDownSocketTarget", () => {
   });
 
   test("returns the world destination socket directly without via, aligns source socket via onto destination socket when given, and refuses unknown socket names", () => {
-    const yaw90 = AutoMovieEngineQuaternion.prepareAxisAngle({
+    const yaw90 = AutoMovieCoreQuaternion.prepareAxisAngle({
       x: 0,
       y: 1,
       z: 0,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
@@ -71,9 +71,9 @@ export function archetypeSpanAnchor(
         "a span anchor requires an existing rigid part and a model-space point",
       fix: "build the actual carrier first and supply its model-space attachment point",
     });
-  const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(frame.rotation),
-    AutoMovieEngineVector3.subtract(point, frame.translation),
+  const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(frame.rotation),
+    AutoMovieCoreVector3.subtract(point, frame.translation),
   );
   return { success: true, value: { type: "part", part: id, at: local } };
 }

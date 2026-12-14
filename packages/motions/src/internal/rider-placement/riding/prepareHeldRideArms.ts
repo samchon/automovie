@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -69,16 +69,16 @@ export function prepareHeldRideArms(
     const wrist: IAutoMovieResolvedBone =
       shown[
         left
-          ? AutoMovieEngineBoneIndex.leftHand
-          : AutoMovieEngineBoneIndex.rightHand
+          ? AutoMovieCoreBoneIndex.leftHand
+          : AutoMovieCoreBoneIndex.rightHand
       ]!;
     const goal: IAutoMovieHumanLimbGoal = {
       point: wrist.worldPosition,
       rotation: wrist.worldRotation,
       bend: shown[
         left
-          ? AutoMovieEngineBoneIndex.leftLowerArm
-          : AutoMovieEngineBoneIndex.rightLowerArm
+          ? AutoMovieCoreBoneIndex.leftLowerArm
+          : AutoMovieCoreBoneIndex.rightLowerArm
       ]!.worldPosition,
     };
     if (left) limbs.leftArm = goal;

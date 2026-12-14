@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMoviePose } from "@automovie/interface";
 
 
@@ -27,14 +27,14 @@ describe("writeAngles", () => {
 
   test("replaces every bone of the digits by the given angles, an absent angle at rest, and keeps other joints", () => {
     const angles: Angles = [];
-    angles[AutoMovieEngineBoneIndex.leftIndexProximal] = { x: 50, y: -4, z: 1 };
-    angles[AutoMovieEngineBoneIndex.leftIndexDistal] = { x: 20, y: 0, z: 0 };
+    angles[AutoMovieCoreBoneIndex.leftIndexProximal] = { x: 50, y: -4, z: 1 };
+    angles[AutoMovieCoreBoneIndex.leftIndexDistal] = { x: 20, y: 0, z: 0 };
     const written: IAutoMoviePose = writeAngles(pose, [INDEX], angles);
     const read: Angles = anglesOf(written.joints);
-    assert.deepEqual(read[AutoMovieEngineBoneIndex.leftIndexProximal], { x: 50, y: -4, z: 1 });
-    assert.deepEqual(read[AutoMovieEngineBoneIndex.leftIndexIntermediate], { x: 0, y: 0, z: 0 });
-    assert.deepEqual(read[AutoMovieEngineBoneIndex.leftIndexDistal], { x: 20, y: 0, z: 0 });
-    assert.deepEqual(read[AutoMovieEngineBoneIndex.spine], { x: 3, y: 0, z: 0 });
+    assert.deepEqual(read[AutoMovieCoreBoneIndex.leftIndexProximal], { x: 50, y: -4, z: 1 });
+    assert.deepEqual(read[AutoMovieCoreBoneIndex.leftIndexIntermediate], { x: 0, y: 0, z: 0 });
+    assert.deepEqual(read[AutoMovieCoreBoneIndex.leftIndexDistal], { x: 20, y: 0, z: 0 });
+    assert.deepEqual(read[AutoMovieCoreBoneIndex.spine], { x: 3, y: 0, z: 0 });
     // One joint per bone: the digit's old proximal joint is gone.
     assert.equal(written.joints.length, 4);
   });
@@ -47,6 +47,6 @@ describe("writeAngles", () => {
     ]);
     const read: Angles = anglesOf(writeAngles(pose, [INDEX], angles).joints);
     for (const bone of INDEX.bones)
-      assert.deepEqual(read[AutoMovieEngineBoneIndex[bone]], angles[AutoMovieEngineBoneIndex[bone]], bone);
+      assert.deepEqual(read[AutoMovieCoreBoneIndex[bone]], angles[AutoMovieCoreBoneIndex[bone]], bone);
   });
 });

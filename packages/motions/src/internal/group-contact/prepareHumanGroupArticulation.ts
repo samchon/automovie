@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionBound,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionBound,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -66,7 +66,7 @@ export function prepareHumanGroupArticulation(
   for (const { bone, offset, shapes } of body.colliders.segments) {
     for (const shape of shapes) {
       const { centre, radius } = HumanColliderBound(shape);
-      const extent: number | undefined = AutoMovieEngineMotionBound.chainSpeed(
+      const extent: number | undefined = AutoMovieCoreMotionBound.chainSpeed(
         upper(radius),
         [1, 1, 1],
         [
@@ -98,7 +98,7 @@ export function prepareHumanGroupArticulation(
       for (const { curve, scale } of rates) {
         const rate: number | undefined = curve.rate(window);
         if (rate === undefined) return undefined;
-        const radians: number | undefined = AutoMovieEngineMotionBound.chainSpeed(
+        const radians: number | undefined = AutoMovieCoreMotionBound.chainSpeed(
           0,
           [rate],
           [scale],
@@ -106,12 +106,12 @@ export function prepareHumanGroupArticulation(
         if (radians === undefined) return undefined;
         values.push(radians);
       }
-      const distance: number | undefined = AutoMovieEngineMotionBound.chainSpeed(
+      const distance: number | undefined = AutoMovieCoreMotionBound.chainSpeed(
         0,
         values,
         rates.map(({ lever }) => lever),
       );
-      const angle: number | undefined = AutoMovieEngineMotionBound.chainSpeed(
+      const angle: number | undefined = AutoMovieCoreMotionBound.chainSpeed(
         0,
         values,
         rates.map(() => 1),
@@ -126,10 +126,10 @@ export function prepareHumanGroupArticulation(
     let next: AutoMovieHumanoidBone | null = bone;
     let lever: number = extent;
     while (next !== null) {
-      const record: IAutoMovieBone | undefined = body.bones[AutoMovieEngineBoneIndex[next]];
+      const record: IAutoMovieBone | undefined = body.bones[AutoMovieCoreBoneIndex[next]];
       if (record === undefined) return false;
       levers.set(next, Math.max(levers.get(next) ?? 0, lever));
-      const raised: number | undefined = AutoMovieEngineMotionBound.chainSpeed(
+      const raised: number | undefined = AutoMovieCoreMotionBound.chainSpeed(
         lever,
         [1],
         [humanGroupLength(record.rest.translation)],

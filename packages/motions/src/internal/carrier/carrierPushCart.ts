@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -21,8 +21,8 @@ export function carrierPushCart(
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { carrier, arrival, to }: AutoMovieMotionHumanCarrier.IPushCart = context.params;
   function destination(): IAutoMovieVector3 {
-    const feet: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(
+    const feet: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(
         context.entry.feet.left.ankle,
         context.entry.feet.right.ankle,
       ),
@@ -31,10 +31,10 @@ export function carrierPushCart(
     const from: IAutoMovieRigidTransform = context.prop(carrier).frame(
       context.offset,
     );
-    const local: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(from)(
+    const local: IAutoMovieVector3 = AutoMovieCoreRigidTransform.prepareLocalPoint(from)(
       { ...feet, y: 0 },
     );
-    return AutoMovieEngineRigidTransform.preparePoint(arrival)(local);
+    return AutoMovieCoreRigidTransform.preparePoint(arrival)(local);
   }
   return AutoMovieMotionHumanCarrier.push({
     ...context,

@@ -2,9 +2,9 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCurlChainUntilContact,
@@ -28,14 +28,14 @@ function expected(
   const bones = body.poseResolution.resolveMap(display(posture));
   const excluded = new Set<string>(without);
   const indices = new Map<string, number>();
-  for (const name of body.colliders.bones) indices.set(name, AutoMovieEngineBoneIndex[name]);
+  for (const name of body.colliders.bones) indices.set(name, AutoMovieCoreBoneIndex[name]);
   return body.colliders.segments.flatMap(({ bone, offset, rotation, shapes }) => {
     if (excluded.has(bone)) return [];
     const index = indices.get(bone);
     assert(index !== undefined);
     const resolved = bones[index];
     assert(resolved);
-    const frame = AutoMovieEngineRigidTransform.prepareCompose({
+    const frame = AutoMovieCoreRigidTransform.prepareCompose({
       position: resolved.worldPosition,
       rotation: resolved.worldRotation,
     })({ position: offset, rotation });

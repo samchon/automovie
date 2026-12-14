@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
@@ -17,8 +17,8 @@ export function bounds(
       shape: IAutoMoviePhysicalShape,
     ): IAutoMoviePhysicalShapeBounds.IResult[] => {
       const of: ReturnType<
-        typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds
-      > = AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape);
+        typeof AutoMovieCorePhysics.preparePhysicalShapeBounds
+      > = AutoMovieCorePhysics.preparePhysicalShapeBounds(shape);
       return frames.map(
         (
           pose: IAutoMovieRigidTransform,

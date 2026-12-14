@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createExerciseBikeArchetype } from "./createExerciseBikeArchetype";
@@ -42,7 +42,7 @@ describe("createExerciseBikeArchetype", (): void => {
     near(left.x, -right.x, "mirrored across");
     for (const pedal of ["leftPedal", "rightPedal"] satisfies ("leftPedal" | "rightPedal")[]) assert.equal(bike.affordance(pedal).rides, "crank");
     // The crank turns about the bottom bracket's axle, its frame's +Y, across the bike.
-    near(Math.abs(AutoMovieEngineQuaternion.rotateVector(crank.frame.rotation, AutoMovieEngineVector3.create(0, 1, 0)).x), 1, "axle across X");
+    near(Math.abs(AutoMovieCoreQuaternion.rotateVector(crank.frame.rotation, AutoMovieCoreVector3.create(0, 1, 0)).x), 1, "axle across X");
   });
 
   test("spreads the handlebar to its width at its height, a grip near each end", (): void => {

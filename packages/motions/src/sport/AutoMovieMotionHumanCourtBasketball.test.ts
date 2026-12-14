@@ -3,12 +3,12 @@ import { performance } from "node:perf_hooks";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionHumanActionContext,
@@ -57,13 +57,13 @@ function heldBallOptions(
     side,
     "palm",
   )(entry.pose);
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     palm.point,
     palm.normal,
     shape.radius,
   );
   const frame: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineVector3.subtract(centre, shape.transform.position),
+    position: AutoMovieCoreVector3.subtract(centre, shape.transform.position),
     rotation: ball.frame.rotation,
   };
   return {
@@ -126,11 +126,11 @@ function assertOrderIndependentSamples(
 
   for (let i: number = 0; i < times.length; ++i) {
     for (const boneIndex of [
-      AutoMovieEngineBoneIndex.hips,
-      AutoMovieEngineBoneIndex.leftHand,
-      AutoMovieEngineBoneIndex.rightHand,
-      AutoMovieEngineBoneIndex.leftFoot,
-      AutoMovieEngineBoneIndex.rightFoot,
+      AutoMovieCoreBoneIndex.hips,
+      AutoMovieCoreBoneIndex.leftHand,
+      AutoMovieCoreBoneIndex.rightHand,
+      AutoMovieCoreBoneIndex.leftFoot,
+      AutoMovieCoreBoneIndex.rightFoot,
     ]) {
       assert.ok(
         vclose(
@@ -226,16 +226,16 @@ describe("basketball jump shot", () => {
     const hipEntry: number = rootAt(0).root!.translation.y;
     const hipApex: number = rootAt(releaseAt).root!.translation.y;
     assert.ok(hipApex - hipEntry > 0.22, `shooter rises toward apex (gain ${(hipApex - hipEntry).toFixed(3)} m)`);
-    const handAtRelease: number = bonesAt(releaseAt)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y;
-    const headAtRelease: number = bonesAt(releaseAt)[AutoMovieEngineBoneIndex.head]!.worldPosition.y;
+    const handAtRelease: number = bonesAt(releaseAt)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition.y;
+    const headAtRelease: number = bonesAt(releaseAt)[AutoMovieCoreBoneIndex.head]!.worldPosition.y;
     assert.ok(handAtRelease > headAtRelease, `shooting hand releases high above head (${handAtRelease.toFixed(3)} vs ${headAtRelease.toFixed(3)})`);
 
     const flight = take.flights(ball.subject)[0]!;
     const propAt = take.prop(ball.subject);
     const arrivalFrame: IAutoMovieRigidTransform = propAt(flight.launch + 0.82);
-    const arrivalCentre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const arrivalCentre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       arrivalFrame.position,
-      AutoMovieEngineQuaternion.rotateVector(arrivalFrame.rotation, localCentre),
+      AutoMovieCoreQuaternion.rotateVector(arrivalFrame.rotation, localCentre),
     );
     assert.ok(vclose(arrivalCentre, rim, 1e-5), `ball centre reaches rim: ${JSON.stringify(arrivalCentre)}`);
 
@@ -312,9 +312,9 @@ describe("basketball layup", () => {
     );
     const soleLeftSocket = body.surfaces.sockets.soleLeft;
     const soleLeft: IAutoMovieVector3 =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
         soleLeftSocket,
-      )(resolved[AutoMovieEngineBoneIndex[soleLeftSocket.bone]]!);
+      )(resolved[AutoMovieCoreBoneIndex[soleLeftSocket.bone]]!);
 
     const { options, localCentre } = heldBallOptions(body, ball, "right");
     const runVelocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0.45 };
@@ -419,9 +419,9 @@ describe("basketball layup", () => {
     assert.deepEqual(take.errors, []);
     const flight = take.flights(ball.subject)[0]!;
     const arrivalFrame = take.prop(ball.subject)(flight.launch + 0.36);
-    const arrivalCentre = AutoMovieEngineVector3.add(
+    const arrivalCentre = AutoMovieCoreVector3.add(
       arrivalFrame.position,
-      AutoMovieEngineQuaternion.rotateVector(arrivalFrame.rotation, localCentre),
+      AutoMovieCoreQuaternion.rotateVector(arrivalFrame.rotation, localCentre),
     );
     assert.ok(vclose(arrivalCentre, jumpStopParams.at, 1e-5), "jump-stop layup reaches rim target");
 
@@ -486,15 +486,15 @@ describe("basketball rebound and box-out", () => {
     const bones = take.bones("rebounder");
     const atGrab = bones(grabAt);
     const atSecure = bones(secureAt);
-    const headGrabY: number = atGrab[AutoMovieEngineBoneIndex.head]!.worldPosition.y;
-    const leftGrabY: number = atGrab[AutoMovieEngineBoneIndex.leftHand]!.worldPosition.y;
-    const rightGrabY: number = atGrab[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y;
+    const headGrabY: number = atGrab[AutoMovieCoreBoneIndex.head]!.worldPosition.y;
+    const leftGrabY: number = atGrab[AutoMovieCoreBoneIndex.leftHand]!.worldPosition.y;
+    const rightGrabY: number = atGrab[AutoMovieCoreBoneIndex.rightHand]!.worldPosition.y;
     assert.ok(
       leftGrabY > headGrabY && rightGrabY > headGrabY,
       `both hands reach above head at grab (${leftGrabY.toFixed(3)}, ${rightGrabY.toFixed(3)} vs head ${headGrabY.toFixed(3)})`,
     );
-    const leftSecureY: number = atSecure[AutoMovieEngineBoneIndex.leftHand]!.worldPosition.y;
-    const rightSecureY: number = atSecure[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y;
+    const leftSecureY: number = atSecure[AutoMovieCoreBoneIndex.leftHand]!.worldPosition.y;
+    const rightSecureY: number = atSecure[AutoMovieCoreBoneIndex.rightHand]!.worldPosition.y;
     assert.ok(
       leftSecureY < leftGrabY - 0.35 && rightSecureY < rightGrabY - 0.35,
       "both hands pull down cleanly to chin-secure height on landing",
@@ -580,14 +580,14 @@ describe("basketball rebound and box-out", () => {
     });
     assert.deepEqual(take.errors, []);
     const bones = take.bones("defender");
-    const hipsStart: number = bones(0)[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
-    const hipsMid: number = bones((readyAt + relaxAt) / 2)[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
+    const hipsStart: number = bones(0)[AutoMovieCoreBoneIndex.hips]!.worldPosition.y;
+    const hipsMid: number = bones((readyAt + relaxAt) / 2)[AutoMovieCoreBoneIndex.hips]!.worldPosition.y;
     assert.ok(
       hipsStart - hipsMid > 0.1,
       `box-out drops hips into low rebounding crouch (drop ${(hipsStart - hipsMid).toFixed(3)} m)`,
     );
-    const leftHandX: number = bones(readyAt)[AutoMovieEngineBoneIndex.leftHand]!.worldPosition.x;
-    const rightHandX: number = bones(readyAt)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.x;
+    const leftHandX: number = bones(readyAt)[AutoMovieCoreBoneIndex.leftHand]!.worldPosition.x;
+    const rightHandX: number = bones(readyAt)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition.x;
     assert.ok(
       leftHandX - rightHandX > 0.45,
       `box-out arms spread wide to seal lane (span ${(leftHandX - rightHandX).toFixed(3)} m)`,
@@ -598,8 +598,8 @@ describe("basketball rebound and box-out", () => {
         const frame = body.surfaces.sockets[name];
         return {
           name,
-          index: AutoMovieEngineBoneIndex[frame.bone],
-          place: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame),
+          index: AutoMovieCoreBoneIndex[frame.bone],
+          place: AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame),
         };
       },
     );
@@ -608,12 +608,12 @@ describe("basketball rebound and box-out", () => {
     for (const t of [0.16, readyAt, (readyAt + relaxAt) / 2, relaxAt, plan.end - 1e-4]) {
       const shown = bones(t);
       for (let i: number = 0; i < soles.length; ++i) {
-        const slip: number = AutoMovieEngineVector3.distance(
+        const slip: number = AutoMovieCoreVector3.distance(
           soles[i]!.place(shown[soles[i]!.index]!),
           anchors[i]!,
         );
         assert.ok(
-          slip <= AutoMovieEngineFilmTolerance.SLIP,
+          slip <= AutoMovieCoreFilmTolerance.SLIP,
           `${soles[i]!.name} holds plant at ${t}s (${slip.toFixed(5)} m)`,
         );
       }
@@ -678,14 +678,14 @@ describe("basketball rebound and box-out", () => {
     });
     assert.deepEqual(take.errors, []);
     const bones = take.bones("defender");
-    const hipsStart: number = bones(0)[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
-    const hipsEnd: number = bones(take.end - 1e-4)[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
+    const hipsStart: number = bones(0)[AutoMovieCoreBoneIndex.hips]!.worldPosition.y;
+    const hipsEnd: number = bones(take.end - 1e-4)[AutoMovieCoreBoneIndex.hips]!.worldPosition.y;
     assert.ok(
       hipsStart - hipsEnd > 0.14,
       `boxOut(relax: 0) stays deeply crouched at end (drop ${(hipsStart - hipsEnd).toFixed(3)} m)`,
     );
-    const leftEndX: number = bones(take.end - 1e-4)[AutoMovieEngineBoneIndex.leftHand]!.worldPosition.x;
-    const rightEndX: number = bones(take.end - 1e-4)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.x;
+    const leftEndX: number = bones(take.end - 1e-4)[AutoMovieCoreBoneIndex.leftHand]!.worldPosition.x;
+    const rightEndX: number = bones(take.end - 1e-4)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition.x;
     assert.ok(
       leftEndX - rightEndX > 0.45,
       `boxOut(relax: 0) keeps wide bar arms at end (span ${(leftEndX - rightEndX).toFixed(3)} m)`,
@@ -741,14 +741,14 @@ describe("basketball rebound and box-out", () => {
     });
     assert.deepEqual(take.errors, []);
     const bones = take.bones("wing");
-    const hipsStart: number = bones(0)[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
-    const hipsEnd: number = bones(take.end - 1e-4)[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
+    const hipsStart: number = bones(0)[AutoMovieCoreBoneIndex.hips]!.worldPosition.y;
+    const hipsEnd: number = bones(take.end - 1e-4)[AutoMovieCoreBoneIndex.hips]!.worldPosition.y;
     assert.ok(
       hipsStart - hipsEnd > 0.14,
       `ready holds a deep athletic crouch at end (drop ${(hipsStart - hipsEnd).toFixed(3)} m)`,
     );
-    const handStart = bones(0)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
-    const handEnd = bones(take.end - 1e-4)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+    const handStart = bones(0)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
+    const handEnd = bones(take.end - 1e-4)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
     assert.ok(
       handEnd.z > handStart.z + 0.18 && handEnd.y > handStart.y + 0.08,
       `ready raises and carries hands forward rather than hanging in attention pose (z ${handStart.z.toFixed(3)}->${handEnd.z.toFixed(3)}, y ${handStart.y.toFixed(3)}->${handEnd.y.toFixed(3)})`,
@@ -782,8 +782,8 @@ describe("basketball rebound and box-out", () => {
     assert.deepEqual(relaxedTake.errors, []);
     const relaxedBones = relaxedTake.bones("wing");
     assert.ok(
-      relaxedBones(relaxedTake.end - 1e-4)[AutoMovieEngineBoneIndex.hips]!.worldPosition.y >
-        relaxedBones(0.5)[AutoMovieEngineBoneIndex.hips]!.worldPosition.y + 0.1,
+      relaxedBones(relaxedTake.end - 1e-4)[AutoMovieCoreBoneIndex.hips]!.worldPosition.y >
+        relaxedBones(0.5)[AutoMovieCoreBoneIndex.hips]!.worldPosition.y + 0.1,
       "explicit positive relax returns upright smoothly",
     );
 
@@ -878,18 +878,18 @@ describe("basketball rebound and box-out", () => {
     const flights = take.flights(ball.subject);
     assert.equal(flights.length, 1);
     const arrivalFrame = take.prop(ball.subject)(flights[0]!.launch + 0.36);
-    const arrivalCentre = AutoMovieEngineVector3.add(
+    const arrivalCentre = AutoMovieCoreVector3.add(
       arrivalFrame.position,
-      AutoMovieEngineQuaternion.rotateVector(arrivalFrame.rotation, localCentre),
+      AutoMovieCoreQuaternion.rotateVector(arrivalFrame.rotation, localCentre),
     );
     assert.ok(vclose(arrivalCentre, rim, 1e-5), "moving one-foot layup reaches rim target");
     const layupSeg = take.segments("driver")[1]!;
     const bones = take.bones("driver");
-    const zEntry: number = bones(layupSeg.entryTime)[AutoMovieEngineBoneIndex.hips]!.worldPosition.z;
-    const zEnd: number = bones(layupSeg.end - 1e-4)[AutoMovieEngineBoneIndex.hips]!.worldPosition.z;
+    const zEntry: number = bones(layupSeg.entryTime)[AutoMovieCoreBoneIndex.hips]!.worldPosition.z;
+    const zEnd: number = bones(layupSeg.end - 1e-4)[AutoMovieCoreBoneIndex.hips]!.worldPosition.z;
     assert.ok(zEnd > zEntry + 0.35, `moving one-foot layup carries forward momentum (${zEntry.toFixed(3)} -> ${zEnd.toFixed(3)})`);
-    const handEndY: number = bones(layupSeg.end - 1e-4)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y;
-    const headEndY: number = bones(layupSeg.end - 1e-4)[AutoMovieEngineBoneIndex.head]!.worldPosition.y;
+    const handEndY: number = bones(layupSeg.end - 1e-4)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition.y;
+    const headEndY: number = bones(layupSeg.end - 1e-4)[AutoMovieCoreBoneIndex.head]!.worldPosition.y;
     assert.ok(handEndY > headEndY, "one-foot layup keeps finishing hand extended high through touchdown");
   });
 });

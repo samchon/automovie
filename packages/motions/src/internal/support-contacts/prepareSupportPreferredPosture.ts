@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBodyFitTypes,
@@ -69,15 +69,15 @@ export function prepareSupportPreferredPosture(
         for (const contact of [...hands, ...feet]) {
           const point: IAutoMovieVector3 | null = place(contact);
           if (point === null || point.y <= base.root.y ||
-            (points.length !== 0 && Math.abs(point.y - points[0]!.y) > AutoMovieEngineFilmTolerance.SITE))
+            (points.length !== 0 && Math.abs(point.y - points[0]!.y) > AutoMovieCoreFilmTolerance.SITE))
             return base;
           points.push(point);
         }
-        const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.mean(points.slice(2)),
-          AutoMovieEngineVector3.mean(points.slice(0, 2)),
+        const along: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+          AutoMovieCoreVector3.mean(points.slice(2)),
+          AutoMovieCoreVector3.mean(points.slice(0, 2)),
         );
-        if (Math.hypot(along.x, along.z) <= AutoMovieEngineFilmTolerance.SITE) return base;
+        if (Math.hypot(along.x, along.z) <= AutoMovieCoreFilmTolerance.SITE) return base;
         const yaw: number = Math.atan2(along.x, along.z) * 180 / Math.PI;
         const support: readonly ISupportContactPlaced[] = [...hands, ...feet];
         return register(stance, ROPE_TRAVERSE_MONKEY, stance.turn ?? yaw - base.yaw)(
@@ -127,13 +127,13 @@ export function prepareSupportPreferredPosture(
       const shift: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
       for (const target of anchors) {
         const bone: IAutoMovieResolvedBone =
-          frames[AutoMovieEngineBoneIndex[target.bone]]!;
+          frames[AutoMovieCoreBoneIndex[target.bone]]!;
         const relative: IAutoMovieVector3 =
           target.point === undefined
             ? bone.worldPosition
-            : AutoMovieEngineVector3.add(
+            : AutoMovieCoreVector3.add(
                 bone.worldPosition,
-                AutoMovieEngineQuaternion.rotateVector(
+                AutoMovieCoreQuaternion.rotateVector(
                   bone.worldRotation,
                   target.point,
                 ),
@@ -146,7 +146,7 @@ export function prepareSupportPreferredPosture(
         shift.z +=
           (target.goal.z - (relative.z + from.root.z)) / anchors.length;
       }
-      const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const root: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         from.root,
         shift,
       );

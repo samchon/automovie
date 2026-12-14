@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -183,10 +183,10 @@ export function prepareStepBoard<Instant extends string>(
   const leftSource: IAutoMovieRigidTransform = leftEntry.transform;
   const rightSource: IAutoMovieRigidTransform = rightEntry.transform;
   const anchored: Record<AutoMovieHumanSide, IAutoMovieRigidTransform> = {
-    left: AutoMovieEngineRigidTransform.prepareRelative(leftSource)(
+    left: AutoMovieCoreRigidTransform.prepareRelative(leftSource)(
       departures.left,
     ),
-    right: AutoMovieEngineRigidTransform.prepareRelative(rightSource)(
+    right: AutoMovieCoreRigidTransform.prepareRelative(rightSource)(
       departures.right,
     ),
   };
@@ -204,15 +204,15 @@ export function prepareStepBoard<Instant extends string>(
     : read(onto.right, leadOn);
   if (leftStart === null || rightStart === null || leftLead === null || rightLead === null)
     return { success: false, value: null, errors, warnings };
-  const leftLaunch: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(leftStart.transform)(
+  const leftLaunch: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(leftStart.transform)(
     anchored.left,
   );
-  const rightLaunch: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(rightStart.transform)(
+  const rightLaunch: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(rightStart.transform)(
     anchored.right,
   );
   const lead: AutoMovieHumanSide = props.lead ?? (
-    AutoMovieEngineVector3.distance(leftLaunch.position, leftLead.transform.position) <=
-    AutoMovieEngineVector3.distance(rightLaunch.position, rightLead.transform.position) ? "left" : "right"
+    AutoMovieCoreVector3.distance(leftLaunch.position, leftLead.transform.position) <=
+    AutoMovieCoreVector3.distance(rightLaunch.position, rightLead.transform.position) ? "left" : "right"
   );
   const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
   const trailOff: number = (leadOn + end) / 2;
@@ -256,10 +256,10 @@ export function prepareStepBoard<Instant extends string>(
   ): IAutoMovieResult<IBoardStep, IAutoMovieMotionError, null> {
     const pre: IBoardFrame = from[side];
     const post: IBoardFrame = onto[side];
-    const sourcePose: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(launch.transform)(
+    const sourcePose: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(launch.transform)(
       anchored[side],
     );
-    const inDestination: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(reception.transform)(
+    const inDestination: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareRelative(reception.transform)(
       sourcePose,
     );
     const sole: IAutoMovieVector3 = prepareHumanFootOffset(context.body, side, "sole")();
@@ -268,16 +268,16 @@ export function prepareStepBoard<Instant extends string>(
       0,
     );
     const finish: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineVector3.scale(
-        AutoMovieEngineQuaternion.rotateVector(rotation, sole),
+      position: AutoMovieCoreVector3.scale(
+        AutoMovieCoreQuaternion.rotateVector(rotation, sole),
         -1,
       ),
       rotation,
     };
-    const landing: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(receive.transform)(
+    const landing: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(receive.transform)(
       finish.position,
     );
-    const span: number = AutoMovieEngineVector3.distance(
+    const span: number = AutoMovieCoreVector3.distance(
       sourcePose.position,
       landing,
     );
@@ -290,7 +290,7 @@ export function prepareStepBoard<Instant extends string>(
       landing,
     );
     if (!reached.success) return reached;
-    const rise: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(inDestination.position, finish.position)(
+    const rise: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(inDestination.position, finish.position)(
       0.5,
     );
     rise.y = Math.max(inDestination.position.y, finish.position.y) + clearance.value;
@@ -299,8 +299,8 @@ export function prepareStepBoard<Instant extends string>(
       sourcePose.position,
       pointRate(launch, sourcePose.position),
     );
-    const midRate: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(finish.position, inDestination.position),
+    const midRate: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.subtract(finish.position, inDestination.position),
       1 / (land - lift),
     );
     const motion: IAutoMovieMotionHumanPreparedLimb = legTrack(
@@ -354,7 +354,7 @@ export function prepareStepBoard<Instant extends string>(
     // trailing landing may need conversion at the second touchdown.
     const ankle: IAutoMovieVector3 = post === onto[lead]
       ? finish.position
-      : AutoMovieEngineRigidTransform.prepareLocalPoint(receivingFrame)(landing);
+      : AutoMovieCoreRigidTransform.prepareLocalPoint(receivingFrame)(landing);
     return { success: true, value: { tracks, ankle } };
   }
   const leadTrack: ReturnType<typeof step> = step(
@@ -389,31 +389,31 @@ export function prepareStepBoard<Instant extends string>(
   const bearingReference: IAutoMovieRigidTransform = trail === "left"
     ? leftSource
     : rightSource;
-  const localRoot: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(bearingReference)(
+  const localRoot: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareRelative(bearingReference)(
     root,
   );
   const supportAtStart: IAutoMovieMotionFrameSample = trail === "left"
     ? leftStart
     : rightStart;
-  const openingRoot: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(supportAtStart.transform)(
+  const openingRoot: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(supportAtStart.transform)(
     localRoot,
   );
   const receiving: IBoardFrame = onto[lead];
-  const fromRoot: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(receivingStart.transform)(
+  const fromRoot: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareRelative(receivingStart.transform)(
     openingRoot,
   );
-  const feetMiddle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(leftLaunch.position, rightLaunch.position)(
+  const feetMiddle: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(leftLaunch.position, rightLaunch.position)(
     0.5,
   );
   // Carry the pelvis-to-ankles offset in the same frame as the root turn.
   // A sole target lies forward of its ankle by a body-dependent distance.
-  const balance: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalDirection(receivingStart.transform)(
-    AutoMovieEngineVector3.subtract(openingRoot.position, feetMiddle),
+  const balance: IAutoMovieVector3 = AutoMovieCoreRigidTransform.prepareLocalDirection(receivingStart.transform)(
+    AutoMovieCoreVector3.subtract(openingRoot.position, feetMiddle),
   );
-  const destinationMiddle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(leadTrack.value.ankle, trailTrack.value.ankle)(
+  const destinationMiddle: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(leadTrack.value.ankle, trailTrack.value.ankle)(
     0.5,
   );
-  const toRoot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const toRoot: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     destinationMiddle,
     balance,
   );

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieGripKind,
   AutoMovieHumanoidBone,
@@ -201,7 +201,7 @@ export function prepareHumanGripChoice(
   const riders: readonly ((
     local: IAutoMovieRigidTransform,
   ) => IAutoMovieRigidTransform)[] = rides.map(
-    AutoMovieEngineRigidTransform.prepareCompose,
+    AutoMovieCoreRigidTransform.prepareCompose,
   );
   const stroke:
     | ((
@@ -288,7 +288,7 @@ export function prepareHumanGripChoice(
   // takes it, every turn and tilt fitted only for a grip the wrist cannot
   // hold as declared.
   const tolerance: number =
-    HUMAN_ARM_TRAJECTORY_TOLERANCE + AutoMovieEngineRomTolerance;
+    HUMAN_ARM_TRAJECTORY_TOLERANCE + AutoMovieCoreRomTolerance;
   const leftSide: boolean = side === "left";
   const upperBone: AutoMovieHumanoidBone = leftSide
     ? "leftUpperArm"
@@ -297,14 +297,14 @@ export function prepareHumanGripChoice(
     ? "leftLowerArm"
     : "rightLowerArm";
   const handBone: AutoMovieHumanoidBone = leftSide ? "leftHand" : "rightHand";
-  const upperIdx: number = AutoMovieEngineBoneIndex[upperBone];
-  const lowerIdx: number = AutoMovieEngineBoneIndex[lowerBone];
-  const handIdx: number = AutoMovieEngineBoneIndex[handBone];
-  const upperLen: number = AutoMovieEngineVector3.distance(
+  const upperIdx: number = AutoMovieCoreBoneIndex[upperBone];
+  const lowerIdx: number = AutoMovieCoreBoneIndex[lowerBone];
+  const handIdx: number = AutoMovieCoreBoneIndex[handBone];
+  const upperLen: number = AutoMovieCoreVector3.distance(
     body.rest[upperIdx]!,
     body.rest[lowerIdx]!,
   );
-  const lowerLen: number = AutoMovieEngineVector3.distance(
+  const lowerLen: number = AutoMovieCoreVector3.distance(
     body.rest[lowerIdx]!,
     body.rest[handIdx]!,
   );
@@ -313,42 +313,42 @@ export function prepareHumanGripChoice(
   const shoulder: IAutoMovieVector3 = preparePoseBones(body, [upperBone])(
     prepareResolveHumanPosture(body, [upperBone])(posture).pose,
   )[upperIdx]!.worldPosition;
-  const targetAxis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+  const targetAxis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
     target.axis,
   );
-  const toShoulder: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const toShoulder: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     shoulder,
     target.point,
   );
-  const perpShoulder: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const perpShoulder: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     toShoulder,
     targetAxis,
-    -AutoMovieEngineVector3.dot(toShoulder, targetAxis),
+    -AutoMovieCoreVector3.dot(toShoulder, targetAxis),
   );
-  const perpApproach: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const perpApproach: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     target.approach,
     targetAxis,
-    -AutoMovieEngineVector3.dot(target.approach, targetAxis),
+    -AutoMovieCoreVector3.dot(target.approach, targetAxis),
   );
-  const approachLen: number = AutoMovieEngineVector3.length(perpApproach);
-  const shoulderLen: number = AutoMovieEngineVector3.length(perpShoulder);
+  const approachLen: number = AutoMovieCoreVector3.length(perpApproach);
+  const shoulderLen: number = AutoMovieCoreVector3.length(perpShoulder);
   let thetaStar: number | undefined;
   if (approachLen > 1e-6 && shoulderLen > 1e-6) {
-    const a0: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const a0: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       perpApproach,
       1 / approachLen,
     );
-    const a1: IAutoMovieVector3 = AutoMovieEngineVector3.cross(targetAxis, a0);
+    const a1: IAutoMovieVector3 = AutoMovieCoreVector3.cross(targetAxis, a0);
     thetaStar =
       (Math.atan2(
-        -AutoMovieEngineVector3.dot(perpShoulder, a1),
-        -AutoMovieEngineVector3.dot(perpShoulder, a0),
+        -AutoMovieCoreVector3.dot(perpShoulder, a1),
+        -AutoMovieCoreVector3.dot(perpShoulder, a0),
       ) *
         180) /
       Math.PI;
   }
   function pointMissMm(point: IAutoMovieVector3): number {
-    const d: number = AutoMovieEngineVector3.distance(shoulder, point);
+    const d: number = AutoMovieCoreVector3.distance(shoulder, point);
     if (d > maxReach) return 1000 * (d - maxReach);
     if (d < minReach) return 1000 * (minReach - d);
     return 0;
@@ -428,11 +428,11 @@ export function prepareHumanGripChoice(
     const strainOf: ReturnType<typeof prepareHumanBendSearchStrainOf> =
       prepareHumanBendSearchStrainOf(body, side);
     const upper: number = left
-      ? AutoMovieEngineBoneIndex.leftUpperArm
-      : AutoMovieEngineBoneIndex.rightUpperArm;
+      ? AutoMovieCoreBoneIndex.leftUpperArm
+      : AutoMovieCoreBoneIndex.rightUpperArm;
     const lower: number = left
-      ? AutoMovieEngineBoneIndex.leftLowerArm
-      : AutoMovieEngineBoneIndex.rightLowerArm;
+      ? AutoMovieCoreBoneIndex.leftLowerArm
+      : AutoMovieCoreBoneIndex.rightLowerArm;
     return (reach: IAutoMovieMotionHumanGrasp.IReach): number => {
       let sum: number = 0;
       for (const ride of riders) {

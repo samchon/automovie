@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { BUGLE_MARCHING_BRASS } from "./BUGLE_MARCHING_BRASS";
@@ -30,8 +30,8 @@ export function bugleMarchingConstruction(builder: MarchingConstructionBuilder, 
   builder.rod(
     "run-lower",
     r,
-    AutoMovieEngineVector3.create(back, y, lower),
-    AutoMovieEngineVector3.create(front, y, lower),
+    AutoMovieCoreVector3.create(back, y, lower),
+    AutoMovieCoreVector3.create(front, y, lower),
     {
       color: BUGLE_MARCHING_BRASS,
     },
@@ -39,8 +39,8 @@ export function bugleMarchingConstruction(builder: MarchingConstructionBuilder, 
   builder.rod(
     "run-upper",
     r,
-    AutoMovieEngineVector3.create(back, y, upper),
-    AutoMovieEngineVector3.create(front, y, upper),
+    AutoMovieCoreVector3.create(back, y, upper),
+    AutoMovieCoreVector3.create(front, y, upper),
     {
       color: BUGLE_MARCHING_BRASS,
     },
@@ -52,8 +52,8 @@ export function bugleMarchingConstruction(builder: MarchingConstructionBuilder, 
     builder.rod(
       id,
       r,
-      AutoMovieEngineVector3.create(x, y, lower),
-      AutoMovieEngineVector3.create(x, y, upper),
+      AutoMovieCoreVector3.create(x, y, lower),
+      AutoMovieCoreVector3.create(x, y, upper),
       // Round ends close each elbow over the runs' ends; flat ends stop on the
       // runs' axes and leave the outer quarter of each joint open.
       { color: BUGLE_MARCHING_BRASS, round: true },
@@ -61,8 +61,8 @@ export function bugleMarchingConstruction(builder: MarchingConstructionBuilder, 
   builder.rod(
     "bell",
     bell,
-    AutoMovieEngineVector3.create(front, y, lower),
-    AutoMovieEngineVector3.create(length / 2, y, lower),
+    AutoMovieCoreVector3.create(front, y, lower),
+    AutoMovieCoreVector3.create(length / 2, y, lower),
     {
       color: BUGLE_MARCHING_BRASS,
     },
@@ -72,9 +72,9 @@ export function bugleMarchingConstruction(builder: MarchingConstructionBuilder, 
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create((back + front) / 2, y, upper),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create((back + front) / 2, y, upper),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",
@@ -83,9 +83,9 @@ export function bugleMarchingConstruction(builder: MarchingConstructionBuilder, 
     id: "mouthpiece",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(back - r, y, upper),
-      AutoMovieEngineVector3.create(-1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(back - r, y, upper),
+      AutoMovieCoreVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
   });

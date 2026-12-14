@@ -11,7 +11,7 @@ import type { IAutoMovieSkeletonTopology } from "./IAutoMovieSkeletonTopology";
 
 /**
  * Sequential digit closing against placed physical colliders.
- * AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact checks positive
+ * AutoMovieCoreKinematicsChains.prepareCurlChainUntilContact checks positive
  * steps, one positive radius per bone and collider dimensions; callers supply
  * nonempty ordered chains, finite frames and matching topology.
  */

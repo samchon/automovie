@@ -261,7 +261,7 @@ export namespace AutoMovieMotionHumanLook {
    *
    * The chain of joints from `root` to the bone that carries the axis (the
    * named bone, or the hand that holds the prop as the act begins) turns by the
-   * engine's chain aim (`AutoMovieEngineMotionChain.prepareAim`, after Godot's
+   * engine's chain aim (`AutoMovieCoreMotionChain.prepareAim`, after Godot's
    * `AimModifier3D` and Unity Animation Rigging's Multi-Aim): each pass shares
    * the remaining turn over the joints by their swing reach, each joint held
    * within its range, so a long chain turns mostly where it is free. A held

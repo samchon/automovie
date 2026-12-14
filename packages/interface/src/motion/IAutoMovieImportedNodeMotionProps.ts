@@ -49,7 +49,7 @@ export interface IAutoMovieImportedNodeMotionProps {
    * At every reference sample, each mapped bone's local rotation, rest times
    * articulation, stays within `rotation` degrees of the source's glTF cubic
    * Hermite value, and the hips translation within `translation` metres.
-   * Defaults to `AutoMovieEngineRomTolerance` degrees and 0.1 mm, finer than
+   * Defaults to `AutoMovieCoreRomTolerance` degrees and 0.1 mm, finer than
    * every clearance and contact verdict, which read millimetres.
    */
   tolerance?: IAutoMovieMotionKeyTolerance;

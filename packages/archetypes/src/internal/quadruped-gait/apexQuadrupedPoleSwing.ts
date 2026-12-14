@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IQuadrupedPoleSwingBar } from "./IQuadrupedPoleSwingBar";
@@ -25,7 +25,7 @@ export function apexQuadrupedPoleSwing(
     const lift: number = knot.rise;
     const bar: IQuadrupedPoleSwingBar = path(knot);
     for (let j: number = 0; j <= QUADRUPED_POLE_SWING_BAR; j++) {
-      const at: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      const at: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
         bar.ground,
         bar.axis,
         j / QUADRUPED_POLE_SWING_BAR,

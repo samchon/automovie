@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -163,9 +163,9 @@ export function upright(
     return {
       effector: { type: "foot", side },
       target: holds.at(
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           atHeight(height),
-          AutoMovieEngineVector3.scale(
+          AutoMovieCoreVector3.scale(
             lateral,
             side === "left" ? split : -split,
           ),
@@ -188,11 +188,11 @@ export function upright(
         under:
           toes !== undefined
             ? toes[side]
-            : AutoMovieEngineVector3.add(
+            : AutoMovieCoreVector3.add(
                 { ...atHeight(floor), y: floor },
-                AutoMovieEngineVector3.add(
-                  AutoMovieEngineVector3.scale(forward, -standOff),
-                  AutoMovieEngineVector3.scale(
+                AutoMovieCoreVector3.add(
+                  AutoMovieCoreVector3.scale(forward, -standOff),
+                  AutoMovieCoreVector3.scale(
                     lateral,
                     side === "left" ? spread : -spread,
                   ),

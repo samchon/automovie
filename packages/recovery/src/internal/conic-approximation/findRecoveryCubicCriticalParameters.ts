@@ -1,4 +1,4 @@
-import { AutoMovieEngineConstruction } from "@automovie/engine";
+import { AutoMovieCoreConstruction } from "@automovie/core";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieCubicCriticalParameters,
@@ -63,13 +63,13 @@ export function findRecoveryCubicCriticalParameters(
   const collinear: boolean = d0 === 0 && e0 === 0 && f === 0;
   const zeroCurvature: number[] = collinear
     ? []
-    : AutoMovieEngineConstruction.rootsViewPolynomial([d0, e0, f / 2]);
+    : AutoMovieCoreConstruction.rootsViewPolynomial([d0, e0, f / 2]);
   const affineCritical: number[] = collinear
     ? []
     : [
         ...new Set([
-          ...AutoMovieEngineConstruction.rootsViewPolynomial([e0, f]),
-          ...AutoMovieEngineConstruction.rootsViewPolynomial([
+          ...AutoMovieCoreConstruction.rootsViewPolynomial([e0, f]),
+          ...AutoMovieCoreConstruction.rootsViewPolynomial([
             4 * e0 * e0 - 9 * f * d0,
             -f * e0,
             (-f * f) / 2,
@@ -94,7 +94,7 @@ export function findRecoveryCubicCriticalParameters(
         Math.abs(t * t * coefficients[2]!))
     );
   }
-  const stationary: number[] = AutoMovieEngineConstruction.rootsViewPolynomial(
+  const stationary: number[] = AutoMovieCoreConstruction.rootsViewPolynomial(
     primary,
   ).filter(
     (t: number): boolean =>

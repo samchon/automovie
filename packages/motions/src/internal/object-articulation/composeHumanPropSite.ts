@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -23,12 +23,12 @@ export function composeHumanPropSite(
   turn: IAutoMovieQuaternion,
 ): IAutoMovieRigidTransform {
   return {
-    position: AutoMovieEngineVector3.add(
+    position: AutoMovieCoreVector3.add(
       world.position,
-      AutoMovieEngineQuaternion.rotateVector(world.rotation, translation),
+      AutoMovieCoreQuaternion.rotateVector(world.rotation, translation),
     ),
-    rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(world.rotation, turn),
+    rotation: AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(world.rotation, turn),
     ),
   };
 }

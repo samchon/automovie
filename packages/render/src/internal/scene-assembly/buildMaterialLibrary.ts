@@ -1,4 +1,4 @@
-import { AutoMovieEngineRenderMaterial } from "@automovie/engine";
+import { AutoMovieCoreRenderMaterial } from "@automovie/core";
 import type {
   IAutoMovieImage,
   IAutoMovieMaterial,
@@ -51,7 +51,7 @@ export async function buildMaterialLibrary(
   >(
     [...requested].map((id: string): [string, IAutoMovieMaterial] => [
       id,
-      AutoMovieEngineRenderMaterial.resolveMaterial({
+      AutoMovieCoreRenderMaterial.resolveMaterial({
         models: props.models,
         material: id,
       }),

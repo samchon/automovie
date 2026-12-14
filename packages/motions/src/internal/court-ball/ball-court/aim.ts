@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -38,15 +38,15 @@ export function aim(
   target: IAutoMovieVector3 | undefined,
 ): IAutoMovieResult<IAutoMovieMotionHumanCustody.IAim<BallCourtInstant>, IAutoMovieMotionError, null> {
   if (kind === "dribbleRelease" || target === undefined) {
-    const g: number = AutoMovieEngineGravity.STANDARD;
+    const g: number = AutoMovieCoreGravity.STANDARD;
     const opening: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> =
       readHumanValidation(context, (): IAutoMovieRigidTransform =>
         ball.reader.frame(context.offset),
       );
     if (!opening.success) return opening;
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       opening.value.position,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         opening.value.rotation,
         ball.sphere.centre,
       ),

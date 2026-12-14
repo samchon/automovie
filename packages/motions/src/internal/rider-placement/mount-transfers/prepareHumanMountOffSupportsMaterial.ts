@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
+import { AutoMovieCoreRigidCarrierSample } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPropReader,
@@ -32,8 +32,8 @@ export function prepareHumanMountOffSupportsMaterial(
   if (read === undefined) return { success: true, value: undefined };
   const fixed: boolean =
     name === undefined &&
-    (AutoMovieEngineRigidCarrierSample.holds(prop.prop)?.some(
-      (hold: AutoMovieEngineRigidCarrierSample.IHold): boolean =>
+    (AutoMovieCoreRigidCarrierSample.holds(prop.prop)?.some(
+      (hold: AutoMovieCoreRigidCarrierSample.IHold): boolean =>
         hold.contains(start) && hold.contains(start + release),
     ) ??
       false);

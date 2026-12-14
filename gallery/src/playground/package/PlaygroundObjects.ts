@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeArmour, AutoMovieArchetypeFrame } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreRigidTransform, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieError,
@@ -506,13 +506,13 @@ export namespace PlaygroundObjects {
         }] };
       }
       const facing = AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.add(region.point, worn.offset.position),
-        AutoMovieEngineVector3.scale(region.normal, -1),
-        AutoMovieEngineQuaternion.rotateVector(worn.offset.rotation, AutoMovieArchetypeFrame.axis(site, "x")),
+        AutoMovieCoreVector3.add(region.point, worn.offset.position),
+        AutoMovieCoreVector3.scale(region.normal, -1),
+        AutoMovieCoreQuaternion.rotateVector(worn.offset.rotation, AutoMovieArchetypeFrame.axis(site, "x")),
       );
-      offset = AutoMovieEngineRigidTransform.prepareCompose({
+      offset = AutoMovieCoreRigidTransform.prepareCompose({
         position: facing.translation, rotation: facing.rotation,
-      })(AutoMovieEngineRigidTransform.inverse({ position: site.translation, rotation: site.rotation }));
+      })(AutoMovieCoreRigidTransform.inverse({ position: site.translation, rotation: site.rotation }));
     } else if (worn.hip !== undefined)
       offset = motions.AutoMovieMotionProp.hang(
         body,

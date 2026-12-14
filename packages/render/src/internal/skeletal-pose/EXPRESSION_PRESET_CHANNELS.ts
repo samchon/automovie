@@ -1,4 +1,4 @@
-import { AutoMovieEngineGazePresetChannels } from "@automovie/engine";
+import { AutoMovieCoreGazePresetChannels } from "@automovie/core";
 import type {
   AutoMovieArkitChannel,
   AutoMovieExpressionPreset,
@@ -75,5 +75,5 @@ export const EXPRESSION_PRESET_CHANNELS: Readonly<
   blinkLeft: [["eyeBlinkLeft", 1]],
   blinkRight: [["eyeBlinkRight", 1]],
   // The gaze rows are shared with the engine's eye-bone gaze.
-  ...AutoMovieEngineGazePresetChannels,
+  ...AutoMovieCoreGazePresetChannels,
 };

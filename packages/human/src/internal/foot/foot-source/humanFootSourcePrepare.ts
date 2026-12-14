@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftViewSource } from "@automovie/engine";
+import { AutoMovieCoreLoftViewSource } from "@automovie/core";
 import type {
   IAutoMovieHumanFootSource,
   IAutoMovieLoftViewSource,
@@ -23,7 +23,7 @@ export function humanFootSourcePrepare(
   part: IAutoMovieViewPart,
 ): IAutoMovieHumanFootSource.IComplete {
   const prepared: IAutoMovieLoftViewSource.IResult | null =
-    AutoMovieEngineLoftViewSource.create(part);
+    AutoMovieCoreLoftViewSource.create(part);
   if (prepared === null)
     throw new Error(`${part.name}: direct original fullness is unavailable`);
   if (!prepared.success)

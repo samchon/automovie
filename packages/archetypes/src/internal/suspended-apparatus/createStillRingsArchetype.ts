@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -55,8 +55,8 @@ export function createStillRingsArchetype(
   const frameHalf: number = 1.57;
   builder.box(
     "beam",
-    AutoMovieEngineVector3.create(2 * frameHalf + 0.1, 0.1, 0.12),
-    AutoMovieEngineVector3.create(0, pivotHeight + 0.05, 0),
+    AutoMovieCoreVector3.create(2 * frameHalf + 0.1, 0.1, 0.12),
+    AutoMovieCoreVector3.create(0, pivotHeight + 0.05, 0),
     { color: "#929ba2" },
   );
   for (const [side, x] of [
@@ -65,16 +65,16 @@ export function createStillRingsArchetype(
   ] as const) {
     builder.box(
       `${side}-post`,
-      AutoMovieEngineVector3.create(0.1, pivotHeight, 0.1),
-      AutoMovieEngineVector3.create(x, pivotHeight / 2, 0),
+      AutoMovieCoreVector3.create(0.1, pivotHeight, 0.1),
+      AutoMovieCoreVector3.create(x, pivotHeight / 2, 0),
       {
         color: "#929ba2",
       },
     );
     builder.box(
       `${side}-foot`,
-      AutoMovieEngineVector3.create(0.18, 0.08, 2.8),
-      AutoMovieEngineVector3.create(x, 0.04, 0),
+      AutoMovieCoreVector3.create(0.18, 0.08, 2.8),
+      AutoMovieCoreVector3.create(x, 0.04, 0),
       {
         color: "#626d75",
       },
@@ -83,8 +83,8 @@ export function createStillRingsArchetype(
       builder.rod(
         `${side}-brace-${z}`,
         0.021,
-        AutoMovieEngineVector3.create(x, 0.08, z * 1.3),
-        AutoMovieEngineVector3.create(x, 2.3, 0),
+        AutoMovieCoreVector3.create(x, 0.08, z * 1.3),
+        AutoMovieCoreVector3.create(x, 2.3, 0),
         {
           color: "#929ba2",
         },
@@ -112,7 +112,7 @@ export function createStillRingsArchetype(
         profile.map(
           ([offset, z]: readonly [number, number]): IAutoMovieVector3 => {
             const radial: number = radius + offset;
-            return AutoMovieEngineVector3.create(
+            return AutoMovieCoreVector3.create(
               radial,
               side * radial * Math.tan(angle),
               z,
@@ -126,7 +126,7 @@ export function createStillRingsArchetype(
     const pivot = `${side}Pivot` as const;
     const cable: string = `${side}-cable`;
     const strap: string = `${side}-strap`;
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       x,
       ringHeight,
       0,
@@ -134,20 +134,20 @@ export function createStillRingsArchetype(
     builder.rod(
       cable,
       0.006,
-      AutoMovieEngineVector3.create(x, strapTop, 0),
-      AutoMovieEngineVector3.create(x, pivotHeight, 0),
+      AutoMovieCoreVector3.create(x, strapTop, 0),
+      AutoMovieCoreVector3.create(x, pivotHeight, 0),
       {
         color: "#45474b",
       },
     );
     builder.box(
       strap,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         values.strapWidth,
         values.strapLength,
         0.006,
       ),
-      AutoMovieEngineVector3.create(x, ringTop + values.strapLength / 2, 0),
+      AutoMovieCoreVector3.create(x, ringTop + values.strapLength / 2, 0),
       { color: "#62646b" },
     );
     const parts: string[] = [cable, strap];
@@ -155,8 +155,8 @@ export function createStillRingsArchetype(
       const id: string = `${side}-ring-${i}`;
       builder.convex(id, cell, centre, {
         color: "#b58755",
-        rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
-          AutoMovieEngineVector3.create(0, 0, 1),
+        rotation: AutoMovieCoreQuaternion.prepareAxisAngle(
+          AutoMovieCoreVector3.create(0, 0, 1),
 )(
           (i * 360) / sections - 90,
         ),
@@ -168,8 +168,8 @@ export function createStillRingsArchetype(
       kind: "hinge",
       extent: null,
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(x, pivotHeight, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(x, pivotHeight, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       travel: 80,
       reverse: 80,
@@ -180,7 +180,7 @@ export function createStillRingsArchetype(
       kind: "handle",
       extent: null,
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(x, ringHeight - radius, 0),
+        AutoMovieCoreVector3.create(x, ringHeight - radius, 0),
       ),
       aperture: values.diameter,
       length: 2 * radius * Math.tan(angle),

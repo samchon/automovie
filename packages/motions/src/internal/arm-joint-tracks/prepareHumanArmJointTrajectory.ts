@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineRomTolerance,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreRomTolerance,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanArmAngles,
@@ -29,7 +29,7 @@ import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryIn
  * nine joint angles each joined through them by the shared minimum-jerk trajectory
  * (Flash and Hogan 1985), so no read solves the arm's goal or its clearing
  * trajectory. A knot is accepted to the solver's own angular resolution
- * (`AutoMovieEngineRomTolerance`, degrees, the paper's criteria in absolute form), and no
+ * (`AutoMovieCoreRomTolerance`, degrees, the paper's criteria in absolute form), and no
  * stretch is knotted finer than the frame grid the display reads
  * (`HUMAN_ARM_TRAJECTORY_STEP`).
  *
@@ -69,14 +69,14 @@ export function prepareHumanArmJointTrajectory(
         start,
         end,
         evaluate: (t: number): readonly number[] => angles(input(t)),
-        tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
+        tolerance: { kind: "absolute", absolute: AutoMovieCoreRomTolerance },
         maxKnots: Math.ceil((end - start) / HUMAN_ARM_TRAJECTORY_STEP) + 1,
       }),
     }),
   );
   const last: number = trajectories.length - 1;
   const unended: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
       trajectories.length,
       (k: number): number => trajectories[k]!.end,
     );

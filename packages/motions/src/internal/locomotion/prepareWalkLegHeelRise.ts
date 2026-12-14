@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineAnkleDorsiflexion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAnkleDorsiflexion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -48,7 +48,7 @@ export function prepareWalkLegHeelRise(
     pivot,
     heading,
     width,
-    dorsal = AutoMovieEngineAnkleDorsiflexion.unloaded,
+    dorsal = AutoMovieCoreAnkleDorsiflexion.unloaded,
   ) => {
     const at: (degrees: number) => IAutoMovieVector3 = ankleOf(pivot, heading);
     const lean: ReturnType<typeof leanOf> = leanOf(heading);
@@ -72,7 +72,7 @@ export function prepareWalkLegHeelRise(
             : walkLegHeelRoom(shank, degrees, dorsalAt);
         },
         pitch,
-        (degrees: number): boolean => AutoMovieEngineVector3.distance(at(degrees), hip) > span,
+        (degrees: number): boolean => AutoMovieCoreVector3.distance(at(degrees), hip) > span,
         (low: number, high: number): number | undefined =>
           entry(hip, low, high),
       );

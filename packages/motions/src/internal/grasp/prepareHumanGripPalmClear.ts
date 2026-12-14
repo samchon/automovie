@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -31,7 +31,7 @@ import { prepareHumanGripMaterial } from "./prepareHumanGripMaterial";
  * (`prepareHumanGraspHand`), so a wall broader than that bar can leave the
  * palm inside it while the thumb and index pads still meet its faces. Each
  * palm collider that enters a part collider deeper than the rigid give
- * (`AutoMovieEngineFilmTolerance.RIGID`) gives one row on the wrist's
+ * (`AutoMovieCoreFilmTolerance.RIGID`) gives one row on the wrist's
  * translation `d`: `n · d >= depth`, with `n` the pair's separating direction
  * from the part toward the palm and `depth` its penetration, both the engine's
  * convex pair contact (GJK, then EPA when the cores overlap). Moving a convex
@@ -66,7 +66,7 @@ export function prepareHumanGripPalmClear(
     position: palm.offset,
     rotation: palm.rotation,
   };
-  const rigid: number = AutoMovieEngineFilmTolerance.RIGID;
+  const rigid: number = AutoMovieCoreFilmTolerance.RIGID;
   const pairs: readonly {
     contact: (
       poseA: IAutoMovieRigidTransform,
@@ -75,13 +75,13 @@ export function prepareHumanGripPalmClear(
     frame: IAutoMovieRigidTransform;
   }[] = palm.shapes.flatMap((shape) =>
     target.colliders.map(({ shape: solid, frame }) => ({
-      contact: AutoMovieEnginePhysics.prepareShapePairContact(shape, solid),
+      contact: AutoMovieCorePhysics.prepareShapePairContact(shape, solid),
       frame,
     })),
   );
   return (wrist, filmTime) => {
     const palmFrame: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareCompose({
+      AutoMovieCoreRigidTransform.prepareCompose({
         position: wrist.point,
         rotation: wrist.rotation,
       })(socket);
@@ -109,7 +109,7 @@ export function prepareHumanGripPalmClear(
     });
     const move: IAutoMovieVector3 = { x: x[0]!, y: x[1]!, z: x[2]! };
     const moved: IAutoMovieMotionHumanHand.IWrist = {
-      point: AutoMovieEngineVector3.add(wrist.point, move),
+      point: AutoMovieCoreVector3.add(wrist.point, move),
       rotation: wrist.rotation,
     };
     const { joints, gaps } = prepareCloseHumanGrip(body, side, target.grip)(
@@ -125,7 +125,7 @@ export function prepareHumanGripPalmClear(
     return refuseHumanMotion({
       kind: "reach",
       axis: "hand",
-      value: 1000 * AutoMovieEngineVector3.length(move),
+      value: 1000 * AutoMovieCoreVector3.length(move),
       reason:
         "the hand cannot close its pinch on the part without its palm or digits entering the part's material",
       fix: "grasp the part where the thumb and index reach its faces from outside the material",

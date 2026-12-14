@@ -17,7 +17,7 @@ export namespace IAutoMoviePropOccupancyBounds {
    * prop citing an external appearance keeps its registered deterministic
    * proxy; this engine query does not open imported asset bytes. An explicit
    * footprint states the use volume when the proxy is too crude. If no part
-   * carries a vertex, AutoMovieEngineBuiltEnvironment.placedPartBoxes returns a
+   * carries a vertex, AutoMovieCoreBuiltEnvironment.placedPartBoxes returns a
    * zero box at the staged piece's world origin.
    */
   export interface IProps {

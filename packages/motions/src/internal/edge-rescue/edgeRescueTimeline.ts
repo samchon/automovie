@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -13,27 +13,27 @@ import type { IEdgeRescueTimeline } from "./IEdgeRescueTimeline";
 export function edgeRescueTimeline(props: IEdgeRescueTimeline): IEdgeRescueScene {
   const { lip, reach, out, along, hold: release, holds, grip } = props;
   const fall: number = Math.sqrt(
-    (2 * Math.max(0, lip.y - grip.y)) / AutoMovieEngineGravity.STANDARD,
+    (2 * Math.max(0, lip.y - grip.y)) / AutoMovieCoreGravity.STANDARD,
   );
   const caught: number = release + fall;
   const haul: number = caught + ARREST;
   const kneel: number = haul + HAUL;
   const end: number = holds ? kneel + KNEEL : haul;
-  const raised: IAutoMovieVector3 = AutoMovieEngineVector3.add(lip, {
-    ...AutoMovieEngineVector3.scale(out, reach),
+  const raised: IAutoMovieVector3 = AutoMovieCoreVector3.add(lip, {
+    ...AutoMovieCoreVector3.scale(out, reach),
     y: LIFT,
   });
-  const over: IAutoMovieVector3 = AutoMovieEngineVector3.add(lip, {
-    ...AutoMovieEngineVector3.scale(out, -BACK),
+  const over: IAutoMovieVector3 = AutoMovieCoreVector3.add(lip, {
+    ...AutoMovieCoreVector3.scale(out, -BACK),
     y: LIFT,
   });
-  const rise: number = AutoMovieEngineVector3.distance(grip, raised);
-  const retreat: number = AutoMovieEngineVector3.distance(raised, over);
+  const rise: number = AutoMovieCoreVector3.distance(grip, raised);
+  const retreat: number = AutoMovieCoreVector3.distance(raised, over);
   const span: number = rise + retreat;
   const climb: (u: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(grip, raised);
+    AutoMovieCoreVector3.prepareLerp(grip, raised);
   const back: (u: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(raised, over);
+    AutoMovieCoreVector3.prepareLerp(raised, over);
   function gripAt(t: number): IAutoMovieVector3 {
     if (t < haul) return grip;
     const u: number = Math.min(1, (t - haul) / HAUL);

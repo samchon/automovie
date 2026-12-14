@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBikeTransfer,
   IAutoMovieVector3,
@@ -24,7 +24,7 @@ export function prepareHumanBikeTransferLine(
   line: IAutoMovieMotionHumanBikeTransfer["line"],
   mount: boolean,
 ): (sole: readonly IAutoMovieVector3[]) => boolean {
-  const onward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const onward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     humanFrameTurn(line.heading),
     FORWARD,
   );
@@ -35,7 +35,7 @@ export function prepareHumanBikeTransferLine(
       (point: IAutoMovieVector3): boolean =>
         Math.abs(point.y) <= BICYCLE_FLOOR_TOLERANCE &&
         sign *
-          AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(point, origin), onward) >
+          AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(point, origin), onward) >
           0,
     );
 }

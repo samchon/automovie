@@ -1,4 +1,4 @@
-import { AutoMovieEngineBernsteinAlgebra64 } from "@automovie/engine";
+import { AutoMovieCoreBernsteinAlgebra64 } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryEventCurveArc,
@@ -24,7 +24,7 @@ export function evaluateRecoveryEventCurve(
       : t === q[index + 1]
         ? 1
         : (t - q[index]!) / (q[index + 1]! - q[index]!);
-  return AutoMovieEngineBernsteinAlgebra64.value(
+  return AutoMovieCoreBernsteinAlgebra64.value(
     readRecoveryEventCurveControls(arc.pieces[index]!).map(
       (point: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => [
         ...point,

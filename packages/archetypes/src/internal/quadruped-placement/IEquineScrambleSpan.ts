@@ -1,4 +1,4 @@
-import type { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import type { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import type { AutoMovieArchetypeEquineScramble } from "../../animals/AutoMovieArchetypeEquineScramble";
 import type { IEquineScrambleBound } from "./IEquineScrambleBound";
@@ -7,7 +7,7 @@ import type { IEquineScrambleBound } from "./IEquineScrambleBound";
  * A window's span, with the search of its bounds.
  */
 export interface IEquineScrambleSpan
-  extends AutoMovieEngineKeyframeSearch.IInterval {
+  extends AutoMovieCoreKeyframeSearch.IInterval {
   /**
    * The authored window.
    */

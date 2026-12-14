@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieMotionHumanPerformance,
@@ -23,12 +23,12 @@ export function prepareHumanRhythmBearing(
   );
   const left = custody === undefined
     ? undefined
-    : AutoMovieEngineKeyframeSearch.prepareFirstContaining(
+    : AutoMovieCoreKeyframeSearch.prepareFirstContaining(
         custody.filter(({ side }) => side === "left"),
       );
   const right = custody === undefined
     ? undefined
-    : AutoMovieEngineKeyframeSearch.prepareFirstContaining(
+    : AutoMovieCoreKeyframeSearch.prepareFirstContaining(
         custody.filter(({ side }) => side === "right"),
       );
   return (time: number): IAutoMovieMotionHumanPerformance.IRhythmBearing => {

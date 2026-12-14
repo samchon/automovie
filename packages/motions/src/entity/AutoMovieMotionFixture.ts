@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionHop,
-  type IAutoMovieEngineKernelError,
-} from "@automovie/engine";
+  AutoMovieCoreMotionHop,
+  type IAutoMovieCoreKernelError,
+} from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
@@ -24,9 +24,9 @@ import { turntable as turntableImplementation } from "../internal/entity-interac
  * trips, each a closed-form pose of its installed entity over film seconds.
  *
  * A conveyor's treads and handrails ride one band travel
- * (`AutoMovieEngineMotionConveyor`), as EN 115-1 couples them. A swing's half
+ * (`AutoMovieCoreMotionConveyor`), as EN 115-1 couples them. A swing's half
  * swings run between their turning points. An elevator car rides the
- * jerk-limited S-curve of `AutoMovieEngineMotionProfile` between landings,
+ * jerk-limited S-curve of `AutoMovieCoreMotionProfile` between landings,
  * and its doors open and shut on the minimum-jerk profile.
  */
 export namespace AutoMovieMotionFixture {
@@ -78,7 +78,7 @@ export namespace AutoMovieMotionFixture {
     start: number;
 
     /** The effective rider mass and the in-place spring and support settings. */
-    hop: Omit<AutoMovieEngineMotionHop.IProps, "direction" | "distance">;
+    hop: Omit<AutoMovieCoreMotionHop.IProps, "direction" | "distance">;
   }
 
   /** The spring motion or its available entry with fixture or hop findings. */
@@ -86,7 +86,7 @@ export namespace AutoMovieMotionFixture {
     IAutoMovieResult<IAutoMovieMotionEntityPlan<Link> | null, IPogoError>;
 
   /** Binding and placement findings or the original spring kernel constraint. */
-  export type IPogoError = IAutoMovieMotionError | IAutoMovieEngineKernelError<AutoMovieEngineMotionHop.RefusalKind>;
+  export type IPogoError = IAutoMovieMotionError | IAutoMovieCoreKernelError<AutoMovieCoreMotionHop.RefusalKind>;
 
   /**
    * Bounce a pogo stick repeatedly against one fixed ground point.
@@ -98,7 +98,7 @@ export namespace AutoMovieMotionFixture {
    *
    * @param props The stick rig, first touchdown and spring-mass settings.
    * @returns The posed stick, or the available entry with the original hop or fixture findings.
-   * @see {@link AutoMovieEngineMotionHop.prepare} for the spring and flight phases.
+   * @see {@link AutoMovieCoreMotionHop.prepare} for the spring and flight phases.
    * @see {@link https://github.com/erincatto/box2d/blob/178495ba35695aefe9c321e569d2277f06db3b90/src/prismatic_joint.c | Box2D's axial spring and joint limits, MIT}
    * @see {@link https://github.com/ethz-adrl/towr/blob/d6c6787aba07302b44cb6e19b9356abdb34be594/towr/src/monoped_gait_generator.cc | TOWR's alternating support and flight, BSD-3-Clause}
    */
@@ -196,8 +196,8 @@ export namespace AutoMovieMotionFixture {
    * @returns The admitted spindle motion or held pose, with any refusal. On `spindle`, name a continuous link. On
    *   `release`, choose a film second within the push's span, including either
    *   endpoint.
-   * @throws {Error} If `AutoMovieEngineMotionProfile.prepare` from
-   *   `@automovie/engine` cannot admit `push`.
+   * @throws {Error} If `AutoMovieCoreMotionProfile.prepare` from
+   *   `@automovie/core` cannot admit `push`.
    */
   export function turntable<Link extends string>(
     props: IAutoMovieMotionFixture.ITurntableProps<Link>,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
@@ -78,7 +78,7 @@ export function prepareHumanPropSite(
     if (placed !== undefined)
       return realized({
         position: placed.point,
-        rotation: AutoMovieEngineQuaternion.normalize(placed.rotation ?? world.rotation),
+        rotation: AutoMovieCoreQuaternion.normalize(placed.rotation ?? world.rotation),
       });
     const external: IAutoMovieMotionHumanProp.IPosed | undefined =
       sampled === undefined ? prop.poseAt?.(t, written) : undefined;

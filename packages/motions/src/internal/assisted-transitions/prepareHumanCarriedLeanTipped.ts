@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPosture,
@@ -73,19 +73,19 @@ export function prepareHumanCarriedLeanTipped(
     const pivot: IAutoMovieVector3 =
       legs.length === 0
         ? posture.root
-        : AutoMovieEngineVector3.scale(
+        : AutoMovieCoreVector3.scale(
             legs.reduce(
               (
                 s: IAutoMovieVector3,
                 g: IAutoMovieHumanLimbGoal,
-              ): IAutoMovieVector3 => AutoMovieEngineVector3.add(s, g.point),
+              ): IAutoMovieVector3 => AutoMovieCoreVector3.add(s, g.point),
               { x: 0, y: 0, z: 0 },
             ),
             1 / legs.length,
           );
-    const own: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(humanPostureHeading(posture)),
-      AutoMovieEngineVector3.subtract(pivot, posture.root),
+    const own: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(humanPostureHeading(posture)),
+      AutoMovieCoreVector3.subtract(pivot, posture.root),
     );
     const turned: IAutoMovieMotionHumanPosture = {
       ...posture,
@@ -94,9 +94,9 @@ export function prepareHumanCarriedLeanTipped(
     };
     return {
       ...turned,
-      root: AutoMovieEngineVector3.subtract(
+      root: AutoMovieCoreVector3.subtract(
         pivot,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           humanPostureHeading(turned),
           own,
         ),

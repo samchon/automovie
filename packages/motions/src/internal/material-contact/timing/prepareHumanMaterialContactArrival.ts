@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanContactWindow,
@@ -47,8 +47,8 @@ export function prepareHumanMaterialContactArrival<
       const after: number = sampled.value?.clearance ?? 1;
       if (before > 0 && after <= 0) {
         let material: Sample | undefined = sampled.value;
-        const bracket: ReturnType<typeof AutoMovieEngineMath.checkedCrossing<IAutoMovieMotionError>> =
-          AutoMovieEngineMath.checkedCrossing({
+        const bracket: ReturnType<typeof AutoMovieCoreMath.checkedCrossing<IAutoMovieMotionError>> =
+          AutoMovieCoreMath.checkedCrossing({
             f: (time: number): IAutoMovieResult<number, IAutoMovieMotionError, null> => {
               const observed: IReading = read(time);
               if (!observed.success) return observed;

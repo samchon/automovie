@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineViewAxis,
-  AutoMovieEngineViewSection,
-} from "@automovie/engine";
+  AutoMovieCoreViewAxis,
+  AutoMovieCoreViewSection,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanHeadEyeOpening,
   IAutoMovieHumanHeadLayout,
@@ -72,7 +72,7 @@ export function humanHeadEyePartsOf(plan: IAutoMovieHumanHeadLayout): IAutoMovie
       }
       return {
         name: `globe.${side}`,
-        axis: AutoMovieEngineViewAxis.straight(centre, [0, 0, 1], [0, 1, 0]),
+        axis: AutoMovieCoreViewAxis.straight(centre, [0, 0, 1], [0, 1, 0]),
         stations,
         front: { positive: outline(r[2], 1), negative: outline(r[2], -1) },
         side: { positive: outline(r[1], 1), negative: outline(r[1], -1) },
@@ -83,7 +83,7 @@ export function humanHeadEyePartsOf(plan: IAutoMovieHumanHeadLayout): IAutoMovie
               (station: number): IAutoMovieViewPart.IKnot => ({
                 site: `globe.${side}.ellipse`,
                 station,
-                value: AutoMovieEngineViewSection.ELLIPSE,
+                value: AutoMovieCoreViewSection.ELLIPSE,
               }),
             ),
           },
@@ -282,7 +282,7 @@ function openings(
               (station: number): IAutoMovieViewPart.IKnot => ({
                 site: "fissure.cutter",
                 station,
-                value: AutoMovieEngineViewSection.ELLIPSE,
+                value: AutoMovieCoreViewSection.ELLIPSE,
               }),
             ),
           },

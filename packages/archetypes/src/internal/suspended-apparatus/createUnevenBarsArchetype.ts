@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -56,8 +56,8 @@ export function createUnevenBarsArchetype(
   for (const [end, x] of ends)
     builder.box(
       `foot-${end}`,
-      AutoMovieEngineVector3.create(0.14, base, separation + 0.55),
-      AutoMovieEngineVector3.create(x, base / 2, 0),
+      AutoMovieCoreVector3.create(0.14, base, separation + 0.55),
+      AutoMovieCoreVector3.create(x, base / 2, 0),
       {
         color: "#535969",
       },
@@ -70,8 +70,8 @@ export function createUnevenBarsArchetype(
     builder.rod(
       id,
       radius,
-      AutoMovieEngineVector3.create(-half, axisHeight, z),
-      AutoMovieEngineVector3.create(half, axisHeight, z),
+      AutoMovieCoreVector3.create(-half, axisHeight, z),
+      AutoMovieCoreVector3.create(half, axisHeight, z),
       {
         color: "#b8905d",
       },
@@ -80,8 +80,8 @@ export function createUnevenBarsArchetype(
       builder.rod(
         `${id}-post-${end}`,
         post,
-        AutoMovieEngineVector3.create(x, base, z),
-        AutoMovieEngineVector3.create(x, axisHeight, z),
+        AutoMovieCoreVector3.create(x, base, z),
+        AutoMovieCoreVector3.create(x, axisHeight, z),
         {
           color: "#8a9399",
         },
@@ -91,7 +91,7 @@ export function createUnevenBarsArchetype(
       kind: "bar",
       extent: null,
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, axisHeight, z),
+        AutoMovieCoreVector3.create(0, axisHeight, z),
       ),
       length: values.length,
       aperture: values.diameter,

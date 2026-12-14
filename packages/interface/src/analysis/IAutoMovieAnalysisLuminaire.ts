@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 /**
  * One artificial source, a point radiating equally in every direction.
  *
- * `AutoMovieEngineAnalysis.daylight` adds `I * max(0, dot(n, d)) / r^2` at each
+ * `AutoMovieCoreAnalysis.daylight` adds `I * max(0, dot(n, d)) / r^2` at each
  * workplane point unless a solid stands between the fitting and the point. A
  * fitting within 1e-12 m of a sample point contributes nothing there and raises
  * one `luminaire-on-workplane` warning per fitting.

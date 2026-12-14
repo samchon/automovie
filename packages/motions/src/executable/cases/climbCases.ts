@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanClimbLadder,
@@ -84,7 +84,7 @@ export function* climbCases(
       {
         bone: number;
         place: ReturnType<
-          typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+          typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
         >;
       }
     > = {
@@ -94,15 +94,15 @@ export function* climbCases(
     function gripPlace(side: AutoMovieHumanSide): {
       bone: number;
       place: ReturnType<
-        typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+        typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
       >;
     } {
       const frame =
         who.body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"];
       return {
-        bone: AutoMovieEngineBoneIndex[frame.bone],
+        bone: AutoMovieCoreBoneIndex[frame.bone],
         place:
-          AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+          AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
             frame,
           ),
       };
@@ -160,7 +160,7 @@ export function* climbCases(
           const finger: number = depth(`${side}${digit}Intermediate`);
           const off: number =
             toRung(
-              bones[AutoMovieEngineBoneIndex[`${side}${digit}Distal`]]!
+              bones[AutoMovieCoreBoneIndex[`${side}${digit}Distal`]]!
                 .worldPosition,
             ) - ladder.radius;
           if (off - finger > wrapped.value || wrapped.where === "none")

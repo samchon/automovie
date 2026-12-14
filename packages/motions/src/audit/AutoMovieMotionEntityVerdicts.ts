@@ -13,7 +13,7 @@ import { readEntityMotionVerdicts } from "../internal/entity-motion-audit/readEn
  * It checks a non-human take, such as `AutoMovieMotionLegged.move`, the way
  * `AutoMovieMotionHumanVerdicts` checks a performance, in the same report
  * shape with findings named by the entity's `subject` and `act` empty. Each
- * bound is a film tolerance (`AutoMovieEngineFilmTolerance`):
+ * bound is a film tolerance (`AutoMovieCoreFilmTolerance`):
  *
  * - `floor`: no drawn solid lies deeper than `RIGID` (2 mm) under the ground.
  * - `slip` and `lift`: through each stance window, a planted effector's
@@ -24,7 +24,7 @@ import { readEntityMotionVerdicts } from "../internal/entity-motion-audit/readEn
  *   quadratic through its neighbours, keeping the half it moves farther
  *   over, as `AutoMovieMotionHumanVerdicts` reads continuity.
  * - `pull`: the root never accelerates downward faster than
- *   `AutoMovieEngineGravity.STANDARD`, by the second difference of its
+ *   `AutoMovieCoreGravity.STANDARD`, by the second difference of its
  *   height, since supports push but never pull.
  *
  * `pull` reads m/s² and the rest metres. Each bound's worst reading per

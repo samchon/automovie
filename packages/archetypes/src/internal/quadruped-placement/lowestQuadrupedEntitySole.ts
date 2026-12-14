@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMoviePrimitiveGeometry,
@@ -34,20 +34,20 @@ export function lowestQuadrupedEntitySole(
     return { x: end.x, y: end.y - shape.shape.radius, z: end.z };
   if (shape.shape.type !== "cylinder") return end;
   // A part without a transform sits at its attachment's identity.
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     part.transform?.rotation ?? QUADRUPED_ENTITY_IDENTITY.rotation,
     { x: 0, y: 1, z: 0 },
   );
   // The rim's lowest point lies along down's part across the bar's axis.
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     { x: 0, y: -1, z: 0 },
-    AutoMovieEngineVector3.scale(axis, -axis.y),
+    AutoMovieCoreVector3.scale(axis, -axis.y),
   );
-  const length: number = AutoMovieEngineVector3.length(across);
+  const length: number = AutoMovieCoreVector3.length(across);
   return length <= QUADRUPED_ENTITY_LEVEL
     ? end
-    : AutoMovieEngineVector3.add(
+    : AutoMovieCoreVector3.add(
         end,
-        AutoMovieEngineVector3.scale(across, shape.shape.radius / length),
+        AutoMovieCoreVector3.scale(across, shape.shape.radius / length),
       );
 }

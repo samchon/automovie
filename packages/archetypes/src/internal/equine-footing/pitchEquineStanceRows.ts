@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -42,8 +42,8 @@ export function pitchEquineStanceRows<Id extends string, D extends string>(
   const rear: boolean = cue.kind === "rear";
   const heading: IAutoMovieQuaternion = headingEquineStanceSupport(start.trunk);
   function joint(end: "Fore" | "Hind"): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(
         body.chains[`left${end}`][0]!,
         body.chains[`right${end}`][0]!,
       ),
@@ -100,7 +100,7 @@ export function pitchEquineStanceRows<Id extends string, D extends string>(
   );
   const target: number = rear ? cue.pitch : -cue.pitch;
   const time: number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(EQUINE_STANCE_LOAD);
+    AutoMovieCoreMotionSampling.prepareMinimumJerkTime()(EQUINE_STANCE_LOAD);
   return {
     cue,
     start,

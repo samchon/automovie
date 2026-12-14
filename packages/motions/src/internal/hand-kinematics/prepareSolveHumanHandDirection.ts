@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -43,15 +43,15 @@ export function prepareSolveHumanHandDirection(
       });
     const a: IAutoMovieVector3 = named[direction.between[0]];
     const b: IAutoMovieVector3 = named[direction.between[1]];
-    if (AutoMovieEngineVector3.dot(a, b) < -0.5)
+    if (AutoMovieCoreVector3.dot(a, b) < -0.5)
       return refuseHumanMotion({
         kind: "parameter", axis: `${axis}.between`, value: direction.between,
         reason: "a direction between opposite axes is undefined",
         fix: "choose two axes that do not oppose one another",
       });
-    local = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(a, 1 - direction.share),
-      AutoMovieEngineVector3.scale(b, direction.share),
+    local = AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.scale(a, 1 - direction.share),
+      AutoMovieCoreVector3.scale(b, direction.share),
     );
   } else {
     if (direction.source.trim() === "")
@@ -65,7 +65,7 @@ export function prepareSolveHumanHandDirection(
       y: direction.explicit.up,
       z: direction.explicit.forward,
     };
-    if (AutoMovieEngineVector3.length(local) <= 1e-9)
+    if (AutoMovieCoreVector3.length(local) <= 1e-9)
       return refuseHumanMotion({
         kind: "parameter", axis: `${axis}.explicit`, value: direction.explicit,
         reason: "the explicit direction has no length",
@@ -74,7 +74,7 @@ export function prepareSolveHumanHandDirection(
   }
   const unit: IAutoMovieVector3 = direction.type === "axis"
     ? local
-    : AutoMovieEngineVector3.normalize(local);
+    : AutoMovieCoreVector3.normalize(local);
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   return {
     success: true,

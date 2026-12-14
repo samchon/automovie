@@ -2,7 +2,7 @@ import {
   AutoMovieArchetypeBox,
   AutoMovieArchetypeTray,
 } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
@@ -126,7 +126,7 @@ export function carryActionCases(
     for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24) {
       const frame = load(t);
       path.push(frame.position);
-      const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         frame.rotation,
         { x: 0, y: 1, z: 0 },
       );

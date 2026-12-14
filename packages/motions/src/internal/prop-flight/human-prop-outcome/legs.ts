@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysicalProjectile,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysicalProjectile,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPropOutcome,
@@ -35,7 +35,7 @@ import { shift as humanPropOutcomeShift } from "./shift";
  * - `bounce` where it declares a restitution and a friction pair (its
  *   `kineticFriction`, else its static `friction`): Newton's restitution and
  *   Coulomb's impulse limit on its velocity relative to the struck surface,
- *   whose velocity the meeting carries (`AutoMovieEnginePhysicalProjectile.continueFlight`), rolling on at
+ *   whose velocity the meeting carries (`AutoMovieCorePhysicalProjectile.continueFlight`), rolling on at
  *   its rolling resistance (`contact.rolling`) once a rebound would rise less
  *   than its radius off that surface, and coming to rest where it struck when
  *   it declares no rolling resistance. A spherical launch bounces as a ball of
@@ -163,7 +163,7 @@ export function legs(
                 }),
           };
     const next: IAutoMovieProjectileContinue.ISegment = humanPropOutcomeShift(
-      AutoMovieEnginePhysicalProjectile.prepareContinueFlight(
+      AutoMovieCorePhysicalProjectile.prepareContinueFlight(
         projectile,
         outcome,
       )(meeting.hit),
@@ -176,13 +176,13 @@ export function legs(
       // so the flight's one sweep meets what stands in its way (a keeper's
       // pad, a stick, a person) as it would a flight. The ground it rolls on
       // is left behind; a meeting at or after `until` is not on the roll.
-      const speed: number = AutoMovieEngineVector3.length(next.velocity);
+      const speed: number = AutoMovieCoreVector3.length(next.velocity);
       const rolling: IAutoMovieProjectile | undefined =
         speed > 0 && next.start < props.horizon
           ? {
               origin: next.origin,
               velocity: next.velocity,
-              gravity: AutoMovieEngineVector3.scale(
+              gravity: AutoMovieCoreVector3.scale(
                 next.velocity,
                 -next.deceleration / speed,
               ),
@@ -201,7 +201,7 @@ export function legs(
         out.push({
           start: next.start,
           segment: next,
-          at: AutoMovieEnginePhysicalProjectile.prepareContinued(next),
+          at: AutoMovieCorePhysicalProjectile.prepareContinued(next),
           end: Infinity,
         });
         return complete();
@@ -214,7 +214,7 @@ export function legs(
       out.push({
         start: next.start,
         segment: next,
-        at: AutoMovieEnginePhysicalProjectile.prepareContinued(next),
+        at: AutoMovieCorePhysicalProjectile.prepareContinued(next),
         end,
         ...(material.success ? { contact: props.settle(met, rolling!, next.start, material.value) } : {}),
       });
@@ -223,11 +223,11 @@ export function legs(
       // the roll's state there, a ball turning as it rolled: its contact
       // point at rest on the ground, `w = n x v / r`.
       const state: IAutoMovieProjectileState =
-        AutoMovieEnginePhysicalProjectile.prepareContinued(next)(end);
+        AutoMovieCorePhysicalProjectile.prepareContinued(next)(end);
       if (props.sphereRadius !== undefined)
-        spin = AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.cross(
-            AutoMovieEngineVector3.normalize(meeting.hit.normal!),
+        spin = AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.cross(
+            AutoMovieCoreVector3.normalize(meeting.hit.normal!),
             state.velocity,
           ),
           1 / props.sphereRadius,
@@ -247,23 +247,23 @@ export function legs(
 
     // A gravity-return height applies only when acceleration presses inward.
     // Outward or tangent gravity must not attach a departing prop to it.
-    const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    const n: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
       meeting.hit.normal!,
     );
     const pull: number = Math.max(
       0,
-      -AutoMovieEngineVector3.dot(projectile.gravity, n),
+      -AutoMovieCoreVector3.dot(projectile.gravity, n),
     );
     const leaving: IAutoMovieVector3 =
       meeting.surface === undefined
         ? next.projectile.velocity
-        : AutoMovieEngineVector3.subtract(
+        : AutoMovieCoreVector3.subtract(
             next.projectile.velocity,
             meeting.surface,
           );
     const rise: number =
       pull > 0
-        ? AutoMovieEngineVector3.dot(leaving, n) ** 2 / (2 * pull)
+        ? AutoMovieCoreVector3.dot(leaving, n) ** 2 / (2 * pull)
         : Infinity;
     if (outcome.kind === "bounce" && rise < size!) return complete();
     if (next.start >= props.horizon) return complete();
@@ -304,7 +304,7 @@ export function legs(
     const leg: IAutoMovieMotionHumanPropOutcome.ILeg = {
       start: next.start,
       segment,
-      at: AutoMovieEnginePhysicalProjectile.prepareContinued(segment),
+      at: AutoMovieCorePhysicalProjectile.prepareContinued(segment),
       end,
     };
     if (met === null) {

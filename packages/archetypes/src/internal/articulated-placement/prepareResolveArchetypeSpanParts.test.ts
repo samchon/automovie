@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
@@ -48,7 +48,7 @@ test("rebuilds each line's cylinder between its read ends, upright +Y along the 
   assert.equal(cord.geometry.shape.height, 5);
   assert.equal(cord.geometry.shape.radius, 0.02);
   assert.deepEqual(cord.transform.translation, { x: 1.5, y: 0, z: 2 });
-  const up = AutoMovieEngineQuaternion.rotateVector(cord.transform.rotation, { x: 0, y: 1, z: 0 });
+  const up = AutoMovieCoreQuaternion.rotateVector(cord.transform.rotation, { x: 0, y: 1, z: 0 });
   assert.ok(Math.hypot(up.x - 0.6, up.y, up.z - 0.8) <= ROUNDING);
 });
 

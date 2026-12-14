@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieQuaternion,
@@ -24,7 +24,7 @@ describe("prepareHumanBendStrain", async (): Promise<void> => {
   const lowerAxes = chain.axes.leftLowerArm!;
   const halves = humanBendStrainHalvesOf(chain.prepared.upperDomain.constraint);
   const neutral: IHumanBendSearchAngles = { flexion: 5, abduction: 10, twist: 0 };
-  const forearm: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize({ x: 0.1, y: 0.2, z: -0.1, w: 0.95 });
+  const forearm: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize({ x: 0.1, y: 0.2, z: -0.1, w: 0.95 });
 
   test("reads the shoulder's squared shares of its half ranges from the hanging arm without a hand rotation", (): void => {
     const strain = prepareHumanBendStrain(chain, body, "left", neutral, lowerAxes)(undefined);
@@ -54,7 +54,7 @@ describe("prepareHumanBendStrain", async (): Promise<void> => {
   test("ranks a hand turn the forearm cannot make behind every place that makes it", (): void => {
     const half: number = (175 * Math.PI) / 360;
     const twist = lowerAxes.twist;
-    const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(forearm, {
+    const turned: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(forearm, {
       x: twist.x * Math.sin(half),
       y: twist.y * Math.sin(half),
       z: twist.z * Math.sin(half),

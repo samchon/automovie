@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionTrajectory,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionTrajectory,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieMotionError,
@@ -90,12 +90,12 @@ export function prepareStroke(
             velocity:
               first === undefined || last === undefined
                 ? ZERO
-                : AutoMovieEngineVector3.scale(
-                    AutoMovieEngineVector3.subtract(last[i]!, first[i]!),
+                : AutoMovieCoreVector3.scale(
+                    AutoMovieCoreVector3.subtract(last[i]!, first[i]!),
                     inverseSpan,
                   ),
             resistance:
-              -AutoMovieEngineVector3.dot(
+              -AutoMovieCoreVector3.dot(
                 segments[i]!.resolve({ centre, velocity: direction }).drag,
                 direction,
               ) * inverseMass,
@@ -108,7 +108,7 @@ export function prepareStroke(
     const integrated: IAutoMovieResult.ISuccess<
       IAutoMovieIntegrateMotionTrajectory.ITrajectory,
       IAutoMovieTrajectoryIntegrationError
-    > = AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+    > = AutoMovieCoreMotionTrajectory.integrateMotionTrajectory({
       x0: [0, 0],
       start: 0,
       end: duration,

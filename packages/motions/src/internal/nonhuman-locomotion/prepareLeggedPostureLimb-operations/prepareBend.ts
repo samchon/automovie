@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -22,11 +22,11 @@ export function prepareBend(
 ): PostureBend {
   const outward: number = side === "left" ? 1 : -1;
   const departure: number = Math.sin(
-    (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
+    (AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
   );
   return (carrier: IAutoMovieRigidTransform, weight: number): IAutoMovieVector3 | undefined => {
     if (weight <= 0) return undefined;
-    const standing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const standing: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       carrier.rotation,
       neutral,
     );

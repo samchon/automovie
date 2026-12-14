@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieVector3,
@@ -45,8 +45,8 @@ export function addCarCabinSeat(
   const rear: number = reference.z - 0.1;
   builder.box(
     `cushion-${name}`,
-    AutoMovieEngineVector3.create(width, 0.12, depth),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(width, 0.12, depth),
+    AutoMovieCoreVector3.create(
       reference.x,
       reference.y - 0.06,
       rear + depth / 2,
@@ -55,15 +55,15 @@ export function addCarCabinSeat(
   );
   builder.box(
     `backrest-${name}`,
-    AutoMovieEngineVector3.create(width, 0.6, 0.1),
-    AutoMovieEngineVector3.create(reference.x, reference.y + 0.3, rear - 0.05),
+    AutoMovieCoreVector3.create(width, 0.6, 0.1),
+    AutoMovieCoreVector3.create(reference.x, reference.y + 0.3, rear - 0.05),
     { color: CAR_SEAT_CLOTH, density: 0.2 },
   );
   builder.affordance({
     id,
     kind: "seat",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(reference.x, reference.y, rear + depth),
+      AutoMovieCoreVector3.create(reference.x, reference.y, rear + depth),
     ),
     extent: null,
     depth,
@@ -79,8 +79,8 @@ export function addCarCabinSeat(
       id: `${id}Back`,
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(reference.x, reference.y, rear),
-        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieCoreVector3.create(reference.x, reference.y, rear),
+        AutoMovieCoreVector3.create(-1, 0, 0),
         UP,
       ),
       extent: null,

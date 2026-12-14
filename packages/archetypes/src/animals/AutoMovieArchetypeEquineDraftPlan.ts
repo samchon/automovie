@@ -1,7 +1,7 @@
 import type {
-  AutoMovieEngineMotionCatenary,
-  IAutoMovieEngineKernelError,
-} from "@automovie/engine";
+  AutoMovieCoreMotionCatenary,
+  IAutoMovieCoreKernelError,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieResult,
@@ -42,7 +42,7 @@ export namespace AutoMovieArchetypeEquineDraftPlan {
   /** A trace or guide span that cannot reach or be represented. */
   export type ITraceError =
     | IAutoMovieArchetypeError
-    | IAutoMovieEngineKernelError<AutoMovieEngineMotionCatenary.RefusalKind>;
+    | IAutoMovieCoreKernelError<AutoMovieCoreMotionCatenary.RefusalKind>;
 
   /**
    * The take: where the horse starts, how far it backs, the pull and the walk

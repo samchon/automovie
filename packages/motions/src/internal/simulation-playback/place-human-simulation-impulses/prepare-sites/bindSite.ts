@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanImpulse,
@@ -25,9 +25,9 @@ export function bindSite(
     const region: IAutoMovieHumanoidSurfaces.IFrame =
       displayed.body.surfaces.regions[at.region];
     const resolve: ReturnType<
-      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+      typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
     > =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
         region,
       );
     return {
@@ -45,9 +45,9 @@ export function bindSite(
     step,
     bone: at.bone,
     point: (frame: IAutoMovieResolvedBone): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         frame.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(frame.worldRotation, at.point),
+        AutoMovieCoreQuaternion.rotateVector(frame.worldRotation, at.point),
       ),
   };
 }

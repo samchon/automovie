@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieRigidTransform,
@@ -15,7 +15,7 @@ export function materialPoint(
     geometry: {
       type: "normal",
       point: worldPoint(frame, material.point),
-      normal: AutoMovieEngineQuaternion.rotateVector(
+      normal: AutoMovieCoreQuaternion.rotateVector(
         frame.rotation,
         material.normal,
       ),

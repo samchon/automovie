@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAngleRange,
@@ -27,7 +27,7 @@ export function prepareHumanTouchArmReferenceBoundedReference(
   // A law does not ask a joint at the end of its range: the forearm's
   // twist is kept `MARGIN` degrees inside the forearm's own range.
   const range: IAutoMovieAngleRange | null =
-    AutoMovieEngineKinematics.getConstraint(
+    AutoMovieCoreKinematics.getConstraint(
       bone,
       readHumanBone(body, bone)?.constraint ?? null,
     )?.twist ?? null;

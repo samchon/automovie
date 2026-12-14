@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -31,7 +31,7 @@ export function footloose(
   pose: IAutoMoviePose,
 ): IAutoMovieMotionHumanPosture {
   const { unturn, local }: ILocal = prepareLocal(
-    preparePoseBones(body, ["hips"])(pose)[AutoMovieEngineBoneIndex.hips]!,
+    preparePoseBones(body, ["hips"])(pose)[AutoMovieCoreBoneIndex.hips]!,
   );
   function loosed(
     goal: IAutoMovieHumanLimbGoal | undefined,
@@ -46,7 +46,7 @@ export function footloose(
       ...(goal.rotation === undefined
         ? {}
         : {
-            rotation: AutoMovieEngineQuaternion.multiply(unturn, goal.rotation),
+            rotation: AutoMovieCoreQuaternion.multiply(unturn, goal.rotation),
           }),
     };
   }

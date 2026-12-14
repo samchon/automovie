@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionHumanSegment,
@@ -24,7 +24,7 @@ export function prepareHumanBearingDisplay(
     window.end > segment.offset + motion.end ||
     entered === undefined ||
     entered(window.start) !== segment ||
-    entered(AutoMovieEngineMath.adjacentFloat64(window.end, false)) !== segment ||
+    entered(AutoMovieCoreMath.adjacentFloat64(window.end, false)) !== segment ||
     motion.contacts.length > 1 ||
     motion.contacts.some(({ part, region, kind, load, support, start, end }): boolean =>
       kind !== "bear" || load !== 0 || support.kind !== "person" || support.type !== "region" ||

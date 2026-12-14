@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import * as THREE from "three";
 
 import type { IInspectionSurface } from "./IInspectionSurface";
@@ -20,7 +20,7 @@ function surface(side: THREE.Side, mirrored: boolean = false): IInspectionSurfac
     vertices: [0, 1, 2],
     materials: [new THREE.MeshBasicMaterial({ side })],
     mirrored,
-    caster: AutoMovieEngineGeometry.createMeshRayCaster({
+    caster: AutoMovieCoreGeometry.createMeshRayCaster({
       positions: POSITIONS,
       indices: [0, 1, 2],
       normals: null,

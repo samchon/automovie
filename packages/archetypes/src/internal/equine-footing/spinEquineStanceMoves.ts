@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
@@ -43,15 +43,15 @@ export function spinEquineStanceMoves<Id extends string, D extends string>(
     1,
     Math.ceil(Math.abs(cue.degrees) / EQUINE_STANCE_MOVES_STEP),
   );
-  const hinds: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+  const hinds: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
     start.anchors.leftHind,
     start.anchors.rightHind,
   )(0.5);
   const pivot: IAutoMovieVector3 =
     cue.about === "centre"
-      ? AutoMovieEngineVector3.prepareLerp(
+      ? AutoMovieCoreVector3.prepareLerp(
           hinds,
-          AutoMovieEngineVector3.prepareLerp(
+          AutoMovieCoreVector3.prepareLerp(
             start.anchors.leftFore,
             start.anchors.rightFore,
           )(0.5),
@@ -68,9 +68,9 @@ export function spinEquineStanceMoves<Id extends string, D extends string>(
     motion: AutoMovieArchetypeFrame.IMotion,
     point: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       motion.translation,
-      AutoMovieEngineQuaternion.rotateVector(motion.rotation, point),
+      AutoMovieCoreQuaternion.rotateVector(motion.rotation, point),
     );
   }
 
@@ -137,9 +137,9 @@ export function spinEquineStanceMoves<Id extends string, D extends string>(
   const piece: number = 1 / steps;
   const events: IEquineStanceRowsEvent[] = [];
   const timeOf: (travel: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerkTime();
-  const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    AutoMovieCoreMotionSampling.prepareMinimumJerkTime();
+  const { share: eased }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   for (let s: number = 0; s < steps; ++s) {
     const limb: AutoMovieArchetypeQuadrupedBody.Limb =
       order[s % order.length]!;

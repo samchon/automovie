@@ -19,7 +19,7 @@ import { humanF1CentresTurns } from "../internal/native-body/f1-centres/humanF1C
  * the rule that generates it from the joint centres, the segment frames and the person's measures, and how far each path stands from
  * its own sections and from its bone.
  *
- * A path is the engine's jointed axis (`AutoMovieEngineViewAxis.jointed`): straight runs between consecutive centres and, at each interior
+ * A path is the engine's jointed axis (`AutoMovieCoreViewAxis.jointed`): straight runs between consecutive centres and, at each interior
  * centre, a turn of half arclength `h` whose angle follows the quintic smoothstep, so the tangent and the curvature are continuous. The
  * turn cuts its corner by a set-back, so the path does not pass through an interior centre: it stands inside the corner there.
  *

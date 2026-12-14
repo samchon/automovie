@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -64,20 +64,20 @@ export function prepareGlideSlope(
   const opening: ReturnType<typeof site.opening> = site.opening();
   if (!opening.success) return { ...opening, value: null };
   const face: IHumanMaterialContactFace = opening.value;
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     face.frame.rotation,
     UP,
   );
   if (
-    AutoMovieEngineVector3.dot(
+    AutoMovieCoreVector3.dot(
       normal,
-      AutoMovieEngineQuaternion.rotateVector(expected, UP),
+      AutoMovieCoreQuaternion.rotateVector(expected, UP),
     ) < NORMAL
   )
     return withContactWarnings(refuse(
       `${subject}/${named.id} does not match the authored grade and heading`,
     ), opening);
-  const heading: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const heading: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     expected,
     {
       x: 0,
@@ -85,12 +85,12 @@ export function prepareGlideSlope(
       z: 1,
     },
   );
-  const right: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.cross(normal, heading),
+  const right: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.cross(normal, heading),
   );
-  const ahead: IAutoMovieVector3 = AutoMovieEngineVector3.cross(right, normal);
+  const ahead: IAutoMovieVector3 = AutoMovieCoreVector3.cross(right, normal);
   const rotation: IAutoMovieQuaternion =
-    AutoMovieEngineMath.quaternionFromBasis(right, normal, ahead);
+    AutoMovieCoreMath.quaternionFromBasis(right, normal, ahead);
   const world: ReturnType<typeof prepareHumanMaterialContactWorld> =
     prepareHumanMaterialContactWorld(face);
   const bounds: IGlideSlopeEdge[] = [];
@@ -99,16 +99,16 @@ export function prepareGlideSlope(
       face.outline[(index + 1) % face.outline.length]!;
     const x: number = a.z - b.z;
     const z: number = b.x - a.x;
-    const local: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+    const local: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
       x,
       y: 0,
       z,
     });
     const oriented: number[] = face.outline.map(
       (point: IAutoMovieVector3): number =>
-        AutoMovieEngineVector3.dot(
+        AutoMovieCoreVector3.dot(
           local,
-          AutoMovieEngineVector3.subtract(point, a),
+          AutoMovieCoreVector3.subtract(point, a),
         ),
     );
     const positive: boolean = oriented.every(
@@ -121,30 +121,30 @@ export function prepareGlideSlope(
       return withContactWarnings(refuse(
         `${subject}/${named.id} needs a convex supporting outline`,
       ), opening);
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       face.frame.rotation,
-      positive ? local : AutoMovieEngineVector3.scale(local, -1),
+      positive ? local : AutoMovieCoreVector3.scale(local, -1),
     );
     bounds.push({
       point: world(a),
       normal,
-      across: AutoMovieEngineVector3.dot(normal, right),
-      along: AutoMovieEngineVector3.dot(normal, ahead),
+      across: AutoMovieCoreVector3.dot(normal, right),
+      along: AutoMovieCoreVector3.dot(normal, ahead),
     });
   }
   const value: IGlideSlope = {
     rotation,
     point: named.id,
     enter: (position: IAutoMovieVector3): ReturnType<IGlideSlope["enter"]> => {
-      const distance: number = AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(position, face.frame.position),
+      const distance: number = AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(position, face.frame.position),
         normal,
       );
-      if (Math.abs(distance) > AutoMovieEngineFilmTolerance.SITE)
+      if (Math.abs(distance) > AutoMovieCoreFilmTolerance.SITE)
         return refuse(
           `an entering sole is ${(Math.abs(distance) * 1000).toFixed(1)} mm from ${named.id}`,
         );
-      return { success: true, value: AutoMovieEngineVector3.addScaled(position, normal, -distance) };
+      return { success: true, value: AutoMovieCoreVector3.addScaled(position, normal, -distance) };
     },
     travel: (
       start: IAutoMovieVector3,
@@ -156,9 +156,9 @@ export function prepareGlideSlope(
       for (const edge of bounds) {
         const x: number = edge.across;
         const z: number = edge.along;
-        const base: number = AutoMovieEngineVector3.dot(
+        const base: number = AutoMovieCoreVector3.dot(
           edge.normal,
-          AutoMovieEngineVector3.subtract(start, edge.point),
+          AutoMovieCoreVector3.subtract(start, edge.point),
         );
         const from: number = base + x * local.x + z * local.z;
         let minimum: number = Math.min(from, from + z * distance);

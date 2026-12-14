@@ -1,13 +1,13 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
@@ -108,22 +108,22 @@ export function prepareBaseKneelPalm<Instant extends string>(
     AutoMovieMotionHumanFrame.prepareFace(context, pad)(arrival);
   if (!opening.success) return opening;
   const received: IAutoMovieMotionHumanFrame.IFace | null = opening.value;
-  if (received === null || AutoMovieEngineMath.prepareConvexHull2D()(received.outline).length < 3)
+  if (received === null || AutoMovieCoreMath.prepareConvexHull2D()(received.outline).length < 3)
     return withContactWarnings(refusal("affordance", "palm.site", pad.site,
       "the palm site has no finite receiving face",
       "give the surface a finite outline or positive width and depth"), opening);
   const face: IAutoMovieMotionHumanFrame.IFace = received;
   const normal: IAutoMovieVector3 =
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       face.frame.rotation,
       HUMAN_MATERIAL_CONTACT_NORMAL,
     );
   if (normal.y < Math.cos(ATTITUDE) ||
-      Math.abs(face.frame.position.y - height) > AutoMovieEngineFilmTolerance.RIGID ||
+      Math.abs(face.frame.position.y - height) > AutoMovieCoreFilmTolerance.RIGID ||
       face.outline.some((point): boolean => Math.abs(
         face.frame.position.y +
-        AutoMovieEngineQuaternion.rotateVectorY(face.frame.rotation, point) - height,
-      ) > AutoMovieEngineFilmTolerance.RIGID))
+        AutoMovieCoreQuaternion.rotateVectorY(face.frame.rotation, point) - height,
+      ) > AutoMovieCoreFilmTolerance.RIGID))
     return withContactWarnings(refusal("affordance", "palm.site", pad.site,
       "the palm needs a finite upward face flush with the kneeling ground",
       "place the entire palm face on the ground plane"), opening);
@@ -132,7 +132,7 @@ export function prepareBaseKneelPalm<Instant extends string>(
   const fingers: AutoMovieHumanoidBone[] = body.colliders.bones.filter(
     (bone): boolean => bone.startsWith(side) && HUMAN_ARM_CLEARANCE_DIGITS.test(bone),
   );
-  const identity = AutoMovieEngineQuaternion.identity();
+  const identity = AutoMovieCoreQuaternion.identity();
   const offset = humanHandPrepareOffset(body, side, "palm", "flat")();
   const reach = prepareHandReach(body, side, "palm", "flat")(
     context.entry.posture,
@@ -141,9 +141,9 @@ export function prepareBaseKneelPalm<Instant extends string>(
   const target: IAutoMovieMotionFrameTarget = {
     type: "world",
     transform: {
-      position: AutoMovieEngineVector3.add(
+      position: AutoMovieCoreVector3.add(
         face.frame.position,
-        AutoMovieEngineVector3.scale(normal, standoff),
+        AutoMovieCoreVector3.scale(normal, standoff),
       ),
       rotation: face.frame.rotation,
     },
@@ -154,11 +154,11 @@ export function prepareBaseKneelPalm<Instant extends string>(
     align: "contact",
     freedom: {
       type: "slab",
-      normal: AutoMovieEngineVector3.normalize(offset.normal),
+      normal: AutoMovieCoreVector3.normalize(offset.normal),
     },
   };
   const facePoint = prepareHumanMaterialContactPoint(face);
-  const faceQuery = AutoMovieEnginePhysics.preparePhysicalShapeFaceContact(
+  const faceQuery = AutoMovieCorePhysics.preparePhysicalShapeFaceContact(
     { position: { x: 0, y: 0, z: 0 }, rotation: identity },
     face.outline,
   );
@@ -188,7 +188,7 @@ export function prepareBaseKneelPalm<Instant extends string>(
           : [bone],
     ),
   );
-  const centre = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+  const centre = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
     body.massModel,
   );
   const lean = prepareHumanTrunkPoseLean(body);
@@ -206,7 +206,7 @@ export function prepareBaseKneelPalm<Instant extends string>(
     upperArm ** 2 + forearm ** 2 +
     2 * upperArm * forearm * Math.cos(margin.value * Math.PI / 180),
   );
-  const ease = AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+  const ease = AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
 
   return withContactWarnings({ ...binding, value: place }, opening);
 
@@ -318,15 +318,15 @@ export function prepareBaseKneelPalm<Instant extends string>(
     const before: IAutoMovieResolvedBones = bones(openingPose);
     const feetAndKnees: IAutoMovieVector3[] = [];
     for (const [index, bone] of LEGS.entries()) {
-      const id: number = AutoMovieEngineBoneIndex[bone];
+      const id: number = AutoMovieCoreBoneIndex[bone];
       const entered: IAutoMovieResolvedBone = before[id]!;
       const placed: IAutoMovieResolvedBone = shown[id]!;
       const bearing: IAutoMovieVector3 | undefined = ground[index]!(shown);
       const clearance: number = (bearing?.y ?? Infinity) - height;
-      if (bearing === undefined || Math.abs(clearance) > AutoMovieEngineFilmTolerance.SITE ||
-          AutoMovieEngineVector3.distance(entered.worldPosition, placed.worldPosition) >
-            AutoMovieEngineFilmTolerance.SLIP ||
-          AutoMovieEngineQuaternion.angle(entered.worldRotation, placed.worldRotation) > ATTITUDE)
+      if (bearing === undefined || Math.abs(clearance) > AutoMovieCoreFilmTolerance.SITE ||
+          AutoMovieCoreVector3.distance(entered.worldPosition, placed.worldPosition) >
+            AutoMovieCoreFilmTolerance.SLIP ||
+          AutoMovieCoreQuaternion.angle(entered.worldRotation, placed.worldRotation) > ATTITUDE)
         return retain(refusal("base", "palm", { bone, clearance },
           "the palm hinge loses a retained knee or foot",
           "place the palm where the trunk can reach without moving its knee or foot supports", placed.worldPosition), observed.warnings);
@@ -336,25 +336,25 @@ export function prepareBaseKneelPalm<Instant extends string>(
     const site = facePoint(flat.point);
     const material = palmMaterial(shown, face.frame);
     const lowest: number = (palmGround(shown)?.y ?? -Infinity) - height;
-    if (site === undefined || AutoMovieEngineVector3.length(site.point) > AutoMovieEngineFilmTolerance.SITE ||
-        AutoMovieEngineVector3.dot(flat.normal, normal) > -Math.cos(ATTITUDE) ||
-        material === undefined || Math.abs(material.clearance) > AutoMovieEngineFilmTolerance.SITE ||
-        lowest < -AutoMovieEngineFilmTolerance.RIGID)
+    if (site === undefined || AutoMovieCoreVector3.length(site.point) > AutoMovieCoreFilmTolerance.SITE ||
+        AutoMovieCoreVector3.dot(flat.normal, normal) > -Math.cos(ATTITUDE) ||
+        material === undefined || Math.abs(material.clearance) > AutoMovieCoreFilmTolerance.SITE ||
+        lowest < -AutoMovieCoreFilmTolerance.RIGID)
       return retain(refusal("reach", "palm.site", {
-        site: pad.site, gap: site === undefined ? undefined : AutoMovieEngineVector3.length(site.point),
+        site: pad.site, gap: site === undefined ? undefined : AutoMovieCoreVector3.length(site.point),
         palm: material?.clearance, exterior: lowest,
       }, "the displayed palm does not land flat within its finite site",
       "place and face the pad where the palm and fingers can lie above the floor", flat.point), observed.warnings);
 
     const supportPoints: readonly IAutoMovieVector3[] = [...feetAndKnees, ...(material.patch ?? [material.point]).map(
-      (point): IAutoMovieVector3 => AutoMovieEngineVector3.add(
+      (point): IAutoMovieVector3 => AutoMovieCoreVector3.add(
         face.frame.position,
-        AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, point),
+        AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, point),
       ),
     )];
     const balanceCentre: IAutoMovieVector3 = centre(shown);
     const balanceMargin: number =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(supportPoints)(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassMargin(supportPoints)(
         balanceCentre,
       );
     if (balanceMargin < 0)

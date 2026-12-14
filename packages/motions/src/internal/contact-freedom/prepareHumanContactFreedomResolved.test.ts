@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionContactFreedomCylinder,
   IAutoMovieMotionContactFreedom,
@@ -13,12 +13,12 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
 import type { IHumanFrameReader } from "../reference-frames/IHumanFrameReader";
 import { prepareHumanContactFreedomResolved } from "./prepareHumanContactFreedomResolved";
 
-const IDENTITY: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+const IDENTITY: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
 // A 2 m run centred at (1, 0, 0) along world +Z, where a quarter turn about
 // -Y carries the run's +X.
 const RUN: IAutoMovieRigidTransform = {
   position: { x: 1, y: 0, z: 0 },
-  rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: -1, z: 0 })(90),
+  rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: -1, z: 0 })(90),
 };
 
 test("leaves the contact's projection on the run its slide to each end", (): void => {
@@ -41,7 +41,7 @@ test("states the run's direction in the hand's frame as the axis the hand rolls 
   const resolve: ReturnType<typeof prepareHumanContactFreedomResolved> = prepareHumanContactFreedomResolved(2, RUN);
   assert.ok(vclose(requireMotionValue(resolve(0, RUN.position, IDENTITY)).axis, { x: 0, y: 0, z: 1 }, 1e-12));
   // A hand turned a quarter about +X sees world +Z as its own +Y.
-  const hand: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
+  const hand: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
   assert.ok(vclose(requireMotionValue(resolve(0, RUN.position, hand)).axis, { x: 0, y: 1, z: 0 }, 1e-12));
 });
 

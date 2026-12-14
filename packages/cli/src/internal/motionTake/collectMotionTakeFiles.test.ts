@@ -12,10 +12,10 @@ const ESBUILD: string = path.resolve(__dirname, "../../../node_modules/esbuild")
 
 const FILM: string = [
   'import * as fs from "node:fs";',
-  'import { AutoMovieEngineText } from "@automovie/engine";',
+  'import { AutoMovieCoreText } from "@automovie/core";',
   'import fp from "lodash/fp";',
   'import { value } from "./util";',
-  "export const film = [fs, AutoMovieEngineText, fp, value];",
+  "export const film = [fs, AutoMovieCoreText, fp, value];",
   "",
 ].join("\n");
 
@@ -35,7 +35,7 @@ describe("collectMotionTakeFiles", () => {
       ]);
       // Builtins are no package; a subpath names its package.
       assert.deepEqual(collected.packages, [
-        { name: "@automovie/engine", issuer: "src/film.ts" },
+        { name: "@automovie/core", issuer: "src/film.ts" },
         { name: "lodash", issuer: "src/film.ts" },
       ]);
       // The extensionless spelling maps to the measured file.

@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
@@ -73,7 +73,7 @@ export function prepareHumanFlightLanding<Instant extends string>(
   const plane: number = support.value;
   if (props.on !== undefined && target !== undefined)
     for (const site of [target.left, target.right])
-      if (site?.type === "world" && Math.abs(site.transform.position.y - plane) > AutoMovieEngineFilmTolerance.SITE)
+      if (site?.type === "world" && Math.abs(site.transform.position.y - plane) > AutoMovieCoreFilmTolerance.SITE)
         return withContactWarnings(refuseFlightLanding("target", site, "the sole target must be on the named landing surface", context.offset + start), support);
   if (feet === "left" || feet === "right") {
     const other: AutoMovieHumanSide = feet === "left" ? "right" : "left";
@@ -121,7 +121,7 @@ export function prepareHumanFlightLanding<Instant extends string>(
   if (!rightReading.success) return withContactWarnings(rightReading, incoming, leftReading);
   const left = leftReading.value;
   const right = rightReading.value;
-  if (Math.abs(left.height - right.height) > AutoMovieEngineFilmTolerance.SITE)
+  if (Math.abs(left.height - right.height) > AutoMovieCoreFilmTolerance.SITE)
     return withContactWarnings(refuseFlightLanding("target", left.height - right.height, "both soles must touch the same level plane", context.offset + start), incoming, leftReading, rightReading);
   return withContactWarnings(
     prepareFlightLandingPart(context, {
@@ -140,11 +140,11 @@ export function prepareHumanFlightLanding<Instant extends string>(
   );
 
   function foot(side: AutoMovieHumanSide): IAutoMovieResult<IFlightLandingFoot, IAutoMovieMotionError, null> {
-    const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+    const bone: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
     const offset: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "sole")();
-    const shown: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const shown: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       bone.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, offset),
+      AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, offset),
     );
     const site: IAutoMovieMotionHumanBase.IFootTargets[AutoMovieHumanSide] | undefined = target?.[side];
     if (site !== undefined && site.type !== "world")
@@ -152,11 +152,11 @@ export function prepareHumanFlightLanding<Instant extends string>(
     const frame: IAutoMovieRigidTransform = site === undefined
       ? { position: { ...shown, y: plane }, rotation: bone.worldRotation }
       : site.transform;
-    if (isLevelFlightSupport(frame) && AutoMovieEngineVector3.distance(shown, frame.position) <= AutoMovieEngineFilmTolerance.SITE)
+    if (isLevelFlightSupport(frame) && AutoMovieCoreVector3.distance(shown, frame.position) <= AutoMovieCoreFilmTolerance.SITE)
       return { success: true, value: {
-        ankle: AutoMovieEngineVector3.subtract(
+        ankle: AutoMovieCoreVector3.subtract(
           frame.position,
-          AutoMovieEngineQuaternion.rotateVector(frame.rotation, offset),
+          AutoMovieCoreQuaternion.rotateVector(frame.rotation, offset),
         ),
         rotation: frame.rotation,
         height: frame.position.y,
@@ -165,9 +165,9 @@ export function prepareHumanFlightLanding<Instant extends string>(
     const suffix: "Left" | "Right" = side === "left" ? "Left" : "Right";
     const ball: IAutoMovieVector3 = point(`ball${suffix}`);
     const heel: IAutoMovieVector3 = point(`heel${suffix}`);
-    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(bone.worldRotation),
-      AutoMovieEngineVector3.subtract(ball, bone.worldPosition),
+    const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(bone.worldRotation),
+      AutoMovieCoreVector3.subtract(ball, bone.worldPosition),
     );
     const flat: IAutoMovieQuaternion = site === undefined
       ? prepareHumanFootRotation(humanFootHeading(bone.worldRotation), 0)(0)
@@ -177,26 +177,26 @@ export function prepareHumanFlightLanding<Instant extends string>(
       : site.transform.position.y;
     const contact: IAutoMovieVector3 = site === undefined
       ? { ...ball, y: plane }
-      : AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.subtract(
+      : AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.subtract(
             site.transform.position,
-            AutoMovieEngineQuaternion.rotateVector(flat, offset),
+            AutoMovieCoreQuaternion.rotateVector(flat, offset),
           ),
-          AutoMovieEngineQuaternion.rotateVector(flat, local),
+          AutoMovieCoreQuaternion.rotateVector(flat, local),
         );
-    const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const ankle: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       contact,
-      AutoMovieEngineQuaternion.rotateVector(flat, local),
+      AutoMovieCoreQuaternion.rotateVector(flat, local),
     );
-    const sole: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const sole: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       ankle,
-      AutoMovieEngineQuaternion.rotateVector(flat, offset),
+      AutoMovieCoreQuaternion.rotateVector(flat, offset),
     );
     if (
       !isLevelFlightSupport({ position: sole, rotation: flat }) ||
-      AutoMovieEngineVector3.distance(ball, contact) > AutoMovieEngineFilmTolerance.SITE ||
-      Math.abs(sole.y - height) > AutoMovieEngineFilmTolerance.SITE ||
-      heel.y < height - AutoMovieEngineFilmTolerance.SITE
+      AutoMovieCoreVector3.distance(ball, contact) > AutoMovieCoreFilmTolerance.SITE ||
+      Math.abs(sole.y - height) > AutoMovieCoreFilmTolerance.SITE ||
+      heel.y < height - AutoMovieCoreFilmTolerance.SITE
     )
       return refuseFlightLanding("target", frame.position, `the displayed ${side} sole, or its ball with the heel raised, must arrive on a level world target`, context.offset + start, ball);
     return {
@@ -212,8 +212,8 @@ export function prepareHumanFlightLanding<Instant extends string>(
 
   function point(socket: `${"ball" | "heel"}${"Left" | "Right"}`): IAutoMovieVector3 {
     const frame: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets[socket];
-    return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(
-      bones[AutoMovieEngineBoneIndex[frame.bone]]!,
+    return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(
+      bones[AutoMovieCoreBoneIndex[frame.bone]]!,
     );
   }
 }

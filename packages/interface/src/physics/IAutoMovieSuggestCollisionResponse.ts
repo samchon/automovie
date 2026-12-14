@@ -7,17 +7,17 @@ import type { IAutoMovieImpactBodyState } from "./IAutoMovieImpactBodyState";
  * Suggest how a collision resolves: run {@link resolveImpact} for the impulse,
  * bridge it to a recoil push, and (when a struck `chain` + `skeleton` are
  * given) bound that push by joint ROM into a flinch pose via
- * {@link AutoMovieEnginePhysics.prepareImpactRecoil}.
+ * {@link AutoMovieCorePhysics.prepareImpactRecoil}.
  */
 export namespace IAutoMovieSuggestCollisionResponse {
   /**
    * Suggest how a collision resolves: run {@link resolveImpact} for the
    * impulse, bridge it to a recoil push, and (when a struck `chain` +
    * `skeleton` are given) bound that push by joint ROM into a flinch pose via
-   * {@link AutoMovieEnginePhysics.prepareImpactRecoil}. This is the reusable
+   * {@link AutoMovieCorePhysics.prepareImpactRecoil}. This is the reusable
    * core the pipeline (and {@link detectBodyCollision}) attaches to a contact
    * warning; it wires together resolveImpact and
-   * AutoMovieEnginePhysics.prepareImpactRecoil.
+   * AutoMovieCorePhysics.prepareImpactRecoil.
    */
   export interface IProps {
     /** The struck actor's colliding body (mass, velocity, material). */
@@ -34,7 +34,7 @@ export namespace IAutoMovieSuggestCollisionResponse {
     skeleton?: IAutoMovieSkeleton;
     /**
      * Flinch falloff down the chain. Defaults to the default of
-     * `AutoMovieEnginePhysics.prepareImpactRecoil`.
+     * `AutoMovieCorePhysics.prepareImpactRecoil`.
      */
     falloff?: number;
   }

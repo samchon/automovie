@@ -114,15 +114,15 @@ export async function readDeliveryDecode(
     return { video: { success: false, type: "missing" }, ...inventory };
 
   const {
-    AutoMovieEngineFrameClock,
-  }: typeof import("@automovie/engine") = await import("@automovie/engine");
+    AutoMovieCoreFrameClock,
+  }: typeof import("@automovie/core") = await import("@automovie/core");
   const first: IFrame | undefined = frames[0];
   const last: IFrame | undefined = frames.at(-1);
   if (
     malformed ||
     videoIndex === undefined ||
     !Number.isSafeInteger(videoIndex) ||
-    !AutoMovieEngineFrameClock.isRatio(timeBase) ||
+    !AutoMovieCoreFrameClock.isRatio(timeBase) ||
     first === undefined ||
     last === undefined
   )
@@ -135,7 +135,7 @@ export async function readDeliveryDecode(
       ...inventory,
     };
 
-  const step: number | null = AutoMovieEngineFrameClock.ticksPerFrame(
+  const step: number | null = AutoMovieCoreFrameClock.ticksPerFrame(
     timeBase,
     expected.frameRate,
   );
@@ -145,7 +145,7 @@ export async function readDeliveryDecode(
     frames.every(
       (frame: IFrame, index: number): boolean =>
         frame.index === index &&
-        frame.pts === AutoMovieEngineFrameClock.boundary(index, step) &&
+        frame.pts === AutoMovieCoreFrameClock.boundary(index, step) &&
         frame.duration === step,
     );
   const observations: IAutoMovieDeliveryContentAudit.IObservation[] | undefined =

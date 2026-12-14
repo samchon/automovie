@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieQuaternion,
@@ -57,11 +57,11 @@ export function prepareAimedFrameTarget(
       const end: ReturnType<HumanFrameAtResult> = aim(film, input);
       if (!end.success) return withContactWarnings(end, start);
       const point: IAutoMovieVector3 = start.value.position;
-      const direction: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const direction: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         end.value.position,
         point,
       );
-      if (AutoMovieEngineVector3.length(direction) === 0)
+      if (AutoMovieCoreVector3.length(direction) === 0)
         return withContactWarnings(refuseHumanMotion({
           kind: "parameter",
           axis: "target.toward",
@@ -70,16 +70,16 @@ export function prepareAimedFrameTarget(
           reason: "the aim origin and destination coincide",
           fix: "give the aim a destination apart from its origin",
         }, fixed ? undefined : film), start, end);
-      const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(direction);
+      const y: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(direction);
       const rollFrame: ReturnType<HumanFrameAtResult> = guide(film, input);
       if (!rollFrame.success) return withContactWarnings(rollFrame, start, end);
       const rotation: IAutoMovieQuaternion = rollFrame.value.rotation;
-      const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         rotation,
         { x: 0, y: 0, z: 1 },
       );
       const projected: IAutoMovieVector3 = squareHumanFrameVector(forward, y);
-      if (AutoMovieEngineVector3.length(projected) < AIM_ROLL_SINE)
+      if (AutoMovieCoreVector3.length(projected) < AIM_ROLL_SINE)
         return withContactWarnings(refuseHumanMotion({
           kind: "parameter",
           axis: "target.roll",
@@ -93,7 +93,7 @@ export function prepareAimedFrameTarget(
         value: frameHumanSurface(
           point,
           y,
-          AutoMovieEngineVector3.normalize(projected),
+          AutoMovieCoreVector3.normalize(projected),
         ),
       }, start, end);
     }, fixed ? performer : undefined);

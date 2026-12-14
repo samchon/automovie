@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineSkinning,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreSkinning,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieSkinJoint,
@@ -40,19 +40,19 @@ export function createHumanSkinInstance(
       ],
     ),
   );
-  const resolvePose = AutoMovieEngineKinematics.prepareResolvePose(
+  const resolvePose = AutoMovieCoreKinematics.prepareResolvePose(
     prepared.skeleton,
     prepared.jointAxes,
     prepared.restFrames,
   );
-  const skinInto = AutoMovieEngineSkinning.prepareSkinMeshInto(
+  const skinInto = AutoMovieCoreSkinning.prepareSkinMeshInto(
     prepared.bodyMesh,
     prepared.restBones,
   );
   const targets: readonly IAutoMovieMeshMorphTarget[] =
     prepared.bodyMesh.targets ?? [];
   const readDrivenMorphs =
-    AutoMovieEngineSkinning.prepareMorphTargetWeights(targets);
+    AutoMovieCoreSkinning.prepareMorphTargetWeights(targets);
   const targetIndexByName: Map<string, number> = new Map(
     targets.map(
       (t: IAutoMovieMeshMorphTarget, index: number): [string, number] => [
@@ -191,7 +191,7 @@ export function createHumanSkinInstance(
         z: pRest.worldPosition.z + restOff.z,
       };
       const restRot = mulQuat(pRest.worldRotation, helper.rest.rotation);
-      const localRot = AutoMovieEngineSkinning.resolveRollHelperRotation(
+      const localRot = AutoMovieCoreSkinning.resolveRollHelperRotation(
         sRest.localRotation,
         sPosed.localRotation,
         helper,

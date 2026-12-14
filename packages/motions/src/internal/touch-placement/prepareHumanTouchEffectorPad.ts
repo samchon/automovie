@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -35,8 +35,8 @@ export function prepareHumanTouchEffectorPad(
     prepareHumanTouchEffectorLocal(body, side);
   const hand: number =
     side === "left"
-      ? AutoMovieEngineBoneIndex.leftHand
-      : AutoMovieEngineBoneIndex.rightHand;
+      ? AutoMovieCoreBoneIndex.leftHand
+      : AutoMovieCoreBoneIndex.rightHand;
   const boneOf: ReturnType<typeof humanHandPrepareBone> =
     humanHandPrepareBone(side);
   const distanceOf: ReturnType<typeof prepareHumanCollidersDistance> =
@@ -47,7 +47,7 @@ export function prepareHumanTouchEffectorPad(
     if (effector.tool !== undefined || effector.surface === "wrist") return 0;
     const own: AutoMovieHumanoidBone = boneOf(effector.surface);
     const rest: IAutoMovieVector3 | undefined =
-      body.rest[AutoMovieEngineBoneIndex[own]];
+      body.rest[AutoMovieCoreBoneIndex[own]];
 
     // A rig without the bone, or a profile with no collider on it, has no
     // skin there to stand off.
@@ -64,10 +64,10 @@ export function prepareHumanTouchEffectorPad(
       {
         bone: own,
         worldPosition: rest,
-        worldRotation: AutoMovieEngineQuaternion.identity(),
+        worldRotation: AutoMovieCoreQuaternion.identity(),
       } as IAutoMovieResolvedBone,
     ]);
-    const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const at: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       body.rest[hand]!,
       localOf(effector).value.point,
     );

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineRomTolerance,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreRomTolerance,
+} from "@automovie/core";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieClampPose,
@@ -141,7 +141,7 @@ export function standRelaxedSolve(
   const limits: number[] = [];
   for (const bone of ["leftUpperArm", "rightUpperArm"] as const) {
     const range: IAutoMovieAngleRange | null | undefined =
-      AutoMovieEngineKinematics.getConstraint(
+      AutoMovieCoreKinematics.getConstraint(
         bone,
         readHumanBone(body, bone)?.constraint ?? null,
       )?.abduction;
@@ -167,11 +167,11 @@ export function standRelaxedSolve(
       reason: "The forearms or hands cannot clear the body in the shoulders' hanging ranges",
       fix: "give the shoulders enough range for the arms and hands to hang clear",
     });
-  const abduction: number = AutoMovieEngineMath.bracketedBisection(
+  const abduction: number = AutoMovieCoreMath.bracketedBisection(
     sinks,
     0,
     high,
-    AutoMovieEngineRomTolerance,
+    AutoMovieCoreRomTolerance,
   );
   const angles: ReturnType<typeof hanging> = hanging(abduction);
   for (const bone of ["leftUpperArm", "rightUpperArm"] as const) {

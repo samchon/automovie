@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanDigit,
   AutoMovieHumanoidBone,
@@ -45,7 +45,7 @@ export function handChord<Instant extends string>(
         reason: `an earlier key of the chord uses ${digit} too`,
         fix: "give each key its own digit",
       }, filmTime);
-    if (!AutoMovieEngineKinematics.humanoidDigitBones(digit).every(
+    if (!AutoMovieCoreKinematics.humanoidDigitBones(digit).every(
       (bone: AutoMovieHumanoidBone): boolean => context.body.topology.reachableBones.includes(bone),
     ))
       return refuseHumanMotion({

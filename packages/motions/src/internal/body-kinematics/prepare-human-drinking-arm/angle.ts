@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieQuaternion,
@@ -19,16 +19,16 @@ export function angle(
   reached: IAutoMovieQuaternion,
   goal: IAutoMovieHumanLimbGoal,
 ): number {
-  const asked: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(
-      AutoMovieEngineQuaternion.normalize(goal.rotation!),
+  const asked: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(
+      AutoMovieCoreQuaternion.normalize(goal.rotation!),
     ),
     { x: 0, y: 1, z: 0 },
   );
   return degrees(
-    AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.normalize(reached),
+    AutoMovieCoreVector3.normalize(
+      AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.normalize(reached),
         asked,
       ),
     ).y,

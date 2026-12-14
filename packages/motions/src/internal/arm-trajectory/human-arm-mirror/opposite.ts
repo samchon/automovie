@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 import { OPPOSITES } from "./OPPOSITES";
@@ -18,6 +18,6 @@ export function opposite(bone: string): string;
 
 export function opposite(bone: string): string {
   const index: number | undefined =
-    AutoMovieEngineBoneIndex[bone as AutoMovieHumanoidBone];
+    AutoMovieCoreBoneIndex[bone as AutoMovieHumanoidBone];
   return index === undefined ? otherSide(bone) : OPPOSITES[index]!;
 }

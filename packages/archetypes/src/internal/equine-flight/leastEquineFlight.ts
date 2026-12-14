@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
@@ -107,7 +107,7 @@ export function leastEquineFlight(
           launch = Math.max(
             launch,
             tau > 0
-              ? (need + (AutoMovieEngineGravity.STANDARD * tau * tau) / 2) /
+              ? (need + (AutoMovieCoreGravity.STANDARD * tau * tau) / 2) /
                   (push / 2 + tau)
               : (2 * need) / (push * ((push + tau) / push) ** 2),
           );
@@ -120,18 +120,18 @@ export function leastEquineFlight(
       });
     }
   }
-  const b: number = AutoMovieEngineGravity.STANDARD * absorb - 2 * launch;
+  const b: number = AutoMovieCoreGravity.STANDARD * absorb - 2 * launch;
   const level: number =
     (-b +
       Math.sqrt(
-        b * b + 4 * AutoMovieEngineGravity.STANDARD * launch * (push + absorb),
+        b * b + 4 * AutoMovieCoreGravity.STANDARD * launch * (push + absorb),
       )) /
-    (2 * AutoMovieEngineGravity.STANDARD);
+    (2 * AutoMovieCoreGravity.STANDARD);
 
   // The trunk's turn lifts the forehand early and the hindquarters late; the least flight that clears with it lies between the unheld one and the level bound.
   function clears(flight: number): boolean {
     const speed: number =
-      (AutoMovieEngineGravity.STANDARD * flight * (flight + absorb)) /
+      (AutoMovieCoreGravity.STANDARD * flight * (flight + absorb)) /
       (2 * flight + push + absorb);
     return limits.every((limit: IEquineFlightLimit): boolean =>
       [limit.first, (limit.first + limit.last) / 2, limit.last].every(
@@ -146,7 +146,7 @@ export function leastEquineFlight(
             (tau < 0
               ? (speed * push * pushed * pushed) / 2
               : speed * (push / 2 + tau) -
-                (AutoMovieEngineGravity.STANDARD * tau * tau) / 2) +
+                (AutoMovieCoreGravity.STANDARD * tau * tau) / 2) +
               limit.up * (Math.cos(angle) - 1) +
               limit.ahead * Math.sin(angle) >=
             limit.need
@@ -183,13 +183,13 @@ export function leastEquineFlight(
     )!;
     const foothold: number =
       plan.at(touch).distance +
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(
           AutoMovieArchetypeFrame.compose(landed.placement, hoof.transform!)
             .translation,
           landed.placement.translation,
         ),
-        AutoMovieEngineQuaternion.rotateVector(landed.placement.rotation, {
+        AutoMovieCoreQuaternion.rotateVector(landed.placement.rotation, {
           x: 0,
           y: 0,
           z: 1,

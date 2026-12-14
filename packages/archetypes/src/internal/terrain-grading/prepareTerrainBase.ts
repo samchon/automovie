@@ -1,4 +1,4 @@
-import { AutoMovieEngineRandom, AutoMovieEngineSpace } from "@automovie/engine";
+import { AutoMovieCoreRandom, AutoMovieCoreSpace } from "@automovie/core";
 import type {
   IAutoMovieEnvironmentModule,
   IAutoMovieHeightRule,
@@ -39,9 +39,9 @@ export function prepareTerrainBase(
       reason: `Terrain "${context.id}" requires positive rolling amplitude and wavelength.`,
       fix: "Choose a positive amplitude and wavelength in metres.",
     });
-    const random: ReturnType<typeof AutoMovieEngineRandom.createRandom> =
-      AutoMovieEngineRandom.createRandom(
-        AutoMovieEngineRandom.deriveSeed(String(context.seed ?? 0), "terrain"),
+    const random: ReturnType<typeof AutoMovieCoreRandom.createRandom> =
+      AutoMovieCoreRandom.createRandom(
+        AutoMovieCoreRandom.deriveSeed(String(context.seed ?? 0), "terrain"),
       );
     const phaseX: number = 2 * Math.PI * random.float(0);
     const phaseZ: number = 2 * Math.PI * random.float(1);
@@ -73,7 +73,7 @@ export function prepareTerrainBase(
           slopeZ: relief.slope.risePerZ,
         };
   const height: (x: number, z: number) => number =
-    AutoMovieEngineSpace.prepareSurfaceHeightAt({ height: rule });
+    AutoMovieCoreSpace.prepareSurfaceHeightAt({ height: rule });
   const value: ITerrainBase = {
     rule,
     pitch: Infinity,

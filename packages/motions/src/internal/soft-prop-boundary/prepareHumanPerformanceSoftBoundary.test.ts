@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieIndexedSoftCloth,
   IAutoMovieMotionHumanProp,
@@ -57,13 +57,13 @@ describe("prepareHumanPerformanceSoftBoundary", async () => {
     const bones = () => (k: number): IAutoMovieResolvedBones => {
       const list: IAutoMovieResolvedBone[] = [];
       const id = { x: 0, y: 0, z: 0, w: 1 };
-      list[AutoMovieEngineBoneIndex.leftUpperArm] = {
+      list[AutoMovieCoreBoneIndex.leftUpperArm] = {
         bone: "leftUpperArm",
         localRotation: id,
         worldRotation: id,
         worldPosition: { x: 0.2, y: 1.4, z: k * 0.1 },
       };
-      list[AutoMovieEngineBoneIndex.leftLowerArm] = {
+      list[AutoMovieCoreBoneIndex.leftLowerArm] = {
         bone: "leftLowerArm",
         localRotation: id,
         worldRotation: id,

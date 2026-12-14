@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieMotionHumanPreparedTrack,
@@ -28,7 +28,7 @@ export function prepareAuthoredLimbPoint(
         : [],
   );
   const active: (t: number) => IAuthoredLimbPoint | undefined =
-    AutoMovieEngineKeyframeSearch.prepareFirstContaining(tracks.reverse());
+    AutoMovieCoreKeyframeSearch.prepareFirstContaining(tracks.reverse());
   return (t: number): IAutoMovieVector3 | undefined => {
     const local: number = t - offset;
     return active(local)?.point(local);

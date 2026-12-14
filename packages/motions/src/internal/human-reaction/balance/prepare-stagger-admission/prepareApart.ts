@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieVector3,
@@ -50,12 +50,12 @@ export function prepareApart(
     readonly [IWalkLegCapsulesCapsule | undefined, IWalkLegCapsulesCapsule | undefined]
   > = {
     left: [
-      capsules[AutoMovieEngineBoneIndex.leftUpperLeg],
-      capsules[AutoMovieEngineBoneIndex.leftLowerLeg],
+      capsules[AutoMovieCoreBoneIndex.leftUpperLeg],
+      capsules[AutoMovieCoreBoneIndex.leftLowerLeg],
     ],
     right: [
-      capsules[AutoMovieEngineBoneIndex.rightUpperLeg],
-      capsules[AutoMovieEngineBoneIndex.rightLowerLeg],
+      capsules[AutoMovieCoreBoneIndex.rightUpperLeg],
+      capsules[AutoMovieCoreBoneIndex.rightLowerLeg],
     ],
   };
   return (ground: IWalkReachGround, feet: Record<AutoMovieHumanSide, IWalkFootEnd>): boolean => {
@@ -69,29 +69,29 @@ export function prepareApart(
       const ankle: IAutoMovieVector3 = foot.ankle;
       const d: number = Math.max(
         1e-9,
-        AutoMovieEngineVector3.distance(hip, ankle),
+        AutoMovieCoreVector3.distance(hip, ankle),
       );
-      const n: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(ankle, hip),
+      const n: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.subtract(ankle, hip),
         1 / d,
       );
       const x: number = Math.min(
         thigh,
         Math.max(-thigh, (lengths + d ** 2) / (2 * d)),
       );
-      const pole: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const pole: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         poles[side](ground.root, ground.yaw, humanFootHeading(foot.rotation)),
         hip,
       );
-      const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const off: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         pole,
-        AutoMovieEngineVector3.scale(n, AutoMovieEngineVector3.dot(pole, n)),
+        AutoMovieCoreVector3.scale(n, AutoMovieCoreVector3.dot(pole, n)),
       );
-      const size: number = AutoMovieEngineVector3.length(off);
-      const knee: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(hip, AutoMovieEngineVector3.scale(n, x)),
+      const size: number = AutoMovieCoreVector3.length(off);
+      const knee: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.add(hip, AutoMovieCoreVector3.scale(n, x)),
         size > 1e-9
-          ? AutoMovieEngineVector3.scale(
+          ? AutoMovieCoreVector3.scale(
               off,
               Math.sqrt(Math.max(0, thighSquared - x ** 2)) / size,
             )
@@ -103,17 +103,17 @@ export function prepareApart(
         [lower, knee, ankle],
       ] as const) {
         if (capsule === undefined) return false;
-        const dir: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.subtract(to, from),
+        const dir: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+          AutoMovieCoreVector3.subtract(to, from),
         );
         parts[side].push({
-          from: AutoMovieEngineVector3.add(
+          from: AutoMovieCoreVector3.add(
             from,
-            AutoMovieEngineVector3.scale(dir, capsule.lo),
+            AutoMovieCoreVector3.scale(dir, capsule.lo),
           ),
-          to: AutoMovieEngineVector3.add(
+          to: AutoMovieCoreVector3.add(
             from,
-            AutoMovieEngineVector3.scale(dir, capsule.hi),
+            AutoMovieCoreVector3.scale(dir, capsule.hi),
           ),
           radius: capsule.radius,
         });
@@ -122,7 +122,7 @@ export function prepareApart(
     for (const one of parts.left)
       for (const other of parts.right)
         if (
-          AutoMovieEngineMath.segmentSegmentDistance(
+          AutoMovieCoreMath.segmentSegmentDistance(
             one.from,
             one.to,
             other.from,

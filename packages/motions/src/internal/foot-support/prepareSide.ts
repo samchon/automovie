@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
@@ -27,10 +27,10 @@ export function prepareSide(
   const sockets = prepareHumanFootSockets(body, side);
   const frames = HumanFootOutline(body, side).map(
     (frame: IAutoMovieHumanoidSurfaces.IFrame) => ({
-      point: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      point: AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
         frame,
       ),
-      index: AutoMovieEngineBoneIndex[frame.bone],
+      index: AutoMovieCoreBoneIndex[frame.bone],
     }),
   );
   return {

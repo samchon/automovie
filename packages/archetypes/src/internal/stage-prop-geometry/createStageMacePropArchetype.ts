@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeStageMaceProp } from "../../props/AutoMovieArchetypeStageMaceProp";
@@ -22,7 +22,7 @@ export function createStageMacePropArchetype(
       builder.ball(
         "ornament",
         radius,
-        AutoMovieEngineVector3.create(0, height - radius, 0),
+        AutoMovieCoreVector3.create(0, height - radius, 0),
         {
           color: "#968ccc",
         },

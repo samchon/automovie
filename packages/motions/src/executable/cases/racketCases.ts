@@ -1,9 +1,9 @@
 import { AutoMovieArchetypeGolfClub } from "@automovie/archetypes";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanRacketPosition,
@@ -138,7 +138,7 @@ export function* racketCases(
       const bonesOf: ReturnType<typeof performance.bones> =
         performance.bones("a");
       function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return bonesOf(t)[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+        return bonesOf(t)[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
       }
       function width(t: number): number {
         return Math.abs(at(t, "leftFoot").x - at(t, "rightFoot").x);
@@ -174,7 +174,7 @@ export function* racketCases(
           const h: number = 1 / 240;
           for (let t: number = h; t <= performance.end + 1e-9; t += h) {
             const speed: number =
-              AutoMovieEngineVector3.distance(
+              AutoMovieCoreVector3.distance(
                 at(t, "rightHand"),
                 at(t - h, "rightHand"),
               ) / h;
@@ -195,8 +195,8 @@ export function* racketCases(
           verdicts.push(
             everydayVerdicts.within(
               "fists apart on the handle",
-              AutoMovieEngineVector3.length(
-                AutoMovieEngineVector3.subtract(
+              AutoMovieCoreVector3.length(
+                AutoMovieCoreVector3.subtract(
                   at(mid, "leftHand"),
                   at(mid, "rightHand"),
                 ),
@@ -247,27 +247,27 @@ export function* racketCases(
         }
         case "golfAddress": {
           const mid: number = ready;
-          const trunk: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          const trunk: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
             at(mid, "neck"),
             at(mid, "hips"),
           );
           const lean: number =
-            (Math.acos(trunk.y / AutoMovieEngineVector3.length(trunk)) * 180) /
+            (Math.acos(trunk.y / AutoMovieCoreVector3.length(trunk)) * 180) /
             Math.PI;
           verdicts.push({
             name: "trunk 25 to 45 deg from the vertical",
             passed: lean >= 25 && lean <= 45,
             detail: `${lean.toFixed(1)} deg`,
           });
-          const shoulders: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.add(
+          const shoulders: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+            AutoMovieCoreVector3.add(
               at(mid, "leftUpperArm"),
               at(mid, "rightUpperArm"),
             ),
             0.5,
           );
-          const hands: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.add(
+          const hands: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+            AutoMovieCoreVector3.add(
               at(mid, "leftHand"),
               at(mid, "rightHand"),
             ),
@@ -367,14 +367,14 @@ function racketCaseSetup(
   kind: IAutoMovieMotionHumanRacket.Kind,
 ): IAutoMovieResult<IRacketCaseSetup, IAutoMovieArchetypeError, null> {
   const m = body.measure;
-  const rotation = AutoMovieEngineQuaternion.identity();
+  const rotation = AutoMovieCoreQuaternion.identity();
   const position = (x: number, y: number, z: number): IAutoMovieMotionFrameTarget => ({
     type: "world",
     transform: { position: { x, y, z }, rotation },
   });
   if (kind === "splitStep") {
-    const left = body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
-    const right = body.rest[AutoMovieEngineBoneIndex.rightFoot]!;
+    const left = body.rest[AutoMovieCoreBoneIndex.leftFoot]!;
+    const right = body.rest[AutoMovieCoreBoneIndex.rightFoot]!;
     const stance = 0.55 * m.shoulderHalfWidth;
     const standing: IAutoMovieMotionHumanExerciseKey.IKey = {
       yaw: 0,
@@ -447,11 +447,11 @@ function racketCaseSetup(
   const putter = AutoMovieArchetypeGolfClub.create({ kind: "putter" });
   if (!putter.success) return { ...putter, value: null };
   const model = putter.value;
-  const tilt = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+  const tilt = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
     -22,
   );
   const localGrip = model.affordance("primaryGrip").frame.translation;
-  const root = AutoMovieEngineQuaternion.rotateVector(tilt, localGrip);
+  const root = AutoMovieCoreQuaternion.rotateVector(tilt, localGrip);
   const address: IAutoMovieRigidTransform = {
     position: { x: -root.x, y: 0.015, z: 0.21 * m.stature - root.z },
     rotation: tilt,

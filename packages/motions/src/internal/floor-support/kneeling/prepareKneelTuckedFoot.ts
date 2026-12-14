@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -38,8 +38,8 @@ export function prepareKneelTuckedFoot(
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const dorsiflexion: number = required(`${side}Foot`, "flexion");
   const extension: number = required(`${side}Toes`, "flexion");
-  const toe: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(
+  const toe: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(
       prepareHumanFootOffset(body, side, "toe")(),
       prepareHumanFootOffset(body, side, "mtp")(),
     ),
@@ -60,9 +60,9 @@ export function prepareKneelTuckedFoot(
         floor +
         toe * Math.sin((Math.max(0, pitch - extension) * Math.PI) / 180);
       return (d: number): IAutoMovieVector3 => ({
-        ...AutoMovieEngineVector3.subtract(
+        ...AutoMovieCoreVector3.subtract(
           kneeAt,
-          AutoMovieEngineVector3.scale(forward, d),
+          AutoMovieCoreVector3.scale(forward, d),
         ),
         y: height,
       });
@@ -90,8 +90,8 @@ export function prepareKneelTuckedFoot(
       for (let i: number = 0; i < 40; i++) {
         const mid: number = (lo + hi) / 2;
         if (
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(pivot(at(mid)).ankle, kneeAt),
+          AutoMovieCoreVector3.length(
+            AutoMovieCoreVector3.subtract(pivot(at(mid)).ankle, kneeAt),
           ) < m.shank
         )
           lo = mid;

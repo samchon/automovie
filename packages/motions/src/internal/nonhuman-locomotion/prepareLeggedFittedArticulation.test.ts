@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -13,7 +13,7 @@ import { prepareLeggedFittedArticulation } from "./prepareLeggedFittedArticulati
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const REACH: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 
-const ABOUT_UP: (degrees: number) => IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(UP);
+const ABOUT_UP: (degrees: number) => IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(UP);
 
 /** A one-link limb turning about +Y by `angle(t)` degrees, its sole 1 m out. */
 function limb(
@@ -34,13 +34,13 @@ function limb(
       },
       goal: (t: number) => ({
         target: {
-          ...AutoMovieEngineQuaternion.rotateVector(turn(t), REACH),
+          ...AutoMovieCoreQuaternion.rotateVector(turn(t), REACH),
           y: offset,
         },
         rotation: turn(t),
       }),
       sample: (_t: number, rotations: readonly IAutoMovieQuaternion[]): IAutoMovieRigidTransform => ({
-        position: AutoMovieEngineQuaternion.rotateVector(rotations[0]!, REACH),
+        position: AutoMovieCoreQuaternion.rotateVector(rotations[0]!, REACH),
         rotation: rotations[0]!,
       }),
     },
@@ -55,7 +55,7 @@ describe("prepareLeggedFittedArticulation", () => {
     assert.ok(fitted.success);
     assert.deepEqual(fits, [0, 1]);
     for (const t of [0, 0.3, 0.5, 1]) {
-      const sole: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const sole: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         fitted.value(t)[0]!,
         REACH,
       );

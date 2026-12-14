@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanEntryState,
@@ -47,21 +47,21 @@ export function continuedPlane(
     return entryRefusal("a sliding entry needs both soles bearing on a fixed inclined plane", entry.time, requested.position);
 
   const plane: IAutoMovieRigidTransform = left.support.frame;
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     plane.rotation,
     UP,
   );
   for (const frame of [right.support.frame, requested]) {
-    const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const direction: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       frame.rotation,
       UP,
     );
-    const separation: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(frame.position, plane.position),
+    const separation: number = AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(frame.position, plane.position),
       normal,
     );
-    if (AutoMovieEngineVector3.dot(direction, normal) < Math.cos(REFINEMENT_RADIANS) ||
-      Math.abs(separation) > AutoMovieEngineFilmTolerance.REFINEMENT)
+    if (AutoMovieCoreVector3.dot(direction, normal) < Math.cos(REFINEMENT_RADIANS) ||
+      Math.abs(separation) > AutoMovieCoreFilmTolerance.REFINEMENT)
       return planeRefusal("a sliding entry needs the same fixed bearing plane", frame, entry.time, requested.position);
   }
   return { success: true, value: plane };

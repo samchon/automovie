@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
@@ -48,7 +48,7 @@ export function preparePoleVaultLinks(
     );
     const rest: IAutoMovieRigidTransform = {
       position,
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
     };
     if (owner === undefined) return { rest };
     const found: number = ids.indexOf(owner.id);
@@ -58,7 +58,7 @@ export function preparePoleVaultLinks(
     return {
       rest,
       owner: slot,
-      at: AutoMovieEngineRigidTransform.prepareRelative(readPoleVaultHingeFrame(owner))(rest),
+      at: AutoMovieCoreRigidTransform.prepareRelative(readPoleVaultHingeFrame(owner))(rest),
     };
   });
   const site: IAutoMovieMotionHumanProp["articulateSite"] =
@@ -85,7 +85,7 @@ export function preparePoleVaultLinks(
     );
     if (model?.success === false)
       return { success: false, value: null, errors: model.errors.map(locate), warnings };
-    const frames: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose>[] = [];
+    const frames: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose>[] = [];
     for (const [slot, id] of ids.entries()) {
       const posed: IAutoMovieAffordance | undefined = model?.value.affordances[posedSlots[slot]!];
       const found: IAutoMovieAffordance | undefined = links[slot] ??
@@ -101,7 +101,7 @@ export function preparePoleVaultLinks(
           fix: "stage a pole with readable articulated links",
         }, filmTime), warnings };
       frames.push(
-        AutoMovieEngineRigidTransform.prepareCompose(
+        AutoMovieCoreRigidTransform.prepareCompose(
           readPoleVaultHingeFrame(found),
         ),
       );

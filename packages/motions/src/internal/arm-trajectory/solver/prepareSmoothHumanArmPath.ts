@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import type { IHumanArmPathSmoothingSpace } from "./IHumanArmPathSmoothingSpace";
 import type {
@@ -416,7 +416,7 @@ function prepareSnap(
   threshold: number,
 ): (d: number) => ISnap {
   const atOrAfter: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
       dists.length,
       (index: number): number => dists[index]!,
     );

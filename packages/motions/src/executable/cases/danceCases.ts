@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -101,7 +101,7 @@ export function* danceCases(
       const bones = performance.bones("a");
       // A bone's forward yaw, degrees, positive toward the performer's left.
       function yaw(t: number, bone: number): number {
-        const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        const ahead: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
           bones(t)[bone]!.worldRotation,
           { x: 0, y: 0, z: 1 },
         );
@@ -112,7 +112,7 @@ export function* danceCases(
       const lead: number = Math.min(
         ...landings.slice(0, -1).map((t: number): number => {
           const ahead: number =
-            yaw(t, AutoMovieEngineBoneIndex.head) - yaw(t, AutoMovieEngineBoneIndex.hips);
+            yaw(t, AutoMovieCoreBoneIndex.head) - yaw(t, AutoMovieCoreBoneIndex.hips);
           return -(((ahead % 360) + 540) % 360 - 180);
         }),
       );
@@ -122,13 +122,13 @@ export function* danceCases(
         kind === "spin" ? ["leftHand", "rightHand"] : ["leftHand"];
       const carried: number = Math.min(
         ...landings.slice(0, -1).flatMap((t: number): number[] => {
-          const hips = bones(t)[AutoMovieEngineBoneIndex.hips]!;
-          const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          const hips = bones(t)[AutoMovieCoreBoneIndex.hips]!;
+          const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
             hips.worldRotation,
             { x: 0, y: 0, z: 1 },
           );
           return free.map((hand: "leftHand" | "rightHand"): number => {
-            const at: IAutoMovieVector3 = bones(t)[AutoMovieEngineBoneIndex[hand]]!.worldPosition;
+            const at: IAutoMovieVector3 = bones(t)[AutoMovieCoreBoneIndex[hand]]!.worldPosition;
             return (
               (at.x - hips.worldPosition.x) * forward.x +
               (at.y - hips.worldPosition.y) * forward.y +
@@ -203,7 +203,7 @@ export function* danceCases(
       const bonesOf: ReturnType<typeof performance.bones> =
         performance.bones("a");
       function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return bonesOf(t)[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+        return bonesOf(t)[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
       }
       const grid: number[] = [];
       for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 96)
@@ -341,9 +341,9 @@ function footfalls(
   const bonesOf: ReturnType<typeof performance.bones> = performance.bones("a");
   const falls: number[] = [];
   const readers: ((bones: IAutoMovieResolvedBones, t: number) => void)[] = feet.map((foot: "leftFoot" | "rightFoot") => {
-    const index: number = AutoMovieEngineBoneIndex[foot];
-    const ball: ReturnType<typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint> =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    const index: number = AutoMovieCoreBoneIndex[foot];
+    const ball: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint> =
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
         body.surfaces.sockets[foot === "leftFoot" ? "ballLeft" : "ballRight"],
       );
     let moving: boolean = false;
@@ -352,9 +352,9 @@ function footfalls(
     return (bones: IAutoMovieResolvedBones, t: number): void => {
       const point: IAutoMovieVector3 = ball(bones[index]!);
       const joint: IAutoMovieVector3 = bones[index]!.worldPosition;
-      if (prior !== undefined && AutoMovieEngineVector3.distance(prior, point) > 0.001)
+      if (prior !== undefined && AutoMovieCoreVector3.distance(prior, point) > 0.001)
         moving = true;
-      else if (moving && ankle !== undefined && AutoMovieEngineVector3.distance(ankle, joint) <= 0.001) {
+      else if (moving && ankle !== undefined && AutoMovieCoreVector3.distance(ankle, joint) <= 0.001) {
         falls.push(t);
         moving = false;
       }

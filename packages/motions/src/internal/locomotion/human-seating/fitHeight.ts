@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieMotionHumanBase } from "@automovie/interface";
 
 /** The upper trial at a signed crossing of the pelvis bearing height. */
@@ -7,7 +7,7 @@ export function fitHeight(
 ): number | undefined {
   const { low, high }: IAutoMovieMotionHumanBase.ISeatHeight = props;
   if (low.clearance > 0 || high.clearance <= 0) return undefined;
-  return AutoMovieEngineMath.bracketedCrossing({
+  return AutoMovieCoreMath.bracketedCrossing({
     f: props.clearance,
     low: low.height,
     high: high.height,

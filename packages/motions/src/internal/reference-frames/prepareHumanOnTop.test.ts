@@ -1,7 +1,7 @@
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPropReader,
@@ -49,7 +49,7 @@ function deck(rotation: IAutoMovieQuaternion, height: number) {
 
 test("checks a yawed top in its own moving rectangle", (): void => {
   const contains = prepareHumanOnTop(deck(yaw, 0.5), { prop: "deck" });
-  const slack = AutoMovieEngineFilmTolerance.REFINEMENT;
+  const slack = AutoMovieCoreFilmTolerance.REFINEMENT;
   for (const [time, point, expected] of [
     [0, { x: 1, y: 0.5 + slack / 2, z: 2 }, true],
     [0, { x: 2, y: 0.5, z: 2 }, true],

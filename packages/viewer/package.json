@@ -51,7 +51,7 @@
   },
   "devDependencies": {
     "@automovie/config": "workspace:^",
-    "@automovie/engine": "workspace:^",
+    "@automovie/core": "workspace:^",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react",
     "@types/three": "catalog:three",

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanObstacle,
@@ -45,7 +45,7 @@ export function prepareHumanClearanceSubjectsObstacles(
           material: "obstacle",
           transform: {
             position: HUMAN_CLEARANCE_SUBJECTS_ORIGIN,
-            rotation: AutoMovieEngineQuaternion.identity(),
+            rotation: AutoMovieCoreQuaternion.identity(),
           },
           kind: "hull",
           points,
@@ -53,7 +53,7 @@ export function prepareHumanClearanceSubjectsObstacles(
       ];
       const still: IAutoMovieRigidTransform = {
         position: HUMAN_CLEARANCE_SUBJECTS_ORIGIN,
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       };
       function read(t: number): IAutoMovieMotionHumanColliders.IExternal {
         const moved: IAutoMovieMotionHumanObstacle.IMotionResult | undefined =

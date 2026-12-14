@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBodyMeasure,
@@ -60,12 +60,12 @@ const JOINTS: readonly (readonly [AutoMovieHumanoidBone, IAutoMovieVector3])[] =
 
 function wearer(): IAssembleCostumeArmourWearer {
   const rest: (IAutoMovieVector3 | undefined)[] = [];
-  for (const [bone, at] of JOINTS) rest[AutoMovieEngineBoneIndex[bone]] = at;
+  for (const [bone, at] of JOINTS) rest[AutoMovieCoreBoneIndex[bone]] = at;
   return { rest, bones: [], measure: MEASURE };
 }
 
 function axis(frame: IAutoMovieTransform, local: IAutoMovieVector3): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(frame.rotation, local);
+  return AutoMovieCoreQuaternion.rotateVector(frame.rotation, local);
 }
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

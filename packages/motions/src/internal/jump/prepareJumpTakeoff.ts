@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -31,8 +31,8 @@ export function prepareJumpTakeoff(
     if (left !== entry.feet.right.planted) return left ? "left" : "right";
     const bones: IAutoMovieResolvedBones = feet({ ...entry.pose, root: null });
     const ahead: number =
-      bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition.z -
-      bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition.z;
+      bones[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition.z -
+      bones[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition.z;
     return ahead === 0 ? dominant : ahead > 0 ? "left" : "right";
   };
 }

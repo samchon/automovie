@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -81,7 +81,7 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
   const station: IAutoMovieRigidTransform = placed.value;
   if (
     target.face !== undefined &&
-    AutoMovieEngineQuaternion.rotateVector(station.rotation, { x: 0, y: 1, z: 0 }).y <= 0
+    AutoMovieCoreQuaternion.rotateVector(station.rotation, { x: 0, y: 1, z: 0 }).y <= 0
   )
     return withContactWarnings(refuseHumanMotion({
       kind: "affordance",
@@ -90,8 +90,8 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
       reason: "the bearing surface needs an upward-facing normal",
       fix: "name the exposed face of the other thigh or omit the face",
     }, context.offset + contact, station.position), ground, chair, placed);
-  const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+  const outward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
       context.entry.posture.yaw,
     ),
     { x: side === "left" ? 1 : -1, y: 0, z: 0 },
@@ -163,7 +163,7 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
     (from: ISeatedAnkleCrossLegPose, i: number): ReturnType<typeof prepareSeatedAnkleCrossInterpolation> =>
       prepareSeatedAnkleCrossInterpolation(from, path[i + 1]!),
   );
-  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan({
     end: duration,
     posture(time: number): IAutoMovieMotionHumanPosture {

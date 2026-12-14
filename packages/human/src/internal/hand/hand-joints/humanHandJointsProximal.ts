@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHandFingerPosture,
@@ -22,14 +22,14 @@ export function humanHandJointsProximal(
     HUMAN_ARM_PRIOR_PRIOR.hand.posture;
   const spread: number = (posture.spread[index - 1]! * Math.PI) / 180;
   const flexion: number = (posture.proximal[index - 1]! * Math.PI) / 180;
-  const level: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
-    AutoMovieEngineSolidVector.scale(frame.along, Math.cos(spread)),
-    AutoMovieEngineSolidVector.scale(frame.across, Math.sin(spread)),
+  const level: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+    AutoMovieCoreSolidVector.scale(frame.along, Math.cos(spread)),
+    AutoMovieCoreSolidVector.scale(frame.across, Math.sin(spread)),
   );
-  return AutoMovieEngineVector3.normalizeTuple(
-    AutoMovieEngineSolidVector.add(
-      AutoMovieEngineSolidVector.scale(level, Math.cos(flexion)),
-      AutoMovieEngineSolidVector.scale(frame.palmar, Math.sin(flexion)),
+  return AutoMovieCoreVector3.normalizeTuple(
+    AutoMovieCoreSolidVector.add(
+      AutoMovieCoreSolidVector.scale(level, Math.cos(flexion)),
+      AutoMovieCoreSolidVector.scale(frame.palmar, Math.sin(flexion)),
     ),
   );
 }

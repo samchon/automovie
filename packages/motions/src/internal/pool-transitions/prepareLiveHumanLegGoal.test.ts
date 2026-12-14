@@ -1,7 +1,7 @@
 import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -19,11 +19,11 @@ describe("prepareLiveHumanLegGoal", () => {
     const posture = { root: { x: 0.2, y: 0.9, z: -0.3 }, yaw: 30 };
 
     const yawQuat: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(45);
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(45);
     const steepPitch: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(110);
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(110);
     const pitchedRotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.multiply(yawQuat, steepPitch);
+      AutoMovieCoreQuaternion.multiply(yawQuat, steepPitch);
 
     const flatPlacement: IAutoMovieMotionHumanFoot.IPlacement = {
       ankle: { x: 0.32, y: 0.08, z: -0.25 },

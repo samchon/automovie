@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieEnvironmentModule,
   IAutoMovieError,
@@ -36,7 +36,7 @@ export function passageLanding(
       errors: [...new Set(results.flatMap((result) => result.success ? [] : result.errors))],
       warnings,
     };
-  const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const span: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     right.value.translation,
     left.value.translation,
   );
@@ -58,9 +58,9 @@ export function passageLanding(
     };
   const value: IAutoMovieTransform = {
     ...left.value,
-    translation: AutoMovieEngineVector3.add(
+    translation: AutoMovieCoreVector3.add(
       left.value.translation,
-      AutoMovieEngineVector3.scale(span, 0.5),
+      AutoMovieCoreVector3.scale(span, 0.5),
     ),
   };
   return { success: true, value, warnings };

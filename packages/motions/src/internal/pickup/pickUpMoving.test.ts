@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPropReader,
@@ -31,7 +31,7 @@ describe("pickUpMoving", () => {
     const body = await humanFixtureBody("m-average");
     const entered = motionActionContext(body, {});
     const shoulder = body.poseResolution.resolveMap(entered.entry.pose)[
-      AutoMovieEngineBoneIndex.rightUpperArm
+      AutoMovieCoreBoneIndex.rightUpperArm
     ]!.worldPosition;
     const { bottle } = pickUpBottle(body, shoulder, 0.017, "part", "handle");
     const position = {

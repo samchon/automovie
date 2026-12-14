@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -46,7 +46,7 @@ export function prepareHumanArmRideRiding(
       ? "lower"
       : "hand";
   const carried: AutoMovieHumanoidBone = `${side}${owner === "upper" ? "UpperArm" : owner === "lower" ? "LowerArm" : "Hand"}`;
-  const place: number = AutoMovieEngineBoneIndex[carried];
+  const place: number = AutoMovieCoreBoneIndex[carried];
   const requested: readonly AutoMovieHumanoidBone[] = [carried];
   const read: ReturnType<typeof preparePoseBones> = preparePoseBones(
     body,
@@ -61,35 +61,35 @@ export function prepareHumanArmRideRiding(
   ): Omit<NonNullable<IHumanArmTrajectoryModelSite["on"]>, "arm"> => {
     const bones: IAutoMovieResolvedBones = read(pose);
     const by: IAutoMovieResolvedBone = bones[place]!;
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       by.worldRotation,
     );
     const segment: IAutoMovieMotionHumanColliders.IPlaced | undefined =
       placement(bones)[0];
-    let normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(point, by.worldPosition),
+    let normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(point, by.worldPosition),
     );
     let least: number = Infinity;
     for (const shape of segment?.shapes ?? []) {
-      const d: number = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(segment!.pose)(
+      const d: number = AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(segment!.pose)(
         point,
         point,
       );
       if (d < least) {
         least = d;
-        normal = AutoMovieEnginePhysics.preparePhysicalShapeNormal(shape)(segment!.pose)(point, normal);
+        normal = AutoMovieCorePhysics.preparePhysicalShapeNormal(shape)(segment!.pose)(point, normal);
       }
     }
     return {
       owner,
-      point: AutoMovieEngineQuaternion.rotateVector(
+      point: AutoMovieCoreQuaternion.rotateVector(
         inverse,
-        AutoMovieEngineVector3.subtract(point, by.worldPosition),
+        AutoMovieCoreVector3.subtract(point, by.worldPosition),
       ),
-      normal: AutoMovieEngineQuaternion.rotateVector(inverse, normal),
+      normal: AutoMovieCoreQuaternion.rotateVector(inverse, normal),
       ...(rotation === undefined
         ? {}
-        : { rotation: AutoMovieEngineQuaternion.multiply(inverse, rotation) }),
+        : { rotation: AutoMovieCoreQuaternion.multiply(inverse, rotation) }),
     };
   };
 }

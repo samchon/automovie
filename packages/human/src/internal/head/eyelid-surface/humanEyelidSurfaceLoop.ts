@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanApertureEdge,
@@ -46,32 +46,32 @@ export function humanEyelidSurfaceLoop(
       3 * u + 3,
     ) as AutoMovieVector3Tuple;
     const sample: IAutoMovieHumanEyelid.ISample = { ...lid.samples[i]! };
-    const delta: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+    const delta: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
       p,
       sample.contact,
     );
-    const across: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+    const across: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
       delta,
-      AutoMovieEngineSolidVector.scale(
+      AutoMovieCoreSolidVector.scale(
         forward,
-        AutoMovieEngineSolidVector.dot(delta, forward),
+        AutoMovieCoreSolidVector.dot(delta, forward),
       ),
     );
     const band: number = Math.hypot(...across);
     sample.outward = humanEyelidNormalize(across);
     const slope: AutoMovieVector3Tuple = slopes[i]!;
-    const planar: number = AutoMovieEngineSolidVector.dot(slope, sample.outward);
+    const planar: number = AutoMovieCoreSolidVector.dot(slope, sample.outward);
     // The profile divides by the band beyond the anterior edge's offset.
     if (band === humanEyelidRule.offset)
       throw new Error(`Lid band leaves no anterior surface ${lid.name}`);
     const profile: AutoMovieVector3Tuple[] =
       readProfile(sample, band, {
         x:
-          AutoMovieEngineSolidVector.dot(p, forward) -
-          AutoMovieEngineSolidVector.dot(lid.globe.centre, forward),
+          AutoMovieCoreSolidVector.dot(p, forward) -
+          AutoMovieCoreSolidVector.dot(lid.globe.centre, forward),
         k:
           Math.abs(planar) > 1e-6
-            ? AutoMovieEngineSolidVector.dot(slope, forward) / planar
+            ? AutoMovieCoreSolidVector.dot(slope, forward) / planar
             : 0,
       });
     const column: number[] = [u];

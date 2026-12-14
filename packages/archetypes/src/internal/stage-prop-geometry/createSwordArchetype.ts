@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -81,7 +81,7 @@ export function createSwordArchetype(
     d.bladeLength * d.bladeLength - shape.curve * shape.curve,
   );
   function along(s: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.create(0, rise * s, -shape.curve * s * s);
+    return AutoMovieCoreVector3.create(0, rise * s, -shape.curve * s * s);
   }
   function taper(s: number): number {
     return 1 - (1 - SWORD_TAPER) * s;
@@ -91,20 +91,20 @@ export function createSwordArchetype(
   for (let k: number = 0; k < SWORD_SEGMENTS; k++) {
     const from: IAutoMovieVector3 = along(k / SWORD_SEGMENTS);
     const to: IAutoMovieVector3 = along((k + 1) / SWORD_SEGMENTS);
-    const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
+    const span: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(to, from);
     const middle: number = taper((k + 0.5) / SWORD_SEGMENTS);
-    weights.push(AutoMovieEngineVector3.length(span) * middle * middle);
+    weights.push(AutoMovieCoreVector3.length(span) * middle * middle);
     centres.push(
-      AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(from, to), 0.5),
+      AutoMovieCoreVector3.scale(AutoMovieCoreVector3.add(from, to), 0.5),
     );
   }
 
   // The hilt under the guard: guard, grip, pommel.
   const grip: number = d.hiltLength - SWORD_GUARD - 2 * shape.pommel;
   const hilt: readonly IAutoMovieVector3[] = [
-    AutoMovieEngineVector3.create(0, -SWORD_GUARD / 2, 0),
-    AutoMovieEngineVector3.create(0, -SWORD_GUARD - grip / 2, 0),
-    AutoMovieEngineVector3.create(0, -d.hiltLength + shape.pommel, 0),
+    AutoMovieCoreVector3.create(0, -SWORD_GUARD / 2, 0),
+    AutoMovieCoreVector3.create(0, -SWORD_GUARD - grip / 2, 0),
+    AutoMovieCoreVector3.create(0, -d.hiltLength + shape.pommel, 0),
   ];
 
   // The hilt's share of the mass is the one that balances the blade at the cited point above the guard.
@@ -122,23 +122,23 @@ export function createSwordArchetype(
   const heavy: number = (blade - d.balance) / (blade - low);
 
   for (let k: number = 0; k < SWORD_SEGMENTS; k++) {
-    const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const span: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       along((k + 1) / SWORD_SEGMENTS),
       along(k / SWORD_SEGMENTS),
     );
     const middle: number = taper((k + 0.5) / SWORD_SEGMENTS);
     builder.box(
       `blade-${k + 1}`,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         SWORD_THICKNESS * middle,
-        AutoMovieEngineVector3.length(span),
+        AutoMovieCoreVector3.length(span),
         d.bladeWidth * middle,
       ),
       centres[k]!,
       {
         color: "#c9ccd1",
         share: ((1 - heavy) * weights[k]!) / total,
-        rotation: AutoMovieEngineMath.rotationBetween(
+        rotation: AutoMovieCoreMath.rotationBetween(
           { x: 0, y: 1, z: 0 },
           span,
         ),
@@ -149,14 +149,14 @@ export function createSwordArchetype(
     builder.rod(
       "guard",
       shape.guard / 2,
-      AutoMovieEngineVector3.create(0, -SWORD_GUARD, 0),
-      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, -SWORD_GUARD, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
       { color: "#3a3a3a", share: heavy * shape.hilt[0] },
     );
   else
     builder.box(
       "guard",
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         kind === "rapier" ? shape.guard / 2 : 0.012,
         SWORD_GUARD,
         shape.guard,
@@ -167,8 +167,8 @@ export function createSwordArchetype(
   builder.rod(
     "grip",
     SWORD_GRIP / 2,
-    AutoMovieEngineVector3.create(0, -SWORD_GUARD - grip, 0),
-    AutoMovieEngineVector3.create(0, -SWORD_GUARD, 0),
+    AutoMovieCoreVector3.create(0, -SWORD_GUARD - grip, 0),
+    AutoMovieCoreVector3.create(0, -SWORD_GUARD, 0),
     { color: "#4a3324", share: heavy * shape.hilt[1] },
   );
   builder.ball("pommel", shape.pommel, hilt[2]!, {
@@ -188,8 +188,8 @@ export function createSwordArchetype(
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
         hilt[1]!,
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(0, sign, 0),
+        AutoMovieCoreVector3.create(0, 0, -1),
+        AutoMovieCoreVector3.create(0, sign, 0),
       ),
       extent: null,
       grip: shape.hands === 2 ? "two-hand" : "power",
@@ -201,7 +201,7 @@ export function createSwordArchetype(
   // The edges at the middle of the blade, each facing the way it cuts; the flat that takes a parry; the point.
   const middle: IAutoMovieVector3 = along(0.5);
   const half: number = (d.bladeWidth * taper(0.5)) / 2;
-  const chord: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const chord: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     along(1),
     along(0),
   );
@@ -215,8 +215,8 @@ export function createSwordArchetype(
       kind: "ledge",
       direction: "normal",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, middle.y, middle.z + sign * half),
-        AutoMovieEngineVector3.create(0, 0, sign),
+        AutoMovieCoreVector3.create(0, middle.y, middle.z + sign * half),
+        AutoMovieCoreVector3.create(0, 0, sign),
         chord,
       ),
       extent: null,
@@ -228,12 +228,12 @@ export function createSwordArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         (SWORD_THICKNESS * taper(0.5)) / 2,
         middle.y,
         middle.z,
       ),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
       chord,
     ),
     extent: null,
@@ -247,7 +247,7 @@ export function createSwordArchetype(
     frame: AutoMovieArchetypeFrame.facing(
       along(1),
       chord,
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

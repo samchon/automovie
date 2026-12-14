@@ -1,4 +1,4 @@
-import { AutoMovieEngineText } from "@automovie/engine";
+import { AutoMovieCoreText } from "@automovie/core";
 import type { IAutoMovieJointPose } from "@automovie/interface";
 
 import { compareAbsentFirst } from "../../total-order/compareAbsentFirst";
@@ -16,7 +16,7 @@ export function compareHumanJointPose(
   b: IAutoMovieJointPose,
 ): number {
   return (
-    Math.sign(AutoMovieEngineText.compareCodeUnits(a.bone, b.bone)) ||
+    Math.sign(AutoMovieCoreText.compareCodeUnits(a.bone, b.bone)) ||
     compareAbsentFirst(a.flexion ?? undefined, b.flexion ?? undefined, compareTotalNumber) ||
     compareAbsentFirst(a.abduction ?? undefined, b.abduction ?? undefined, compareTotalNumber) ||
     compareAbsentFirst(a.twist ?? undefined, b.twist ?? undefined, compareTotalNumber)

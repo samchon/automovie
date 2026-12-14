@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -39,7 +39,7 @@ export function prepareHumanBendForearmLevel(
     (_chain: IHumanBendChain, moment: IMoment): number => moment.point.y,
     (moment: IMoment) => {
       // The arm's own side, level, in the trunk's heading.
-      const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const out: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         humanPostureHeading({
           yaw: moment.posture.yaw,
           pitch: moment.posture.pitch ?? 0,
@@ -50,8 +50,8 @@ export function prepareHumanBendForearmLevel(
       return (candidate: IHumanBendSearchCandidate): number =>
         // Upper-arm lengths in from the farthest out an elbow stands.
         1 -
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(candidate.elbow, moment.point),
+        AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.subtract(candidate.elbow, moment.point),
           out,
         ) /
           length;

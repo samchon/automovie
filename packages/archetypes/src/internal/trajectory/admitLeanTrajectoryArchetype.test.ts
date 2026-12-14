@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
@@ -23,7 +23,7 @@ const TRAJECTORY: AutoMovieArchetypeTrajectory.ITrajectory = {
 const PLAN: AutoMovieArchetypeTrajectory.IPlan = readArchetypeOperation(AutoMovieArchetypeTrajectory.plan("bicycle", TRAJECTORY));
 /** The limit, in degrees, at which a turn of `radius` at `speed` leans exactly: tan = v^2 / (g r). */
 const limitAt = (speed: number, radius: number): number =>
-  Math.atan((speed * speed) / (AutoMovieEngineGravity.STANDARD * radius)) / AutoMovieArchetypeUnits.DEGREE;
+  Math.atan((speed * speed) / (AutoMovieCoreGravity.STANDARD * radius)) / AutoMovieArchetypeUnits.DEGREE;
 
 /** Read the refused trajectory's feasible range. */
 function refusal(result: ReturnType<typeof admitLeanTrajectoryArchetype>): IAutoMovieArchetypeError {

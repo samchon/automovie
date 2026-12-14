@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -38,7 +38,7 @@ import { preparePlace as handToFaceSheetPreparePlace } from "./hand-to-face-shee
  * brings a held tool's flat face to the region (a phone's screen to the ear)
  * reads the normal the face rests on there: the supporting plane of the
  * region's collider nearest the region's own normal
- * (`AutoMovieEnginePhysics.physicalShapeSupportingNormal`), since a rigid face
+ * (`AutoMovieCorePhysics.physicalShapeSupportingNormal`), since a rigid face
  * square to any other normal cuts the body.
  *
  * @param context The action's context.
@@ -125,9 +125,9 @@ export function prepareHandToFaceRegion(
         ? faced
         : {
             ...faced,
-            point: AutoMovieEngineVector3.add(
+            point: AutoMovieCoreVector3.add(
               faced.point,
-              AutoMovieEngineVector3.scale(faced.normal, outward),
+              AutoMovieCoreVector3.scale(faced.normal, outward),
             ),
           };
     };

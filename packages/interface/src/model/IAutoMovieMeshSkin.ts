@@ -45,7 +45,7 @@ export interface IAutoMovieMeshSkin {
    * per vertex, which keeps volume but bulges slightly on a bent joint's
    * outside and flips once two influences differ by more than 180 degrees.
    *
-   * `AutoMovieEngineSkinning.prepareSkinMesh` in `@automovie/engine` evaluates
+   * `AutoMovieCoreSkinning.prepareSkinMesh` in `@automovie/core` evaluates
    * the same formula the viewer's shader draws. A dual-quaternion skin needs a
    * uniform part scale; admission refuses a non-uniform one.
    */

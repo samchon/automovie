@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEnginePlanting } from "@automovie/engine";
+import { AutoMovieCorePlanting } from "@automovie/core";
 import type {
   IAutoMoviePlantingArrangement,
   IAutoMoviePlantingBranch,
@@ -77,11 +77,11 @@ const FOLIAGE: {
  */
 test("builds a planting object", (): void => {
   const domain: IAutoMoviePlantingDomain = plantingRecipe({ foliage: FOLIAGE });
-  const plant: IAutoMoviePlantingState = AutoMovieEnginePlanting.growPlanting(
+  const plant: IAutoMoviePlantingState = AutoMovieCorePlanting.growPlanting(
     domain,
   );
   const arrangement: IAutoMoviePlantingArrangement =
-    AutoMovieEnginePlanting.arrangePlantingCluster(plantingCluster());
+    AutoMovieCorePlanting.arrangePlantingCluster(plantingCluster());
   const object: ReturnType<typeof AutoMovieRenderSceneLayout.buildPlantingObject> = AutoMovieRenderSceneLayout.buildPlantingObject(
     {
       plant,
@@ -306,12 +306,12 @@ test("builds a planting object", (): void => {
   });
   const bare: ReturnType<typeof AutoMovieRenderSceneLayout.buildPlantingObject> = AutoMovieRenderSceneLayout.buildPlantingObject(
     {
-      plant: AutoMovieEnginePlanting.growPlanting(plantingRecipe()),
+      plant: AutoMovieCorePlanting.growPlanting(plantingRecipe()),
       arrangement,
       branchMaterial: borrowed,
     },
   );
-  const cut: IAutoMoviePlantingState = AutoMovieEnginePlanting.growPlanting(
+  const cut: IAutoMoviePlantingState = AutoMovieCorePlanting.growPlanting(
     plantingRecipe({
       structure: { ...plantingRecipe().structure, length: 2 },
       pruning: {
@@ -369,7 +369,7 @@ test("builds a planting object", (): void => {
   );
   const dormant: ReturnType<typeof AutoMovieRenderSceneLayout.buildPlantingObject> = AutoMovieRenderSceneLayout.buildPlantingObject(
     {
-      plant: AutoMovieEnginePlanting.growPlanting(
+      plant: AutoMovieCorePlanting.growPlanting(
         plantingRecipe({ growth: { stage: 0, onset: 0.25 }, foliage: FOLIAGE }),
       ),
       arrangement,

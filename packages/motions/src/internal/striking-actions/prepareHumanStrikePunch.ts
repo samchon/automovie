@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
@@ -347,42 +347,42 @@ export function prepareHumanStrikePunch(
       if (
         !check.success ||
         check.value.measured.distance <=
-          segments + AutoMovieEngineFilmTolerance.REFINEMENT
+          segments + AutoMovieCoreFilmTolerance.REFINEMENT
       )
         break;
-      const currentLength: number = AutoMovieEngineVector3.length(travel);
+      const currentLength: number = AutoMovieCoreVector3.length(travel);
       const factor: number = dragEnd === "impact" ? 1 : 0.65;
       const shortfall: number =
         (check.value.measured.distance - segments + 0.015) / factor;
-      const toTarget: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
-        AutoMovieEngineVector3.subtract(check.value.end, check.value.root),
+      const toTarget: IAutoMovieVector3 = AutoMovieCoreVector3.horizontal(
+        AutoMovieCoreVector3.subtract(check.value.end, check.value.root),
       );
-      const toLen: number = AutoMovieEngineVector3.length(toTarget);
+      const toLen: number = AutoMovieCoreVector3.length(toTarget);
       if (toLen <= 1e-6) break;
-      const toDir: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      const toDir: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
         toTarget,
         1 / toLen,
       );
       const travelDir: IAutoMovieVector3 | undefined =
         currentLength > 1e-6
-          ? AutoMovieEngineVector3.scale(travel, 1 / currentLength)
+          ? AutoMovieCoreVector3.scale(travel, 1 / currentLength)
           : undefined;
       const dir: IAutoMovieVector3 =
         travelDir !== undefined &&
-        AutoMovieEngineVector3.dot(travelDir, toDir) >= 0.85
+        AutoMovieCoreVector3.dot(travelDir, toDir) >= 0.85
           ? travelDir
           : toDir;
-      const rawUpdated: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      const rawUpdated: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
         travel,
         dir,
         shortfall,
       );
-      const rawLen: number = AutoMovieEngineVector3.length(rawUpdated);
+      const rawLen: number = AutoMovieCoreVector3.length(rawUpdated);
       const updated: IAutoMovieVector3 =
         rawLen > longest
-          ? AutoMovieEngineVector3.scale(rawUpdated, longest / rawLen)
+          ? AutoMovieCoreVector3.scale(rawUpdated, longest / rawLen)
           : rawUpdated;
-      if (AutoMovieEngineVector3.distance(updated, travel) <= 1e-4) {
+      if (AutoMovieCoreVector3.distance(updated, travel) <= 1e-4) {
         // Already at the advance cap with a split drag; close the rear-foot
         // drag by `impact` so the pelvis carries 100% of the step without
         // extending past the stance cap.

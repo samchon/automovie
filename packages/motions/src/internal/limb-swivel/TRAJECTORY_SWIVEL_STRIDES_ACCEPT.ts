@@ -1,4 +1,4 @@
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import { AutoMovieCoreRomTolerance } from "@automovie/core";
 
 /*
  * The step-size control a swivel trajectory strides its knots by: the display's
@@ -10,7 +10,7 @@ import { AutoMovieEngineRomTolerance } from "@automovie/engine";
  * lie on the line between the stride's ends.
  *
  * The bound is the engine's stated resolution of a swivel
- * (`AutoMovieEngineRomTolerance`). Where the swivel is locally quadratic in
+ * (`AutoMovieCoreRomTolerance`). Where the swivel is locally quadratic in
  * time over a stride, the local error model of step-size control (Hairer,
  * Norsett and Wanner 1993, "Solving Ordinary Differential Equations I",
  * section II.4), a stride of m frames after two fitted knots d frames apart
@@ -27,7 +27,7 @@ import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 /**
  * The largest miss of a kept stride, degrees of swivel or forearm twist: four
  * times the engine's stated resolution of a swivel
- * (`AutoMovieEngineRomTolerance`), so the knots strode over stay within that
+ * (`AutoMovieCoreRomTolerance`), so the knots strode over stay within that
  * resolution of the dense trajectory.
  */
-export const TRAJECTORY_SWIVEL_STRIDES_ACCEPT: number = 4 * AutoMovieEngineRomTolerance;
+export const TRAJECTORY_SWIVEL_STRIDES_ACCEPT: number = 4 * AutoMovieCoreRomTolerance;

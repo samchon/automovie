@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionConveyor,
   IAutoMovieMotionFixture,
@@ -15,8 +15,8 @@ export function prepareTread(
   placement: IAutoMovieRigidTransform,
   prepared: IAutoMovieMotionConveyor.IPrepared,
 ): IAutoMovieMotionFixture.IConveyorBand["tread"] {
-  const point: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
-    AutoMovieEngineRigidTransform.preparePoint(placement);
+  const point: ReturnType<typeof AutoMovieCoreRigidTransform.preparePoint> =
+    AutoMovieCoreRigidTransform.preparePoint(placement);
   return (station: number) => {
     const frame = prepared.frame(station);
     return (t: number): IAutoMovieRigidTransform => ({

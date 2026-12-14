@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 /**
  * How far the weight has passed onto the prop at a ratio of the climb, from the
@@ -10,7 +10,7 @@ export function preparePassed(
 ): (ratio: number) => number {
   if (last <= first) return (ratio: number): number => (ratio >= first ? 1 : 0);
   const ease: (u: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+    AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
   const span: number = last - first;
   return (ratio: number): number =>
     ease(Math.max(0, Math.min(1, (ratio - first) / span)));

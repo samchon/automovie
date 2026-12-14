@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -79,8 +79,8 @@ export function createHelicopter(
   builder.rod(
     "mast",
     MAST_RADIUS,
-    AutoMovieEngineVector3.create(0, roof, 0),
-    AutoMovieEngineVector3.create(0, hub, 0),
+    AutoMovieCoreVector3.create(0, roof, 0),
+    AutoMovieCoreVector3.create(0, hub, 0),
     { color: TRIM },
   );
   // The tailboom from the engine bay to the tail rotor's hub, narrowing.
@@ -105,9 +105,9 @@ export function createHelicopter(
     "fin",
     [FIN_THICKNESS / 2, -FIN_THICKNESS / 2].flatMap(
       (x: number): IAutoMovieVector3[] => [
-        AutoMovieEngineVector3.create(x, boom - fin, tail),
-        AutoMovieEngineVector3.create(x, boom + fin, tail),
-        AutoMovieEngineVector3.create(x, boom, tail + fin),
+        AutoMovieCoreVector3.create(x, boom - fin, tail),
+        AutoMovieCoreVector3.create(x, boom + fin, tail),
+        AutoMovieCoreVector3.create(x, boom, tail + fin),
       ],
     ),
     undefined,
@@ -121,12 +121,12 @@ export function createHelicopter(
     builder.rod(
       `${side}-skid`,
       SKID_RADIUS,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         (x * tread) / 2,
         SKID_RADIUS,
         nose - SKID_AHEAD * length,
       ),
-      AutoMovieEngineVector3.create((x * tread) / 2, SKID_RADIUS, back),
+      AutoMovieCoreVector3.create((x * tread) / 2, SKID_RADIUS, back),
       { color: TRIM },
     );
     for (const [cross, z] of [
@@ -136,8 +136,8 @@ export function createHelicopter(
       builder.rod(
         `${side}-${cross}-cross-tube`,
         SKID_RADIUS,
-        AutoMovieEngineVector3.create((x * tread) / 2, SKID_RADIUS, z),
-        AutoMovieEngineVector3.create(x * half, floor, z),
+        AutoMovieCoreVector3.create((x * tread) / 2, SKID_RADIUS, z),
+        AutoMovieCoreVector3.create(x * half, floor, z),
         { color: TRIM },
       );
   }
@@ -147,7 +147,7 @@ export function createHelicopter(
   builder.ball(
     "rotor-hub",
     HUB_RADIUS,
-    AutoMovieEngineVector3.create(0, hub, 0),
+    AutoMovieCoreVector3.create(0, hub, 0),
     {
       color: TRIM,
     },
@@ -155,8 +155,8 @@ export function createHelicopter(
   for (const [blade, x] of SIDES)
     builder.box(
       `${blade}-rotor-blade`,
-      AutoMovieEngineVector3.create(rotor / 2, BLADE_THICKNESS, MAIN_CHORD),
-      AutoMovieEngineVector3.create((x * rotor) / 4, hub, 0),
+      AutoMovieCoreVector3.create(rotor / 2, BLADE_THICKNESS, MAIN_CHORD),
+      AutoMovieCoreVector3.create((x * rotor) / 4, hub, 0),
       { color: BLADE },
     );
   builder.affordance({
@@ -165,13 +165,13 @@ export function createHelicopter(
     extent: null,
     parts: ["rotor-hub", "left-rotor-blade", "right-rotor-blade"],
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, hub, 0),
+      AutoMovieCoreVector3.create(0, hub, 0),
     ),
   });
 
   // The tail rotor on the boom's left (+X) side, its two blades upright at
   // rest, turning about +X on the `tailRotor` crank.
-  const tailHub: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const tailHub: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     BOOM_TAPER * boomHalf + TAIL_HUB_OFFSET,
     boom,
     tail,
@@ -182,8 +182,8 @@ export function createHelicopter(
   ] as const)
     builder.box(
       blade,
-      AutoMovieEngineVector3.create(BLADE_THICKNESS, tailRotor / 2, TAIL_CHORD),
-      AutoMovieEngineVector3.create(tailHub.x, boom + (y * tailRotor) / 4, tail),
+      AutoMovieCoreVector3.create(BLADE_THICKNESS, tailRotor / 2, TAIL_CHORD),
+      AutoMovieCoreVector3.create(tailHub.x, boom + (y * tailRotor) / 4, tail),
       { color: BLADE },
     );
   builder.affordance({
@@ -193,8 +193,8 @@ export function createHelicopter(
     parts: ["upper-tail-blade", "lower-tail-blade"],
     frame: AutoMovieArchetypeFrame.facing(
       tailHub,
-      AutoMovieEngineVector3.create(1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
   });
 

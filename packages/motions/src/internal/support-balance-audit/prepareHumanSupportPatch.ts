@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
@@ -51,7 +51,7 @@ export function prepareHumanSupportPatch(
     material === undefined ? undefined : (material.patch ?? [material.point]);
   if (points !== undefined && fixed !== undefined) {
     const world: IAutoMovieVector3[] = points.map(
-      AutoMovieEngineRigidTransform.preparePoint(fixed),
+      AutoMovieCoreRigidTransform.preparePoint(fixed),
     );
     return (): IAutoMovieVector3[] => world;
   }
@@ -62,6 +62,6 @@ export function prepareHumanSupportPatch(
     support?: IAutoMovieRigidTransform,
   ): IAutoMovieVector3[] =>
     points !== undefined && support !== undefined
-      ? points.map(AutoMovieEngineRigidTransform.preparePoint(support))
+      ? points.map(AutoMovieCoreRigidTransform.preparePoint(support))
       : [touching(bones)];
 }

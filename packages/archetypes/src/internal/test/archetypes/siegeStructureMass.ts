@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import type { AutoMovieArchetypeSiegeEngine } from "../../../weapons/AutoMovieArchetypeSiegeEngine";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieResult,
   IAutoMovieModelPart,
@@ -68,7 +68,7 @@ export function siegeStructureMass(
           { x: 0, y: 0, z: 1 },
         ].map(
           (axis: IAutoMovieVector3): IAutoMovieVector3 =>
-            AutoMovieEngineQuaternion.rotateVector(part.transform!.rotation, axis),
+            AutoMovieCoreQuaternion.rotateVector(part.transform!.rotation, axis),
         ),
         diagonal,
       };

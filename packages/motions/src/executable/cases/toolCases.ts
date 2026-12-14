@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
@@ -126,19 +126,19 @@ export function* toolCases(
       const frame: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["gripRight"] =
         who.body.surfaces.sockets.gripRight;
       const gripAt: ReturnType<
-        typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
-      > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+        typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+      > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
         frame,
       );
       function tip(t: number): IAutoMovieVector3 {
         const bones = bonesOf(t);
         const grip: IAutoMovieVector3 = gripAt(
-          bones[AutoMovieEngineBoneIndex[frame.bone]]!,
+          bones[AutoMovieCoreBoneIndex[frame.bone]]!,
         ).point;
-        return AutoMovieEngineVector3.add(
+        return AutoMovieCoreVector3.add(
           grip,
-          AutoMovieEngineQuaternion.rotateVector(
-            bones[AutoMovieEngineBoneIndex.rightHand]!.worldRotation,
+          AutoMovieCoreQuaternion.rotateVector(
+            bones[AutoMovieCoreBoneIndex.rightHand]!.worldRotation,
             offset,
           ),
         );
@@ -146,8 +146,8 @@ export function* toolCases(
       let worst: IToolCasesWorst = { value: 0, where: "none" };
       for (let k: number = 1; k <= 4; k++) {
         const t: number = FamilyCaseKit.event(performance, `contact${k}`);
-        const gap: number = AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(tip(t), at),
+        const gap: number = AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(tip(t), at),
         );
         if (gap > worst.value)
           worst = { value: gap, where: `contact${k} at ${t.toFixed(2)} s` };

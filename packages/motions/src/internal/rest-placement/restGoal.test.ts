@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { vclose } from "@automovie/config";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBend,
@@ -68,7 +68,7 @@ describe("restGoal", () => {
       assert.deepEqual(goal.effector, { type: "hand", side, surface: "palm" });
       assert.deepEqual(goal.target, { type: "site", site });
       assert.equal(goal.align, "contact");
-      const fingers = AutoMovieEngineQuaternion.rotateVector(goal.offset!.rotation, { x: 0, y: 0, z: 1 });
+      const fingers = AutoMovieCoreQuaternion.rotateVector(goal.offset!.rotation, { x: 0, y: 0, z: 1 });
       assert.ok(vclose(fingers, { x: down * Math.sin((25 * Math.PI) / 180), y: 0, z: Math.cos((25 * Math.PI) / 180) }, 1e-9), `${side} fingers ${JSON.stringify(fingers)}`);
     }
   });

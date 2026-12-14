@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  type AutoMovieCorePhysicsGjkTypes,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanColliders,
@@ -37,15 +37,15 @@ export function preparePlacedHumanArmColliders(
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
   ): IPlacedHumanArmColliders => {
     const shapes: ReturnType<typeof colliders> = colliders(placed);
-    const solids: (AutoMovieEnginePhysicsGjkTypes.ISolid | undefined)[] = [];
-    const distances: (AutoMovieEnginePhysics.SegmentDistance | undefined)[] = [];
+    const solids: (AutoMovieCorePhysicsGjkTypes.ISolid | undefined)[] = [];
+    const distances: (AutoMovieCorePhysics.SegmentDistance | undefined)[] = [];
     return {
       shapes: shapes.map((entry) => entry.shape),
-      solid: (index: number): AutoMovieEnginePhysicsGjkTypes.ISolid => {
+      solid: (index: number): AutoMovieCorePhysicsGjkTypes.ISolid => {
         const placed = shapes[index]!;
         return (solids[index] ??= placed.solid(placed.shape.pose));
       },
-      distance: (index: number): AutoMovieEnginePhysics.SegmentDistance => {
+      distance: (index: number): AutoMovieCorePhysics.SegmentDistance => {
         const placed = shapes[index]!;
         return (distances[index] ??= placed.distance(placed.shape.pose));
       },
@@ -55,9 +55,9 @@ export function preparePlacedHumanArmColliders(
 
 function prepareDistance(
   shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
-): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance> {
+): ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance> {
   try {
-    return AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape);
+    return AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape);
   } catch (error) {
     return () => (): never => {
       throw error; };
@@ -66,9 +66,9 @@ function prepareDistance(
 
 function prepareSolid(
   shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
-): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid> {
+): ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeGjkSolid> {
   try {
-    return AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape);
+    return AutoMovieCorePhysics.preparePhysicalShapeGjkSolid(shape);
   } catch (error) {
     return (): never => {
       throw error;

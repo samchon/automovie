@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
@@ -12,7 +12,7 @@ export function prepareShape(
   pose: IAutoMovieRigidTransform,
   shape: IAutoMoviePhysicalShape,
 ): IShapeReading {
-  const { min, max } = AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(
+  const { min, max } = AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(
     pose,
   );
   const padding: number =
@@ -29,7 +29,7 @@ export function prepareShape(
   return {
     min: { x: min.x - padding, y: min.y - padding, z: min.z - padding },
     max: { x: max.x + padding, y: max.y + padding, z: max.z + padding },
-    distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(
+    distance: AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(
       pose,
     ),
   };

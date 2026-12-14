@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPosture,
@@ -31,7 +31,7 @@ export function prepareArcRotation(
   const insideEnd: number =
     end === Infinity
       ? Number.MAX_VALUE
-      : AutoMovieEngineMath.adjacentFloat64(end, false);
+      : AutoMovieCoreMath.adjacentFloat64(end, false);
   function at(t: number): IAutoMovieResult<IAutoMovieQuaternion, IAutoMovieMotionError, null> {
     if (t === start) return { success: true, value: heading };
     const pose: ReturnType<typeof beneath> = beneath(t === end ? insideEnd : t);
@@ -40,7 +40,7 @@ export function prepareArcRotation(
       : pose;
   }
   const bound: number =
-    (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180;
+    (AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180;
   // A short turn can lie between the arc's initial quarter points.
   const instants: number[] = [start, end];
   for (const part of parts)
@@ -75,7 +75,7 @@ export function prepareArcRotation(
       rotation = prepareHumanCurve({
         type: "rotation",
         keys: times.map(
-          (time: number, i: number): AutoMovieEngineMotionKeyCurve.IRotationKey =>
+          (time: number, i: number): AutoMovieCoreMotionKeyCurve.IRotationKey =>
             ({ type: i === 0 || i === times.length - 1 ? "stop" : "pass", time, value: keys[i]! }),
         ),
       });
@@ -85,7 +85,7 @@ export function prepareArcRotation(
         const actual: ReturnType<typeof at> = at(t);
         if (!actual.success) return actual;
         const key: IAutoMovieQuaternion = actual.value;
-        const error: number = AutoMovieEngineQuaternion.angle(read(t), key) / bound;
+        const error: number = AutoMovieCoreQuaternion.angle(read(t), key) / bound;
         return { ...actual, value: error <= 1 ? error : {
           error,
           fit: (): ReturnType<typeof at> => ({ success: true, value: key }),

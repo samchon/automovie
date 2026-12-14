@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPreparedCurve,
@@ -24,7 +24,7 @@ export function prepareTransverseCurve(
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionError, null> {
   const times: number[] = [0];
   const coefficients: number[] = [];
-  const tolerance: number = AutoMovieEngineFilmTolerance.REFINEMENT;
+  const tolerance: number = AutoMovieCoreFilmTolerance.REFINEMENT;
   const maximumRateError: number = tolerance / duration;
   for (let time: number = 0; time < duration; ) {
     const { start, end, startState, endState, first, last }: IAutoMovieMotionTrajectoryInterval = interval(
@@ -35,8 +35,8 @@ export function prepareTransverseCurve(
     const to: IAutoMovieVector3 = coordinates(endState, 0);
     const initial: IAutoMovieVector3 = coordinates(first, 0);
     const final: IAutoMovieVector3 = coordinates(last, 0);
-    const secant: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(to, from),
+    const secant: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.subtract(to, from),
       1 / h,
     );
 
@@ -64,9 +64,9 @@ export function prepareTransverseCurve(
     );
     if (positionError > tolerance || rateError > maximumRateError)
       return velocityRefusal(entered,
-        `the transverse interval exceeds the film's refinement (${positionError.toExponential(2)} m position error, ${rateError.toExponential(2)} m/s rate error)`, offset + time, AutoMovieEngineVector3.add(root, world(from.x, from.z)));
+        `the transverse interval exceeds the film's refinement (${positionError.toExponential(2)} m position error, ${rateError.toExponential(2)} m/s rate error)`, offset + time, AutoMovieCoreVector3.add(root, world(from.x, from.z)));
 
-    const origin: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const origin: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       root,
       world(from.x, from.z),
     );
@@ -83,8 +83,8 @@ export function prepareTransverseCurve(
     time = end;
 
     function innerError(rate: IAutoMovieVector3, acceleration: IAutoMovieVector3, step: number): number {
-      return AutoMovieEngineVector3.distance(
-        AutoMovieEngineVector3.addScaled(rate, acceleration, step),
+      return AutoMovieCoreVector3.distance(
+        AutoMovieCoreVector3.addScaled(rate, acceleration, step),
         { x: (rate.x + 2 * middle.x) / 3, y: 0, z: (rate.z + 2 * middle.z) / 3 },
       );
     }

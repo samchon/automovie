@@ -1,4 +1,4 @@
-import { AutoMovieEngineEntity, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreEntity, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieResult,
   IAutoMovieArticulatedRig,
@@ -52,7 +52,7 @@ test("draws the rock pigeon's band middles unseeded and lays the arm wing on Joh
 });
 
 test("is an entity whose shoulders swing 90 degrees each way and whose wrists ride them", (): void => {
-  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(requireArchetypeFixture(createBird({})));
+  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(requireArchetypeFixture(createBird({})));
   const bone = (id: string): IAutoMovieArticulatedRig.IBone<string> =>
     entity.rig.bones.find(({ bone }) => bone === id)!;
   for (const side of SIDES) {
@@ -75,7 +75,7 @@ test("is an entity whose shoulders swing 90 degrees each way and whose wrists ri
 test("gives each leg the measured bars and a sole the walking law can place", (): void => {
   const bird: Extract<ReturnType<typeof AutoMovieArchetypeBird.create>, IAutoMovieResult.ISuccess<unknown>>["value"] = requireArchetypeFixture(createBird({}));
   const entity: IAutoMovieEntity = AutoMovieArchetypeBird.entity(bird);
-  const rest: IAutoMovieEntity.IPosed = AutoMovieEngineEntity.prepare(entity).pose({
+  const rest: IAutoMovieEntity.IPosed = AutoMovieCoreEntity.prepare(entity).pose({
     root: ROOT,
     links: {},
     travels: {},
@@ -110,7 +110,7 @@ test("lays each hand wing under its arm wing and turns it about their shared nor
     const hand: readonly IAutoMovieVector3[] = bird.convexCells.get(`${side}-hand-wing`)!.points;
     assert.ok(Math.max(...hand.map(({ y }) => y)) <= underside + 1e-12, `${side} hand wing under the arm wing`);
     // The wrist turns about its frame's +Y, which is the plates' normal, so every sweep keeps the hand in its own plane.
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       bird.affordance(`${side}Wrist`).frame.rotation,
       { x: 0, y: 1, z: 0 },
     );
@@ -119,7 +119,7 @@ test("lays each hand wing under its arm wing and turns it about their shared nor
 });
 
 test("raises each wing on a positive shoulder travel and sweeps each hand back on a positive wrist travel", (): void => {
-  const prepared = AutoMovieEngineEntity.prepare(AutoMovieEngineEntity.fromModel(requireArchetypeFixture(createBird({}))));
+  const prepared = AutoMovieCoreEntity.prepare(AutoMovieCoreEntity.fromModel(requireArchetypeFixture(createBird({}))));
   const rest = prepared.pose({ root: ROOT, links: {}, travels: {} }).links;
   for (const side of SIDES) {
     const raised = prepared.pose({
@@ -137,7 +137,7 @@ test("raises each wing on a positive shoulder travel and sweeps each hand back o
       travels: { [`${side}Wrist`]: 60 },
     }).links;
     // The wrist frame's +X runs out along the hand; tucked, it points back.
-    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       tucked[`${side}Wrist`]!.rotation,
       { x: 1, y: 0, z: 0 },
     );

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieVector3,
@@ -14,7 +14,7 @@ export function humanMaterialContactPerimeter(
     named.outline ??
     (named.extent === null
       ? null
-      : AutoMovieEngineMath.prepareConvexHull2D()(named.extent));
+      : AutoMovieCoreMath.prepareConvexHull2D()(named.extent));
   const scale: IAutoMovieVector3 = named.frame.scale;
   if (points !== null && points !== undefined && points.length >= 3)
     return points.map(

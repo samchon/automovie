@@ -8,7 +8,7 @@ import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
  * instant, the mutual goal the handshake uses.
  *
  * The meeting point is the pair's mutual goal
- * (`AutoMovieEngineCompositionPose.prepareMutualGoal` on both acting arms as
+ * (`AutoMovieCoreCompositionPose.prepareMutualGoal` on both acting arms as
  * the handshake reads them, `handshake.arm`, as the handover does): the action
  * prefers the mean of the two crown heights for a high five, of their waist
  * heights for a low five and of their chest heights for a fist bump

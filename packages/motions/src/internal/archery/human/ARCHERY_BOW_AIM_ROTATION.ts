@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 /**
@@ -8,7 +8,7 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
  * so the bow stands upright and its back (`-Z_bow`) points along the line of aim.
  */
 export const ARCHERY_BOW_AIM_ROTATION: IAutoMovieQuaternion =
-  AutoMovieEngineMath.quaternionFromBasis(
+  AutoMovieCoreMath.quaternionFromBasis(
     { x: 0, y: 0, z: 1 },
     { x: 0, y: -1, z: 0 },
     { x: 1, y: 0, z: 0 },

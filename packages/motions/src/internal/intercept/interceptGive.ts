@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionOscillator,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreMotionOscillator,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -52,7 +52,7 @@ export function interceptGive<Instant extends string>(
     "give.depth",
   );
   const turn: IAutoMovieMotionOscillator.IPeak =
-    AutoMovieEngineMotionOscillator.peak(spring);
+    AutoMovieCoreMotionOscillator.peak(spring);
   const start: number = props.intercept.time;
   const end: number =
     props.end === undefined ? props.phases.end : props.phases.time(props.end);
@@ -74,15 +74,15 @@ export function interceptGive<Instant extends string>(
   // The hands start along the object's incoming velocity at its speed, or
   // slower where that speed would carry them past the give's depth: the
   // excursion is linear in the initial rate (`peak`).
-  const speed: number = AutoMovieEngineVector3.length(props.intercept.velocity);
+  const speed: number = AutoMovieCoreVector3.length(props.intercept.velocity);
   const rate: IAutoMovieVector3 =
     speed === 0
       ? ZERO
-      : AutoMovieEngineVector3.scale(
+      : AutoMovieCoreVector3.scale(
           props.intercept.velocity,
           Math.min(speed, depth.value / turn.reach) / speed,
         );
-  const settled: number = AutoMovieEngineMotionOscillator.settling({
+  const settled: number = AutoMovieCoreMotionOscillator.settling({
     ...spring,
     share: SETTLED,
   });
@@ -100,19 +100,19 @@ export function interceptGive<Instant extends string>(
   // time, or over the whole window when that is shorter, so the weight's
   // fall meets a hand already back at rest within `SETTLED` of its peak.
   const release: number = end - Math.min(end - start, settled);
-  const weight: AutoMovieEngineMotionKeyCurve.IKey[] = [
+  const weight: AutoMovieCoreMotionKeyCurve.IKey[] = [
     { time: start, value: 1 },
     ...(release > start ? [{ time: release, value: 1 }] : []),
     { time: end, value: 0 },
   ].map(
-    (key: { time: number; value: number }): AutoMovieEngineMotionKeyCurve.IKey => ({
+    (key: { time: number; value: number }): AutoMovieCoreMotionKeyCurve.IKey => ({
       type: "stop",
       ...key,
     }),
   );
   const advance: ReturnType<
-    typeof AutoMovieEngineMotionOscillator.prepareAdvance
-  > = AutoMovieEngineMotionOscillator.prepareAdvance({
+    typeof AutoMovieCoreMotionOscillator.prepareAdvance
+  > = AutoMovieCoreMotionOscillator.prepareAdvance({
     ...spring,
     state: { value: ZERO, rate },
   });

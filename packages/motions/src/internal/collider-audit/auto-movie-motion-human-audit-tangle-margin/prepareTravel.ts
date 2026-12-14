@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanColliders,
@@ -38,13 +38,13 @@ export function prepareTravel(
         for (let s: number = 0; s < extents.length; s++) {
           const a: IAutoMovieMotionHumanColliders.IPlaced = frames[k - 1]![s]!;
           const b: IAutoMovieMotionHumanColliders.IPlaced = frames[k]![s]!;
-          const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+          const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
             b.pose.rotation,
-            AutoMovieEngineQuaternion.inverse(a.pose.rotation),
+            AutoMovieCoreQuaternion.inverse(a.pose.rotation),
           );
           sum[s] =
             before[s]! +
-            AutoMovieEngineVector3.distance(a.pose.position, b.pose.position) +
+            AutoMovieCoreVector3.distance(a.pose.position, b.pose.position) +
             2 * Math.hypot(turn.x, turn.y, turn.z) * extents[s]!;
         }
       }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
@@ -38,7 +38,7 @@ describe("createEquineDraggedLoadArchetype", (): void => {
     assert.equal(working.traces.length, 2);
     const lifted = requireArchetypeFixture(dragged.at(3));
     assert.ok(lifted.depth < 0);
-    const lines = requireArchetypeFixture(dragged.lines(1, AutoMovieEngineVector3.create(0, 1.3, -2)));
+    const lines = requireArchetypeFixture(dragged.lines(1, AutoMovieCoreVector3.create(0, 1.3, -2)));
     assert.equal(lines.length, 2);
   });
 

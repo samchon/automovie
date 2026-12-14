@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineNaturalSpline,
-  AutoMovieEngineViewParameter,
-} from "@automovie/engine";
+  AutoMovieCoreNaturalSpline,
+  AutoMovieCoreViewParameter,
+} from "@automovie/core";
 import type {
   AutoMovieScalarJet2,
   AutoMovieVector3Jet2,
@@ -45,15 +45,15 @@ export function humanArmAxisObserved(
     const components: AutoMovieVector3Tuple[] = planes.map(read);
     const splines: IAutoMovieNaturalCubicSpline[] = [0, 1, 2].map(
       (k: number): IAutoMovieNaturalCubicSpline =>
-        AutoMovieEngineNaturalSpline.create(
+        AutoMovieCoreNaturalSpline.create(
           stations,
           components.map((p: AutoMovieVector3Tuple): number => p[k]!),
         ),
     );
     return (s: number): AutoMovieVector3Jet2 => [
-      AutoMovieEngineNaturalSpline.read(splines[0]!, s),
-      AutoMovieEngineNaturalSpline.read(splines[1]!, s),
-      AutoMovieEngineNaturalSpline.read(splines[2]!, s),
+      AutoMovieCoreNaturalSpline.read(splines[0]!, s),
+      AutoMovieCoreNaturalSpline.read(splines[1]!, s),
+      AutoMovieCoreNaturalSpline.read(splines[2]!, s),
     ];
   }
   const origin: (s: number) => AutoMovieVector3Jet2 = vector(
@@ -98,7 +98,7 @@ export function humanArmAxisObserved(
       const inverse: [number, number] | null =
         parameter === undefined
           ? [1, 0]
-          : AutoMovieEngineViewParameter.inverseJet(parameter, s);
+          : AutoMovieCoreViewParameter.inverseJet(parameter, s);
       if (inverse === null) return null;
       const [sx, sxx]: [number, number] = inverse;
 

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanGrasp,
@@ -118,8 +118,8 @@ export function prepareChoose(
     )().point;
     const placeOf: ReturnType<typeof preparePlaceHumanHandSurface> =
       preparePlaceHumanHandSurface(palm);
-    const about: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-      AutoMovieEngineQuaternion.prepareAxisAngle(hand.palm);
+    const about: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
+      AutoMovieCoreQuaternion.prepareAxisAngle(hand.palm);
     return (
       meet: IAutoMovieVector3,
       amplitude: number,
@@ -130,8 +130,8 @@ export function prepareChoose(
             (angle: number): IAutoMovieMotionHumanHand.IWrist =>
               placeOf(
                 meet,
-                AutoMovieEngineQuaternion.normalize(
-                  AutoMovieEngineQuaternion.multiply(about(angle), facing),
+                AutoMovieCoreQuaternion.normalize(
+                  AutoMovieCoreQuaternion.multiply(about(angle), facing),
                 ),
               ),
             [0],

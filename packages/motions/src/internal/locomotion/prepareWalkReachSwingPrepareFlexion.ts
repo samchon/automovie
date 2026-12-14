@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -34,17 +34,17 @@ export function prepareWalkReachSwingPrepareFlexion(
     const frame: IAutoMovieQuaternion =
       settled.pelvis ??
       humanPostureHeading({ yaw: settled.yaw, pitch: 0, roll: 0 });
-    const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const v: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       ankle,
       hipOf(settled),
     );
-    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(frame),
+    const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(frame),
       v,
     );
     return (
       Math.atan2(local.z, Math.hypot(local.x, local.y)) +
-      behind(AutoMovieEngineVector3.length(v))
+      behind(AutoMovieCoreVector3.length(v))
     );
   };
 }

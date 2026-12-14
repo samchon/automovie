@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysicalShapeRay } from "@automovie/engine";
+import { AutoMovieCorePhysicalShapeRay } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieVector3,
@@ -31,8 +31,8 @@ export function prepareCastHumanTrunk(
     toward: IAutoMovieVector3,
   ): IHumanTrunkSurface => {
     const hit:
-      | AutoMovieEnginePhysicalShapeRay.IHit<IAutoMovieMotionHumanColliders.IDistance>
-      | undefined = AutoMovieEnginePhysicalShapeRay.cast(
+      | AutoMovieCorePhysicalShapeRay.IHit<IAutoMovieMotionHumanColliders.IDistance>
+      | undefined = AutoMovieCorePhysicalShapeRay.cast(
         distance,
         from,
         toward,

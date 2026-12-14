@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanObject,
@@ -21,10 +21,10 @@ export function bindHumanGripFrame(
   if (grip.bone !== undefined) return bindHumanWornGripFrame(grip.bone);
   const socket: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["gripLeft"] =
     body.surfaces.sockets[grip.side === "left" ? "gripLeft" : "gripRight"];
-  const index: number = AutoMovieEngineBoneIndex[socket.bone];
+  const index: number = AutoMovieCoreBoneIndex[socket.bone];
   const point: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint({
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint({
     ...socket,
     point: { ...socket.point },
   });

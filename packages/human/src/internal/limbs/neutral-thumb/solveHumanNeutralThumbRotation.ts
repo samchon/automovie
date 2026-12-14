@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineSolidFoot,
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineViewLoft,
-} from "@automovie/engine";
+  AutoMovieCoreSolidFoot,
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreViewLoft,
+} from "@automovie/core";
 import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
@@ -37,7 +37,7 @@ import { humanMinimalArcRotation } from "./humanMinimalArcRotation";
  *   (`humanThumbAdductionLine`), rotates the sampled thumb skin rigidly about
  *   the CMC origin by the minimal roll-preserving turn (`humanMinimalArcRotation`)
  *   and tests every point for signed outward clearance `>= params.clearanceMm`
- *   at its stationary foot (`AutoMovieEngineSolidFoot.of`) on the hand sheet.
+ *   at its stationary foot (`AutoMovieCoreSolidFoot.of`) on the hand sheet.
  * - Returns the exact relative rotation matrix `A_hand^T * R_arc * A_thumb`.
  *
  * Provisional limitation: clearance is evaluated under rigid-body surface
@@ -68,10 +68,10 @@ export function solveHumanNeutralThumbRotation(
       "neutral thumb solver requires a thumb family with at least two centres and knots",
     );
 
-  const thumbLoft: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(
+  const thumbLoft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(
     humanConicLoftSource(thumbFamily),
   );
-  const handLoft: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(
+  const handLoft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(
     humanConicLoftSource(handFamily),
   );
   const thumbSheet: IAutoMovieSolidSurface | null = thumbLoft.surface;
@@ -88,7 +88,7 @@ export function solveHumanNeutralThumbRotation(
 
   // Sample thumb skin strictly distal of its MCP joint and proximal of the tip pole.
   const mcpStation: number = Math.hypot(
-    ...AutoMovieEngineSolidVector.sub(
+    ...AutoMovieCoreSolidVector.sub(
       thumbFamily.centres[1]!,
       thumbFamily.centres[0]!,
     ),
@@ -122,11 +122,11 @@ export function solveHumanNeutralThumbRotation(
     for (let i: number = 0; i < handRings.length; ++i) {
       const ring: AutoMovieVector3Tuple[] = handRings[i]!;
       for (let j: number = 0; j < ring.length; ++j) {
-        const diff: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+        const diff: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
           ring[j]!,
           q,
         );
-        const sq: number = AutoMovieEngineSolidVector.dot(diff, diff);
+        const sq: number = AutoMovieCoreSolidVector.dot(diff, diff);
         if (sq < leastSq) {
           leastSq = sq;
           bestRing = i;
@@ -134,7 +134,7 @@ export function solveHumanNeutralThumbRotation(
         }
       }
     }
-    const foot: IAutoMovieSolidFoot.IFoot | null = AutoMovieEngineSolidFoot.of(
+    const foot: IAutoMovieSolidFoot.IFoot | null = AutoMovieCoreSolidFoot.of(
       handSheet!,
       q,
       [handStations[bestRing]!, (2 * Math.PI * bestPhase) / handPhases],
@@ -145,19 +145,19 @@ export function solveHumanNeutralThumbRotation(
       handSheet!.jet(foot.u, foot.v),
     );
     const normal: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-      AutoMovieEngineSolidVector.cross(jet.u, jet.v),
+      AutoMovieCoreSolidVector.cross(jet.u, jet.v),
     );
     const outward: number =
-      AutoMovieEngineSolidVector.dot(
-        AutoMovieEngineSolidVector.sub(jet.p, ringCentres[bestRing]!),
+      AutoMovieCoreSolidVector.dot(
+        AutoMovieCoreSolidVector.sub(jet.p, ringCentres[bestRing]!),
         normal,
       ) >= 0
         ? 1
         : -1;
     const signedGap: number =
       outward *
-      AutoMovieEngineSolidVector.dot(
-        AutoMovieEngineSolidVector.sub(q, jet.p),
+      AutoMovieCoreSolidVector.dot(
+        AutoMovieCoreSolidVector.sub(q, jet.p),
         normal,
       );
     return signedGap < params.clearanceMm;
@@ -165,10 +165,10 @@ export function solveHumanNeutralThumbRotation(
 
   const joint: AutoMovieVector3Tuple = landmarks.cmcOrigin;
   const ownAxis: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    AutoMovieEngineSolidVector.sub(landmarks.mcpOrigin, joint),
+    AutoMovieCoreSolidVector.sub(landmarks.mcpOrigin, joint),
   );
   const indexAxis: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    AutoMovieEngineSolidVector.sub(
+    AutoMovieCoreSolidVector.sub(
       landmarks.indexMcpOrigin,
       landmarks.handOrigin,
     ),
@@ -184,11 +184,11 @@ export function solveHumanNeutralThumbRotation(
           candidate,
         );
         return skin.every((p: AutoMovieVector3Tuple): boolean => {
-          const moved: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+          const moved: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
             joint,
             humanSegmentFrameMultiplyVector(
               turn,
-              AutoMovieEngineSolidVector.sub(p, joint),
+              AutoMovieCoreSolidVector.sub(p, joint),
             ),
           );
           return !violatesClearance(moved);
@@ -232,12 +232,12 @@ function sampleRing(
 function ringCentroid(
   points: readonly AutoMovieVector3Tuple[],
 ): AutoMovieVector3Tuple {
-  return AutoMovieEngineSolidVector.scale(
+  return AutoMovieCoreSolidVector.scale(
     points.reduce(
       (
         sum: AutoMovieVector3Tuple,
         p: AutoMovieVector3Tuple,
-      ): AutoMovieVector3Tuple => AutoMovieEngineSolidVector.add(sum, p),
+      ): AutoMovieVector3Tuple => AutoMovieCoreSolidVector.add(sum, p),
       [0, 0, 0],
     ),
     1 / points.length,

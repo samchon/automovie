@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -17,7 +17,7 @@ import type { CannonPiecesDrawn } from "./CannonPiecesDrawn";
 export function mortarCannonPieces(builder: CannonPiecesBuilder, d: CannonPiecesDrawn): void {
   const width: number = d.bedWidth!;
   const height: number = width * CANNON_PIECES_ESTIMATES.bed;
-  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     height + width * CANNON_PIECES_ESTIMATES.mortar,
     0,
@@ -25,23 +25,23 @@ export function mortarCannonPieces(builder: CannonPiecesBuilder, d: CannonPieces
   const length: number = d.length!;
   const outer: number = (d.bore! / 2) * CANNON_PIECES_ESTIMATES.tube;
   const angle: number = CANNON_PIECES_MORTAR_ELEVATION * AutoMovieArchetypeUnits.DEGREE;
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const along: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     Math.sin(angle),
     Math.cos(angle),
   );
-  const muzzle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const muzzle: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     pivot,
-    AutoMovieEngineVector3.scale(along, length / 2),
+    AutoMovieCoreVector3.scale(along, length / 2),
   );
-  const breech: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const breech: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     pivot,
-    AutoMovieEngineVector3.scale(along, length / 2),
+    AutoMovieCoreVector3.scale(along, length / 2),
   );
   builder.box(
     "bed",
-    AutoMovieEngineVector3.create(width, height, d.bedLength!),
-    AutoMovieEngineVector3.create(0, height / 2, 0),
+    AutoMovieCoreVector3.create(width, height, d.bedLength!),
+    AutoMovieCoreVector3.create(0, height / 2, 0),
     {
       color: "#6b5a3e",
     },
@@ -54,7 +54,7 @@ export function mortarCannonPieces(builder: CannonPiecesBuilder, d: CannonPieces
     frame: AutoMovieArchetypeFrame.facing(
       muzzle,
       along,
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -63,15 +63,15 @@ export function mortarCannonPieces(builder: CannonPiecesBuilder, d: CannonPieces
     kind: "socket",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         breech,
-        AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.scale(
           along,
           length * CANNON_PIECES_ESTIMATES.vent,
         ),
       ),
-      AutoMovieEngineVector3.create(0, Math.cos(angle), -Math.sin(angle)),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, Math.cos(angle), -Math.sin(angle)),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

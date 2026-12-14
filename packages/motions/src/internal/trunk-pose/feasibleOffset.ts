@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IArmAbout } from "./IArmAbout";
@@ -28,24 +28,24 @@ export function feasibleOffset(
   admitted: IInterval,
   tolerance: number,
 ): number {
-  const side: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+  const side: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
     hip.axis,
     arm.across,
   );
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     hip.point,
     arm.along,
   );
   function carried(theta: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       centre,
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(arm.across, Math.cos(theta)),
-        AutoMovieEngineVector3.scale(side, Math.sin(theta)),
+      AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.scale(arm.across, Math.cos(theta)),
+        AutoMovieCoreVector3.scale(side, Math.sin(theta)),
       ),
     );
   }
-  const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const d: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     goal.point,
     hip.point,
   );
@@ -54,24 +54,24 @@ export function feasibleOffset(
   const nearest: number = nearestTurn(
     admitted,
     Math.atan2(
-      AutoMovieEngineVector3.dot(d, side),
-      AutoMovieEngineVector3.dot(d, arm.across),
+      AutoMovieCoreVector3.dot(d, side),
+      AutoMovieCoreVector3.dot(d, arm.across),
     ),
   );
   const direction: IAutoMovieVector3 =
     goal.approach ??
-    AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(goal.point, carried(nearest)),
+    AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(goal.point, carried(nearest)),
     );
   const square: number = reach * reach;
   function largest(theta: number): number {
-    const c: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const c: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       goal.point,
       carried(theta),
     );
-    const along: number = AutoMovieEngineVector3.dot(c, direction);
+    const along: number = AutoMovieCoreVector3.dot(c, direction);
     const disc: number =
-      along * along - AutoMovieEngineVector3.dot(c, c) + square;
+      along * along - AutoMovieCoreVector3.dot(c, c) + square;
     return disc < 0 ? -Infinity : -along + Math.sqrt(disc);
   }
   const step: number = (hi - lo) / OFFSET_GRID;
@@ -85,14 +85,14 @@ export function feasibleOffset(
     }
   }
   if (most === -Infinity) {
-    const c: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const c: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       goal.point,
       carried(nearest),
     );
-    return -AutoMovieEngineVector3.dot(c, direction);
+    return -AutoMovieCoreVector3.dot(c, direction);
   }
   if (step === 0) return most;
-  const found: AutoMovieEngineMath.IBracketedMinimumResult = AutoMovieEngineMath.bracketedMinimum(
+  const found: AutoMovieCoreMath.IBracketedMinimumResult = AutoMovieCoreMath.bracketedMinimum(
     (theta: number): number => {
       const value: number = largest(theta);
       return value === -Infinity ? -most : -value;

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieQuaternion,
@@ -23,27 +23,27 @@ export function pinchWrist(
   axis: IAutoMovieVector3,
   entry: IAutoMovieRigidTransform,
 ): IAutoMovieRigidTransform {
-  const carryForward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const carryForward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     entry.rotation,
     pinch.contact,
   );
   const forward: IAutoMovieVector3 =
-    AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(axis, carryForward)) > AutoMovieEngineFilmTolerance.REFINEMENT
+    AutoMovieCoreVector3.length(AutoMovieCoreVector3.cross(axis, carryForward)) > AutoMovieCoreFilmTolerance.REFINEMENT
       ? carryForward
       : geometry.forward;
   const rotation: IAutoMovieQuaternion = prepareAlignHumanHandSurface({
     normal: pinch.axis,
     forward: pinch.contact,
   })({ normal: axis, forward });
-  const middle: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const middle: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     geometry.index,
     gap,
     0.5,
   );
   return {
-    position: AutoMovieEngineVector3.subtract(
+    position: AutoMovieCoreVector3.subtract(
       middle,
-      AutoMovieEngineQuaternion.rotateVector(rotation, pinch.contact),
+      AutoMovieCoreQuaternion.rotateVector(rotation, pinch.contact),
     ),
     rotation,
   };

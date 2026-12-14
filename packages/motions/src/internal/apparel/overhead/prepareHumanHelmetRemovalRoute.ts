@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -58,7 +58,7 @@ function prepareRoute(
   // Read the outgoing wearer and shell on the last second before that handoff.
   const second: number = capture === undefined
     ? context.entry.time
-    : AutoMovieEngineMath.adjacentFloat64(context.offset + capture, false);
+    : AutoMovieCoreMath.adjacentFloat64(context.offset + capture, false);
   const wearer: ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["wearerAt"]>> =
     model.wearerAt?.(second);
   if (wearer?.subject !== context.subject || wearer.bone !== "head")
@@ -74,16 +74,16 @@ function prepareRoute(
   const seated: IAutoMovieRigidTransform = model.frame(second);
   if (capture !== undefined) {
     const entry: IAutoMovieRigidTransform = model.frame(context.entry.time);
-    if (AutoMovieEngineVector3.distance(entry.position, seated.position) > AutoMovieEngineFilmTolerance.RIGID ||
-        AutoMovieEngineQuaternion.angle(entry.rotation, seated.rotation) * 180 / Math.PI >
-          AutoMovieEngineFilmTolerance.SITE_ATTITUDE)
+    if (AutoMovieCoreVector3.distance(entry.position, seated.position) > AutoMovieCoreFilmTolerance.RIGID ||
+        AutoMovieCoreQuaternion.angle(entry.rotation, seated.rotation) * 180 / Math.PI >
+          AutoMovieCoreFilmTolerance.SITE_ATTITUDE)
       return refuse("base", "base", context.subject, "the worn helmet moves between entry and capture");
   }
   const socket: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareCompose(seated)(
+    AutoMovieCoreRigidTransform.prepareCompose(seated)(
       wardrobeAffordanceFrame(wear),
     );
-  const upward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const upward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     socket.rotation,
     { x: 0, y: -1, z: 0 },
   );
@@ -95,9 +95,9 @@ function prepareRoute(
   );
   const crown: ReturnType<ReturnType<typeof prepareStrikingRegion>> =
     prepareStrikingRegion(context.body, "crown")(bones);
-  if (AutoMovieEngineVector3.distance(socket.position, crown.point) > AutoMovieEngineFilmTolerance.SITE ||
-      AutoMovieEngineVector3.dot(upward, crown.normal) <
-        Math.cos(AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI / 180))
+  if (AutoMovieCoreVector3.distance(socket.position, crown.point) > AutoMovieCoreFilmTolerance.SITE ||
+      AutoMovieCoreVector3.dot(upward, crown.normal) <
+        Math.cos(AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI / 180))
     return refuse("affordance", "wear", props.wear, "the worn socket must sit on the displayed crown and face into it");
   const colliders: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
     prepareHumanCollidersPlaced(context.body, requested)(bones);
@@ -109,9 +109,9 @@ function prepareRoute(
     return refuse("affordance", "wear", props.wear, "the displayed head needs collision geometry");
   const height: number =
     Math.max(0, crownHeight + custodySiteExtent(prop, wear.frame, "above")) +
-    AutoMovieEngineFilmTolerance.SITE;
+    AutoMovieCoreFilmTolerance.SITE;
   const raised: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineVector3.addScaled(seated.position, upward, height),
+    position: AutoMovieCoreVector3.addScaled(seated.position, upward, height),
     rotation: seated.rotation,
   };
   if (capture !== undefined) {

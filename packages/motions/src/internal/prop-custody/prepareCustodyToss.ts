@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -133,7 +133,7 @@ export function prepareCustodyToss<Instant extends string>(
   const released: ReturnType<typeof beneath> = beneath(release);
   if (!released.success) return withContactWarnings(released, timed);
   const atRelease: IAutoMovieMotionHumanPosture = released.value;
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     readHumanPostureRootFrame(atRelease).rotation,
     { x: 0, y: 0, z: 1 },
   );
@@ -149,7 +149,7 @@ export function prepareCustodyToss<Instant extends string>(
 
   // Reach.strike with impact 1 centers its minimum-jerk unit on release.
   // The peak speed is 1.875 times the half-stroke distance over its duration.
-  const speed: number = AutoMovieEngineVector3.length(velocity);
+  const speed: number = AutoMovieCoreVector3.length(velocity);
   const follow: number = (speed * swing) / 1.875;
   const shoulder: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform =
     prepareHumanPostureLinkFrame(context.body, `${side}UpperArm`);
@@ -179,9 +179,9 @@ export function prepareCustodyToss<Instant extends string>(
       goal: { effector: { type: "held", prop }, target: point },
       drive: { type: "speed", speed },
       impact: 1,
-      through: AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(frame.rotation),
-        AutoMovieEngineVector3.scale(velocity, 1 / speed),
+      through: AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(frame.rotation),
+        AutoMovieCoreVector3.scale(velocity, 1 / speed),
       ),
       follow,
       start: props.start,

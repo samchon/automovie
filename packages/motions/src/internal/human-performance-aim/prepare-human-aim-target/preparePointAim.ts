@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanPosture,
@@ -21,7 +21,7 @@ export function preparePointAim(
     const normal: IAutoMovieVector3 | undefined =
       target.normal === undefined
         ? undefined
-        : AutoMovieEngineVector3.normalize(target.normal);
+        : AutoMovieCoreVector3.normalize(target.normal);
     return (
       _: number,
       posture: IAutoMovieMotionHumanPosture,
@@ -29,7 +29,7 @@ export function preparePointAim(
       point: target.at,
       normal:
         normal === undefined
-          ? AutoMovieEngineVector3.scale(heading(posture.yaw), -1)
+          ? AutoMovieCoreVector3.scale(heading(posture.yaw), -1)
           : { ...normal },
     } });
   }
@@ -37,7 +37,7 @@ export function preparePointAim(
   // stature, so it fits any body.
   const at: IAutoMovieVector3 =
     target.frame === "stature"
-      ? AutoMovieEngineVector3.scale(target.at, own.body.measure.stature)
+      ? AutoMovieCoreVector3.scale(target.at, own.body.measure.stature)
       : target.at;
   return (
     _: number,
@@ -45,14 +45,14 @@ export function preparePointAim(
   ): ReturnType<HumanAimReader> => {
     const forward: IAutoMovieVector3 = heading(posture.yaw);
     return { success: true, value: {
-      point: AutoMovieEngineVector3.add(
+      point: AutoMovieCoreVector3.add(
         { x: posture.root.x, y: 0, z: posture.root.z },
         turned(forward, at),
       ),
       normal:
         target.normal === undefined
-          ? AutoMovieEngineVector3.scale(forward, -1)
-          : AutoMovieEngineVector3.normalize(turned(forward, target.normal)),
+          ? AutoMovieCoreVector3.scale(forward, -1)
+          : AutoMovieCoreVector3.normalize(turned(forward, target.normal)),
     } };
   };
 }

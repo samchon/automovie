@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { CONTACT } from "../../action-placement/human-segment-clock/CONTACT";
@@ -13,9 +13,9 @@ export function incomingVelocity(
   const to: number =
     from < t ? t : Math.min(weapon.end, t + CONTACT);
   return to <= from
-    ? AutoMovieEngineVector3.create()
-    : AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(
+    ? AutoMovieCoreVector3.create()
+    : AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.subtract(
           weapon.carried(to).position,
           weapon.carried(from).position,
         ),

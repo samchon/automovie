@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineLoftChain,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreLoftChain,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -15,7 +15,7 @@ import { humanSkeletonChainStop } from "./humanSkeletonChainStop";
 
 /** Girth radius, perimeter / 2pi, of the section at a station clamped into the chain. */
 export function humanSkeletonChainGirth(chain: IAutoMovieLoftChain, s: number): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
-  const sampled: ReturnType<typeof AutoMovieEngineLoftChain.ring> = AutoMovieEngineLoftChain.ring(
+  const sampled: ReturnType<typeof AutoMovieCoreLoftChain.ring> = AutoMovieCoreLoftChain.ring(
     chain,
     Math.min(
       humanSkeletonChainStop(chain),
@@ -27,7 +27,7 @@ export function humanSkeletonChainGirth(chain: IAutoMovieLoftChain, s: number): 
   const ring: AutoMovieVector3Tuple[] = sampled.value;
   let perimeter: number = 0;
   ring.forEach((p: AutoMovieVector3Tuple, i: number): void => {
-    perimeter += AutoMovieEngineSolidVector.distance(ring[(i + 1) % ring.length]!, p);
+    perimeter += AutoMovieCoreSolidVector.distance(ring[(i + 1) % ring.length]!, p);
   });
   return { ...sampled, value: perimeter / (2 * Math.PI) };
 }

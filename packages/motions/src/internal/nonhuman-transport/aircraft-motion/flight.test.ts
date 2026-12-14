@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieArchetypeAircraft } from "@automovie/archetypes";
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineMotionTrajectoryPlanner,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreMotionTrajectoryPlanner,
+} from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
@@ -205,7 +205,7 @@ describe("entity aircraft flight", () => {
   });
 
   test("turns the stock aircraft's bound propeller at each phase's engine speed", () => {
-    const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(
+    const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(
       requireArchetypeFixture(AutoMovieArchetypeAircraft.create()),
     );
     const course: AutoMovieMotionAircraft.IFlight<string>["course"] = {
@@ -364,7 +364,7 @@ describe("entity aircraft flight", () => {
 
   /** A level quarter turn at 10 m/s. */
   function passRoute(): AutoMovieMotionAircraft.IAlong<string>["plan"] {
-    const route = AutoMovieEngineMotionTrajectoryPlanner.plan({
+    const route = AutoMovieCoreMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       cruise: 10,
       startSpeed: 10,
@@ -378,7 +378,7 @@ describe("entity aircraft flight", () => {
 
   /** Bind a timed pass and keep the owning kernel's bank admission. */
   function bankedPass(): void {
-    const route = AutoMovieEngineMotionTrajectoryPlanner.plan({
+    const route = AutoMovieCoreMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       cruise: 10,
       startSpeed: 10,

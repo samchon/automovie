@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 import type { IHumanEquestrianRhythmJump } from "./IHumanEquestrianRhythmJump";
 
@@ -16,8 +16,8 @@ export function prepareHumanEquestrianRhythmJumping(
   const up: number = takeoff - approach;
   const down: number = recovery - landing;
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (t: number): number => {
     if (t <= approach || t >= recovery) return 0;
     if (t < takeoff) return share((t - approach) / up);

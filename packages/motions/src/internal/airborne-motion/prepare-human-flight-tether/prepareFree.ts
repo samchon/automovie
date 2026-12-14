@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 
 import type { ISpan as IPrepareHumanFlightTetherSpan } from "./ISpan";
 import type { IState as IPrepareHumanFlightTetherState } from "./IState";
@@ -7,7 +7,7 @@ import type { IState as IPrepareHumanFlightTetherState } from "./IState";
 export function prepareFree(state: IPrepareHumanFlightTetherState): IPrepareHumanFlightTetherSpan["read"] {
   const { extension, speed } = state;
   return (t: number): IPrepareHumanFlightTetherState => ({
-    extension: extension + t * (speed + (AutoMovieEngineGravity.STANDARD / 2) * t),
-    speed: speed + AutoMovieEngineGravity.STANDARD * t,
+    extension: extension + t * (speed + (AutoMovieCoreGravity.STANDARD / 2) * t),
+    speed: speed + AutoMovieCoreGravity.STANDARD * t,
   });
 }

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -26,8 +26,8 @@ export function measureHumanReachRemoveHelmet(
   const prepared = prepareRoute(context, props);
   if (!prepared.success) return prepared;
   const { seated, raised, brace, hold } = prepared.value;
-  const place: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
-    AutoMovieEngineRigidTransform.preparePoint(seated);
+  const place: ReturnType<typeof AutoMovieCoreRigidTransform.preparePoint> =
+    AutoMovieCoreRigidTransform.preparePoint(seated);
   const left: IAutoMovieVector3 = AutoMovieMotionHumanHandFrame.prepareOfPose(
     context.body, "left", "grip",
   )(context.entry.pose).point;
@@ -36,12 +36,12 @@ export function measureHumanReachRemoveHelmet(
   )(context.entry.pose).point;
   const placed: number = humanTimingTransport(
     Math.max(
-      AutoMovieEngineVector3.distance(left, place(brace.frame.translation)),
-      AutoMovieEngineVector3.distance(right, place(hold.frame.translation)),
+      AutoMovieCoreVector3.distance(left, place(brace.frame.translation)),
+      AutoMovieCoreVector3.distance(right, place(hold.frame.translation)),
     ),
   );
   const lifted: number = placed + humanTimingTransport(
-    AutoMovieEngineVector3.distance(seated.position, raised.position),
+    AutoMovieCoreVector3.distance(seated.position, raised.position),
   );
   return {
     ...prepared,

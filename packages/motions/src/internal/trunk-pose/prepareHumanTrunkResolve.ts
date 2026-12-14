@@ -1,4 +1,4 @@
-import { AutoMovieEngineTransform } from "@automovie/engine";
+import { AutoMovieCoreTransform } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -39,7 +39,7 @@ export function prepareHumanTrunkResolve(
       turnHumanPosture({ ...posture, limbs: {} });
     return staged({
       skeleton,
-      root: AutoMovieEngineTransform.of(turned.position, turned.rotation),
+      root: AutoMovieCoreTransform.of(turned.position, turned.rotation),
     });
   };
 }

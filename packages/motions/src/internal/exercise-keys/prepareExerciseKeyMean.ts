@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanExerciseKey,
@@ -42,7 +42,7 @@ export function prepareExerciseKeyMean(
     const placed: IAutoMovieResolvedBones = resolved ?? trunk(posture);
     let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     for (const read of reads)
-      sum = AutoMovieEngineVector3.add(sum, read(placed));
-    return AutoMovieEngineVector3.scale(sum, each);
+      sum = AutoMovieCoreVector3.add(sum, read(placed));
+    return AutoMovieCoreVector3.scale(sum, each);
   };
 }

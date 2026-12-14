@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMath,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPreparedCurve,
@@ -25,7 +25,7 @@ import { radiansHumanCurve } from "./radiansHumanCurve";
 /*
  * Each key fits from its own pose and goal (fitting.md, "Limbs"), or
  * reuses its verified fitted seed. The revolving seed uses the key's pole,
- * in radians about the root-to-end line (AutoMovieEngineHingedArmSwivel).
+ * in radians about the root-to-end line (AutoMovieCoreHingedArmSwivel).
  * Playback follows the pole and twist convention of ozz-animation 744eb9d,
  * include/ozz/animation/runtime/ik_two_bone_job.h.
  */
@@ -67,7 +67,7 @@ export function prepareHumanLimbTrackResult(
       const start: number = between ? props.keys[from - 1]!.time : 0;
       const span: number = between ? props.keys[to]!.time - start : 0;
       const turn: number = between
-        ? AutoMovieEngineMath.shortestDegrees(after!.swivel - swivel)
+        ? AutoMovieCoreMath.shortestDegrees(after!.swivel - swivel)
         : 0;
       if (!between || span > 0)
         for (let k: number = from; k < to; ++k) {
@@ -141,7 +141,7 @@ export function prepareHumanLimbTrackResult(
   }
   const rotation: ReturnType<typeof curve> = curve({
     type: "rotation",
-    keys: fitted.map(({ type, time, rotation }: IFitted): AutoMovieEngineMotionKeyCurve.IRotationKey =>
+    keys: fitted.map(({ type, time, rotation }: IFitted): AutoMovieCoreMotionKeyCurve.IRotationKey =>
       ({ type, time, value: rotation })),
   });
   if (!rotation.success) return rotation;
@@ -151,7 +151,7 @@ export function prepareHumanLimbTrackResult(
   )) {
     const angles: ReturnType<typeof curve> = curve({
       type: "vector",
-      keys: fitted.map(({ type, time, wristAngles }: IFitted): AutoMovieEngineMotionKeyCurve.IVectorKey =>
+      keys: fitted.map(({ type, time, wristAngles }: IFitted): AutoMovieCoreMotionKeyCurve.IVectorKey =>
         ({ type, time, value: wristAngles! })),
     });
     if (!angles.success) return angles;
@@ -160,13 +160,13 @@ export function prepareHumanLimbTrackResult(
   const swivel: ReturnType<typeof curve> = curve({
     type: "scalar",
     angle: true,
-    keys: fitted.map(({ type, time, swivel }: IFitted): AutoMovieEngineMotionKeyCurve.IKey =>
+    keys: fitted.map(({ type, time, swivel }: IFitted): AutoMovieCoreMotionKeyCurve.IKey =>
       ({ type, time, value: swivel })),
   });
   if (!swivel.success) return swivel;
   const twist: ReturnType<typeof curve> = curve({
     type: "scalar",
-    keys: fitted.map(({ type, time, twist }: IFitted): AutoMovieEngineMotionKeyCurve.IKey =>
+    keys: fitted.map(({ type, time, twist }: IFitted): AutoMovieCoreMotionKeyCurve.IKey =>
       ({ type, time, value: twist })),
   });
   if (!twist.success) return twist;

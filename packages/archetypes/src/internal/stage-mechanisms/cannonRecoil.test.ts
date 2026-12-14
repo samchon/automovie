@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { AutoMovieEngineModelValidation } from "@automovie/engine";
+import { AutoMovieCoreModelValidation } from "@automovie/core";
 import { test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { cannonRecoil } from "./cannonRecoil";
@@ -44,6 +44,6 @@ test("runs the whole carriage and tube back by the gun's recoil at the track's e
       const moved: number = archetypeExtent(gun, "z", [part]).low - archetypeExtent(back, "z", [part]).low;
       assert.ok(Math.abs(moved - run) <= 1e-6, `@${seed}: the ${part} runs back ${moved} m, not ${run}`);
     }
-    assert.ok(AutoMovieEngineModelValidation.validateModel({ model: back }).success, `@${seed}`);
+    assert.ok(AutoMovieCoreModelValidation.validateModel({ model: back }).success, `@${seed}`);
   }
 });

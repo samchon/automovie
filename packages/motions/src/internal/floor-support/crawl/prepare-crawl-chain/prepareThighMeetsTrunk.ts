@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -26,7 +26,7 @@ import { TRUNK } from "./TRUNK";
  * The hip flexion, degrees from the upright posture, at which one thigh turned
  * forward about its hip joint meets the abdomen: the deepest its collider
  * reaches into the trunk's (`TRUNK`) is the skin's give
- * (`AutoMovieEngineFilmTolerance.SELF`), the depth the tangle audit
+ * (`AutoMovieCoreFilmTolerance.SELF`), the depth the tangle audit
  * grades as contact. The thigh turns about the axis that carries the knee
  * toward the heading, the trunk held as it stands; found by bisection to
  * `crawlChain.RESOLUTION`, the side within the give kept. The hip's range when
@@ -55,11 +55,11 @@ export function prepareThighMeetsTrunk(
           segment.bone === `${side}UpperLeg`,
       );
     const hip: IAutoMovieVector3 =
-      upright[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.cross(
-        AutoMovieEngineVector3.subtract(
-          upright[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
+      upright[AutoMovieCoreBoneIndex[`${side}UpperLeg`]]!.worldPosition;
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.cross(
+        AutoMovieCoreVector3.subtract(
+          upright[AutoMovieCoreBoneIndex[`${side}LowerLeg`]]!.worldPosition,
           hip,
         ),
         forward,
@@ -67,15 +67,15 @@ export function prepareThighMeetsTrunk(
     );
     // The turn of the thigh about its fixed axis, by the flexion.
     const turned: (flexion: number) => IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+      AutoMovieCoreQuaternion.prepareAxisAngle(axis);
     const segments = thigh.map((segment) => ({
       pose: segment.pose,
-      offset: AutoMovieEngineVector3.subtract(segment.pose.position, hip),
+      offset: AutoMovieCoreVector3.subtract(segment.pose.position, hip),
       pairs: segment.shapes.flatMap((shape) =>
         trunk.flatMap((other) =>
           other.shapes.map((against) => ({
             pose: other.pose,
-            contact: AutoMovieEnginePhysics.prepareShapePairContact(
+            contact: AutoMovieCorePhysics.prepareShapePairContact(
               shape,
               against,
             ),
@@ -89,11 +89,11 @@ export function prepareThighMeetsTrunk(
       for (const segment of segments) {
         const pose: IAutoMovieRigidTransform = {
           ...segment.pose,
-          position: AutoMovieEngineVector3.add(
+          position: AutoMovieCoreVector3.add(
             hip,
-            AutoMovieEngineQuaternion.rotateVector(turn, segment.offset),
+            AutoMovieCoreQuaternion.rotateVector(turn, segment.offset),
           ),
-          rotation: AutoMovieEngineQuaternion.multiply(
+          rotation: AutoMovieCoreQuaternion.multiply(
             turn,
             segment.pose.rotation,
           ),
@@ -101,7 +101,7 @@ export function prepareThighMeetsTrunk(
         for (const pair of segment.pairs)
           if (
             pair.contact(pose, pair.pose).distance <
-            -AutoMovieEngineFilmTolerance.SELF
+            -AutoMovieCoreFilmTolerance.SELF
           )
             return false;
       }
@@ -109,7 +109,7 @@ export function prepareThighMeetsTrunk(
     }
     return (range: number): number => {
       if (within(range)) return range;
-      return AutoMovieEngineMath.bracketedBisection(
+      return AutoMovieCoreMath.bracketedBisection(
         within,
         0,
         range,

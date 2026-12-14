@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionBound,
-  AutoMovieEngineVector3,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
+  AutoMovieCoreMotionBound,
+  AutoMovieCoreVector3,
+  type AutoMovieCorePhysicsGjkTypes,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanArmTrajectoryLinksStep } from "../kinematics/IHumanArmTrajectoryLinksStep";
@@ -15,7 +15,7 @@ import { prepareHumanArmSweepHalfStepCarry } from "./prepareHumanArmSweepHalfSte
  * PhD thesis, UC Berkeley, ch. 3) leaves a step unread while what the sweep
  * reads there can have moved less than the clearance a step already read
  * showed, and these bounds give that movement in closed form
- * (`AutoMovieEngineMotionBound`).
+ * (`AutoMovieCoreMotionBound`).
  *
  * The bound applies to the audit chords between carried frame vertices.
  * Per frame step it uses the farthest any
@@ -34,11 +34,11 @@ export function prepareHumanArmSweepBound(
 ): (
   steps: readonly IHumanArmTrajectoryLinksStep[],
   part: number,
-) => AutoMovieEngineMotionBound.IWindow | undefined {
+) => AutoMovieCoreMotionBound.IWindow | undefined {
   return (
     steps: readonly IHumanArmTrajectoryLinksStep[],
     part: number,
-  ): AutoMovieEngineMotionBound.IWindow | undefined => {
+  ): AutoMovieCoreMotionBound.IWindow | undefined => {
     // The part's solids' points at each frame, carried, in solid and point order.
     const carried: IAutoMovieVector3[][] = steps.map(
       (step: IHumanArmTrajectoryLinksStep, i: number): IAutoMovieVector3[] => {
@@ -46,7 +46,7 @@ export function prepareHumanArmSweepBound(
         if (!solids.some((solid) => solid.points.length !== 0)) return [];
         const carry = carries[i]!;
         return solids.flatMap(
-          (solid: AutoMovieEnginePhysicsGjkTypes.ISolid): IAutoMovieVector3[] =>
+          (solid: AutoMovieCorePhysicsGjkTypes.ISolid): IAutoMovieVector3[] =>
             solid.points.map(
               (p: IAutoMovieVector3): IAutoMovieVector3 =>
                 carry(p).point,
@@ -61,12 +61,12 @@ export function prepareHumanArmSweepBound(
       for (let m: number = 0; m < after.length; ++m)
         most = Math.max(
           most,
-          AutoMovieEngineVector3.distance(before[m]!, after[m]!),
+          AutoMovieCoreVector3.distance(before[m]!, after[m]!),
         );
       return most / (along[i + 1]! - along[i]!);
     });
     if (speeds.length === 0) return undefined;
-    const bound = AutoMovieEngineMotionBound.prepare(
+    const bound = AutoMovieCoreMotionBound.prepare(
       speeds.map((speed: number, i: number) => ({
         start: along[i]!,
         end: along[i + 1]!,

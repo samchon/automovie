@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareTurn } from "./prepareTurn";
@@ -17,8 +17,8 @@ export function prepareNormals(
   const q: (h: readonly [number, number]) => [number, number] = prepareTurn(-b);
   return (hip: IAutoMovieVector3, along: IAutoMovieVector3): IAutoMovieVector3[] => {
     const h: readonly [number, number] = [
-      AutoMovieEngineVector3.dot(hip, along),
-      AutoMovieEngineVector3.dot(hip, up),
+      AutoMovieCoreVector3.dot(hip, along),
+      AutoMovieCoreVector3.dot(hip, up),
     ];
     if (Math.hypot(...h) <= 1e-9) return [];
     const forth: [number, number] = p(h);
@@ -28,9 +28,9 @@ export function prepareNormals(
       [-back[1], back[0]],
     ];
     return sides.map(([x, y]: [number, number]): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(along, x),
-        AutoMovieEngineVector3.scale(up, y),
+      AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.scale(along, x),
+        AutoMovieCoreVector3.scale(up, y),
       ),
     );
   };

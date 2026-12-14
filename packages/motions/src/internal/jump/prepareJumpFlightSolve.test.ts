@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import { readMotionFinding } from "../test/motions/readMotionFinding";
@@ -8,7 +8,7 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
 import type { IJumpFlightFlight } from "./IJumpFlightFlight";
 import { prepareJumpFlightSolve } from "./prepareJumpFlightSolve";
 
-const G: number = AutoMovieEngineGravity.STANDARD;
+const G: number = AutoMovieCoreGravity.STANDARD;
 const TAKEOFF: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 test("lands a level flight at the asked apex after twice the rise time", (): void => {

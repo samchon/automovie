@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -31,15 +31,15 @@ export function buildBasketballHoop(
   const centre: number = d.offset! + insideRadius;
   builder.box(
     "backboard",
-    AutoMovieEngineVector3.create(d.width!, d.board!, d.thickness!),
-    AutoMovieEngineVector3.create(0, bottom + d.board! / 2, -d.thickness! / 2),
+    AutoMovieCoreVector3.create(d.width!, d.board!, d.thickness!),
+    AutoMovieCoreVector3.create(0, bottom + d.board! / 2, -d.thickness! / 2),
     { color: "#e8f1f5" },
   );
   builder.rod(
     "bracket",
     metal / 2,
-    AutoMovieEngineVector3.create(0, y, 0),
-    AutoMovieEngineVector3.create(0, y, d.offset!),
+    AutoMovieCoreVector3.create(0, y, 0),
+    AutoMovieCoreVector3.create(0, y, d.offset!),
     {
       color: "#d9531e",
     },
@@ -48,8 +48,8 @@ export function buildBasketballHoop(
   // Each rod a tangent to the ring's circle at its middle, so the rods' middles lie on the circle.
   const step: number = (2 * Math.PI) / BASKETBALL_HOOP_RING_RODS;
   const corner: number = radius / Math.cos(step / 2);
-  function at(angle: number): ReturnType<typeof AutoMovieEngineVector3.create> {
-    return AutoMovieEngineVector3.create(
+  function at(angle: number): ReturnType<typeof AutoMovieCoreVector3.create> {
+    return AutoMovieCoreVector3.create(
       corner * Math.sin(angle),
       y,
       centre + corner * Math.cos(angle),
@@ -79,13 +79,13 @@ export function buildBasketballHoop(
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           radius * Math.sin(angle),
           y,
           centre + radius * Math.cos(angle),
         ),
-        AutoMovieEngineVector3.create(Math.sin(angle), 0, Math.cos(angle)),
-        AutoMovieEngineVector3.create(Math.cos(angle), 0, -Math.sin(angle)),
+        AutoMovieCoreVector3.create(Math.sin(angle), 0, Math.cos(angle)),
+        AutoMovieCoreVector3.create(Math.cos(angle), 0, -Math.sin(angle)),
       ),
       extent: null,
       grip: "hook",
@@ -97,9 +97,9 @@ export function buildBasketballHoop(
     id: "board",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, bottom + d.board! / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, bottom + d.board! / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width: d.width!,
@@ -109,8 +109,8 @@ export function buildBasketballHoop(
     id: "rimOpening",
     kind: "circular-aperture",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, y, centre),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, y, centre),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     radius: insideRadius,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -226,11 +226,11 @@ export function prepareWindmillSportBallThrow(
   const course: IAutoMovieMotionFrameTarget = {
     type: "offset",
     of: chest,
-    transform: AutoMovieEngineRigidTransform.prepareRelative(thorax.value)(
+    transform: AutoMovieCoreRigidTransform.prepareRelative(thorax.value)(
       shoulder,
     ),
   };
-  const local: (world: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(
+  const local: (world: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieCoreRigidTransform.prepareLocalPoint(
     shoulder,
   );
   const hip: IAutoMovieVector3 = local(
@@ -240,7 +240,7 @@ export function prepareWindmillSportBallThrow(
   function point(outward: number, height: number, forward: number): IAutoMovieVector3 {
     return { x: mirror * outward * arm, y: height * arm, z: forward * arm };
   }
-  const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(shoulder)(
+  const wrist: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareRelative(shoulder)(
     hand.value,
   );
   // Release falls inside the forward reach from the low point, so the hand
@@ -317,7 +317,7 @@ export function prepareWindmillSportBallThrow(
   );
   if (!launch.success)
     return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [trunk, delivered, balance, launch] });
-  if (AutoMovieEngineVector3.dot(launch.value.launches[0]!.velocity, floor.forward) <= 0) {
+  if (AutoMovieCoreVector3.dot(launch.value.launches[0]!.velocity, floor.forward) <= 0) {
     const refused: ReturnType<typeof humanValidationFailure> = humanValidationFailure(context, [{
       kind: "reach",
       axis: "target",
@@ -367,7 +367,7 @@ export function prepareWindmillSportBallThrow(
     return {
       type: "world",
       transform: {
-        position: AutoMovieEngineVector3.addScaled(
+        position: AutoMovieCoreVector3.addScaled(
           ball.point,
           floor.forward,
           travel,

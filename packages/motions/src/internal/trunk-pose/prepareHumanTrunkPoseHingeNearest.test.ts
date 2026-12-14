@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareStandStance } from "../foot-support/prepareStandStance";
@@ -15,13 +15,13 @@ describe("prepareHumanTrunkPoseHingeNearest", async () => {
   const hip = prepareHumanTrunkPoseAxis(body)(posture);
   const room: number = prepareHumanTrunkPoseHingeRoom(body)(posture);
   const nearest = prepareHumanTrunkPoseHingeNearest(body);
-  const carried = AutoMovieEngineVector3.add(hip.point, { x: 0, y: 0.5, z: 0.2 });
+  const carried = AutoMovieCoreVector3.add(hip.point, { x: 0, y: 0.5, z: 0.2 });
   const swung = (degrees: number) =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       hip.point,
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.prepareAxisAngle(hip.axis)(degrees),
-        AutoMovieEngineVector3.subtract(carried, hip.point),
+      AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.prepareAxisAngle(hip.axis)(degrees),
+        AutoMovieCoreVector3.subtract(carried, hip.point),
       ),
     );
 

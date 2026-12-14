@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineRigidTransform,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreRigidTransform,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -54,10 +54,10 @@ export function prepareCourse<Instant extends string>(
       ? undefined
       : AutoMovieMotionHumanFrame.prepareAt(context, { target: frame })(0);
   if (opened?.success === false) return opened;
-  const fixed: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> | undefined =
+  const fixed: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose> | undefined =
     opened === undefined
       ? undefined
-      : AutoMovieEngineRigidTransform.prepareCompose(opened.value);
+      : AutoMovieCoreRigidTransform.prepareCompose(opened.value);
   const keys: readonly IShareKey[] = fixed === undefined
     ? path
     : path.map(({ time, pose }: IShareKey): IShareKey => {
@@ -78,14 +78,14 @@ export function prepareCourse<Instant extends string>(
       ...(props.orientation === "upright" ? { upright: true } : {}),
     }),
     position: keys.map(
-      ({ time, pose }: IShareKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+      ({ time, pose }: IShareKey): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
         type: "stop",
         time,
         value: pose.position,
       }),
     ),
     rotation: keys.map(
-      ({ time, pose }: IShareKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+      ({ time, pose }: IShareKey): AutoMovieCoreMotionKeyCurve.IRotationKey => ({
         type: "stop",
         time,
         value: pose.rotation,
@@ -109,7 +109,7 @@ export function prepareCourse<Instant extends string>(
       const placed: ReturnType<typeof parent.at> = parent.at((): IAutoMovieMotionHumanPosture => posture, t);
       if (!placed.success) return placed;
       const world: IAutoMovieRigidTransform =
-        AutoMovieEngineRigidTransform.prepareCompose(placed.value)(local);
+        AutoMovieCoreRigidTransform.prepareCompose(placed.value)(local);
       return { ...placed, value: track.upright === true ? uprightHumanPropFrame(world) : world };
     },
   };

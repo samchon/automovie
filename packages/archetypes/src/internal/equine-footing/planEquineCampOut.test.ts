@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/AutoMovieArchetypeEquineComfortCue";
@@ -94,7 +94,7 @@ describe("planEquineCampOut", (): void => {
         z: -0.625,
       });
       assert.ok(
-        AutoMovieEngineVector3.distance(hip, { x, y: 0.25, z: -0.825 }) <=
+        AutoMovieCoreVector3.distance(hip, { x, y: 0.25, z: -0.825 }) <=
           0.97 + 1e-12,
       );
     }

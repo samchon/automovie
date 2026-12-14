@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanManoeuvre,
@@ -22,11 +22,11 @@ export function travelSpeeds(
     const l: number = m.body.measure.hipHeight;
     if (manoeuvre.gait === "walk")
       return Math.sqrt(
-        WALK_FROUDE.normal * AutoMovieEngineGravity.STANDARD * l,
+        WALK_FROUDE.normal * AutoMovieCoreGravity.STANDARD * l,
       );
     if (manoeuvre.gait === "run")
       return Math.sqrt(
-        RUN_GAITS.run.froude * AutoMovieEngineGravity.STANDARD * l,
+        RUN_GAITS.run.froude * AutoMovieCoreGravity.STANDARD * l,
       );
     const drill: ITravelSpeedsDrill =
       manoeuvre.gait === "double" ? HUMAN_GAIT_DOUBLE : HUMAN_GAIT_MARCH;

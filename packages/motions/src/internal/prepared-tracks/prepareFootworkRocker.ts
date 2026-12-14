@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -31,17 +31,17 @@ export function prepareFootworkRocker(
     degrees: number,
   ): IAutoMovieMotionHumanFoot.IPlacement => {
     if (degrees === 0) return foot;
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       foot.rotation,
       HUMAN_FOOT_ROTATION_PITCH(degrees),
     );
     return {
       rotation,
-      ankle: AutoMovieEngineVector3.add(
+      ankle: AutoMovieCoreVector3.add(
         foot.ankle,
-        AutoMovieEngineVector3.subtract(
-          AutoMovieEngineQuaternion.rotateVector(foot.rotation, ball),
-          AutoMovieEngineQuaternion.rotateVector(rotation, ball),
+        AutoMovieCoreVector3.subtract(
+          AutoMovieCoreQuaternion.rotateVector(foot.rotation, ball),
+          AutoMovieCoreQuaternion.rotateVector(rotation, ball),
         ),
       ),
     };

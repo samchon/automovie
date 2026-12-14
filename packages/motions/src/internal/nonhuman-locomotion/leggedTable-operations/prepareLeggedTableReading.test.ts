@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
+import { AutoMovieCoreMotionTrajectoryPlanner } from "@automovie/core";
 import type { IAutoMovieGaitTable, IAutoMovieMotionLegged } from "@automovie/interface";
 
 import { prepareLeggedTableReading } from "./prepareLeggedTableReading";
 
 /** A one-second timed trajectory's plan. */
-const TIMED = AutoMovieEngineMotionTrajectoryPlanner.timed([
+const TIMED = AutoMovieCoreMotionTrajectoryPlanner.timed([
   { time: 0, x: 0, z: 0 },
   { time: 1, x: 0, z: 1 },
 ]);

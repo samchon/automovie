@@ -1,8 +1,8 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -27,7 +27,7 @@ export function tread(
   if (affordance.width === undefined || affordance.depth === undefined)
     return undefined;
   const local: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareRelative(frame)(support.frame);
+    AutoMovieCoreRigidTransform.prepareRelative(frame)(support.frame);
   const width: number = affordance.width;
   const depth: number = affordance.depth;
   // Named dimensions and placed solid differ only by rigid-frame roundoff.
@@ -36,7 +36,7 @@ export function tread(
   for (const shape of support.shapes) {
     if (shape.kind !== "box") continue;
     const bounds: IPrepareMountTreadPlate["bounds"] =
-      AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(local);
+      AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(local);
     const { min, max } = bounds;
     if (
       Math.abs(min.x + width / 2) <= precision &&
@@ -58,7 +58,7 @@ export function tread(
     body,
     pose,
     { side, plate, iron },
-    AutoMovieEngineQuaternion.identity(),
+    AutoMovieCoreQuaternion.identity(),
   );
   return candidate === undefined
     ? undefined

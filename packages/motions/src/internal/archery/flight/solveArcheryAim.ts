@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineAir,
-  AutoMovieEngineGravity,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAir,
+  AutoMovieCoreGravity,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieBallisticSolution,
   IAutoMovieMotionProp,
@@ -32,7 +32,7 @@ export function solveArcheryAim(
     arc = "direct",
     carrierVelocity,
   }: IArcheryFlightAimInput = input;
-  const gravity: IAutoMovieVector3 = input.gravity ?? AutoMovieEngineGravity.DOWN;
+  const gravity: IAutoMovieVector3 = input.gravity ?? AutoMovieCoreGravity.DOWN;
 
   if (speed <= 0)
     return {
@@ -63,16 +63,16 @@ export function solveArcheryAim(
 
   const solved: IAutoMovieBallisticSolution | null =
     carrierVelocity === undefined
-      ? AutoMovieEngineAir.prepareSolveBallisticLaunch(
+      ? AutoMovieCoreAir.prepareSolveBallisticLaunch(
           origin,
           speed,
           gravity,
           arc,
         )(target)
-      : AutoMovieEngineAir.solveMovingLaunch(
+      : AutoMovieCoreAir.solveMovingLaunch(
           origin,
           (t: number): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.addScaled(target, carrierVelocity, -t),
+            AutoMovieCoreVector3.addScaled(target, carrierVelocity, -t),
           speed,
           gravity,
           arc,
@@ -102,7 +102,7 @@ export function solveArcheryAim(
   const worldVelocity: IAutoMovieVector3 =
     carrierVelocity === undefined
       ? solved.velocity
-      : AutoMovieEngineVector3.add(solved.velocity, carrierVelocity);
+      : AutoMovieCoreVector3.add(solved.velocity, carrierVelocity);
 
   return {
     success: true,

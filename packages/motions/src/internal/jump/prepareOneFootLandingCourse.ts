@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -17,7 +17,7 @@ export function prepareOneFootLandingCourse(
   depth: number,
   share: (ratio: number) => number,
 ): IAutoMovieResult<IOneFootRootCourse, IAutoMovieMotionError, null> {
-  const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const travel: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     incoming,
     depth / -incoming.y,
   );
@@ -32,7 +32,7 @@ export function prepareOneFootLandingCourse(
       open: "minimum",
     });
   if (!recovery.success) return recovery;
-  const lowest: IAutoMovieVector3 = AutoMovieEngineVector3.add(root, travel);
+  const lowest: IAutoMovieVector3 = AutoMovieCoreVector3.add(root, travel);
   const rise: number = end - bottom;
   return {
     success: true,
@@ -40,7 +40,7 @@ export function prepareOneFootLandingCourse(
       bottom,
       position: (t: number): IAutoMovieVector3 =>
         t < bottom
-          ? AutoMovieEngineVector3.addScaled(
+          ? AutoMovieCoreVector3.addScaled(
               root,
               travel,
               1 - (1 - (t - start) / seconds) ** 3,

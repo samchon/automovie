@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -36,7 +36,7 @@ export function prepareWalkReachHeldTilt(
   joints: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
   trunk: ITiltTrunk,
 ) => ITiltResult {
-  const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  const rest: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.hips]!;
   return (
     root: IAutoMovieVector3,
     yaw: number,
@@ -53,20 +53,20 @@ export function prepareWalkReachHeldTilt(
       pitch: trunk.pitch,
       roll: trunk.roll,
     });
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       rotation,
-      AutoMovieEngineQuaternion.inverse(upright),
+      AutoMovieCoreQuaternion.inverse(upright),
     );
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       root,
-      AutoMovieEngineQuaternion.rotateVector(upright, rest),
+      AutoMovieCoreQuaternion.rotateVector(upright, rest),
     );
     function tilted(joint: IAutoMovieVector3): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         centre,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           turn,
-          AutoMovieEngineVector3.subtract(joint, centre),
+          AutoMovieCoreVector3.subtract(joint, centre),
         ),
       );
     }

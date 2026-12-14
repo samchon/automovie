@@ -1,4 +1,4 @@
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import { AutoMovieCoreHingedArmSwivel } from "@automovie/core";
 
 import type { ISeatedAnkleCrossLegPose } from "../ISeatedAnkleCrossLegPose";
 
@@ -39,9 +39,9 @@ export function* liftedAbove(
     let yielded: ISeatedAnkleCrossLegPose | undefined;
     let cleared = false;
     for (
-      let amount = AutoMovieEngineHingedArmSwivel.STEP;
+      let amount = AutoMovieCoreHingedArmSwivel.STEP;
       amount <= 180;
-      amount += AutoMovieEngineHingedArmSwivel.STEP
+      amount += AutoMovieCoreHingedArmSwivel.STEP
     ) {
       const over: ISeatedAnkleCrossLegPose = {
         ...end,

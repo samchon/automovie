@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { createPoolWaterArchetype } from "./createPoolWaterArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -30,12 +30,12 @@ describe("createPoolWaterArchetype", (): void => {
     function vertex(index: number) {
       const [x, y, z] = positions.slice(3 * index, 3 * index + 3);
       assert(x !== undefined && y !== undefined && z !== undefined, `vertex ${index}`);
-      return AutoMovieEngineVector3.create(x, y, z);
+      return AutoMovieCoreVector3.create(x, y, z);
     }
     for (let t: number = 0; t < indices.length; t += 3) {
       const [a, b, c] = [indices[t], indices[t + 1], indices[t + 2]];
       assert(a !== undefined && b !== undefined && c !== undefined, `triangle ${t / 3}`);
-      const normal = AutoMovieEngineVector3.cross(AutoMovieEngineVector3.subtract(vertex(b), vertex(a)), AutoMovieEngineVector3.subtract(vertex(c), vertex(a)));
+      const normal = AutoMovieCoreVector3.cross(AutoMovieCoreVector3.subtract(vertex(b), vertex(a)), AutoMovieCoreVector3.subtract(vertex(c), vertex(a)));
       assert(normal.y > 0 && normal.x === 0 && normal.z === 0, `triangle ${t / 3} faces up`);
     }
   });

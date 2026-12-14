@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -37,9 +37,9 @@ export function preparePlacePreparedBones(
     for (
       let next: AutoMovieHumanoidBone | null = bone;
       next !== null;
-      next = body.bones[AutoMovieEngineBoneIndex[next]]!.parent
+      next = body.bones[AutoMovieCoreBoneIndex[next]]!.parent
     )
-      reached[AutoMovieEngineBoneIndex[next]] = true;
+      reached[AutoMovieCoreBoneIndex[next]] = true;
   const owns: IPlacedBoneOwn[] = [];
   const slots: number[] = [];
   body.bones.forEach(
@@ -54,9 +54,9 @@ export function preparePlacePreparedBones(
       for (
         let next: AutoMovieHumanoidBone | null = bone;
         next !== null;
-        next = body.bones[AutoMovieEngineBoneIndex[next]]!.parent
+        next = body.bones[AutoMovieCoreBoneIndex[next]]!.parent
       )
-        chain.push(slots[AutoMovieEngineBoneIndex[next]]!);
+        chain.push(slots[AutoMovieCoreBoneIndex[next]]!);
       return chain;
     },
   );
@@ -65,7 +65,7 @@ export function preparePlacePreparedBones(
   ): IAutoMovieRigidTransform[] => {
     const turns: IAutoMovieQuaternion[] = owns.map(
       (own: IPlacedBoneOwn): IAutoMovieQuaternion =>
-        AutoMovieEngineQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(
           own.rest.rotation,
           body.poseResolution.joint({
             bone: own.bone,
@@ -85,11 +85,11 @@ export function preparePlacePreparedBones(
         for (const slot of chain) {
           const turn: IAutoMovieQuaternion = turns[slot]!;
           const { translation } = owns[slot]!.rest;
-          frame.rotation = AutoMovieEngineQuaternion.multiply(
+          frame.rotation = AutoMovieCoreQuaternion.multiply(
             turn,
             frame.rotation,
           );
-          AutoMovieEngineQuaternion.rotateVectorInto(
+          AutoMovieCoreQuaternion.rotateVectorInto(
             turn,
             frame.position,
             frame.position,
@@ -98,11 +98,11 @@ export function preparePlacePreparedBones(
           frame.position.y += translation.y;
           frame.position.z += translation.z;
         }
-        frame.rotation = AutoMovieEngineQuaternion.multiply(
+        frame.rotation = AutoMovieCoreQuaternion.multiply(
           heading,
           frame.rotation,
         );
-        AutoMovieEngineQuaternion.rotateVectorInto(
+        AutoMovieCoreQuaternion.rotateVectorInto(
           heading,
           frame.position,
           frame.position,

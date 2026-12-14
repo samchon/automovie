@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -11,7 +11,7 @@ import type {
  * Returns: Degrees.
  */
 export function humanFootRoll(rotation: IAutoMovieQuaternion): number {
-  const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const lateral: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
     {
       x: 1,

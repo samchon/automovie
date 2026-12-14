@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineDefaultHumanoidRom,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreDefaultHumanoidRom,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieBone,
   IAutoMovieJointConstraint,
@@ -21,14 +21,14 @@ export function clavicleCone(
   side: number,
 ): number {
   const limit: IAutoMovieJointConstraint | undefined =
-    bone.constraint ?? AutoMovieEngineDefaultHumanoidRom[bone.bone];
+    bone.constraint ?? AutoMovieCoreDefaultHumanoidRom[bone.bone];
   if (limit === undefined || limit.swingTwist !== undefined) return Math.PI;
   const flex: number = excursion(limit.flexion);
   const abduct: number = excursion(limit.abduction);
   return Math.min(
     Math.PI,
     restTurn(bone) +
-      angle((side * tip.x) / AutoMovieEngineVector3.length(tip)) +
+      angle((side * tip.x) / AutoMovieCoreVector3.length(tip)) +
       2 * angle(Math.cos(flex / 2) * Math.cos(abduct / 2)) +
       excursion(limit.twist),
   );

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -51,21 +51,21 @@ export function readHumanGuardAdvance(
   )(props.target)(0);
   if (!measured.success) return measured;
   const judged: IHumanReachMeasuredResult = measured.value;
-  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
-    AutoMovieEngineVector3.subtract(
+  const toward: IAutoMovieVector3 = AutoMovieCoreVector3.horizontal(
+    AutoMovieCoreVector3.subtract(
       judged.frame.position,
       context.entry.posture.root,
     ),
   );
-  const apart: number = AutoMovieEngineVector3.length(toward);
+  const apart: number = AutoMovieCoreVector3.length(toward);
   if (apart === 0) return { ...measured, value: { x: 0, y: 0, z: 0 } };
-  const h: IAutoMovieVector3 = AutoMovieEngineVector3.scale(toward, 1 / apart);
-  const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const h: IAutoMovieVector3 = AutoMovieCoreVector3.scale(toward, 1 / apart);
+  const v: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     judged.end,
     judged.root,
   );
-  const along: number = AutoMovieEngineVector3.dot(v, h);
-  const square: number = AutoMovieEngineVector3.dot(v, v);
+  const along: number = AutoMovieCoreVector3.dot(v, h);
+  const square: number = AutoMovieCoreVector3.dot(v, v);
   const reach: number =
     share === undefined
       ? Math.min(judged.measured.reach, chord(context, leg, props.flexion ?? 0))
@@ -81,7 +81,7 @@ export function readHumanGuardAdvance(
     readHumanGuardStance(context).length,
     2.4 * context.body.measure.shoulderHalfWidth,
   );
-  const value: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const value: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     h,
     Math.max(-longest, Math.min(longest, travel)),
   );

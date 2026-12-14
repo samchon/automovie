@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import { AutoMovieCoreRomTolerance } from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { HumanArmTrajectoryContactContinuation } from "./HumanArmTrajectoryContactContinuation";
 import { prepareAdmittedHumanArmTrajectory } from "./prepareAdmittedHumanArmTrajectory";
@@ -64,7 +64,7 @@ describe("HumanArmTrajectoryContactContinuation", () => {
     assert.ok(held.slice(0, -1).every((k) => {
         const before = fixture.frame(laid.read.x[0]![k]!).hand;
         const after = fixture.frame(repaired.read.x[0]![k]!).hand;
-        return turned(after) <= turned(before) + AutoMovieEngineRomTolerance;
+        return turned(after) <= turned(before) + AutoMovieCoreRomTolerance;
       }), "continuation keeps each earlier grip's attitude");
   });
 });

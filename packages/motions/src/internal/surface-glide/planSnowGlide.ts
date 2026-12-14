@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -68,8 +68,8 @@ export function planSnowGlide(
   const base: IAutoMovieMotionHumanActionPlan = glide.value;
   if (params.type === "plain") return unaccompanied(base);
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   if (params.type === "alpine") {
     const transfer: IAutoMovieMotionHumanSurface.ISkiEdgeTransfer =
       params.edgeTransfer;
@@ -228,7 +228,7 @@ export function planSnowGlide(
         ? 0
         : share((t - start) / holding) *
           (recovery === 0 ? 1 : 1 - share((t - end) / recovery));
-      const kick: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const kick: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         foot.rotation!,
         {
           x: 0,
@@ -238,8 +238,8 @@ export function planSnowGlide(
       );
       const moved: IAutoMovieHumanLimbGoal = {
         ...foot,
-        point: AutoMovieEngineVector3.add(foot.point, kick),
-        bend: AutoMovieEngineVector3.add(foot.bend, kick),
+        point: AutoMovieCoreVector3.add(foot.point, kick),
+        bend: AutoMovieCoreVector3.add(foot.bend, kick),
       };
       return {
         ...posture,

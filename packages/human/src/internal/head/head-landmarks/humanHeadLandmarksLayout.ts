@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineNaturalSpline,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreNaturalSpline,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanHeadCompiled,
   IAutoMovieHumanHeadCorrections,
@@ -174,12 +174,12 @@ export function humanHeadLandmarksLayout(
       i === 0 || point[0] !== all[i - 1]![0],
   );
   const profile: IAutoMovieNaturalCubicSpline =
-    AutoMovieEngineNaturalSpline.create(
+    AutoMovieCoreNaturalSpline.create(
       knots.map((p2: P2): number => p2[0]),
       knots.map((p2: P2): number => p2[1] - ellipse(p2[0])),
     );
   function along(y: number): number {
-    return ellipse(y) + AutoMovieEngineNaturalSpline.evaluate(profile, y);
+    return ellipse(y) + AutoMovieCoreNaturalSpline.evaluate(profile, y);
   }
 
   // Beside the midline: the tragion the upper facial depth behind the
@@ -217,7 +217,7 @@ export function humanHeadLandmarksLayout(
   const lead: number = prn[0] - along(prn[1]);
   // The ball and the ridge meet at the tip by a soft maximum, which stands
   // out of the lead by the ridge's share there.
-  const ridge: number = AutoMovieEngineNaturalSpline.evaluate(
+  const ridge: number = AutoMovieCoreNaturalSpline.evaluate(
     compiled.profile,
     0,
   );
@@ -263,7 +263,7 @@ export function humanHeadLandmarksLayout(
     joint: f.joint * head.mandibularLaterotrusion * k,
     left: opening(head.face.eyePair.left),
     right: opening(head.face.eyePair.right),
-    station: AutoMovieEngineNaturalSpline.create(
+    station: AutoMovieCoreNaturalSpline.create(
       [y0, menton, sn, eye, vertex],
       [0, 1, 2, 3, 4],
     ),
@@ -347,7 +347,7 @@ function canthi(
       if (p[2] < lo[2]) lo = p;
       if (p[2] > hi[2]) hi = p;
     }
-    const f: number = o.length / AutoMovieEngineSolidVector.distance(lo, hi);
+    const f: number = o.length / AutoMovieCoreSolidVector.distance(lo, hi);
     span *= f;
     medial = lo[2] * f;
   }

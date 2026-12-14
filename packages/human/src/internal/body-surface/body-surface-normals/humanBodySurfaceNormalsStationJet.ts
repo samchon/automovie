@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftPoint } from "@automovie/engine";
+import { AutoMovieCoreLoftPoint } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanBodySurfaceNormals,
@@ -19,14 +19,14 @@ export function humanBodySurfaceNormalsStationJet(
 > {
   const bottom: number = target.layers[0]!.y;
   const top: number = target.layers[target.layers.length - 1]!.y;
-  const here = AutoMovieEngineLoftPoint.phaseSampler(target, s);
+  const here = AutoMovieCoreLoftPoint.phaseSampler(target, s);
   if (!here.success) return here;
-  const lo = AutoMovieEngineLoftPoint.sampler(
+  const lo = AutoMovieCoreLoftPoint.sampler(
     target,
     Math.max(bottom, s - HUMAN_BODY_SURFACE_NORMALS_STEP),
   );
   if (!lo.success) return lo;
-  const hi = AutoMovieEngineLoftPoint.sampler(
+  const hi = AutoMovieCoreLoftPoint.sampler(
     target,
     Math.min(top, s + HUMAN_BODY_SURFACE_NORMALS_STEP),
   );

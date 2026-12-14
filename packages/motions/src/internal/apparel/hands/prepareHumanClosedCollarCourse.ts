@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -66,9 +66,9 @@ function course(
   const local = midpoint.value;
   const start: IAutoMovieRigidTransform = reader.frame(context.entry.time);
   const initial: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareCompose(start)(local);
+    AutoMovieCoreRigidTransform.prepareCompose(start)(local);
   const normal: IAutoMovieVector3 =
-    AutoMovieEngineRigidTransform.prepareDirection(initial)({
+    AutoMovieCoreRigidTransform.prepareDirection(initial)({
       x: 0,
       y: 0,
       z: 1,
@@ -82,12 +82,12 @@ function course(
     return prepareStrikingRegion(context.body, site)(bones).point;
   }
   const neck: IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(region("nape"), region("throat"))(0.5);
-  const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(region("crown"), neck),
+    AutoMovieCoreVector3.prepareLerp(region("nape"), region("throat"))(0.5);
+  const up: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(region("crown"), neck),
   );
-  if (AutoMovieEngineVector3.dot(normal, up) <
-    Math.cos((AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180))
+  if (AutoMovieCoreVector3.dot(normal, up) <
+    Math.cos((AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI) / 180))
     return refuseHumanMotion(wardrobeFinding("opening", props.opening, "the staged aperture must face along the wearer's neck axis"), context.entry.time, initial.position);
 
   const seated: IAutoMovieRigidTransform = {
@@ -105,7 +105,7 @@ function course(
   );
   if (!footprint.success) return footprint;
   const head: IHeadFootprint = footprint.value;
-  const tolerance: number = AutoMovieEngineFilmTolerance.RIGID;
+  const tolerance: number = AutoMovieCoreFilmTolerance.RIGID;
   if (
     head.halfWidth > aperture.width! / 2 + tolerance ||
     head.halfHeight > aperture.height! / 2 + tolerance
@@ -117,17 +117,17 @@ function course(
       reason: "the displayed head does not fit through the seated collar's opening",
       fix: "stage a larger neutral collar or a different wearer",
     }, context.entry.time, seated.position);
-  const front: number = AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(initial.position, neck),
+  const front: number = AutoMovieCoreVector3.dot(
+    AutoMovieCoreVector3.subtract(initial.position, neck),
     normal,
   );
   if (front < head.high - tolerance)
     return refuseHumanMotion(wardrobeFinding("opening", props.opening, "stage the collar wholly above the head before entering this straight passage"), context.entry.time, initial.position);
   const place: (socket: IAutoMovieRigidTransform) => IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareParent(local);
+    AutoMovieCoreRigidTransform.prepareParent(local);
   const opening: IAutoMovieRigidTransform = place({
     ...seated,
-    position: AutoMovieEngineVector3.addScaled(neck, normal, head.high),
+    position: AutoMovieCoreVector3.addScaled(neck, normal, head.high),
   });
   const clear: IAutoMovieRigidTransform = place(seated);
   if (stage === "prepare") {

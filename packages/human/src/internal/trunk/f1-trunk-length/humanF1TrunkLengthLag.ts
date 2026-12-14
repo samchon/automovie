@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanF1Placement,
@@ -21,8 +21,8 @@ export function humanF1TrunkLengthLag(
   point: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple {
   const read: IHumanF1TrunkLengthReading = humanF1TrunkLengthReading(frames);
-  const s: number = AutoMovieEngineSolidVector.dot(
-    AutoMovieEngineSolidVector.sub(point, HUMAN_F1_TRUNK_LENGTH_FLOOR),
+  const s: number = AutoMovieCoreSolidVector.dot(
+    AutoMovieCoreSolidVector.sub(point, HUMAN_F1_TRUNK_LENGTH_FLOOR),
     HUMAN_F1_TRUNK_LENGTH_TANGENT,
   );
   return computeHumanTrunkLag(

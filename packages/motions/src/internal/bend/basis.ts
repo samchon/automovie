@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -19,27 +19,27 @@ export function basis(
   normal: IAutoMovieVector3,
   forward: IAutoMovieVector3,
 ): IAutoMovieQuaternion {
-  const tilt: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
-    AutoMovieEngineVector3.cross(UP, normal),
+  const tilt: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
+    AutoMovieCoreVector3.cross(UP, normal),
   )((Math.acos(Math.max(-1, Math.min(1, normal.y))) * 180) / Math.PI);
-  const carried: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const carried: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     tilt,
     FORWARD,
   );
-  const spin: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
+  const spin: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
     normal,
   )(
     (Math.atan2(
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.cross(carried, forward),
+      AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.cross(carried, forward),
         normal,
       ),
-      AutoMovieEngineVector3.dot(carried, forward),
+      AutoMovieCoreVector3.dot(carried, forward),
     ) *
       180) /
       Math.PI,
   );
-  return AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(spin, tilt),
+  return AutoMovieCoreQuaternion.normalize(
+    AutoMovieCoreQuaternion.multiply(spin, tilt),
   );
 }

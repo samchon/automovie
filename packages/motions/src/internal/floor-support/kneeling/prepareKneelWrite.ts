@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -82,8 +82,8 @@ export function prepareKneelWrite(
     right: prepareKneelLiftedFoot(body, "right"),
   };
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const legGoal: Record<
     AutoMovieHumanSide,
     ReturnType<typeof prepareHumanLegGoal>
@@ -194,12 +194,12 @@ export function prepareKneelWrite(
             : trajectory;
         }
       // A knee placed aside carries the hips aside as the foot travels.
-        const flat: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(
+        const flat: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.add(
             standing.root,
-            AutoMovieEngineVector3.scale(solved.forward, s),
+            AutoMovieCoreVector3.scale(solved.forward, s),
           ),
-          AutoMovieEngineVector3.scale(aside, share(step)),
+          AutoMovieCoreVector3.scale(aside, share(step)),
         );
         const high: number = Math.min(
           height(
@@ -232,8 +232,8 @@ export function prepareKneelWrite(
         root = { ...flat, y: Math.min(high, cap) };
         pitch = lean(
         {
-          left: AutoMovieEngineVector3.add(root, solved.rest.left),
-          right: AutoMovieEngineVector3.add(root, solved.rest.right),
+          left: AutoMovieCoreVector3.add(root, solved.rest.left),
+          right: AutoMovieCoreVector3.add(root, solved.rest.right),
         },
         {
           left: frame.left.placement.ankle,
@@ -251,7 +251,7 @@ export function prepareKneelWrite(
       const joints: IAutoMovieMotionHumanPosture["joints"] = {
         ...posture.joints,
       };
-      const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         humanPostureHeading(placed),
         { x: 0, y: 0, z: 1 },
       );
@@ -267,7 +267,7 @@ export function prepareKneelWrite(
           frame[side].planted && weight === 0,
         );
         const turned: IKneelLiftedFoot = lifted[side](
-          AutoMovieEngineVector3.add(root, solved.rest[side]),
+          AutoMovieCoreVector3.add(root, solved.rest[side]),
           goal,
           frame[side].toes,
           weight,

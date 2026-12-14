@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -82,9 +82,9 @@ export function createSledgehammerArchetype(
   builder.box(
     "head",
     pick
-      ? AutoMovieEngineVector3.create(0.04, 0.05, 2 * reach)
-      : AutoMovieEngineVector3.create(0.08, 0.08, head),
-    AutoMovieEngineVector3.create(0, 0.04, 0),
+      ? AutoMovieCoreVector3.create(0.04, 0.05, 2 * reach)
+      : AutoMovieCoreVector3.create(0.08, 0.08, head),
+    AutoMovieCoreVector3.create(0, 0.04, 0),
     { color: "#5c6066", share: headMass / mass },
   );
   builder.affordance({
@@ -92,9 +92,9 @@ export function createSledgehammerArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0.04, reach),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0.04, reach),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     width: pick ? 0.02 : 0.08,
@@ -102,8 +102,8 @@ export function createSledgehammerArchetype(
   builder.rod(
     "handle",
     SLEDGEHAMMER_HANDLE_RADIUS,
-    AutoMovieEngineVector3.create(0, 0.08, 0),
-    AutoMovieEngineVector3.create(0, length, 0),
+    AutoMovieCoreVector3.create(0, 0.08, 0),
+    AutoMovieCoreVector3.create(0, length, 0),
     {
       color: "#b98d5b",
       share: 1 - headMass / mass,
@@ -114,9 +114,9 @@ export function createSledgehammerArchetype(
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, (0.08 + length) / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, (0.08 + length) / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "two-hand",

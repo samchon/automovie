@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 
 import { aimPreparedPoint } from "./aimPreparedPoint";
@@ -10,7 +10,7 @@ test("meets the sphere of the radius along the axis from the offset", () => {
   const point = aimPreparedPoint({ x: 0, y: 1, z: 0 }, { x: 1, y: 0, z: 0 }, 2);
   assert.ok(Math.abs(point.x - Math.sqrt(3)) < 1e-15);
   assert.equal(point.y, 1);
-  assert.ok(Math.abs(AutoMovieEngineVector3.length(point) - 2) < 1e-15);
+  assert.ok(Math.abs(AutoMovieCoreVector3.length(point) - 2) < 1e-15);
 });
 
 test("takes the far crossing from an offset inside the sphere, behind or ahead", () => {
@@ -18,7 +18,7 @@ test("takes the far crossing from an offset inside the sphere, behind or ahead",
   for (const z of [-1.5, 0, 1.5]) {
     const point = aimPreparedPoint({ x: 0.5, y: 0, z }, axis, 2);
     assert.ok(point.z > z);
-    assert.ok(Math.abs(AutoMovieEngineVector3.length(point) - 2) < 1e-12);
+    assert.ok(Math.abs(AutoMovieCoreVector3.length(point) - 2) < 1e-12);
   }
 });
 

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanPosture,
@@ -51,7 +51,7 @@ export interface ISprintStartPrimitives {
   /**
    * The `hipsAt` `athletics.plan` prepared.
    */
-  hipsAt: ReturnType<typeof AutoMovieEngineVector3.prepareLerp>;
+  hipsAt: ReturnType<typeof AutoMovieCoreVector3.prepareLerp>;
 
   /**
    * The `push` `athletics.plan` prepared: the hips' travel over the drive,

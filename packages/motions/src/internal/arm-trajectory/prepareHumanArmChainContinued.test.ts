@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -73,7 +73,7 @@ test("meets a sharp wrist goal at an inserted knot without changing earlier fram
   assert.deepEqual(wrist(knotted(bottom)), held);
 
   function wrist(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-    return bones(resolve(posture).pose)[AutoMovieEngineBoneIndex.rightHand]!
+    return bones(resolve(posture).pose)[AutoMovieCoreBoneIndex.rightHand]!
       .worldPosition;
   }
 
@@ -110,8 +110,8 @@ test("hands the arm back to its authored joints on release, digits on the same c
     ...held,
     limbs: {
       leftArm: {
-        point: placed[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
-        bend: placed[AutoMovieEngineBoneIndex.leftLowerArm]!.worldPosition,
+        point: placed[AutoMovieCoreBoneIndex.leftHand]!.worldPosition,
+        bend: placed[AutoMovieCoreBoneIndex.leftLowerArm]!.worldPosition,
       },
     },
   };

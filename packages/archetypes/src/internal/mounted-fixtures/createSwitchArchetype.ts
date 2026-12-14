@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSwitch } from "../../architecture/AutoMovieArchetypeSwitch";
@@ -49,32 +49,32 @@ export function createSwitchArchetype(
   });
   builder.box(
     "plate",
-    AutoMovieEngineVector3.create(d.width + 0.03, d.size + 0.03, 0.004),
-    AutoMovieEngineVector3.create(0, d.height, 0.002),
+    AutoMovieCoreVector3.create(d.width + 0.03, d.size + 0.03, 0.004),
+    AutoMovieCoreVector3.create(0, d.height, 0.002),
     { color: "#e9e6df" },
   );
   if (kind === "rocker")
     builder.box(
       "face",
-      AutoMovieEngineVector3.create(d.width, d.size, 0.006),
-      AutoMovieEngineVector3.create(0, d.height, 0.007),
+      AutoMovieCoreVector3.create(d.width, d.size, 0.006),
+      AutoMovieCoreVector3.create(0, d.height, 0.007),
       { color: "#f7f5f0" },
     );
   else
     builder.rod(
       "face",
       d.size / 2,
-      AutoMovieEngineVector3.create(0, d.height, 0.004),
-      AutoMovieEngineVector3.create(0, d.height, 0.01),
+      AutoMovieCoreVector3.create(0, d.height, 0.004),
+      AutoMovieCoreVector3.create(0, d.height, 0.01),
       { color: "#c9ccd1" },
     );
   builder.affordance({
     id: "press",
     kind: "button",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, d.height, 0.01),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, d.height, 0.01),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     travel: d.travel,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShapeBox,
@@ -24,14 +24,14 @@ export function findSelectiveSetDownPalmContact(
   length: number,
 ): IAutoMovieRigidTransform | undefined {
   const pairs: readonly ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance
+    typeof AutoMovieCorePhysics.preparePhysicalShapePairDistance
   >[] = palm.shapes.map((part) =>
-    AutoMovieEnginePhysics.preparePhysicalShapePairDistance(part, shape),
+    AutoMovieCorePhysics.preparePhysicalShapePairDistance(part, shape),
   );
   function at(distance: number): IAutoMovieRigidTransform {
     return {
       rotation: origin.rotation,
-      position: AutoMovieEngineVector3.addScaled(
+      position: AutoMovieCoreVector3.addScaled(
         origin.position,
         normal,
         distance,

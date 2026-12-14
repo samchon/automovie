@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieModelPart,
@@ -123,12 +123,12 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
       ? prepareEquineHeadClearance(animal)
       : undefined;
 
-  const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const jerk: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const pose: ReturnType<typeof preparePoseEquineExpressionPose> =
     preparePoseEquineExpressionPose(prepared);
   const inverseTrunk: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.inverse(prepared.trunk);
+    AutoMovieCoreQuaternion.inverse(prepared.trunk);
   const still: IEquineHeadReachTurn = restEquineHeadTrajectory();
 
   // Each cue's envelope and its authored carriage, resolved once.
@@ -158,7 +158,7 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
     }),
   );
   const turning: (t: number) => IEquineExpressionHeadWindow | undefined =
-    AutoMovieEngineKeyframeSearch.prepareFirstContaining(
+    AutoMovieCoreKeyframeSearch.prepareFirstContaining(
       heads.map(
         (cue: EquineExpressionConstantsHeading, index: number): IEquineExpressionHeadWindow => ({
           start: cue.from,
@@ -364,7 +364,7 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
       poll: poll.translation,
       head: poll.rotation,
       muzzle,
-      body: AutoMovieEngineQuaternion.multiply(
+      body: AutoMovieCoreQuaternion.multiply(
         current[QUADRUPED_SKELETON_INDEX.trunk]!.rotation,
         inverseTrunk,
       ),

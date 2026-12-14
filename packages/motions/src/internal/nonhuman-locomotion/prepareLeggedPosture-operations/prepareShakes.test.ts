@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieArchetypeDog, AutoMovieArchetypeQuadrupedEntity } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieArticulatedRig, IAutoMovieQuaternion } from "@automovie/interface";
 
 import type { Shake } from "./Shake";
@@ -22,7 +22,7 @@ function roll(degrees: number): IAutoMovieQuaternion {
 
 function close(a: IAutoMovieQuaternion | undefined, b: IAutoMovieQuaternion): void {
   assert.ok(a !== undefined);
-  assert.ok(Math.abs(Math.abs(AutoMovieEngineQuaternion.dot(a, b)) - 1) <= 1e-12);
+  assert.ok(Math.abs(Math.abs(AutoMovieCoreQuaternion.dot(a, b)) - 1) <= 1e-12);
 }
 
 function shakes(start: number, end: number, rate: number, links: Link[] = [HEAD]): Shake<Link>[] {

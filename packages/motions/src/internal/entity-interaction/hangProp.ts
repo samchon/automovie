@@ -1,8 +1,8 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanSheath,
@@ -46,19 +46,19 @@ export function hangProp(
   for (const shape of hips.shapes)
     surface = Math.max(
       surface,
-      AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape)(
+      AutoMovieCorePhysics.preparePhysicalShapeSpan(shape)(
         { position: ZERO, rotation: hips.neutral.rotation },
         direction,
       )[1],
     );
-  const mouth: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.scale(direction, surface + hang.room),
+  const mouth: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+    AutoMovieCoreVector3.scale(direction, surface + hang.room),
     { x: 0, y: hang.height, z: 0 },
   );
   return {
-    position: AutoMovieEngineVector3.subtract(
+    position: AutoMovieCoreVector3.subtract(
       mouth,
-      AutoMovieEngineQuaternion.rotateVector(hang.rotation, hang.mouth),
+      AutoMovieCoreQuaternion.rotateVector(hang.rotation, hang.mouth),
     ),
     rotation: hang.rotation,
   };

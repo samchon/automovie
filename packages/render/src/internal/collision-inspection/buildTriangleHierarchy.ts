@@ -1,4 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import type { IAutoMovieSpatialQueryEntry } from "@automovie/interface";
 
 import type { IPosedSurface } from "./IPosedSurface";
@@ -13,5 +13,5 @@ export function buildTriangleHierarchy(
     (_: unknown, ordinal: number): IAutoMovieSpatialQueryEntry =>
       triangleEntry(surface, ordinal),
   );
-  return AutoMovieEngineGeometry.buildMeshQueryHierarchy(entries);
+  return AutoMovieCoreGeometry.buildMeshQueryHierarchy(entries);
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieMotionHumanSupportCarry } from "@automovie/interface";
 
 import type { FootCarry } from "./FootCarry";
@@ -19,7 +19,7 @@ export function prepareFootCarry(
   for (const { end } of plants)
     ends.push(Math.max(ends.at(-1) ?? -Infinity, end));
   const find: (ratio: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       ends.length,
       (index: number): number => ends[index]!,
     );

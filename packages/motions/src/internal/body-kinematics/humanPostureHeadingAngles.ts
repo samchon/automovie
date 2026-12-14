@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
@@ -17,7 +17,7 @@ import type {
 export function humanPostureHeadingAngles(
   rotation: IAutoMovieQuaternion,
 ): Pick<IAutoMovieMotionHumanPosture, HumanPostureHeadingAnglesResult> {
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
     {
       x: 0,
@@ -25,7 +25,7 @@ export function humanPostureHeadingAngles(
       z: 1,
     },
   );
-  const left: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const left: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
     {
       x: 1,
@@ -33,7 +33,7 @@ export function humanPostureHeadingAngles(
       z: 0,
     },
   );
-  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
     {
       x: 0,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieVector3,
@@ -13,7 +13,7 @@ export function moved(
 ): IAutoMovieHumanLimbGoal {
   return {
     ...goal,
-    point: AutoMovieEngineVector3.add(goal.point, step),
-    bend: AutoMovieEngineVector3.add(goal.bend, step),
+    point: AutoMovieCoreVector3.add(goal.point, step),
+    bend: AutoMovieCoreVector3.add(goal.bend, step),
   };
 }

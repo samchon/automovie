@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanPalmOnSphereAxes } from "../IHumanPalmOnSphereAxes";
@@ -11,18 +11,18 @@ export function defaults(
   outward: IAutoMovieVector3,
   forward: IAutoMovieVector3,
 ): IHumanPalmOnSphereAxes {
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(
+  const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(
       forward,
-      AutoMovieEngineVector3.scale(
+      AutoMovieCoreVector3.scale(
         outward,
-        AutoMovieEngineVector3.dot(forward, outward),
+        AutoMovieCoreVector3.dot(forward, outward),
       ),
     ),
   );
   return {
-    first: AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.cross(outward, along),
+    first: AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.cross(outward, along),
     ),
     second: along,
   };

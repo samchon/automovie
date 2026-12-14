@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionWarp } from "@automovie/engine";
+import { AutoMovieCoreMotionWarp } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -15,9 +15,9 @@ export function prepareHumanWarpSkew(
   end: number,
   offset: number,
 ): IAutoMovieResult<(t: number) => number, IAutoMovieMotionError, null> {
-  const prepared: ReturnType<typeof AutoMovieEngineMotionWarp.prepareSkew<IAutoMovieMotionError>> =
-    AutoMovieEngineMotionWarp.prepareSkew(path, start, end, HUMAN_WARP_STEP);
-  function finding(error: IAutoMovieMotionError | AutoMovieEngineMotionWarp.ISkewError): IAutoMovieMotionError {
+  const prepared: ReturnType<typeof AutoMovieCoreMotionWarp.prepareSkew<IAutoMovieMotionError>> =
+    AutoMovieCoreMotionWarp.prepareSkew(path, start, end, HUMAN_WARP_STEP);
+  function finding(error: IAutoMovieMotionError | AutoMovieCoreMotionWarp.ISkewError): IAutoMovieMotionError {
     return error.domain === "motion"
       ? error
       : toHumanMotionError(

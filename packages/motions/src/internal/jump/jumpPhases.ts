@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineRomTolerance,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreRomTolerance,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionEvent,
@@ -109,7 +109,7 @@ export function jumpPhases(
     { name: "takeoff", time: P },
     {
       name: "apex",
-      time: (P + vy / AutoMovieEngineGravity.STANDARD),
+      time: (P + vy / AutoMovieCoreGravity.STANDARD),
     },
     { name: "touchdown", time: touchdown },
     { name: "settled", time: settled },
@@ -183,7 +183,7 @@ export function jumpPhases(
       start: 0,
       end: P,
       sample: (t: number): number[] => [pitchOf(push(t))],
-      tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
+      tolerance: { kind: "absolute", absolute: AutoMovieCoreRomTolerance },
       step: HUMAN_ARM_TRAJECTORY_STEP,
     });
   const reachingPitch: (t: number) => number = (t: number): number =>
@@ -196,8 +196,8 @@ export function jumpPhases(
     end: caughtEnds.end,
   };
   const minimumJerk: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const leftKnee: ReturnType<typeof landingKnee> = landingKnee(
     "left",
     landingYaw.left,

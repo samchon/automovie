@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
@@ -34,7 +34,7 @@ describe("turnCenter", async () => {
         {
           mode: "walk",
           face: 90,
-          path: [{ x: middle.x + AutoMovieEngineFilmTolerance.SITE * 0.5, y: 0, z: middle.z }],
+          path: [{ x: middle.x + AutoMovieCoreFilmTolerance.SITE * 0.5, y: 0, z: middle.z }],
         },
         pathOf(0.5),
       ),

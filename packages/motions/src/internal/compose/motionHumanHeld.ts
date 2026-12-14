@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -103,10 +103,10 @@ export function readMotionHumanHeld(
     humanHandFrameBones(context.body, side, "grip"),
   )(context.entry.pose);
   const rotation: IAutoMovieQuaternion | undefined =
-    bones[AutoMovieEngineBoneIndex[hand]]?.worldRotation;
+    bones[AutoMovieCoreBoneIndex[hand]]?.worldRotation;
   if (rotation === undefined) return handless();
   const inverse: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.inverse(rotation);
+    AutoMovieCoreQuaternion.inverse(rotation);
   const { site, grip, axialRoll } = context.entry.holdSites?.[side] ?? {};
   const value: IAutoMovieMotionHumanHeld.IHeld = {
     prop,
@@ -115,15 +115,15 @@ export function readMotionHumanHeld(
     ...(grip === undefined ? {} : { grip }),
     ...(axialRoll === undefined ? {} : { axialRoll }),
     frame: {
-      position: AutoMovieEngineQuaternion.rotateVector(
+      position: AutoMovieCoreQuaternion.rotateVector(
         inverse,
-        AutoMovieEngineVector3.subtract(
+        AutoMovieCoreVector3.subtract(
           world.position,
           humanHandPrepareFrame(context.body, side, "grip")(bones).point,
         ),
       ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(inverse, world.rotation),
+      rotation: AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(inverse, world.rotation),
       ),
     },
     affordances: read.prop.affordances ?? [],

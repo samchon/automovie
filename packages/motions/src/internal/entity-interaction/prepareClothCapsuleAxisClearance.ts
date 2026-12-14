@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMoviePhysicalShapeCapsule,
   IAutoMovieVector3,
@@ -22,14 +22,14 @@ export function prepareClothCapsuleAxisClearance(
   // tbv_motion_bound_visitor-inl.h (ae86ecde788086110f8a4cea54ae1949df8a21d3).
   const radius: number =
     Math.max(
-      AutoMovieEngineVector3.distance(a, pivot),
-      AutoMovieEngineVector3.distance(b, pivot),
+      AutoMovieCoreVector3.distance(a, pivot),
+      AutoMovieCoreVector3.distance(b, pivot),
     ) + shape.radius;
   const geometryScale: number = Math.max(
     radius,
-    AutoMovieEngineVector3.length(pivot),
-    AutoMovieEngineVector3.length(linkOffset),
-    AutoMovieEngineVector3.length(shape.transform.position),
+    AutoMovieCoreVector3.length(pivot),
+    AutoMovieCoreVector3.length(linkOffset),
+    AutoMovieCoreVector3.length(shape.transform.position),
     shape.halfLength,
   );
   return (origin, positions): IClothCapsuleBounds | undefined => {
@@ -49,16 +49,16 @@ export function prepareClothCapsuleAxisClearance(
       256 * Number.EPSILON * scale,
       Number.MIN_VALUE,
     );
-    const reach: number = AutoMovieEngineMath.adjacentFloat64(
+    const reach: number = AutoMovieCoreMath.adjacentFloat64(
       radius + pad,
       true,
     );
-    const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(origin, pivot);
+    const center: IAutoMovieVector3 = AutoMovieCoreVector3.add(origin, pivot);
     const extent: IAutoMovieVector3 = { x: reach, y: reach, z: reach };
     return {
       capsule: {
-        min: AutoMovieEngineVector3.subtract(center, extent),
-        max: AutoMovieEngineVector3.add(center, extent),
+        min: AutoMovieCoreVector3.subtract(center, extent),
+        max: AutoMovieCoreVector3.add(center, extent),
       },
       cloth: clothBounds(positions),
     };

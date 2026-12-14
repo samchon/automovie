@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineLoftPoint,
-  AutoMovieEngineNaturalSpline,
-} from "@automovie/engine";
+  AutoMovieCoreLoftPoint,
+  AutoMovieCoreNaturalSpline,
+} from "@automovie/core";
 import type {
   IAutoMovieConstructionPortLoop,
   IAutoMovieHumanConicLoft,
@@ -31,7 +31,7 @@ export function humanF1LegacyNostril(
   const family: IAutoMovieHumanConicLoft.IFamily = placed.body.nose;
   const first: number = family.knots[0]!;
   const along: (psi: number) => number =
-    AutoMovieEngineNaturalSpline.periodic(
+    AutoMovieCoreNaturalSpline.periodic(
       HUMAN_F1_NOSE_RAILS_MM.map((rail: number): number => first + rail),
     );
   const far: number = first + Math.max(...HUMAN_F1_NOSE_RAILS_MM);
@@ -51,7 +51,7 @@ export function humanF1LegacyNostril(
       const psi: number = (2 * Math.PI * j) / (4 * HUMAN_F1_NOSE_COLUMNS);
       return chart(
         humanCalibratedValue(
-          AutoMovieEngineLoftPoint.point(chain, along(psi), psi),
+          AutoMovieCoreLoftPoint.point(chain, along(psi), psi),
         ),
       );
     },

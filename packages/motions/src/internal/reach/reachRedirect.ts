@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -52,12 +52,12 @@ export function reachRedirect<Instant extends string>(
   const target: ReturnType<ReturnType<ReturnType<typeof prepareHumanFrame>>["at"]> =
     prepareHumanFrame(context, props.target)().at(start);
   if (!target.success) return withContactWarnings(target, initial);
-  const step: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const step: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     target.value.position,
     old,
   );
   const duration: number =
-    props.duration ?? straight(AutoMovieEngineVector3.length(step));
+    props.duration ?? straight(AutoMovieCoreVector3.length(step));
   // The submovement's share is 0 at its onset and 1 at its end, two stops
   // whose segment is the minimum-jerk quintic (Flash and Hogan 1985).
   const onsets: readonly ISubmovementKey[] =
@@ -72,18 +72,18 @@ export function reachRedirect<Instant extends string>(
       ? (): null => null
       : prepareHumanNaturalBend(context, props.side);
   function key({ time, weight }: ISubmovementKey, held: IHumanLimbBeneathGoal | undefined): IHumanLimbKey {
-    const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(step, weight);
-    const world: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const shift: IAutoMovieVector3 = AutoMovieCoreVector3.scale(step, weight);
+    const world: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       held?.world ?? entry.point,
       shift,
     );
     const bend: IAutoMovieVector3 =
-      natural(world) ?? AutoMovieEngineVector3.add(entry.bend, shift);
+      natural(world) ?? AutoMovieCoreVector3.add(entry.bend, shift);
     const frame: IAutoMovieRigidTransform | undefined = held?.frame;
     const local: ((world: IAutoMovieVector3) => IAutoMovieVector3) | undefined =
       frame === undefined
         ? undefined
-        : AutoMovieEngineRigidTransform.prepareLocalPoint(frame);
+        : AutoMovieCoreRigidTransform.prepareLocalPoint(frame);
     return {
       // A goal beneath may still be moving at the onset, so the limb passes
       // through it there; the submovement ends at rest.

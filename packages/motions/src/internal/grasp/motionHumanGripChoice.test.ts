@@ -17,13 +17,13 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieArchetypeCyclingHelmet } from "@automovie/archetypes";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -70,7 +70,7 @@ function carton(): IAutoMovieMotionHumanObject.IModel {
       id: "box",
       kind: "box",
       material: "paper",
-      halfExtents: AutoMovieEngineVector3.scale(SIZE, 0.5),
+      halfExtents: AutoMovieCoreVector3.scale(SIZE, 0.5),
       transform: { position: { x: 0, y, z: 0 }, rotation: IDENTITY },
     },
   ];
@@ -95,10 +95,10 @@ function carton(): IAutoMovieMotionHumanObject.IModel {
       length: HANDLE.halfLength * 2,
       frame: {
         translation: center,
-        rotation: AutoMovieEngineMath.quaternionFromBasis(
+        rotation: AutoMovieCoreMath.quaternionFromBasis(
           along,
           out,
-          AutoMovieEngineVector3.cross(along, out),
+          AutoMovieCoreVector3.cross(along, out),
         ),
         scale: { x: 1, y: 1, z: 1 },
       },
@@ -112,7 +112,7 @@ function carton(): IAutoMovieMotionHumanObject.IModel {
       halfLength: HANDLE.halfLength,
       transform: {
         position: center,
-        rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
+        rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
       },
     });
   }
@@ -123,7 +123,7 @@ function carton(): IAutoMovieMotionHumanObject.IModel {
 function carried(turn: number): IAutoMovieRigidTransform {
   return {
     position: { x: 0, y: LIFT, z: 0 },
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(turn),
+    rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(turn),
   };
 }
 
@@ -132,8 +132,8 @@ function barAxis(prop: IAutoMovieMotionHumanProp, site: string): IAutoMovieVecto
   const affordance: IAutoMovieAffordance = prop.affordances!.find(
     (a: IAutoMovieAffordance): boolean => a.id === site,
   )!;
-  return AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.multiply(prop.frame.rotation, affordance.frame.rotation),
+  return AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.multiply(prop.frame.rotation, affordance.frame.rotation),
     { x: 1, y: 0, z: 0 },
   );
 }
@@ -143,8 +143,8 @@ function inWrist(
   rotation: IAutoMovieQuaternion,
   direction: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(rotation),
+  return AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(rotation),
     direction,
   );
 }
@@ -184,9 +184,9 @@ describe("motionHumanGripChoice", () => {
     assert.deepEqual(chosen([]), declared);
     // The carton's own lift after a shared carry leaves the declared end's
     // hand turn unmade, so the bar runs through the hand the other way.
-    assert.ok(AutoMovieEngineVector3.dot(chosen([carried(0)]), declared) < 0);
+    assert.ok(AutoMovieCoreVector3.dot(chosen([carried(0)]), declared) < 0);
     // Turned a quarter turn as it lifts, the declared end makes the carry.
-    assert.ok(AutoMovieEngineVector3.dot(chosen([carried(90)]), declared) > 0);
+    assert.ok(AutoMovieCoreVector3.dot(chosen([carried(90)]), declared) > 0);
   });
 
   test("shows the chosen end on the performed wrist of a grip carried by its stage", async () => {
@@ -237,7 +237,7 @@ describe("motionHumanGripChoice", () => {
                                 effector: { type: "held", prop: "carton" },
                                 target: {
                                   type: "world",
-                                  transform: AutoMovieEngineRigidTransform.prepareCompose(ride)(
+                                  transform: AutoMovieCoreRigidTransform.prepareCompose(ride)(
                                     prop.frame,
                                   ),
                                 },
@@ -253,12 +253,12 @@ describe("motionHumanGripChoice", () => {
       // The wrist at the closure, before any carry moves it.
       const wrist = performance
         .preparePerformer("actor")
-        .prepareBones(["rightHand"])(0.6)[AutoMovieEngineBoneIndex.rightHand]!;
+        .prepareBones(["rightHand"])(0.6)[AutoMovieCoreBoneIndex.rightHand]!;
       return inWrist(wrist.worldRotation, axis);
     };
     const free: IAutoMovieVector3 = displayed();
-    assert.ok(AutoMovieEngineVector3.dot(free, displayed(carried(0))) < 0);
-    assert.ok(AutoMovieEngineVector3.dot(free, displayed(carried(90))) > 0);
+    assert.ok(AutoMovieCoreVector3.dot(free, displayed(carried(0))) < 0);
+    assert.ok(AutoMovieCoreVector3.dot(free, displayed(carried(90))) > 0);
   });
 
   test("takes the hand the arm shows for a grasp the wrist holds only nearly", async () => {
@@ -300,13 +300,13 @@ describe("motionHumanGripChoice", () => {
       if (fit !== "near") assert.ok(turned <= 1e-6, `declared grasp turned ${turned} degrees`);
       else
         assert.ok(
-          turned > 1 && turned <= AutoMovieEngineFilmTolerance.SITE_ATTITUDE,
+          turned > 1 && turned <= AutoMovieCoreFilmTolerance.SITE_ATTITUDE,
           `shown grasp turned ${turned} degrees`,
         );
       // The selected wrist stays on site in all three cases.
       assert.ok(
-        AutoMovieEngineVector3.distance(asked.point, taken.point) <=
-          AutoMovieEngineFilmTolerance.SITE,
+        AutoMovieCoreVector3.distance(asked.point, taken.point) <=
+          AutoMovieCoreFilmTolerance.SITE,
       );
       // Refit independently to distinguish an exact or nearby closure from
       // an unmodified request that still needs an approach.
@@ -325,13 +325,13 @@ describe("motionHumanGripChoice", () => {
         }).pose,
       );
       const off: number = degrees(
-        bones[AutoMovieEngineBoneIndex.leftHand]!.worldRotation,
+        bones[AutoMovieCoreBoneIndex.leftHand]!.worldRotation,
         taken.rotation,
       );
       if (fit === "outside") {
         // An unreachable orientation must stay a request for the caller's
         // approach planner. Substituting the fitted wrist would lose the site.
-        assert.ok(off > AutoMovieEngineFilmTolerance.SITE_ATTITUDE, `unexpectedly reachable at ${off} degrees`);
+        assert.ok(off > AutoMovieCoreFilmTolerance.SITE_ATTITUDE, `unexpectedly reachable at ${off} degrees`);
       } else assert.ok(off <= 0.01, `the arm shows the taken grasp ${off} degrees off`);
     }
   });
@@ -377,10 +377,10 @@ describe("motionHumanGripChoice", () => {
           aperture: 0.012,
           frame: {
             translation: { x: 0.0675, y: 0.057, z: -0.155 },
-            rotation: AutoMovieEngineMath.quaternionFromBasis(
+            rotation: AutoMovieCoreMath.quaternionFromBasis(
               along,
               out,
-              AutoMovieEngineVector3.cross(along, out),
+              AutoMovieCoreVector3.cross(along, out),
             ),
             scale: { x: 1, y: 1, z: 1 },
           },
@@ -441,7 +441,7 @@ describe("motionHumanGripChoice", () => {
             length: 0.14,
             frame: {
               translation: { x: 0, y: 0.09, z: 0 },
-              rotation: AutoMovieEngineMath.quaternionFromBasis(
+              rotation: AutoMovieCoreMath.quaternionFromBasis(
                 { x: 0, y: 1, z: 0 },
                 { x: 0, y: 0, z: 1 },
                 { x: 1, y: 0, z: 0 },
@@ -490,18 +490,18 @@ describe("motionHumanGripChoice", () => {
     assert.deepEqual(first.wrist, second.wrist);
     const shoulder = preparePoseBones(body, ["rightUpperArm"])(
       context.entry.pose,
-    )[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
-    const toTarget = AutoMovieEngineVector3.subtract(
+    )[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
+    const toTarget = AutoMovieCoreVector3.subtract(
       { x: 0.16, y: 0.99, z: 0.34 },
       shoulder,
     );
     assert.ok(
-      AutoMovieEngineVector3.dot(first.approach, toTarget) > 0,
+      AutoMovieCoreVector3.dot(first.approach, toTarget) > 0,
       "chosen approach enters from the shoulder side of the cylinder",
     );
   });
 });
 
 function degrees(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
-  return (AutoMovieEngineQuaternion.angle(a, b) * 180) / Math.PI;
+  return (AutoMovieCoreQuaternion.angle(a, b) * 180) / Math.PI;
 }

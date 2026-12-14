@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieQuaternion,
@@ -34,7 +34,7 @@ export function prepareHumanHandSurface(
   turn: IAutoMovieQuaternion,
 ): (at: IAutoMovieVector3) => IAutoMovieMotionHumanHand.IWrist {
   const rotation: IAutoMovieQuaternion = { ...turn };
-  const shift: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const shift: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
     {
       ...local,

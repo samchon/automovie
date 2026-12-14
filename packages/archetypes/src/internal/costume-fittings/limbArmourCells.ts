@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -63,7 +63,7 @@ export function limbArmourCells(
   for (let index: number = 0; index < count; index++) {
     const canonical: number = profile.fitted ? 0 : index % (count / 2);
     const rotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle(UP)(
+      AutoMovieCoreQuaternion.prepareAxisAngle(UP)(
         (-360 * (index - canonical)) / count,
       );
     if (prepared[canonical] === undefined) {

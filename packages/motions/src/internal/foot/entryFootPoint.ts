@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
@@ -23,7 +23,7 @@ export function entryFootPoint(
   const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, [socket.bone])(
     context.entry.pose,
   );
-  return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
-    bones[AutoMovieEngineBoneIndex[socket.bone]]!,
+  return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
+    bones[AutoMovieCoreBoneIndex[socket.bone]]!,
   );
 }

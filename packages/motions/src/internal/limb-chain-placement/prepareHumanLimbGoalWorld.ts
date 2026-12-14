@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -66,7 +66,7 @@ export function prepareHumanLimbGoalWorld(
       readAuthored === undefined
         ? preparePoseBones(body, [on])(pose)
         : readAuthored()
-    )[AutoMovieEngineBoneIndex[on]];
+    )[AutoMovieCoreBoneIndex[on]];
     if (frame === undefined)
       throw new Error(`A ${limb} goal is attached to ${on}, which the rig lacks`);
     const place = preparePlace(frame);
@@ -87,8 +87,8 @@ export function prepareHumanLimbGoalWorld(
       ...(goal.rotation === undefined
         ? {}
         : {
-            rotation: AutoMovieEngineQuaternion.normalize(
-              AutoMovieEngineQuaternion.multiply(
+            rotation: AutoMovieCoreQuaternion.normalize(
+              AutoMovieCoreQuaternion.multiply(
                 frame.worldRotation,
                 goal.rotation,
               ),
@@ -111,9 +111,9 @@ function preparePlace(
   frame: IAutoMovieResolvedBone,
 ): (p: IAutoMovieVector3) => IAutoMovieVector3 {
   return (p: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       frame.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(frame.worldRotation, p),
+      AutoMovieCoreQuaternion.rotateVector(frame.worldRotation, p),
     );
 }
 
@@ -136,8 +136,8 @@ function clearanceOnReader(
       ...segment,
       pose: {
         position: place(segment.pose.position),
-        rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(
+        rotation: AutoMovieCoreQuaternion.normalize(
+          AutoMovieCoreQuaternion.multiply(
             frame.worldRotation,
             segment.pose.rotation,
           ),

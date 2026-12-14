@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMoviePhysicalShape, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IShapeFrame } from "./IShapeFrame";
@@ -34,14 +34,14 @@ test("holds the inverse of the shape's world rotation", () => {
     { position: { x: 0, y: 0, z: 0 }, rotation: QUARTER_Y },
     SHAPE,
   );
-  const world: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(QUARTER_Y, QUARTER_X);
+  const world: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(QUARTER_Y, QUARTER_X);
   for (const v of [
     { x: 1, y: 0, z: 0 },
     { x: 0.3, y: -0.7, z: 2 },
   ] as const) {
-    const back: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const back: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       frame.inverse,
-      AutoMovieEngineQuaternion.rotateVector(world, v),
+      AutoMovieCoreQuaternion.rotateVector(world, v),
     );
     assert.ok(Math.abs(back.x - v.x) + Math.abs(back.y - v.y) + Math.abs(back.z - v.z) < 1e-12);
   }

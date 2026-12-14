@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -16,7 +16,7 @@ function near(actual: number, expected: number, tolerance: number, label: string
 }
 
 function mean(points: readonly IAutoMovieVector3[]): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.scale(points.reduce((sum, point) => AutoMovieEngineVector3.add(sum, point), AutoMovieEngineVector3.create(0, 0, 0)), 1 / points.length);
+  return AutoMovieCoreVector3.scale(points.reduce((sum, point) => AutoMovieCoreVector3.add(sum, point), AutoMovieCoreVector3.create(0, 0, 0)), 1 / points.length);
 }
 
 describe("createShuttlecockArchetype", (): void => {
@@ -37,13 +37,13 @@ describe("createShuttlecockArchetype", (): void => {
       if (!shape.id.startsWith("feather-")) continue;
       assert(shape.kind === "hull", `${shape.id} hull`);
       assert.deepEqual(shape.transform.rotation, { x: 0, y: 0, z: 0, w: 1 });
-      const points: IAutoMovieVector3[] = shape.points.map((p) => AutoMovieEngineVector3.add(shape.transform.position, p));
+      const points: IAutoMovieVector3[] = shape.points.map((p) => AutoMovieCoreVector3.add(shape.transform.position, p));
       const y = archetypeExtent(shuttle, "y", [shape.id]);
       const middle: number = (y.low + y.high) / 2;
       const root = mean(points.filter((p) => p.y < middle));
       const tip = mean(points.filter((p) => p.y >= middle));
       const above: number = (y.high - SHUTTLE.corkDiameter) / (y.high - y.low);
-      near(AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(tip, root)) * above, SHUTTLE.featherLength, 1e-9, `${shape.id} length`);
+      near(AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(tip, root)) * above, SHUTTLE.featherLength, 1e-9, `${shape.id} length`);
       near(Math.hypot(tip.x, tip.z), SHUTTLE.skirtDiameter / 2, 1e-9, `${shape.id} tip circle`);
     }
   });

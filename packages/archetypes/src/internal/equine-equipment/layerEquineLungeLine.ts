@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineLunge } from "../../animals/AutoMovieArchetypeEquineLunge";
@@ -35,8 +35,8 @@ export function layerEquineLungeLine<Id extends string, D extends string>(
   change?: IEquineLungeLineChange,
 ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeRide.IRide<Id, D>> {
   const sign: number = side === "left" ? 1 : -1;
-  const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share: eased }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   function aside(t: number): number {
     if (change === undefined) return sign;
     const local: number = (t - change.from) / change.phase;
@@ -59,7 +59,7 @@ export function layerEquineLungeLine<Id extends string, D extends string>(
       sample: AutoMovieArchetypeRide.ISample<Id, D>,
     ): IAutoMovieVector3 => {
       const root: IAutoMovieVector3 = sample.placement.translation;
-      const out: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+      const out: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
         x: root.x - centre.x,
         y: 0,
         z: root.z - centre.z,

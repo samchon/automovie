@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -69,15 +69,15 @@ export function createTablewareArchetype(
     builder.rod(
       "plate",
       length / 2,
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, height, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, height, 0),
       { color },
     );
   else
     builder.box(
       "plate",
-      AutoMovieEngineVector3.create(length, height, width),
-      AutoMovieEngineVector3.create(0, height / 2, 0),
+      AutoMovieCoreVector3.create(length, height, width),
+      AutoMovieCoreVector3.create(0, height / 2, 0),
       {
         color,
       },
@@ -90,7 +90,7 @@ export function createTablewareArchetype(
         (_: unknown, k: number): IAutoMovieVector3 => {
           const angle: number =
             (2 * Math.PI * k) / TABLEWARE_OUTLINE;
-          return AutoMovieEngineVector3.create(
+          return AutoMovieCoreVector3.create(
             (length / 2) * Math.cos(angle),
             0,
             (length / 2) * Math.sin(angle),
@@ -98,16 +98,16 @@ export function createTablewareArchetype(
         },
       )
     : [
-        AutoMovieEngineVector3.create(-length / 2, 0, -width / 2),
-        AutoMovieEngineVector3.create(length / 2, 0, -width / 2),
-        AutoMovieEngineVector3.create(length / 2, 0, width / 2),
-        AutoMovieEngineVector3.create(-length / 2, 0, width / 2),
+        AutoMovieCoreVector3.create(-length / 2, 0, -width / 2),
+        AutoMovieCoreVector3.create(length / 2, 0, -width / 2),
+        AutoMovieCoreVector3.create(length / 2, 0, width / 2),
+        AutoMovieCoreVector3.create(-length / 2, 0, width / 2),
       ];
   builder.affordance({
     id: "top",
     kind: "stack-top",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, 0),
+      AutoMovieCoreVector3.create(0, height, 0),
     ),
     extent: outline,
   });
@@ -122,9 +122,9 @@ export function createTablewareArchetype(
       kind: "handle",
       symmetry: "half",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create((sign * length) / 2, height / 2, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(0, 0, sign),
+        AutoMovieCoreVector3.create((sign * length) / 2, height / 2, 0),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, 0, sign),
       ),
       extent: null,
       grip: "precision",
@@ -134,9 +134,9 @@ export function createTablewareArchetype(
     id: "underside",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width: length,

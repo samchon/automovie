@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ISeatedAnkleCrossShape } from "../ISeatedAnkleCrossShape";
@@ -22,8 +22,8 @@ export function upperSurface(
     )
       continue;
     const nearest: ReturnType<
-      typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest
-    > = AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape);
+      typeof AutoMovieCorePhysics.preparePhysicalShapeNearest
+    > = AutoMovieCorePhysics.preparePhysicalShapeNearest(shape);
     for (
       let y = max.y + SEATED_ANKLE_CROSS_SURFACE_PRECISION;
       y >= min.y;

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPourVesselSection } from "./IPourVesselSection";
@@ -28,9 +28,9 @@ export function pourVesselSection(
           : 0;
     const reach: number = radius + extension;
     inner.push(
-      AutoMovieEngineVector3.create(x * (reach - wall), y, z * (reach - wall)),
+      AutoMovieCoreVector3.create(x * (reach - wall), y, z * (reach - wall)),
     );
-    outer.push(AutoMovieEngineVector3.create(x * reach, y, z * reach));
+    outer.push(AutoMovieCoreVector3.create(x * reach, y, z * reach));
   }
   return { inner, outer };
 }

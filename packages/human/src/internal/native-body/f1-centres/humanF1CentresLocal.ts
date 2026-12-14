@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanF1SegmentLengths,
@@ -35,8 +35,8 @@ export function humanF1CentresLocal(name: string, fields: IAutoMovieHumanF1Segme
   ];
   if (own!.parent !== humanF1CentresPlaced(name).frame) throw new Error("the anchor " + anchor + " does not stand in the frame of " + name);
   if (own!.offset.every((x: number, k: number): boolean => Object.is(x, stored!.offset[k]))) return base;
-  return AutoMovieEngineSolidVector.add(
+  return AutoMovieCoreSolidVector.add(
     base,
-    AutoMovieEngineSolidVector.sub(own!.offset, stored!.offset),
+    AutoMovieCoreSolidVector.sub(own!.offset, stored!.offset),
   );
 }

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineDefaultJointAxes,
-  AutoMovieEngineMotionChain,
-} from "@automovie/engine";
+  AutoMovieCoreDefaultJointAxes,
+  AutoMovieCoreMotionChain,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionChain,
   IAutoMovieQuaternion,
@@ -12,9 +12,9 @@ export function prepareLeggedArticulationProjection(
   chain: readonly IAutoMovieMotionChain.ILink[],
 ): ((rotation: IAutoMovieQuaternion) => IAutoMovieQuaternion)[] {
   return chain.map((link: IAutoMovieMotionChain.ILink) =>
-    AutoMovieEngineMotionChain.prepareProjectRotation(
+    AutoMovieCoreMotionChain.prepareProjectRotation(
       link.limit,
-      link.axes ?? AutoMovieEngineDefaultJointAxes,
+      link.axes ?? AutoMovieCoreDefaultJointAxes,
     ),
   );
 }

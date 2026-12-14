@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineGravity,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreGravity,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieMotionError,
@@ -37,7 +37,7 @@ export function prepareHumanVariationProfile(
   // the measured step and cadence coupled on the planner's one speed clock.
   const speed: number = (row.step * row.cadence) / 60;
   const froude: number =
-    speed ** 2 / (AutoMovieEngineGravity.STANDARD * m.hipHeight);
+    speed ** 2 / (AutoMovieCoreGravity.STANDARD * m.hipHeight);
   const walk: IAutoMovieMotionHumanWalkGait = walkWalking(froude);
   const stepScale: number = row.step / (m.hipHeight * walk.step(froude));
   const width: number = row.width ?? m.hipHeight * WALK_STEPS_WIDTH;
@@ -69,7 +69,7 @@ export function prepareHumanVariationProfile(
     skeleton: body.skeleton.id,
     root: null,
     joints: [],
-  })[AutoMovieEngineBoneIndex.head]!;
+  })[AutoMovieCoreBoneIndex.head]!;
   const value: IAutoMovieMotionHumanVariationProfiled = {
     gait,
     stoop: gait.lean,
@@ -77,9 +77,9 @@ export function prepareHumanVariationProfile(
     speed,
     proportions: {
       head:
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           head.worldRotation,
-          AutoMovieEngineVector3.subtract(crown.point, chin.point),
+          AutoMovieCoreVector3.subtract(crown.point, chin.point),
         ).y / m.stature,
       shoulders: (2 * m.shoulderHalfWidth) / m.stature,
       arm: (m.upperArm + m.forearm + m.hand) / m.stature,

@@ -1,4 +1,4 @@
-import { AutoMovieEnginePlayback } from "@automovie/engine";
+import { AutoMovieCorePlayback } from "@automovie/core";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionRequest,
@@ -64,7 +64,7 @@ export async function samplePlayedTrails(
       ? undefined
       : (before: number, after: number): boolean => {
           const relation =
-            AutoMovieEnginePlayback.classifyAutoMoviePlaybackBoundary({
+            AutoMovieCorePlayback.classifyAutoMoviePlaybackBoundary({
               sequence,
               timeline: cut,
               before,
@@ -94,7 +94,7 @@ export async function samplePlayedTrails(
           : {
               shot: {
                 path: entry.shot,
-                time: AutoMovieEnginePlayback.playbackEntryTime(entry, at),
+                time: AutoMovieCorePlayback.playbackEntryTime(entry, at),
               },
             }),
       };

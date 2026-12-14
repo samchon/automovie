@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -54,7 +54,7 @@ export function createBird(
   // The head and bill ahead of the trunk, the tail behind it; the tail ends
   // where the bill tip lies `length` ahead.
   const head: number = HEAD_RADIUS * length;
-  const headCentre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const headCentre: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     centre + radius + NECK_RISE * length,
     reach + NECK_REACH * length,
@@ -101,14 +101,14 @@ export function createBird(
   builder.rod(
     "trunk",
     radius,
-    AutoMovieEngineVector3.create(0, centre, -reach),
-    AutoMovieEngineVector3.create(0, centre, reach),
+    AutoMovieCoreVector3.create(0, centre, -reach),
+    AutoMovieCoreVector3.create(0, centre, reach),
     { color: PLUMAGE },
   );
   builder.ball(
     "breast",
     radius,
-    AutoMovieEngineVector3.create(0, centre, reach),
+    AutoMovieCoreVector3.create(0, centre, reach),
     {
       color: PLUMAGE,
     },
@@ -116,7 +116,7 @@ export function createBird(
   builder.ball(
     "rump",
     radius,
-    AutoMovieEngineVector3.create(0, centre, -reach),
+    AutoMovieCoreVector3.create(0, centre, -reach),
     {
       color: PLUMAGE,
     },
@@ -124,7 +124,7 @@ export function createBird(
   builder.rod(
     "neck",
     NECK_RADIUS * length,
-    AutoMovieEngineVector3.create(0, centre + radius / 2, reach),
+    AutoMovieCoreVector3.create(0, centre + radius / 2, reach),
     headCentre,
     { color: HOOD },
   );
@@ -132,18 +132,18 @@ export function createBird(
   builder.rod(
     "bill",
     BILL_RADIUS * length,
-    AutoMovieEngineVector3.create(0, headCentre.y, headCentre.z + head * 0.8),
-    AutoMovieEngineVector3.create(0, headCentre.y, billTip),
+    AutoMovieCoreVector3.create(0, headCentre.y, headCentre.z + head * 0.8),
+    AutoMovieCoreVector3.create(0, headCentre.y, billTip),
     { color: HORN },
   );
   builder.box(
     "tail",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       TAIL_WIDTH * length,
       thickness,
       tailRoot - tailTip,
     ),
-    AutoMovieEngineVector3.create(0, centre, (tailRoot + tailTip) / 2),
+    AutoMovieCoreVector3.create(0, centre, (tailRoot + tailTip) / 2),
     { color: PLUMAGE },
   );
 
@@ -202,8 +202,8 @@ export function createBird(
     // The arm wing behind its leading edge along the bones.
     builder.box(
       `${side}-arm-wing`,
-      AutoMovieEngineVector3.create(arm, thickness, armChord),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(arm, thickness, armChord),
+      AutoMovieCoreVector3.create(
         x * (shoulderX + arm / 2),
         shoulderY,
         lead - armChord / 2,
@@ -225,7 +225,7 @@ export function createBird(
       [1, -1].flatMap((face: number): IAutoMovieVector3[] =>
         outline.map(
           ([across, along]: readonly [number, number]): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.create(
+            AutoMovieCoreVector3.create(
               x * across,
               handY + (face * thickness) / 2,
               along,
@@ -240,9 +240,9 @@ export function createBird(
       id: `${side}Shoulder`,
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(x * shoulderX, shoulderY, shoulderZ),
-        AutoMovieEngineVector3.create(0, 0, x),
-        AutoMovieEngineVector3.create(x, 0, 0),
+        AutoMovieCoreVector3.create(x * shoulderX, shoulderY, shoulderZ),
+        AutoMovieCoreVector3.create(0, 0, x),
+        AutoMovieCoreVector3.create(x, 0, 0),
       ),
       extent: null,
       travel: STROKE,
@@ -253,9 +253,9 @@ export function createBird(
       id: `${side}Wrist`,
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(x * wrist, shoulderY, shoulderZ),
-        AutoMovieEngineVector3.create(0, x, 0),
-        AutoMovieEngineVector3.create(x, 0, 0),
+        AutoMovieCoreVector3.create(x * wrist, shoulderY, shoulderZ),
+        AutoMovieCoreVector3.create(0, x, 0),
+        AutoMovieCoreVector3.create(x, 0, 0),
       ),
       extent: null,
       travel: TUCK,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -55,9 +55,9 @@ export function readHumanReachEntryEffector(
     const surface: IAutoMovieMotionHumanHand.Surface =
       effector?.type === "hand" ? (effector.surface ?? "palm") : "palm";
     const hand: IAutoMovieRigidTransform = handAtEntry(context, props.side);
-    return { success: true, value: AutoMovieEngineVector3.add(
+    return { success: true, value: AutoMovieCoreVector3.add(
       hand.position,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         hand.rotation,
         humanHandPrepareOffset(
           context.body,
@@ -75,9 +75,9 @@ export function readHumanReachEntryEffector(
     : context.entry.feet.right;
   return {
     success: true,
-    value: AutoMovieEngineVector3.add(
+    value: AutoMovieCoreVector3.add(
       foot.ankle,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         foot.rotation,
         context.body.surfaces.sockets[socketName(point, props.side)].point,
       ),

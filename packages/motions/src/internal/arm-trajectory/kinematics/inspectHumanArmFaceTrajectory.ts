@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionBound,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionBound,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
@@ -55,13 +55,13 @@ export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspecti
   const velocities = rates.velocities[0]!;
   const accelerations = rates.accelerations[0]!;
   const played = trajectory.trajectories[0]!;
-  const upperLength = AutoMovieEngineVector3.length(
+  const upperLength = AutoMovieCoreVector3.length(
     setup.rest.lower.translation,
   );
-  const lowerLength = AutoMovieEngineVector3.length(
+  const lowerLength = AutoMovieCoreVector3.length(
     setup.rest.hand.translation,
   );
-  const faceLength = AutoMovieEngineVector3.length(contact);
+  const faceLength = AutoMovieCoreVector3.length(contact);
   const levers = [
     upperLength + lowerLength + faceLength,
     lowerLength + faceLength,
@@ -81,7 +81,7 @@ export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspecti
     );
   // For the swing vector r(azimuth) q, |q d(azimuth)| <= |dq|.
   const swingRate = (radius + steepest) / HUMAN_ARM_CHART_SCALE;
-  const resolution = AutoMovieEngineRomTolerance * radians * levers[0]!;
+  const resolution = AutoMovieCoreRomTolerance * radians * levers[0]!;
   const tolerance = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
   const misses: number[] = [];
   let uncertain: IInspection["uncertain"];
@@ -91,7 +91,7 @@ export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspecti
   const pad = humanArmTrajectoryPairsPreparePad(contact);
   function error(t: number): number {
     const arm = resolve(encode(played(t)));
-    return AutoMovieEngineVector3.distance(pad(arm), target(t));
+    return AutoMovieCoreVector3.distance(pad(arm), target(t));
   }
   let left = error(ready);
   for (let i = first; i < last; ++i) {
@@ -110,7 +110,7 @@ export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspecti
 
     const width = end - start;
     function rate(low: number, high: number): number {
-      return AutoMovieEngineMotionBound.quinticHermiteSpeed(
+      return AutoMovieCoreMotionBound.quinticHermiteSpeed(
         q[i]!.slice(low, high),
         velocities[i]!.slice(low, high),
         accelerations[i]!.slice(low, high),
@@ -127,10 +127,10 @@ export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspecti
     if (
       swing !== 0 &&
       (closest * radius) / HUMAN_ARM_CHART_SCALE <=
-        AutoMovieEngineRomTolerance * radians
+        AutoMovieCoreRomTolerance * radians
     )
       return { misses: [], unsupported: true };
-    const speed = AutoMovieEngineMotionBound.chainSpeed(
+    const speed = AutoMovieCoreMotionBound.chainSpeed(
       targetSpeed,
       [
         swingRate * swing + radians * rate(2, 3),

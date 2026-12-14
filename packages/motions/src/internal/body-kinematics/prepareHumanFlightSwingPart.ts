@@ -1,13 +1,13 @@
 import {
-  AutoMovieEngineAir,
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAir,
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -124,37 +124,37 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
     prepared.angle,
   );
   const turn: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+    AutoMovieCoreQuaternion.prepareAxisAngle(axis);
   const q0: IAutoMovieQuaternion = humanPostureHeading(swing.entry);
-  const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const arm: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     swing.entry.root,
     swing.anchor,
   );
   const atRelease: IAutoMovieQuaternion = turn(
-    AutoMovieEngineMath.degrees(angle(release)),
+    AutoMovieCoreMath.degrees(angle(release)),
   );
   const toStand: (share: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareSlerp(
-      AutoMovieEngineQuaternion.multiply(atRelease, q0),
+    AutoMovieCoreQuaternion.prepareSlerp(
+      AutoMovieCoreQuaternion.multiply(atRelease, q0),
       humanPostureHeading(swing.standing),
     );
-  const localHip: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(q0),
-    AutoMovieEngineVector3.subtract(swing.hips, swing.entry.root),
+  const localHip: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(q0),
+    AutoMovieCoreVector3.subtract(swing.hips, swing.entry.root),
   );
-  const air: ReturnType<typeof AutoMovieEngineAir.prepareProjectile> =
-    AutoMovieEngineAir.prepareProjectile({
+  const air: ReturnType<typeof AutoMovieCoreAir.prepareProjectile> =
+    AutoMovieCoreAir.prepareProjectile({
       origin: swing.releasePosition,
       velocity: swing.releaseVelocity,
-      gravity: { x: 0, y: -AutoMovieEngineGravity.STANDARD, z: 0 },
+      gravity: { x: 0, y: -AutoMovieCoreGravity.STANDARD, z: 0 },
     });
   const flight: number = touchdown - release;
   const arrival: ReturnType<typeof air> = air(flight);
-  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     arrival.position,
     swing.standingHips,
   );
-  const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const root: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     swing.standing.root,
     delta,
   );
@@ -166,8 +166,8 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
   ).joints;
   const jointBlend: ReturnType<typeof prepareHumanShapeBlend> =
     prepareHumanShapeBlend(swing.entry.joints, standingJoints);
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   // The existing swing's reserved landing interval first eases the root
   // down at the incoming vertical rate, then returns it to the standing key.
   const compress: number = (earliest - touchdown) / 2;
@@ -262,9 +262,9 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
       body.measure.stature,
     );
     const angleAt = prepareReadPreparedScalar(prepared.angle);
-    const rotate = AutoMovieEngineQuaternion.prepareAxisAngle(pivot);
+    const rotate = AutoMovieCoreQuaternion.prepareAxisAngle(pivot);
     const initial = humanPostureHeading(motion.entry);
-    const arm = AutoMovieEngineVector3.subtract(
+    const arm = AutoMovieCoreVector3.subtract(
       motion.entry.root,
       motion.anchor,
     );
@@ -280,12 +280,12 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
           channels: HUMAN_CHANNEL_ORDER,
           driven: HUMAN_CHANNEL_ORDER,
           read(time): IAutoMovieMotionHumanPosture {
-            const turn = rotate(AutoMovieEngineMath.degrees(angleAt(time)));
+            const turn = rotate(AutoMovieCoreMath.degrees(angleAt(time)));
             return {
-              ...humanPostureHeadingAngles(AutoMovieEngineQuaternion.multiply(turn, initial)),
-              root: AutoMovieEngineVector3.add(
+              ...humanPostureHeadingAngles(AutoMovieCoreQuaternion.multiply(turn, initial)),
+              root: AutoMovieCoreVector3.add(
                 motion.anchor,
-                AutoMovieEngineQuaternion.rotateVector(turn, arm),
+                AutoMovieCoreQuaternion.rotateVector(turn, arm),
               ),
               joints: motion.entry.joints,
               limbs: {},
@@ -311,13 +311,13 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
   function read(t: number): IAutoMovieMotionHumanPosture {
     if (t < release) {
       const q: IAutoMovieQuaternion = turn(
-        AutoMovieEngineMath.degrees(angle(t)),
+        AutoMovieCoreMath.degrees(angle(t)),
       );
       return {
-        ...humanPostureHeadingAngles(AutoMovieEngineQuaternion.multiply(q, q0)),
-        root: AutoMovieEngineVector3.add(
+        ...humanPostureHeadingAngles(AutoMovieCoreQuaternion.multiply(q, q0)),
+        root: AutoMovieCoreVector3.add(
           swing.anchor,
-          AutoMovieEngineQuaternion.rotateVector(q, arm),
+          AutoMovieCoreQuaternion.rotateVector(q, arm),
         ),
         joints: swing.entry.joints,
         limbs: {},
@@ -329,9 +329,9 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
       const q: IAutoMovieQuaternion = toStand(weight);
       return {
         ...humanPostureHeadingAngles(q),
-        root: AutoMovieEngineVector3.subtract(
+        root: AutoMovieCoreVector3.subtract(
           air(elapsed).position,
-          AutoMovieEngineQuaternion.rotateVector(q, localHip),
+          AutoMovieCoreQuaternion.rotateVector(q, localHip),
         ),
         joints: jointBlend(weight),
         limbs: {},
@@ -355,7 +355,7 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
   function prepareFoot(side: "left" | "right"): ReturnType<typeof prepareHumanLegGoal> {
     const goal = legs[`${side}Leg`]!;
     const placement: IAutoMovieMotionHumanFoot.IPlacement = {
-      ankle: AutoMovieEngineVector3.add(goal.point, delta),
+      ankle: AutoMovieCoreVector3.add(goal.point, delta),
       rotation: goal.rotation!,
     };
     return prepareHumanLegGoal(body, side, placement, true);
@@ -363,11 +363,11 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
 
   function landingSupport(): IAutoMovieResult<IAutoMovieMotionHumanContactWindow.ISupport, IAutoMovieMotionError, null> {
     const { landing }: IPrepareHumanFlightSwingHumanSwingFlight = swing;
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       landing.rotation,
       UP,
     );
-    if (up.y >= Math.cos((AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180)) {
+    if (up.y >= Math.cos((AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180)) {
       if (props.landing.type === "world") return { success: true, value: { kind: "ground", height: landing.position.y } };
       if (
         (props.landing.type === "root" || props.landing.type === "site") &&
@@ -429,18 +429,18 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
     const frame: IAutoMovieRigidTransform = reader.frame(
       context.offset + start,
     );
-    if (AutoMovieEngineVector3.distance(frame.position, swing.anchor) > AutoMovieEngineFilmTolerance.REFINEMENT)
+    if (AutoMovieCoreVector3.distance(frame.position, swing.anchor) > AutoMovieCoreFilmTolerance.REFINEMENT)
       return ropeRefusal("the virtual rope prop's origin must coincide with its pivot", frame.position);
 
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         frame.rotation,
         bar.frame.translation,
       ),
     );
-    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.multiply(frame.rotation, bar.frame.rotation),
+    const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.multiply(frame.rotation, bar.frame.rotation),
       { x: 1, y: 0, z: 0 },
     );
     const bones: IAutoMovieResolvedBones = preparePoseBones(body, ["leftHand", "rightHand"])(
@@ -448,27 +448,27 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
     );
     for (const side of ["palmLeft", "palmRight"] as const) {
       const palm = body.surfaces.regions[side];
-      const bone = bones[AutoMovieEngineBoneIndex[palm.bone]]!;
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const bone = bones[AutoMovieCoreBoneIndex[palm.bone]]!;
+      const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         bone.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, palm.point),
+        AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, palm.point),
       );
-      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         point,
         centre,
       );
-      const distance: number = AutoMovieEngineVector3.distance(
+      const distance: number = AutoMovieCoreVector3.distance(
         offset,
-        AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.scale(
           along,
-          AutoMovieEngineMath.clamp(
-            AutoMovieEngineVector3.dot(offset, along),
+          AutoMovieCoreMath.clamp(
+            AutoMovieCoreVector3.dot(offset, along),
             -bar.length / 2,
             bar.length / 2,
           ),
         ),
       );
-      if (distance > (bar.aperture ?? 0) / 2 + AutoMovieEngineFilmTolerance.SITE)
+      if (distance > (bar.aperture ?? 0) / 2 + AutoMovieCoreFilmTolerance.SITE)
         return ropeRefusal("both displayed palms must meet the bar at take-off", point);
     }
     return { success: true, value: frame };

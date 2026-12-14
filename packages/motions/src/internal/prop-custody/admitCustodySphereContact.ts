@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -26,16 +26,16 @@ export function admitCustodySphereContact(
 ): IAutoMovieResult<IAutoMovieMotionHumanDefault.IUse, IAutoMovieMotionError, null> {
   const tolerance: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "contact.point" });
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     frame.position,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre),
+    AutoMovieCoreQuaternion.rotateVector(frame.rotation, sphere.centre),
   );
-  const expected: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const expected: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     impact.position,
-    AutoMovieEngineQuaternion.rotateVector(impact.rotation, UP),
+    AutoMovieCoreQuaternion.rotateVector(impact.rotation, UP),
     sphere.radius,
   );
-  const error: number = AutoMovieEngineVector3.distance(centre, expected);
+  const error: number = AutoMovieCoreVector3.distance(centre, expected);
   if (!(error <= tolerance.value))
     return refuseHumanMotion({
       kind: "reach",

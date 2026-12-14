@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineMotionTrajectory,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreMotionTrajectory,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieQuaternion,
@@ -49,14 +49,14 @@ export function prepareHumanMountOffSupportsFrame(
   const opening: ReturnType<typeof measure> = measure(0);
   if (!opening.success) return opening;
   const local: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareRelative(opening.value)(world);
+    AutoMovieCoreRigidTransform.prepareRelative(opening.value)(world);
   function placed(t: number): ReturnType<typeof measure> {
     if (t <= 0) return { success: true, value: world };
     const current: ReturnType<typeof measure> = measure(t);
     return current.success
       ? {
           success: true,
-          value: AutoMovieEngineRigidTransform.prepareCompose(current.value)(
+          value: AutoMovieCoreRigidTransform.prepareCompose(current.value)(
             local,
           ),
         }
@@ -68,7 +68,7 @@ export function prepareHumanMountOffSupportsFrame(
   // The same left-sided derivative as motion entry, using only the named
   // material while it still bore the body. No request crosses release.
   const h: number = Math.min(
-    AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep(),
+    AutoMovieCoreMotionTrajectory.integrateMotionTrajectoryStep(),
     release / 2,
   );
   const nearKey: ReturnType<typeof placed> = placed(release - h);
@@ -81,25 +81,25 @@ export function prepareHumanMountOffSupportsFrame(
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(AutoMovieEngineVector3.scale(a, 4), b),
+    return AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.subtract(AutoMovieCoreVector3.scale(a, 4), b),
       1 / (2 * h),
     );
   }
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     end.rotation,
   );
   function delta(other: IAutoMovieRigidTransform): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.scale(
-      AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
-        AutoMovieEngineQuaternion.multiply(other.rotation, inverse),
+    return AutoMovieCoreVector3.scale(
+      AutoMovieCoreMotionSampling.samplePoseVelocityRotationVector(
+        AutoMovieCoreQuaternion.multiply(other.rotation, inverse),
       ),
       -1,
     );
   }
   const velocity: IAutoMovieVector3 = rate(
-    AutoMovieEngineVector3.subtract(end.position, near.position),
-    AutoMovieEngineVector3.subtract(end.position, far.position),
+    AutoMovieCoreVector3.subtract(end.position, near.position),
+    AutoMovieCoreVector3.subtract(end.position, far.position),
   );
   const value: IHumanMountOffSupportsFrame = {
     end,
@@ -112,7 +112,7 @@ export function prepareHumanMountOffSupportsFrame(
       if (current.value === null) return current;
       return {
         ...current,
-        value: AutoMovieEngineRigidTransform.prepareCompose(current.value)(
+        value: AutoMovieCoreRigidTransform.prepareCompose(current.value)(
           local,
         ),
       };

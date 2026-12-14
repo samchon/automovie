@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBase,
@@ -48,13 +48,13 @@ export function prepareBaseRopeTranslation(
     });
   const origin: IAutoMovieVector3 = { ...position };
   const turn: Readonly<IAutoMovieQuaternion> = Object.freeze(
-    AutoMovieEngineQuaternion.normalize(rotation),
+    AutoMovieCoreQuaternion.normalize(rotation),
   );
   const rate: Readonly<IAutoMovieVector3> = Object.freeze({ ...velocity });
   const read: (film: number) => IAutoMovieRigidTransform = (
     film: number,
   ): IAutoMovieRigidTransform => ({
-    position: AutoMovieEngineVector3.addScaled(origin, rate, film),
+    position: AutoMovieCoreVector3.addScaled(origin, rate, film),
     rotation: turn,
   });
   return {

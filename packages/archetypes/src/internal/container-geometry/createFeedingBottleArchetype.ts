@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -43,8 +43,8 @@ export function createFeedingBottleArchetype(
   builder.rod(
     "barrel",
     0.03,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, barrel, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, barrel, 0),
     {
       color: "#f4f1ea",
       share: 0.9,
@@ -53,8 +53,8 @@ export function createFeedingBottleArchetype(
   builder.rod(
     "teat",
     0.008,
-    AutoMovieEngineVector3.create(0, barrel, 0),
-    AutoMovieEngineVector3.create(0, d.height, 0),
+    AutoMovieCoreVector3.create(0, barrel, 0),
+    AutoMovieCoreVector3.create(0, d.height, 0),
     {
       color: "#e2b07a",
       share: 0.1,
@@ -65,9 +65,9 @@ export function createFeedingBottleArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, barrel / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, barrel / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -78,7 +78,7 @@ export function createFeedingBottleArchetype(
     id: "teat",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.height, 0),
+      AutoMovieCoreVector3.create(0, d.height, 0),
     ),
     extent: null,
   });

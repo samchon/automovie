@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -6,7 +6,7 @@ import type {
 
 /*
  * A run of a body's bones as the engine's chain solver reads it
- * (`AutoMovieEngineMotionChain`): each link's rest placement, clinical axes and
+ * (`AutoMovieCoreMotionChain`): each link's rest placement, clinical axes and
  * range of motion, read once from the rig, and each posture's articulations and
  * the root link's parent frame, read per posture.
  *
@@ -38,7 +38,7 @@ export function humanChainBetween(
   while (bone !== null) {
     out.unshift(bone);
     if (bone === root) return out;
-    bone = body.bones[AutoMovieEngineBoneIndex[bone]]?.parent ?? null;
+    bone = body.bones[AutoMovieCoreBoneIndex[bone]]?.parent ?? null;
   }
   return null;
 }

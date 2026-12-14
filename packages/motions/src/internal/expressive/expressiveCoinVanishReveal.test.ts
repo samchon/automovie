@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -34,7 +34,7 @@ const POSTURE: IAutoMovieMotionHumanPosture = {
 };
 const COIN: IAutoMovieMotionHumanProp = {
   subject: "coin",
-  frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity() },
+  frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieCoreQuaternion.identity() },
   points: {},
 };
 const PARAMS: AutoMovieMotionHumanExpressive.ICoinVanishReveal = {

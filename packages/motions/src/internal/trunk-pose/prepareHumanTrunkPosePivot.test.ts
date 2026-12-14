@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -10,9 +10,9 @@ import { prepareHumanTrunkPosePivot } from "./prepareHumanTrunkPosePivot";
 
 describe("prepareHumanTrunkPosePivot", async () => {
   const body = await humanFixtureBody("m-average");
-  const hips = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  const hips = body.rest[AutoMovieCoreBoneIndex.hips]!;
   const hipsAt = (posture: IAutoMovieMotionHumanPosture) =>
-    AutoMovieEngineVector3.add(posture.root, AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), hips));
+    AutoMovieCoreVector3.add(posture.root, AutoMovieCoreQuaternion.rotateVector(humanPostureHeading(posture), hips));
   const posture: IAutoMovieMotionHumanPosture = { root: { x: 1, y: 0.1, z: 0 }, yaw: 40, pitch: 5, roll: 0, joints: {}, limbs: {} };
 
   test("adds the pitch and roll about the hip joint, which stays put", () => {

@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
 import type { IPrepareHumanKnotTrajectorySpan as ISpan } from "./IPrepareHumanKnotTrajectorySpan";
@@ -36,7 +36,7 @@ export function prepareHumanKnotTrajectoryFixed(
           time - times[j]!,
         ),
     );
-  const find: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareSegment(
+  const find: (t: number) => number = AutoMovieCoreKeyframeSearch.prepareSegment(
     times.length,
     (index: number): number => times[index]!,
     "next",

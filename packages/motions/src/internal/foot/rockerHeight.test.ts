@@ -1,23 +1,23 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { rockerHeight } from "./rockerHeight";
 
 const pitch: (deg: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
 const yaw: (deg: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 
 describe("rockerHeight", (): void => {
   // A toe 0.15 m ahead of and 0.06 m below the rocker axis; a heel behind it.
   const toe: IAutoMovieVector3 = { x: 0, y: -0.06, z: 0.15 };
   const heel: IAutoMovieVector3 = { x: 0, y: -0.06, z: -0.05 };
-  const entry: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(yaw(30), pitch(10));
+  const entry: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(yaw(30), pitch(10));
   const rolled = (point: IAutoMovieVector3, angle: number): number =>
-    AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.multiply(entry, pitch(angle)),
+    AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.multiply(entry, pitch(angle)),
       point,
     ).y;
 

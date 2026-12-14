@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -17,9 +17,9 @@ describe("prepareHumanGazeBones", () => {
     const readEyes = prepareHumanGazeBones(body, "eyes");
 
     const base = readEyes(standing);
-    assert.ok(base[AutoMovieEngineBoneIndex.head] !== undefined);
-    assert.ok(base[AutoMovieEngineBoneIndex.leftEye] !== undefined);
-    assert.ok(base[AutoMovieEngineBoneIndex.rightEye] !== undefined);
+    assert.ok(base[AutoMovieCoreBoneIndex.head] !== undefined);
+    assert.ok(base[AutoMovieCoreBoneIndex.leftEye] !== undefined);
+    assert.ok(base[AutoMovieCoreBoneIndex.rightEye] !== undefined);
 
     // Limb goals do not affect gaze bones.
     const withLimb = readEyes({
@@ -33,8 +33,8 @@ describe("prepareHumanGazeBones", () => {
     });
     assert.ok(
       vclose(
-        withLimb[AutoMovieEngineBoneIndex.leftEye]!.worldPosition,
-        base[AutoMovieEngineBoneIndex.leftEye]!.worldPosition,
+        withLimb[AutoMovieCoreBoneIndex.leftEye]!.worldPosition,
+        base[AutoMovieCoreBoneIndex.leftEye]!.worldPosition,
         1e-12,
       ),
     );
@@ -43,12 +43,12 @@ describe("prepareHumanGazeBones", () => {
     const shift = { x: 0.5, y: 0.2, z: -0.3 };
     const shifted = readEyes({
       ...standing,
-      root: AutoMovieEngineVector3.add(standing.root, shift),
+      root: AutoMovieCoreVector3.add(standing.root, shift),
     });
     assert.ok(
       vclose(
-        shifted[AutoMovieEngineBoneIndex.leftEye]!.worldPosition,
-        AutoMovieEngineVector3.add(base[AutoMovieEngineBoneIndex.leftEye]!.worldPosition, shift),
+        shifted[AutoMovieCoreBoneIndex.leftEye]!.worldPosition,
+        AutoMovieCoreVector3.add(base[AutoMovieCoreBoneIndex.leftEye]!.worldPosition, shift),
         1e-12,
       ),
     );
@@ -56,9 +56,9 @@ describe("prepareHumanGazeBones", () => {
     // Overriding head yaw rotates the eyes away from their unrotated positions.
     const turned = readEyes(standing, { ...standing.joints, head: [0, 0, 35] });
     assert.ok(
-      AutoMovieEngineVector3.distance(
-        turned[AutoMovieEngineBoneIndex.leftEye]!.worldPosition,
-        base[AutoMovieEngineBoneIndex.leftEye]!.worldPosition,
+      AutoMovieCoreVector3.distance(
+        turned[AutoMovieCoreBoneIndex.leftEye]!.worldPosition,
+        base[AutoMovieCoreBoneIndex.leftEye]!.worldPosition,
       ) > 1e-3,
     );
   });

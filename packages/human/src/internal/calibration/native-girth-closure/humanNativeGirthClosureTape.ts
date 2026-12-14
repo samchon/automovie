@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePlanarHull,
-  AutoMovieEngineViewChain,
-} from "@automovie/engine";
+  AutoMovieCorePlanarHull,
+  AutoMovieCoreViewChain,
+} from "@automovie/core";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieHumanConicSection,
@@ -34,12 +34,12 @@ export function humanNativeGirthClosureTape(values: readonly number[], layout: I
     { length: PHASES },
     (_: unknown, k: number): AutoMovieVector2Tuple => {
       const phi: number = (2 * Math.PI * k) / PHASES;
-      const r: number = AutoMovieEngineViewChain.radius(section, phi);
+      const r: number = AutoMovieCoreViewChain.radius(section, phi);
       return [r * Math.cos(phi), r * Math.sin(phi)];
     },
   );
 
-  return AutoMovieEnginePlanarHull.preparePerimeter(0, 1)(points);
+  return AutoMovieCorePlanarHull.preparePerimeter(0, 1)(points);
 }
 
 /**

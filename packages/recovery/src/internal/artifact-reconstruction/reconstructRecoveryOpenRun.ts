@@ -1,4 +1,4 @@
-import { AutoMovieEngineCurveGrid64 } from "@automovie/engine";
+import { AutoMovieCoreCurveGrid64 } from "@automovie/core";
 import type {
   IAutoMovieCubicBezierCurve64,
   IAutoMovieCurveGrid64,
@@ -99,8 +99,8 @@ export function reconstructRecoveryOpenRun(
           guides.add(phase);
         }
       }
-      const prepared: ReturnType<typeof AutoMovieEngineCurveGrid64.tessellate> =
-        AutoMovieEngineCurveGrid64.tessellate({
+      const prepared: ReturnType<typeof AutoMovieCoreCurveGrid64.tessellate> =
+        AutoMovieCoreCurveGrid64.tessellate({
           name: id,
           topologyDomain: id,
           stations: nodes.map(

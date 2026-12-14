@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 
 
 import { tossFlight } from "./tossFlight";
@@ -9,7 +9,7 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 describe("tossFlight", () => {
   test("lands at the chest height after the rise and fall of y = vy t - g t^2 / 2", () => {
-    const g: number = AutoMovieEngineGravity.STANDARD;
+    const g: number = AutoMovieCoreGravity.STANDARD;
     for (const [vy, fall] of [[3, 0], [3, 0.4], [2, -0.1]] as const) {
       const t = requireMotionValue(tossFlight("pat", vy, fall));
       assert.ok(Math.abs(vy * t - (g * t * t) / 2 + fall) < 1e-12, `vy ${vy} fall ${fall}`);

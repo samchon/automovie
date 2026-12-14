@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -49,7 +49,7 @@ export function prepareTravelHumanBone(
       if (segment === undefined) return [];
       const parent: (span: IHumanTravelSpan) => IHumanTravel =
         prepareTravelHumanBone(body, tracks, speeds, own.parent!);
-      const lever: number = AutoMovieEngineVector3.length(own.upperTranslation);
+      const lever: number = AutoMovieCoreVector3.length(own.upperTranslation);
       const limb: (
         span: IHumanTravelSpan,
         root: IHumanTravel,
@@ -69,8 +69,8 @@ export function prepareTravelHumanBone(
       ];
     })
     .reverse();
-  const own: IAutoMovieBone = body.bones[AutoMovieEngineBoneIndex[bone]]!;
-  const lever: number = AutoMovieEngineVector3.length(own.rest.translation);
+  const own: IAutoMovieBone = body.bones[AutoMovieCoreBoneIndex[bone]]!;
+  const lever: number = AutoMovieCoreVector3.length(own.rest.translation);
   const joint: (start: number, end: number) => number = prepareTravelHumanJoint(
     tracks,
     bone,

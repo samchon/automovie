@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, qclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
@@ -107,7 +107,7 @@ describe("frame place body", () => {
       },
     );
     const bones = body.poseResolution.resolveMap(pose);
-    const wrist = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+    const wrist = bones[AutoMovieCoreBoneIndex[`${side}Hand`]]!;
     const point = AutoMovieMotionHumanHandFrame.prepareOf(body, side, "palm", "flat")(
       bones,
     ).point;
@@ -124,30 +124,30 @@ describe("frame place body", () => {
       side,
       facing: { fingers: explicit(fingers), palm: explicit(palm) },
     }));
-    const posedDirection: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const posedDirection: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       wrist.worldRotation,
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(laid),
+      AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(laid),
         direction,
       ),
     );
     const hand = new Set<AutoMovieHumanoidBone>([`${side}Hand`]);
     for (const digit of ["Thumb", "Index", "Middle", "Ring", "Little"] as const)
-      for (const bone of AutoMovieEngineKinematics.humanoidDigitBones(`${side}${digit}`))
+      for (const bone of AutoMovieCoreKinematics.humanoidDigitBones(`${side}${digit}`))
         hand.add(bone);
     let farthest: number = -Infinity;
     for (const segment of body.colliders.segments) {
       const bone = segment.bone as AutoMovieHumanoidBone;
       if (!hand.has(bone)) continue;
-      const { worldPosition, worldRotation } = bones[AutoMovieEngineBoneIndex[bone]]!;
-      const frame = AutoMovieEngineRigidTransform.prepareCompose({
+      const { worldPosition, worldRotation } = bones[AutoMovieCoreBoneIndex[bone]]!;
+      const frame = AutoMovieCoreRigidTransform.prepareCompose({
         position: worldPosition,
         rotation: worldRotation,
       })({ position: segment.offset, rotation: segment.rotation });
       for (const shape of segment.shapes)
-        farthest = Math.max(farthest, AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape)(frame, posedDirection)[1]);
+        farthest = Math.max(farthest, AutoMovieCorePhysics.preparePhysicalShapeSpan(shape)(frame, posedDirection)[1]);
     }
-    return farthest - AutoMovieEngineVector3.dot(point, posedDirection);
+    return farthest - AutoMovieCoreVector3.dot(point, posedDirection);
   }
 
   test("The frame owner reads the body-relative hand places from the body's own measures: `behindHead`, `chinOnFists` and `aboveKnee`", async () => {
@@ -178,7 +178,7 @@ describe("frame place body", () => {
           frame: () => ({
             transform: {
               position: rest.root,
-              rotation: AutoMovieEngineQuaternion.identity(),
+              rotation: AutoMovieCoreQuaternion.identity(),
             },
             velocity: ZERO,
             acceleration: ZERO,
@@ -213,7 +213,7 @@ describe("frame place body", () => {
         frame: IAutoMovieRigidTransform,
         v: IAutoMovieVector3,
       ): IAutoMovieVector3 =>
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, v);
+        AutoMovieCoreQuaternion.rotateVector(frame.rotation, v);
       const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
       const Y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
       const Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
@@ -240,7 +240,7 @@ describe("frame place body", () => {
         side: AutoMovieHumanSide,
         frame: IAutoMovieRigidTransform,
       ): number => {
-        const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        const inward: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
           axis(head, X),
           side === "left" ? -1 : 1,
         );
@@ -250,11 +250,11 @@ describe("frame place body", () => {
             side,
             inward,
             axis(frame, Z),
-            AutoMovieEngineVector3.scale(axis(frame, Y), -1),
+            AutoMovieCoreVector3.scale(axis(frame, Y), -1),
           ) -
-          AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.subtract(frame.position, midline.position),
-            AutoMovieEngineVector3.scale(inward, -1),
+          AutoMovieCoreVector3.dot(
+            AutoMovieCoreVector3.subtract(frame.position, midline.position),
+            AutoMovieCoreVector3.scale(inward, -1),
           )
         );
       };
@@ -263,13 +263,13 @@ describe("frame place body", () => {
           [leftHead, rightHead].every(
             (frame: IAutoMovieRigidTransform): boolean =>
               frame.position.z < head.position.z &&
-              AutoMovieEngineVector3.dot(axis(frame, Y), heading) < 0 &&
-              AutoMovieEngineVector3.dot(axis(frame, Z), axis(head, Y)) > 0,
+              AutoMovieCoreVector3.dot(axis(frame, Y), heading) < 0 &&
+              AutoMovieCoreVector3.dot(axis(frame, Z), axis(head, Y)) > 0,
           ) &&
-          AutoMovieEngineVector3.dot(axis(leftHead, Z), axis(head, X)) < 0 &&
-          AutoMovieEngineVector3.dot(axis(rightHead, Z), axis(head, X)) > 0 &&
-          AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.dot(axis(leftHead, Z), axis(head, X)) < 0 &&
+          AutoMovieCoreVector3.dot(axis(rightHead, Z), axis(head, X)) > 0 &&
+          AutoMovieCoreVector3.dot(
+            AutoMovieCoreVector3.subtract(
               leftHead.position,
               rightHead.position,
             ),
@@ -290,7 +290,7 @@ describe("frame place body", () => {
       assert.ok(vclose(upper.position, chin.position, 1e-12) &&
           vclose(axis(upper, Y), axis(chin, Y), 1e-9) &&
           vclose(
-            AutoMovieEngineVector3.subtract(upper.position, lower.position),
+            AutoMovieCoreVector3.subtract(upper.position, lower.position),
             { x: 0, y: m.handBreadth, z: 0 },
             1e-12,
           ) &&
@@ -309,8 +309,8 @@ describe("frame place body", () => {
           { type: "link", link: `${side}LowerLeg` },
           time,
         ).position;
-        const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.subtract(knee, thigh.position),
+        const toward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+          AutoMovieCoreVector3.subtract(knee, thigh.position),
         );
         const skin: IAutoMovieRigidTransform = read(
           { type: "place", name: "aboveKnee", side },
@@ -325,18 +325,18 @@ describe("frame place body", () => {
         // the station holds to the link's tilt off the hip-knee line: 2 mm.
         return (
           nclose(
-            AutoMovieEngineVector3.dot(
-              AutoMovieEngineVector3.subtract(knee, skin.position),
+            AutoMovieCoreVector3.dot(
+              AutoMovieCoreVector3.subtract(knee, skin.position),
               toward,
             ),
             m.hand / 2,
             2e-3,
           ) &&
-          AutoMovieEngineVector3.dot(axis(skin, Y), facing) > 0 &&
-          AutoMovieEngineVector3.dot(axis(skin, Z), toward) > 0 &&
+          AutoMovieCoreVector3.dot(axis(skin, Y), facing) > 0 &&
+          AutoMovieCoreVector3.dot(axis(skin, Z), toward) > 0 &&
           vclose(pressed.position, skin.position, 1e-12) &&
           vclose(axis(pressed, Y), Y, 1e-9) &&
-          nclose(AutoMovieEngineVector3.dot(axis(pressed, Z), Y), 0, 1e-9)
+          nclose(AutoMovieCoreVector3.dot(axis(pressed, Z), Y), 0, 1e-9)
         );
       };
       assert.ok(braced(0, "left") && braced(0, "right"), `${name}: the brace lies half a hand above the knee on the thigh's front`);
@@ -350,7 +350,7 @@ describe("frame place body", () => {
           ), `${name}: the brace rides the bent thigh`);
       assert.ok([leftHead, rightHead, upper, lower].every((frame) =>
           vclose(
-            AutoMovieEngineVector3.cross(axis(frame, X), axis(frame, Y)),
+            AutoMovieCoreVector3.cross(axis(frame, X), axis(frame, Y)),
             axis(frame, Z),
             1e-9,
           ),
@@ -413,7 +413,7 @@ describe("frame place body", () => {
 describe("frame place carry", () => {
   const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
-  const TOLERANCE: number = AutoMovieEngineFilmTolerance.REFINEMENT;
+  const TOLERANCE: number = AutoMovieCoreFilmTolerance.REFINEMENT;
 
   test("Read carry places from the displayed hips, chest and neutral carry grips", async () => {
     const fixture: IAutoMovieMotionHumanBody = await humanFixtureBody(
@@ -428,7 +428,7 @@ describe("frame place carry", () => {
           {
             bone: "hips",
             offset: { x: 0, y: 0.03, z: -0.02 },
-            rotation: AutoMovieEngineQuaternion.identity(),
+            rotation: AutoMovieCoreQuaternion.identity(),
             shapes: [
               {
                 id: "pelvis",
@@ -437,7 +437,7 @@ describe("frame place carry", () => {
                 halfExtents: { x: 0.16, y: 0.09, z: 0.1 },
                 transform: {
                   position: ZERO,
-                  rotation: AutoMovieEngineQuaternion.identity(),
+                  rotation: AutoMovieCoreQuaternion.identity(),
                 },
               },
             ],
@@ -512,7 +512,7 @@ describe("frame place carry", () => {
       const trunk: IAutoMovieRigidTransform = chest(t);
       for (const [i, side] of SIDES.entries()) {
         const seat: IAutoMovieRigidTransform = seats[i]!(t);
-        const expected: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(pelvis)(
+        const expected: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(pelvis)(
           {
             x: side === "left" ? 0.16 : -0.16,
             y: 0.12,

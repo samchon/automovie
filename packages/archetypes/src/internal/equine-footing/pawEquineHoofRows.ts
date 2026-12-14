@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/AutoMovieArchetypeEquineComfortCue";
@@ -49,7 +49,7 @@ export function pawEquineHoofRows<Id extends string, D extends string>(
   const limb: AutoMovieArchetypeQuadrupedBody.Limb = `${cue.side}Fore`;
   const loaded: AutoMovieArchetypeFrame.IMotion = movedEquineStanceSupport(
     start.trunk,
-    AutoMovieEngineVector3.add(transferEquineStanceSupport(body, start, limb), {
+    AutoMovieCoreVector3.add(transferEquineStanceSupport(body, start, limb), {
       x: 0,
       y: -EQUINE_PAW.settle,
       z: 0,
@@ -61,12 +61,12 @@ export function pawEquineHoofRows<Id extends string, D extends string>(
     y: 0,
     z: 1,
   });
-  const front: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const front: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     place,
     forward,
     EQUINE_PAW.reach,
   );
-  const back: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const back: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     place,
     forward,
     -EQUINE_PAW.drag,
@@ -81,10 +81,10 @@ export function pawEquineHoofRows<Id extends string, D extends string>(
       },
     };
   }
-  const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share: eased }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const swept: (ratio: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(front, back);
+    AutoMovieCoreVector3.prepareLerp(front, back);
   const lift: (share: number) => IAutoMovieVector3 =
     prepareArcEquineStanceSupport(place, back, EQUINE_PAW.lift / 2);
   const advance: (share: number) => IAutoMovieVector3 =
@@ -92,7 +92,7 @@ export function pawEquineHoofRows<Id extends string, D extends string>(
   const load: ReturnType<typeof prepareBlendEquineStanceSupport> =
     prepareBlendEquineStanceSupport(start.trunk, loaded);
   const time: number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(EQUINE_STANCE_LOAD);
+    AutoMovieCoreMotionSampling.prepareMinimumJerkTime()(EQUINE_STANCE_LOAD);
   return {
     cue,
     start,

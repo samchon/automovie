@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieModelPart,
@@ -78,7 +78,7 @@ export function ofQuadrupedRideTerminal(
       : support(
           orientation === undefined
             ? axis
-            : AutoMovieEngineQuaternion.rotateVector(orientation, axis),
+            : AutoMovieCoreQuaternion.rotateVector(orientation, axis),
           true,
           normal,
         );
@@ -98,13 +98,13 @@ export function ofQuadrupedRideTerminal(
         : shape.radius *
           (normal === undefined
             ? Math.hypot(direction.x, direction.z)
-            : AutoMovieEngineVector3.length(
-                AutoMovieEngineVector3.cross(direction, normal),
+            : AutoMovieCoreVector3.length(
+                AutoMovieCoreVector3.cross(direction, normal),
               ));
     const vertical: number =
       normal === undefined
         ? direction.y
-        : AutoMovieEngineVector3.dot(normal, direction);
+        : AutoMovieCoreVector3.dot(normal, direction);
     const clearance: number = Math.max(0, vertical) * shape.height + radial;
     return { solver: prepared.oriented(direction, lateral), clearance };
   }

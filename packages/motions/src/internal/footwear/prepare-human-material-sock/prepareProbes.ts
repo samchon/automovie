@@ -1,8 +1,8 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3 as vector,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3 as vector,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -29,9 +29,9 @@ export function prepareProbes(
       id: shape.id,
       slot,
       local,
-      geometry: AutoMovieEnginePhysics.prepareShapeContact(shape),
-      placeSolid: AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape),
-      interior: AutoMovieEngineRigidTransform.preparePoint(shape.transform)(
+      geometry: AutoMovieCorePhysics.prepareShapeContact(shape),
+      placeSolid: AutoMovieCorePhysics.preparePhysicalShapeGjkSolid(shape),
+      interior: AutoMovieCoreRigidTransform.preparePoint(shape.transform)(
         shape.kind === "hull" ? vector.mean(shape.points) : ORIGIN.position,
       ),
     }));

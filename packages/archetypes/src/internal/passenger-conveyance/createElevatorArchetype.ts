@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
@@ -87,32 +87,32 @@ export function createElevatorArchetype(
   const grey: string = "#9aa1a8";
   builder.box(
     "floor",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       width + 2 * ESTIMATES.wall,
       ESTIMATES.wall,
       d.depth,
     ),
-    AutoMovieEngineVector3.create(0, -ESTIMATES.wall / 2, middle),
+    AutoMovieCoreVector3.create(0, -ESTIMATES.wall / 2, middle),
     { color: "#5d6166" },
   );
   builder.box(
     "roof",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       width + 2 * ESTIMATES.wall,
       ESTIMATES.wall,
       d.depth,
     ),
-    AutoMovieEngineVector3.create(0, height + ESTIMATES.wall / 2, middle),
+    AutoMovieCoreVector3.create(0, height + ESTIMATES.wall / 2, middle),
     { color: grey },
   );
   builder.box(
     "back",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       width + 2 * ESTIMATES.wall,
       height,
       ESTIMATES.wall,
     ),
-    AutoMovieEngineVector3.create(0, height / 2, back - ESTIMATES.wall / 2),
+    AutoMovieCoreVector3.create(0, height / 2, back - ESTIMATES.wall / 2),
     { color: grey },
   );
   for (const [id, sign] of [
@@ -121,8 +121,8 @@ export function createElevatorArchetype(
   ] as const)
     builder.box(
       id,
-      AutoMovieEngineVector3.create(ESTIMATES.wall, height, d.depth),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(ESTIMATES.wall, height, d.depth),
+      AutoMovieCoreVector3.create(
         (sign * (width + ESTIMATES.wall)) / 2,
         height / 2,
         middle,
@@ -136,8 +136,8 @@ export function createElevatorArchetype(
   ] as const)
     builder.box(
       id,
-      AutoMovieEngineVector3.create(strip, height, ESTIMATES.wall),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(strip, height, ESTIMATES.wall),
+      AutoMovieCoreVector3.create(
         sign * (half + strip / 2),
         height / 2,
         returns + ESTIMATES.wall / 2,
@@ -146,8 +146,8 @@ export function createElevatorArchetype(
     );
   builder.box(
     "header",
-    AutoMovieEngineVector3.create(clear, height - doorHeight, ESTIMATES.wall),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(clear, height - doorHeight, ESTIMATES.wall),
+    AutoMovieCoreVector3.create(
       0,
       (height + doorHeight) / 2,
       returns + ESTIMATES.wall / 2,
@@ -162,17 +162,17 @@ export function createElevatorArchetype(
     const x: number = (sign * half) / 2;
     builder.box(
       part,
-      AutoMovieEngineVector3.create(half, doorHeight, ESTIMATES.leaf),
-      AutoMovieEngineVector3.create(x, doorHeight / 2, ESTIMATES.leaf / 2),
+      AutoMovieCoreVector3.create(half, doorHeight, ESTIMATES.leaf),
+      AutoMovieCoreVector3.create(x, doorHeight / 2, ESTIMATES.leaf / 2),
       { color: "#c3c8cd" },
     );
     builder.affordance({
       id,
       kind: "slider",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(x, doorHeight / 2, ESTIMATES.leaf),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(sign, 0, 0),
+        AutoMovieCoreVector3.create(x, doorHeight / 2, ESTIMATES.leaf),
+        AutoMovieCoreVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(sign, 0, 0),
       ),
       extent: null,
       travel: half,
@@ -183,21 +183,21 @@ export function createElevatorArchetype(
   const across: number = half + strip * ESTIMATES.across;
   builder.box(
     "call-station",
-    AutoMovieEngineVector3.create(STATION.width, STATION.height, STATION.depth),
-    AutoMovieEngineVector3.create(across, d.callHeight, station),
+    AutoMovieCoreVector3.create(STATION.width, STATION.height, STATION.depth),
+    AutoMovieCoreVector3.create(across, d.callHeight, station),
     { color: "#b9bec4" },
   );
   builder.affordance({
     id: "call",
     kind: "button",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         across,
         d.callHeight,
         station + STATION.depth / 2,
       ),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -205,7 +205,7 @@ export function createElevatorArchetype(
     id: "entrance",
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
     ),
     extent: null,
     width: clear,
@@ -215,7 +215,7 @@ export function createElevatorArchetype(
     id: "floor",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, middle),
+      AutoMovieCoreVector3.create(0, 0, middle),
     ),
     extent: null,
     width,

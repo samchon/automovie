@@ -15,7 +15,7 @@ import type { AutoMovieWaterFeatureMode } from "./AutoMovieWaterFeatureMode";
  * logical space and the lattice's extent is the domain's grid, and the engine
  * checks that the binding resolves rather than trusting a name.
  *
- * The caller of `AutoMovieEngineFluid.validateWaterFeatures` hands it each
+ * The caller of `AutoMovieCoreFluid.validateWaterFeatures` hands it each
  * building's features together with every fluid domain of the shot, after
  * refusing a feature whose `environment` names no staged building; no product
  * code calls it. The validator refuses a blank or
@@ -36,7 +36,7 @@ export interface IAutoMovieWaterFeature {
 
   /**
    * Id of the `IAutoMovieBuiltEnvironment` that owns the feature. The caller
-   * of `AutoMovieEngineFluid.validateWaterFeatures` refuses one that names no
+   * of `AutoMovieCoreFluid.validateWaterFeatures` refuses one that names no
    * building the shot stages.
    */
   environment: string;
@@ -78,7 +78,7 @@ export interface IAutoMovieWaterFeature {
    * own water.
    *
    * A blank string is refused rather than read as the default, and the caller
-   * of `AutoMovieEngineFluid.validateWaterFeatures` refuses a non-null id that
+   * of `AutoMovieCoreFluid.validateWaterFeatures` refuses a non-null id that
    * does not resolve to exactly one compiled material definition.
    */
   material: string | null;

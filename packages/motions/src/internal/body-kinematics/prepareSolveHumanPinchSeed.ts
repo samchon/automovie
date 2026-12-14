@@ -18,7 +18,7 @@ import { prepareSeed } from "./prepare-solve-human-pinch-seed/prepareSeed";
  * opposition, the metacarpophalangeal and the interphalangeal) and of the
  * index (the knuckle's flexion and abduction, the middle and end joints),
  * together, by one damped task-priority descent on the engine's kinematics
- * (`AutoMovieEngineKinematics.fitDigitDescent`). The first task is the pinch:
+ * (`AutoMovieCoreKinematics.fitDigitDescent`). The first task is the pinch:
  * the two pad normals opposed and the index pad's normal along the line
  * between the pads (each misalignment an arc on the distal phalanx), and the
  * pads the width apart along it. The second, bettered only in what the pinch

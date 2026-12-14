@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -25,8 +25,8 @@ export function prepareHumanHangingGoals(
   const pose = preparePoseBones(body);
   const arms = (["left", "right"] as const).map((side) => ({
     limb: `${side}Arm` as const,
-    hand: AutoMovieEngineBoneIndex[`${side}Hand`],
-    elbow: AutoMovieEngineBoneIndex[`${side}LowerArm`],
+    hand: AutoMovieCoreBoneIndex[`${side}Hand`],
+    elbow: AutoMovieCoreBoneIndex[`${side}LowerArm`],
   }));
   return (
     posture: IAutoMovieMotionHumanPosture,

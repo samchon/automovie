@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -70,10 +70,10 @@ export function prepareHumanTrunkPosePelvisLimit(
     };
   }
   const left: ReturnType<typeof prepareThigh> = prepareThigh(
-    body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!,
+    body.rest[AutoMovieCoreBoneIndex.leftUpperLeg]!,
   );
   const right: ReturnType<typeof prepareThigh> = prepareThigh(
-    body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!,
+    body.rest[AutoMovieCoreBoneIndex.rightUpperLeg]!,
   );
   return (
     root: IAutoMovieVector3,

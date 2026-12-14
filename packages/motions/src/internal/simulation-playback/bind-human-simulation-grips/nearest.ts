@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 
 import type { IColliders } from "./IColliders";
 
@@ -10,7 +10,7 @@ export function nearest(a: IColliders, b: IColliders): readonly [string, string]
   let least: number = Infinity;
   for (const shapeA of a.shapes)
     for (const shapeB of b.shapes) {
-      const distance: number = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+      const distance: number = AutoMovieCorePhysics.preparePhysicalShapePairDistance(
         shapeA,
         shapeB,
       )(a.pose, b.pose);

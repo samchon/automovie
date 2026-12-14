@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieConvexSpaceCell, IAutoMovieRegionTriangulation, IAutoMovieVector3 } from "@automovie/interface";
 
 import { buildingFrame } from "./buildingFrame";
@@ -20,7 +20,7 @@ const SQUARE: IAutoMovieRegionTriangulation = {
 };
 
 function inside(cell: IAutoMovieConvexSpaceCell, point: IAutoMovieVector3): boolean {
-  return cell.planes.every((plane): boolean => AutoMovieEngineVector3.dot(plane.normal, point) <= plane.offset + 1e-12);
+  return cell.planes.every((plane): boolean => AutoMovieCoreVector3.dot(plane.normal, point) <= plane.offset + 1e-12);
 }
 
 test("makes one five-plane prism per triangle between the floor and the ceiling", (): void => {
@@ -49,7 +49,7 @@ test("covers each plan triangle exactly, with the plan's planar Y on world Z", (
 });
 
 test("carries the cells with a yawed building root", (): void => {
-  const turn = AutoMovieEngineQuaternion.prepareAxisAngle(AutoMovieEngineVector3.create(0, 1, 0))(90);
+  const turn = AutoMovieCoreQuaternion.prepareAxisAngle(AutoMovieCoreVector3.create(0, 1, 0))(90);
   const [lower] = buildingPrismCells(SQUARE, buildingFrame({ x: 10, y: 0, z: 0 }, turn), 0, 1);
   assert.ok(lower);
   // Plan (1.5, 0.5) at XZ (1.5, 0.5) yaws a quarter turn to (0.5, -1.5), then shifts by +10 X.

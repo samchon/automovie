@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import { required } from "./required";
 
 describe("required", () => {
-  const g: number = AutoMovieEngineGravity.STANDARD;
+  const g: number = AutoMovieCoreGravity.STANDARD;
 
   test("divides the horizontal acceleration's norm by gravity on level ground", () => {
     // (3, 0, 4) has a horizontal norm of 5.

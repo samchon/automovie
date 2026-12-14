@@ -1,4 +1,4 @@
-import type { AutoMovieEnginePhysics } from "@automovie/engine";
+import type { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieCurlChainUntilContact,
@@ -54,7 +54,7 @@ export function prepareReadHumanDigitDepth(
     placed: readonly IHumanDigitColliderPlacement[],
     threshold: number = Infinity,
   ): number => {
-    const near: AutoMovieEnginePhysics.SegmentDistance[] = nearBody(
+    const near: AutoMovieCorePhysics.SegmentDistance[] = nearBody(
       bones,
       placed,
     );

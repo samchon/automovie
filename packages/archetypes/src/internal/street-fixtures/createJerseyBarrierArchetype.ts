@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeJerseyBarrier } from "../../architecture/AutoMovieArchetypeJerseyBarrier";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -42,24 +42,24 @@ export function createJerseyBarrierArchetype(
   const centre: number = base / 2;
   builder.box(
     "curb",
-    AutoMovieEngineVector3.create(length, curb, base),
-    AutoMovieEngineVector3.create(0, curb / 2, centre),
+    AutoMovieCoreVector3.create(length, curb, base),
+    AutoMovieCoreVector3.create(0, curb / 2, centre),
     {
       color: "#b5b2aa",
     },
   );
   builder.box(
     "lower",
-    AutoMovieEngineVector3.create(length, lower, (base + middle) / 2),
-    AutoMovieEngineVector3.create(0, curb + lower / 2, centre),
+    AutoMovieCoreVector3.create(length, lower, (base + middle) / 2),
+    AutoMovieCoreVector3.create(0, curb + lower / 2, centre),
     {
       color: "#b5b2aa",
     },
   );
   builder.box(
     "upper",
-    AutoMovieEngineVector3.create(length, upper, top),
-    AutoMovieEngineVector3.create(0, curb + lower + upper / 2, centre),
+    AutoMovieCoreVector3.create(length, upper, top),
+    AutoMovieCoreVector3.create(0, curb + lower + upper / 2, centre),
     {
       color: "#b5b2aa",
     },

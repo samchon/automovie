@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -59,23 +59,23 @@ export function prepareHumanHeldGrasped(
   return (
     wrist: IAutoMovieMotionHumanHeld.IGraspedWrist,
   ): IAutoMovieMotionHumanHeld.IHeld => {
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       wrist.rotation,
     );
-    const socket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const socket: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       wrist.point,
-      AutoMovieEngineQuaternion.rotateVector(wrist.rotation, grip),
+      AutoMovieCoreQuaternion.rotateVector(wrist.rotation, grip),
     );
     return {
       prop,
       side,
       frame: {
-        position: AutoMovieEngineQuaternion.rotateVector(
+        position: AutoMovieCoreQuaternion.rotateVector(
           inverse,
-          AutoMovieEngineVector3.subtract(lying.position, socket),
+          AutoMovieCoreVector3.subtract(lying.position, socket),
         ),
-        rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(inverse, lying.rotation),
+        rotation: AutoMovieCoreQuaternion.normalize(
+          AutoMovieCoreQuaternion.multiply(inverse, lying.rotation),
         ),
       },
       affordances,

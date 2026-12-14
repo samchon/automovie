@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftJet } from "@automovie/engine";
+import { AutoMovieCoreLoftJet } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
@@ -14,7 +14,7 @@ export function humanBodyStripJet(
   s: number,
   t: number,
 ): IAutoMovieResult<IAutoMovieLoftSurfaceJet | null, IAutoMovieGeometryError, null> {
-  return AutoMovieEngineLoftJet.carries(chain)
-    ? AutoMovieEngineLoftJet.at(chain, humanBodyStripClamp(chain, s), t)
+  return AutoMovieCoreLoftJet.carries(chain)
+    ? AutoMovieCoreLoftJet.at(chain, humanBodyStripClamp(chain, s), t)
     : { success: true, value: null };
 }

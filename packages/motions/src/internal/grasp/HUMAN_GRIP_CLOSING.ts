@@ -8,7 +8,7 @@ import type {
  * phalanges as the body's own colliders, and the finger angles at contact,
  * solved, never authored.
  *
- * Closure is the engine's `AutoMovieEngineKinematicsChains.curlChainUntilContact` (the auto-grasp stopping rule
+ * Closure is the engine's `AutoMovieCoreKinematicsChains.curlChainUntilContact` (the auto-grasp stopping rule
  * of Miller and Allen 2004, IEEE Robot. Autom. Mag. 11(4):110): the digits
  * named by the grip kind close proximal to distal until each phalanx first
  * touches the object, the four fingers before the thumb so the thumb closes

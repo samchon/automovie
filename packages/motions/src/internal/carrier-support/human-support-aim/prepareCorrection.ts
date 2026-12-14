@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanSupportAim,
   IAutoMovieMotionHumanSupportCarry,
@@ -19,7 +19,7 @@ import type { ICorrection as IHumanSupportAimCorrection } from "./ICorrection";
 export function prepareCorrection(
   aim: IAutoMovieMotionHumanSupportAim.IAim,
 ): (carry: IAutoMovieMotionHumanSupportCarry.ICarry) => IHumanSupportAimCorrection {
-  const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     aim.target,
     aim.pivot,
   );
@@ -32,11 +32,11 @@ export function prepareCorrection(
   return (
     carry: IAutoMovieMotionHumanSupportCarry.ICarry,
   ): IHumanSupportAimCorrection => {
-    const carried: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const carried: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       carry.turn,
       line,
     );
-    const wanted: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const wanted: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       aim.target,
       carry.point(aim.pivot),
     );

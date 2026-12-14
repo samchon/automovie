@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionChain,
   IAutoMovieQuaternion,
@@ -62,10 +62,10 @@ export function prepareReachTip(
       advanceFirst(parent, rotations[0]!),
       rotations[1]!,
     );
-    rotations[2] = project[2]!(AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(
-          AutoMovieEngineQuaternion.multiply(
+    rotations[2] = project[2]!(AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.inverse(
+          AutoMovieCoreQuaternion.multiply(
             carried.rotation,
             chain[2]!.rest.rotation,
           ),

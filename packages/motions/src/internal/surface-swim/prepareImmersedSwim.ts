@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionBallistic,
-  AutoMovieEngineMotionHydrodynamics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionBallistic,
+  AutoMovieCoreMotionHydrodynamics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieMotionError,
@@ -49,7 +49,7 @@ export function prepareImmersedSwim(
   const { stroke, water } = params;
   const duration: number = params.duration;
   const speed: number = params.speed ?? 0;
-  const density: number = water.density ?? AutoMovieEngineMotionHydrodynamics.WATER;
+  const density: number = water.density ?? AutoMovieCoreMotionHydrodynamics.WATER;
   const durationRange: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "duration",
     duration,
@@ -174,9 +174,9 @@ export function prepareImmersedSwim(
       const key: IAutoMovieMotionHumanPosture = keyAt(t, projection);
       return {
         ...key,
-        root: AutoMovieEngineVector3.add(
+        root: AutoMovieCoreVector3.add(
           { ...key.root, y: key.root.y + lift },
-          AutoMovieEngineVector3.scale(direction, trajectory.at(t).x[0]!),
+          AutoMovieCoreVector3.scale(direction, trajectory.at(t).x[0]!),
         ),
       };
     },
@@ -192,7 +192,7 @@ export function prepareImmersedSwim(
     afloat: IAutoMovieMotionHumanPosture,
     height: number,
   ): (t: number) => IAutoMovieMotionHumanPosture {
-    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const direction: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       humanFrameForward(afloat.yaw),
       -1,
     );
@@ -200,15 +200,15 @@ export function prepareImmersedSwim(
       bones,
       direction,
     ).drag;
-    const factor: number = -AutoMovieEngineVector3.dot(drag, direction) /
+    const factor: number = -AutoMovieCoreVector3.dot(drag, direction) /
       body.profile.mass;
-    const coast: (t: number) => AutoMovieEngineMotionBallistic.ICoast =
-      AutoMovieEngineMotionBallistic.prepareDragCoast(speed, factor);
+    const coast: (t: number) => AutoMovieCoreMotionBallistic.ICoast =
+      AutoMovieCoreMotionBallistic.prepareDragCoast(speed, factor);
     return (t: number): IAutoMovieMotionHumanPosture => ({
       ...afloat,
-      root: AutoMovieEngineVector3.add(
+      root: AutoMovieCoreVector3.add(
         afloat.root,
-        AutoMovieEngineVector3.scale(direction, coast(t).distance),
+        AutoMovieCoreVector3.scale(direction, coast(t).distance),
       ),
     });
   }

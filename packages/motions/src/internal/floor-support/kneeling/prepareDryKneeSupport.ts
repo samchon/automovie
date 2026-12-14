@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -115,7 +115,7 @@ export function prepareDryKneeSupport(
         return undefined;
       }
       const face: IHumanMaterialContactFace = opened.value;
-      const up: number = AutoMovieEngineQuaternion.rotateVectorY(
+      const up: number = AutoMovieCoreQuaternion.rotateVectorY(
         face.frame.rotation,
         HUMAN_MATERIAL_CONTACT_NORMAL,
       );
@@ -273,7 +273,7 @@ function correctKnees(
         ],
       ),
     );
-  const ease = AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+  const ease = AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
   function sampleOffset(t: number): number {
     const clamped: number = Math.min(last, Math.max(first, t));
     // After the last window, fade from its closing correction.
@@ -397,7 +397,7 @@ function correctKnees(
       const after: number = gap(high);
       const entering: boolean = after <= 0;
       if ((before <= 0) !== entering) {
-        const at = AutoMovieEngineMath.bracketedCrossing({
+        const at = AutoMovieCoreMath.bracketedCrossing({
           f: gap,
           low,
           high,
@@ -448,15 +448,15 @@ function correctKnees(
           const bones: IAutoMovieResolvedBones = place(resolveLegsPose(posture));
           const bearing: Measure = contact.sample(bones)!;
           const knee: IAutoMovieVector3 =
-            bones[AutoMovieEngineBoneIndex[kneeBone]]!.worldPosition;
+            bones[AutoMovieCoreBoneIndex[kneeBone]]!.worldPosition;
           const ankle: IAutoMovieVector3 =
-            bones[AutoMovieEngineBoneIndex[ankleBone]]!.worldPosition;
+            bones[AutoMovieCoreBoneIndex[ankleBone]]!.worldPosition;
           const point: IAutoMovieVector3 = contact.world(bearing.point);
           const onShin: boolean =
-            AutoMovieEngineVector3.dot(
-              AutoMovieEngineVector3.subtract(point, knee),
-              AutoMovieEngineVector3.normalize(
-                AutoMovieEngineVector3.subtract(ankle, knee),
+            AutoMovieCoreVector3.dot(
+              AutoMovieCoreVector3.subtract(point, knee),
+              AutoMovieCoreVector3.normalize(
+                AutoMovieCoreVector3.subtract(ankle, knee),
               ),
             ) > context.body.measure.shankRadius;
           const region: AutoMovieHumanoidRegion =

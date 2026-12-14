@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -19,7 +19,7 @@ export function prepareForceExchangeLowest(
     for (const offset of offsets)
       low = Math.min(
         low,
-        c.y + AutoMovieEngineQuaternion.rotateVectorY(q, offset),
+        c.y + AutoMovieCoreQuaternion.rotateVectorY(q, offset),
       );
     return low;
   };

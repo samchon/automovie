@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionCatenary,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionCatenary,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineDraftPlan } from "../../animals/AutoMovieArchetypeEquineDraftPlan";
@@ -10,7 +10,7 @@ import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOp
 /**
  * A hooked trace or strap hanging between its two world ends at its fixed
  * length: straight when the ends reach that length and hanging in its
- * catenary when they are closer (`AutoMovieEngineMotionCatenary`).
+ * catenary when they are closer (`AutoMovieCoreMotionCatenary`).
  * @param length The strap's length, metres; its taut chord.
  * @param count The points laid, ends included, at least two.
  * @param maximumArcLoss Optional maximum difference in metres between the
@@ -30,7 +30,7 @@ export function prepareSlackEquineHarness(
   if (maximumArcLoss !== undefined && maximumArcLoss <= 0)
     throw new RangeError("A displayed trace needs a positive arc-loss budget");
   return (from, to) => {
-    const chord: number = AutoMovieEngineVector3.distance(from, to);
+    const chord: number = AutoMovieCoreVector3.distance(from, to);
     // The same rigid placements can differ by a floating-point ulp when
     // their world-frame endpoints are read through different carriers.
     const roundoff: number = 8 * Number.EPSILON * Math.max(length, chord);
@@ -46,7 +46,7 @@ export function prepareSlackEquineHarness(
       });
     if (Math.abs(chord - length) <= roundoff) {
       const line: (ratio: number) => IAutoMovieVector3 =
-        AutoMovieEngineVector3.prepareLerp(from, to);
+        AutoMovieCoreVector3.prepareLerp(from, to);
       return {
         success: true,
         value: Array.from({ length: count }, (_: unknown, k: number) =>
@@ -54,13 +54,13 @@ export function prepareSlackEquineHarness(
         ),
       };
     }
-    const prepared = AutoMovieEngineMotionCatenary.prepare({
+    const prepared = AutoMovieCoreMotionCatenary.prepare({
       from,
       to,
       length,
     });
     if (!prepared.success) return prepared;
-    const curve: AutoMovieEngineMotionCatenary.ICurve = prepared.value;
+    const curve: AutoMovieCoreMotionCatenary.ICurve = prepared.value;
     const equal: IAutoMovieVector3[] = Array.from(
       { length: count },
       (_: unknown, k: number) => curve.point(length * (k / (count - 1))),
@@ -82,14 +82,14 @@ export function prepareSlackEquineHarness(
   };
   /** Subdivide chords against exact, proportionally budgeted arc distances. */
   function boundTraceArcLoss(
-    curve: AutoMovieEngineMotionCatenary.ICurve,
+    curve: AutoMovieCoreMotionCatenary.ICurve,
     equal: readonly IAutoMovieVector3[],
     maximumLoss: number,
   ): IAutoMovieVector3[] | null {
     const total: number = curve.length;
     if (curve.parameter === 0) {
       // A doubled vertical line may fold between the equally spaced samples.
-      const descent: number = AutoMovieEngineVector3.distance(
+      const descent: number = AutoMovieCoreVector3.distance(
         equal[0]!,
         curve.lowest,
       );
@@ -98,8 +98,8 @@ export function prepareSlackEquineHarness(
       if (
         place > 0 &&
         place < points.length &&
-        AutoMovieEngineVector3.distance(points[place - 1]!, curve.lowest) !== 0 &&
-        AutoMovieEngineVector3.distance(points[place]!, curve.lowest) !== 0
+        AutoMovieCoreVector3.distance(points[place - 1]!, curve.lowest) !== 0 &&
+        AutoMovieCoreVector3.distance(points[place]!, curve.lowest) !== 0
       )
         points.splice(place, 0, curve.lowest);
       return points;
@@ -121,7 +121,7 @@ export function prepareSlackEquineHarness(
       to: IAutoMovieVector3,
     ): boolean {
       const arc: number = end - start;
-      const chord: number = AutoMovieEngineVector3.distance(from, to);
+      const chord: number = AutoMovieCoreVector3.distance(from, to);
       if (arc - chord <= (arc / total) * maximumLoss) {
         points.push(to);
         return true;

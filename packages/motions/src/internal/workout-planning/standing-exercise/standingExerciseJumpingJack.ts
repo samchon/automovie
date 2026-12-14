@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -117,7 +117,7 @@ export function standingExerciseJumpingJack(
     const depth: number = Math.max(
       ...halves.map(({ flight, floor }: IBounceHalf): number => {
         const seconds: number = AutoMovieMotionHumanPhases.span(phases, flight[0], flight[1]);
-        const rate: number = (AutoMovieEngineGravity.STANDARD * seconds) / 2 + climb / seconds;
+        const rate: number = (AutoMovieCoreGravity.STANDARD * seconds) / 2 + climb / seconds;
         return (rate * AutoMovieMotionHumanPhases.span(phases, floor[0], floor[1])) / 2;
       }),
     );

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -83,7 +83,7 @@ export function* swimCases(
       const bonesOf: ReturnType<typeof performance.bones> =
         performance.bones("a");
       function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return bonesOf(t)[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+        return bonesOf(t)[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
       }
       const mouthAt: ReturnType<typeof TouchVerdicts.preparePlace> =
         TouchVerdicts.preparePlace(performance, {
@@ -150,7 +150,7 @@ export function* swimCases(
           },
         );
         function relative(t: number): IAutoMovieVector3 {
-          return AutoMovieEngineVector3.subtract(
+          return AutoMovieCoreVector3.subtract(
             at(t, "rightHand"),
             at(t, "hips"),
           );
@@ -159,8 +159,8 @@ export function* swimCases(
         for (const t of starts.slice(1))
           drift = Math.max(
             drift,
-            AutoMovieEngineVector3.length(
-              AutoMovieEngineVector3.subtract(
+            AutoMovieCoreVector3.length(
+              AutoMovieCoreVector3.subtract(
                 relative(t),
                 relative(starts[0]!),
               ),

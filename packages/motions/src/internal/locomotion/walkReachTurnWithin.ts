@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 import type { IWalkReachTurnBand } from "./IWalkReachTurnBand";
 import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
@@ -11,7 +11,7 @@ export function walkReachTurnWithin(
   own: IWalkReachTurnBand | undefined,
 ): number {
   if (own === undefined) return yaw;
-  const turned: number = AutoMovieEngineMath.wrapDegrees(yaw - own.heading);
+  const turned: number = AutoMovieCoreMath.wrapDegrees(yaw - own.heading);
   return Math.abs(turned) > own.half
     ? yaw - (turned - (Math.sign(turned) * WALK_REACH_TWIST) / own.weight)
     : yaw;

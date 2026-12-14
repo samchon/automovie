@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 /**
@@ -13,8 +13,8 @@ export function prepareHumanArrivalShare(
 ): (t: number) => number {
   const { start, end }: IAutoMovieMotionInterval = w;
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (t: number): number =>
     share(Math.min(1, Math.max(0, (t - start) / (end - start))));
 }

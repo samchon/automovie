@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineEditorial } from "@automovie/engine";
+import { AutoMovieCoreEditorial } from "@automovie/core";
 import type {
   IAutoMovieContactReceipt,
   IAutoMovieSequence,
@@ -47,7 +47,7 @@ describe("prepareFilmCollisionMotion", (): void => {
   };
   const PLAYBACK = {
     sequence: SEQUENCE,
-    timeline: AutoMovieEngineEditorial.sequenceTimeline(SEQUENCE, [
+    timeline: AutoMovieCoreEditorial.sequenceTimeline(SEQUENCE, [
       shot("walk"),
       shot("close"),
     ]),

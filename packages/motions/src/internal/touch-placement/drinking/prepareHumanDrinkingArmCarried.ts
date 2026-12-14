@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTouch,
@@ -55,21 +55,21 @@ export function prepareHumanDrinkingArmCarried(
   const axis: IAutoMovieVector3 =
     touch.held === undefined
       ? prepareHumanTouchEffectorLocal(body, side)(touch.effector).value.forward
-      : AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(touch.held),
+      : AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.inverse(touch.held),
           up,
         );
-  const none: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+  const none: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
   // A direction turned toward another by a ratio of their shortest arc.
   function toward(
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
     ratio: number,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.prepareSlerp(
+    return AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.prepareSlerp(
         none,
-        AutoMovieEngineMath.rotationBetween(a, b),
+        AutoMovieCoreMath.rotationBetween(a, b),
       )(ratio),
       a,
     );
@@ -85,7 +85,7 @@ export function prepareHumanDrinkingArmCarried(
     // The vessel's axis tipped from upright by its share of the goal's
     // end's lean, then the axis the held end shows turned toward it by the
     // carry's weight, each along the shortest arc.
-    const from: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const from: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       start,
       axis,
     );
@@ -93,15 +93,15 @@ export function prepareHumanDrinkingArmCarried(
       from,
       toward(
         up,
-        AutoMovieEngineQuaternion.rotateVector(end, axis),
+        AutoMovieCoreQuaternion.rotateVector(end, axis),
         tipped(weight),
       ),
       weight,
     );
-    return AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineMath.rotationBetween(
-          AutoMovieEngineQuaternion.rotateVector(hand, axis),
+    return AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreMath.rotationBetween(
+          AutoMovieCoreQuaternion.rotateVector(hand, axis),
           wanted,
         ),
         hand,

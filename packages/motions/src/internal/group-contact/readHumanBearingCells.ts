@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedPosture,
@@ -43,7 +43,7 @@ export function readHumanBearingCells(
     const linear: IAutoMovieVector3 = term(1);
     const quadratic: IAutoMovieVector3 = term(2);
     if (minimumJerk === true && degree === 5 &&
-        AutoMovieEngineVector3.equals(linear, ZERO) && AutoMovieEngineVector3.equals(quadratic, ZERO)) {
+        AutoMovieCoreVector3.equals(linear, ZERO) && AutoMovieCoreVector3.equals(quadratic, ZERO)) {
       const stop: number = offset + times[i + 1]!;
       if (stop <= origin) return undefined;
       cells.push({

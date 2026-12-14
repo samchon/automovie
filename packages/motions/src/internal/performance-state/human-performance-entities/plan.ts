@@ -1,4 +1,4 @@
-import { AutoMovieEngineEntity } from "@automovie/engine";
+import { AutoMovieCoreEntity } from "@automovie/core";
 import type {
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionHumanPerformance,
@@ -37,7 +37,7 @@ export function plan(
       entities[index]!;
     const entity: IAutoMovieMotionHumanPerformance.IEntity = planned.entity;
     const reads: readonly string[] = entity.reads ?? [];
-    planned.reader = AutoMovieEngineEntity.prepareReader(
+    planned.reader = AutoMovieCoreEntity.prepareReader(
       entity.plan({
         cues: tracks.read(entity.id),
         entity: (id: string): IAutoMovieMotionEntityReader => {

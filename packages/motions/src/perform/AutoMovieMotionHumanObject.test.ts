@@ -4,9 +4,9 @@ import { toHumanMotionError } from "../internal/human-refusal-diagnostics/toHuma
 import { AutoMovieArchetypeCar } from "@automovie/archetypes";
 import { nclose, qclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineSoftBody,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreSoftBody,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
@@ -505,13 +505,13 @@ describe("perform prop hold", () => {
       AutoMovieMotionHumanObject.prepareGrip(body, { side: "right" });
     const head: IAutoMovieVector3 = { x: 0, y: 1, z: 2 };
     const bones: (IAutoMovieResolvedBone | undefined)[] = [];
-    bones[AutoMovieEngineBoneIndex.head] = bone("head", head, QUARTER_ROLL);
-    bones[AutoMovieEngineBoneIndex[gripLeft.bone]] = bone(
+    bones[AutoMovieCoreBoneIndex.head] = bone("head", head, QUARTER_ROLL);
+    bones[AutoMovieCoreBoneIndex[gripLeft.bone]] = bone(
       gripLeft.bone,
       { x: -1, y: 2, z: 3 },
       QUARTER_ROLL,
     );
-    bones[AutoMovieEngineBoneIndex[gripRight.bone]] = bone(
+    bones[AutoMovieCoreBoneIndex[gripRight.bone]] = bone(
       gripRight.bone,
       { x: 1, y: 3, z: 4 },
       QUARTER_ROLL,
@@ -528,7 +528,7 @@ describe("perform prop hold", () => {
     );
     const otherHead: IAutoMovieVector3 = { x: 2, y: 3, z: 4 };
     const other: (IAutoMovieResolvedBone | undefined)[] = [];
-    other[AutoMovieEngineBoneIndex.head] = bone("head", otherHead, IDENTITY);
+    other[AutoMovieCoreBoneIndex.head] = bone("head", otherHead, IDENTITY);
     expectFrame(
       "worn frame reads a later pose",
       worn(other),
@@ -773,8 +773,8 @@ describe("perform read", () => {
     const t: number = 0;
     const origin: IAutoMovieResolvedBones = originBones(t);
     const actor: IAutoMovieResolvedBones = actorBones(t);
-    const originHead = origin[AutoMovieEngineBoneIndex.head]!;
-    const actorHead = actor[AutoMovieEngineBoneIndex.head]!;
+    const originHead = origin[AutoMovieCoreBoneIndex.head]!;
+    const actorHead = actor[AutoMovieCoreBoneIndex.head]!;
     const originGrip: IAutoMovieRigidTransform = grip(origin);
     const actorGrip: IAutoMovieRigidTransform = grip(actor);
     assert.ok(vclose(actorHead.worldPosition, shifted(originHead.worldPosition), 1e-6) &&
@@ -979,7 +979,7 @@ describe("perform object cord tethers", () => {
           ),
       );
     let worst: number = -Infinity;
-    AutoMovieEngineSoftBody.prepareSimulateSoftBodyWithBoundaries(domain)(
+    AutoMovieCoreSoftBody.prepareSimulateSoftBodyWithBoundaries(domain)(
       STEPS,
       boundaries,
       {

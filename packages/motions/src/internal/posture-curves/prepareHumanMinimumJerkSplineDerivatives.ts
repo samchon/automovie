@@ -1,4 +1,4 @@
-import { AutoMovieEngineMatrix2 } from "@automovie/engine";
+import { AutoMovieCoreMatrix2 } from "@automovie/core";
 
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
 import type { PrepareHumanMinimumJerkSplineDerivativesBlock as Block } from "./PrepareHumanMinimumJerkSplineDerivativesBlock";
@@ -34,7 +34,7 @@ export function prepareHumanMinimumJerkSplineDerivatives(
       [24 / hr ** 2, -3 / hr],
       [-168 / hr ** 3, 24 / hr ** 2],
     ]);
-    if (i === 0) inverse.push(AutoMovieEngineMatrix2.inverse(B));
+    if (i === 0) inverse.push(AutoMovieCoreMatrix2.inverse(B));
     else {
       const A: Block = [
         [-24 / hl ** 2, -3 / hl],
@@ -43,7 +43,7 @@ export function prepareHumanMinimumJerkSplineDerivatives(
       const factor: Block = multiply(A, inverse[i - 1]!);
       factors.push(factor);
       inverse.push(
-        AutoMovieEngineMatrix2.inverse(subtract(B, multiply(factor, C[i - 1]!))),
+        AutoMovieCoreMatrix2.inverse(subtract(B, multiply(factor, C[i - 1]!))),
       );
     }
   }

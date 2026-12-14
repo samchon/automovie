@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditTangle,
@@ -27,19 +27,19 @@ export function prepareDeepest(
   const measure = autoMovieMotionHumanAuditTanglePreparePose(body);
   const member: boolean[] = [];
   for (const bone of Object.keys(
-    AutoMovieEngineBoneIndex,
+    AutoMovieCoreBoneIndex,
   ) as AutoMovieHumanoidBone[])
-    member[AutoMovieEngineBoneIndex[bone]] = arms.some((arm) => arm.test(bone));
+    member[AutoMovieCoreBoneIndex[bone]] = arms.some((arm) => arm.test(bone));
   return (
     pose: IAutoMoviePose,
   ): IAutoMovieMotionHumanAuditTangle.IPair | undefined => {
     let worst: IAutoMovieMotionHumanAuditTangle.IPair | undefined;
     for (const pair of measure(bonesOf(pose)))
       if (
-        pair.depth > AutoMovieEngineFilmTolerance.SELF &&
+        pair.depth > AutoMovieCoreFilmTolerance.SELF &&
         (worst === undefined || pair.depth > worst.depth) &&
-        (member[AutoMovieEngineBoneIndex[pair.a]] ||
-          member[AutoMovieEngineBoneIndex[pair.b]])
+        (member[AutoMovieCoreBoneIndex[pair.a]] ||
+          member[AutoMovieCoreBoneIndex[pair.b]])
       )
         worst = pair;
     return worst;

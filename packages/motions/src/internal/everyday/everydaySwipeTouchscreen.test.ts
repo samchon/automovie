@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -37,7 +37,7 @@ describe("everydaySwipeTouchscreen", () => {
           kind: "surface",
           frame: {
             translation: { x: 0, y: 0, z: 0 },
-            rotation: AutoMovieEngineQuaternion.multiply(
+            rotation: AutoMovieCoreQuaternion.multiply(
               { x: 0, y: Math.sin(yaw), z: 0, w: Math.cos(yaw) },
               { x: Math.sin(pitch), y: 0, z: 0, w: Math.cos(pitch) },
             ),

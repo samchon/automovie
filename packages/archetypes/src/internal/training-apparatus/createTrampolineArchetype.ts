@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -49,30 +49,30 @@ export function createTrampolineArchetype(
   const halfZ: number = d.length / 2 + TRAMPOLINE_MARGIN;
   builder.box(
     "bed",
-    AutoMovieEngineVector3.create(d.width, TRAMPOLINE_BED, d.length),
-    AutoMovieEngineVector3.create(0, d.height - TRAMPOLINE_BED / 2, 0),
+    AutoMovieCoreVector3.create(d.width, TRAMPOLINE_BED, d.length),
+    AutoMovieCoreVector3.create(0, d.height - TRAMPOLINE_BED / 2, 0),
     { color: "#1d1d1f" },
   );
   for (const [name, from, to] of [
     [
       "rail-left",
-      AutoMovieEngineVector3.create(halfX, d.height, -halfZ),
-      AutoMovieEngineVector3.create(halfX, d.height, halfZ),
+      AutoMovieCoreVector3.create(halfX, d.height, -halfZ),
+      AutoMovieCoreVector3.create(halfX, d.height, halfZ),
     ],
     [
       "rail-right",
-      AutoMovieEngineVector3.create(-halfX, d.height, -halfZ),
-      AutoMovieEngineVector3.create(-halfX, d.height, halfZ),
+      AutoMovieCoreVector3.create(-halfX, d.height, -halfZ),
+      AutoMovieCoreVector3.create(-halfX, d.height, halfZ),
     ],
     [
       "rail-front",
-      AutoMovieEngineVector3.create(-halfX, d.height, halfZ),
-      AutoMovieEngineVector3.create(halfX, d.height, halfZ),
+      AutoMovieCoreVector3.create(-halfX, d.height, halfZ),
+      AutoMovieCoreVector3.create(halfX, d.height, halfZ),
     ],
     [
       "rail-back",
-      AutoMovieEngineVector3.create(-halfX, d.height, -halfZ),
-      AutoMovieEngineVector3.create(halfX, d.height, -halfZ),
+      AutoMovieCoreVector3.create(-halfX, d.height, -halfZ),
+      AutoMovieCoreVector3.create(halfX, d.height, -halfZ),
     ],
   ] satisfies [string, IAutoMovieVector3, IAutoMovieVector3][])
     builder.rod(name, TRAMPOLINE_RAIL, from, to, {
@@ -87,15 +87,15 @@ export function createTrampolineArchetype(
     builder.rod(
       name,
       TRAMPOLINE_RAIL,
-      AutoMovieEngineVector3.create(x, 0, z),
-      AutoMovieEngineVector3.create(x, d.height, z),
+      AutoMovieCoreVector3.create(x, 0, z),
+      AutoMovieCoreVector3.create(x, d.height, z),
       { color: "#3c6fb4" },
     );
   builder.affordance({
     id: "bed",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.height, 0),
+      AutoMovieCoreVector3.create(0, d.height, 0),
     ),
     extent: null,
     width: d.width,

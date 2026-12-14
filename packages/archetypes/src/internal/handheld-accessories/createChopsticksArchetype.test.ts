@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -36,6 +36,6 @@ describe("createChopsticksArchetype", (): void => {
 function axisAt(pair: AutoMovieArchetype<"pinch" | "grip" | "tips", string>, z: number): IAutoMovieVector3 {
   const upper = pair.shapes().find((shape): boolean => shape.id === "upper");
   assert.ok(upper !== undefined);
-  const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(upper.transform.rotation, { x: 0, y: 1, z: 0 });
-  return AutoMovieEngineVector3.addScaled(upper.transform.position, along, (z - upper.transform.position.z) / along.z);
+  const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(upper.transform.rotation, { x: 0, y: 1, z: 0 });
+  return AutoMovieCoreVector3.addScaled(upper.transform.position, along, (z - upper.transform.position.z) / along.z);
 }

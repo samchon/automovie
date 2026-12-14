@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import {
-  AutoMovieEngineGeometry,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGeometry,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMesh,
@@ -49,36 +49,36 @@ export function assertArchetypeSurface(
     `${label} states an area`,
   );
 
-  const mesh: IAutoMovieMesh = AutoMovieEngineGeometry.mergeMeshes(
+  const mesh: IAutoMovieMesh = AutoMovieCoreGeometry.mergeMeshes(
     model.parts.map(placedMesh),
   );
   const centre: IAutoMovieVector3 = surface.frame.translation;
-  const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const out: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     surface.frame.rotation,
-    AutoMovieEngineVector3.create(0, 1, 0),
+    AutoMovieCoreVector3.create(0, 1, 0),
   );
-  const reading: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const reading: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     surface.frame.rotation,
-    AutoMovieEngineVector3.create(0, 0, -1),
+    AutoMovieCoreVector3.create(0, 0, -1),
   );
-  const origin: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const origin: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     centre,
     out,
     PROBE,
   );
   const hit: IAutoMovieMeshRayHit | null =
-    AutoMovieEngineGeometry.createMeshRayCaster(mesh).nearestHit(
-      AutoMovieEngineVector3.toTuple(origin),
+    AutoMovieCoreGeometry.createMeshRayCaster(mesh).nearestHit(
+      AutoMovieCoreVector3.toTuple(origin),
       [-out.x, -out.y, -out.z],
       Infinity,
     );
   assert.ok(hit !== null, `${label}: the probe meets geometry`);
-  const point: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const point: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     origin,
     out,
     -hit.distance,
   );
-  const offset: number = AutoMovieEngineVector3.distance(point, centre);
+  const offset: number = AutoMovieCoreVector3.distance(point, centre);
   assert.ok(offset <= MILLIMETRE, `${label}: met ${offset} m from the centre`);
 
   const normal: IAutoMovieVector3 = triangleNormal(mesh, hit.triangle);
@@ -88,8 +88,8 @@ export function assertArchetypeSurface(
   );
   const expected: IAutoMovieVector3 =
     top === "upright"
-      ? AutoMovieEngineVector3.addScaled(
-          AutoMovieEngineVector3.create(0, 1, 0),
+      ? AutoMovieCoreVector3.addScaled(
+          AutoMovieCoreVector3.create(0, 1, 0),
           normal,
           -normal.y,
         )
@@ -106,11 +106,11 @@ function placedMesh(part: IAutoMovieModelPart): IAutoMovieMesh {
     throw new Error(`${part.id}: the probe reads primitive and mesh parts only`);
   const local: IAutoMovieMesh =
     part.geometry.type === "primitive"
-      ? AutoMovieEngineGeometry.tessellateToMesh(part.geometry.shape)
+      ? AutoMovieCoreGeometry.tessellateToMesh(part.geometry.shape)
       : part.geometry.mesh;
   return part.transform === null
     ? local
-    : AutoMovieEngineGeometry.transformMesh(local, part.transform);
+    : AutoMovieCoreGeometry.transformMesh(local, part.transform);
 }
 
 /** The unit normal of a triangle by its winding. */
@@ -120,17 +120,17 @@ function triangleNormal(mesh: IAutoMovieMesh, triangle: number): IAutoMovieVecto
       mesh.indices === null
         ? 3 * triangle + k
         : mesh.indices[3 * triangle + k]!;
-    return AutoMovieEngineVector3.create(
+    return AutoMovieCoreVector3.create(
       mesh.positions[3 * index]!,
       mesh.positions[3 * index + 1]!,
       mesh.positions[3 * index + 2]!,
     );
   };
   const a: IAutoMovieVector3 = corner(0);
-  return AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.cross(
-      AutoMovieEngineVector3.subtract(corner(1), a),
-      AutoMovieEngineVector3.subtract(corner(2), a),
+  return AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.cross(
+      AutoMovieCoreVector3.subtract(corner(1), a),
+      AutoMovieCoreVector3.subtract(corner(2), a),
     ),
   );
 }
@@ -138,7 +138,7 @@ function triangleNormal(mesh: IAutoMovieMesh, triangle: number): IAutoMovieVecto
 /** The angle between two directions, radians. */
 function angle(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
   const cosine: number =
-    AutoMovieEngineVector3.dot(a, b) /
-    (AutoMovieEngineVector3.length(a) * AutoMovieEngineVector3.length(b));
+    AutoMovieCoreVector3.dot(a, b) /
+    (AutoMovieCoreVector3.length(a) * AutoMovieCoreVector3.length(b));
   return Math.acos(Math.min(1, Math.max(-1, cosine)));
 }

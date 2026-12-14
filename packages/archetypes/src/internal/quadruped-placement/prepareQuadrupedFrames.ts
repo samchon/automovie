@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
@@ -70,9 +70,9 @@ export function prepareQuadrupedFrames(
         else
           throw new RangeError(`The quadruped ${bone} is not an actual rigid bar`);
         return {
-          translation: AutoMovieEngineVector3.subtract(
+          translation: AutoMovieCoreVector3.subtract(
             transform.translation,
-            AutoMovieEngineQuaternion.rotateVector(transform.rotation, {
+            AutoMovieCoreQuaternion.rotateVector(transform.rotation, {
               x: 0,
               y: half,
               z: 0,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanBody,
@@ -40,10 +40,10 @@ describe("prepareHumanArmObservationArcs", () => {
     assert.equal(zero.peak, 0);
 
     const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(base);
-    const forearmLength: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
-        bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
-        bones[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition,
+    const forearmLength: number = AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(
+        bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
+        bones[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition,
       ),
     );
     const expectedQuarterArc: number = (Math.PI / 2) * forearmLength;

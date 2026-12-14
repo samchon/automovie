@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -109,8 +109,8 @@ export function prepareWalkReachSwing(
       ): ReturnType<typeof prepareHumanFootPoint> =>
         prepareHumanFootPoint(body, side, socket),
     );
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (
     settled: IWalkSwingPelvis,
     foot: IAutoMovieMotionHumanWalkFoot.IFoot,
@@ -131,19 +131,19 @@ export function prepareWalkReachSwing(
     // point, the early swing's heel recovery, the knee bending as the foot
     // trails (on the boundary itself it is the point).
     function reachOf(point: IAutoMovieVector3): IAutoMovieVector3 {
-      let v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, h);
-      const d: number = AutoMovieEngineVector3.length(v);
+      let v: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(point, h);
+      const d: number = AutoMovieCoreVector3.length(v);
       const reached: number = reachedSpan(d);
-      if (reached !== d) v = AutoMovieEngineVector3.scale(v, reached / d);
-      const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(frame),
+      if (reached !== d) v = AutoMovieCoreVector3.scale(v, reached / d);
+      const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(frame),
         v,
       );
       // The leg's own plane includes its abduction.
       const down: number = Math.hypot(local.x, local.y);
       const beta: number = Math.atan2(local.x, -local.y);
       const extension: number =
-        extensionAt + behind(AutoMovieEngineVector3.length(v));
+        extensionAt + behind(AutoMovieCoreVector3.length(v));
       // A walking leg keeps the hip-to-ankle distance and its knee angle at
       // the extension boundary; a running one (given its departure) folds.
       if (
@@ -153,7 +153,7 @@ export function prepareWalkReachSwing(
       ) {
         const reach: number = Math.hypot(local.z, down);
         const y: number = -reach * Math.cos(extension);
-        v = AutoMovieEngineQuaternion.rotateVector(frame, {
+        v = AutoMovieCoreQuaternion.rotateVector(frame, {
           x: -y * Math.sin(beta),
           y: y * Math.cos(beta),
           z: -reach * Math.sin(extension),
@@ -164,22 +164,22 @@ export function prepareWalkReachSwing(
           y: -thighDown * Math.cos(beta),
           z: -thighBack,
         };
-        const shank: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const shank: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
           local,
           knee,
         );
-        const length: number = AutoMovieEngineVector3.length(shank);
-        v = AutoMovieEngineQuaternion.rotateVector(
+        const length: number = AutoMovieCoreVector3.length(shank);
+        v = AutoMovieCoreQuaternion.rotateVector(
           frame,
           length > 0
-            ? AutoMovieEngineVector3.add(
+            ? AutoMovieCoreVector3.add(
                 knee,
-                AutoMovieEngineVector3.scale(shank, m.shank / length),
+                AutoMovieCoreVector3.scale(shank, m.shank / length),
               )
             : knee,
         );
       }
-      return flexed(AutoMovieEngineVector3.add(h, v));
+      return flexed(AutoMovieCoreVector3.add(h, v));
     }
     // A backward swing's thigh flexes no further than at its toe-off: an
     // ankle the thigh would reach only by flexing further is placed with the
@@ -187,15 +187,15 @@ export function prepareWalkReachSwing(
     // the swing asks, so the knee alone lifts the foot and carries it behind.
     function flexed(point: IAutoMovieVector3): IAutoMovieVector3 {
       if (flexion === undefined) return point;
-      const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, h);
-      const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(frame),
+      const v: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(point, h);
+      const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(frame),
         v,
       );
       if (local.y >= 0) return point;
       const down: number = Math.hypot(local.x, local.y);
       if (
-        Math.atan2(local.z, down) + behind(AutoMovieEngineVector3.length(v)) <=
+        Math.atan2(local.z, down) + behind(AutoMovieCoreVector3.length(v)) <=
         flexion
       )
         return point;
@@ -210,9 +210,9 @@ export function prepareWalkReachSwing(
       );
       const ahead: number = kneeAhead - Math.sqrt(shankSquared - fall ** 2);
       const reached: number = kneeDown + fall;
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         h,
-        AutoMovieEngineQuaternion.rotateVector(frame, {
+        AutoMovieCoreQuaternion.rotateVector(frame, {
           x: reached * Math.sin(beta),
           y: -reached * Math.cos(beta),
           z: ahead,
@@ -221,7 +221,7 @@ export function prepareWalkReachSwing(
     }
     let ankle: IAutoMovieVector3 = reachOf(foot.placement.ankle);
     let rotation: IAutoMovieQuaternion = foot.placement.rotation;
-    const off: number = AutoMovieEngineMath.wrapDegrees(
+    const off: number = AutoMovieCoreMath.wrapDegrees(
       humanFootHeading(rotation) - settled.yaw,
     );
     if (Math.abs(off) > twist)
@@ -317,7 +317,7 @@ export function prepareWalkReachSwing(
     );
     // A backward swing's flexion bound holds from its toe-off, where the
     // departure meets it, so it does not fade in with the ranges.
-    let joined: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    let joined: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
       flexed(foot.placement.ankle),
       ankle,
     )(held);
@@ -326,14 +326,14 @@ export function prepareWalkReachSwing(
     // margin it keeps inside the limit, `walkLeg.ANKLE`): the range goes
     // with the reach ranges into a landing, so the swing lands on that
     // stance's foot. Only a turn in place fades into its landing.
-    const asked: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareSlerp(
+    const asked: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareSlerp(
       foot.placement.rotation,
       rotation,
     )(held);
     const ranged: IAutoMovieQuaternion = ankleRange(h, joined, asked);
     let turned: IAutoMovieQuaternion =
       ratio > 0.5
-        ? AutoMovieEngineQuaternion.prepareSlerp(asked, ranged)(held)
+        ? AutoMovieCoreQuaternion.prepareSlerp(asked, ranged)(held)
         : ranged;
     const low: number = lowest({ ankle: joined, rotation: turned });
     if (low < target) joined = { ...joined, y: joined.y + target - low };
@@ -343,9 +343,9 @@ export function prepareWalkReachSwing(
     // Do this before restoring the sole anchor: a horizontal correction
     // after it would drag the toe while the foot is still bearing.
     if (leaving !== undefined && ratio < 0.5) {
-      joined = AutoMovieEngineVector3.subtract(
+      joined = AutoMovieCoreVector3.subtract(
         reachOf(joined),
-        AutoMovieEngineVector3.scale(leaving, 1 - held),
+        AutoMovieCoreVector3.scale(leaving, 1 - held),
       );
       turned = ankleRange(h, joined, asked);
       const under: number = lowest({ ankle: joined, rotation: turned });
@@ -401,14 +401,14 @@ export function prepareWalkReachSwing(
       // The sole-anchor blend can pull the ankle beyond the leg's length as
       // the pelvis recedes from a backward step. Keep the boundary at full
       // extension, bringing in the swing's knee limit with its reach weight.
-      const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const span: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         joined,
         h,
       );
-      const squared: number = AutoMovieEngineVector3.dot(span, span);
+      const squared: number = AutoMovieCoreVector3.dot(span, span);
       const maximum: number = straight + (limit - straight) * held;
       if (squared > maximum * maximum) {
-        joined = AutoMovieEngineVector3.addScaled(
+        joined = AutoMovieCoreVector3.addScaled(
           h,
           span,
           maximum / Math.sqrt(squared),
@@ -416,7 +416,7 @@ export function prepareWalkReachSwing(
         const bounded: IAutoMovieQuaternion = ankleRange(h, joined, asked);
         turned =
           ratio > 0.5
-            ? AutoMovieEngineQuaternion.prepareSlerp(asked, bounded)(held)
+            ? AutoMovieCoreQuaternion.prepareSlerp(asked, bounded)(held)
             : bounded;
       }
       // A backward swing's thigh stays on its bound through the clearance
@@ -427,7 +427,7 @@ export function prepareWalkReachSwing(
         const bounded: IAutoMovieQuaternion = ankleRange(h, joined, asked);
         turned =
           ratio > 0.5
-            ? AutoMovieEngineQuaternion.prepareSlerp(asked, bounded)(held)
+            ? AutoMovieCoreQuaternion.prepareSlerp(asked, bounded)(held)
             : bounded;
       }
     }

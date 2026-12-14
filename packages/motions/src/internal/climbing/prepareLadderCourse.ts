@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -156,7 +156,7 @@ export function prepareLadderCourse(
       })(0);
     if (!hand.success) return withContactWarnings(hand, entry, left, right, { warnings });
     warnings.push(...(hand.warnings ?? []));
-    reach = Math.max(reach, AutoMovieEngineVector3.distance(
+    reach = Math.max(reach, AutoMovieCoreVector3.distance(
       hand.value.position,
       grip(side, admitted.hands).point,
     ));
@@ -248,7 +248,7 @@ export function prepareLadderCourse(
       },
       axes: "world",
       transform: {
-        position: AutoMovieEngineVector3.subtract(
+        position: AutoMovieCoreVector3.subtract(
           point,
           ladder.rungs![index - 1]!.center,
         ),
@@ -320,9 +320,9 @@ export function prepareLadderCourse(
       );
       if (!available.success) return available;
       const position: IAutoMovieVector3 =
-        AutoMovieEngineVector3.scale(rail.axis, along);
+        AutoMovieCoreVector3.scale(rail.axis, along);
       grips.push({
-        point: AutoMovieEngineVector3.add(rail.center, position),
+        point: AutoMovieCoreVector3.add(rail.center, position),
         target: {
           type: "offset",
           of: { type: "site", entity: subject, site: rail.id },

@@ -13,7 +13,7 @@ export namespace IAutoMovieSectionDrawingSpaces {
    * logical spaces.
    *
    * DeriveAutoMovieDrawing calls this only for cutting projections, after
-   * validateBuiltEnvironment and AutoMovieEngineDrawing.autoMovieDrawingFrame.
+   * validateBuiltEnvironment and AutoMovieCoreDrawing.autoMovieDrawingFrame.
    * The lower-level sectioner assumes that referenced boundary elements exist,
    * that the design index matches the environment, and that the frame is
    * usable; it does not revalidate or mutate the authored design.
@@ -46,7 +46,7 @@ export namespace IAutoMovieSectionDrawingSpaces {
 
   /**
    * Fresh mutable section regions and the facts
-   * AutoMovieEngineDrawing.deriveAutoMovieDrawing turns into section gaps.
+   * AutoMovieCoreDrawing.deriveAutoMovieDrawing turns into section gaps.
    *
    * Each bounded cell section with at least three unrounded points becomes one
    * region. Its page-metre polygon is rounded to six decimals before shoelace

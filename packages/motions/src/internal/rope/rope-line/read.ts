@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -60,26 +60,26 @@ export function read(
     readHumanValidation(context, () => reader.frame(context.offset));
   if (!placed.success) return placed;
   const world: IAutoMovieRigidTransform = placed.value;
-  const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const center: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     world.position,
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       world.rotation,
       bar.frame.translation,
     ),
   );
-  let axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.multiply(world.rotation, bar.frame.rotation),
+  let axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.multiply(world.rotation, bar.frame.rotation),
     { x: 1, y: 0, z: 0 },
   );
-  if (axis.y < -1e-6) axis = AutoMovieEngineVector3.scale(axis, -1);
+  if (axis.y < -1e-6) axis = AutoMovieCoreVector3.scale(axis, -1);
   const value: ILine = {
-    low: AutoMovieEngineVector3.add(
+    low: AutoMovieCoreVector3.add(
       center,
-      AutoMovieEngineVector3.scale(axis, -bar.length / 2),
+      AutoMovieCoreVector3.scale(axis, -bar.length / 2),
     ),
-    high: AutoMovieEngineVector3.add(
+    high: AutoMovieCoreVector3.add(
       center,
-      AutoMovieEngineVector3.scale(axis, bar.length / 2),
+      AutoMovieCoreVector3.scale(axis, bar.length / 2),
     ),
     axis,
     length: bar.length,

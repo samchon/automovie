@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 
 import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
 import type { IHumanFeatureTemplateLine } from "./IHumanFeatureTemplateLine";
@@ -9,7 +9,7 @@ import { humanFeatureTemplateLine } from "./humanFeatureTemplateLine";
  */
 export function humanFeatureTemplateAdmit(template: AutoMovieHumanFeatureTemplate.ITemplate): void {
   const { along, across }: AutoMovieHumanFeatureTemplate.ITemplate = template;
-  if (Math.abs(AutoMovieEngineSolidVector.dot(along, along) - 1) > 1e-9 || Math.abs(AutoMovieEngineSolidVector.dot(across, across) - 1) > 1e-9 || Math.abs(AutoMovieEngineSolidVector.dot(along, across)) > 1e-9)
+  if (Math.abs(AutoMovieCoreSolidVector.dot(along, along) - 1) > 1e-9 || Math.abs(AutoMovieCoreSolidVector.dot(across, across) - 1) > 1e-9 || Math.abs(AutoMovieCoreSolidVector.dot(along, across)) > 1e-9)
     throw new Error("feature template: the directions of " + template.name + " must be unit and square");
   if (template.extent.along <= 0 || template.extent.across <= 0) throw new Error("feature template: the extents of " + template.name + " must be positive");
   const n: number = template.squareness ?? 2;

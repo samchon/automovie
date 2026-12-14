@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionFrame,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionFrame,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -25,7 +25,7 @@ export function readGripArrival(
   // side, including after the grip time's conversion to the film clock.
   const margin: number =
     4 * Number.EPSILON * Math.max(1, Math.abs(context.offset + closed));
-  const lookBack: number = AutoMovieEngineMotionFrame.STEP + margin;
+  const lookBack: number = AutoMovieCoreMotionFrame.STEP + margin;
   const reader: ReturnType<ReturnType<typeof prepareHumanFrame>> = prepareHumanFrame(context, target)();
   const sample: ReturnType<typeof reader.sample> = reader.sample(
     closed - lookBack,
@@ -33,14 +33,14 @@ export function readGripArrival(
   if (!sample.success) return sample;
   // Advance the central derivative to closure with its acceleration. This
   // gives the three-point endpoint derivative for a quadratic path.
-  const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const velocity: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     sample.value.velocity,
     sample.value.acceleration,
     lookBack,
   );
   if (
-    AutoMovieEngineVector3.length(sample.value.angularVelocity) > 1e-9 ||
-    AutoMovieEngineVector3.length(velocity) <= 1e-9
+    AutoMovieCoreVector3.length(sample.value.angularVelocity) > 1e-9 ||
+    AutoMovieCoreVector3.length(velocity) <= 1e-9
   )
     return withContactWarnings(refuseMovingGrip(context, closed, "the closing site must translate without turning"), sample);
   return { ...sample, value: velocity };

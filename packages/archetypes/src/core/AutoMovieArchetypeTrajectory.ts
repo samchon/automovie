@@ -34,7 +34,7 @@ import type { AutoMovieArchetype } from "./AutoMovieArchetype";
  * instead passes through points at stated seconds (`timed`). Either form plans
  * into the same `IPlan`, which every ride reads.
  *
- * The engine's `AutoMovieEngineMotionTrajectoryPlanner` plans both forms; this namespace
+ * The engine's `AutoMovieCoreMotionTrajectoryPlanner` plans both forms; this namespace
  * keeps the archetype rides' names for its contract and turns the engine's
  * failures into `IAutoMovieArchetypeError`s with the same fields. A
  * `transition` eases each join where the curvature would step with a clothoid,
@@ -285,7 +285,7 @@ export namespace AutoMovieArchetypeTrajectory {
    *
    * @param archetype The name a refusal carries.
    * @param planned The trajectory's engine plan
-   *   (`AutoMovieEngineMotionTrajectoryPlanner.plan`), which publishes its curvature steps
+   *   (`AutoMovieCoreMotionTrajectoryPlanner.plan`), which publishes its curvature steps
    *   and clothoid stretches.
    * @param bound The greatest rate of curvature in time, one over metres per
    *   second, positive.

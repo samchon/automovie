@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -30,7 +30,7 @@ export function prepareHumanArmPlayed(
     return (): IAutoMovieMotionHumanPosture["joints"] => first;
   const last: IAutoMovieMotionHumanPosture["joints"] = states[n - 1]!;
   const segment: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareSegment(
+    AutoMovieCoreKeyframeSearch.prepareSegment(
       n,
       (k: number): number => times[k]!,
       "next",

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ICrawlTrajectoryInput } from "./ICrawlTrajectoryInput";
@@ -19,12 +19,12 @@ export function crawlTrajectory(
   const points: IAutoMovieVector3[] = [first];
   const intervals: IInterval[] = swings.map(({ start, end }, index) => {
     const next: IAutoMovieVector3 = print(index + 1);
-    const line = AutoMovieEngineVector3.prepareLerp(points[index]!, next);
+    const line = AutoMovieCoreVector3.prepareLerp(points[index]!, next);
     points.push(next);
     return { start, end, line };
   });
-  const ease = AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
-  const swingAt = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+  const ease = AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
+  const swingAt = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
     intervals.length,
     (index: number): number => intervals[index]!.end,
   );

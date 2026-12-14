@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanEnsemble,
@@ -46,8 +46,8 @@ export function groupWave(
     (
       member: IAutoMovieMotionHumanEnsemble.IMember,
     ): IAutoMovieMotionHumanGroup.IRaised => {
-      const distance: number = AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(member.place.at, props.from),
+      const distance: number = AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(member.place.at, props.from),
         props.direction,
       );
       const rise: number = props.time + Math.max(0, distance) / speed;

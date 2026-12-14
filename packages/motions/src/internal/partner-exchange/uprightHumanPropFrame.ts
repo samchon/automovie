@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -13,14 +13,14 @@ import { UP } from "../reference-frames/UP";
 export function uprightHumanPropFrame(
   world: IAutoMovieRigidTransform,
 ): IAutoMovieRigidTransform {
-  const correction: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
-    AutoMovieEngineQuaternion.rotateVector(world.rotation, UP),
+  const correction: IAutoMovieQuaternion = AutoMovieCoreMath.rotationBetween(
+    AutoMovieCoreQuaternion.rotateVector(world.rotation, UP),
     UP,
   );
   return {
     position: world.position,
-    rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(correction, world.rotation),
+    rotation: AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(correction, world.rotation),
     ),
   };
 }

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -14,19 +14,19 @@ export function uprightPose(
   frame: IAutoMovieQuaternion,
 ): IAutoMovieRigidTransform {
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const world: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+  const world: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     frame,
     pose.rotation,
   );
-  const correction: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
-    AutoMovieEngineQuaternion.rotateVector(world, up),
+  const correction: IAutoMovieQuaternion = AutoMovieCoreMath.rotationBetween(
+    AutoMovieCoreQuaternion.rotateVector(world, up),
     up,
   );
   return {
     position: pose.position,
-    rotation: AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(frame),
-      AutoMovieEngineQuaternion.multiply(correction, world),
+    rotation: AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreQuaternion.inverse(frame),
+      AutoMovieCoreQuaternion.multiply(correction, world),
     ),
   };
 }

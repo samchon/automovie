@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineSwingTwistRange,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreSwingTwistRange,
+} from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import type { IHumanJointBlendFrame } from "./IHumanJointBlendFrame";
@@ -13,7 +13,7 @@ import { prepareBlendHumanJointRotationOf } from "./prepareBlendHumanJointRotati
  * One joint's endpoint pairs' readers, its branch prepared once: a joint with
  * a fixed freedom (no frame) blends its angles linearly; a ball joint on the
  * shorter arc of its two rotations, or inside its swing-twist range where it
- * declares one (`AutoMovieEngineSwingTwistRange.prepareBlend`).
+ * declares one (`AutoMovieCoreSwingTwistRange.prepareBlend`).
  * Parameter frame: The joint's blend frame, null for a joint with a fixed
  * freedom.
  * Returns: The stage of an endpoint pair, giving the reader at a ratio.
@@ -45,7 +45,7 @@ export function prepareBlendHumanJointPair(
       to: readonly [number, number, number],
     ): ((ratio: number) => readonly [number, number, number]) => {
     const turn: (ratio: number) => IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.prepareSlerp(
+        AutoMovieCoreQuaternion.prepareSlerp(
           rotationOf(from),
           rotationOf(to),
         );
@@ -53,11 +53,11 @@ export function prepareBlendHumanJointPair(
       from,
       to,
       (at: number): readonly [number, number, number] =>
-        read(AutoMovieEngineQuaternion.normalize(turn(at))),
+        read(AutoMovieCoreQuaternion.normalize(turn(at))),
     );
   };
-  const blend: ReturnType<typeof AutoMovieEngineSwingTwistRange.prepareBlend> =
-    AutoMovieEngineSwingTwistRange.prepareBlend(constraint, range);
+  const blend: ReturnType<typeof AutoMovieCoreSwingTwistRange.prepareBlend> =
+    AutoMovieCoreSwingTwistRange.prepareBlend(constraint, range);
   return (
     from: readonly [number, number, number],
     to: readonly [number, number, number],

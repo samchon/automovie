@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBuildingWallEnd } from "./IBuildingWallEnd";
@@ -45,8 +45,8 @@ export function planBuildingWallJoints(
       list.push({
         wall: place,
         side,
-        point: AutoMovieEngineVector3.create(at.x, 0, at.y),
-        along: AutoMovieEngineVector3.create(
+        point: AutoMovieCoreVector3.create(at.x, 0, at.y),
+        along: AutoMovieCoreVector3.create(
           (sign * (wall.to.x - wall.from.x)) / length,
           0,
           (sign * (wall.to.y - wall.from.y)) / length,
@@ -57,22 +57,22 @@ export function planBuildingWallJoints(
   const trims: (IBuildingWallTrim | undefined)[] = [];
   const hulls: { key: string; hull: IAutoMovieVector3[] }[] = [];
   const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
-    AutoMovieEngineMath.prepareConvexHull2D();
+    AutoMovieCoreMath.prepareConvexHull2D();
   for (const { key, list } of ends) {
     const sides = (end: IBuildingWallEnd, from: number): IAutoMovieVector3[] => {
-      const center: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      const center: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
         end.point,
         end.along,
         from,
       );
-      const across: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      const across: IAutoMovieVector3 = AutoMovieCoreVector3.create(
         -end.along.z * half,
         0,
         end.along.x * half,
       );
       return [
-        AutoMovieEngineVector3.add(center, across),
-        AutoMovieEngineVector3.subtract(center, across),
+        AutoMovieCoreVector3.add(center, across),
+        AutoMovieCoreVector3.subtract(center, across),
       ];
     };
     const faces: IAutoMovieVector3[] = list.flatMap(
@@ -84,7 +84,7 @@ export function planBuildingWallJoints(
       let stop: number = 0;
       for (const other of list) {
         if (other === end) continue;
-        const cosine: number = AutoMovieEngineVector3.dot(
+        const cosine: number = AutoMovieCoreVector3.dot(
           end.along,
           other.along,
         );

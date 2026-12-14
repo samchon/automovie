@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -22,24 +22,24 @@ export function prepareCarried(
   shape: Endpoint,
   carrier: Endpoint,
 ): (frame: IAutoMovieRigidTransform) => IRectangle {
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     carrier.propFrame.rotation,
   );
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     shape.origin,
     carrier.propFrame.position,
   );
   return (frame: IAutoMovieRigidTransform): IRectangle => {
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       frame.rotation,
       inverse,
     );
     return {
-      origin: AutoMovieEngineVector3.add(
+      origin: AutoMovieCoreVector3.add(
         frame.position,
-        AutoMovieEngineQuaternion.rotateVector(turn, offset),
+        AutoMovieCoreQuaternion.rotateVector(turn, offset),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(turn, shape.rotation),
+      rotation: AutoMovieCoreQuaternion.multiply(turn, shape.rotation),
     };
   };
 }

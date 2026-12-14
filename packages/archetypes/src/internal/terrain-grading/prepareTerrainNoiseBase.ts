@@ -1,4 +1,4 @@
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 import type {
   IAutoMovieEnvironmentModule,
   IAutoMovieTerrainRecipeReliefNoise,
@@ -62,8 +62,8 @@ export function prepareTerrainNoiseBase(
       fix: "Choose a roughness strictly between zero and one.",
     });
   const noise: (x: number, y: number) => number =
-    AutoMovieEngineRandom.createFractalNoise2(
-      AutoMovieEngineRandom.deriveSeed(String(context.seed ?? 0), "terrain"),
+    AutoMovieCoreRandom.createFractalNoise2(
+      AutoMovieCoreRandom.deriveSeed(String(context.seed ?? 0), "terrain"),
       octaves,
       roughness,
     );

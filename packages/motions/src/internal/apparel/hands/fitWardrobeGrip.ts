@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -45,7 +45,7 @@ export function fitWardrobeGrip(
         const shown: IAutoMovieRigidTransform = read(
           place(entry.posture, { position, rotation }),
         );
-        return AutoMovieEngineVector3.distance(shown.position, position);
+        return AutoMovieCoreVector3.distance(shown.position, position);
       }),
     );
     if (miss < best) {

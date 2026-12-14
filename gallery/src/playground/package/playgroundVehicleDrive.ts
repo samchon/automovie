@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineMotionTrajectoryPlanner,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreMotionTrajectoryPlanner,
+} from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieModel,
@@ -20,9 +20,9 @@ import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 /**
  * Drive a vehicle archetype along a trajectory by the vehicle law
  * (`AutoMovieMotionVehicle.drive`) over the archetype's entity
- * (`AutoMovieEngineEntity.fromModel`), as the playground's ride reader.
+ * (`AutoMovieCoreEntity.fromModel`), as the playground's ride reader.
  *
- * The trajectory is planned by the engine (`AutoMovieEngineMotionTrajectoryPlanner`), so a
+ * The trajectory is planned by the engine (`AutoMovieCoreMotionTrajectoryPlanner`), so a
  * trajectory the vehicle cannot follow, such as a bend tighter than its lock or its
  * lean allows, is refused before the take plays. Each film second reads the
  * plan's root as the vehicle's placement and its link travels as the
@@ -45,11 +45,11 @@ export function playgroundVehicleDrive(
   surface?: (time: number) => IAutoMovieMotionGround,
 ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
   const route = PlaygroundConstraintRefusal.located(
-    AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory),
+    AutoMovieCoreMotionTrajectoryPlanner.plan(trajectory),
     subject,
   );
   if (!route.success) return { ...route, value: null };
-  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(model);
+  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(model);
   const planned = PlaygroundConstraintRefusal.located(
     AutoMovieMotionVehicle.drive({
       entity,

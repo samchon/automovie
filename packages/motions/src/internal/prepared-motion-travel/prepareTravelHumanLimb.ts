@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -84,8 +84,8 @@ export function prepareTravelHumanLimb(
   );
   const aim: (posture: IAutoMovieMotionHumanPosture) => number =
     prepareMeasureHumanLimbAim(body, track.limb);
-  const first: number = AutoMovieEngineVector3.length(chain.lowerOffset);
-  const second: number = AutoMovieEngineVector3.length(chain.effectorOffset);
+  const first: number = AutoMovieCoreVector3.length(chain.lowerOffset);
+  const second: number = AutoMovieCoreVector3.length(chain.effectorOffset);
   const shortest: number = Math.abs(first - second);
   const longest: number = first + second;
   const shoulder: (near: number, far: number) => number =
@@ -97,7 +97,7 @@ export function prepareTravelHumanLimb(
   return (span: IHumanTravelSpan, root: IHumanTravel): IHumanLimbTravel => {
     const { posture, start, end: last }: IHumanTravelSpan = span;
     const input: IHumanTravel = carried(start, last);
-    const held: number = AutoMovieEngineVector3.length(point(start));
+    const held: number = AutoMovieCoreVector3.length(point(start));
     const path: number = position(start, last);
     const end: IHumanTravel = {
       place:
@@ -106,7 +106,7 @@ export function prepareTravelHumanLimb(
         (input.turn === 0 ? 0 : input.turn * (held + path)),
       turn: rotation(start, last) + input.turn,
     };
-    const length: number = AutoMovieEngineVector3.distance(
+    const length: number = AutoMovieCoreVector3.distance(
       placeUpper(posture).position,
       placeEnd(posture).position,
     );

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { CofferWriter } from "./CofferWriter";
 import type { ScenicContainerConstructionShapeWriter } from "./ScenicContainerConstructionShapeWriter";
@@ -19,14 +19,14 @@ export function coffer(
   for (const [index, color] of ["#72543b", "#927051", "#816043"].entries())
     builder.box(
       `plank-${index}`,
-      AutoMovieEngineVector3.create(width * 0.94, plank, depth * 0.9),
-      AutoMovieEngineVector3.create(0, plank * (index + 0.5), 0),
+      AutoMovieCoreVector3.create(width * 0.94, plank, depth * 0.9),
+      AutoMovieCoreVector3.create(0, plank * (index + 0.5), 0),
       { color },
     );
   builder.box(
     "lid",
-    AutoMovieEngineVector3.create(width, lid, depth),
-    AutoMovieEngineVector3.create(0, height - lid / 2, 0),
+    AutoMovieCoreVector3.create(width, lid, depth),
+    AutoMovieCoreVector3.create(0, height - lid / 2, 0),
     {
       color: "#614834",
     },

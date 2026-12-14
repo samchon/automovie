@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -63,18 +63,18 @@ export function prepareRigid(
   const approach: IAutoMovieVector3 = goal.approach ?? { x: 0, y: -1, z: 0 };
   const opposed: (
     local: IAutoMovieRigidTransform,
-  ) => IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(
+  ) => IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(
     contact ? OPPOSED : ORIGIN,
   );
   const offsetBy: (
     local: IAutoMovieRigidTransform,
   ) => IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareCompose(offset);
+    AutoMovieCoreRigidTransform.prepareCompose(offset);
   // The socket in the point's frame, behind the opposition a contact takes.
   const carried: IAutoMovieRigidTransform = opposed(
-    AutoMovieEngineRigidTransform.prepareRelative(point.value)(socket),
+    AutoMovieCoreRigidTransform.prepareRelative(point.value)(socket),
   );
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     carried.rotation,
   );
   return {
@@ -84,7 +84,7 @@ export function prepareRigid(
       effector: { type: "hand", side: grasp.side, surface: "grip" },
       offset: offsetBy(carried),
       align: "frame",
-      approach: AutoMovieEngineQuaternion.rotateVector(inverse, approach),
+      approach: AutoMovieCoreQuaternion.rotateVector(inverse, approach),
     },
   };
 }

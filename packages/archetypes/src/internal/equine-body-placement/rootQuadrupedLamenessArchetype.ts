@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
@@ -27,9 +27,9 @@ export function rootQuadrupedLamenessArchetype(
     part.geometry.shape.type !== "plane"
       ? part.geometry.shape.height / 2
       : 0;
-  return AutoMovieEngineVector3.add(
+  return AutoMovieCoreVector3.add(
     part.transform!.translation,
-    AutoMovieEngineQuaternion.rotateVector(part.transform!.rotation, {
+    AutoMovieCoreQuaternion.rotateVector(part.transform!.rotation, {
       x: 0,
       y: -half,
       z: 0,

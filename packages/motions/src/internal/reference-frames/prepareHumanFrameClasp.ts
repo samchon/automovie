@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieBodyMeasure,
@@ -39,35 +39,35 @@ export function prepareHumanFrameClasp(
   const upper: boolean = side === "right";
   const y: IAutoMovieVector3 = upper ? up : { x: 0, y: -1, z: 0 };
   const reach: number = m.forearm + m.hand / 2 - m.chestDepth / 2;
-  const lowered: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const lowered: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     up,
     -(m.chestHeight - m.waistHeight) / 2,
   );
-  const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const wrist: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     up,
     2 * m.forearmRadius,
   );
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform => {
     const sternum: IAutoMovieRigidTransform = breast(posture);
-    const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const outward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       sternum.rotation,
       { x: 0, y: 1, z: 0 },
     );
-    const ahead: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+    const ahead: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
       x: outward.x,
       y: 0,
       z: outward.z,
     });
-    const dorsum: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(
+    const dorsum: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.add(
         sternum.position,
-        AutoMovieEngineVector3.scale(ahead, reach),
+        AutoMovieCoreVector3.scale(ahead, reach),
       ),
       lowered,
     );
     const position: IAutoMovieVector3 = upper
       ? dorsum
-      : AutoMovieEngineVector3.subtract(dorsum, wrist);
+      : AutoMovieCoreVector3.subtract(dorsum, wrist);
     return frameHumanSurface(position, y, ahead);
   };
 }

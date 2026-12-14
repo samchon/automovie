@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { HANDGUN_ACTIONS_ESTIMATES } from "./HANDGUN_ACTIONS_ESTIMATES";
 import type { HandgunActionsBuilder } from "./HandgunActionsBuilder";
@@ -16,8 +16,8 @@ export function triggerHandgunActions(builder: HandgunActionsBuilder, d: Handgun
   const t: typeof HANDGUN_ACTIONS_ESTIMATES.trigger = HANDGUN_ACTIONS_ESTIMATES.trigger;
   builder.box(
     "trigger",
-    AutoMovieEngineVector3.create(t.width, t.height, t.depth),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(t.width, t.height, t.depth),
+    AutoMovieCoreVector3.create(
       0,
       grip - t.drop,
       d.triggerReach! - t.depth / 2,

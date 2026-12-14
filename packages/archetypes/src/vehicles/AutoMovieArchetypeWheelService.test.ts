@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieFormCheck,
@@ -31,7 +31,7 @@ function vector(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
 }
 
 function verifyForm(model: IAutoMovieModel, expected: IAutoMovieFormExpectation): void {
-  const check: IAutoMovieFormCheck = AutoMovieEngineGeometry.checkFormExpectation(model, expected);
+  const check: IAutoMovieFormCheck = AutoMovieCoreGeometry.checkFormExpectation(model, expected);
   assert.deepEqual(check.findings.filter(({ subject }): boolean => subject === "form"), []);
   assert.deepEqual(check.loose, []);
 }
@@ -109,7 +109,7 @@ describe("AutoMovieArchetypeWheelService", (): void => {
       for (const member of model.parts) {
         const geometry: IAutoMovieGeometry = member.geometry;
         if (geometry.type !== "mesh") continue;
-        const pieces: IAutoMovieMeshPiece[] = AutoMovieEngineGeometry.measureMeshPieces(geometry.mesh);
+        const pieces: IAutoMovieMeshPiece[] = AutoMovieCoreGeometry.measureMeshPieces(geometry.mesh);
         assert.equal(pieces.length, 1, member.id);
         assert.equal(pieces[0]?.boundaryLoops, 0, member.id);
         assert.equal(pieces[0]?.manifold, true, member.id);

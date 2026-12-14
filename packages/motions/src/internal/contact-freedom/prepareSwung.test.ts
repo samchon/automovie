@@ -1,16 +1,16 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareSwung } from "./prepareSwung";
 
 const DIRECTION: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-const ASKED: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30);
+const ASKED: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30);
 const about = (axis: IAutoMovieVector3, degrees: number): IAutoMovieQuaternion =>
-  AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.prepareAxisAngle(axis)(degrees), ASKED);
-const view = (q: IAutoMovieQuaternion): IAutoMovieVector3 => AutoMovieEngineQuaternion.rotateVector(q, DIRECTION);
+  AutoMovieCoreQuaternion.multiply(AutoMovieCoreQuaternion.prepareAxisAngle(axis)(degrees), ASKED);
+const view = (q: IAutoMovieQuaternion): IAutoMovieVector3 => AutoMovieCoreQuaternion.rotateVector(q, DIRECTION);
 
 test("brings the asked view of the direction onto the hand's within the bound, on the shortest arc", (): void => {
   const hand: IAutoMovieQuaternion = about({ x: 1, y: 0, z: 0 }, 20);
@@ -18,7 +18,7 @@ test("brings the asked view of the direction onto the hand's within the bound, o
   assert.ok(vclose(view(swung), view(hand), 1e-12));
   // The shortest arc adds no twist about the direction: the swung rotation
   // is the hand's own swing, the same tilt applied to the asked rotation.
-  assert.ok(Math.abs(Math.abs(AutoMovieEngineQuaternion.dot(swung, hand)) - 1) < 1e-12);
+  assert.ok(Math.abs(Math.abs(AutoMovieCoreQuaternion.dot(swung, hand)) - 1) < 1e-12);
 });
 
 test("stops on the bound's rim beyond it", (): void => {

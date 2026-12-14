@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionChain } from "@automovie/engine";
+import { AutoMovieCoreMotionChain } from "@automovie/core";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import { prepareHumanChainPlace } from "../body-kinematics/prepareHumanChainPlace";
@@ -13,7 +13,7 @@ import type { IMeasuredPart } from "./IMeasuredPart";
 export interface IPrepareKeepHumanClearanceKeptChain extends IMeasuredPart {
   prepared: IHumanChainPrepared;
   place: ReturnType<typeof prepareHumanChainPlace>;
-  reach: () => ReturnType<typeof AutoMovieEngineMotionChain.prepareReach>;
+  reach: () => ReturnType<typeof AutoMovieCoreMotionChain.prepareReach>;
   write: ReturnType<typeof prepareHumanChainWrite>;
   held: (posture: IAutoMovieMotionHumanPosture) => boolean;
 }

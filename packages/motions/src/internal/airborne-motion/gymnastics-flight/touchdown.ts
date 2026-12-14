@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 /**
  * The first second at which a falling body's lowest point comes down to a
@@ -16,7 +16,7 @@ export function touchdown(
   lowest: (t: number) => number,
   height: number,
 ): number {
-  return AutoMovieEngineMath.bracketedBisection(
+  return AutoMovieCoreMath.bracketedBisection(
     (t: number): boolean => lowest(t) > height,
     start,
     end,

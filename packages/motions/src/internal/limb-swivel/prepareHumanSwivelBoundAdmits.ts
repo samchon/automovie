@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineSwivelArcs,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreSwivelArcs,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanSwivelBound,
   IAutoMovieSwivelArcs,
@@ -13,7 +13,7 @@ import type {
  * wrist's place leaves the elbow (the swivel of Tolani, Goswami and Badler
  * 2000). The elbow on the circle is `C + ρ(u cos ψ + v sin ψ)`, so its signed
  * distance past any plane is one sinusoid of the swivel, refused on the arc
- * between its roots (`AutoMovieEngineSwivelArcs`); a hint is kept when its swivel meets every
+ * between its roots (`AutoMovieCoreSwivelArcs`); a hint is kept when its swivel meets every
  * bound, else moved to the nearest swivel that does. The drinking range is four
  * such bounds (`AutoMovieMotionHumanDrinkingSwivel`).
  */
@@ -39,18 +39,18 @@ export function prepareHumanSwivelBoundAdmits(
       preparePast(bound, shoulder),
   );
   return (point: IAutoMovieVector3): boolean => {
-    const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const reach: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       point,
       shoulder,
     );
-    const distance: number = AutoMovieEngineVector3.length(reach);
+    const distance: number = AutoMovieCoreVector3.length(reach);
     if (
       distance <= 1e-9 ||
       distance >= upper + lower ||
       distance <= Math.abs(upper - lower)
     )
       return false;
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const line: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       reach,
       1 / distance,
     );
@@ -60,21 +60,21 @@ export function prepareHumanSwivelBoundAdmits(
 
     // Any direction across the line serves as the swivel's zero: the union
     // covering every swivel does not depend on where the turn starts.
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    const across: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
       line,
       Math.abs(line.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 },
     );
-    const u: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(across);
-    const v: IAutoMovieVector3 = AutoMovieEngineVector3.cross(line, u);
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(line, foot);
+    const u: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(across);
+    const v: IAutoMovieVector3 = AutoMovieCoreVector3.cross(line, u);
+    const along: IAutoMovieVector3 = AutoMovieCoreVector3.scale(line, foot);
     function at(swivel: number): IAutoMovieVector3 {
       const r: number = (swivel * Math.PI) / 180;
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         along,
-        AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.scale(u, Math.cos(r)),
-            AutoMovieEngineVector3.scale(v, Math.sin(r)),
+        AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.add(
+            AutoMovieCoreVector3.scale(u, Math.cos(r)),
+            AutoMovieCoreVector3.scale(v, Math.sin(r)),
           ),
           radius,
         ),
@@ -85,14 +85,14 @@ export function prepareHumanSwivelBoundAdmits(
     const half: IAutoMovieVector3 = at(180);
     const refused: IAutoMovieSwivelArcs.IArc[] = [];
     for (const past of pasts) {
-      const arc: IAutoMovieSwivelArcs.IArc | "all" | null = AutoMovieEngineSwivelArcs.above(
-        AutoMovieEngineSwivelArcs.fitted(past(zero), past(quarter), past(half)),
+      const arc: IAutoMovieSwivelArcs.IArc | "all" | null = AutoMovieCoreSwivelArcs.above(
+        AutoMovieCoreSwivelArcs.fitted(past(zero), past(quarter), past(half)),
         0,
       );
       if (arc === "all") return false;
       if (arc !== null) refused.push(arc);
     }
-    return AutoMovieEngineSwivelArcs.union(refused) !== "all";
+    return AutoMovieCoreSwivelArcs.union(refused) !== "all";
   };
 }
 
@@ -104,15 +104,15 @@ function preparePast(
   bound: IAutoMovieMotionHumanSwivelBound.IHalfPlane,
   shoulder: IAutoMovieVector3,
 ): (elbow: IAutoMovieVector3) => number {
-  const place: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const place: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     bound.point,
     shoulder,
   );
   return (elbow: IAutoMovieVector3): number =>
     -(
-      AutoMovieEngineVector3.dot(
+      AutoMovieCoreVector3.dot(
         bound.normal,
-        AutoMovieEngineVector3.subtract(elbow, place),
+        AutoMovieCoreVector3.subtract(elbow, place),
       ) - bound.margin
     );
 }

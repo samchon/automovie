@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftSectionFrame,
@@ -23,7 +23,7 @@ export function humanF1NativeCalibrationTranslated(
    * untouched.
    */
   function frame(f: IAutoMovieLoftSectionFrame): IAutoMovieLoftSectionFrame {
-    return { ...f, origin: AutoMovieEngineSolidVector.add(f.origin, delta) };
+    return { ...f, origin: AutoMovieCoreSolidVector.add(f.origin, delta) };
   }
   return {
     at: (s: number): IAutoMovieLoftSectionFrame => frame(axis.at(s)),

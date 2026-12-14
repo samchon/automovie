@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBlend } from "./IBlend";
@@ -21,11 +21,11 @@ export function prepareSegment(
   const t3: number = t2 + knot(p2, p3);
   const span: number = t2 - t1;
   const early: (u: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(p0, p1);
+    AutoMovieCoreVector3.prepareLerp(p0, p1);
   const own: (u: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(p1, p2);
+    AutoMovieCoreVector3.prepareLerp(p1, p2);
   const late: (u: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(p2, p3);
+    AutoMovieCoreVector3.prepareLerp(p2, p3);
   const earlySpan: number = t1 - t0;
   const lateSpan: number = t3 - t2;
   const entering: IBlend = prepareBlend(t0, t2);

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -38,7 +38,7 @@ export function barEquineEncounter<Id extends string, D extends string>(
     from: shape.from,
     to: shape.to,
     section: { halfWidth: shape.radius, halfDepth: shape.radius },
-    lateral: AutoMovieEngineQuaternion.rotateVector(part.transform.rotation, {
+    lateral: AutoMovieCoreQuaternion.rotateVector(part.transform.rotation, {
       x: 1,
       y: 0,
       z: 0,

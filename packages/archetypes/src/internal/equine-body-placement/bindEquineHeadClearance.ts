@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieCapsuleShape,
   IAutoMovieCylinderShape,
@@ -35,14 +35,14 @@ export function bindEquineHeadClearance(
   const shape: IAutoMovieCapsuleShape | IAutoMovieCylinderShape =
     shapeEquineHeadClearance(part, bar.id);
   const transform: IAutoMovieTransform = part!.transform!;
-  const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const half: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     transform.rotation,
     shape.height === bar.height ? bar.half : { x: 0, y: shape.height / 2, z: 0 },
   );
   return {
     id: bar.id,
-    from: AutoMovieEngineVector3.subtract(transform.translation, half),
-    to: AutoMovieEngineVector3.add(transform.translation, half),
+    from: AutoMovieCoreVector3.subtract(transform.translation, half),
+    to: AutoMovieCoreVector3.add(transform.translation, half),
     radius: shape.radius,
   };
 }

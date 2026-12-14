@@ -2,7 +2,7 @@ import { nclose } from "@automovie/config";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieEnvironmentModule, IAutoMovieTransform } from "@automovie/interface";
 
 import { assembleBuilding } from "./assembleBuilding";
@@ -27,7 +27,7 @@ function context(frame: IAutoMovieTransform): IAutoMovieEnvironmentModule.IConte
 
 const PLACED: IAutoMovieTransform = buildingFrame(
   { x: 10, y: 0, z: -5 },
-  AutoMovieEngineQuaternion.prepareAxisAngle(AutoMovieEngineVector3.create(0, 1, 0))(90),
+  AutoMovieCoreQuaternion.prepareAxisAngle(AutoMovieCoreVector3.create(0, 1, 0))(90),
 );
 
 test("stages a facade as one element under the placed building root", (): void => {

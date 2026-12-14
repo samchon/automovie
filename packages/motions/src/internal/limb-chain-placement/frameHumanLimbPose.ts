@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanLimbFitFrame,
   IAutoMoviePose,
@@ -22,7 +22,7 @@ export function frameHumanLimbPose(
     root: {
       ...pose.root,
       translation: frameHumanLimbPoint(frame, pose.root.translation),
-      rotation: AutoMovieEngineQuaternion.multiply(
+      rotation: AutoMovieCoreQuaternion.multiply(
         frame.into,
         pose.root.rotation,
       ),

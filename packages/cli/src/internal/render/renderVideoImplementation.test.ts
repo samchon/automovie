@@ -1,4 +1,4 @@
-import { AutoMovieEngineSound } from "@automovie/engine";
+import { AutoMovieCoreSound } from "@automovie/core";
 import type {
   AutoMovieInspectionShade,
   IAutoMovieControlRecord,
@@ -657,7 +657,7 @@ describe("control channels", () => {
     const host: AutoMovieCliRender.IRenderVideoInputHost = {
       render: {
         AutoMovieRenderVideo,
-        createAutoMovieLoudnessMeter: AutoMovieEngineSound.createLoudnessMeter,
+        createAutoMovieLoudnessMeter: AutoMovieCoreSound.createLoudnessMeter,
         AutoMovieRenderMp4SrgbColour,
         AutoMovieRenderDelivery,
       },
@@ -854,7 +854,7 @@ describe("transparent layer", () => {
       host: {
         render: {
           AutoMovieRenderVideo,
-          createAutoMovieLoudnessMeter: AutoMovieEngineSound.createLoudnessMeter,
+          createAutoMovieLoudnessMeter: AutoMovieCoreSound.createLoudnessMeter,
           AutoMovieRenderMp4SrgbColour,
           AutoMovieRenderDelivery,
         },

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -29,8 +29,8 @@ export function createCricketBatArchetype(
 
   builder.box(
     "blade",
-    AutoMovieEngineVector3.create(width, head, depth),
-    AutoMovieEngineVector3.create(0, head / 2, 0),
+    AutoMovieCoreVector3.create(width, head, depth),
+    AutoMovieCoreVector3.create(0, head / 2, 0),
     {
       color: "#e8d3a1",
     },
@@ -38,13 +38,13 @@ export function createCricketBatArchetype(
   builder.rod(
     "handle",
     CRICKET_BAT_HANDLE / 2,
-    AutoMovieEngineVector3.create(0, head, 0),
-    AutoMovieEngineVector3.create(0, length, 0),
+    AutoMovieCoreVector3.create(0, head, 0),
+    AutoMovieCoreVector3.create(0, length, 0),
     {
       color: "#1d1d1d",
     },
   );
-  const face: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const face: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     head / 2,
     depth / 2,

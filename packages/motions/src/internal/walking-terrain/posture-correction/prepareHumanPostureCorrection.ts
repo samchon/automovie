@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBalance,
@@ -67,7 +67,7 @@ export function prepareHumanPostureCorrection(
   // coordinates; the trajectory samples them again from these solutions.
   const forced: readonly IPair[] = [start, ...marks, end].map(solve);
   const next: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
       forced.length,
       (k: number): number => forced[k]!.time,
     );

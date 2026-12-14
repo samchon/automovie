@@ -2,10 +2,10 @@ import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionFrameTarget,
@@ -37,7 +37,7 @@ describe("prepareHumanReachTrajectoryArmResult", async (): Promise<void> => {
   const plain: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
   const hand: IAutoMovieResolvedBone = body.poseResolution
     .prepareBones(["rightHand"])
-    .map(plain.entry.pose)[AutoMovieEngineBoneIndex.rightHand]!;
+    .map(plain.entry.pose)[AutoMovieCoreBoneIndex.rightHand]!;
   // The saw rides the entry right hand's own frame.
   const saw: IAutoMovieRigidTransform = {
     position: hand.worldPosition,
@@ -59,16 +59,16 @@ describe("prepareHumanReachTrajectoryArmResult", async (): Promise<void> => {
       prepareSite: (site: string): ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["prepareSite"]>> =>
         (): ReturnType<ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["prepareSite"]>>> => ({
         success: true, value: {
-        position: AutoMovieEngineVector3.add(
+        position: AutoMovieCoreVector3.add(
           saw.position,
-          AutoMovieEngineQuaternion.rotateVector(saw.rotation, SITES[site]!),
+          AutoMovieCoreQuaternion.rotateVector(saw.rotation, SITES[site]!),
         ),
         rotation: saw.rotation,
         },
       }),
     }),
   };
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({
+  const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({
     x: 1,
     y: 1,
     z: 0,
@@ -159,8 +159,8 @@ describe("prepareHumanReachTrajectoryArmResult", async (): Promise<void> => {
     // The saw rides the hand's frame, so its line in the hand is its own +Y.
     assert.ok(
       vclose(
-        AutoMovieEngineQuaternion.rotateVector(lined.rotation!, { x: 0, y: 1, z: 0 }),
-        AutoMovieEngineQuaternion.rotateVector(turn, { x: 0, y: 0, z: 1 }),
+        AutoMovieCoreQuaternion.rotateVector(lined.rotation!, { x: 0, y: 1, z: 0 }),
+        AutoMovieCoreQuaternion.rotateVector(turn, { x: 0, y: 0, z: 1 }),
       ),
     );
   });

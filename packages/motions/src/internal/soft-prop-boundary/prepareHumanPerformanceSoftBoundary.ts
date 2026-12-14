@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanProp,
@@ -57,8 +57,8 @@ export function prepareHumanPerformanceSoftBoundary(
         id: c.id,
         radius: c.capsule.radius,
         read: bones(c.actor),
-        from: AutoMovieEngineBoneIndex[c.capsule.from],
-        to: AutoMovieEngineBoneIndex[c.capsule.to],
+        from: AutoMovieCoreBoneIndex[c.capsule.from],
+        to: AutoMovieCoreBoneIndex[c.capsule.to],
       }),
     );
   const skin: ((k: number) => IAutoMovieResolvedBones) | undefined =
@@ -132,9 +132,9 @@ export function prepareHumanPerformanceSoftBoundary(
           ? placed
           : {
               particle,
-              position: AutoMovieEngineVector3.add(
+              position: AutoMovieCoreVector3.add(
                 target,
-                AutoMovieEngineVector3.scale(
+                AutoMovieCoreVector3.scale(
                   handoff.velocity,
                   (k - handoff.step) * dt,
                 ),
@@ -189,18 +189,18 @@ function prepareAnchor(
       particle,
       position:
         (first ? spanEnds?.from : last ? spanEnds?.to : undefined) ??
-        AutoMovieEngineRigidTransform.preparePoint(displayed(t))(binding.offset),
+        AutoMovieCoreRigidTransform.preparePoint(displayed(t))(binding.offset),
     });
   }
   const read: (k: number) => IAutoMovieResolvedBones = bones(binding.actor);
-  const index: number = AutoMovieEngineBoneIndex[binding.bone];
+  const index: number = AutoMovieCoreBoneIndex[binding.bone];
   return (k: number): IPlaced => {
     const bone: IAutoMovieResolvedBone = read(k)[index]!;
     return {
       particle,
-      position: AutoMovieEngineVector3.add(
+      position: AutoMovieCoreVector3.add(
         bone.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           bone.worldRotation,
           binding.offset,
         ),

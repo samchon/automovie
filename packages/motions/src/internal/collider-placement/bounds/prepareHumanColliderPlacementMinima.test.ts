@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanColliders,
@@ -44,28 +44,28 @@ describe("posed collider group minima", () => {
       segment("neck", { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }, 1),
     ];
     const posed: Array<IAutoMovieResolvedBone | undefined> = [];
-    posed[AutoMovieEngineBoneIndex.hips] = {
+    posed[AutoMovieCoreBoneIndex.hips] = {
       bone: "hips",
       localRotation: IDENTITY,
       worldPosition: { x: 0, y: 5, z: 0 },
       worldRotation: IDENTITY,
     };
-    posed[AutoMovieEngineBoneIndex.chest] = {
+    posed[AutoMovieCoreBoneIndex.chest] = {
       bone: "chest",
       localRotation: IDENTITY,
       worldPosition: { x: 0, y: 4, z: 0 },
       worldRotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
     };
-    posed[AutoMovieEngineBoneIndex.neck] = {
+    posed[AutoMovieCoreBoneIndex.neck] = {
       bone: "neck",
       localRotation: IDENTITY,
       worldPosition: { x: 0, y: -50, z: 0 },
       worldRotation: IDENTITY,
     };
     const membership: Array<readonly number[] | undefined> = [];
-    membership[AutoMovieEngineBoneIndex.hips] = [0, 1];
-    membership[AutoMovieEngineBoneIndex.chest] = [0, 2];
-    membership[AutoMovieEngineBoneIndex.leftFoot] = [3];
+    membership[AutoMovieCoreBoneIndex.hips] = [0, 1];
+    membership[AutoMovieCoreBoneIndex.chest] = [0, 2];
+    membership[AutoMovieCoreBoneIndex.leftFoot] = [3];
 
     const minima: number[] = prepareHumanColliderPlacementMinima(rows, {
       count: 4,

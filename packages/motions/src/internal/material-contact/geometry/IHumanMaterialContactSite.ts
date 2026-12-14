@@ -1,4 +1,4 @@
-import type { AutoMovieEnginePhysics } from "@automovie/engine";
+import type { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanContactWindow,
@@ -19,7 +19,7 @@ export interface IHumanMaterialContactSite {
    * Bind the fixed outline for a consumer that measures shape contact.
    */
   prepareContact(): ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapeFaceContact
+    typeof AutoMovieCorePhysics.preparePhysicalShapeFaceContact
   >;
   /**
    * The face's origin, rotation and fixed finite perimeter at `t`.

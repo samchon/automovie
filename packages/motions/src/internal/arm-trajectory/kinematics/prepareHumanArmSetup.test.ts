@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineTransform } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanBody,
@@ -51,7 +51,7 @@ describe("prepareHumanArmSetup partner hulls", () => {
     const h: number = 1 / 16;
     const placed: IAutoMovieRigidTransform = {
       position: { x: point.x + h / 2, y: point.y + h / 2, z: point.z + h / 2 },
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
     };
     function hull(sign: number): IAutoMovieMotionHumanColliders.IPlaced {
       return {
@@ -64,7 +64,7 @@ describe("prepareHumanArmSetup partner hulls", () => {
             material: "rubber",
             transform: {
               position: { x: 0, y: 0, z: 0 },
-              rotation: AutoMovieEngineQuaternion.identity(),
+              rotation: AutoMovieCoreQuaternion.identity(),
             },
             points: [
               { x: sign * h, y: sign * h, z: sign * h },
@@ -212,7 +212,7 @@ describe("prepareHumanArmSetup shared pose", () => {
         ),
       ), "shared placement preserves both frames");
   
-    const root = pose.root ?? AutoMovieEngineTransform.identity();
+    const root = pose.root ?? AutoMovieCoreTransform.identity();
     const displacement: number = 0.125;
     const right = {
       ...base,

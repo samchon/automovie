@@ -1,8 +1,8 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalHullFaces,
@@ -25,31 +25,31 @@ export function prepareWalkLegBindingInside(
   shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
 ): (local: IAutoMovieVector3, floor: number) => number {
   if (shape.kind !== "hull") {
-    const distance: AutoMovieEnginePhysics.SegmentDistance =
-      AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(
+    const distance: AutoMovieCorePhysics.SegmentDistance =
+      AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(
         WALK_LEG_CAPSULES_IDENTITY,
       );
     return (local: IAutoMovieVector3): number =>
       Math.max(0, -distance(local, local));
   }
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     shape.transform.rotation,
   );
-  const hull: IAutoMoviePhysicalHullFaces.IHull = AutoMovieEnginePhysics.physicalShapeHull(
+  const hull: IAutoMoviePhysicalHullFaces.IHull = AutoMovieCorePhysics.physicalShapeHull(
     shape,
   );
   return (local: IAutoMovieVector3, floor: number): number => {
-    const point: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const point: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(local, shape.transform.position),
+      AutoMovieCoreVector3.subtract(local, shape.transform.position),
     );
 
     // A point outside the sphere about the hull's vertices lies outside it.
-    if (AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(point, hull.centre)) >= hull.radius)
+    if (AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(point, hull.centre)) >= hull.radius)
       return 0;
     let depth: number = Infinity;
     for (const f of hull.faces) {
-      depth = Math.min(depth, f.offset - AutoMovieEngineVector3.dot(f.normal, point));
+      depth = Math.min(depth, f.offset - AutoMovieCoreVector3.dot(f.normal, point));
       if (depth <= floor) break;
     }
     return Math.max(0, depth);

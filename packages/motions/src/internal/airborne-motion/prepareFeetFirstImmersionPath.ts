@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionBallistic } from "@automovie/engine";
+import { AutoMovieCoreMotionBallistic } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
@@ -15,7 +15,7 @@ export function prepareFeetFirstImmersionPath(
   acceleration: number,
 ): ReturnType<Parameters<typeof prepareHumanFlightFeetFirstWaterEntry>[3]> {
   const gravity: IAutoMovieVector3 = { x: 0, y: -acceleration, z: 0 };
-  const duration: number | null = AutoMovieEngineMotionBallistic.prepareGate(
+  const duration: number | null = AutoMovieCoreMotionBallistic.prepareGate(
     gravity,
     0,
     {
@@ -28,8 +28,8 @@ export function prepareFeetFirstImmersionPath(
   if (duration === null) return feetFirstImmersionUnreachable(drop);
   const time: number = release + duration;
   if (time <= release) return feetFirstImmersionUnreachable(time);
-  const leg: ReturnType<typeof AutoMovieEngineMotionBallistic.prepareFlight> =
-    AutoMovieEngineMotionBallistic.prepareFlight({
+  const leg: ReturnType<typeof AutoMovieCoreMotionBallistic.prepareFlight> =
+    AutoMovieCoreMotionBallistic.prepareFlight({
       projectile: { origin, velocity, gravity },
       radius: 0,
       scope: { start: release, end: time },
@@ -42,8 +42,8 @@ export function prepareFeetFirstImmersionPath(
       reason: source.reason, fix: source.fix, source,
     })),
   };
-  const at: AutoMovieEngineMotionBallistic.IFlightLeg["at"] = leg.value.at;
-  const hit: AutoMovieEngineMotionBallistic.IFlightLegState = at(
+  const at: AutoMovieCoreMotionBallistic.IFlightLeg["at"] = leg.value.at;
+  const hit: AutoMovieCoreMotionBallistic.IFlightLegState = at(
     time - release,
   );
   if (hit.velocity.y >= 0) return feetFirstImmersionUnreachable(hit.velocity.y);

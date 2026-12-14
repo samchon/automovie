@@ -1,4 +1,4 @@
-import { AutoMovieEngineViolationCollector } from "@automovie/engine";
+import { AutoMovieCoreViolationCollector } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -12,7 +12,7 @@ import type { Endpoint } from "./Endpoint";
  * Require a unit rotation before quaternion products.
  */
 export function checkFrame(
-  admission: AutoMovieEngineViolationCollector,
+  admission: AutoMovieCoreViolationCollector,
   endpoint: Endpoint,
   frame: IAutoMovieRigidTransform,
   t: number,

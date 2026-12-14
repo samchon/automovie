@@ -1,4 +1,4 @@
-import { AutoMovieEngineViewSection } from "@automovie/engine";
+import { AutoMovieCoreViewSection } from "@automovie/core";
 import type {
   IAutoMovieHumanTrunkSectionFamily,
   IAutoMovieHumanTrunkViews,
@@ -56,7 +56,7 @@ export function humanTrunkSectionFamilyAt(
     range:
       priorRange ??
       ((): IAutoMovieViewSection.IRange | null => {
-        if (reach === undefined) reach = AutoMovieEngineViewSection.range(box);
+        if (reach === undefined) reach = AutoMovieCoreViewSection.range(box);
         return reach;
       }),
     resolve(): IAutoMovieHumanTrunkSectionFamily.IFullness {
@@ -70,7 +70,7 @@ export function humanTrunkSectionFamilyAt(
         resolved = { fullness, diagnostics: [] };
       else {
         const solved: IAutoMovieViewSection.ISolved =
-          AutoMovieEngineViewSection.solve(
+          AutoMovieCoreViewSection.solve(
             `view.trunk ${site.site}`,
             box,
             fullness.girth,
@@ -98,7 +98,7 @@ export function humanTrunkSectionFamilyAt(
       return resolved;
     },
     section(shoulder: number): IAutoMovieViewSection.ISection {
-      return AutoMovieEngineViewSection.bare(box, [
+      return AutoMovieCoreViewSection.bare(box, [
         shoulder,
         shoulder,
         shoulder,

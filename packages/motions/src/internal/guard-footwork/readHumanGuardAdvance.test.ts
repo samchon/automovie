@@ -3,7 +3,7 @@ import type { IHumanReachMeasuredResult } from "../reach-placement/IHumanReachMe
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanEffector,
@@ -58,15 +58,15 @@ describe("readHumanGuardAdvance", () => {
     // once, so a point is chosen whose wrist lies 40 mm past the reach,
     // raised a third of the way above the shoulder's level.
     const probe: IHumanReachMeasuredResult = requireMotionValue(measure(at({ x: 0, y: 0, z: 0 }))(0));
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       probe.end,
       probe.frame.position,
     );
-    const rise: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({ x: 0, y: 1, z: 3 });
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.add(
+    const rise: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({ x: 0, y: 1, z: 3 });
+    const point: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      AutoMovieCoreVector3.add(
         probe.root,
-        AutoMovieEngineVector3.scale(rise, probe.measured.reach + 0.04),
+        AutoMovieCoreVector3.scale(rise, probe.measured.reach + 0.04),
       ),
       offset,
     );
@@ -85,8 +85,8 @@ describe("readHumanGuardAdvance", () => {
     assert.ok(Math.hypot(travel.x, travel.z) > 0.04);
     assert.ok(
       nclose(
-        AutoMovieEngineVector3.distance(
-          AutoMovieEngineVector3.add(judged.root, travel),
+        AutoMovieCoreVector3.distance(
+          AutoMovieCoreVector3.add(judged.root, travel),
           judged.end,
         ),
         judged.measured.reach,
@@ -115,7 +115,7 @@ describe("readHumanGuardAdvance", () => {
       assert.ok(share < 1 ? travel.z < 0 : travel.z > 0);
       assert.ok(
         nclose(
-          AutoMovieEngineVector3.distance(AutoMovieEngineVector3.add(hip, travel), point),
+          AutoMovieCoreVector3.distance(AutoMovieCoreVector3.add(hip, travel), point),
           thigh,
           1e-9,
         ),

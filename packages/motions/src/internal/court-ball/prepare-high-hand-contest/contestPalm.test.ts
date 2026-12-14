@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -27,14 +27,14 @@ describe("contestPalm", () => {
       const rotation: IAutoMovieQuaternion = goal.target.transform.rotation;
       // The palm's outward +Y faces the heading (+Z); the fingers' +Z point up.
       assert.ok(
-        vclose(AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 }), {
+        vclose(AutoMovieCoreQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 }), {
           x: 0,
           y: 0,
           z: 1,
         }),
       );
       assert.ok(
-        vclose(AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 }), {
+        vclose(AutoMovieCoreQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 }), {
           x: 0,
           y: 1,
           z: 0,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -50,7 +50,7 @@ export function prepareHumanKeyedSupportSwings(
     warnings.push(...(arrival.warnings ?? []));
     const from: IAutoMovieRigidTransform = departure.value;
     const to: IAutoMovieRigidTransform = arrival.value;
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(from.position, to.position)(
+    const middle: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(from.position, to.position)(
       0.5,
     );
     swings.push({

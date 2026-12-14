@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -24,13 +24,13 @@ export function crossedArm(
   const left: boolean = side === "left";
   const shoulder: IAutoMovieVector3 = bones[
     left
-      ? AutoMovieEngineBoneIndex.leftUpperArm
-      : AutoMovieEngineBoneIndex.rightUpperArm
+      ? AutoMovieCoreBoneIndex.leftUpperArm
+      : AutoMovieCoreBoneIndex.rightUpperArm
   ]!.worldPosition;
   const elbow: IAutoMovieVector3 = bones[
     left
-      ? AutoMovieEngineBoneIndex.leftLowerArm
-      : AutoMovieEngineBoneIndex.rightLowerArm
+      ? AutoMovieCoreBoneIndex.leftLowerArm
+      : AutoMovieCoreBoneIndex.rightLowerArm
   ]!.worldPosition;
   const palm: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareOffset(
     body,
@@ -40,12 +40,12 @@ export function crossedArm(
   )();
   return {
     shoulder,
-    upper: AutoMovieEngineVector3.distance(elbow, shoulder),
-    lower: AutoMovieEngineVector3.distance(
+    upper: AutoMovieCoreVector3.distance(elbow, shoulder),
+    lower: AutoMovieCoreVector3.distance(
       bones[
         left
-          ? AutoMovieEngineBoneIndex.leftHand
-          : AutoMovieEngineBoneIndex.rightHand
+          ? AutoMovieCoreBoneIndex.leftHand
+          : AutoMovieCoreBoneIndex.rightHand
       ]!.worldPosition,
       elbow,
     ),

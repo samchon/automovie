@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -72,7 +72,7 @@ export function prepareHumanDigitHanging(
       }
       const turns: IAutoMovieQuaternion[] = hands.map(
         (hand: IHangingHand): IAutoMovieQuaternion =>
-          AutoMovieEngineQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(
             shoulders[hand.shoulder]!.worldRotation,
             hand.inverse,
           ),
@@ -81,7 +81,7 @@ export function prepareHumanDigitHanging(
         prepareAbout(hand.origin, turns[index]!),
       );
       for (const [index, hand] of hands.entries()) {
-        const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+        const back: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
           turns[index]!,
         );
         const backward = prepareAbout(hand.origin, back);
@@ -93,7 +93,7 @@ export function prepareHumanDigitHanging(
               : backward(item.carrier < 0 ? p : forward[item.carrier]!(p));
           }
           const centre: IAutoMovieVector3 = point(item.sphere.centre);
-          const distance: number = AutoMovieEngineVector3.distance(
+          const distance: number = AutoMovieCoreVector3.distance(
             centre,
             hand.hand,
           );
@@ -103,7 +103,7 @@ export function prepareHumanDigitHanging(
           if (
             roundoff <=
             Number.EPSILON *
-              Math.max(hand.far, AutoMovieEngineVector3.length(centre))
+              Math.max(hand.far, AutoMovieCoreVector3.length(centre))
           )
             return undefined;
           if (Math.abs(distance - item.reach) <= roundoff) return undefined;
@@ -113,11 +113,11 @@ export function prepareHumanDigitHanging(
               ? item.pose
               : {
                   position: point(item.pose.position),
-                  rotation: AutoMovieEngineQuaternion.multiply(
+                  rotation: AutoMovieCoreQuaternion.multiply(
                     back,
                     item.carrier < 0
                       ? item.pose.rotation
-                      : AutoMovieEngineQuaternion.multiply(
+                      : AutoMovieCoreQuaternion.multiply(
                           turns[item.carrier]!,
                           item.pose.rotation,
                         ),
@@ -174,8 +174,8 @@ function prepareHand(
       throw refused;
     };
   }
-  const shoulder: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
-  const wrist: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+  const shoulder: number = AutoMovieCoreBoneIndex[`${side}UpperArm`];
+  const wrist: number = AutoMovieCoreBoneIndex[`${side}Hand`];
   const measure: number = body.measure.hand;
   const digits = chains.map((chain) => ({
     points: prepareReadHumanDigitPhalanges(chain),
@@ -190,17 +190,17 @@ function prepareHand(
     // A shoulder bin of the original bisection moves a point at radius r by at
     // most 2 r sin(bin/2).
     const radius: number =
-      AutoMovieEngineVector3.distance(hand, origin) + measure;
+      AutoMovieCoreVector3.distance(hand, origin) + measure;
     return {
       shoulder,
       origin,
-      inverse: AutoMovieEngineQuaternion.inverse(
+      inverse: AutoMovieCoreQuaternion.inverse(
         bones[shoulder]!.worldRotation,
       ),
-      far: AutoMovieEngineVector3.length(origin),
+      far: AutoMovieCoreVector3.length(origin),
       hand,
       roundoff:
-        2 * radius * Math.sin((AutoMovieEngineRomTolerance * Math.PI) / 360),
+        2 * radius * Math.sin((AutoMovieCoreRomTolerance * Math.PI) / 360),
       digits: digits.map(
         ({ points, radii }): IHangingDigit => ({
           points: points(bones),
@@ -217,7 +217,7 @@ function prepareHand(
                 collider.pose,
               );
               return {
-                distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape),
+                distance: AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape),
                 pose: collider.pose,
                 sphere,
                 reach: sphere.radius + measure,
@@ -269,7 +269,7 @@ interface IHangingDigit {
  * trunk.
  */
 interface IHangingShape {
-  distance: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance>;
+  distance: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance>;
   pose: IAutoMovieRigidTransform;
   sphere: IHumanBall;
   reach: number;
@@ -284,11 +284,11 @@ function prepareAbout(
   turn: IAutoMovieQuaternion,
 ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
   return (point: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       origin,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         turn,
-        AutoMovieEngineVector3.subtract(point, origin),
+        AutoMovieCoreVector3.subtract(point, origin),
       ),
     );
 }

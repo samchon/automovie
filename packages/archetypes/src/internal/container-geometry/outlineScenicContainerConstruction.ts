@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { SCENIC_CONTAINER_CONSTRUCTION_OCTAGON } from "./SCENIC_CONTAINER_CONSTRUCTION_OCTAGON";
@@ -9,6 +9,6 @@ import { SCENIC_CONTAINER_CONSTRUCTION_OCTAGON } from "./SCENIC_CONTAINER_CONSTR
 export function outlineScenicContainerConstruction(width: number, depth: number, y: number): IAutoMovieVector3[] {
   return SCENIC_CONTAINER_CONSTRUCTION_OCTAGON.map(
     ([x, z]: readonly [number, number]): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.create((x * width) / 2, y, (z * depth) / 2),
+      AutoMovieCoreVector3.create((x * width) / 2, y, (z * depth) / 2),
   );
 }

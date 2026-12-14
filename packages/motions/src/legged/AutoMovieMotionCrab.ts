@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionCycle } from "@automovie/engine";
+import type { AutoMovieCoreMotionCycle } from "@automovie/core";
 import type { IAutoMovieMotionCycle } from "@automovie/interface";
 
 import {
@@ -11,13 +11,13 @@ import type { AutoMovieMotionInvertebrate } from "./AutoMovieMotionInvertebrate"
 export namespace AutoMovieMotionCrab {
   /** The two planting effector ids of a walking pair. */
   export type IWalkingPair = Required<
-    AutoMovieEngineMotionCycle.IMetachronalPair
+    AutoMovieCoreMotionCycle.IMetachronalPair
   >;
 
   /** The four walking pairs, step offsets and film clock. */
   export interface IMetachronal
     extends
-      Omit<AutoMovieEngineMotionCycle.IMetachronal, "pairs">,
+      Omit<AutoMovieCoreMotionCycle.IMetachronal, "pairs">,
       Omit<IAutoMovieMotionCycle.ITime, "name" | "footfalls"> {
     /** Four walking pairs from front to back, with distinct effector ids. */
     pairs: readonly [IWalkingPair, IWalkingPair, IWalkingPair, IWalkingPair];
@@ -62,8 +62,8 @@ export namespace AutoMovieMotionCrab {
    *
    * @param props The walking pairs, footfall offsets and constant-frequency clock.
    * @returns The `stride` clock or null with gait and clock findings.
-   * @see {@link AutoMovieEngineMotionCycle.metachronal} for the gait table.
-   * @see {@link AutoMovieEngineMotionCycle.prepareFromTime} for time bounds.
+   * @see {@link AutoMovieCoreMotionCycle.metachronal} for the gait table.
+   * @see {@link AutoMovieCoreMotionCycle.prepareFromTime} for time bounds.
    */
   export function metachronal(props: IMetachronal): IResult {
     return metachronalImplementation(props);

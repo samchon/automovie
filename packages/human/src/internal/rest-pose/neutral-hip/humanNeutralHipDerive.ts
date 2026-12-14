@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
@@ -61,9 +61,9 @@ export function humanNeutralHipDerive(
       target(degrees),
     );
     const clear: boolean = points.every((p: AutoMovieVector3Tuple): boolean => {
-      const q: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+      const q: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
         hip,
-        humanSkeletonMathRotate(turn, AutoMovieEngineSolidVector.sub(p, hip)),
+        humanSkeletonMathRotate(turn, AutoMovieCoreSolidVector.sub(p, hip)),
       );
       return s * q[2] >= Math.min(0, s * p[2]);
     });

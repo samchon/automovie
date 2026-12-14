@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -16,7 +16,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 describe("liftedEquineLibertyRows", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 35));
   const forward: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-  const still = { rotation: AutoMovieEngineQuaternion.identity(), translation: { x: 0, y: 0, z: 0 } };
+  const still = { rotation: AutoMovieCoreQuaternion.identity(), translation: { x: 0, y: 0, z: 0 } };
   const last = horse.parts.find((part: IAutoMovieModelPart): boolean => part.id === "tailTip");
   assert.ok(last !== undefined && last.geometry.type === "primitive" && last.geometry.shape.type === "capsule");
   const radius: number = radiusEquineBar(last);
@@ -30,10 +30,10 @@ describe("liftedEquineLibertyRows", (): void => {
   function curledTip(degrees: number): number {
     const curled: readonly IAutoMovieTransform[] = curlQuadrupedTail(
       frames,
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(degrees),
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(degrees),
     );
     const end: IAutoMovieTransform = curled[AutoMovieArchetypeQuadrupedBody.TAIL.length - 1]!;
-    return AutoMovieEngineVector3.add(end.translation, AutoMovieEngineQuaternion.rotateVector(end.rotation, { x: 0, y: length, z: 0 })).y - radius;
+    return AutoMovieCoreVector3.add(end.translation, AutoMovieCoreQuaternion.rotateVector(end.rotation, { x: 0, y: length, z: 0 })).y - radius;
   }
 
   test("leaves a tail whose tip clears the floor unturned", (): void => {
@@ -50,7 +50,7 @@ describe("liftedEquineLibertyRows", (): void => {
 
   test("depends only on the trunk's change of motion", (): void => {
     const floor: number = tip.y - radius + 0.05;
-    const moved = { rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30), translation: { x: 1, y: 0.2, z: -3 } };
+    const moved = { rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30), translation: { x: 1, y: 0.2, z: -3 } };
     assert.ok(Math.abs(liftedEquineLibertyRows(horse, moved, moved, forward, floor) - liftedEquineLibertyRows(horse, still, still, forward, floor)) <= 1e-9);
   });
 

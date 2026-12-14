@@ -1,4 +1,4 @@
-import { AutoMovieEngineEntity, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreEntity, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieEntity,
@@ -41,27 +41,27 @@ test("takes the Cessna 172S's dimensions and lays its wing and propeller to the 
 });
 
 test("is an entity whose propeller turns continuously about the body's +Z on the root", (): void => {
-  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(requireArchetypeFixture(createAircraft({})));
+  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(requireArchetypeFixture(createAircraft({})));
   const propeller: IAutoMovieArticulatedRig.IBone<string> = entity.rig.bones.find(
     ({ bone }) => bone === "propeller",
   )!;
   assert.deepEqual([propeller.parent, propeller.joint.type], ["root", "continuous"]);
 
-  const prepared = AutoMovieEngineEntity.prepare(entity);
+  const prepared = AutoMovieCoreEntity.prepare(entity);
   const rest = prepared.pose({ root: ROOT, links: {}, travels: {} }).links.propeller!;
   const turned = prepared.pose({ root: ROOT, links: {}, travels: { propeller: 90 } }).links
     .propeller!;
   assert.deepEqual(turned.position, rest.position);
   // The hub's +Y is the body's +Z at any turn; a quarter turn takes its +X upright.
   for (const pose of [rest, turned]) {
-    const spin: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(pose.rotation, {
+    const spin: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(pose.rotation, {
       x: 0,
       y: 1,
       z: 0,
     });
     assert.ok(spin.z > 1 - 1e-9, `${spin.z}`);
   }
-  const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(turned.rotation, {
+  const across: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(turned.rotation, {
     x: 1,
     y: 0,
     z: 0,

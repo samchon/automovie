@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionKeyChannels,
-  type IAutoMovieEngineMotionKeyChannelRotation,
-  type IAutoMovieEngineMotionKeyChannelVector,
-} from "@automovie/engine";
+  AutoMovieCoreMotionKeyChannels,
+  type IAutoMovieCoreMotionKeyChannelRotation,
+  type IAutoMovieCoreMotionKeyChannelVector,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -20,16 +20,16 @@ export function prepareLeggedPostureLimbCurves<Link extends string>(
   limb: IPostureLimb<Link>,
 ): IPostureLimbReader<Link> | ILeggedRefusal {
   const { keys, links, parent, close, bend } = limb;
-  const interpolation: IAutoMovieEngineMotionKeyChannelRotation["interpolation"] =
+  const interpolation: IAutoMovieCoreMotionKeyChannelRotation["interpolation"] =
     keys.map(
-      ({ type }: ILimbKey): IAutoMovieEngineMotionKeyChannelRotation["interpolation"][number] => ({
+      ({ type }: ILimbKey): IAutoMovieCoreMotionKeyChannelRotation["interpolation"][number] => ({
         type,
       }),
     );
   const channels: [
-    IAutoMovieEngineMotionKeyChannelVector,
-    IAutoMovieEngineMotionKeyChannelRotation,
-    ...AutoMovieEngineMotionKeyChannels.IChannel[],
+    IAutoMovieCoreMotionKeyChannelVector,
+    IAutoMovieCoreMotionKeyChannelRotation,
+    ...AutoMovieCoreMotionKeyChannels.IChannel[],
   ] = [
     {
       type: "vector",
@@ -72,7 +72,7 @@ export function prepareLeggedPostureLimbCurves<Link extends string>(
       values: keys.map((key: ILimbKey): IAutoMovieQuaternion => key.rotations[slot]!),
       interpolation,
     });
-  const prepared = AutoMovieEngineMotionKeyChannels.prepare({
+  const prepared = AutoMovieCoreMotionKeyChannels.prepare({
     times: keys.map(({ time }: ILimbKey): number => time),
     channels,
   });

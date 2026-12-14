@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -71,8 +71,8 @@ export function sheatheProp(
     });
 
   // The tip must lie on the blade's own +Y for the seat's turn to aim it.
-  const reach: number = AutoMovieEngineVector3.length(tip.frame.translation);
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const reach: number = AutoMovieCoreVector3.length(tip.frame.translation);
+  const along: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     tip.frame.translation,
     1 / reach,
   );
@@ -95,7 +95,7 @@ export function sheatheProp(
   const socketsOf: (travel: number) => IAutoMovieAffordance[] =
     socketsAt(mouth);
   const rest: IAutoMovieAffordance[] = socketsOf(0);
-  const down: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const down: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     mouth.frame.rotation,
     { x: 0, y: -1, z: 0 },
   );
@@ -158,7 +158,7 @@ export function sheatheProp(
         point: SEAT,
         offset: {
           position: { x: 0, y: 0, z: 0 },
-          rotation: AutoMovieEngineQuaternion.identity(),
+          rotation: AutoMovieCoreQuaternion.identity(),
         },
       },
     },

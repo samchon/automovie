@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieResolvedBone,
@@ -16,7 +16,7 @@ export function prepareHumanAuditBoneSpinBetween(
     if (first === undefined || second === undefined)
       throw new Error(`A spin reading lost ${bone} between two instants`);
     return (
-      (AutoMovieEngineQuaternion.angle(
+      (AutoMovieCoreQuaternion.angle(
         first.worldRotation,
         second.worldRotation,
       ) *

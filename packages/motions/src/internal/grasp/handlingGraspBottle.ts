@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineTransform,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanProp,
   IAutoMoviePhysicalShapeCapsule,
@@ -14,7 +14,7 @@ export function handlingGraspBottle(at: IAutoMovieVector3): handlingGraspBottle.
     subject: "bottle",
     frame: {
       position: at,
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
     },
     points: {},
     shapes: [handlingGraspBottle.SHAPE],
@@ -22,7 +22,7 @@ export function handlingGraspBottle(at: IAutoMovieVector3): handlingGraspBottle.
       {
         id: "handle",
         kind: "handle",
-        frame: AutoMovieEngineTransform.of(
+        frame: AutoMovieCoreTransform.of(
           handlingGraspBottle.SHAPE.transform.position,
           GRIP_FRAME,
         ),
@@ -41,7 +41,7 @@ export namespace handlingGraspBottle {
     material: "glass",
     transform: {
       position: { x: 0, y: 0.095, z: 0 },
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
     },
     kind: "capsule",
     radius: 0.035,
@@ -73,9 +73,9 @@ export namespace handlingGraspBottle {
 }
 
 // +X along the bottle's axis, and +Y toward the performer.
-const GRIP_FRAME = AutoMovieEngineQuaternion.normalize(
-  AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
+const GRIP_FRAME = AutoMovieCoreQuaternion.normalize(
+  AutoMovieCoreQuaternion.multiply(
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
   ),
 );

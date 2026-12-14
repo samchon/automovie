@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanBody,
@@ -72,11 +72,11 @@ describe("held attached body trajectory admission (#4671 need 2)", async () => {
 
   // A held box 0.28 m perpendicular to the wrist-to-fingertip axis: clear of
   // the bare arm itself, sweeping along an arc between START and END.
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.cross(bareFrame.tip, { x: 0, y: 0, z: 1 }),
+  const across: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.cross(bareFrame.tip, { x: 0, y: 0, z: 1 }),
   );
   const offset: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineVector3.scale(across, 0.28),
+    position: AutoMovieCoreVector3.scale(across, 0.28),
     rotation: IDENTITY,
   };
   const held: IAutoMovieMotionHumanColliders.IFramed = {
@@ -99,7 +99,7 @@ describe("held attached body trajectory admission (#4671 need 2)", async () => {
     placeHeld(bareFrame)(encode(midArm));
 
   function heldCenter(placed: typeof startPlaced): IAutoMovieVector3 {
-    return AutoMovieEngineRigidTransform.preparePoint({
+    return AutoMovieCoreRigidTransform.preparePoint({
       position: placed.wrist,
       rotation: placed.hand,
     })(offset.position);
@@ -125,11 +125,11 @@ describe("held attached body trajectory admission (#4671 need 2)", async () => {
   };
 
   test("refuses a held box sweeping across a fixed capsule between two clear keys while admitting the bare arm", () => {
-    const startGap: number = AutoMovieEngineVector3.distance(
+    const startGap: number = AutoMovieCoreVector3.distance(
       heldCenter(startPlaced),
       midCenter,
     );
-    const endGap: number = AutoMovieEngineVector3.distance(
+    const endGap: number = AutoMovieCoreVector3.distance(
       heldCenter(endPlaced),
       midCenter,
     );
@@ -199,7 +199,7 @@ describe("held attached body trajectory admission (#4671 need 2)", async () => {
     );
 
     function readAt(index: number): IAutoMovieRigidTransform {
-      return AutoMovieEngineRigidTransform.prepareCompose(hands[index]!)(
+      return AutoMovieCoreRigidTransform.prepareCompose(hands[index]!)(
         carried!.collider.pose,
       );
     }
@@ -210,7 +210,7 @@ describe("held attached body trajectory admission (#4671 need 2)", async () => {
     );
     const expected: readonly IAutoMovieRigidTransform[] = hands.map(
       (hand: IAutoMovieRigidTransform): IAutoMovieRigidTransform =>
-        AutoMovieEngineRigidTransform.prepareCompose(hand)(offset),
+        AutoMovieCoreRigidTransform.prepareCompose(hand)(offset),
     );
     for (let i: number = 0; i < keys.length; ++i)
       assert.deepStrictEqual(forward[i], expected[i]);

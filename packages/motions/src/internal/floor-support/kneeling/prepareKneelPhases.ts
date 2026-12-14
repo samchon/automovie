@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
@@ -58,7 +58,7 @@ export function prepareKneelPhases(
           ? undefined
           : sitBack && Math.max(phase.from, phase.to) === 4
             ? prepareKneelFootTurn(pivot, from.root, to.root)
-            : AutoMovieEngineVector3.prepareLerp(from.root, to.root),
+            : AutoMovieCoreVector3.prepareLerp(from.root, to.root),
     };
   });
 }

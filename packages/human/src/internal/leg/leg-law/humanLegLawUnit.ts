@@ -1,4 +1,4 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
+import { AutoMovieCoreNaturalSpline } from "@automovie/core";
 import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 
 import { HUMAN_LEG_SAMPLING_PHASES } from "../leg-sampling/HUMAN_LEG_SAMPLING_PHASES";
@@ -9,7 +9,7 @@ export function humanLegLawUnit(
   u: number,
 ): number[] {
   const f: number[] = shape.map((s: IAutoMovieNaturalCubicSpline): number =>
-    AutoMovieEngineNaturalSpline.evaluate(s, u),
+    AutoMovieCoreNaturalSpline.evaluate(s, u),
   );
   const raw: number[] = HUMAN_LEG_SAMPLING_PHASES.map(
     (t: number): number => {

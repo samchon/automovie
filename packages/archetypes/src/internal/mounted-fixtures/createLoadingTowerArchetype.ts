@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLoadingTower } from "../../architecture/AutoMovieArchetypeLoadingTower";
@@ -60,15 +60,15 @@ export function createLoadingTowerArchetype(
   ): void {
     builder.box(
       id,
-      AutoMovieEngineVector3.create(width, thickness, depth),
-      AutoMovieEngineVector3.create(0, y - thickness / 2, z),
+      AutoMovieCoreVector3.create(width, thickness, depth),
+      AutoMovieCoreVector3.create(0, y - thickness / 2, z),
       { color: floor },
     );
     builder.affordance({
       id,
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, y, z),
+        AutoMovieCoreVector3.create(0, y, z),
       ),
       extent: null,
       width,
@@ -87,8 +87,8 @@ export function createLoadingTowerArchetype(
 
   builder.box(
     "lower-floor",
-    AutoMovieEngineVector3.create(d.width - 2 * thickness, thickness, d.depth),
-    AutoMovieEngineVector3.create(0, boardingY - thickness / 2, 0),
+    AutoMovieCoreVector3.create(d.width - 2 * thickness, thickness, d.depth),
+    AutoMovieCoreVector3.create(0, boardingY - thickness / 2, 0),
     { color: floor },
   );
 
@@ -101,8 +101,8 @@ export function createLoadingTowerArchetype(
     const suffix: string = side < 0 ? "left" : "right";
     builder.box(
       `lower-side-${suffix}`,
-      AutoMovieEngineVector3.create(thickness, lowerHeight, d.depth),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(thickness, lowerHeight, d.depth),
+      AutoMovieCoreVector3.create(
         side * sideX,
         boardingY + lowerHeight / 2,
         0,
@@ -111,8 +111,8 @@ export function createLoadingTowerArchetype(
     );
     builder.box(
       `rear-jamb-${suffix}`,
-      AutoMovieEngineVector3.create(rearJambWidth, lowerHeight, thickness),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(rearJambWidth, lowerHeight, thickness),
+      AutoMovieCoreVector3.create(
         side * jambX,
         boardingY + lowerHeight / 2,
         -front + thickness / 2,
@@ -121,8 +121,8 @@ export function createLoadingTowerArchetype(
     );
     builder.box(
       `front-jamb-${suffix}`,
-      AutoMovieEngineVector3.create(rearJambWidth, upperHeight, thickness),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(rearJambWidth, upperHeight, thickness),
+      AutoMovieCoreVector3.create(
         side * jambX,
         d.platformHeight + upperHeight / 2,
         front - thickness / 2,
@@ -131,8 +131,8 @@ export function createLoadingTowerArchetype(
     );
     builder.box(
       `upper-side-${suffix}`,
-      AutoMovieEngineVector3.create(thickness, openingHeight * 0.46, d.depth),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(thickness, openingHeight * 0.46, d.depth),
+      AutoMovieCoreVector3.create(
         side * sideX,
         d.platformHeight + openingHeight * 0.23,
         0,
@@ -150,23 +150,23 @@ export function createLoadingTowerArchetype(
       builder.rod(
         wheel,
         y,
-        AutoMovieEngineVector3.create(inner, y, z),
-        AutoMovieEngineVector3.create(outer, y, z),
+        AutoMovieCoreVector3.create(inner, y, z),
+        AutoMovieCoreVector3.create(outer, y, z),
         { color: trim },
       );
       builder.rod(
         `${wheel}-hub`,
         y * 0.24,
-        AutoMovieEngineVector3.create(outer, y, z),
-        AutoMovieEngineVector3.create(outer + side * 0.05, y, z),
+        AutoMovieCoreVector3.create(outer, y, z),
+        AutoMovieCoreVector3.create(outer + side * 0.05, y, z),
         { color: iron },
       );
     }
   }
   builder.box(
     "front-panel",
-    AutoMovieEngineVector3.create(d.width, lowerHeight, thickness),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(d.width, lowerHeight, thickness),
+    AutoMovieCoreVector3.create(
       0,
       boardingY + lowerHeight / 2,
       front - thickness / 2,
@@ -175,8 +175,8 @@ export function createLoadingTowerArchetype(
   );
   builder.box(
     "door-lintel",
-    AutoMovieEngineVector3.create(openingWidth, thickness, thickness),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(openingWidth, thickness, thickness),
+    AutoMovieCoreVector3.create(
       0,
       d.platformHeight + openingHeight + thickness / 2,
       front - thickness / 2,
@@ -187,7 +187,7 @@ export function createLoadingTowerArchetype(
     id: "door",
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.platformHeight, front),
+      AutoMovieCoreVector3.create(0, d.platformHeight, front),
     ),
     extent: null,
     width: openingWidth,

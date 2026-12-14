@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -47,8 +47,8 @@ export function createShowcaseArchetype(
   const length: number = model.figures.length;
   builder.box(
     "case",
-    AutoMovieEngineVector3.create(length, CASE.height, CASE.depth),
-    AutoMovieEngineVector3.create(0, CASE.height / 2, 0),
+    AutoMovieCoreVector3.create(length, CASE.height, CASE.depth),
+    AutoMovieCoreVector3.create(0, CASE.height / 2, 0),
     {
       color: "#d9e4e8",
     },
@@ -57,7 +57,7 @@ export function createShowcaseArchetype(
     id: "top",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, CASE.height, 0),
+      AutoMovieCoreVector3.create(0, CASE.height, 0),
     ),
     extent: null,
     width: length,
@@ -67,9 +67,9 @@ export function createShowcaseArchetype(
     id: "edge",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, CASE.height, CASE.depth / 2),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, CASE.height, CASE.depth / 2),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     length,

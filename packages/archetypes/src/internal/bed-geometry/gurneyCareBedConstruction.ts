@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { CARE_BED_CONSTRUCTION_FRAME } from "./CARE_BED_CONSTRUCTION_FRAME";
@@ -33,7 +33,7 @@ export function gurneyCareBedConstruction(builder: CareBedConstructionBuilder, d
     builder.ball(
       id,
       CARE_BED_CONSTRUCTION_PRIME_CASTER,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         sx * (d.overallWidth! / 2 - CARE_BED_CONSTRUCTION_PRIME_CASTER),
         CARE_BED_CONSTRUCTION_PRIME_CASTER,
         sz * (long / 2 - CARE_BED_CONSTRUCTION_PRIME_CASTER),
@@ -42,12 +42,12 @@ export function gurneyCareBedConstruction(builder: CareBedConstructionBuilder, d
     );
   builder.box(
     "base",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       width,
       litter - 2 * CARE_BED_CONSTRUCTION_PRIME_CASTER,
       long,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       (litter + 2 * CARE_BED_CONSTRUCTION_PRIME_CASTER) / 2,
       0,
@@ -56,15 +56,15 @@ export function gurneyCareBedConstruction(builder: CareBedConstructionBuilder, d
   );
   builder.box(
     "mattress",
-    AutoMovieEngineVector3.create(width, d.thickness!, length),
-    AutoMovieEngineVector3.create(0, (litter + top) / 2, 0),
+    AutoMovieCoreVector3.create(width, d.thickness!, length),
+    AutoMovieCoreVector3.create(0, (litter + top) / 2, 0),
     { color: CARE_BED_CONSTRUCTION_LINEN, density: 0.3 },
   );
   builder.affordance({
     id: "surface",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, top, 0),
+      AutoMovieCoreVector3.create(0, top, 0),
     ),
     extent: null,
     width,

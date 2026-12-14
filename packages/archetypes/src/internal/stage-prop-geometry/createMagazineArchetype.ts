@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -47,8 +47,8 @@ export function createMagazineArchetype(
   });
   builder.box(
     "body",
-    AutoMovieEngineVector3.create(d.width, d.length, d.depth),
-    AutoMovieEngineVector3.create(0, d.length / 2, 0),
+    AutoMovieCoreVector3.create(d.width, d.length, d.depth),
+    AutoMovieCoreVector3.create(0, d.length / 2, 0),
     {
       color: "#2c2f33",
     },
@@ -57,7 +57,7 @@ export function createMagazineArchetype(
     id: "feed",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.length, 0),
+      AutoMovieCoreVector3.create(0, d.length, 0),
     ),
     extent: null,
   });
@@ -66,9 +66,9 @@ export function createMagazineArchetype(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, d.length / 2, 0),
-      AutoMovieEngineVector3.create(-1, 0, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, d.length / 2, 0),
+      AutoMovieCoreVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -79,9 +79,9 @@ export function createMagazineArchetype(
     id: "base",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width: d.width,

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -31,10 +31,10 @@ describe("createBowArchetype", (): void => {
       // Each half's tip turns about its limb's hinge: the grip on a longbow, the riser's end on a recurve or horse bow.
       const hinge = { "string-upper": bow.affordance("upperLimb").frame.translation, "string-lower": bow.affordance("lowerLimb").frame.translation };
       const radius: Record<string, number> = Object.fromEntries(halves.map((half) => [
-        half, AutoMovieEngineVector3.distance(requireArchetypeFixture(bow.span(half)).from, hinge[half]),
+        half, AutoMovieCoreVector3.distance(requireArchetypeFixture(bow.span(half)).from, hinge[half]),
       ]));
       const length: Record<string, number> = Object.fromEntries(halves.map((half) => [
-        half, AutoMovieEngineVector3.distance(requireArchetypeFixture(bow.span(half)).from, braced),
+        half, AutoMovieCoreVector3.distance(requireArchetypeFixture(bow.span(half)).from, braced),
       ]));
       for (let k: number = 0; k <= 10; ++k) {
         const travel: number = (k / 10) * stroke;
@@ -43,10 +43,10 @@ describe("createBowArchetype", (): void => {
         for (const half of halves) {
           const line: NonNullable<ReturnType<typeof drawn.span>["value"]> = requireArchetypeFixture(drawn.span(half));
           const at: string = `${label} ${half} at ${travel} m`;
-          assert.ok(Math.abs(AutoMovieEngineVector3.distance(line.from, hinge[half]) - radius[half]!) <= 1e-9, `${at}: tip leaves its arc`);
-          assert.ok(AutoMovieEngineVector3.distance(line.to, nock) <= 1e-9, `${at}: leaves the nock`);
+          assert.ok(Math.abs(AutoMovieCoreVector3.distance(line.from, hinge[half]) - radius[half]!) <= 1e-9, `${at}: tip leaves its arc`);
+          assert.ok(AutoMovieCoreVector3.distance(line.to, nock) <= 1e-9, `${at}: leaves the nock`);
           // The inextensible string the limbs' table keeps, within the string's radius.
-          assert.ok(Math.abs(AutoMovieEngineVector3.distance(line.from, line.to) - length[half]!) <= AutoMovieArchetypeBow.STRING, `${at}: stretched`);
+          assert.ok(Math.abs(AutoMovieCoreVector3.distance(line.from, line.to) - length[half]!) <= AutoMovieArchetypeBow.STRING, `${at}: stretched`);
         }
         assert.ok(Math.hypot(nock.x - braced.x, nock.y - braced.y) <= 1e-4, `${label} at ${travel} m: nock off the arrow's line`);
         assert.ok(Math.abs(nock.z - braced.z - travel) <= 1e-4, `${label} at ${travel} m: nock not back by the travel`);

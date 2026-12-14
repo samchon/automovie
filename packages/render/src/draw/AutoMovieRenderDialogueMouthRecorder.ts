@@ -15,7 +15,7 @@ import { readDrawnDialogueMouths } from "../internal/dialogue-audio/readDrawnDia
  * second.
  *
  * `mouths` samples the film's track with engine's
- * `AutoMovieEngineSound.sampleDialogueMouth` and returns a fresh value per
+ * `AutoMovieCoreSound.sampleDialogueMouth` and returns a fresh value per
  * read. Each read replaces the actor's recorded value of the same form, so
  * after a placement that places other seconds and then the drawn one again, the
  * record holds the drawn second's values. The draw page clears the record

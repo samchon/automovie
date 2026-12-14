@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -61,13 +61,13 @@ export function measureCustodyPush(
   const entry: IAutoMovieRigidTransform | undefined = reader?.frame(
     context.offset,
   );
-  const place: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> | undefined =
+  const place: ReturnType<typeof AutoMovieCoreRigidTransform.preparePoint> | undefined =
     entry === undefined
       ? undefined
-      : AutoMovieEngineRigidTransform.preparePoint(entry);
+      : AutoMovieCoreRigidTransform.preparePoint(entry);
   const heading: IAutoMovieVector3 | undefined = reader !== null && props.direction === "drag"
-    ? AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.prepareAxisAngle(UP)(posture.yaw),
+    ? AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.prepareAxisAngle(UP)(posture.yaw),
         FORWARD,
       )
     : undefined;
@@ -99,9 +99,9 @@ export function measureCustodyPush(
       continue;
     }
     const point: IAutoMovieVector3 = sampled?.value.position ?? place(handle.frame.translation);
-    if (heading !== undefined && AutoMovieEngineVector3.dot(
+    if (heading !== undefined && AutoMovieCoreVector3.dot(
       heading,
-      AutoMovieEngineVector3.subtract(point, posture.root),
+      AutoMovieCoreVector3.subtract(point, posture.root),
     ) >= 0)
       refuse({
         kind: "affordance",
@@ -113,7 +113,7 @@ export function measureCustodyPush(
       }, point);
     totalHeight += point.y;
   }
-  const gravity: number = AutoMovieEngineGravity.STANDARD;
+  const gravity: number = AutoMovieCoreGravity.STANDARD;
   const weight: number = body.massModel.mass * gravity;
   let newtons: number | undefined;
   if (resistance.type === "force") newtons = resistance.newtons;

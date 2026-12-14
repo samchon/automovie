@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineGeometry,
-  AutoMovieEngineViewChain,
-} from "@automovie/engine";
+  AutoMovieCoreGeometry,
+  AutoMovieCoreViewChain,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanConicSection,
@@ -39,7 +39,7 @@ export function prepareHumanProbeWall(family: IAutoMovieHumanConicLoft.IFamily):
     family,
     axis,
     section: (station: number): IAutoMovieViewChain.ISection =>
-      AutoMovieEngineViewChain.of(resolve(read(station)).input),
+      AutoMovieCoreViewChain.of(resolve(read(station)).input),
     spacing: (station: number): number => girthAt(station) / count,
   };
 }
@@ -57,5 +57,5 @@ function girth(
     );
     return (Math.max(...values) - Math.min(...values)) / 2;
   });
-  return AutoMovieEngineGeometry.ellipsePerimeterRamanujan1(a!, b!);
+  return AutoMovieCoreGeometry.ellipsePerimeterRamanujan1(a!, b!);
 }

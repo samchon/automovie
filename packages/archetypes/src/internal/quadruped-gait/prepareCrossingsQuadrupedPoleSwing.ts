@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
@@ -55,7 +55,7 @@ export function prepareCrossingsQuadrupedPoleSwing(
     limb: AutoMovieArchetypeQuadrupedBody.Limb,
     chain: readonly IAutoMovieVector3[],
   ): QuadrupedPoleSwingCrossings => {
-    const up: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const up: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       chain[3]!,
       chain[4]!,
     );
@@ -92,7 +92,7 @@ export function prepareCrossingsQuadrupedPoleSwing(
               y: floorQuadrupedPoleSwing(goal, x),
               z: goal.z,
             }),
-            axis: AutoMovieEngineQuaternion.rotateVector(
+            axis: AutoMovieCoreQuaternion.rotateVector(
               moment.placement.rotation,
               up,
             ),

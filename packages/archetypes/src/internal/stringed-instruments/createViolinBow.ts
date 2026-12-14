@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -43,30 +43,30 @@ export function createViolinBow(
   builder.rod(
     "stick",
     stickRadius,
-    AutoMovieEngineVector3.create(0, head - stickRadius, 0),
-    AutoMovieEngineVector3.create(overall, head - stickRadius, 0),
+    AutoMovieCoreVector3.create(0, head - stickRadius, 0),
+    AutoMovieCoreVector3.create(overall, head - stickRadius, 0),
     { color: wood },
   );
   builder.box(
     "frog",
-    AutoMovieEngineVector3.create(0.038, head, 0.013),
-    AutoMovieEngineVector3.create(frog - 0.019, head / 2, 0),
+    AutoMovieCoreVector3.create(0.038, head, 0.013),
+    AutoMovieCoreVector3.create(frog - 0.019, head / 2, 0),
     {
       color: "#29221e",
     },
   );
   builder.box(
     "head",
-    AutoMovieEngineVector3.create(0.01, head, 0.01),
-    AutoMovieEngineVector3.create(overall - 0.005, head / 2, 0),
+    AutoMovieCoreVector3.create(0.01, head, 0.01),
+    AutoMovieCoreVector3.create(overall - 0.005, head / 2, 0),
     {
       color: wood,
     },
   );
   builder.box(
     "ribbon",
-    AutoMovieEngineVector3.create(hair, ribbonDepth, 0.008),
-    AutoMovieEngineVector3.create(frog + hair / 2, ribbonDepth / 2, 0),
+    AutoMovieCoreVector3.create(hair, ribbonDepth, 0.008),
+    AutoMovieCoreVector3.create(frog + hair / 2, ribbonDepth / 2, 0),
     {
       color: "#efe2c6",
     },
@@ -76,7 +76,7 @@ export function createViolinBow(
     kind: "bar",
     symmetry: "half",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         frog + gripLength / 2,
         head - stickRadius,
         0,
@@ -96,9 +96,9 @@ export function createViolinBow(
       kind: "surface",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(x, 0, 0),
-        AutoMovieEngineVector3.create(0, -1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(x, 0, 0),
+        AutoMovieCoreVector3.create(0, -1, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
     });

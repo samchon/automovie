@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ILine as IRopeLineLine } from "./ILine";
@@ -14,7 +14,7 @@ export function prepareAtHeight(
 ): (height: number) => IAutoMovieVector3 {
   // A level line has one place at every height: its middle.
   if (Math.abs(line.axis.y) < 1e-6) {
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    const middle: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
       line.low,
       line.high,
     )(0.5);
@@ -22,9 +22,9 @@ export function prepareAtHeight(
   }
   return (height: number): IAutoMovieVector3 => {
     const along: number = (height - line.low.y) / line.axis.y;
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       line.low,
-      AutoMovieEngineVector3.scale(
+      AutoMovieCoreVector3.scale(
         line.axis,
         Math.max(0, Math.min(line.length, along)),
       ),

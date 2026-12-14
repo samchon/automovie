@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type {
@@ -18,7 +18,7 @@ export function prepareReachesHumanArmCluster(
   cluster: IHumanArmTrajectoryClustersCluster,
 ): (centre: IAutoMovieVector3, radius: number) => boolean {
   return (centre: IAutoMovieVector3, radius: number): boolean =>
-    AutoMovieEngineVector3.distance(cluster.centre, centre) -
+    AutoMovieCoreVector3.distance(cluster.centre, centre) -
       cluster.radius -
       radius <
     HUMAN_ARM_TRAJECTORY_REACH + MARGIN;

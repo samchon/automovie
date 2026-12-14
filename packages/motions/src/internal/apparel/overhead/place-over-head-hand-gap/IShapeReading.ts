@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -7,5 +7,5 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 export interface IShapeReading {
   min: IAutoMovieVector3;
   max: IAutoMovieVector3;
-  distance: AutoMovieEnginePhysics.SegmentDistance;
+  distance: AutoMovieCorePhysics.SegmentDistance;
 }

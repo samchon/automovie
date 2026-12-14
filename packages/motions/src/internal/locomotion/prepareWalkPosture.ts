@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
@@ -80,10 +80,10 @@ export function prepareWalkPosture(
   const pivot: ReturnType<typeof prepareHumanTrunkPosePivot> =
     prepareHumanTrunkPosePivot(body);
   const leftLeg: ILeg = prepareLeg(
-    body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!,
+    body.rest[AutoMovieCoreBoneIndex.leftLowerLeg]!,
   );
   const rightLeg: ILeg = prepareLeg(
-    body.rest[AutoMovieEngineBoneIndex.rightLowerLeg]!,
+    body.rest[AutoMovieCoreBoneIndex.rightLowerLeg]!,
   );
   function prepareRead(
     adjust?: ReturnType<typeof prepareWalkSwingSeams>,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -34,9 +34,9 @@ export function prepareHumanGraspReachStanding(
   )[],
 ) => IAutoMovieMotionHumanPosture {
   const restL: IAutoMovieVector3 =
-    body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
+    body.rest[AutoMovieCoreBoneIndex.leftFoot]!;
   const restR: IAutoMovieVector3 =
-    body.rest[AutoMovieEngineBoneIndex.rightFoot]!;
+    body.rest[AutoMovieCoreBoneIndex.rightFoot]!;
   const middle: IAutoMovieVector3 = {
     x: (restL.x + restR.x) / 2,
     y: 0,
@@ -51,12 +51,12 @@ export function prepareHumanGraspReachStanding(
     )[],
   ): IAutoMovieMotionHumanPosture => {
     const yaw: number = humanFrameHeading(
-      bones[AutoMovieEngineBoneIndex.hips]!.worldRotation,
+      bones[AutoMovieCoreBoneIndex.hips]!.worldRotation,
     );
     const l: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition;
     const r: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition;
     const centre: IAutoMovieVector3 = prepareHumanFramePoint({
       origin: { x: 0, y: 0, z: 0 },
       yaw,

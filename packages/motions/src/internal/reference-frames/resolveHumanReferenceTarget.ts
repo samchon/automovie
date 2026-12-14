@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -47,28 +47,28 @@ export function resolveHumanReferenceTarget(
         );
       if (!placed.success) return placed;
       function facing(point: IAutoMovieVector3): IAutoMovieQuaternion {
-        if (props.facing === undefined) return AutoMovieEngineQuaternion.identity();
+        if (props.facing === undefined) return AutoMovieCoreQuaternion.identity();
         const yaw: number = context.entry.posture.yaw;
-        const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-          AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+        const turn: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
+          AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
         if (props.facing === "entry") return turn(yaw);
         const bones: IAutoMovieResolvedBones = preparePoseBones(
           context.body, ["leftUpperArm", "rightUpperArm"],
         )(context.entry.pose);
         const right: boolean = props.facing.side === "right";
         const shoulder: IAutoMovieVector3 =
-          bones[AutoMovieEngineBoneIndex[right
+          bones[AutoMovieCoreBoneIndex[right
             ? "rightUpperArm"
             : "leftUpperArm"]]!.worldPosition;
         const other: IAutoMovieVector3 =
-          bones[AutoMovieEngineBoneIndex[right
+          bones[AutoMovieCoreBoneIndex[right
             ? "leftUpperArm"
             : "rightUpperArm"]]!.worldPosition;
-        const inward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const inward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
           other,
           shoulder,
         );
-        const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const reach: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
           point,
           shoulder,
         );
@@ -79,13 +79,13 @@ export function resolveHumanReferenceTarget(
         // Means and Averaging in the Group of Rotations, Eq. 3.15).
         const across: number = inward.x === 0 && inward.z === 0
           ? yaw + (right ? 90 : -90)
-          : AutoMovieEngineVector3.heading(inward);
+          : AutoMovieCoreVector3.heading(inward);
         if (reach.x === 0 && reach.z === 0) return turn(across);
-        const heading: number = AutoMovieEngineVector3.heading(reach);
+        const heading: number = AutoMovieCoreVector3.heading(reach);
         // Opposed headings have two means. Choose the one facing forward.
         if (Math.abs(heading - across) % 360 === 180)
           return turn(across + (right ? -90 : 90));
-        return AutoMovieEngineQuaternion.prepareSlerp(turn(heading), turn(across))(
+        return AutoMovieCoreQuaternion.prepareSlerp(turn(heading), turn(across))(
           0.5,
         );
       }

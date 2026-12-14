@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -63,22 +63,22 @@ export function createCueTableArchetype(
     (edge + CUE_TABLE_MOUTH.side / 2) / 2;
   builder.box(
     "cabinet",
-    AutoMovieEngineVector3.create(width + 2 * rail, tray, length + 2 * rail),
-    AutoMovieEngineVector3.create(0, tray / 2, 0),
+    AutoMovieCoreVector3.create(width + 2 * rail, tray, length + 2 * rail),
+    AutoMovieCoreVector3.create(0, tray / 2, 0),
     { color: "#28352b" },
   );
   builder.box(
     "bed-center",
-    AutoMovieEngineVector3.create(width - 2 * corner, drop, length),
-    AutoMovieEngineVector3.create(0, bed - drop / 2, 0),
+    AutoMovieCoreVector3.create(width - 2 * corner, drop, length),
+    AutoMovieCoreVector3.create(0, bed - drop / 2, 0),
     { color: "#3b6e3b" },
   );
   for (const sx of [-1, 1])
     for (const sz of [-1, 1]) {
       builder.box(
         `bed-side-${sx}-${sz}`,
-        AutoMovieEngineVector3.create(corner, drop, sideSpan),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(corner, drop, sideSpan),
+        AutoMovieCoreVector3.create(
           (sx * (width - corner)) / 2,
           bed - drop / 2,
           sz * sideCenter,
@@ -88,8 +88,8 @@ export function createCueTableArchetype(
       const railId: string = sx === 1 ? "rail-left" : "rail-right";
       builder.box(
         sz === -1 ? railId : `${railId}-foot`,
-        AutoMovieEngineVector3.create(rail, nose - tray, sideSpan),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(rail, nose - tray, sideSpan),
+        AutoMovieCoreVector3.create(
           (sx * (width + rail)) / 2,
           (nose + tray) / 2,
           sz * sideCenter,
@@ -100,8 +100,8 @@ export function createCueTableArchetype(
   for (const sz of [-1, 1])
     builder.box(
       sz === -1 ? "rail-head" : "rail-foot",
-      AutoMovieEngineVector3.create(width - 2 * corner, nose - tray, rail),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(width - 2 * corner, nose - tray, rail),
+      AutoMovieCoreVector3.create(
         0,
         (nose + tray) / 2,
         (sz * (length + rail)) / 2,
@@ -121,7 +121,7 @@ export function createCueTableArchetype(
       id,
       kind: "socket",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(x, bed, z),
+        AutoMovieCoreVector3.create(x, bed, z),
       ),
       extent: null,
     });
@@ -129,7 +129,7 @@ export function createCueTableArchetype(
     id: "bed",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, bed, 0),
+      AutoMovieCoreVector3.create(0, bed, 0),
     ),
     extent: null,
     width,
@@ -145,9 +145,9 @@ export function createCueTableArchetype(
       id,
       kind: "ledge",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create((x * width) / 2, nose, center),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(z, 0, -x),
+        AutoMovieCoreVector3.create((x * width) / 2, nose, center),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(z, 0, -x),
       ),
       extent: null,
       length: span,

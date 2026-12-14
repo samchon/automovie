@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
 import { ORIGIN } from "../reference-frames/ORIGIN";
@@ -14,9 +14,9 @@ import { ORIGIN } from "../reference-frames/ORIGIN";
  */
 export function prepareHumanAuditShapeDistance(
   shape: IAutoMoviePhysicalShape,
-): AutoMovieEnginePhysics.SegmentDistance {
+): AutoMovieCorePhysics.SegmentDistance {
   try {
-    return AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(
+    return AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(
       ORIGIN,
     );
   } catch (error) {

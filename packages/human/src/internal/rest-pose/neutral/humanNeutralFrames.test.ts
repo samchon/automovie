@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanJointCentres, IAutoMovieHumanNeutral } from "@automovie/interface";
 
 import { humanNeutralFrames } from "./humanNeutralFrames";
@@ -33,12 +33,12 @@ describe("humanNeutralFrames", () => {
 
   test("runs each bone's twist along its segment, square to its flexion and abduction", () => {
     for (const [k, joint] of joints.slice(0, 2).entries()) {
-      const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(joint.toward, joint.position);
+      const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(joint.toward, joint.position);
       const frame: IAutoMovieHumanNeutral.IFrame | undefined = frames[k];
       assert.ok(frame !== undefined, joint.bone);
       const { flexion, abduction, twist } = frame.axes;
-      near([Math.abs(AutoMovieEngineSolidVector.dot(twist, d)) / Math.hypot(...d)], [1]);
-      near([AutoMovieEngineSolidVector.dot(flexion, twist), AutoMovieEngineSolidVector.dot(abduction, twist), AutoMovieEngineSolidVector.dot(flexion, abduction)], [0, 0, 0]);
+      near([Math.abs(AutoMovieCoreSolidVector.dot(twist, d)) / Math.hypot(...d)], [1]);
+      near([AutoMovieCoreSolidVector.dot(flexion, twist), AutoMovieCoreSolidVector.dot(abduction, twist), AutoMovieCoreSolidVector.dot(flexion, abduction)], [0, 0, 0]);
       near([Math.hypot(...flexion), Math.hypot(...abduction)], [1, 1]);
     }
   });

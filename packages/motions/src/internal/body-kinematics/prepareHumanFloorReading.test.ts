@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineSkeletonPose,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreHumanoidJointAxes,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreSkeletonPose,
+} from "@automovie/core";
 import type {
   IAutoMovieBone,
   IAutoMovieJointPose,
@@ -73,7 +73,7 @@ function syntheticBody(): IAutoMovieMotionHumanBody {
     bones: boneList,
   };
   const bones: (IAutoMovieBone | undefined)[] = [];
-  for (const b of boneList) bones[AutoMovieEngineBoneIndex[b.bone]] = b;
+  for (const b of boneList) bones[AutoMovieCoreBoneIndex[b.bone]] = b;
 
   const hullPoints: IAutoMovieVector3[] = [-0.05, 0.05].flatMap((x) =>
     [-0.04, 0.04].flatMap((y) => [-0.1, 0.1].map((z) => ({ x, y, z }))),
@@ -136,10 +136,10 @@ function syntheticBody(): IAutoMovieMotionHumanBody {
   ];
 
   const poseResolution =
-    AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
+    AutoMovieCoreSkeletonPose.prepareSkeletonPoseResolution(
       skeleton,
-      AutoMovieEngineHumanoidJointAxes,
-      AutoMovieEngineHumanoidRestFrame,
+      AutoMovieCoreHumanoidJointAxes,
+      AutoMovieCoreHumanoidRestFrame,
     );
   const projection = {
     joints: (j: IAutoMovieJointPose): IAutoMovieJointPose => j,

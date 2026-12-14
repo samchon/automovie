@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -15,13 +15,13 @@ import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
 export function prepareHumanMaterialContactLocal(
   face: IHumanMaterialContactFace,
 ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     face.frame.rotation,
   );
   const origin: IAutoMovieVector3 = face.frame.position;
   return (point: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(point, origin),
+      AutoMovieCoreVector3.subtract(point, origin),
     );
 }

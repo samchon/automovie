@@ -1,4 +1,4 @@
-import { AutoMovieEngineViewJointedPath } from "@automovie/engine";
+import { AutoMovieCoreViewJointedPath } from "@automovie/core";
 
 import { humanResultReason } from "../../result/humanResultReason";
 
@@ -9,7 +9,7 @@ import { humanResultReason } from "../../result/humanResultReason";
  */
 export function humanConicPoseShare(angle: number): number {
   if (angle === 0) return 1;
-  const madeResult = AutoMovieEngineViewJointedPath.prepare(
+  const madeResult = AutoMovieCoreViewJointedPath.prepare(
     [
       [-1e6, 0, 0],
       [0, 0, 0],

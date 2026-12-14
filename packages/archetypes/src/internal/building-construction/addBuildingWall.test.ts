@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineFraming, AutoMovieEngineTransform } from "@automovie/engine";
+import { AutoMovieCoreFraming, AutoMovieCoreTransform } from "@automovie/core";
 import type { IAutoMovieEnvironmentModule, IAutoMovieVector3 } from "@automovie/interface";
 
 import { addBuildingWall } from "./addBuildingWall";
@@ -13,7 +13,7 @@ const LEVEL: IBuildingPlansLevel = { id: "ground", elevation: 0, height: 2.8, ro
 const CONTEXT: IAutoMovieEnvironmentModule.IContext = {
   id: "house",
   seed: undefined,
-  frame: AutoMovieEngineTransform.identity(),
+  frame: AutoMovieCoreTransform.identity(),
   anchor: (name: string) => {
     throw new Error(`no anchor ${name}`);
   },
@@ -87,7 +87,7 @@ test("centres the trimmed solid between its joint trims", (): void => {
   near(element?.transform.translation, 0.1 + (6 - 0.4) / 2, 1.4, 0);
   const model = target.environment.models[0];
   assert.ok(model);
-  const extent = AutoMovieEngineFraming.computeModelRestExtent(model);
+  const extent = AutoMovieCoreFraming.computeModelRestExtent(model);
   assert.ok(extent);
   assert.ok(nclose(extent.max.x - extent.min.x, 5.6, 1e-9), JSON.stringify(extent));
   assert.ok(nclose(extent.max.y - extent.min.y, 2.8, 1e-9), JSON.stringify(extent));

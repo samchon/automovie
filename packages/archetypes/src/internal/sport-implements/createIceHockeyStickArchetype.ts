@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -29,21 +29,21 @@ export function createIceHockeyStickArchetype(
 
   builder.box(
     "blade",
-    AutoMovieEngineVector3.create(d.reach!, head, ICE_HOCKEY_STICK_BLADE),
-    AutoMovieEngineVector3.create(d.reach! / 2, head / 2, 0),
+    AutoMovieCoreVector3.create(d.reach!, head, ICE_HOCKEY_STICK_BLADE),
+    AutoMovieCoreVector3.create(d.reach! / 2, head / 2, 0),
     {
       color: "#1d1d1d",
     },
   );
   builder.box(
     "shaft",
-    AutoMovieEngineVector3.create(width, length - head, depth),
-    AutoMovieEngineVector3.create(0, (length + head) / 2, 0),
+    AutoMovieCoreVector3.create(width, length - head, depth),
+    AutoMovieCoreVector3.create(0, (length + head) / 2, 0),
     {
       color: "#d8d8d8",
     },
   );
-  const face: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const face: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     d.reach! / 2,
     head / 2,
     ICE_HOCKEY_STICK_BLADE / 2,

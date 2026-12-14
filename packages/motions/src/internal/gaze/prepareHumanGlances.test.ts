@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 
 import { planGlances } from "./planGlances";
 import { prepareHumanGlances } from "./prepareHumanGlances";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 
-const random = AutoMovieEngineRandom.createRandom(AutoMovieEngineRandom.deriveSeed("human-glances"));
+const random = AutoMovieCoreRandom.createRandom(AutoMovieCoreRandom.deriveSeed("human-glances"));
 const props = (start: number) => ({
   subject: "a",
   turns: [{ speaker: "b", start, end: start + 2 }],

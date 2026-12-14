@@ -1,4 +1,4 @@
-import { AutoMovieEngineComposition } from "@automovie/engine";
+import { AutoMovieCoreComposition } from "@automovie/core";
 import type {
   IAutoMovieComposition,
   IAutoMovieMotionHumanChainCore,
@@ -39,7 +39,7 @@ export function syncHumanActionChain(
     type: "sequence",
     parts: [
       ...parts.slice(0, -1),
-      AutoMovieEngineComposition.at(
+      AutoMovieCoreComposition.at(
         of,
         sync.latency === undefined ? last : applyLatency(last, sync),
         sync.offset ?? 0,

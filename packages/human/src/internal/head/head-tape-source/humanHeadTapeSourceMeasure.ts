@@ -1,4 +1,4 @@
-import { AutoMovieEngineCurve } from "@automovie/engine";
+import { AutoMovieCoreCurve } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadTapeSource,
@@ -30,14 +30,14 @@ export function humanHeadTapeSourceMeasure(
   const sources: IAutoMovieHumanHeadTapeStation.IOutput =
     humanHeadTapeStationCreate(reader, [plane.range.start, plane.range.end]);
 
-  return AutoMovieEngineCurve.measureCurveLength64(
+  return AutoMovieCoreCurve.measureCurveLength64(
     sites
       .slice(1)
       .map(
         (
           high: number,
           index: number,
-        ): Parameters<typeof AutoMovieEngineCurve.measureCurveLength64>[0][number] => ({
+        ): Parameters<typeof AutoMovieCoreCurve.measureCurveLength64>[0][number] => ({
           domain: { start: sites[index]!, end: high },
           derivative: (phase: number): AutoMovieVector3Tuple =>
             humanHeadTapeSourcePath(reader, plane, phase, sources).derivative,

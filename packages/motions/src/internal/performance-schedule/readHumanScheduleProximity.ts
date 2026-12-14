@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieIntent,
@@ -50,11 +50,11 @@ export function readHumanScheduleProximity(
   const demanded: readonly AutoMovieHumanoidBone[] = [frame.bone];
   const bones: ReturnType<typeof prepareHumanPerformanceBones> =
     prepareHumanPerformanceBones(self, intent.subject, demanded);
-  const index: number = AutoMovieEngineBoneIndex[frame.bone];
+  const index: number = AutoMovieCoreBoneIndex[frame.bone];
   const place: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
   > =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       frame,
     );
   const aimCut: ReturnType<typeof segment.context.prepareAim> =
@@ -76,7 +76,7 @@ export function readHumanScheduleProximity(
       ? initial
       : target(t);
     if (point === undefined) return undefined;
-    return AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(effector(t), point)) - cut.distance;
+    return AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(effector(t), point)) - cut.distance;
   }
   const end: number = placed.start + placed.duration;
   const precise: ReturnType<typeof prepareHumanProximityImpact> =
@@ -132,7 +132,7 @@ export function readHumanScheduleProximity(
       ];
       let within: number = t;
       let refused: boolean = false;
-      AutoMovieEngineMath.bracketedRoot(
+      AutoMovieCoreMath.bracketedRoot(
         (time: number): number => {
           if (time === ends[0]) return ends[1];
           if (time === ends[2]) return ends[3];

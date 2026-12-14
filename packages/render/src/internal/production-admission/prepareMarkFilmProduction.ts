@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineCompositionContact,
-  AutoMovieEnginePhysicalSkeleton,
-} from "@automovie/engine";
+  AutoMovieCoreCompositionContact,
+  AutoMovieCorePhysicalSkeleton,
+} from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieContactReceipt,
@@ -37,7 +37,7 @@ export function prepareMarkFilmProduction(
   type Sample = (seconds: number) => MarkResult;
   type Prepared = IAutoMovieResult<Sample, IAutoMovieConstraintError, null>;
   let skeleton:
-    | ReturnType<typeof AutoMovieEnginePhysicalSkeleton.prepareMark>
+    | ReturnType<typeof AutoMovieCorePhysicalSkeleton.prepareMark>
     | undefined;
   let stableContacts: Prepared | undefined;
   let stableSupports: Prepared | undefined;
@@ -51,7 +51,7 @@ export function prepareMarkFilmProduction(
       typeof performance.ownership === "function"
         ? performance.ownership()
         : performance.ownership;
-    return AutoMovieEngineCompositionContact.prepareMarkContactsOutcome({
+    return AutoMovieCoreCompositionContact.prepareMarkContactsOutcome({
       receipts,
       metresPerNewton,
       ...(maximumArrowLength === undefined
@@ -63,7 +63,7 @@ export function prepareMarkFilmProduction(
   function prepareSupports(
     supports: IAutoMovieRenderFilmProduction.ISupportHistory,
   ): Prepared {
-    return AutoMovieEngineCompositionContact.prepareMarkSupportWrenchesOutcome({
+    return AutoMovieCoreCompositionContact.prepareMarkSupportWrenchesOutcome({
       wrenches: supports.wrenches,
       interval: supports.interval,
       metresPerNewton,
@@ -81,7 +81,7 @@ export function prepareMarkFilmProduction(
   return (asks, report): Reader => {
     const markSkeleton: typeof skeleton =
       asks("joint") || asks("bone")
-        ? (skeleton ??= AutoMovieEnginePhysicalSkeleton.prepareMark(bodies))
+        ? (skeleton ??= AutoMovieCorePhysicalSkeleton.prepareMark(bodies))
         : undefined;
     const markContacts: Sample | undefined =
       asks("contact") ||

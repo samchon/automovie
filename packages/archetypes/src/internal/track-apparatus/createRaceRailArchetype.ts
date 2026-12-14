@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -58,8 +58,8 @@ export function createRaceRailArchetype(
     builder.rod(
       `post${k}`,
       d.post,
-      AutoMovieEngineVector3.create(at.x, 0, at.z),
-      AutoMovieEngineVector3.create(at.x, d.height, at.z),
+      AutoMovieCoreVector3.create(at.x, 0, at.z),
+      AutoMovieCoreVector3.create(at.x, d.height, at.z),
       {
         color: "#f4f4f4",
       },
@@ -67,8 +67,8 @@ export function createRaceRailArchetype(
     builder.rod(
       `rail${k}`,
       d.post,
-      AutoMovieEngineVector3.create(at.x, d.height, at.z),
-      AutoMovieEngineVector3.create(next.x, d.height, next.z),
+      AutoMovieCoreVector3.create(at.x, d.height, at.z),
+      AutoMovieCoreVector3.create(next.x, d.height, next.z),
       { color: "#f4f4f4" },
     );
   });
@@ -76,9 +76,9 @@ export function createRaceRailArchetype(
     id: "start",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(points[0]!.x, 0, points[0]!.z),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(points[0]!.x, 0, points[0]!.z),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

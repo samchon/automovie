@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
@@ -14,7 +14,7 @@ export function custodySiteExtent(
   site: IAutoMovieTransform,
   side: "below" | "above",
 ): number {
-  const inSite: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.inverse(
+  const inSite: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.inverse(
     {
       position: site.translation,
       rotation: site.rotation,
@@ -22,7 +22,7 @@ export function custodySiteExtent(
   );
   let extent: number = 0;
   for (const shape of model.shapes ?? []) {
-    const bounds = AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(
+    const bounds = AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(
       inSite,
     );
     extent = Math.max(extent, side === "below" ? -bounds.min.y : bounds.max.y);

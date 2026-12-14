@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineAir,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreAir,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieMotionHumanPropOutcome,
@@ -38,7 +38,7 @@ export function prepareContactOf(
     zero: number,
     outcome: IAutoMovieProjectileContinue.IOutcome | undefined,
   ): IAutoMovieMotionHumanPropFlight.IContact => {
-    const state: IAutoMovieProjectileState = AutoMovieEngineAir.prepareProjectile(
+    const state: IAutoMovieProjectileState = AutoMovieCoreAir.prepareProjectile(
       projectile,
     )(meeting.hit.time);
     const world: IAutoMovieRigidTransform = origin(
@@ -57,7 +57,7 @@ export function prepareContactOf(
       offset:
         carrier === undefined
           ? world
-          : AutoMovieEngineRigidTransform.prepareRelative(carrier)(world),
+          : AutoMovieCoreRigidTransform.prepareRelative(carrier)(world),
       outcome: outcome?.kind ?? "stick",
     };
   };

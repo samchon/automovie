@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieHeightRule,
@@ -25,7 +25,7 @@ export function placeEnvironmentHeight(
       };
     case "plane": {
       // A yaw rotates the gradient. The transformed local origin supplies its height datum.
-      const slope: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const slope: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         frame.rotation,
         {
           x: rule.slopeX,

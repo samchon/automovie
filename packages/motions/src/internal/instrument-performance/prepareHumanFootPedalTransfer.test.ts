@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -30,7 +30,7 @@ function plate(context: IAutoMovieMotionHumanActionContext, lift: number): IAuto
   const { ankle } = context.entry.feet.right;
   return {
     position: { x: ankle.x, y: lift, z: ankle.z + 0.25 },
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
+    rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
   };
 }
 
@@ -49,7 +49,7 @@ function assertRefused(result: Parameters<typeof readMotionFinding>[0]): void {
 }
 
 function near(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
-  return AutoMovieEngineVector3.distance(a, b) < 1e-9;
+  return AutoMovieCoreVector3.distance(a, b) < 1e-9;
 }
 
 test("rocks the released foot on its grounded heel until the ball bears just inside the plate's near rim", async () => {
@@ -60,9 +60,9 @@ test("rocks the released foot on its grounded heel until the ball bears just ins
     prepareHumanFootOffset(body, "right", name)(0);
   assert.ok(Math.abs(readHumanFootSocketHeight(rest, socket("heel"))) < 1e-9);
   const { position }: IAutoMovieRigidTransform = plate(context, 0.05);
-  const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const ball: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     rest.ankle,
-    AutoMovieEngineQuaternion.rotateVector(rest.rotation, socket("ball")),
+    AutoMovieCoreQuaternion.rotateVector(rest.rotation, socket("ball")),
   );
   assert.ok(near(ball, { ...position, z: position.z - HALF_DEPTH + HUMAN_FOOT_BEARING }));
 });
@@ -72,7 +72,7 @@ test("raises the path's apex by the clearance over the midpoint of the entry and
   const entry: IAutoMovieMotionHumanFoot.IPlacement = context.entry.feet.right;
   const at: IAutoMovieMotionHumanFoot.IPlacement = {
     ankle: { ...entry.ankle, z: entry.ankle.z + 0.2 },
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(20),
+    rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(20),
   };
   const moved: IHumanFootPedalTransfer = requireMotionValue(transfer(context, "ankle", { ...STAGING, at }));
   assert.equal(moved.entry, entry);
@@ -81,7 +81,7 @@ test("raises the path's apex by the clearance over the midpoint of the entry and
   assert.ok(near(moved.apex.ankle, { ...entry.ankle, y: entry.ankle.y + 0.04, z: entry.ankle.z + 0.1 }));
   // Halfway between the two orientations.
   const angle = (q: IAutoMovieMotionHumanFoot.IPlacement["rotation"]): number =>
-    AutoMovieEngineQuaternion.angle(moved.apex.rotation, q);
+    AutoMovieCoreQuaternion.angle(moved.apex.rotation, q);
   assert.ok(Math.abs(angle(entry.rotation) - angle(at.rotation)) < 1e-9);
 });
 
@@ -114,7 +114,7 @@ test("refuses a foot without a ground plant, a staged heel off the ground, or a 
   assertRefused(transfer(context, "heel", STAGING, plate(context, 0.5)));
   const tilted: IAutoMovieRigidTransform = {
     ...plate(context, 0.05),
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(10),
+    rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(10),
   };
   assertRefused(transfer(context, "heel", STAGING, tilted));
 });

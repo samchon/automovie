@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -56,8 +56,8 @@ export function createCricketWicketArchetype(
     builder.rod(
       id,
       diameter / 2,
-      AutoMovieEngineVector3.create(x, 0, 0),
-      AutoMovieEngineVector3.create(x, height, 0),
+      AutoMovieCoreVector3.create(x, 0, 0),
+      AutoMovieCoreVector3.create(x, height, 0),
       {
         color: "#ead5ad",
       },
@@ -66,7 +66,7 @@ export function createCricketWicketArchetype(
       id,
       kind: "socket",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(x, height / 2, 0),
+        AutoMovieCoreVector3.create(x, height / 2, 0),
       ),
       extent: null,
     });
@@ -81,8 +81,8 @@ export function createCricketWicketArchetype(
     builder.rod(
       id,
       0.009,
-      AutoMovieEngineVector3.create(x - barrel, y, 0),
-      AutoMovieEngineVector3.create(x + barrel, y, 0),
+      AutoMovieCoreVector3.create(x - barrel, y, 0),
+      AutoMovieCoreVector3.create(x + barrel, y, 0),
       {
         color: "#ead5ad",
       },
@@ -90,15 +90,15 @@ export function createCricketWicketArchetype(
     builder.rod(
       `${id}Spigot`,
       0.004,
-      AutoMovieEngineVector3.create(x - sign * (barrel + 0.0206), y, 0),
-      AutoMovieEngineVector3.create(x + sign * (barrel + 0.035), y, 0),
+      AutoMovieCoreVector3.create(x - sign * (barrel + 0.0206), y, 0),
+      AutoMovieCoreVector3.create(x + sign * (barrel + 0.035), y, 0),
       { color: "#ead5ad" },
     );
     builder.affordance({
       id,
       kind: "socket",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(x, y, 0),
+        AutoMovieCoreVector3.create(x, y, 0),
       ),
       extent: null,
     });

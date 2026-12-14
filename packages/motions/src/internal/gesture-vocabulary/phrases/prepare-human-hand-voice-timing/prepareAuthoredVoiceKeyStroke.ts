@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 
 import { prepareReadPreparedScalar } from "../../../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareHumanCurve } from "../../../prepared-tracks/prepareHumanCurve";
@@ -13,13 +13,13 @@ export function prepareAuthoredVoiceKeyStroke(
   released: number,
   to: number,
 ): IPrepareHumanHandVoiceTimingAuthoredKeyStroke {
-  const keys: AutoMovieEngineMotionKeyCurve.IKey[] = [
+  const keys: AutoMovieCoreMotionKeyCurve.IKey[] = [
     { type: "stop", time: attack, value: 0 },
     { type: "stop", time: at, value: 1 },
     ...(release > at ? [{ type: "stop", time: release, value: 1 } as const] : []),
     { type: "stop", time: released, value: 0 },
   ];
-  const gap: AutoMovieEngineMotionKeyCurve.IKey[] = [
+  const gap: AutoMovieCoreMotionKeyCurve.IKey[] = [
     ...(from < attack ? [{ type: "stop", time: from, value: 1 } as const] : []),
     { type: "stop", time: attack, value: 0 },
     { type: "stop", time: released, value: 0 },

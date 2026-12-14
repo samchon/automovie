@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -52,19 +52,19 @@ export function prepareRisePalmRoll(
         "palm",
         "flat",
       )(bones);
-      const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
-        bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
+      const along: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+        bones[AutoMovieCoreBoneIndex[`${side}Hand`]]!.worldPosition,
+        bones[AutoMovieCoreBoneIndex[`${side}LowerArm`]]!.worldPosition,
       );
-      const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      const tangent: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
         along,
         palm.normal,
-        -AutoMovieEngineVector3.dot(along, palm.normal),
+        -AutoMovieCoreVector3.dot(along, palm.normal),
       );
       const angle: number =
         (Math.atan2(
-          AutoMovieEngineVector3.dot(AutoMovieEngineVector3.cross(palm.forward, tangent), palm.normal),
-          AutoMovieEngineVector3.dot(palm.forward, tangent),
+          AutoMovieCoreVector3.dot(AutoMovieCoreVector3.cross(palm.forward, tangent), palm.normal),
+          AutoMovieCoreVector3.dot(palm.forward, tangent),
         ) *
           180) /
         Math.PI;
@@ -74,7 +74,7 @@ export function prepareRisePalmRoll(
         limb: `${side}Arm`,
         angle,
         palm: palmFrame,
-        turn: AutoMovieEngineQuaternion.prepareAxisAngle(palmFrame.normal),
+        turn: AutoMovieCoreQuaternion.prepareAxisAngle(palmFrame.normal),
       });
     }
   }
@@ -89,19 +89,19 @@ export function prepareRisePalmRoll(
       const goal: IAutoMovieHumanLimbGoal | undefined = limbs[limb];
       if (goal?.rotation === undefined) continue;
       changed = true;
-      const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const turned: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         goal.rotation,
         turn(angle * ratio),
       );
-      const site: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const site: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         goal.point,
-        AutoMovieEngineQuaternion.rotateVector(goal.rotation, palm.point),
+        AutoMovieCoreQuaternion.rotateVector(goal.rotation, palm.point),
       );
       limbs[limb] = {
         ...goal,
-        point: AutoMovieEngineVector3.subtract(
+        point: AutoMovieCoreVector3.subtract(
           site,
-          AutoMovieEngineQuaternion.rotateVector(turned, palm.point),
+          AutoMovieCoreQuaternion.rotateVector(turned, palm.point),
         ),
         rotation: turned,
       };

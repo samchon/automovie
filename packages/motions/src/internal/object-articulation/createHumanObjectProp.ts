@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidCarrierSample,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidCarrierSample,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanObject,
@@ -20,7 +20,7 @@ export function createHumanObjectProp(
   model: IAutoMovieMotionHumanObject.IModel,
   placement: IAutoMovieMotionHumanObject.IPlacement,
   motion?: (t: number) => IAutoMovieMotionHumanObject.IPlacement,
-  contact?: AutoMovieEngineRigidCarrierSample.Point,
+  contact?: AutoMovieCoreRigidCarrierSample.Point,
   tracks?: readonly IAutoMovieMotionHumanProp.ITrack[],
   modelAt?: (
     t: number,
@@ -37,7 +37,7 @@ export function createHumanObjectProp(
   for (const affordance of affordances)
     points[affordance.id] = {
       point: affordance.frame.translation,
-      normal: AutoMovieEngineQuaternion.rotateVector(
+      normal: AutoMovieCoreQuaternion.rotateVector(
         affordance.frame.rotation,
         { x: 0, y: 1, z: 0 },
       ),
@@ -112,7 +112,7 @@ export function createHumanObjectProp(
               return {
                 point: placed.translation,
                 rotation: placed.rotation,
-                normal: AutoMovieEngineQuaternion.rotateVector(
+                normal: AutoMovieCoreQuaternion.rotateVector(
                   placed.rotation,
                   { x: 0, y: 1, z: 0 },
                 ),
@@ -121,5 +121,5 @@ export function createHumanObjectProp(
           },
         }),
   };
-  return AutoMovieEngineRigidCarrierSample.adapt(prop, model, motion, contact);
+  return AutoMovieCoreRigidCarrierSample.adapt(prop, model, motion, contact);
 }

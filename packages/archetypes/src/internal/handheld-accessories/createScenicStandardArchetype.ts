@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -55,41 +55,41 @@ export function createScenicStandardArchetype(
   builder.rod(
     "shaft",
     shaftRadius,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, dimensions.length, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, dimensions.length, 0),
   );
   if (kind === "banner") {
     builder.rod(
       "crossbar",
       shaftRadius,
-      AutoMovieEngineVector3.create(-faceRadius, faceTop, 0),
-      AutoMovieEngineVector3.create(faceRadius, faceTop, 0),
+      AutoMovieCoreVector3.create(-faceRadius, faceTop, 0),
+      AutoMovieCoreVector3.create(faceRadius, faceTop, 0),
     );
     builder.box(
       "panel",
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         dimensions.headSpan,
         dimensions.headSpan,
         dimensions.faceDepth,
       ),
-      AutoMovieEngineVector3.create(0, faceCenter, middle),
+      AutoMovieCoreVector3.create(0, faceCenter, middle),
       { color: "#885149" },
     );
   } else
     builder.rod(
       "panel",
       faceRadius,
-      AutoMovieEngineVector3.create(0, faceCenter, shaftRadius),
-      AutoMovieEngineVector3.create(0, faceCenter, front),
+      AutoMovieCoreVector3.create(0, faceCenter, shaftRadius),
+      AutoMovieCoreVector3.create(0, faceCenter, front),
       { color: "#a77649" },
     );
   builder.affordance({
     id: "grip",
     kind: "handle",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, clearShaft / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, clearShaft / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -101,9 +101,9 @@ export function createScenicStandardArchetype(
     id: "face",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, faceCenter, front),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, faceCenter, front),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width: dimensions.headSpan,

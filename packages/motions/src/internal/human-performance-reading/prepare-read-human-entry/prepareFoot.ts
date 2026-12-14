@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanEntryState,
@@ -27,7 +27,7 @@ export function prepareFoot(
   supports: readonly IAutoMovieMotionHumanEntryState.ISupport[],
 ) => IAutoMovieMotionHumanEntryState.IFoot {
   const part: "leftFoot" | "rightFoot" = `${side}Foot`;
-  const index: number = AutoMovieEngineBoneIndex[part];
+  const index: number = AutoMovieCoreBoneIndex[part];
   return (
     shown: IAutoMovieResolvedBones,
     frames: readonly IAutoMovieResolvedBones[],
@@ -43,10 +43,10 @@ export function prepareFoot(
     );
     const turns: readonly IAutoMovieVector3[] = bones.map(
       (bone: IAutoMovieResolvedBone): IAutoMovieVector3 =>
-        AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
-          AutoMovieEngineQuaternion.multiply(
+        AutoMovieCoreMotionSampling.samplePoseVelocityRotationVector(
+          AutoMovieCoreQuaternion.multiply(
             bone.worldRotation,
-            AutoMovieEngineQuaternion.inverse(bones[0]!.worldRotation),
+            AutoMovieCoreQuaternion.inverse(bones[0]!.worldRotation),
           ),
         ),
     );

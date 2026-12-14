@@ -20,7 +20,7 @@ export type IAutoMovieMotionLead =
 export namespace IAutoMovieMotionLead {
   /**
    * What the station-keeping kernel reads
-   * (`AutoMovieEngineMotionLead.prepare`): the holder's path in film seconds
+   * (`AutoMovieCoreMotionLead.prepare`): the holder's path in film seconds
    * and how far behind it the led root keeps.
    */
   export interface IStation {

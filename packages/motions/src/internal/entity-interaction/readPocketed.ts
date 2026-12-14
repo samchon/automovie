@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBilliards,
@@ -91,9 +91,9 @@ export function readPocketed(
         continue;
       }
       measured = true;
-      const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         root.position,
-        AutoMovieEngineQuaternion.rotateVector(root.rotation, rolling.centre),
+        AutoMovieCoreQuaternion.rotateVector(root.rotation, rolling.centre),
       );
       if (centre.y >= bed - rolling.radius) {
         left.push(rolling);

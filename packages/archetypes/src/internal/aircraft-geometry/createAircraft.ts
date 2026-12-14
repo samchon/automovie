@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -105,8 +105,8 @@ export function createAircraft(
   const thickness: number = WING_THICKNESS * chord;
   builder.box(
     "wing",
-    AutoMovieEngineVector3.create(span, thickness, chord),
-    AutoMovieEngineVector3.create(0, roof + thickness / 2, lead - chord / 2),
+    AutoMovieCoreVector3.create(span, thickness, chord),
+    AutoMovieCoreVector3.create(0, roof + thickness / 2, lead - chord / 2),
     { color: BODY },
   );
   const strut: number = lead - STRUT_CHORD * chord;
@@ -114,8 +114,8 @@ export function createAircraft(
     builder.rod(
       `${side}-strut`,
       STRUT_RADIUS,
-      AutoMovieEngineVector3.create(x * half, bottom + STRUT_ROOT * (roof - bottom), strut),
-      AutoMovieEngineVector3.create(x * STRUT_REACH * (span / 2), roof, strut),
+      AutoMovieCoreVector3.create(x * half, bottom + STRUT_ROOT * (roof - bottom), strut),
+      AutoMovieCoreVector3.create(x * STRUT_REACH * (span / 2), roof, strut),
       { color: TRIM },
     );
 
@@ -124,22 +124,22 @@ export function createAircraft(
   const tailplane: number = TAILPLANE_CHORD * length;
   builder.box(
     "tailplane",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       TAILPLANE_SPAN * length,
       TAILPLANE_THICKNESS * tailplane,
       tailplane,
     ),
-    AutoMovieEngineVector3.create(0, tailTop, tail + tailplane / 2),
+    AutoMovieCoreVector3.create(0, tailTop, tail + tailplane / 2),
     { color: BODY },
   );
   builder.convex(
     "fin",
     [FIN_THICKNESS / 2, -FIN_THICKNESS / 2].flatMap(
       (x: number): IAutoMovieVector3[] => [
-        AutoMovieEngineVector3.create(x, tailTop, tail),
-        AutoMovieEngineVector3.create(x, tailTop, tail + FIN_ROOT * length),
-        AutoMovieEngineVector3.create(x, height, tail + FIN_TIP * length),
-        AutoMovieEngineVector3.create(x, height, tail),
+        AutoMovieCoreVector3.create(x, tailTop, tail),
+        AutoMovieCoreVector3.create(x, tailTop, tail + FIN_ROOT * length),
+        AutoMovieCoreVector3.create(x, height, tail + FIN_TIP * length),
+        AutoMovieCoreVector3.create(x, height, tail),
       ],
     ),
     undefined,
@@ -153,8 +153,8 @@ export function createAircraft(
     builder.rod(
       `${side}-gear-leg`,
       GEAR_LEG_RADIUS,
-      AutoMovieEngineVector3.create(x * half, bottom, 0),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(x * half, bottom, 0),
+      AutoMovieCoreVector3.create(
         x * (track / 2 - TYRE_WIDTH / 2),
         MAIN_TYRE_RADIUS,
         0,
@@ -164,12 +164,12 @@ export function createAircraft(
     builder.rod(
       `${side}-wheel`,
       MAIN_TYRE_RADIUS,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         x * (track / 2 - TYRE_WIDTH / 2),
         MAIN_TYRE_RADIUS,
         0,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         x * (track / 2 + TYRE_WIDTH / 2),
         MAIN_TYRE_RADIUS,
         0,
@@ -183,15 +183,15 @@ export function createAircraft(
   builder.rod(
     "nose-gear-leg",
     GEAR_LEG_RADIUS,
-    AutoMovieEngineVector3.create(0, noseFloor, WHEELBASE),
-    AutoMovieEngineVector3.create(0, NOSE_TYRE_RADIUS, WHEELBASE),
+    AutoMovieCoreVector3.create(0, noseFloor, WHEELBASE),
+    AutoMovieCoreVector3.create(0, NOSE_TYRE_RADIUS, WHEELBASE),
     { color: TRIM },
   );
   builder.rod(
     "nose-wheel",
     NOSE_TYRE_RADIUS,
-    AutoMovieEngineVector3.create(-TYRE_WIDTH / 2, NOSE_TYRE_RADIUS, WHEELBASE),
-    AutoMovieEngineVector3.create(TYRE_WIDTH / 2, NOSE_TYRE_RADIUS, WHEELBASE),
+    AutoMovieCoreVector3.create(-TYRE_WIDTH / 2, NOSE_TYRE_RADIUS, WHEELBASE),
+    AutoMovieCoreVector3.create(TYRE_WIDTH / 2, NOSE_TYRE_RADIUS, WHEELBASE),
     { color: TYRE },
   );
 
@@ -200,7 +200,7 @@ export function createAircraft(
   builder.ball(
     "spinner",
     SPINNER_RADIUS,
-    AutoMovieEngineVector3.create(0, axis, propeller),
+    AutoMovieCoreVector3.create(0, axis, propeller),
     {
       color: SPINNER,
     },
@@ -211,8 +211,8 @@ export function createAircraft(
   ] as const)
     builder.box(
       blade,
-      AutoMovieEngineVector3.create(BLADE_CHORD, PROPELLER_DIAMETER / 2, BLADE_THICKNESS),
-      AutoMovieEngineVector3.create(0, axis + (y * PROPELLER_DIAMETER) / 4, propeller),
+      AutoMovieCoreVector3.create(BLADE_CHORD, PROPELLER_DIAMETER / 2, BLADE_THICKNESS),
+      AutoMovieCoreVector3.create(0, axis + (y * PROPELLER_DIAMETER) / 4, propeller),
       { color: BLADE },
     );
   builder.affordance({
@@ -221,9 +221,9 @@ export function createAircraft(
     extent: null,
     parts: ["spinner", "upper-blade", "lower-blade"],
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, axis, propeller),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, axis, propeller),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
   });
 

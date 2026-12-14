@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -30,11 +30,11 @@ function rod(gun: Gun, id: string): { radius: number; from: IAutoMovieVector3; t
   assert.ok(part !== undefined && part.transform !== null, id);
   const geometry = part.geometry;
   assert.ok(geometry.type === "primitive" && geometry.shape.type === "cylinder", id);
-  const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(part.transform.rotation, { x: 0, y: geometry.shape.height / 2, z: 0 });
+  const half: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(part.transform.rotation, { x: 0, y: geometry.shape.height / 2, z: 0 });
   return {
     radius: geometry.shape.radius,
-    from: AutoMovieEngineVector3.subtract(part.transform.translation, half),
-    to: AutoMovieEngineVector3.add(part.transform.translation, half),
+    from: AutoMovieCoreVector3.subtract(part.transform.translation, half),
+    to: AutoMovieCoreVector3.add(part.transform.translation, half),
   };
 }
 
@@ -57,7 +57,7 @@ test("lifts the handle about the bore at the knob and draws it back a full strok
   const lift = GUN.affordance("bolt");
   assert.ok(vclose(lift.frame.translation, { x: 0, y: 0, z: 0.4 }, 1e-15));
   assert.equal(lift.travel, 70);
-  assert.ok(vclose(AutoMovieEngineQuaternion.rotateVector(lift.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: -1 }, 1e-12));
+  assert.ok(vclose(AutoMovieCoreQuaternion.rotateVector(lift.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: -1 }, 1e-12));
   const slide = GUN.affordance("boltSlide");
   assert.ok(vclose(slide.frame.translation, { x: -0.06, y: 0, z: 0.4 }, 1e-15));
   assert.equal(slide.travel, 0.09);
@@ -68,5 +68,5 @@ test("lifts the handle about the bore at the knob and draws it back a full strok
 test("opens the magazine well upward over the stroke's middle", (): void => {
   const well = GUN.affordance("magazine");
   assert.ok(vclose(well.frame.translation, { x: 0, y: 0.02, z: 0.455 }, 1e-15));
-  assert.ok(vclose(AutoMovieEngineQuaternion.rotateVector(well.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 1, z: 0 }, 1e-12));
+  assert.ok(vclose(AutoMovieCoreQuaternion.rotateVector(well.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 1, z: 0 }, 1e-12));
 });

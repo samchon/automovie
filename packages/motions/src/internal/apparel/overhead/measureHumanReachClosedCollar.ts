@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -20,10 +20,10 @@ export function measureHumanReachClosedCollar(
   if (!fitted.success) return fitted;
   const { entry, opening, clear } = fitted.value;
   const first: number = humanTimingTransport(
-    AutoMovieEngineVector3.distance(entry.position, opening.position),
+    AutoMovieCoreVector3.distance(entry.position, opening.position),
   );
   const last: number = first + humanTimingTransport(
-    AutoMovieEngineVector3.distance(opening.position, clear.position),
+    AutoMovieCoreVector3.distance(opening.position, clear.position),
   );
   return {
     ...fitted,

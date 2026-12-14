@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineNavigationMesh } from "@automovie/engine";
+import { AutoMovieCoreNavigationMesh } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVerdictInspection } from "../../audit/AutoMovieMotionHumanVerdictInspection";
@@ -11,7 +11,7 @@ import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHu
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { readHumanWalkPath } from "./readHumanWalkPath";
 
-function flatFloor(): AutoMovieEngineNavigationMesh.IProps {
+function flatFloor(): AutoMovieCoreNavigationMesh.IProps {
   const points: readonly IAutoMovieVector3[] = [
     { x: 0, y: 0, z: 0 },
     { x: 10, y: 0, z: 0 },
@@ -32,15 +32,15 @@ function flatFloor(): AutoMovieEngineNavigationMesh.IProps {
   };
 }
 
-function flatFloorMesh(): AutoMovieEngineNavigationMesh.IPrepared {
-  const result = AutoMovieEngineNavigationMesh.prepare(flatFloor());
+function flatFloorMesh(): AutoMovieCoreNavigationMesh.IPrepared {
+  const result = AutoMovieCoreNavigationMesh.prepare(flatFloor());
   if (!result.success || result.value === null) throw new Error("expected valid flat floor mesh");
   return result.value;
 }
 
 describe("readHumanWalkPath", () => {
   test("omits the starting waypoint and returns the remaining continuous floor waypoints", () => {
-    const mesh: AutoMovieEngineNavigationMesh.IProps = JSON.parse(JSON.stringify(flatFloor()));
+    const mesh: AutoMovieCoreNavigationMesh.IProps = JSON.parse(JSON.stringify(flatFloor()));
     const from: IAutoMovieVector3 = { x: 1, y: 0, z: 1 };
     const to: IAutoMovieVector3 = { x: 7, y: 0, z: 8 };
     const path = readHumanWalkPath({ mesh, from, to });
@@ -74,7 +74,7 @@ describe("readHumanWalkPath", () => {
     const attempt = mesh.route(from, to);
     assert.ok(!attempt.success && attempt.value?.type === "partial");
     const second = { x: 48, y: 0, z: 2 };
-    const diagnosticMesh: Pick<AutoMovieEngineNavigationMesh.IPrepared, "route"> = {
+    const diagnosticMesh: Pick<AutoMovieCoreNavigationMesh.IPrepared, "route"> = {
       route: () => ({
         ...attempt,
         errors: [...attempt.errors, {

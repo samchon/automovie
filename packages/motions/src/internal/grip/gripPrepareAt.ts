@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionContactFreedom,
@@ -66,9 +66,9 @@ export function prepareGripAt(
   function value(t: number): IAutoMovieResult<IAutoMovieMotionHumanGrip.IHeld, IAutoMovieMotionError, null> {
     const sampled: ReturnType<typeof frame> = frame(context.offset + t);
     if (!sampled.success) return sampled;
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       sampled.value.position,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         sampled.value.rotation,
         read.goal.point,
       ),
@@ -85,7 +85,7 @@ export function prepareGripAt(
     const goal: IAutoMovieHumanLimbGoal = {
       ...read.goal,
       point,
-      rotation: AutoMovieEngineQuaternion.multiply(
+      rotation: AutoMovieCoreQuaternion.multiply(
         sampled.value.rotation,
         read.goal.rotation!,
       ),

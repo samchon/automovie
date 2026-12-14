@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -34,7 +34,7 @@ export function prepareHumanElbowPlace(
 ) => IAutoMovieHumanLimbGoal {
   const bone: AutoMovieHumanoidBone =
     side === "left" ? "leftUpperArm" : "rightUpperArm";
-  const index: number = AutoMovieEngineBoneIndex[bone];
+  const index: number = AutoMovieCoreBoneIndex[bone];
   const frames: IHumanPoseBones = preparePoseBones(body, [bone]);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
@@ -48,26 +48,26 @@ export function prepareHumanElbowPlace(
     const shoulder: IAutoMovieVector3 = frames(
       resolve({ ...posture, limbs: {} }).pose,
     )[index]!.worldPosition;
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       goal.point,
       shoulder,
     );
     const d: number = Math.min(
       upper + fore - 1e-6,
-      AutoMovieEngineVector3.length(line),
+      AutoMovieCoreVector3.length(line),
     );
     const u: IAutoMovieVector3 =
-      AutoMovieEngineVector3.length(line) > 1e-9
-        ? AutoMovieEngineVector3.normalize(line)
+      AutoMovieCoreVector3.length(line) > 1e-9
+        ? AutoMovieCoreVector3.normalize(line)
         : { x: 0, y: -1, z: 0 };
     const toward: IAutoMovieVector3 = pole(u);
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       toward,
-      AutoMovieEngineVector3.scale(u, AutoMovieEngineVector3.dot(toward, u)),
+      AutoMovieCoreVector3.scale(u, AutoMovieCoreVector3.dot(toward, u)),
     );
     const w: IAutoMovieVector3 =
-      AutoMovieEngineVector3.length(across) > 1e-9
-        ? AutoMovieEngineVector3.normalize(across)
+      AutoMovieCoreVector3.length(across) > 1e-9
+        ? AutoMovieCoreVector3.normalize(across)
         : across;
     const cosine: number = Math.max(
       -1,
@@ -75,11 +75,11 @@ export function prepareHumanElbowPlace(
     );
     return {
       ...goal,
-      bend: AutoMovieEngineVector3.add(
+      bend: AutoMovieCoreVector3.add(
         shoulder,
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(u, upper * cosine),
-          AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.scale(u, upper * cosine),
+          AutoMovieCoreVector3.scale(
             w,
             upper * Math.sqrt(1 - cosine * cosine),
           ),

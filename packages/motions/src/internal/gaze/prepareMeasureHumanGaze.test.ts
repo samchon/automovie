@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -20,13 +20,13 @@ async function behindLeft(): Promise<{ context: IAutoMovieMotionHumanActionConte
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
   const bones: IAutoMovieResolvedBones = body.poseResolution.prepareBones(["leftEye", "rightEye"]).map(context.entry.pose);
-  const eyes: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
-    bones[AutoMovieEngineBoneIndex.leftEye]!.worldPosition,
-    bones[AutoMovieEngineBoneIndex.rightEye]!.worldPosition,
+  const eyes: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
+    bones[AutoMovieCoreBoneIndex.leftEye]!.worldPosition,
+    bones[AutoMovieCoreBoneIndex.rightEye]!.worldPosition,
   )(0.5);
   // Facing +Z with the left at +X.
   const angle: number = (120 * Math.PI) / 180;
-  const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(eyes, {
+  const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(eyes, {
     x: 3 * Math.sin(angle),
     y: 0,
     z: 3 * Math.cos(angle),

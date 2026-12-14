@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalProfile,
@@ -24,9 +24,9 @@ export function linked(
         joint,
         parent: boneIndex(joint.parent),
         child: boneIndex(joint.child),
-        anchor: AutoMovieEngineQuaternion.inverse(joint.childFrame.rotation),
-        project: AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation(joint),
-        parentPoint: AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+        anchor: AutoMovieCoreQuaternion.inverse(joint.childFrame.rotation),
+        project: AutoMovieCorePhysics.prepareProjectPhysicalJointRotation(joint),
+        parentPoint: AutoMovieCorePhysics.preparePhysicalSupportPoint(
           joint.parentFrame.position,
         ),
       },

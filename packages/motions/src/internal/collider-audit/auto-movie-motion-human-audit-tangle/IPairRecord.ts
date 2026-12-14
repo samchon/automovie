@@ -1,4 +1,4 @@
-import type { AutoMovieEngineSchedule } from "@automovie/engine";
+import type { AutoMovieCoreSchedule } from "@automovie/core";
 
 /**
  * One pair's record over the grid: the instant it is next due, its place among
@@ -9,5 +9,5 @@ export interface IPairRecord {
   due: number;
   kept: number;
   recorded: number;
-  advance: ReturnType<typeof AutoMovieEngineSchedule.prepareAdvanceGrid>;
+  advance: ReturnType<typeof AutoMovieCoreSchedule.prepareAdvanceGrid>;
 }

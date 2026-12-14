@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -74,13 +74,13 @@ export function prepareHumanMeetingTabletop(
   if (!placed.success) return placed;
   const clasp: IAutoMovieRigidTransform = placed.value;
   const rotation: IAutoMovieRigidTransform["rotation"] =
-    AutoMovieEngineQuaternion.normalize(clasp.rotation);
+    AutoMovieCoreQuaternion.normalize(clasp.rotation);
   const position: IAutoMovieVector3 = { ...clasp.position };
   const frames: IAutoMovieMotionMeeting.ITabletop["frames"] = {
     first: { position, rotation },
     second: {
       position,
-      rotation: AutoMovieEngineQuaternion.multiply(rotation, {
+      rotation: AutoMovieCoreQuaternion.multiply(rotation, {
         x: 0,
         y: 0,
         z: 1,
@@ -88,11 +88,11 @@ export function prepareHumanMeetingTabletop(
       }),
     },
   };
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
     HUMAN_MATERIAL_CONTACT_NORMAL,
   );
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
     { x: 0, y: 0, z: 1 },
   );
@@ -102,7 +102,7 @@ export function prepareHumanMeetingTabletop(
     first: { point: position, normal, forward },
     second: {
       point: position,
-      normal: AutoMovieEngineVector3.scale(normal, -1),
+      normal: AutoMovieCoreVector3.scale(normal, -1),
       forward,
     },
   };
@@ -146,7 +146,7 @@ export function prepareHumanMeetingTabletop(
         };
       if (
         !nearTabletopEdge(a.value.palm.point, b.value.palm.point) ||
-        AutoMovieEngineVector3.dot(a.value.palm.normal, b.value.palm.normal) > -TABLETOP_COSINE ||
+        AutoMovieCoreVector3.dot(a.value.palm.normal, b.value.palm.normal) > -TABLETOP_COSINE ||
         !clearTabletopArm(a.value, b.value)
       )
         return { ...refuseHumanMotion({
@@ -229,7 +229,7 @@ export function prepareHumanMeetingTabletop(
     warnings.push(...(opening.warnings ?? []));
     if (!opening.success) return { ...opening, value: null };
     const face: IHumanMaterialContactFace = opening.value;
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       face.frame.rotation,
       HUMAN_MATERIAL_CONTACT_NORMAL,
     );
@@ -252,9 +252,9 @@ export function prepareHumanMeetingTabletop(
     const read: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
     const entered: IAutoMovieResolvedBones = read(role.entry.pose);
     const shoulder: IAutoMovieVector3 | undefined =
-      entered[AutoMovieEngineBoneIndex[upper]]?.worldPosition;
+      entered[AutoMovieCoreBoneIndex[upper]]?.worldPosition;
     const enteredElbow: IAutoMovieVector3 | undefined =
-      entered[AutoMovieEngineBoneIndex[lower]]?.worldPosition;
+      entered[AutoMovieCoreBoneIndex[lower]]?.worldPosition;
     const chain = body.chains[limb];
     if (
       shoulder === undefined ||
@@ -278,13 +278,13 @@ export function prepareHumanMeetingTabletop(
       );
     if (
       Math.abs(
-        AutoMovieEngineVector3.distance(shoulder, elbow) -
-          AutoMovieEngineVector3.length(chain.lowerOffset),
-      ) > AutoMovieEngineFilmTolerance.SITE ||
+        AutoMovieCoreVector3.distance(shoulder, elbow) -
+          AutoMovieCoreVector3.length(chain.lowerOffset),
+      ) > AutoMovieCoreFilmTolerance.SITE ||
       Math.abs(
-        AutoMovieEngineVector3.distance(wrist.point, elbow) -
-          AutoMovieEngineVector3.length(chain.effectorOffset),
-      ) > AutoMovieEngineFilmTolerance.SITE
+        AutoMovieCoreVector3.distance(wrist.point, elbow) -
+          AutoMovieCoreVector3.length(chain.effectorOffset),
+      ) > AutoMovieCoreFilmTolerance.SITE
     )
       return refuseTabletopReach(
         name,
@@ -312,14 +312,14 @@ export function prepareHumanMeetingTabletop(
         limb,
       );
       const enteredWrist: IAutoMovieVector3 | undefined =
-        entered[AutoMovieEngineBoneIndex[hand]]?.worldPosition;
+        entered[AutoMovieCoreBoneIndex[hand]]?.worldPosition;
       // The displayed hinge already closes at this wrist. Prescribe its
       // swivel and branch, keeping the twist that puts the elbow on the pad.
       // The fitter places this seed through its closed-form hinged chain.
       const seed: IAutoMovieSwivelSeed | null =
         enteredWrist !== undefined &&
-        AutoMovieEngineVector3.distance(enteredWrist, wrist.point) <=
-          AutoMovieEngineFilmTolerance.RIGID
+        AutoMovieCoreVector3.distance(enteredWrist, wrist.point) <=
+          AutoMovieCoreFilmTolerance.RIGID
           ? prepareReadHumanLimbSeed(body, limb)(role.entry.pose)
           : null;
       const fitted: ReturnType<typeof fitArm> = fitArm(
@@ -332,7 +332,7 @@ export function prepareHumanMeetingTabletop(
           : {
               ...seed,
               prescribed: true,
-              tolerance: AutoMovieEngineRomTolerance,
+              tolerance: AutoMovieCoreRomTolerance,
             },
         instants.stroke,
       );
@@ -354,7 +354,7 @@ export function prepareHumanMeetingTabletop(
             swivel: seed.swivel,
             branch: seed.branch,
             prescribed: true,
-            tolerance: AutoMovieEngineRomTolerance,
+            tolerance: AutoMovieCoreRomTolerance,
           },
           instants.stroke,
         );
@@ -372,9 +372,9 @@ export function prepareHumanMeetingTabletop(
         elbow,
       );
       const shownElbow: IAutoMovieVector3 =
-        bones[AutoMovieEngineBoneIndex[lower]]!.worldPosition;
+        bones[AutoMovieCoreBoneIndex[lower]]!.worldPosition;
       const shownWrist: IAutoMovieVector3 | undefined =
-        bones[AutoMovieEngineBoneIndex[hand]]?.worldPosition;
+        bones[AutoMovieCoreBoneIndex[hand]]?.worldPosition;
       const blocked: number =
         shownWrist === undefined
           ? Infinity
@@ -396,7 +396,7 @@ export function prepareHumanMeetingTabletop(
       if (
         (score?.overshoot ?? 0) > 0 ||
         blocked > 0 ||
-        range.some((degrees): boolean => degrees > AutoMovieEngineRomTolerance) ||
+        range.some((degrees): boolean => degrees > AutoMovieCoreRomTolerance) ||
         !reachesKey(bones, palm)
       ) {
         const gap = (
@@ -405,9 +405,9 @@ export function prepareHumanMeetingTabletop(
         ): string =>
           a === undefined
             ? "unavailable"
-            : (1000 * AutoMovieEngineVector3.distance(a, b)).toFixed(3);
+            : (1000 * AutoMovieCoreVector3.distance(a, b)).toFixed(3);
         const shownGaps: string = [
-          gap(bones[AutoMovieEngineBoneIndex[upper]]?.worldPosition, shoulder),
+          gap(bones[AutoMovieCoreBoneIndex[upper]]?.worldPosition, shoulder),
           gap(shownElbow, elbow),
           gap(shownWrist, wrist.point),
           gap(palm.point, target.point),
@@ -422,7 +422,7 @@ export function prepareHumanMeetingTabletop(
           "the displayed shoulder, elbow, wrist and palm do not hold the same key within range" +
             ` (shoulder/elbow/wrist/palm gaps mm: ${shownGaps};` +
             ` entry wrist/palm gaps mm: ${gap(enteredWrist, wrist.point)}, ${gap(enteredPalm.point, target.point)};` +
-            ` palm normal/forward dots: ${AutoMovieEngineVector3.dot(palm.normal, target.normal).toFixed(5)}, ${AutoMovieEngineVector3.dot(palm.forward, target.forward).toFixed(5)};` +
+            ` palm normal/forward dots: ${AutoMovieCoreVector3.dot(palm.normal, target.normal).toFixed(5)}, ${AutoMovieCoreVector3.dot(palm.forward, target.forward).toFixed(5)};` +
             ` pad plane/site gaps mm: ${plane}, ${gap(materialKey?.point, { x: 0, y: 0, z: 0 })};` +
             ` upper/lower/hand range excess degrees: ${range.map((degrees) => degrees.toFixed(4)).join(", ")};` +
             ` self-obstruction score degrees at exact/placed keys: ${obstruction(elbow, wrist.point).toFixed(4)}, ${blocked.toFixed(4)};` +
@@ -447,18 +447,18 @@ export function prepareHumanMeetingTabletop(
       palm: IAutoMovieMotionHumanHand.IFrame,
     ): boolean {
       const joint: IAutoMovieResolvedBone | undefined =
-        shown[AutoMovieEngineBoneIndex[hand]];
+        shown[AutoMovieCoreBoneIndex[hand]];
       return (
         joint !== undefined &&
         nearTabletopEdge(
-          shown[AutoMovieEngineBoneIndex[upper]]!.worldPosition,
+          shown[AutoMovieCoreBoneIndex[upper]]!.worldPosition,
           shoulder!,
         ) &&
-        nearTabletopEdge(shown[AutoMovieEngineBoneIndex[lower]]!.worldPosition, elbow) &&
+        nearTabletopEdge(shown[AutoMovieCoreBoneIndex[lower]]!.worldPosition, elbow) &&
         nearTabletopEdge(joint.worldPosition, wrist.point) &&
         nearTabletopEdge(palm.point, target.point) &&
-        AutoMovieEngineVector3.dot(palm.normal, target.normal) >= TABLETOP_COSINE &&
-        AutoMovieEngineVector3.dot(palm.forward, target.forward) >= TABLETOP_COSINE
+        AutoMovieCoreVector3.dot(palm.normal, target.normal) >= TABLETOP_COSINE &&
+        AutoMovieCoreVector3.dot(palm.forward, target.forward) >= TABLETOP_COSINE
       );
     }
 
@@ -467,10 +467,10 @@ export function prepareHumanMeetingTabletop(
     ): boolean {
       return (
         bearing !== undefined &&
-        bearing.clearance >= -AutoMovieEngineFilmTolerance.RIGID &&
-        bearing.clearance <= AutoMovieEngineFilmTolerance.SITE &&
-        AutoMovieEngineVector3.length(bearing.point) <= AutoMovieEngineFilmTolerance.SITE &&
-        AutoMovieEngineVector3.distance(
+        bearing.clearance >= -AutoMovieCoreFilmTolerance.RIGID &&
+        bearing.clearance <= AutoMovieCoreFilmTolerance.SITE &&
+        AutoMovieCoreVector3.length(bearing.point) <= AutoMovieCoreFilmTolerance.SITE &&
+        AutoMovieCoreVector3.distance(
           elbow,
           world({ ...bearing.point, y: bearing.clearance }),
         ) <= 2 * body.measure.forearmRadius

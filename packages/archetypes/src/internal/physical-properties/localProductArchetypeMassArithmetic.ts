@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 import { ARCHETYPE_MASS_ARITHMETIC_NORMAL } from "./ARCHETYPE_MASS_ARITHMETIC_NORMAL";
 import type { IArchetypeMassArithmeticDyadic } from "./IArchetypeMassArithmeticDyadic";
@@ -22,9 +22,9 @@ export function localProductArchetypeMassArithmetic(a: number, b: number): numbe
   if (result <= 0 || result === Infinity) return null;
   if (result >= ARCHETYPE_MASS_ARITHMETIC_NORMAL) return result;
   const represented: IArchetypeMassArithmeticDyadic =
-    AutoMovieEngineMath.decomposeFiniteBinary64(result);
+    AutoMovieCoreMath.decomposeFiniteBinary64(result);
   return addArchetypeMassArithmetic([
-    multiplyArchetypeMassArithmetic([a, b], AutoMovieEngineMath.decomposeFiniteBinary64),
+    multiplyArchetypeMassArithmetic([a, b], AutoMovieCoreMath.decomposeFiniteBinary64),
     { significand: -represented.significand, exponent: represented.exponent },
   ]).significand === 0n
     ? result

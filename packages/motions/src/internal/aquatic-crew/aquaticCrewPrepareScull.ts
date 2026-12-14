@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArticulatedRigReader,
@@ -76,8 +76,8 @@ export function aquaticCrewPrepareScull<Link extends string>(
   const release: number = offset + scale * extraction;
   const to: number = offset + scale * nextCatch;
   const clock: ReturnType<
-    typeof AutoMovieEngineMotionSampling.preparePlaybackTime
-  > = AutoMovieEngineMotionSampling.preparePlaybackTime({
+    typeof AutoMovieCoreMotionSampling.preparePlaybackTime
+  > = AutoMovieCoreMotionSampling.preparePlaybackTime({
     source: { start: catchAt, end: nextCatch },
     placement: { offset, scale },
     parent: { start: from, end: to },
@@ -95,7 +95,7 @@ export function aquaticCrewPrepareScull<Link extends string>(
   const second: ReturnType<typeof clock.value> = clock.value("after");
 
   const rig: IAutoMovieArticulatedRigReader<Link> =
-    AutoMovieEngineKinematics.prepareArticulatedRig(hull.entity.rig);
+    AutoMovieCoreKinematics.prepareArticulatedRig(hull.entity.rig);
   const links: Link[] = [];
   const used: Set<string> = new Set();
   const missing: IAutoMovieMotionError[] = [];
@@ -142,7 +142,7 @@ export function aquaticCrewPrepareScull<Link extends string>(
       depth: site.affordance.depth ?? 0,
       frame: (links: Links): IAutoMovieRigidTransform => {
         const frame: IAutoMovieTransform = links[at]!;
-        return AutoMovieEngineRigidTransform.prepareCompose({
+        return AutoMovieCoreRigidTransform.prepareCompose({
           position: frame.translation,
           rotation: frame.rotation,
         })(local);

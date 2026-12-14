@@ -11,7 +11,7 @@ This skill adds anatomical test and skin inspection rules for `packages/human` t
 
 Keep F1-specific constants, fixtures, presets, helper logic and references out of `test/` and every `packages/*/src/**/*.test.ts` suite. F1 is an experimental visual-debugging specimen and must not appear in automated tests.
 
-Write unit tests beside general builders (`packages/human/src/**/*.test.ts` and `packages/engine/src/**/*.test.ts`) to check universal mathematical, geometric and anatomical invariants: bilateral symmetry, continuity, monotonicity, clearance bounds, coordinate-frame maps, inverse round trips, domain refusals and polygon-man checks using synthetic or closed-form inputs independent of any single specimen. [Unit tests](../../../../../.agents/skills/development/testing/unit.md).
+Write unit tests beside general builders (`packages/human/src/**/*.test.ts` and `packages/core/src/**/*.test.ts`) to check universal mathematical, geometric and anatomical invariants: bilateral symmetry, continuity, monotonicity, clearance bounds, coordinate-frame maps, inverse round trips, domain refusals and polygon-man checks using synthetic or closed-form inputs independent of any single specimen. [Unit tests](../../../../../.agents/skills/development/testing/unit.md).
 
 Add no automated unit or integration tests that assert realistic skin geometry against specimen fixtures or captured images. Keep realistic skin shape verification in the viewer and tracked capture tools, shared engine operator tests in `engine` and polygon-man checks with their own owners.
 

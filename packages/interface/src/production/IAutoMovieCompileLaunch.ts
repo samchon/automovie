@@ -8,7 +8,7 @@ export namespace IAutoMovieCompileLaunch {
    * projectile's flight and the struck target's reaction, timed to the
    * engine-computed hit rather than a number the model had to guess.
    *
-   * It {@link AutoMovieEngineAir.prepareSolveBallisticLaunch solves the aim}
+   * It {@link AutoMovieCoreAir.prepareSolveBallisticLaunch solves the aim}
    * that connects `origin` to `target` at `action.speed`,
    * {@link projectileTrajectory bakes the flight} into the projectile node's
    * clip, and, when the launch carries an `onHit` and strikes a node, schedules
@@ -59,7 +59,7 @@ export namespace IAutoMovieCompileLaunch {
 
     /**
      * Constant acceleration in m/s²; defaults to standard gravity along world
-     * −Y (`AutoMovieEngineGravity.DOWN`).
+     * −Y (`AutoMovieCoreGravity.DOWN`).
      */
     gravity?: IAutoMovieVector3;
 

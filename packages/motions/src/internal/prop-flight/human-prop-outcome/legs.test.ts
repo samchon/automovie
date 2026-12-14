@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineAir,
-  AutoMovieEnginePhysicalProjectile,
-} from "@automovie/engine";
+  AutoMovieCoreAir,
+  AutoMovieCorePhysicalProjectile,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropOutcome,
@@ -32,7 +32,7 @@ describe("legs", () => {
           ++queries;
           assert.equal(leave, undefined);
           assert.equal(departing, PLANE.id);
-          const hit = AutoMovieEnginePhysicalProjectile.firstContact(
+          const hit = AutoMovieCorePhysicalProjectile.firstContact(
             projectile,
             [PLANE],
             { start: 0, end: BASE.horizon - start },
@@ -173,7 +173,7 @@ const PROP: IAutoMovieMotionHumanProp = {
     },
   ],
 };
-const PLANE = AutoMovieEnginePhysicalProjectile.planeCollider(
+const PLANE = AutoMovieCorePhysicalProjectile.planeCollider(
   "floor",
   ZERO,
   UP,
@@ -189,7 +189,7 @@ const BASE: Parameters<typeof legs>[0] = {
     struck: m.struck,
     point: m.hit.point,
     normal: m.hit.normal!,
-    velocity: AutoMovieEngineAir.prepareProjectile(p)(m.hit.time).velocity,
+    velocity: AutoMovieCoreAir.prepareProjectile(p)(m.hit.time).velocity,
     offset: FRAME,
     outcome: outcome?.kind ?? "stick",
   }),

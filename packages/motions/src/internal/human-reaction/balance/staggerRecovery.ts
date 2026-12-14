@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -84,13 +84,13 @@ export function staggerRecovery(
     z: entry.root.z - source.z,
   };
   const heading: IAutoMovieVector3 =
-    AutoMovieEngineVector3.length(away) > 1e-6
-      ? AutoMovieEngineVector3.normalize(away)
+    AutoMovieCoreVector3.length(away) > 1e-6
+      ? AutoMovieCoreVector3.normalize(away)
       : prepareHumanFramePoint({
           origin: { x: 0, y: 0, z: 0 },
           yaw: entry.yaw,
         })({ x: 0, y: 0, z: -1 });
-  const push: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+  const push: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
     ...heading,
     y: 0,
   });

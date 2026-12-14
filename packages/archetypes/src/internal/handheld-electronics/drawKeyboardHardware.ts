@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -70,8 +70,8 @@ export function drawKeyboardHardware<Id extends string>(
     });
   builder.box(
     "base",
-    AutoMovieEngineVector3.create(d.width, d.height, d.depth),
-    AutoMovieEngineVector3.create(0, d.height / 2, 0),
+    AutoMovieCoreVector3.create(d.width, d.height, d.depth),
+    AutoMovieCoreVector3.create(0, d.height / 2, 0),
     {
       color: kind === "laptop" ? "#8a8d91" : "#2c2f33",
     },
@@ -84,7 +84,7 @@ export function drawKeyboardHardware<Id extends string>(
     id: "keys",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.height, front - rows / 2),
+      AutoMovieCoreVector3.create(0, d.height, front - rows / 2),
     ),
     extent: null,
     width: d.width - 2 * KEYBOARD_HARDWARE_MARGIN,
@@ -94,7 +94,7 @@ export function drawKeyboardHardware<Id extends string>(
     id: "homeRow",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         d.height,
         front - 2.5 * KEYBOARD_HARDWARE_PITCH,

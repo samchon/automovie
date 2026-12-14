@@ -1,4 +1,4 @@
-import { AutoMovieEngineBeat, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBeat, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieBuiltConnector,
   IAutoMoviePlanarPoint,
@@ -41,9 +41,9 @@ export function addBuildingThreshold(
         thickness,
       ).map(
         (point: IAutoMoviePlanarPoint): IAutoMovieVector3 =>
-          AutoMovieEngineBeat.placeTransformedPoint(
+          AutoMovieCoreBeat.placeTransformedPoint(
             world,
-            AutoMovieEngineVector3.create(point.x, 0, point.y),
+            AutoMovieCoreVector3.create(point.x, 0, point.y),
           ),
       ),
       height: { kind: "constant", value: world.translation.y },
@@ -63,9 +63,9 @@ export function addBuildingThreshold(
       bidirectional: true,
       route: [-thickness / 2, thickness / 2].map(
         (z: number): IAutoMovieVector3 =>
-          AutoMovieEngineBeat.placeTransformedPoint(
+          AutoMovieCoreBeat.placeTransformedPoint(
             world,
-            AutoMovieEngineVector3.create(center, 0, z),
+            AutoMovieCoreVector3.create(center, 0, z),
           ),
       ),
       width,

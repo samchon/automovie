@@ -1,17 +1,17 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineDefaultJointAxes,
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineKinematicsJointRotation,
-  AutoMovieEngineKinematicsTypes,
-  AutoMovieEngineMotionDistalTwist,
-  AutoMovieEngineMotionJointProjection,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineSwingTwistRange,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreDefaultJointAxes,
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreKinematicsJointRotation,
+  AutoMovieCoreKinematicsTypes,
+  AutoMovieCoreMotionDistalTwist,
+  AutoMovieCoreMotionJointProjection,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreSwingTwistRange,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -91,7 +91,7 @@ export function prepareHumanBendSweep(
       bones: IAutoMovieResolvedBones,
     ) => IHumanColliderPlacementPlaced[];
     readonly solve: ReturnType<
-      typeof AutoMovieEngineKinematics.prepareHingedArmArticulation
+      typeof AutoMovieCoreKinematics.prepareHingedArmArticulation
     >;
   },
 ): (
@@ -119,8 +119,8 @@ export function prepareHumanBendSweep(
   const upperRange: IAutoMovieJointConstraint | null =
     prepared.upperDomain.constraint;
   const upperBasis: IAutoMovieJointAxes =
-    AutoMovieEngineKinematics.normalizeJointAxes(
-      upperAxes ?? AutoMovieEngineDefaultJointAxes,
+    AutoMovieCoreKinematics.normalizeJointAxes(
+      upperAxes ?? AutoMovieCoreDefaultJointAxes,
       "AutoMovieMotionHumanBendSearch axes",
     );
   const straining: ReturnType<typeof prepareHumanBendStrain> =
@@ -132,44 +132,44 @@ export function prepareHumanBendSweep(
   // admitted and resolved once, as the engine's own candidate scoring
   // reads them, instead of once a candidate.
   const lowerBasis: IAutoMovieJointAxes =
-    AutoMovieEngineKinematics.normalizeJointAxes(
+    AutoMovieCoreKinematics.normalizeJointAxes(
       lowerAxes,
       "AutoMovieMotionHumanBendSearch axes",
     );
   const upperOvershoot: (joint: IAutoMovieJointPose) => number =
-    AutoMovieEngineKinematics.prepareJointRomOvershoot(upperBone, upperRange);
+    AutoMovieCoreKinematics.prepareJointRomOvershoot(upperBone, upperRange);
   const lowerOvershoot: (joint: IAutoMovieJointPose) => number =
-    AutoMovieEngineKinematics.prepareJointRomOvershoot(
+    AutoMovieCoreKinematics.prepareJointRomOvershoot(
       lowerBone,
       prepared.lowerDomain.constraint,
     );
   const upperAngles: (
     q: IAutoMovieQuaternion,
   ) => IAutoMovieResolvedJointAngles =
-    AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
+    AutoMovieCoreKinematicsJointRotation.prepareDecomposeJointRotation(
       upperBasis,
-      AutoMovieEngineHumanoidRestFrame[upperBone],
+      AutoMovieCoreHumanoidRestFrame[upperBone],
       prepared.upperDomain,
     );
   const lowerAngles: (
     q: IAutoMovieQuaternion,
   ) => IAutoMovieResolvedJointAngles =
-    AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
+    AutoMovieCoreKinematicsJointRotation.prepareDecomposeJointRotation(
       lowerBasis,
-      AutoMovieEngineHumanoidRestFrame[lowerBone],
+      AutoMovieCoreHumanoidRestFrame[lowerBone],
       prepared.lowerDomain,
     );
   // The upper arm's frame its swivel refusals read (`excluded`), with the
   // swing region of its gate prepared once for the sweep, as the engine's
   // fit reads its rig's `upperRange`; a joint without a gate refuses none.
   const upperFrame: IAutoMovieJointRotationFrame | undefined =
-    AutoMovieEngineSwingTwistRange.of(upperBone);
+    AutoMovieCoreSwingTwistRange.of(upperBone);
   const upperJoint: IAutoMovieJointRotationFrame | undefined =
     upperFrame !== undefined &&
     upperRange !== null &&
     upperRange.swingTwist !== undefined &&
     upperRange.swingTwist !== null
-      ? AutoMovieEngineSwingTwistRange.prepare(
+      ? AutoMovieCoreSwingTwistRange.prepare(
           upperBone,
           upperFrame,
           upperRange,
@@ -180,10 +180,10 @@ export function prepareHumanBendSweep(
   // sweep spares them (`boxExcludedSwivels`), read in the frame the
   // overshoot reads it in.
   const excluded: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareBoxExcludedSwivels
-  > = AutoMovieEngineKinematics.prepareBoxExcludedSwivels({
+    typeof AutoMovieCoreKinematics.prepareBoxExcludedSwivels
+  > = AutoMovieCoreKinematics.prepareBoxExcludedSwivels({
     basis: upperBasis,
-    frame: AutoMovieEngineHumanoidRestFrame[upperBone],
+    frame: AutoMovieCoreHumanoidRestFrame[upperBone],
     constraint: upperRange,
     joint: upperJoint,
   });
@@ -244,7 +244,7 @@ export function prepareHumanBendSweep(
   // The forearm's twist (`forearm`) is solved only where it can change the
   // reading. The twist turns the forearm about its own length, the line from
   // the elbow to the wrist on the canonical rig (the premise the engine's
-  // split states, `AutoMovieEngineMotionChainTwist.split`), so each twisted
+  // split states, `AutoMovieCoreMotionChainTwist.split`), so each twisted
   // forearm part's bounding sphere lies inside one sphere about that line:
   // centred at the foot of the part's sphere centre on the line, its radius
   // the part's plus the centre's distance from the line. Where that sphere
@@ -287,9 +287,9 @@ export function prepareHumanBendSweep(
           ]
         : [],
   );
-  const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
-  const upperIndex: number = AutoMovieEngineBoneIndex[upperBone];
-  const lowerIndex: number = AutoMovieEngineBoneIndex[lowerBone];
+  const identity: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
+  const upperIndex: number = AutoMovieCoreBoneIndex[upperBone];
+  const lowerIndex: number = AutoMovieCoreBoneIndex[lowerBone];
   // Re-entrancy-guarded overwritten scratch workspace for per-candidate arm
   // collider placement; `armBoth`/`armUpper` return scalars without retaining
   // references to `bones` or `placed` (law-design.md).
@@ -369,26 +369,26 @@ export function prepareHumanBendSweep(
     hinged: IAutoMovieQuaternion,
     placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   ): boolean {
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(hinged, prepared.effectorOffset),
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreQuaternion.rotateVector(hinged, prepared.effectorOffset),
     );
     return fores.every((fore: IFore): boolean => {
       const centre: IAutoMovieVector3 = fore.centre(placed[fore.index]!);
-      const foot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const foot: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         elbow,
-        AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.scale(
           axis,
-          AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.subtract(centre, elbow),
+          AutoMovieCoreVector3.dot(
+            AutoMovieCoreVector3.subtract(centre, elbow),
             axis,
           ),
         ),
       );
       const reach: number =
-        fore.radius + AutoMovieEngineVector3.distance(centre, foot);
+        fore.radius + AutoMovieCoreVector3.distance(centre, foot);
       return fore.walls.every(
         (wall: IWall): boolean =>
-          AutoMovieEngineVector3.distance(foot, wall.centre) >=
+          AutoMovieCoreVector3.distance(foot, wall.centre) >=
           reach + wall.radius,
       );
     });
@@ -466,7 +466,7 @@ export function prepareHumanBendSweep(
 
   // The forearm is read where the fit puts it. With a hand rotation the fit
   // gives a distally twisting forearm its twist share of that rotation
-  // (`AutoMovieEngineMotionChainTwist.split`), and a forearm's collider is
+  // (`AutoMovieCoreMotionChainTwist.split`), and a forearm's collider is
   // not round about its length, so the hinge's rotation alone would read a
   // forearm the fit never places. The engine's own solve is called on the
   // candidate with the inputs the fit hands it: the candidate's lower joint
@@ -475,39 +475,39 @@ export function prepareHumanBendSweep(
   // and the nearby solve's twist where the search continues one, as a fit
   // continued from a seed continues its twist.
   const handBasis: IAutoMovieJointAxes =
-    AutoMovieEngineKinematics.normalizeJointAxes(
-      handAxes ?? AutoMovieEngineDefaultJointAxes,
+    AutoMovieCoreKinematics.normalizeJointAxes(
+      handAxes ?? AutoMovieCoreDefaultJointAxes,
       "AutoMovieMotionHumanBendSearch axes",
     );
   const twist: ITwist | undefined = distal ? prepareTwist() : undefined;
   function prepareTwist(): ITwist {
-    const composeLower: AutoMovieEngineKinematicsJointRotation.IComposer =
-      AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+    const composeLower: AutoMovieCoreKinematicsJointRotation.IComposer =
+      AutoMovieCoreKinematicsJointRotation.prepareJointToQuaternionOnBasis(
         lowerBasis,
-        AutoMovieEngineHumanoidRestFrame[lowerBone],
+        AutoMovieCoreHumanoidRestFrame[lowerBone],
       );
     const clamps: {
       lower: (joint: IAutoMovieJointPose) => IAutoMovieJointPose;
       effector: (joint: IAutoMovieJointPose) => IAutoMovieJointPose;
     } = {
-      lower: AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
+      lower: AutoMovieCoreKinematics.prepareClampJointToSkeletonOf(
         lowerBone,
         body.skeleton,
       ),
-      effector: AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
+      effector: AutoMovieCoreKinematics.prepareClampJointToSkeletonOf(
         handBone,
         body.skeleton,
       ),
     };
     // The hand's clinical projection, the one the solve prepares for itself
-    // when none is handed in (`AutoMovieEngineMotionDistalTwist.solve`):
+    // when none is handed in (`AutoMovieCoreMotionDistalTwist.solve`):
     // prepared once for every candidate, as the arm planner prepares it
     // (`HumanArmTrajectoryDistal`).
     const projectHand: IAutoMoviePrepareJointRotationProjection.IProjector =
-      AutoMovieEngineMotionJointProjection.prepare({
+      AutoMovieCoreMotionJointProjection.prepare({
         domain: {
           bone: handBone,
-          constraint: AutoMovieEngineKinematics.getConstraint(
+          constraint: AutoMovieCoreKinematics.getConstraint(
             handBone,
             body.skeleton.bones.find(
               (bone: IAutoMovieBone): boolean => bone.bone === handBone,
@@ -515,30 +515,30 @@ export function prepareHumanBendSweep(
           ),
         },
         basis: handBasis,
-        frame: AutoMovieEngineHumanoidRestFrame[handBone],
+        frame: AutoMovieCoreHumanoidRestFrame[handBone],
         clamp: clamps.effector,
       });
     return {
       compose: composeLower,
       clamp: clamps.lower,
-      solve: AutoMovieEngineMotionDistalTwist.prepareSolve({
+      solve: AutoMovieCoreMotionDistalTwist.prepareSolve({
         lower: lowerBone,
         effector: handBone,
         lowerBasis,
-        lowerFrame: AutoMovieEngineHumanoidRestFrame[lowerBone],
+        lowerFrame: AutoMovieCoreHumanoidRestFrame[lowerBone],
         effectorRest: prepared.effectorBaseRotation,
-        effectorRestInverse: AutoMovieEngineQuaternion.inverse(
+        effectorRestInverse: AutoMovieCoreQuaternion.inverse(
           prepared.effectorBaseRotation,
         ),
         effectorBasis: handBasis,
-        effectorFrame: AutoMovieEngineHumanoidRestFrame[handBone],
+        effectorFrame: AutoMovieCoreHumanoidRestFrame[handBone],
         skeleton: body.skeleton,
         clamps,
         composeLower,
-        preparedEffector: AutoMovieEngineMotionDistalTwist.prepare({
+        preparedEffector: AutoMovieCoreMotionDistalTwist.prepare({
           effectorRest: prepared.effectorBaseRotation,
           effectorBasis: handBasis,
-          effectorFrame: AutoMovieEngineHumanoidRestFrame[handBone],
+          effectorFrame: AutoMovieCoreHumanoidRestFrame[handBone],
         }),
         projectEffector: projectHand,
         projectEffectorWithQuaternion: projectHand.withQuaternion,
@@ -546,18 +546,18 @@ export function prepareHumanBendSweep(
     };
   }
   // The chain's geometry and the solver fixed over every target
-  // (`AutoMovieEngineHingedArmSwivel.prepare`).
-  const swivel: ReturnType<ReturnType<typeof AutoMovieEngineHingedArmSwivel.prepare>> =
-    AutoMovieEngineHingedArmSwivel.prepare({
+  // (`AutoMovieCoreHingedArmSwivel.prepare`).
+  const swivel: ReturnType<ReturnType<typeof AutoMovieCoreHingedArmSwivel.prepare>> =
+    AutoMovieCoreHingedArmSwivel.prepare({
       midOffset: prepared.lowerOffset,
       midRest: prepared.lowerRotation,
       endOffset: prepared.effectorOffset,
       hinge: lowerAxes.flexion,
     })(prepared.upper);
-  const solve: ReturnType<typeof AutoMovieEngineKinematics.prepareHingedArmArticulation> =
+  const solve: ReturnType<typeof AutoMovieCoreKinematics.prepareHingedArmArticulation> =
     shared !== undefined
       ? shared.solve
-      : AutoMovieEngineKinematics.prepareHingedArmArticulation({});
+      : AutoMovieCoreKinematics.prepareHingedArmArticulation({});
   // The lower joint's clinical angles and overshoot of a branch's lower
   // rotation.
   function midOf(lower: IAutoMovieQuaternion): IMid {
@@ -571,8 +571,8 @@ export function prepareHumanBendSweep(
   // ranked by the strain itself.
   const wrist: IHumanBendStrainHand = humanBendStrainHandOf(chain, body, side);
   const handFrame = left
-    ? AutoMovieEngineHumanoidRestFrame.leftHand
-    : AutoMovieEngineHumanoidRestFrame.rightHand;
+    ? AutoMovieCoreHumanoidRestFrame.leftHand
+    : AutoMovieCoreHumanoidRestFrame.rightHand;
 
   return (
     point: IAutoMovieVector3,
@@ -590,7 +590,7 @@ export function prepareHumanBendSweep(
       joint: IAutoMovieJointPose,
     ): IAutoMovieQuaternion {
       if (rotation === undefined || twist === undefined)
-        return AutoMovieEngineQuaternion.multiply(above, lower);
+        return AutoMovieCoreQuaternion.multiply(above, lower);
       const twisted: IAutoMovieJointPose = twist.solve({
         joint: twist.clamp(joint),
         effector: chain.hand,
@@ -598,7 +598,7 @@ export function prepareHumanBendSweep(
         rotation,
         ...(near?.twist === undefined ? {} : { reference: near.twist }),
       });
-      return AutoMovieEngineQuaternion.multiply(above, twist.compose(twisted));
+      return AutoMovieCoreQuaternion.multiply(above, twist.compose(twisted));
     }
     function read(
       upper: IAutoMovieQuaternion,
@@ -607,20 +607,20 @@ export function prepareHumanBendSweep(
       knownOvershoot?: number,
     ): IHumanBendSearchCandidate {
       const u: IAutoMovieResolvedJointAngles = upperAngles(upper);
-      const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const turned: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         prepared.upper.worldRotation,
         upper,
       );
-      const elbow: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const elbow: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         chain.shoulder,
-        AutoMovieEngineQuaternion.rotateVector(turned, prepared.lowerOffset),
+        AutoMovieCoreQuaternion.rotateVector(turned, prepared.lowerOffset),
       );
       const joint: IAutoMovieJointPose = mid.joint;
-      const above: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const above: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         turned,
         prepared.lowerRotation,
       );
-      const hinged: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const hinged: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         above,
         lower,
       );
@@ -703,13 +703,13 @@ export function prepareHumanBendSweep(
     }
     const bound:
       | NonNullable<
-          AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps["bound"]
+          AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsHingedArmArticulationProps["bound"]
         >
       | undefined =
       byStrain && near === undefined && neutral !== null
         ? prepareHumanBendBound({
             basis: upperBasis,
-            frame: AutoMovieEngineHumanoidRestFrame[upperBone],
+            frame: AutoMovieCoreHumanoidRestFrame[upperBone],
             range: upperRange,
             neutral,
             hand:

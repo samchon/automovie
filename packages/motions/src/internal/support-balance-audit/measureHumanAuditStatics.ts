@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanAuditMotion,
@@ -26,8 +26,8 @@ export function measureHumanAuditStatics(
     readHumanAuditContactWindows(motion, subject);
   const lead: number =
     1 /
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+    AutoMovieCoreKinematics.resolveAutoMovieCenterOfMassFrequency(
+      AutoMovieCoreKinematics.resolveAutoMovieCenterOfMassPendulum(
         body.measure.hipHeight,
       ),
     );
@@ -38,7 +38,7 @@ export function measureHumanAuditStatics(
   const bonesAt: (t: number) => IAutoMovieResolvedBones =
     motion.bones(subject);
   const centre: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
+    AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
   const bearing: (t: number) => IHumanAuditStaticBearing[] = prepareHumanAuditStaticBearing(
     body,
     motion,
@@ -100,7 +100,7 @@ export function measureHumanAuditStatics(
     const here: IAutoMovieVector3 = comAtIndex(i);
     const value: number = Math.max(
       0,
-      -AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
+      -AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassMargin(
         region(bones, open, t),
       )(here),
     );

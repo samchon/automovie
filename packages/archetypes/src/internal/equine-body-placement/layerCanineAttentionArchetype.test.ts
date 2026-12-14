@@ -1,7 +1,7 @@
 import { nclose, qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieResult,
   IAutoMovieModelPart,
@@ -169,12 +169,12 @@ describe("layerCanineAttentionArchetype", (): void => {
     assert.ok(vclose(turned.translation, turnedRod.translation, 1e-12));
     assert.ok(
       qclose(
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.inverse(turnedRod.rotation),
+        AutoMovieCoreQuaternion.multiply(
+          AutoMovieCoreQuaternion.inverse(turnedRod.rotation),
           turned.rotation,
         ),
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.inverse(ordinaryRod.rotation),
+        AutoMovieCoreQuaternion.multiply(
+          AutoMovieCoreQuaternion.inverse(ordinaryRod.rotation),
           original.rotation,
         ),
       ),

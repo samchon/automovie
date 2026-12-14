@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+} from "@automovie/core";
 
 import type { ITabletopArm } from "./ITabletopArm";
 
@@ -11,12 +11,12 @@ export function clearTabletopArm(a: ITabletopArm, b: ITabletopArm): boolean {
     for (const y of b.segments) {
       const gap: number =
         x.bone === a.hand && y.bone === b.hand
-          ? -AutoMovieEngineFilmTolerance.SELF
+          ? -AutoMovieCoreFilmTolerance.SELF
           : 0;
       for (const one of x.shapes)
         for (const other of y.shapes)
           if (
-            AutoMovieEnginePhysics.preparePhysicalShapePairDistance(one, other)(
+            AutoMovieCorePhysics.preparePhysicalShapePairDistance(one, other)(
               x.pose,
               y.pose,
             ) < gap

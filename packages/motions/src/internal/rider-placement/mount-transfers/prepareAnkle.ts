@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieResolvedBones } from "@automovie/interface";
 
 import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "../../body-fit/HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
@@ -18,30 +18,30 @@ export function prepareAnkle(tread: ITread, bones: IAutoMovieResolvedBones): IAn
   const foot =
     bones[
       side === "left"
-        ? AutoMovieEngineBoneIndex.leftFoot
-        : AutoMovieEngineBoneIndex.rightFoot
+        ? AutoMovieCoreBoneIndex.leftFoot
+        : AutoMovieCoreBoneIndex.rightFoot
     ]!;
-  const bone = bones[AutoMovieEngineBoneIndex[candidate.anchor.bone]]!;
-  const footLocal = AutoMovieEngineRigidTransform.prepareRelative(
+  const bone = bones[AutoMovieCoreBoneIndex[candidate.anchor.bone]]!;
+  const footLocal = AutoMovieCoreRigidTransform.prepareRelative(
     { position: foot.worldPosition, rotation: foot.worldRotation },
   )(
     { position: bone.worldPosition, rotation: bone.worldRotation },
   );
-  const contact = AutoMovieEngineVector3.add(
+  const contact = AutoMovieCoreVector3.add(
     footLocal.position,
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       footLocal.rotation,
       candidate.anchor.point,
     ),
   );
-  const rotation = AutoMovieEngineQuaternion.multiply(
+  const rotation = AutoMovieCoreQuaternion.multiply(
     frame.rotation,
     candidate.ankle.rotation,
   );
   const material = candidate.anchor.material;
-  const target = AutoMovieEngineVector3.add(
+  const target = AutoMovieCoreVector3.add(
     frame.position,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+    AutoMovieCoreQuaternion.rotateVector(frame.rotation, {
       ...material,
       y: material.y + HUMAN_BODY_FIT_REQUIRED_TOLERANCE / 2,
     }),
@@ -50,9 +50,9 @@ export function prepareAnkle(tread: ITread, bones: IAutoMovieResolvedBones): IAn
     side,
     frame,
     ankle: {
-      position: AutoMovieEngineVector3.subtract(
+      position: AutoMovieCoreVector3.subtract(
         target,
-        AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+        AutoMovieCoreQuaternion.rotateVector(rotation, contact),
       ),
       rotation,
     },

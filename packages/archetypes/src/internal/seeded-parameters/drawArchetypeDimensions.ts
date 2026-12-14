@@ -1,4 +1,4 @@
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { IArchetypeDrawState } from "./IArchetypeDrawState";
@@ -79,8 +79,8 @@ export function drawArchetypeDimensions<Dimension extends string, Drawn extends 
           : sum / 2;
     } else {
       const width: number = band.maximum - band.minimum;
-      const share: number = AutoMovieEngineRandom.createRandom(
-        AutoMovieEngineRandom.deriveSeed(state.root, name),
+      const share: number = AutoMovieCoreRandom.createRandom(
+        AutoMovieCoreRandom.deriveSeed(state.root, name),
       ).float(0);
       // If the interval spans zero and its width overflows, the two
       // weighted endpoints remain finite and their sum cannot overflow.

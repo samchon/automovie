@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -31,7 +31,7 @@ export function prepareHumanKeyedSelfSupportTrack(
   const { limb, on, target, start, end } = contact;
   const hand = limb.endsWith("Arm");
   const side: AutoMovieHumanSide = limb.startsWith("left") ? "left" : "right";
-  const joint = AutoMovieEngineBoneIndex[`${side}${hand ? "LowerArm" : "LowerLeg"}`];
+  const joint = AutoMovieCoreBoneIndex[`${side}${hand ? "LowerArm" : "LowerLeg"}`];
   const pivot = target.point ?? ZERO;
   const seed: ReturnType<typeof prepareReadHumanLimbSeed> | undefined = hand
     ? prepareReadHumanLimbSeed(context.body, limb)
@@ -50,20 +50,20 @@ export function prepareHumanKeyedSelfSupportTrack(
       keys: keys.map((key: IKey): IHumanLimbKey => {
         const posed = pose(key);
         const bones = frames(posed);
-        const supporting = bones[AutoMovieEngineBoneIndex[on]]!;
-        const effector = bones[AutoMovieEngineBoneIndex[target.bone]]!;
+        const supporting = bones[AutoMovieCoreBoneIndex[on]]!;
+        const effector = bones[AutoMovieCoreBoneIndex[target.bone]]!;
         const frame = {
           position: supporting.worldPosition,
           rotation: supporting.worldRotation,
         };
-        const relative = AutoMovieEngineRigidTransform.prepareRelative(frame)({
+        const relative = AutoMovieCoreRigidTransform.prepareRelative(frame)({
           position: effector.worldPosition,
           rotation: effector.worldRotation,
         }).rotation;
         const normal = target.normal;
-        const rotation = normal === undefined ? relative : AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineMath.rotationBetween(
-            AutoMovieEngineQuaternion.rotateVector(relative, normal.local),
+        const rotation = normal === undefined ? relative : AutoMovieCoreQuaternion.multiply(
+          AutoMovieCoreMath.rotationBetween(
+            AutoMovieCoreQuaternion.rotateVector(relative, normal.local),
             normal.world,
           ),
           relative,
@@ -80,11 +80,11 @@ export function prepareHumanKeyedSelfSupportTrack(
               : { fixedWrist: true }
             : {}),
           goal: {
-            point: AutoMovieEngineVector3.subtract(
+            point: AutoMovieCoreVector3.subtract(
               target.goal,
-              AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
+              AutoMovieCoreQuaternion.rotateVector(rotation, pivot),
             ),
-            bend: AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(bones[joint]!.worldPosition),
+            bend: AutoMovieCoreRigidTransform.prepareLocalPoint(frame)(bones[joint]!.worldPosition),
             rotation,
             reach: "exact",
             planted: true,

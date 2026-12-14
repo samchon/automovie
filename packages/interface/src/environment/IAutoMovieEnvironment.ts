@@ -1,7 +1,7 @@
 import type { IAutoMovieBuiltEnvironment } from "../architecture/IAutoMovieBuiltEnvironment";
 import type { IAutoMovieStage } from "../authoring/IAutoMovieStage";
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
-import type { IAutoMovieEngineShotRuntime } from "../production/IAutoMovieEngineShotRuntime";
+import type { IAutoMovieCoreShotRuntime } from "../production/IAutoMovieCoreShotRuntime";
 import type { IAutoMovieWorldDesign } from "../production/IAutoMovieWorldDesign";
 import type { IAutoMovieOpeningClearance } from "./IAutoMovieOpeningClearance";
 import type { IAutoMovieSetPieceSupport } from "./IAutoMovieSetPieceSupport";
@@ -51,7 +51,7 @@ export namespace IAutoMovieEnvironment {
   /** The models, props, object motions and world a shot compiles against. */
   export interface IRuntime
     extends Required<
-      Pick<IAutoMovieEngineShotRuntime, "models" | "props" | "objectMotions">
+      Pick<IAutoMovieCoreShotRuntime, "models" | "props" | "objectMotions">
     > {
     /** Production world with queryable terrain, routes and populations. */
     world: IAutoMovieWorldDesign;

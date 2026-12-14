@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -25,7 +25,7 @@ export function prepareWardrobeBone(
   name: AutoMovieHumanoidBone,
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform {
   const requested: readonly AutoMovieHumanoidBone[] = [name];
-  const index: number = AutoMovieEngineBoneIndex[name];
+  const index: number = AutoMovieCoreBoneIndex[name];
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body, requested);
   const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
@@ -37,6 +37,6 @@ export function prepareWardrobeBone(
   ): IAutoMovieRigidTransform => {
     const resolution: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
       resolve(posture);
-    return AutoMovieEngineRigidTransform.bone(bones(resolution.pose)[index]!);
+    return AutoMovieCoreRigidTransform.bone(bones(resolution.pose)[index]!);
   };
 }

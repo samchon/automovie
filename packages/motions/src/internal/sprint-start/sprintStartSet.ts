@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -112,7 +112,7 @@ export function sprintStartSet(
     left: bridges.left.wrist,
     right: bridges.right.wrist,
   };
-  const wrists: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+  const wrists: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
     wrist.left,
     wrist.right,
   )(0.5);
@@ -122,7 +122,7 @@ export function sprintStartSet(
   // frame's origin, and up.
   function plane(p: IAutoMovieVector3): ISprintSetChainPoint {
     return {
-      u: AutoMovieEngineVector3.dot(
+      u: AutoMovieCoreVector3.dot(
         { x: p.x - frame.origin.x, y: 0, z: p.z - frame.origin.z },
         forward,
       ),
@@ -247,23 +247,23 @@ export function sprintStartSet(
         a: AutoMovieHumanoidBone,
         b: AutoMovieHumanoidBone,
       ): IAutoMovieVector3 {
-        return AutoMovieEngineVector3.prepareLerp(
-          bones[AutoMovieEngineBoneIndex[a]]!.worldPosition,
-          bones[AutoMovieEngineBoneIndex[b]]!.worldPosition,
+        return AutoMovieCoreVector3.prepareLerp(
+          bones[AutoMovieCoreBoneIndex[a]]!.worldPosition,
+          bones[AutoMovieCoreBoneIndex[b]]!.worldPosition,
         )(0.5);
       }
-      const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const root: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         shoulders,
         mid("leftUpperArm", "rightUpperArm"),
       );
       return {
         pitch: tilt.pitch,
         joints: tilt.joints,
-        hips: AutoMovieEngineVector3.add(
+        hips: AutoMovieCoreVector3.add(
           root,
-          bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
+          bones[AutoMovieCoreBoneIndex.hips]!.worldPosition,
         ),
-        pelvis: AutoMovieEngineVector3.add(
+        pelvis: AutoMovieCoreVector3.add(
           root,
           mid("leftUpperLeg", "rightUpperLeg"),
         ),
@@ -273,9 +273,9 @@ export function sprintStartSet(
     const free: ISprintSetStance = at(Infinity);
     return at(
       pelvisLimit(
-        AutoMovieEngineVector3.subtract(
+        AutoMovieCoreVector3.subtract(
           free.hips,
-          body.rest[AutoMovieEngineBoneIndex.hips]!,
+          body.rest[AutoMovieCoreBoneIndex.hips]!,
         ),
         entry.yaw,
         { left: feet.left.ankle, right: feet.right.ankle },
@@ -292,9 +292,9 @@ export function sprintStartSet(
     return 90 + (Math.atan2(from.v - to.v, to.u - from.u) * 180) / Math.PI;
   }
   function placed(chain: ISprintSetChain): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       { ...wrists, y: chain.shoulders.v },
-      AutoMovieEngineVector3.scale(forward, chain.shoulders.u - wristPlane.u),
+      AutoMovieCoreVector3.scale(forward, chain.shoulders.u - wristPlane.u),
     );
   }
 
@@ -302,14 +302,14 @@ export function sprintStartSet(
   // spine, so its hip-to-shoulders length and direction at that tilt are
   // read back once, the chain set again on that length and the tilt turned
   // by the direction's difference: the fit starts at the measured set.
-  const rested: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    AutoMovieEngineVector3.prepareLerp(
-      body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!,
-      body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!,
+  const rested: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+    AutoMovieCoreVector3.prepareLerp(
+      body.rest[AutoMovieCoreBoneIndex.leftUpperArm]!,
+      body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!,
     )(0.5),
-    AutoMovieEngineVector3.prepareLerp(
-      body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!,
-      body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!,
+    AutoMovieCoreVector3.prepareLerp(
+      body.rest[AutoMovieCoreBoneIndex.leftUpperLeg]!,
+      body.rest[AutoMovieCoreBoneIndex.rightUpperLeg]!,
     )(0.5),
   );
   const first: ReturnType<typeof solve> = solve(Math.hypot(rested.y, rested.z));

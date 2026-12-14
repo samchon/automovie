@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -64,15 +64,15 @@ export function prepareHumanReachEffectorFrame(
   // `AttachedBody::computeTransform`).
   const turn: IAutoMovieQuaternion = goal.offset?.rotation ?? IDENTITY;
   const local: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineVector3.subtract(
+    position: AutoMovieCoreVector3.subtract(
       goal.offset?.position ?? ZERO,
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineQuaternion.rotateVector(turn, approach),
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreQuaternion.rotateVector(turn, approach),
         props.back,
       ),
     ),
     rotation: contact
-      ? AutoMovieEngineQuaternion.multiply(turn, HUMAN_REACH_OPPOSED)
+      ? AutoMovieCoreQuaternion.multiply(turn, HUMAN_REACH_OPPOSED)
       : turn,
   };
   const contactTime: number = context.offset + props.contact;
@@ -85,12 +85,12 @@ export function prepareHumanReachEffectorFrame(
   );
   function locate(frame: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
     return {
-      position: AutoMovieEngineVector3.add(
+      position: AutoMovieCoreVector3.add(
         frame.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, local.position),
+        AutoMovieCoreQuaternion.rotateVector(frame.rotation, local.position),
       ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(frame.rotation, local.rotation),
+      rotation: AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(frame.rotation, local.rotation),
       ),
     };
   }

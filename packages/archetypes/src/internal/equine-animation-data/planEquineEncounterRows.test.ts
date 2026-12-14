@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineEncounterCue } from "../../animals/AutoMovieArchetypeEquineEncounterCue";
@@ -19,7 +19,7 @@ describe("planEquineEncounterRows", (): void => {
   const body = requireArchetypeFixture(prepareEquineBodyPose(horse));
   const nowhere: IAutoMovieVector3 = { x: Number.NaN, y: Number.NaN, z: Number.NaN };
   const start: IEquineStanceRowsState = {
-    trunk: { rotation: AutoMovieEngineQuaternion.identity(), translation: { x: 0, y: 0, z: 0 } },
+    trunk: { rotation: AutoMovieCoreQuaternion.identity(), translation: { x: 0, y: 0, z: 0 } },
     anchors: {
       leftFore: body.chains.leftFore[4] ?? nowhere,
       rightFore: body.chains.rightFore[4] ?? nowhere,
@@ -29,14 +29,14 @@ describe("planEquineEncounterRows", (): void => {
   };
   const phases = { from: 0, entry: 0.5, hold: 1, exit: 0.5 };
   const mid = (a: IAutoMovieVector3 | undefined, b: IAutoMovieVector3 | undefined): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(a ?? nowhere, b ?? nowhere), 0.5);
+    AutoMovieCoreVector3.scale(AutoMovieCoreVector3.add(a ?? nowhere, b ?? nowhere), 0.5);
   /** The rotation's angle, degrees. */
   const degrees = (rotation: { w: number }): number => (2 * Math.acos(Math.min(1, Math.abs(rotation.w))) * 180) / Math.PI;
   const flat = (limb: "leftFore" | "rightFore" | "leftHind" | "rightHind"): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.subtract(body.chains[limb][4] ?? nowhere, body.chains[limb][3] ?? nowhere);
+    AutoMovieCoreVector3.subtract(body.chains[limb][4] ?? nowhere, body.chains[limb][3] ?? nowhere);
 
   describe("a strike", (): void => {
-    const contact = { point: AutoMovieEngineVector3.add(start.anchors.leftFore, { x: 0, y: 1.2, z: 0.6 }), normal: { x: 0, y: 0, z: -1 } };
+    const contact = { point: AutoMovieCoreVector3.add(start.anchors.leftFore, { x: 0, y: 1.2, z: 0.6 }), normal: { x: 0, y: 0, z: -1 } };
     const cue: AutoMovieArchetypeEquineEncounterCue.IStrike = { kind: "strike", side: "left", ...contact, ...phases };
     const plan = planEquineEncounterRows(body, start, cue);
     const hips: IAutoMovieVector3 = mid(body.chains.leftHind[0], body.chains.rightHind[0]);
@@ -55,7 +55,7 @@ describe("planEquineEncounterRows", (): void => {
       assert.ok(Math.abs(Math.abs(pose.trunk.rotation.w) - 1) <= 1e-12);
       const striking = pose.limbs.leftFore;
       assert.ok(striking.kind === "placed");
-      assert.ok(AutoMovieEngineVector3.distance(striking.anchor, start.anchors.leftFore) <= 1e-12);
+      assert.ok(AutoMovieCoreVector3.distance(striking.anchor, start.anchors.leftFore) <= 1e-12);
       const tucked = pose.limbs.rightFore;
       assert.ok(tucked.kind === "folded");
       assert.equal(tucked.turns.length, 4);
@@ -65,12 +65,12 @@ describe("planEquineEncounterRows", (): void => {
     test("rears about the hips onto the contact, the other fore tucked", (): void => {
       const pose = plan.goal(1);
       assert.ok(Math.abs(degrees(pose.trunk.rotation) - EQUINE_ENCOUNTER_STRIKE_PITCH) <= 1e-9);
-      assert.ok(AutoMovieEngineVector3.distance(pointEquineBodyPose(pose.trunk, hips), hips) <= 1e-9);
+      assert.ok(AutoMovieCoreVector3.distance(pointEquineBodyPose(pose.trunk, hips), hips) <= 1e-9);
       const striking = pose.limbs.leftFore;
       assert.ok(striking.kind === "placed" && striking.direction !== undefined);
-      assert.ok(AutoMovieEngineVector3.distance(striking.anchor, contact.point) <= 1e-12);
+      assert.ok(AutoMovieCoreVector3.distance(striking.anchor, contact.point) <= 1e-12);
       // The hoof's sole presses against the surface: the terminal bar points into it.
-      assert.ok(AutoMovieEngineVector3.distance(striking.direction, { x: 0, y: 0, z: AutoMovieEngineVector3.length(flat("leftFore")) }) <= 1e-12);
+      assert.ok(AutoMovieCoreVector3.distance(striking.direction, { x: 0, y: 0, z: AutoMovieCoreVector3.length(flat("leftFore")) }) <= 1e-12);
       const tucked = pose.limbs.rightFore;
       assert.ok(tucked.kind === "folded");
       assert.deepEqual(tucked.turns, [...EQUINE_ENCOUNTER_TUCK]);
@@ -83,8 +83,8 @@ describe("planEquineEncounterRows", (): void => {
   });
 
   describe("a kick", (): void => {
-    const left = { point: AutoMovieEngineVector3.add(start.anchors.leftHind, { x: 0, y: 0.8, z: -0.7 }), normal: { x: 0, y: 0, z: 1 } };
-    const right = { point: AutoMovieEngineVector3.add(start.anchors.rightHind, { x: 0, y: 0.8, z: -0.7 }), normal: { x: 0, y: 0, z: 1 } };
+    const left = { point: AutoMovieCoreVector3.add(start.anchors.leftHind, { x: 0, y: 0.8, z: -0.7 }), normal: { x: 0, y: 0, z: 1 } };
+    const right = { point: AutoMovieCoreVector3.add(start.anchors.rightHind, { x: 0, y: 0.8, z: -0.7 }), normal: { x: 0, y: 0, z: 1 } };
     const cue: AutoMovieArchetypeEquineEncounterCue.IKick = { kind: "kick", hooves: { left, right }, ...phases };
     const plan = planEquineEncounterRows(body, start, cue);
     const shoulders: IAutoMovieVector3 = mid(body.chains.leftFore[0], body.chains.rightFore[0]);
@@ -100,11 +100,11 @@ describe("planEquineEncounterRows", (): void => {
     test("pitches the haunches up about the shoulders onto both contacts, the fores planted", (): void => {
       const pose = plan.goal(1);
       assert.ok(Math.abs(degrees(pose.trunk.rotation) - EQUINE_ENCOUNTER_KICK_PITCH) <= 1e-9);
-      assert.ok(AutoMovieEngineVector3.distance(pointEquineBodyPose(pose.trunk, shoulders), shoulders) <= 1e-9);
+      assert.ok(AutoMovieCoreVector3.distance(pointEquineBodyPose(pose.trunk, shoulders), shoulders) <= 1e-9);
       const [leftHind, rightHind] = [pose.limbs.leftHind, pose.limbs.rightHind];
       assert.ok(leftHind.kind === "placed" && rightHind.kind === "placed");
-      assert.ok(AutoMovieEngineVector3.distance(leftHind.anchor, left.point) <= 1e-12);
-      assert.ok(AutoMovieEngineVector3.distance(rightHind.anchor, right.point) <= 1e-12);
+      assert.ok(AutoMovieCoreVector3.distance(leftHind.anchor, left.point) <= 1e-12);
+      assert.ok(AutoMovieCoreVector3.distance(rightHind.anchor, right.point) <= 1e-12);
       for (const limb of ["leftFore", "rightFore"] satisfies ("leftFore" | "rightFore")[]) {
         const planted = pose.limbs[limb];
         assert.ok(planted.kind === "placed");

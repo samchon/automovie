@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -152,7 +152,7 @@ async function fixture(turn: boolean = false) {
           map() {
             report.samples.push(time);
             const bones: (IAutoMovieResolvedBone | undefined)[] = [];
-            bones[AutoMovieEngineBoneIndex[hand]] = {
+            bones[AutoMovieCoreBoneIndex[hand]] = {
               bone: hand,
               localRotation: { x: 0, y: 0, z: 0, w: 1 },
               worldPosition: {

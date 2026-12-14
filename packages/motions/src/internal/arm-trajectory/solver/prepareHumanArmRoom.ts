@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -63,12 +63,12 @@ export function prepareHumanArmRoom(
   const upper: AutoMovieHumanoidBone = `${side}UpperArm`;
   const lower: AutoMovieHumanoidBone = `${side}LowerArm`;
   const hand: AutoMovieHumanoidBone = `${side}Hand`;
-  const elbow: number = AutoMovieEngineBoneIndex[lower];
-  const wrist: number = AutoMovieEngineBoneIndex[hand];
+  const elbow: number = AutoMovieCoreBoneIndex[lower];
+  const wrist: number = AutoMovieCoreBoneIndex[hand];
 
   // The bones the arm's joints move: the shoulder's subtree.
   function subtree(bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone[] {
-    const children = body.topology.children[AutoMovieEngineBoneIndex[bone]];
+    const children = body.topology.children[AutoMovieCoreBoneIndex[bone]];
     return [
       bone,
       ...[...(children ?? [])]
@@ -171,7 +171,7 @@ export function prepareHumanArmRoom(
       IAutoMovieMotionHumanBody["poseResolution"]["preparePose"]
     > = body.poseResolution.preparePose(pose, moved);
     const movedIndices: readonly number[] = moved
-      .map((bone: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[bone])
+      .map((bone: AutoMovieHumanoidBone): number => AutoMovieCoreBoneIndex[bone])
       .filter((index: number): boolean => base[index] !== undefined);
     const scratchEdits: IAutoMovieJointPose[] = carriedBones.map(
       (bone: AutoMovieHumanoidBone): IAutoMovieJointPose => ({

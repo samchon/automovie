@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
 import { strict as assert } from "node:assert";
 
 import { requireSceneResult } from "./requireSceneResult";
@@ -25,11 +25,11 @@ function read({ composition, performance }: checkSceneTakes.IPlayed): void {
     const unloaded = requireSceneResult(performance.time({ of: "aided-walk", event: `aidUnload${station}` }));
     assert(planted < loaded && loaded < unloaded, `station ${station} plants before bearing`);
     const tip = aidAt(planted)("tip").pose.translation;
-    assert(Math.abs(tip.y) <= AutoMovieEngineFilmTolerance.SITE, `station ${station} plants on the floor`);
+    assert(Math.abs(tip.y) <= AutoMovieCoreFilmTolerance.SITE, `station ${station} plants on the floor`);
     const stationary = pose(planted).position;
     const middle = (loaded + unloaded) / 2;
     for (const time of [loaded, middle, unloaded])
-      assert(AutoMovieEngineVector3.distance(pose(time).position, stationary) <= AutoMovieEngineFilmTolerance.SITE);
+      assert(AutoMovieCoreVector3.distance(pose(time).position, stationary) <= AutoMovieCoreFilmTolerance.SITE);
     const share = (middle - action.offset) / action.motion.end;
     assert(action.motion.contacts.some(({ start, end, support }) =>
       start <= share && share < end && support.kind === "prop" && support.subject === "aid",

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEnginePhysicalHullFaces } from "@automovie/engine";
+import { AutoMovieCorePhysicalHullFaces } from "@automovie/core";
 import type { IAutoMoviePhysicalShapeHull, IAutoMovieVector3 } from "@automovie/interface";
 
 import { reflectedHull } from "./reflectedHull";
@@ -19,7 +19,7 @@ function shape(hull: boolean): IAutoMoviePhysicalShapeHull {
     kind: "hull",
     transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
     points: POINTS,
-    ...(hull ? { hull: AutoMovieEnginePhysicalHullFaces.build(POINTS) } : {}),
+    ...(hull ? { hull: AutoMovieCorePhysicalHullFaces.build(POINTS) } : {}),
   };
 }
 

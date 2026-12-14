@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  type AutoMovieEnginePhysics,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  type AutoMovieCorePhysics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -65,12 +65,12 @@ export function prepareHumanArmOvershoot(
       return {
         s,
 
-        // The skin may press its depth (`AutoMovieEngineFilmTolerance.SELF`)
+        // The skin may press its depth (`AutoMovieCoreFilmTolerance.SELF`)
         // into a surface anywhere along the forearm, as the contact verdicts
         // allow, and no deeper.
         needed: Math.max(
           radius * (1 - s),
-          radius - AutoMovieEngineFilmTolerance.SELF,
+          radius - AutoMovieCoreFilmTolerance.SELF,
         ),
       };
     },
@@ -148,7 +148,7 @@ function prepareCandidates(
     centre === undefined || hint === undefined
       ? Infinity
       : own(hint, centre, out) - radius;
-  const pressed: number = radius - AutoMovieEngineFilmTolerance.SELF;
+  const pressed: number = radius - AutoMovieCoreFilmTolerance.SELF;
   const shapes: readonly IShapeReader[] = room.shapes.map(
     (shape: IHumanArmOvershootRoomShape): IShapeReader => ({
       shape,
@@ -219,7 +219,7 @@ function prepareCandidates(
           if (gap > MARGIN) continue;
           if (
             gap >= -MARGIN &&
-            AutoMovieEngineMath.closestPointsBetweenSegments(
+            AutoMovieCoreMath.closestPointsBetweenSegments(
               elbow,
               wrist,
               bc,
@@ -288,7 +288,7 @@ interface IShapeReader {
   /**
    * Its distance to a segment.
    */
-  distance: AutoMovieEnginePhysics.SegmentDistance;
+  distance: AutoMovieCorePhysics.SegmentDistance;
 
   /**
    * Whether a point lies beyond a bound outside its framed shape.

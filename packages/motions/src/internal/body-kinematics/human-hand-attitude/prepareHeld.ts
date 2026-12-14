@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -69,12 +69,12 @@ export function prepareHeld(
   const left: boolean = side === "left";
   const { upper, lower, hand }: IArmBones = left ? LEFT : RIGHT;
   const requested: readonly AutoMovieHumanoidBone[] = [upper, lower, hand];
-  const upperAt: number = AutoMovieEngineBoneIndex[upper];
-  const lowerAt: number = AutoMovieEngineBoneIndex[lower];
-  const handAt: number = AutoMovieEngineBoneIndex[hand];
+  const upperAt: number = AutoMovieCoreBoneIndex[upper];
+  const lowerAt: number = AutoMovieCoreBoneIndex[lower];
+  const handAt: number = AutoMovieCoreBoneIndex[hand];
   const readWrist: ReturnType<typeof prepareWrist> = prepareWrist(body, hand);
   const clampForearm: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
-    AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
+    AutoMovieCoreKinematics.prepareClampJointToSkeletonOf(
       lower,
       body.skeleton,
     );
@@ -139,17 +139,17 @@ export function prepareHeld(
 
   // What the wrist leaves of the turn about the forearm's length.
     const shown: IAutoMovieResolvedBones = bones(written(forearm, first));
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
+    const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(
         shown[handAt]!.worldPosition,
         shown[lowerAt]!.worldPosition,
       ),
     );
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       shown[handAt]!.worldRotation,
     );
     const residual: number = twist2(
-      AutoMovieEngineQuaternion.multiply(rotation, turn),
+      AutoMovieCoreQuaternion.multiply(rotation, turn),
       along,
     );
     if (Math.abs(residual) <= 1e-3) return written(forearm, first);
@@ -160,7 +160,7 @@ export function prepareHeld(
       written([forearm[0], forearm[1], forearm[2] + 1], first),
     );
     const rate: number = twist2(
-      AutoMovieEngineQuaternion.multiply(nudged[handAt]!.worldRotation, turn),
+      AutoMovieCoreQuaternion.multiply(nudged[handAt]!.worldRotation, turn),
       along,
     );
     if (Math.abs(rate) <= 1e-6) return written(forearm, first);

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -23,7 +23,7 @@ export function contactsBallBuild(
   diameter: number,
   high: number,
 ): void {
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     high / 2,
     0,
@@ -34,8 +34,8 @@ export function contactsBallBuild(
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
       centre,
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: diameter > BALL_BUILD_TWO_HANDS ? "two-hand" : "power",
@@ -45,7 +45,7 @@ export function contactsBallBuild(
     id: "top",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, high, 0),
+      AutoMovieCoreVector3.create(0, high, 0),
     ),
     extent: null,
   });

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanWeapon,
   IAutoMovieVector3,
@@ -21,10 +21,10 @@ export function landing(
   if (outcome.type === "miss")
     return { ...tangent, y: outcome.clearance + Math.abs(normal) };
   if (outcome.type === "feint")
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       tangent,
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.normalize(through),
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.normalize(through),
         -(1 - outcome.share) * travel,
       ),
     );
@@ -37,8 +37,8 @@ export function landing(
     run <= 1e-9
       ? { x: 1, y: 0, z: 0 }
       : { x: -through.z / run, y: 0, z: through.x / run };
-  return AutoMovieEngineVector3.add(
+  return AutoMovieCoreVector3.add(
     tangent,
-    AutoMovieEngineVector3.scale(across, width),
+    AutoMovieCoreVector3.scale(across, width),
   );
 }

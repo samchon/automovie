@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
@@ -23,18 +23,18 @@ export function computeHumanEyeChamberShift(
   skinMap: (point: AutoMovieVector3Tuple) => AutoMovieVector3Tuple,
   headForward: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple {
-  if (AutoMovieEngineSolidVector.norm(headForward) === 0)
+  if (AutoMovieCoreSolidVector.norm(headForward) === 0)
     throw new Error("eye chamber shift requires non-zero headForward vector");
-  const apexShift: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+  const apexShift: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
     skinMap(apex),
     apex,
   );
-  const lensShift: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+  const lensShift: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
     skinMap(lens),
     lens,
   );
-  return AutoMovieEngineSolidVector.dot(apexShift, headForward) <=
-    AutoMovieEngineSolidVector.dot(lensShift, headForward)
+  return AutoMovieCoreSolidVector.dot(apexShift, headForward) <=
+    AutoMovieCoreSolidVector.dot(lensShift, headForward)
     ? apexShift
     : lensShift;
 }

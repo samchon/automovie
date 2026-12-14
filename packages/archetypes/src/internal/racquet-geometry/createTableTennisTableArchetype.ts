@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -35,23 +35,23 @@ export function createTableTennisTableArchetype(
   const leg: number = 0.05;
   builder.box(
     "top",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       TABLE_TENNIS_TABLE_WIDTH,
       top,
       TABLE_TENNIS_TABLE_LENGTH,
     ),
-    AutoMovieEngineVector3.create(0, TABLE_TENNIS_TABLE_HEIGHT - top / 2, 0),
+    AutoMovieCoreVector3.create(0, TABLE_TENNIS_TABLE_HEIGHT - top / 2, 0),
     { color: "#1d4f8f" },
   );
   builder.box(
     "net",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       TABLE_TENNIS_TABLE_WIDTH +
         2 * TABLE_TENNIS_TABLE_NET,
       TABLE_TENNIS_TABLE_NET,
       0.004,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       TABLE_TENNIS_TABLE_HEIGHT +
         TABLE_TENNIS_TABLE_NET / 2,
@@ -63,12 +63,12 @@ export function createTableTennisTableArchetype(
     for (const z of [-1, 1])
       builder.box(
         `leg-${x < 0 ? "left" : "right"}-${z < 0 ? "near" : "far"}`,
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           leg,
           TABLE_TENNIS_TABLE_HEIGHT - top,
           leg,
         ),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           x * (TABLE_TENNIS_TABLE_WIDTH / 2 - 2 * leg),
           (TABLE_TENNIS_TABLE_HEIGHT - top) / 2,
           z * (TABLE_TENNIS_TABLE_LENGTH / 2 - 2 * leg),
@@ -79,7 +79,7 @@ export function createTableTennisTableArchetype(
     id: "surface",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, TABLE_TENNIS_TABLE_HEIGHT, 0),
+      AutoMovieCoreVector3.create(0, TABLE_TENNIS_TABLE_HEIGHT, 0),
     ),
     extent: null,
     width: TABLE_TENNIS_TABLE_WIDTH,
@@ -89,7 +89,7 @@ export function createTableTennisTableArchetype(
     id: "net",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         TABLE_TENNIS_TABLE_HEIGHT +
           TABLE_TENNIS_TABLE_NET,
@@ -106,7 +106,7 @@ export function createTableTennisTableArchetype(
       id,
       kind: "socket",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           0,
           TABLE_TENNIS_TABLE_HEIGHT,
           z,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineProductionValidation } from "@automovie/engine";
+import { AutoMovieCoreProductionValidation } from "@automovie/core";
 import type {
   IAutoMovieConstraintValidation,
   IAutoMovieError,
@@ -27,7 +27,7 @@ export function placeEnvironmentSpace(
   local: IAutoMovieSpace,
   frame: IAutoMovieTransform,
 ): IAutoMovieResult<IAutoMovieSpace, IAutoMovieError, IAutoMovieSpace | null> {
-  const report: IAutoMovieConstraintValidation = AutoMovieEngineProductionValidation.validateSpace(
+  const report: IAutoMovieConstraintValidation = AutoMovieCoreProductionValidation.validateSpace(
     { space: local },
   );
   const warnings: IAutoMovieError[] = [...(report.warnings ?? [])];

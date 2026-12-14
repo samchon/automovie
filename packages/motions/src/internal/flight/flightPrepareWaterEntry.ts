@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -37,7 +37,7 @@ export function flightPrepareWaterEntry(
   const velocity: IAutoMovieVector3 = { ...props.velocity };
   const ankleHeight: number =
     (entry.feet.left.ankle.y + entry.feet.right.ankle.y) / 2 -
-    body.rest[AutoMovieEngineBoneIndex.leftFoot]!.y;
+    body.rest[AutoMovieCoreBoneIndex.leftFoot]!.y;
   const surface = waterEntrySupport(context, support);
   if (!surface.success) return surface;
   const height = surface.value;
@@ -46,7 +46,7 @@ export function flightPrepareWaterEntry(
     !entry.feet.right.planted ||
     entry.posture.root.y <= water ||
     height <= water ||
-    Math.abs(ankleHeight - height) > AutoMovieEngineFilmTolerance.SITE
+    Math.abs(ankleHeight - height) > AutoMovieCoreFilmTolerance.SITE
   )
     return withContactWarnings(refuseHumanMotion({
       kind: "base",
@@ -57,7 +57,7 @@ export function flightPrepareWaterEntry(
         "a dive leaves a level support above water from two planted feet",
       fix: "stage both feet on the declared launch support above water",
     }, entry.time, entry.posture.root), surface);
-  const gravity: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
+  const gravity: number = props.gravity ?? AutoMovieCoreGravity.STANDARD;
   const downward = admitHumanNumericRange("gravity", gravity, {
     kind: "range",
     minimum: 0,
@@ -104,25 +104,25 @@ export function flightPrepareWaterEntry(
   const origin: IAutoMovieResolvedBones = launchAt(assemble(takeoff).pose);
   const markers: IAutoMovieResolvedBones = shapeAt(assemble(shape).pose);
   const launchHips: IAutoMovieVector3 =
-    origin[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    origin[AutoMovieCoreBoneIndex.hips]!.worldPosition;
   const shapeHips: IAutoMovieVector3 =
-    markers[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    markers[AutoMovieCoreBoneIndex.hips]!.worldPosition;
   const left: IAutoMovieVector3 =
-    markers[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
+    markers[AutoMovieCoreBoneIndex.leftHand]!.worldPosition;
   const right: IAutoMovieVector3 =
-    markers[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+    markers[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
   const hand: IAutoMovieMotionHumanFlight.IWaterEntryPrepared["hand"] =
     left.y <= right.y ? "leftHand" : "rightHand";
   const wrist: IAutoMovieVector3 = hand === "leftHand" ? left : right;
   if (
     Math.min(
-      origin[AutoMovieEngineBoneIndex.leftHand]!.worldPosition.y,
-      origin[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y,
+      origin[AutoMovieCoreBoneIndex.leftHand]!.worldPosition.y,
+      origin[AutoMovieCoreBoneIndex.rightHand]!.worldPosition.y,
     ) <= water ||
     wrist.y >= Math.min(
-      markers[AutoMovieEngineBoneIndex.head]!.worldPosition.y,
-      markers[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition.y,
-      markers[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition.y,
+      markers[AutoMovieCoreBoneIndex.head]!.worldPosition.y,
+      markers[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition.y,
+      markers[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition.y,
     )
   )
     return withContactWarnings(refuseHumanMotion({
@@ -153,10 +153,10 @@ export function flightPrepareWaterEntry(
   const displacement: (time: number) => IAutoMovieVector3 =
     prepareDisplacement(release, velocity, gravity);
   function hipsAt(at: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(launchHips, displacement(at));
+    return AutoMovieCoreVector3.add(launchHips, displacement(at));
   }
   const hips: IAutoMovieVector3 = hipsAt(time);
-  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     hips,
     shapeHips,
   );
@@ -178,10 +178,10 @@ export function flightPrepareWaterEntry(
     time,
     bracket: { start: time, end: time },
     posture: prepareHumanPostureRawTranslated(shape)(
-      AutoMovieEngineVector3.add(shape.root, delta),
+      AutoMovieCoreVector3.add(shape.root, delta),
     ),
     hand,
-    point: AutoMovieEngineVector3.add(wrist, delta),
+    point: AutoMovieCoreVector3.add(wrist, delta),
     hips,
     velocity: { x: velocity.x, y: -speed, z: velocity.z },
     event: { name: "waterEntry", time },

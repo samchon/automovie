@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEars } from "../../animals/AutoMovieArchetypeQuadrupedEars";
@@ -57,8 +57,8 @@ export function layQuadrupedHead<Id extends string, Dimension extends string>(
       primitiveMassArchetype({
         type: "capsule",
         radius: head.headRadius,
-        height: AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(head.nose, head.poll),
+        height: AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(head.nose, head.poll),
         ),
       });
     if (solid === null)

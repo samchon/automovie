@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieMotionHumanRun } from "@automovie/interface";
 
 import type { IRunBody } from "./IRunBody";
@@ -19,7 +19,7 @@ export function runSpeed(
 ): number {
   return Math.sqrt(
     runGait(pace ?? "run").froude *
-      AutoMovieEngineGravity.STANDARD *
+      AutoMovieCoreGravity.STANDARD *
       body.measure.hipHeight,
   );
 }

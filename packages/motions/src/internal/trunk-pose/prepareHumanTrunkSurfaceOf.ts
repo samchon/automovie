@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieResolvedBone,
@@ -14,8 +14,8 @@ export function prepareHumanTrunkSurfaceOf(
   frame: IAutoMovieHumanoidSurfaces.IFrame,
 ): (bone: IAutoMovieResolvedBone) => IHumanTrunkSurface {
   const place: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
     frame,
   );
   return (bone: IAutoMovieResolvedBone): IHumanTrunkSurface => {

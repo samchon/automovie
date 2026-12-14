@@ -1,9 +1,9 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  type AutoMovieEnginePhysicsFaceContactTypes,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+  type AutoMovieCorePhysicsFaceContactTypes,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieGeometryError,
@@ -112,7 +112,7 @@ export function prepareQuadrupedFootingArchetype(
   for (const pole of poles) {
     name(pole.id);
     if (
-      AutoMovieEngineVector3.distance(pole.from, pole.to) <= 0 ||
+      AutoMovieCoreVector3.distance(pole.from, pole.to) <= 0 ||
       pole.radius <= 0
     )
       errors.push(refusal(
@@ -267,7 +267,7 @@ export function prepareQuadrupedFootingArchetype(
   ): QuadrupedFootingSolidCheck {
     const lowest: ReturnType<typeof prepareQuadrupedRestFloor> =
       prepareQuadrupedRestFloor(part, cells);
-    const solid: AutoMovieEnginePhysicsFaceContactTypes.Shape | undefined =
+    const solid: AutoMovieCorePhysicsFaceContactTypes.Shape | undefined =
       solidQuadrupedFootingClip(part, cells);
     const patches: readonly IQuadrupedFootingPatch[] = surfaces.map(
       ({ plane, frame, clearance }: IQuadrupedFootingSurface): IQuadrupedFootingPatch => ({
@@ -277,10 +277,10 @@ export function prepareQuadrupedFootingArchetype(
         depth: plane.yield?.depth ?? 0,
       }),
     );
-    const distanceAt: ((pose: IAutoMovieRigidTransform) => AutoMovieEnginePhysics.SegmentDistance) | undefined =
+    const distanceAt: ((pose: IAutoMovieRigidTransform) => AutoMovieCorePhysics.SegmentDistance) | undefined =
       poles.length === 0
         ? undefined
-        : AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+        : AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(
             QuadrupedObstacleShape(part, cells),
           );
     return (world: IAutoMovieTransform): IAutoMovieArchetypeError | undefined => {
@@ -291,7 +291,7 @@ export function prepareQuadrupedFootingArchetype(
       };
       const roundoff: number =
           256 * Number.EPSILON *
-          Math.max(1, AutoMovieEngineVector3.length(world.translation));
+          Math.max(1, AutoMovieCoreVector3.length(world.translation));
       for (const { plane, frame, clearance, depth } of patches)
           if (
             overlaps(plane) &&
@@ -302,7 +302,7 @@ export function prepareQuadrupedFootingArchetype(
               `Actual ${part.id} enters named surface ${plane.id}.`,
               plane.id,
             );
-      const distance: AutoMovieEnginePhysics.SegmentDistance | undefined =
+      const distance: AutoMovieCorePhysics.SegmentDistance | undefined =
           distanceAt?.(pose);
       if (distance !== undefined)
           for (const pole of poles)
@@ -343,9 +343,9 @@ export function prepareQuadrupedFootingArchetype(
           success: true,
           value: {
             ...result,
-            rotation: AutoMovieEngineQuaternion.multiply(
+            rotation: AutoMovieCoreQuaternion.multiply(
               rotateBetweenUnitDirections(
-                AutoMovieEngineQuaternion.rotateVector(rotation, UP),
+                AutoMovieCoreQuaternion.rotateVector(rotation, UP),
                 result.normal,
               ),
               rotation,

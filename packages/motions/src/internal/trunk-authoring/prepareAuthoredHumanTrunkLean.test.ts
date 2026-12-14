@@ -2,10 +2,10 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -59,9 +59,9 @@ describe("prepareAuthoredHumanTrunkLean", async () => {
   const flexion = (posture: IAutoMovieMotionHumanPosture, bone: "spine" | "chest"): number =>
     (posture.joints[bone]?.[0] ?? 0) - (entry.joints[bone]?.[0] ?? 0);
   const hips = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       posture.root,
-      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), body.rest[AutoMovieEngineBoneIndex.hips]!),
+      AutoMovieCoreQuaternion.rotateVector(humanPostureHeading(posture), body.rest[AutoMovieCoreBoneIndex.hips]!),
     );
 
   test("tips the pelvis alone with the hips share, keeping the hips over the floor point", () => {
@@ -110,8 +110,8 @@ describe("prepareAuthoredHumanTrunkLean", async () => {
   });
 
   test("tips about the planted ankles, keeping the root's distance and sagittal plane", () => {
-    const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(
+    const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(
         entry.limbs.leftLeg?.point ?? context.entry.feet.left.ankle,
         entry.limbs.rightLeg?.point ?? context.entry.feet.right.ankle,
       ),
@@ -120,7 +120,7 @@ describe("prepareAuthoredHumanTrunkLean", async () => {
     const tipped = lean({ toward: heading(0), angle: 5, share: "ankles" })(contact);
     assert.ok(nclose(tipped.pitch - entry.pitch, 5, 1e-9));
     assert.ok(
-      nclose(AutoMovieEngineVector3.distance(tipped.root, pivot), AutoMovieEngineVector3.distance(entry.root, pivot), 1e-9),
+      nclose(AutoMovieCoreVector3.distance(tipped.root, pivot), AutoMovieCoreVector3.distance(entry.root, pivot), 1e-9),
     );
     assert.ok(nclose(tipped.root.x, entry.root.x, 1e-9));
     // Both displayed feet stay planted.
@@ -128,7 +128,7 @@ describe("prepareAuthoredHumanTrunkLean", async () => {
     const feet = body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
     const [still, leaning] = [entry, tipped].map((posture) => feet.map(display(posture)));
     for (const foot of ["leftFoot", "rightFoot"] as const) {
-      const index: number = AutoMovieEngineBoneIndex[foot];
+      const index: number = AutoMovieCoreBoneIndex[foot];
       assert.ok(vclose(leaning![index]!.worldPosition, still![index]!.worldPosition, 1e-4));
     }
   });

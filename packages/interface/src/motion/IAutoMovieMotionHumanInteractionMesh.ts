@@ -12,7 +12,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * points coinciding or held at a fixed offset.
  *
  * - **Mesh.** The Delaunay tetrahedralization of the points
- *   (`AutoMovieEngineMath.tetrahedralizeDelaunay`, Bowyer-Watson on Qhull's joggled
+ *   (`AutoMovieCoreMath.tetrahedralizeDelaunay`, Bowyer-Watson on Qhull's joggled
  *   input). Its edges are the points' neighbourhoods.
  * - **Laplacian coordinates.** Each point's offset from the inverse-distance
  *   weighted mean of its neighbours, excluding bone edges so deformation does

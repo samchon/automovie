@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -39,10 +39,10 @@ export function prepareHumanWeaponStrikeTracking(
     prepareHumanFrame(context, target)();
   const launch: ReturnType<typeof frame.at> = frame.at(start);
   if (!launch.success) return launch;
-  const position: IAutoMovieVector3 = AutoMovieEngineVector3.copy(
+  const position: IAutoMovieVector3 = AutoMovieCoreVector3.copy(
     launch.value.position,
   );
-  const rotation: typeof launch.value.rotation = AutoMovieEngineQuaternion.copy(
+  const rotation: typeof launch.value.rotation = AutoMovieCoreQuaternion.copy(
     launch.value.rotation,
   );
   const priorTime: number = start - STRIKING_AIM_STEP;
@@ -73,7 +73,7 @@ export function prepareHumanWeaponStrikeTracking(
   };
   const times: readonly number[] = observations(timing);
   const points: Map<number, IAutoMovieVector3> = new Map([
-    [priorTime, AutoMovieEngineVector3.copy(prior.value.position)],
+    [priorTime, AutoMovieCoreVector3.copy(prior.value.position)],
     [start, position],
   ]);
   const warnings: IAutoMovieMotionError[] = [
@@ -85,7 +85,7 @@ export function prepareHumanWeaponStrikeTracking(
     const sample: ReturnType<typeof frame.at> = frame.at(at);
     if (!sample.success) return withContactWarnings(sample, { warnings });
     if (sample.warnings !== undefined) warnings.push(...sample.warnings);
-    points.set(at, AutoMovieEngineVector3.copy(sample.value.position));
+    points.set(at, AutoMovieCoreVector3.copy(sample.value.position));
   }
   const tracker: IAutoMovieMotionHumanStrikingAim.ITracker = strikingAimTrack(
     (t: number): IAutoMovieVector3 => points.get(t)!,
@@ -100,10 +100,10 @@ export function prepareHumanWeaponStrikeTracking(
     },
     corrections: tracker.units(time).filter(
       ({ displacement }: IAutoMovieSuperposeMinimumJerk.IUnit): boolean =>
-        !AutoMovieEngineVector3.equals(displacement, ZERO),
+        !AutoMovieCoreVector3.equals(displacement, ZERO),
     ),
     displacement: (): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(tracker.goal(time), tracker.planned),
+      AutoMovieCoreVector3.subtract(tracker.goal(time), tracker.planned),
     variations: reaction.uses,
   } };
 }

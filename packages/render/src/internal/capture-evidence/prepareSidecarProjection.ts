@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineDefaultKeypointBones,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineProjection,
-} from "@automovie/engine";
+  AutoMovieCoreDefaultKeypointBones,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreProjection,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMoviePose,
@@ -21,24 +21,24 @@ export function prepareSidecarProjection(
   placement: IAutoMovieTransform,
 ): (
   pose: IAutoMoviePose,
-  readView: () => AutoMovieEngineProjection.IPoseKeypointCamera,
+  readView: () => AutoMovieCoreProjection.IPoseKeypointCamera,
 ) => IAutoMoviePoseKeypoint[] {
   try {
     const topology: IAutoMovieSkeletonTopology =
-      AutoMovieEngineKinematics.indexSkeletonTopology(skeleton);
+      AutoMovieCoreKinematics.indexSkeletonTopology(skeleton);
     const joints: AutoMovieHumanoidBone[] =
-      AutoMovieEngineDefaultKeypointBones.filter(
+      AutoMovieCoreDefaultKeypointBones.filter(
         (bone: AutoMovieHumanoidBone): boolean =>
           topology.reachableBones.includes(bone),
       );
-    const resolve = AutoMovieEngineKinematics.prepareResolvePoseMap(
+    const resolve = AutoMovieCoreKinematics.prepareResolvePoseMap(
       skeleton,
       undefined,
       undefined,
       topology,
       joints,
     );
-    const project = AutoMovieEngineProjection.prepareScenePoseKeypoints(
+    const project = AutoMovieCoreProjection.prepareScenePoseKeypoints(
       { joints },
       placement,
     );

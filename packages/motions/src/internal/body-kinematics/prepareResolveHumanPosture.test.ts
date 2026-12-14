@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -58,7 +58,7 @@ test("keeps a planted end joint on its goal while the pelvis sways", async () =>
   };
   const rest: IAutoMovieResolvedBones = poseBones(resolve(standing).pose);
   function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-    return rest[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+    return rest[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
   }
   const foot: IAutoMovieVector3 = at("leftFoot");
   const knee: IAutoMovieVector3 = at("leftLowerLeg");
@@ -98,7 +98,7 @@ test("keeps a planted end joint on its goal while the pelvis sways", async () =>
   // 1. The planted foot.
   assert.ok(swayed.every((bones: IAutoMovieResolvedBones): boolean =>
       vclose(
-        bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
+        bones[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition,
         foot,
         SLIP,
       ),
@@ -107,7 +107,7 @@ test("keeps a planted end joint on its goal while the pelvis sways", async () =>
   // 2. The held hand.
   assert.ok(swayed.every((bones: IAutoMovieResolvedBones): boolean =>
       vclose(
-        bones[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
+        bones[AutoMovieCoreBoneIndex.leftHand]!.worldPosition,
         held,
         SLIP,
       ),

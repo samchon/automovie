@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -42,39 +42,39 @@ export function prepareHumanMountPushTwist(
     if (goal.rotation === undefined) return null;
     const knee: IAutoMovieVector3 | null = kneeAt(hip, goal.point, goal.bend);
     if (knee === null) return null;
-    const leg: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const leg: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       knee,
       goal.point,
     );
-    if (AutoMovieEngineVector3.length(leg) < 1e-9) return null;
-    const shank: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(leg);
+    if (AutoMovieCoreVector3.length(leg) < 1e-9) return null;
+    const shank: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(leg);
   // The knee's hinge, signed as the foot's own lateral axis lies in a
   // straight leg whose knee points ahead.
-    const down: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(goal.point, hip),
+    const down: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(goal.point, hip),
     );
     const out: IAutoMovieVector3 = HumanMountPushSquare(
-      AutoMovieEngineVector3.subtract(goal.bend, hip),
+      AutoMovieCoreVector3.subtract(goal.bend, hip),
       down,
     )!;
     const hinge: IAutoMovieVector3 | null = HumanMountPushSquare(
-      AutoMovieEngineVector3.cross(out, down),
+      AutoMovieCoreVector3.cross(out, down),
       shank,
     );
     const lateral: IAutoMovieVector3 | null = HumanMountPushSquare(
-      AutoMovieEngineQuaternion.rotateVector(goal.rotation, LEFT),
+      AutoMovieCoreQuaternion.rotateVector(goal.rotation, LEFT),
       shank,
     );
     if (hinge === null || lateral === null) return null;
     return {
     degrees:
       Math.atan2(
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.cross(hinge, lateral),
+        AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.cross(hinge, lateral),
           shank,
         ),
-        AutoMovieEngineVector3.dot(hinge, lateral),
-      ) / AutoMovieEngineQuaternion.DEG2RAD,
+        AutoMovieCoreVector3.dot(hinge, lateral),
+      ) / AutoMovieCoreQuaternion.DEG2RAD,
     shank,
   };
   };

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -30,8 +30,8 @@ export function wickPracticalLightConstruction(
   builder.rod(
     "shaft",
     radius,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, length, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, length, 0),
     {
       color: kind === "candle" ? "#f4efe1" : "#6b4a2b",
     },
@@ -40,8 +40,8 @@ export function wickPracticalLightConstruction(
     builder.rod(
       "head",
       head / 2,
-      AutoMovieEngineVector3.create(0, length - head, 0),
-      AutoMovieEngineVector3.create(0, length, 0),
+      AutoMovieCoreVector3.create(0, length - head, 0),
+      AutoMovieCoreVector3.create(0, length, 0),
       {
         color: "#3a3330",
       },
@@ -51,9 +51,9 @@ export function wickPracticalLightConstruction(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, length / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, length / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: kind === "candle" ? "precision" : "power",
@@ -65,7 +65,7 @@ export function wickPracticalLightConstruction(
     kind: "socket",
     direction: "along",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, length, 0),
+      AutoMovieCoreVector3.create(0, length, 0),
     ),
     extent: null,
   });

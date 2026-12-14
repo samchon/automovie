@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeMovingWalkway } from "../../architecture/AutoMovieArchetypeMovingWalkway";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -36,15 +36,15 @@ export function beltMovingWalkwayArchetype(
     });
   builder.box(
     "band",
-    AutoMovieEngineVector3.create(width, MOVING_WALKWAY_PLATE, length),
-    AutoMovieEngineVector3.create(0, -MOVING_WALKWAY_PLATE / 2, length / 2),
+    AutoMovieCoreVector3.create(width, MOVING_WALKWAY_PLATE, length),
+    AutoMovieCoreVector3.create(0, -MOVING_WALKWAY_PLATE / 2, length / 2),
     { color: "#3a3f46" },
   );
   builder.affordance({
     id: "band",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, length / 2),
+      AutoMovieCoreVector3.create(0, 0, length / 2),
     ),
     extent: null,
     width,

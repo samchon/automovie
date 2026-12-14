@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -47,7 +47,7 @@ export function createShotArchetype(
     name: `${kind}'s shot`,
     draw,
   });
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     d.diameter / 2,
     0,
@@ -59,8 +59,8 @@ export function createShotArchetype(
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
       centre,
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",

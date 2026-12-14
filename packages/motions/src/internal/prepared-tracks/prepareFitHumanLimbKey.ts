@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -147,16 +147,16 @@ export function prepareFitHumanLimbKey(
           unit: "m" | "deg";
         }
         const bound: IBound | undefined =
-          shown.miss > AutoMovieEngineFilmTolerance.REFINEMENT
+          shown.miss > AutoMovieCoreFilmTolerance.REFINEMENT
             ? {
                 value: shown.miss,
-                maximum: AutoMovieEngineFilmTolerance.REFINEMENT,
+                maximum: AutoMovieCoreFilmTolerance.REFINEMENT,
                 unit: "m",
               }
-            : shown.degrees > AutoMovieEngineRomTolerance
+            : shown.degrees > AutoMovieCoreRomTolerance
               ? {
                   value: shown.degrees,
-                  maximum: AutoMovieEngineRomTolerance,
+                  maximum: AutoMovieCoreRomTolerance,
                   unit: "deg",
                 }
               : undefined;
@@ -238,14 +238,14 @@ export function prepareFitHumanLimbKey(
         goal.contact !== undefined &&
         goal.rotation !== undefined
       ) {
-        const anchor: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint({
+        const anchor: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint({
           position: goal.point,
           rotation: goal.rotation,
         })(goal.contact);
-        const actual: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(world)(
+        const actual: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(world)(
           goal.contact,
         );
-        if (AutoMovieEngineVector3.distance(anchor, actual) > AutoMovieEngineFilmTolerance.REFINEMENT) {
+        if (AutoMovieCoreVector3.distance(anchor, actual) > AutoMovieCoreFilmTolerance.REFINEMENT) {
           props.work?.({
             kind: "fit",
             operation: "prepareFitHumanLimbKeyContact",
@@ -270,7 +270,7 @@ export function prepareFitHumanLimbKey(
         wrist:
           key.frame === undefined
             ? world
-            : AutoMovieEngineRigidTransform.prepareRelative(key.frame)(world),
+            : AutoMovieCoreRigidTransform.prepareRelative(key.frame)(world),
         },
       };
     }
@@ -297,20 +297,20 @@ export function prepareFitHumanLimbKey(
   ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     const chain = body.chains[limb]!.chain;
     const length: number =
-      AutoMovieEngineVector3.distance(
-        body.rest[AutoMovieEngineBoneIndex[chain.upper]]!,
-        body.rest[AutoMovieEngineBoneIndex[chain.lower]]!,
+      AutoMovieCoreVector3.distance(
+        body.rest[AutoMovieCoreBoneIndex[chain.upper]]!,
+        body.rest[AutoMovieCoreBoneIndex[chain.lower]]!,
       ) +
-      AutoMovieEngineVector3.distance(
-        body.rest[AutoMovieEngineBoneIndex[chain.lower]]!,
-        body.rest[AutoMovieEngineBoneIndex[chain.effector]]!,
+      AutoMovieCoreVector3.distance(
+        body.rest[AutoMovieCoreBoneIndex[chain.lower]]!,
+        body.rest[AutoMovieCoreBoneIndex[chain.effector]]!,
       );
     const root: IAutoMovieVector3 = prepareFrameHumanBone(body, chain.upper)(
       body.poseResolution.read(key.pose),
     ).position;
-    const apart: number = AutoMovieEngineVector3.distance(root, goal.point);
+    const apart: number = AutoMovieCoreVector3.distance(root, goal.point);
     const axis: string = `keys[${index}].goal`;
-    if (apart > length + AutoMovieEngineFilmTolerance.REFINEMENT)
+    if (apart > length + AutoMovieCoreFilmTolerance.REFINEMENT)
       return refuseHumanMotion({
         kind: "reach",
         axis,

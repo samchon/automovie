@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareDrinkingShoulder } from "./prepareDrinkingShoulder";
@@ -19,9 +19,9 @@ function bones(
     worldPosition: { x: shoulder.x + offset.x, y: shoulder.y + offset.y, z: shoulder.z + offset.z },
   });
   const slots: { worldPosition: IAutoMovieVector3 }[] = [];
-  slots[AutoMovieEngineBoneIndex[`${side}UpperArm`]] = at({ x: 0, y: 0, z: 0 });
-  slots[AutoMovieEngineBoneIndex[`${side}LowerArm`]] = at(arm);
-  slots[AutoMovieEngineBoneIndex[`${side}UpperLeg`]] = at(hip);
+  slots[AutoMovieCoreBoneIndex[`${side}UpperArm`]] = at({ x: 0, y: 0, z: 0 });
+  slots[AutoMovieCoreBoneIndex[`${side}LowerArm`]] = at(arm);
+  slots[AutoMovieCoreBoneIndex[`${side}UpperLeg`]] = at(hip);
   return slots;
 }
 

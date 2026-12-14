@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanStrikingHeld,
@@ -48,7 +48,7 @@ export function prepareStrikingRollHand(
     context.body,
     tool.side,
   );
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(axis);
+  const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(axis);
   const aside: IAutoMovieVector3 = readStrikingRollHandAside(along);
   const runOf: ReturnType<typeof prepareStrikingRollHandRun> =
     prepareStrikingRollHandRun(along, aside);
@@ -63,9 +63,9 @@ export function prepareStrikingRollHand(
       tool,
       back,
       run,
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.prepareAxisAngle(run)(turn),
-        AutoMovieEngineVector3.cross(run, aside),
+      AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.prepareAxisAngle(run)(turn),
+        AutoMovieCoreVector3.cross(run, aside),
       ),
     );
   }

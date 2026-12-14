@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -54,7 +54,7 @@ describe("wipe", async () => {
       // withdrawal leaves the continuous motion negligible.
       const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
       const display = motionActionContext.prepareDisplay(body);
-      const elbow: number = AutoMovieEngineBoneIndex[`${hand}LowerArm`];
+      const elbow: number = AutoMovieCoreBoneIndex[`${hand}LowerArm`];
       const bones = (seconds: number) => display(read(seconds, [], undefined, wiping.entry.posture)).bones;
       const at = (seconds: number) => bones(seconds)[elbow]!.worldPosition;
       // The approach and the withdrawal pass the hip: no segment passes into
@@ -75,9 +75,9 @@ describe("wipe", async () => {
       const handover = at(strokeEnd);
       assert.ok(
         Math.max(
-          AutoMovieEngineVector3.distance(at(strokeEnd - step), handover),
-          AutoMovieEngineVector3.distance(handover, at(strokeEnd + step)),
-        ) <= AutoMovieEngineFilmTolerance.JUMP,
+          AutoMovieCoreVector3.distance(at(strokeEnd - step), handover),
+          AutoMovieCoreVector3.distance(handover, at(strokeEnd + step)),
+        ) <= AutoMovieCoreFilmTolerance.JUMP,
       );
     });
 

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -49,15 +49,15 @@ export function prepareApply(
   ): IAutoMovieMotionHumanPosture => {
     const frame: IAutoMovieRigidTransform = hull.frame(t);
     function world(point: IAutoMovieVector3): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         frame.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, point),
+        AutoMovieCoreQuaternion.rotateVector(frame.rotation, point),
       );
     }
     const root: IAutoMovieVector3 = world(local);
     const carrierTurn: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.multiply(frame.rotation, hull.inverse);
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      AutoMovieCoreQuaternion.multiply(frame.rotation, hull.inverse);
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       carrierTurn,
       humanPostureHeading(shape),
     );
@@ -77,7 +77,7 @@ export function prepareApply(
           posture,
           {
             ankle: world(foot),
-            rotation: AutoMovieEngineQuaternion.multiply(
+            rotation: AutoMovieCoreQuaternion.multiply(
               carrierTurn,
               enteredRotation,
             ),
@@ -93,9 +93,9 @@ export function prepareApply(
     ): IAutoMovieHumanLimbGoal {
       return {
         point: grip,
-        bend: AutoMovieEngineVector3.add(
+        bend: AutoMovieCoreVector3.add(
           grip,
-          AutoMovieEngineQuaternion.rotateVector(rotation, {
+          AutoMovieCoreQuaternion.rotateVector(rotation, {
             x: side === "left" ? 0.24 : -0.24,
             y: -0.18,
             z: -0.1,

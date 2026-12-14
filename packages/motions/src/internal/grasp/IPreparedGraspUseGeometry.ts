@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanGraspUse,
@@ -61,5 +61,5 @@ export interface IPreparedGraspUseGeometry {
    * Rotations by degrees about the asked line, or the surface's normal for an
    * `along` use.
    */
-  roll: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle>;
+  roll: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle>;
 }

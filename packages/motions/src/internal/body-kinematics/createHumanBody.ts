@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineSkeletonPose,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreHumanoidJointAxes,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematics,
+  AutoMovieCorePhysics,
+  AutoMovieCoreSkeletonPose,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSex,
   AutoMovieHumanSide,
@@ -84,11 +84,11 @@ export function createHumanBody(
   const rest: (IAutoMovieVector3 | undefined)[] = [];
   const bones: (IAutoMovieBone | undefined)[] = [];
   for (const bone of skeleton.bones) {
-    const index: number = AutoMovieEngineBoneIndex[bone.bone];
+    const index: number = AutoMovieCoreBoneIndex[bone.bone];
     const above: IAutoMovieVector3 =
       bone.parent === null
         ? origin
-        : rest[AutoMovieEngineBoneIndex[bone.parent]]!;
+        : rest[AutoMovieCoreBoneIndex[bone.parent]]!;
     rest[index] = {
       x: above.x + bone.rest.translation.x,
       y: above.y + bone.rest.translation.y,
@@ -100,22 +100,22 @@ export function createHumanBody(
   // built while measuring limb radii or surface rays is reused directly by
   // colliders and stance solves instead of being derived twice.
   const hulled: IAutoMoviePhysicalProfile =
-    AutoMovieEnginePhysics.attachPhysicalProfileHulls(profile);
+    AutoMovieCorePhysics.attachPhysicalProfileHulls(profile);
   const {
     measure,
     surfaces,
   }: Pick<IAutoMovieMotionHumanBody, CreateHumanBody> =
-    AutoMovieEngineKinematics.measureAutoMovieHumanoidBodyWithSurfaces(
+    AutoMovieCoreKinematics.measureAutoMovieHumanoidBodyWithSurfaces(
       skeleton,
       hulled,
     );
   const topology: IAutoMovieMotionHumanBody["topology"] =
-    AutoMovieEngineKinematics.indexSkeletonTopology(skeleton);
+    AutoMovieCoreKinematics.indexSkeletonTopology(skeleton);
   const poseResolution: IAutoMovieMotionHumanBody["poseResolution"] =
-    AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
+    AutoMovieCoreSkeletonPose.prepareSkeletonPoseResolution(
       skeleton,
-      AutoMovieEngineHumanoidJointAxes,
-      AutoMovieEngineHumanoidRestFrame,
+      AutoMovieCoreHumanoidJointAxes,
+      AutoMovieCoreHumanoidRestFrame,
       topology,
     );
   const chains: IAutoMovieMotionHumanBody["chains"] = prepareHumanBodyChains(
@@ -123,7 +123,7 @@ export function createHumanBody(
     poseResolution,
   );
   const massModel: IAutoMovieMotionHumanBody["massModel"] =
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFromRig(
+    AutoMovieCoreKinematics.resolveAutoMovieCenterOfMassFromRig(
       poseResolution,
       hulled,
     );
@@ -135,7 +135,7 @@ export function createHumanBody(
   const colliderBones: IAutoMovieMotionHumanBody["colliderBones"] =
     poseResolution.prepareBones(colliders.bones);
   const projection: IAutoMovieMotionHumanBody["projection"] =
-    AutoMovieEngineKinematics.prepareClampPose(skeleton);
+    AutoMovieCoreKinematics.prepareClampPose(skeleton);
   const settled: IAutoMovieMotionHumanBody["settled"] =
     humanSettledJoints(skeleton);
   const reads: IAutoMovieMotionHumanBody["reads"] = humanLimbReads(

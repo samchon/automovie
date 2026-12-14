@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieQuaternion,
@@ -18,7 +18,7 @@ describe("prepareFitHumanLegSwivel", async () => {
   test("fits a bent leg's branch and swivel deterministically and turns swivel when knee bend moves outward", () => {
     const fit = prepareFitHumanLegSwivel(body, "left");
     const hip: IAutoMovieVector3 = {
-      ...body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!,
+      ...body.rest[AutoMovieCoreBoneIndex.leftUpperLeg]!,
       y: 0.9,
     };
     const target: IAutoMovieVector3 = { x: hip.x, y: 0.25, z: hip.z + 0.05 };
@@ -29,7 +29,7 @@ describe("prepareFitHumanLegSwivel", async () => {
       { x: hip.x, y: 0.55, z: hip.z + 0.8 },
       IDENTITY,
     );
-    const outwardFoot = AutoMovieEngineQuaternion.prepareAxisAngle({
+    const outwardFoot = AutoMovieCoreQuaternion.prepareAxisAngle({
       x: 0,
       y: 1,
       z: 0,

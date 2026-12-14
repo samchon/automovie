@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanHand,
@@ -35,7 +35,7 @@ export function pressWristReader(
         fix: "press with a digit the hand has",
       });
     const drop: number = props.hover + press.travel;
-    const slope: number = AutoMovieEngineVector3.dot(digit.along, press.normal);
+    const slope: number = AutoMovieCoreVector3.dot(digit.along, press.normal);
     const tangentSquared: number =
       drop * drop * Math.max(0, 1 - slope * slope);
     const advance: number =
@@ -44,9 +44,9 @@ export function pressWristReader(
       Math.sqrt(Math.max(0, digit.length * digit.length - tangentSquared));
     return {
       success: true,
-      value: AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.addScaled(
-          AutoMovieEngineVector3.addScaled(
+      value: AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.addScaled(
+          AutoMovieCoreVector3.addScaled(
             press.point,
             press.normal,
             props.hover,

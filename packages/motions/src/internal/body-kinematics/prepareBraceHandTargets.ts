@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -61,27 +61,27 @@ export function prepareBraceHandTargets(
   const sternumBones: readonly AutoMovieHumanoidBone[] = [region.bone];
   const readSternum: IHumanPoseBones = preparePoseBones(body, sternumBones);
   const leftOffsets: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: AutoMovieEngineVector3.scale(left, m.shoulderHalfWidth * SPREAD),
-    right: AutoMovieEngineVector3.scale(
+    left: AutoMovieCoreVector3.scale(left, m.shoulderHalfWidth * SPREAD),
+    right: AutoMovieCoreVector3.scale(
       left,
       -1 * m.shoulderHalfWidth * SPREAD,
     ),
   };
-  const aheadOffset: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.scale(toward, reach),
+  const aheadOffset: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+    AutoMovieCoreVector3.scale(toward, reach),
     {
       x: 0,
       y: catching ? -RECEIVE * m.stature : 0,
       z: 0,
     },
   );
-  const regionAt: number = AutoMovieEngineBoneIndex[region.bone];
+  const regionAt: number = AutoMovieCoreBoneIndex[region.bone];
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body, sternumBones);
   const place: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
   > =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       region,
     );
   const hangs: Record<
@@ -102,8 +102,8 @@ export function prepareBraceHandTargets(
         side,
         surface: "palm",
         shape: "flat",
-        point: AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(sternum, leftOffsets[side]),
+        point: AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.add(sternum, leftOffsets[side]),
           aheadOffset,
         ),
         rotation: rotations[side],

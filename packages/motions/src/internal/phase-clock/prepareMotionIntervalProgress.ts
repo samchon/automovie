@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 import { prepareMotionIntervalLinear } from "./prepareMotionIntervalLinear";
 
@@ -14,7 +14,7 @@ export function prepareMotionIntervalProgress(
   end: number,
 ): (t: number) => number {
   const ratio: (t: number) => number = prepareMotionIntervalLinear(start, end);
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (t: number): number => share(ratio(t));
 }

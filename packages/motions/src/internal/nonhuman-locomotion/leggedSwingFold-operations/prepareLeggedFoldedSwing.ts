@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionChain,
   IAutoMovieQuaternion,
@@ -39,7 +39,7 @@ export function prepareLeggedFoldedSwing(
   const bent: number = bound.index;
   const upper: number = n - 4;
   const lower: number = n - 3;
-  const a: number = AutoMovieEngineVector3.length(chain[lower]!.rest.position);
+  const a: number = AutoMovieCoreVector3.length(chain[lower]!.rest.position);
   const twoBone: ReturnType<typeof prepareLeggedTwoBoneDynamic> =
     prepareLeggedTwoBoneDynamic(
       chain[upper]!,
@@ -58,23 +58,23 @@ export function prepareLeggedFoldedSwing(
   const k: IAutoMovieVector3 = bound.axis;
   // The turn of the bent link about its fixed flexion axis, by the angle.
   const flexed: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(k);
-  const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(chain[bent]!.rest.rotation),
+    AutoMovieCoreQuaternion.prepareAxisAngle(k);
+  const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(chain[bent]!.rest.rotation),
     u,
   );
-  const along: number = AutoMovieEngineVector3.dot(v, k);
-  const perpendicular: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const along: number = AutoMovieCoreVector3.dot(v, k);
+  const perpendicular: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     v,
-    AutoMovieEngineVector3.scale(k, along),
+    AutoMovieCoreVector3.scale(k, along),
   );
   const p: number =
-    AutoMovieEngineVector3.dot(u, u) +
-    AutoMovieEngineVector3.dot(v, v) +
-    2 * AutoMovieEngineVector3.dot(local, k) * along;
-  const q: number = 2 * AutoMovieEngineVector3.dot(local, perpendicular);
+    AutoMovieCoreVector3.dot(u, u) +
+    AutoMovieCoreVector3.dot(v, v) +
+    2 * AutoMovieCoreVector3.dot(local, k) * along;
+  const q: number = 2 * AutoMovieCoreVector3.dot(local, perpendicular);
   const r: number =
-    2 * AutoMovieEngineVector3.dot(local, AutoMovieEngineVector3.cross(k, v));
+    2 * AutoMovieCoreVector3.dot(local, AutoMovieCoreVector3.cross(k, v));
   // The same squared length as one sinusoid, for the closed form below.
   const amplitude: number = Math.hypot(q, r);
   const phase: number = Math.atan2(r, q);
@@ -97,7 +97,7 @@ export function prepareLeggedFoldedSwing(
       rotations[upper]!,
     );
     const root: IAutoMovieVector3 = first.position;
-    const distance: number = AutoMovieEngineVector3.distance(tip, root);
+    const distance: number = AutoMovieCoreVector3.distance(tip, root);
     const low: number = (distance - a) ** 2;
     const high: number = (distance + a) ** 2;
     // The joint's declared flexion range caps the fold, as its stop would.
@@ -135,27 +135,27 @@ export function prepareLeggedFoldedSwing(
       theta = best;
     }
     const flexion: IAutoMovieQuaternion = flexed((theta * 180) / Math.PI);
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       u,
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(chain[bent]!.rest.rotation, flexion),
+      AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.multiply(chain[bent]!.rest.rotation, flexion),
         v,
       ),
     );
     // The pair bends to its rest side in the frame that carries it, as ozz's
     // pole_vector holds the bend plane.
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(tip, root);
-    const pole: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(tip, root);
+    const pole: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       base.rotation,
       side,
     );
-    const across: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
+    const across: number = AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(
         pole,
-        AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.scale(
           line,
-          AutoMovieEngineVector3.dot(pole, line) /
-            AutoMovieEngineVector3.dot(line, line),
+          AutoMovieCoreVector3.dot(pole, line) /
+            AutoMovieCoreVector3.dot(line, line),
         ),
       ),
     );
@@ -168,7 +168,7 @@ export function prepareLeggedFoldedSwing(
       parent: base,
       target: tip,
       point,
-      pole: AutoMovieEngineVector3.add(root, pole),
+      pole: AutoMovieCoreVector3.add(root, pole),
     });
     const folded: IAutoMovieQuaternion[] = [...rotations];
     folded[upper] = pair.rotations[0]!;
@@ -178,10 +178,10 @@ export function prepareLeggedFoldedSwing(
       advances[lower]!(advances[upper]!(base, folded[upper]!), folded[lower]!),
       flexion,
     );
-    folded[n - 1] = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(
-          AutoMovieEngineQuaternion.multiply(
+    folded[n - 1] = AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.inverse(
+          AutoMovieCoreQuaternion.multiply(
             carried.rotation,
             chain[n - 1]!.rest.rotation,
           ),

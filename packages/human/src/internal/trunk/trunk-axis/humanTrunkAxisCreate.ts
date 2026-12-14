@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineViewOutline,
-  AutoMovieEngineViewOutlineRead,
-  AutoMovieEngineViewParameter,
-} from "@automovie/engine";
+  AutoMovieCoreViewOutline,
+  AutoMovieCoreViewOutlineRead,
+  AutoMovieCoreViewParameter,
+} from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanTrunkAxis,
@@ -41,7 +41,7 @@ export function humanTrunkAxisCreate(
   ends: IAutoMovieViewOutline.IEnds,
 ): IAutoMovieResult<IAutoMovieHumanTrunkAxis.IResult, IAutoMovieGeometryError, null> {
   const radialResult: IAutoMovieViewOutline.IResult =
-    AutoMovieEngineViewOutline.create(radius, ends);
+    AutoMovieCoreViewOutline.create(radius, ends);
   if (!radialResult.success) return radialResult;
   const radial: IAutoMovieViewOutline.IOutline = radialResult.value;
   if (
@@ -56,8 +56,8 @@ export function humanTrunkAxisCreate(
       "construction",
     );
   const span: number =
-    AutoMovieEngineViewParameter.at(radial.parameter, radial.domain[1]) -
-    AutoMovieEngineViewParameter.at(radial.parameter, radial.domain[0]);
+    AutoMovieCoreViewParameter.at(radial.parameter, radial.domain[1]) -
+    AutoMovieCoreViewParameter.at(radial.parameter, radial.domain[0]);
   if (Math.abs(span) === Infinity || span <= 0)
     return humanResultFailure(
       "Trunk source parameter has no positive span",
@@ -81,7 +81,7 @@ export function humanTrunkAxisCreate(
     const knot: IAutoMovieViewPart.IKnot | undefined = world.knots.find(
       (k: IAutoMovieViewPart.IKnot): boolean => k.station === station,
     );
-    const reading = AutoMovieEngineViewOutlineRead.at(radial, station);
+    const reading = AutoMovieCoreViewOutlineRead.at(radial, station);
     if (!reading.success) return reading;
     if (knot === undefined) return humanResultFailure(
       "Trunk back misses its radial closing station",
@@ -97,7 +97,7 @@ export function humanTrunkAxisCreate(
       };
   }
   const preparedResult: IAutoMovieViewOutline.IResult =
-    AutoMovieEngineViewOutline.create(world);
+    AutoMovieCoreViewOutline.create(world);
   if (!preparedResult.success) return preparedResult;
   const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
   const stations: number[] = [
@@ -112,8 +112,8 @@ export function humanTrunkAxisCreate(
     knots: [],
   };
   for (const station of stations) {
-    const aResult = AutoMovieEngineViewOutlineRead.at(prepared, station);
-    const bResult = AutoMovieEngineViewOutlineRead.at(radial, station);
+    const aResult = AutoMovieCoreViewOutlineRead.at(prepared, station);
+    const bResult = AutoMovieCoreViewOutlineRead.at(radial, station);
     if (!aResult.success) return aResult;
     if (!bResult.success) return bResult;
     const a = aResult.value;

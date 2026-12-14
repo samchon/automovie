@@ -1,4 +1,4 @@
-import { AutoMovieEngineAffordanceArticulation } from "@automovie/engine";
+import { AutoMovieCoreAffordanceArticulation } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -43,7 +43,7 @@ export function gripMeasureSlide(
       reason: "the mechanism needs an articulated slider with positive travel and visible parts",
       fix: "declare the prop's slider and the parts it moves",
     }]);
-  const current: number | null = AutoMovieEngineAffordanceArticulation.travel(
+  const current: number | null = AutoMovieCoreAffordanceArticulation.travel(
     sites,
     reader.state?.(context.offset) ?? {},
     slider.id,

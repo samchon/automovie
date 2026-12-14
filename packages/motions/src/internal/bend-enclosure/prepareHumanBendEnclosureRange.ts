@@ -1,4 +1,4 @@
-import { AutoMovieEngineSwingTwistBasis } from "@automovie/engine";
+import { AutoMovieCoreSwingTwistBasis } from "@automovie/core";
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
 import type { IHumanBendEnclosureInterval } from "./IHumanBendEnclosureInterval";
@@ -16,7 +16,7 @@ export function prepareHumanBendEnclosureRange(
 ): (low: number, high: number) => IHumanBendEnclosureInterval {
   const at: (angle: number) => number = prepareHumanBendEnclosureAt(f);
   const amplitude: number = Math.hypot(f.b, f.c);
-  const peak: number = Math.atan2(f.c, f.b) * AutoMovieEngineSwingTwistBasis.DEG;
+  const peak: number = Math.atan2(f.c, f.b) * AutoMovieCoreSwingTwistBasis.DEG;
   const peaks: (low: number, high: number) => boolean = prepareWithin(peak);
   const dips: (low: number, high: number) => boolean = prepareWithin(
     peak + 180,

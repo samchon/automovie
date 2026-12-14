@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IQuadrupedBarrelBar } from "./IQuadrupedBarrelBar";
@@ -10,7 +10,7 @@ import type { IQuadrupedBarrelBar } from "./IQuadrupedBarrelBar";
  * @returns The part's own X.
  */
 export function lateralQuadrupedBarrel(bar: Pick<IQuadrupedBarrelBar, "frame">): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(bar.frame.rotation, {
+  return AutoMovieCoreQuaternion.rotateVector(bar.frame.rotation, {
     x: 1,
     y: 0,
     z: 0,

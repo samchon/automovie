@@ -1,4 +1,4 @@
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import { AutoMovieCoreRomTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanPosture,
@@ -39,7 +39,7 @@ export function crawlCorrected(
       ): IAutoMovieMotionHumanPosture => adjust(posture, t),
       {
         root: HUMAN_BALANCE_TOLERANCE,
-        angle: AutoMovieEngineRomTolerance,
+        angle: AutoMovieCoreRomTolerance,
         step: HUMAN_ARM_TRAJECTORY_STEP,
       },
     );

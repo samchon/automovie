@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareWalkLegCapsulesApartFrom as apartFrom } from "./prepareWalkLegCapsulesApartFrom";
@@ -15,11 +15,11 @@ export function prepareWalkLegCapsulesApart(
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,
 ): (otherFrom: IAutoMovieVector3, otherTo: IAutoMovieVector3) => number {
-  const direction: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const direction: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     to,
     from,
   );
-  const squared: number = AutoMovieEngineVector3.dot(direction, direction);
+  const squared: number = AutoMovieCoreVector3.dot(direction, direction);
   return (otherFrom: IAutoMovieVector3, otherTo: IAutoMovieVector3): number =>
     apartFrom(from, direction, squared, otherFrom, otherTo);
 }

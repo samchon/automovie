@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { PIANO_PEDAL_DIMENSIONS } from "./PIANO_PEDAL_DIMENSIONS";
@@ -19,12 +19,12 @@ export function pedalPianoConstruction(builder: PianoPedalBuilder, front: number
   const color: string = "#ad8a46";
   builder.box(
     "damper-pedal-neck",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       PIANO_PEDAL_DIMENSIONS.width / 2,
       PIANO_PEDAL_DIMENSIONS.thickness,
       PIANO_PEDAL_DIMENSIONS.projection + PIANO_PEDAL_DIMENSIONS.thickness,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       PIANO_PEDAL_DIMENSIONS.right,
       y,
       (front + centre - PIANO_PEDAL_DIMENSIONS.thickness) / 2,
@@ -33,25 +33,25 @@ export function pedalPianoConstruction(builder: PianoPedalBuilder, front: number
   );
   builder.box(
     "damper-pedal-plate",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       PIANO_PEDAL_DIMENSIONS.width,
       PIANO_PEDAL_DIMENSIONS.thickness,
       PIANO_PEDAL_DIMENSIONS.depth,
     ),
-    AutoMovieEngineVector3.create(PIANO_PEDAL_DIMENSIONS.right, y, centre),
+    AutoMovieCoreVector3.create(PIANO_PEDAL_DIMENSIONS.right, y, centre),
     { color },
   );
   builder.affordance({
     id: "damperPedalHinge",
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         PIANO_PEDAL_DIMENSIONS.right,
         PIANO_PEDAL_DIMENSIONS.restHeight,
         front,
       ),
-      AutoMovieEngineVector3.create(1, 0, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     travel: (Math.asin(PIANO_PEDAL_DIMENSIONS.drop / PIANO_PEDAL_DIMENSIONS.projection) * 180) / Math.PI,
@@ -61,7 +61,7 @@ export function pedalPianoConstruction(builder: PianoPedalBuilder, front: number
     id: "damperPedal",
     kind: "pedal",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         PIANO_PEDAL_DIMENSIONS.right,
         PIANO_PEDAL_DIMENSIONS.restHeight,
         centre,

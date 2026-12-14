@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -77,7 +77,7 @@ export function motionHumanGetUp<Instant extends string>(
   // On the back the chest faces up.
   const supine: boolean =
     kind === "lying" &&
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       humanPostureHeading(entered),
       FORWARD,
     ).y > 0;

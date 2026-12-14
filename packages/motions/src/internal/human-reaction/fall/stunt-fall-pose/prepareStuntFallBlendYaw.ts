@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 import type { IStuntFallLiveBlend } from "./IStuntFallLiveBlend";
 
@@ -10,9 +10,9 @@ export function prepareStuntFallBlendYaw<Input>(
 ): (weight: number, input: Input) => number {
   if (toYaw !== undefined)
     return (weight, input): number =>
-      from + AutoMovieEngineMath.wrapDegrees(toYaw(input) - from) * weight;
+      from + AutoMovieCoreMath.wrapDegrees(toYaw(input) - from) * weight;
   if (heading === undefined) {
-    const turn: number = AutoMovieEngineMath.wrapDegrees(to - from);
+    const turn: number = AutoMovieCoreMath.wrapDegrees(to - from);
     return (weight): number => from + turn * weight;
   }
   return (_weight, input): number => heading(input);

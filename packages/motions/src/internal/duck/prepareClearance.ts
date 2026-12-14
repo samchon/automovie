@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
@@ -27,7 +27,7 @@ export function prepareClearance(
 ): (
   posture: IAutoMovieMotionHumanPosture,
 ) => (edge: IAutoMovieRigidTransform) => number {
-  type Span = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan>;
+  type Span = ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeSpan>;
   const place: (
     bones: IAutoMovieResolvedBones,
   ) => IHumanColliderPlacementPlaced<readonly Span[]>[] =
@@ -36,7 +36,7 @@ export function prepareClearance(
       HEAD,
       (segment: IAutoMovieMotionHumanColliders.ISegment): readonly Span[] =>
         segment.shapes.map((shape: IAutoMoviePhysicalShape): Span =>
-          AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape),
+          AutoMovieCorePhysics.preparePhysicalShapeSpan(shape),
         ),
     );
   const trunk: ReturnType<typeof prepareResolveHumanTrunk> =
@@ -51,7 +51,7 @@ export function prepareClearance(
       for (const part of parts)
         for (const span of part.prepared)
           crown = Math.max(crown, span(part.pose, up)[1]);
-      return AutoMovieEngineVector3.dot(edge.position, up) - crown;
+      return AutoMovieCoreVector3.dot(edge.position, up) - crown;
     };
   };
 }

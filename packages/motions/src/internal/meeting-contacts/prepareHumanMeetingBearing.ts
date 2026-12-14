@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -75,7 +75,7 @@ export function prepareHumanMeetingBearing<Instant extends string>(
   const local: IAutoMovieHumanoidSurfaces.IFrame = context.body.surfaces.regions[region];
   const receiving: IAutoMovieHumanoidSurfaces.IFrame = other.body.surfaces.regions[site];
   if (!Object.hasOwn(other.body.surfaces.regions, site) ||
-      other.body.rest[AutoMovieEngineBoneIndex[receiving.bone]] === undefined ||
+      other.body.rest[AutoMovieCoreBoneIndex[receiving.bone]] === undefined ||
       (type === "chest" && receiving.bone !== "chest"))
     return meetingBearingRefusal("affordance", "holds[0].on.site", site, "the partner has no such material region");
   if (local.bone !== part || (side !== undefined && chain === undefined))

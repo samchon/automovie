@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -42,7 +42,7 @@ export function flightSolve(
   if (!destination.success) return withContactWarnings(destination, origin);
   const from: IAutoMovieVector3 = origin.value;
   const to: IAutoMovieVector3 = destination.value.position;
-  const g: number = AutoMovieEngineGravity.STANDARD;
+  const g: number = AutoMovieCoreGravity.STANDARD;
   const rise: number = to.y - from.y;
   let vy: number;
   let duration: number;

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -28,7 +28,7 @@ export function contactsHandgunActions(
   mouth: "socket" | "surface",
 ): void {
   gripHandgunActions(builder, d, bore - HANDGUN_ACTIONS_ESTIMATES.bore);
-  const top: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const top: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     bore + HANDGUN_ACTIONS_ESTIMATES.sight,
     sight,
@@ -43,7 +43,7 @@ export function contactsHandgunActions(
     id: "frontSight",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, top.y, sight + d.sightRadius!),
+      AutoMovieCoreVector3.create(0, top.y, sight + d.sightRadius!),
     ),
     extent: null,
   });
@@ -52,9 +52,9 @@ export function contactsHandgunActions(
     kind: mouth,
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, bore, muzzle),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, bore, muzzle),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieMotionHumanPreparedLimb } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -19,7 +19,7 @@ describe("admitHumanDrivenGripKeys", () => {
     const body = await humanFixtureBody("m-average");
     const context = motionActionContext(body, {});
     const wristBone = preparePoseBones(body, ["rightHand"])(context.entry.pose)[
-      AutoMovieEngineBoneIndex.rightHand
+      AutoMovieCoreBoneIndex.rightHand
     ]!;
 
     const goal = {

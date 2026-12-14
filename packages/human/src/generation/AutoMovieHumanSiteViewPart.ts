@@ -12,7 +12,7 @@ import { humanSiteViewPartLoft } from "../internal/calibration/site-view-part/hu
 /**
  * A body part lofted from view knots at named sites: the composition every
  * body part shares between its own laws and the view-to-section operator
- * (`AutoMovieEngineViewLoft`), so the trunk, the limbs and the digits differ
+ * (`AutoMovieCoreViewLoft`), so the trunk, the limbs and the digits differ
  * only in their axis and their knots.
  *
  * Knots. Each site stands at a station of the part's axis and gives the four
@@ -25,7 +25,7 @@ import { humanSiteViewPartLoft } from "../internal/calibration/site-view-part/hu
  *
  * Fullness by ownership. A tape's site gets its common conic shoulder solved
  * on that site's box by the Illinois rule on the taut-tape girth
- * (`AutoMovieEngineViewSection.solve`; a tape outside the box's reach keeps the
+ * (`AutoMovieCoreViewSection.solve`; a tape outside the box's reach keeps the
  * reach's end with the operator's diagnostic); an untaped site keeps the
  * caller's sourced shoulder. Both become knots of one shoulder outline
  * (`kind: "shoulder"`), so one owner kind runs along the whole part; the

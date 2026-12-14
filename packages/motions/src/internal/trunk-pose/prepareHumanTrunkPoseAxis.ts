@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -21,24 +21,24 @@ export function prepareHumanTrunkPoseAxis(
   body: IAutoMovieMotionHumanBody,
 ): (posture: IAutoMovieMotionHumanPosture) => IHumanTrunkPoseAxis {
   const left: IAutoMovieVector3 =
-    body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!;
+    body.rest[AutoMovieCoreBoneIndex.leftUpperLeg]!;
   const right: IAutoMovieVector3 =
-    body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!;
-  const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    body.rest[AutoMovieCoreBoneIndex.rightUpperLeg]!;
+  const middle: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
     left,
     right,
   )(0.5);
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(left, right),
+  const across: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(left, right),
   );
   return (posture: IAutoMovieMotionHumanPosture): IHumanTrunkPoseAxis => {
     const heading: IAutoMovieQuaternion = humanPostureHeading(posture);
     return {
-      point: AutoMovieEngineVector3.add(
+      point: AutoMovieCoreVector3.add(
         posture.root,
-        AutoMovieEngineQuaternion.rotateVector(heading, middle),
+        AutoMovieCoreQuaternion.rotateVector(heading, middle),
       ),
-      axis: AutoMovieEngineQuaternion.rotateVector(heading, across),
+      axis: AutoMovieCoreQuaternion.rotateVector(heading, across),
     };
   };
 }

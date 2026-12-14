@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionChain } from "@automovie/engine";
+import { AutoMovieCoreMotionChain } from "@automovie/core";
 
 import type { AutoMovieMotionFish } from "../../../entity/AutoMovieMotionFish";
 
@@ -11,8 +11,8 @@ import type { AutoMovieMotionFish } from "../../../entity/AutoMovieMotionFish";
  */
 export function bodyTail(
   props: AutoMovieMotionFish.IBodyTail,
-): ReturnType<typeof AutoMovieEngineMotionChain.wave> {
-  return AutoMovieEngineMotionChain.wave({
+): ReturnType<typeof AutoMovieCoreMotionChain.wave> {
+  return AutoMovieCoreMotionChain.wave({
     ...props,
     type: "transverse",
     plane: { x: 1, y: 0, z: 0 },

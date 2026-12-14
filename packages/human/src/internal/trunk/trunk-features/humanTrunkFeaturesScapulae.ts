@@ -1,4 +1,4 @@
-import { AutoMovieEngineSplineCurve } from "@automovie/engine";
+import { AutoMovieCoreSplineCurve } from "@automovie/core";
 import type {
   IAutoMovieHumanTrunkColumn,
   IAutoMovieHumanTrunkFeatures,
@@ -43,7 +43,7 @@ export function humanTrunkFeaturesScapulae(
     controls,
   );
   const j: [number, number, number, number, number, number] =
-    AutoMovieEngineSplineCurve.jet(
+    AutoMovieCoreSplineCurve.jet(
       controls,
       HUMAN_TRUNK_QUADRANT_ORDER,
       humanTrunkFeaturesPhaseAt(controls, "back", lateral),

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -13,7 +13,7 @@ export function prepareForceExchangeTurnAt(
   start: number,
 ): (angle: number) => IAutoMovieQuaternion {
   const about: (angle: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+    AutoMovieCoreQuaternion.prepareAxisAngle(axis);
   return (angle: number): IAutoMovieQuaternion =>
     about(((angle - start) * 180) / Math.PI);
 }

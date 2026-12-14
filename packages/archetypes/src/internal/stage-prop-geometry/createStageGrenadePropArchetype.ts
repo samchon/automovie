@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeStageGrenadeProp } from "../../weapons/AutoMovieArchetypeStageGrenadeProp";
@@ -23,8 +23,8 @@ export function createStageGrenadePropArchetype(
       builder.rod(
         "fuze",
         d.diameter! * PROJECTILE_FUZE,
-        AutoMovieEngineVector3.create(0, d.diameter!, 0),
-        AutoMovieEngineVector3.create(0, top, 0),
+        AutoMovieCoreVector3.create(0, d.diameter!, 0),
+        AutoMovieCoreVector3.create(0, top, 0),
         { color: "#3f4a3a" },
       );
       return stageTokenSphere(builder, d, "grenade", model);

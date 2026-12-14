@@ -1,7 +1,7 @@
 /*
  * A foot kept within the ankle's dorsal range for its contact state. A foot
  * bearing any of the body's weight dorsiflexes as far as the loaded limit, one
- * bearing nothing only to the passive one (`AutoMovieEngineAnkleDorsiflexion`; the binary
+ * bearing nothing only to the passive one (`AutoMovieCoreAnkleDorsiflexion`; the binary
  * limit of `walkLeg.dorsal`, as the range audit reads it). A law that carries a
  * foot at a placement of its own (held flat, or turned as it was set down)
  * would ask the ankle past that limit whenever the shank leans over it, so the

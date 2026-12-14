@@ -1,4 +1,4 @@
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import { AutoMovieCoreRomTolerance } from "@automovie/core";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import {
@@ -19,7 +19,7 @@ import { prepareFlexion } from "./prepare-climb-stairs-toes/prepareFlexion";
  * landed foot accepts weight. The rocker's heel-rise search runs only here, on
  * the standing posture the climb writes over, at knots AutoKnots places
  * (Vitenti et al. 2024, arXiv:2412.13423) to the rocker's angular resolution
- * (`AutoMovieEngineRomTolerance`); each foot's extension is read between them from a trajectory
+ * (`AutoMovieCoreRomTolerance`); each foot's extension is read between them from a trajectory
  * split at its own toe-offs and tread contacts (`prepareHumanSampledTracks`),
  * so a read searches nothing.
  * Parameter scope: The climb's prints, frames, loads and rockers.
@@ -45,7 +45,7 @@ export function prepareClimbStairsToes(
       breaks: breaks[side],
       tolerance: {
         kind: "absolute" as const,
-        absolute: AutoMovieEngineRomTolerance,
+        absolute: AutoMovieCoreRomTolerance,
       },
       step: HUMAN_ARM_TRAJECTORY_STEP,
       value: ({ frame: { feet, hips }, load }: IToeSample) => [

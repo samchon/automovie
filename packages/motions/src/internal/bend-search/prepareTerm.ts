@@ -1,4 +1,4 @@
-import { AutoMovieEngineSwivelJointReadings } from "@automovie/engine";
+import { AutoMovieCoreSwivelJointReadings } from "@automovie/core";
 import type { IAutoMovieAxisFrame } from "@automovie/interface";
 
 import type { IHumanBendEnclosureInterval } from "../bend-enclosure/IHumanBendEnclosureInterval";
@@ -20,7 +20,7 @@ export function prepareTerm(
 ): ITerm {
   const distance: (rig: IHumanBendEnclosureInterval, middle: boolean) => number =
     prepareDistance(neutral, frame);
-  return (read: AutoMovieEngineSwivelJointReadings.IRead): IArc => {
+  return (read: AutoMovieCoreSwivelJointReadings.IRead): IArc => {
     const middle: boolean = read.type === "middle";
     const enclose: (
       low: number,

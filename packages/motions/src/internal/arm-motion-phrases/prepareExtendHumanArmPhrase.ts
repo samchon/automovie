@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmPhrase,
   IAutoMovieMotionHumanArmTarget,
@@ -27,10 +27,10 @@ export function prepareExtendHumanArmPhrase(
         target: IAutoMovieMotionHumanArmTarget.ITarget,
       ): IAutoMovieMotionHumanArmTarget.ITarget => ({
         ...target,
-        point: AutoMovieEngineVector3.add(
+        point: AutoMovieCoreVector3.add(
           about,
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.subtract(target.point, about),
+          AutoMovieCoreVector3.scale(
+            AutoMovieCoreVector3.subtract(target.point, about),
             extent,
           ),
         ),

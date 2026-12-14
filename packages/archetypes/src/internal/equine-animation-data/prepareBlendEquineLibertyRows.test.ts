@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -22,14 +22,14 @@ describe("prepareBlendEquineLibertyRows", (): void => {
     rightHind: body.chains.rightHind[4] ?? nowhere,
   };
   const start: IEquineStanceRowsState = {
-    trunk: { rotation: AutoMovieEngineQuaternion.identity(), translation: { x: 0, y: 0, z: 0 } },
+    trunk: { rotation: AutoMovieCoreQuaternion.identity(), translation: { x: 0, y: 0, z: 0 } },
     anchors,
   };
   const trunk = (share: number): AutoMovieArchetypeFrame.IMotion => ({
-    rotation: AutoMovieEngineQuaternion.identity(),
+    rotation: AutoMovieCoreQuaternion.identity(),
     translation: { x: 0, y: -share, z: 0 },
   });
-  const stepped: IAutoMovieVector3 = AutoMovieEngineVector3.add(anchors.leftHind, { x: 0, y: 0, z: 0.2 });
+  const stepped: IAutoMovieVector3 = AutoMovieCoreVector3.add(anchors.leftHind, { x: 0, y: 0, z: 0.2 });
   const tipped: IAutoMovieVector3 = { x: 0, y: -1, z: 1 };
   const target: Record<"leftFore" | "rightFore" | "leftHind" | "rightHind", EquineBodyPoseLimb> = {
     leftFore: { kind: "folded", chain: body.chains.leftFore, turns: [10, 20, 30, 40] },
@@ -50,7 +50,7 @@ describe("prepareBlendEquineLibertyRows", (): void => {
     assert.deepEqual(folded.turns, [0, 0, 0, 0]);
     const placed = pose.limbs.leftHind;
     assert.ok(placed.kind === "placed");
-    assert.ok(AutoMovieEngineVector3.distance(placed.anchor, anchors.leftHind) <= 1e-12);
+    assert.ok(AutoMovieCoreVector3.distance(placed.anchor, anchors.leftHind) <= 1e-12);
     assert.equal(placed.fold, 0);
   });
 
@@ -84,18 +84,18 @@ describe("prepareBlendEquineLibertyRows", (): void => {
   test("swings a stepping hoof on a lifted arc onto its goal", (): void => {
     const mid = blend(0.5).limbs.leftHind;
     assert.ok(mid.kind === "placed");
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(anchors.leftHind, stepped)(0.5);
-    assert.ok(AutoMovieEngineVector3.distance(mid.anchor, { ...middle, y: middle.y + 0.05 }) <= 1e-12);
+    const middle: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(anchors.leftHind, stepped)(0.5);
+    assert.ok(AutoMovieCoreVector3.distance(mid.anchor, { ...middle, y: middle.y + 0.05 }) <= 1e-12);
     assert.ok(Math.abs(mid.fold - 15) <= 1e-12);
     const end = blend(1).limbs.leftHind;
     assert.ok(end.kind === "placed");
-    assert.ok(AutoMovieEngineVector3.distance(end.anchor, stepped) <= 1e-12);
+    assert.ok(AutoMovieCoreVector3.distance(end.anchor, stepped) <= 1e-12);
     assert.equal(end.fold, 30);
     assert.ok(end.direction !== undefined);
     // The terminal bar turned onto the goal's direction, its length kept.
-    const flat: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(body.chains.leftHind[4] ?? nowhere, body.chains.leftHind[3] ?? nowhere);
-    assert.ok(Math.abs(AutoMovieEngineVector3.length(end.direction) - AutoMovieEngineVector3.length(flat)) <= 1e-9);
-    assert.ok(AutoMovieEngineVector3.distance(AutoMovieEngineVector3.normalize(end.direction), AutoMovieEngineVector3.normalize(tipped)) <= 1e-9);
+    const flat: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(body.chains.leftHind[4] ?? nowhere, body.chains.leftHind[3] ?? nowhere);
+    assert.ok(Math.abs(AutoMovieCoreVector3.length(end.direction) - AutoMovieCoreVector3.length(flat)) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(AutoMovieCoreVector3.normalize(end.direction), AutoMovieCoreVector3.normalize(tipped)) <= 1e-9);
   });
 
   test("clamps shares outside the blend", (): void => {

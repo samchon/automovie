@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
@@ -21,7 +21,7 @@ export function prepareTravelled(
 ): (ratio: number, pose: IAutoMoviePose) => IAutoMoviePose {
   return (ratio: number, pose: IAutoMoviePose): IAutoMoviePose => {
     if (pose.root === null) return pose;
-    const moved: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const moved: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       back,
       {
         x: pose.root.translation.x - origin.x,
@@ -34,7 +34,7 @@ export function prepareTravelled(
       root: {
         ...pose.root,
         translation: { x: moved.x, y: moved.y, z: moved.z - ratio * stride },
-        rotation: AutoMovieEngineQuaternion.multiply(back, pose.root.rotation),
+        rotation: AutoMovieCoreQuaternion.multiply(back, pose.root.rotation),
       },
     };
   };

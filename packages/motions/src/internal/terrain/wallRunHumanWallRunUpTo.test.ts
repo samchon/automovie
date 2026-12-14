@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 
@@ -28,20 +28,20 @@ test("turns +Y onto a wall's normal by the shortest arc", () => {
     unit({ x: -2, y: -1, z: 0.5 }),
   ]) {
     const q: IAutoMovieQuaternion = wallRunHumanWallRunUpTo(normal);
-    nearVector(AutoMovieEngineQuaternion.rotateVector(q, UP), normal);
+    nearVector(AutoMovieCoreQuaternion.rotateVector(q, UP), normal);
     // The shortest arc turns about an axis square to both, so it keeps the
     // horizontal direction square to the normal's lean.
     const axis: IAutoMovieVector3 = unit({ x: normal.z, y: 0, z: -normal.x });
-    nearVector(AutoMovieEngineQuaternion.rotateVector(q, axis), axis);
+    nearVector(AutoMovieCoreQuaternion.rotateVector(q, axis), axis);
   }
 });
 
 test("keeps +Y with no turn and flips it about +X when straight down", () => {
-  assert.deepEqual(wallRunHumanWallRunUpTo(UP), AutoMovieEngineQuaternion.identity());
+  assert.deepEqual(wallRunHumanWallRunUpTo(UP), AutoMovieCoreQuaternion.identity());
   const down: IAutoMovieQuaternion = wallRunHumanWallRunUpTo({ x: 0, y: -1, z: 0 });
-  nearVector(AutoMovieEngineQuaternion.rotateVector(down, UP), { x: 0, y: -1, z: 0 });
+  nearVector(AutoMovieCoreQuaternion.rotateVector(down, UP), { x: 0, y: -1, z: 0 });
   nearVector(
-    AutoMovieEngineQuaternion.rotateVector(down, { x: 1, y: 0, z: 0 }),
+    AutoMovieCoreQuaternion.rotateVector(down, { x: 1, y: 0, z: 0 }),
     { x: 1, y: 0, z: 0 },
   );
 });

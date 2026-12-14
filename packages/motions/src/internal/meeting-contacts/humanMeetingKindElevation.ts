@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -17,11 +17,11 @@ export function humanMeetingKindElevation(
   lower: number,
   contact: IAutoMovieVector3,
 ): number {
-  const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     contact,
     shoulder,
   );
-  const length: number = AutoMovieEngineVector3.length(line);
+  const length: number = AutoMovieCoreVector3.length(line);
   const fromHanging: number = Math.acos(
     Math.min(1, Math.max(-1, -line.y / length)),
   );

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieQuaternion,
@@ -45,16 +45,16 @@ export function solveHumanHoldArrival(
     ...input,
     grip: next,
   });
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     hand.rotation,
   );
   return {
-    position: AutoMovieEngineQuaternion.rotateVector(
+    position: AutoMovieCoreQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.add(
           receiving.position,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             receiving.rotation,
             set.position,
           ),
@@ -62,9 +62,9 @@ export function solveHumanHoldArrival(
         hand.position,
       ),
     ),
-    rotation: AutoMovieEngineQuaternion.multiply(
+    rotation: AutoMovieCoreQuaternion.multiply(
       inverse,
-      AutoMovieEngineQuaternion.multiply(receiving.rotation, set.rotation),
+      AutoMovieCoreQuaternion.multiply(receiving.rotation, set.rotation),
     ),
   };
 }

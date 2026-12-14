@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHingedArmSwivel,
   IAutoMovieMotionHumanArmClearance,
@@ -63,9 +63,9 @@ export function prepareHumanArmSwivelKey(
     const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
     const resolve: ReturnType<typeof resolving> = resolving(frame);
     const turn: IAutoMovieQuaternion = frame.parent.rotation;
-    const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(turn);
+    const back: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(turn);
     const upperRotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.multiply(turn, setup.rest.upper.rotation);
+      AutoMovieCoreQuaternion.multiply(turn, setup.rest.upper.rotation);
     function target(
       shoulder: IAutoMovieVector3,
       wrist: IAutoMovieVector3,
@@ -85,16 +85,16 @@ export function prepareHumanArmSwivelKey(
         if (harmonic === undefined) return undefined;
         const upper: IAutoMovieQuaternion = shoulderOf(q);
         return {
-          wrist: AutoMovieEngineQuaternion.rotateVector(
+          wrist: AutoMovieCoreQuaternion.rotateVector(
             back,
-            AutoMovieEngineVector3.subtract(placed.wrist, frame.parent.position),
+            AutoMovieCoreVector3.subtract(placed.wrist, frame.parent.position),
           ),
-          hand: AutoMovieEngineQuaternion.multiply(back, placed.hand),
+          hand: AutoMovieCoreQuaternion.multiply(back, placed.hand),
           swivel:
             (2 *
               Math.atan2(
-                AutoMovieEngineQuaternion.dot(upper, harmonic.sine),
-                AutoMovieEngineQuaternion.dot(upper, harmonic.cosine),
+                AutoMovieCoreQuaternion.dot(upper, harmonic.sine),
+                AutoMovieCoreQuaternion.dot(upper, harmonic.cosine),
               )) /
             rad,
           flexion: q[3]!,
@@ -104,9 +104,9 @@ export function prepareHumanArmSwivelKey(
         key: IHumanArmSwivelKey,
         reference: readonly number[],
       ): number[] | undefined => {
-        const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        const wrist: IAutoMovieVector3 = AutoMovieCoreVector3.add(
           frame.parent.position,
-          AutoMovieEngineQuaternion.rotateVector(turn, key.wrist),
+          AutoMovieCoreQuaternion.rotateVector(turn, key.wrist),
         );
         const aimed: IAutoMovieHingedArmSwivel.IPreparedTarget = target(
           resolve(reference).shoulder,
@@ -138,7 +138,7 @@ export function prepareHumanArmSwivelKey(
         );
         return distal(
           resolve.proximal(q).upper,
-          AutoMovieEngineQuaternion.multiply(turn, key.hand),
+          AutoMovieCoreQuaternion.multiply(turn, key.hand),
           q,
         );
       },

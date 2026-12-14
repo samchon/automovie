@@ -1,4 +1,4 @@
-import type { AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
+import type { AutoMovieCorePhysicsGjkTypes } from "@automovie/core";
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
 import {
@@ -18,7 +18,7 @@ export function prepareHumanArmLinkShapes(
 ): (
   placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
   existing?: IPlacedHumanArmColliders,
-) => (AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined)[] {
+) => (AutoMovieCorePhysicsGjkTypes.ISolid[] | undefined)[] {
   // The placement's own solids (`HumanArmShapes.preparePlacedColliders`), in
   // the same collider and shape order.
   const colliders: ReturnType<typeof preparePlacedHumanArmColliders> =
@@ -38,14 +38,14 @@ export function prepareHumanArmLinkShapes(
   return (
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
     existing?: IPlacedHumanArmColliders,
-  ): (AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined)[] => {
+  ): (AutoMovieCorePhysicsGjkTypes.ISolid[] | undefined)[] => {
     const { solid }: IPlacedHumanArmColliders = existing ?? colliders(placed);
     return places.map(
       (
         list: readonly number[] | undefined,
-      ): AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined =>
+      ): AutoMovieCorePhysicsGjkTypes.ISolid[] | undefined =>
         list?.map(
-          (index: number): AutoMovieEnginePhysicsGjkTypes.ISolid =>
+          (index: number): AutoMovieCorePhysicsGjkTypes.ISolid =>
             solid(index),
         ),
     );

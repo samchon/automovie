@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieTransform,
@@ -114,7 +114,7 @@ export function prepareQuadrupedSwingGoal(
     }
   }
   const after: (phase: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       stances.length,
       (index: number): number => stances[index]!.phase,
     );

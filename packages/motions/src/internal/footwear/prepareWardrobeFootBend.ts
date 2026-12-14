@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IWardrobeFootBendKey } from "./prepare-wardrobe-foot-bend/IWardrobeFootBendKey";
@@ -14,15 +14,15 @@ export function prepareWardrobeFootBend(
 ): (time: number) => IAutoMovieVector3 {
   const first: number = keys[0]!.time;
   const last: number = keys[keys.length - 1]!.time;
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const after = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
+  const after = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
     keys.length,
     (index) => keys[index]!.time,
   );
   const intervals = keys.slice(1).map((key, index) => {
     const from: IWardrobeFootBendKey = keys[index]!;
-    const lerp = AutoMovieEngineVector3.prepareLerp(from.bend, key.bend);
+    const lerp = AutoMovieCoreVector3.prepareLerp(from.bend, key.bend);
     const rate: number = 1 / (key.time - from.time);
     return (time: number): IAutoMovieVector3 =>
       lerp(share((time - from.time) * rate));

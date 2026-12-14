@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   IAutoMovieHumanF1Placement,
   IAutoMovieHumanSegmentJoint,
@@ -35,7 +35,7 @@ export function humanF1TrunkLengthCarry(
         ? joint
         : {
             ...joint,
-            offset: AutoMovieEngineSolidVector.add(
+            offset: AutoMovieCoreSolidVector.add(
               joint.offset,
               humanF1TrunkLengthLag(
                 frames,

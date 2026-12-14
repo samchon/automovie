@@ -1,4 +1,4 @@
-import "@automovie/engine";
+import "@automovie/core";
 
 import type { IKeyboardConstructionEstimates } from "./IKeyboardConstructionEstimates";
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieResolvedBones } from "@automovie/interface";
 
 import { prepareDatum } from "./prepareDatum";
@@ -8,7 +8,7 @@ import { prepareDatum } from "./prepareDatum";
 const quarter = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
 const bones = (): IAutoMovieResolvedBones => {
   const out = [] as unknown as { worldPosition: unknown; worldRotation: unknown }[];
-  out[AutoMovieEngineBoneIndex.leftHand] = { worldPosition: { x: 1, y: 2, z: 3 }, worldRotation: quarter };
+  out[AutoMovieCoreBoneIndex.leftHand] = { worldPosition: { x: 1, y: 2, z: 3 }, worldRotation: quarter };
   return out as unknown as IAutoMovieResolvedBones;
 };
 
@@ -18,7 +18,7 @@ test("reads the bone's own position as a copy when the target names no point", (
   const at = datum.world(read);
   assert.equal(datum.bone, "leftHand");
   assert.deepEqual(at, { x: 1, y: 2, z: 3 });
-  assert.notEqual(at, (read[AutoMovieEngineBoneIndex.leftHand] as unknown as { worldPosition: unknown }).worldPosition);
+  assert.notEqual(at, (read[AutoMovieCoreBoneIndex.leftHand] as unknown as { worldPosition: unknown }).worldPosition);
 });
 
 test("carries a local point by the bone's rotation and position", () => {

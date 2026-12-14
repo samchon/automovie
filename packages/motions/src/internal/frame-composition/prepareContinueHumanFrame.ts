@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   AutoMovieMotionSampleSide,
   IAutoMovieMotionHumanComposed,
@@ -13,7 +13,7 @@ import type { Samples as PrepareContinueHumanFrameSamples } from "./prepare-cont
 /**
  * A one-sided shown-pose state: the instant is fitted on its own; its rate
  * samples continue that instant's fits to the tolerance an inertialization of
- * `duration` asks (`AutoMovieEngineMotionSampling.samplePoseVelocityTolerance`).
+ * `duration` asks (`AutoMovieCoreMotionSampling.samplePoseVelocityTolerance`).
  *
  * Follows Bollo (Inertialization: High-Performance Animation Transitions in
  * Gears of War, GDC 2018).
@@ -22,7 +22,7 @@ export function prepareContinueHumanFrame(
   read: IAutoMovieMotionHumanComposed["leaf"],
   posed: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose,
   side: AutoMovieMotionSampleSide,
-  sampled: ReturnType<typeof AutoMovieEngineMotionSampling.prepareSamplePoseVelocity>,
+  sampled: ReturnType<typeof AutoMovieCoreMotionSampling.prepareSamplePoseVelocity>,
 ): (t: number, duration: number) => IPrepareContinueHumanFrameContinued {
   const step: number = HUMAN_SEGMENT_CLOCK_STEP;
   const way: number = side === "before" ? -1 : 1;
@@ -35,7 +35,7 @@ export function prepareContinueHumanFrame(
     const instant: IAutoMovieMotionHumanComposed.IShown = read(t);
     const continued: IAutoMovieMotionHumanComposed.INear = {
       fits: instant.fits,
-      tolerance: AutoMovieEngineMotionSampling.samplePoseVelocityTolerance(
+      tolerance: AutoMovieCoreMotionSampling.samplePoseVelocityTolerance(
         step,
         duration,
       ),

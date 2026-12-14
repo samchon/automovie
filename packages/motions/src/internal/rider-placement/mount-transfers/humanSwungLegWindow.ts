@@ -1,4 +1,4 @@
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import { AutoMovieCoreHingedArmSwivel } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -93,7 +93,7 @@ export function humanSwungLegWindow(
         if (seed !== undefined && seed !== null)
           near[other] = {
             ...seed,
-            tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+            tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
           };
     const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
       resolve(posture, { near });

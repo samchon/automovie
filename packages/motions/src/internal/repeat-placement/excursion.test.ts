@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -50,10 +50,10 @@ describe("excursion", () => {
     );
 
     const bones = preparePoseBones(body)(ctx.entry.pose);
-    const elbow = bones[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition;
+    const elbow = bones[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition;
     const palmFrame = body.surfaces.regions.palmRight;
-    const wrist = bones[AutoMovieEngineBoneIndex.rightHand]!;
-    const palmWorld = AutoMovieEngineVector3.add(
+    const wrist = bones[AutoMovieCoreBoneIndex.rightHand]!;
+    const palmWorld = AutoMovieCoreVector3.add(
       wrist.worldPosition,
       palmFrame.point,
     );

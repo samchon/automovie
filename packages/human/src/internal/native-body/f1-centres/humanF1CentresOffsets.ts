@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
@@ -34,13 +34,13 @@ export function humanF1CentresOffsets(family: IAutoMovieHumanConicLoft.IFamily):
 
   // The distance to one bone and the point's share along it; a share outside [0, 1] on an end bone lies past the bone line.
   function toSegment(p: AutoMovieVector3Tuple, a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): [number, number] {
-    const ab: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(b, a);
-    const share: number = AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, a), ab) / AutoMovieEngineSolidVector.dot(ab, ab);
-    const q: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+    const ab: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(b, a);
+    const share: number = AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(p, a), ab) / AutoMovieCoreSolidVector.dot(ab, ab);
+    const q: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
       p,
-      AutoMovieEngineSolidVector.add(
+      AutoMovieCoreSolidVector.add(
         a,
-        AutoMovieEngineSolidVector.scale(ab, Math.min(1, Math.max(0, share))),
+        AutoMovieCoreSolidVector.scale(ab, Math.min(1, Math.max(0, share))),
       ),
     );
     return [Math.hypot(q[0], q[1], q[2]), share];

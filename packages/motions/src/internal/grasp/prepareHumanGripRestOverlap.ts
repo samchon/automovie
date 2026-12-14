@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCurlChainUntilContact,
@@ -20,17 +20,17 @@ export function prepareHumanGripRestOverlap(
   neutral: IAutoMovieResolvedBones,
 ) => IAutoMovieCurlChainUntilContact.IRestOverlap | undefined {
   const bone: AutoMovieHumanoidBone = moving.bones[0]!;
-  const first: number = AutoMovieEngineBoneIndex[bone];
-  const second: number = AutoMovieEngineBoneIndex[moving.bones[1]!];
-  const otherFirst: number = AutoMovieEngineBoneIndex[neighbour.bones[0]!];
-  const otherSecond: number = AutoMovieEngineBoneIndex[neighbour.bones[1]!];
+  const first: number = AutoMovieCoreBoneIndex[bone];
+  const second: number = AutoMovieCoreBoneIndex[moving.bones[1]!];
+  const otherFirst: number = AutoMovieCoreBoneIndex[neighbour.bones[0]!];
+  const otherSecond: number = AutoMovieCoreBoneIndex[neighbour.bones[1]!];
   const sum: number = moving.radii[0]! + neighbour.radii[0]!;
   return (
     neutral: IAutoMovieResolvedBones,
   ): IAutoMovieCurlChainUntilContact.IRestOverlap | undefined => {
     const start: IAutoMovieVector3 = neutral[first]!.worldPosition;
     const otherStart: IAutoMovieVector3 = neutral[otherFirst]!.worldPosition;
-    if (AutoMovieEngineVector3.distance(start, otherStart) >= sum)
+    if (AutoMovieCoreVector3.distance(start, otherStart) >= sum)
       return undefined;
 
     const end: IAutoMovieVector3 = neutral[second]!.worldPosition;
@@ -39,7 +39,7 @@ export function prepareHumanGripRestOverlap(
       bone,
       depth:
         sum -
-        AutoMovieEngineMath.closestPointsBetweenSegments(
+        AutoMovieCoreMath.closestPointsBetweenSegments(
           start,
           end,
           otherStart,
@@ -71,7 +71,7 @@ function overlapShare(
   const end: number = gap(1);
   return end <= 0
     ? 1
-    : AutoMovieEngineMath.bracketedCrossing({
+    : AutoMovieCoreMath.bracketedCrossing({
         f: gap,
         past: (distance: number): boolean => distance > 0,
         low: 0,
@@ -92,11 +92,11 @@ function prepareGap(
   radius: number,
 ): (along: number) => number {
   const line: (along: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(from, to);
+    AutoMovieCoreVector3.prepareLerp(from, to);
   return (along: number): number => {
     const point: IAutoMovieVector3 = line(along);
     return (
-      AutoMovieEngineMath.closestPointsBetweenSegments(
+      AutoMovieCoreMath.closestPointsBetweenSegments(
         point,
         point,
         otherFrom,

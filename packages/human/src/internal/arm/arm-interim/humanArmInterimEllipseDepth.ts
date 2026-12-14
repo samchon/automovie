@@ -1,4 +1,4 @@
-import { AutoMovieEngineIllinois } from "@automovie/engine";
+import { AutoMovieCoreIllinois } from "@automovie/core";
 
 /**
  * The depth whose inscribed ellipse with a breadth runs a tape: the root of
@@ -19,7 +19,7 @@ export function humanArmInterimEllipseDepth(breadth: number, girth: number): num
   }
   if (breadth <= 0 || girth <= 0)
     throw new Error("Palm ellipse proxy requires positive breadth and girth");
-  const depth: number | null = AutoMovieEngineIllinois.root(
+  const depth: number | null = AutoMovieCoreIllinois.root(
     (d: number): number => perimeter(d) - girth,
     1e-6,
     girth,

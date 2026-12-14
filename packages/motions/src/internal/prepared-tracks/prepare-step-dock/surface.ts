@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -49,7 +49,7 @@ export function surface(
     );
   const propFrame: IAutoMovieRigidTransform = reader.frame(start);
   const rotation: IAutoMovieRigidTransform["rotation"] =
-    AutoMovieEngineQuaternion.multiply(
+    AutoMovieCoreQuaternion.multiply(
       propFrame.rotation,
       found.frame.rotation,
     );
@@ -61,9 +61,9 @@ export function surface(
         reader.frame(seconds),
       propFrame,
       rests: reader.restsThrough?.(through) ?? false,
-      origin: AutoMovieEngineVector3.add(
+      origin: AutoMovieCoreVector3.add(
         propFrame.position,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           propFrame.rotation,
           found.frame.translation,
         ),

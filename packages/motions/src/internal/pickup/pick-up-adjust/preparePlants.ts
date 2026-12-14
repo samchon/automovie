@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanContactWindow,
@@ -35,11 +35,11 @@ export function preparePlants(
   lifted: number,
 ) => IAutoMovieMotionHumanContactWindow[] {
   const step: IPickUpPostureStance["step"] = stance?.step;
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const timeOf: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerkTime
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerkTime();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerkTime
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerkTime();
   return (
     reach: number,
     end: number,

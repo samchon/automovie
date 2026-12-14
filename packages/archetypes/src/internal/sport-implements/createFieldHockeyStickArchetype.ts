@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -30,16 +30,16 @@ export function createFieldHockeyStickArchetype(
   const toeDepth: number = width / 2;
   builder.box(
     "head",
-    AutoMovieEngineVector3.create(FIELD_HOCKEY_STICK_TOE, toeDepth, width),
-    AutoMovieEngineVector3.create(FIELD_HOCKEY_STICK_TOE / 4, toeDepth / 2, 0),
+    AutoMovieCoreVector3.create(FIELD_HOCKEY_STICK_TOE, toeDepth, width),
+    AutoMovieCoreVector3.create(FIELD_HOCKEY_STICK_TOE / 4, toeDepth / 2, 0),
     {
       color,
     },
   );
   builder.box(
     "toe",
-    AutoMovieEngineVector3.create(toeDepth, head / 2, width),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(toeDepth, head / 2, width),
+    AutoMovieCoreVector3.create(
       (3 * FIELD_HOCKEY_STICK_TOE) / 4 - toeDepth / 2,
       head / 4,
       0,
@@ -51,8 +51,8 @@ export function createFieldHockeyStickArchetype(
   builder.rod(
     "heel",
     width / 2,
-    AutoMovieEngineVector3.create(0, toeDepth, 0),
-    AutoMovieEngineVector3.create(0, head, 0),
+    AutoMovieCoreVector3.create(0, toeDepth, 0),
+    AutoMovieCoreVector3.create(0, head, 0),
     {
       color,
     },
@@ -60,13 +60,13 @@ export function createFieldHockeyStickArchetype(
   builder.rod(
     "shaft",
     width / 2,
-    AutoMovieEngineVector3.create(0, head, 0),
-    AutoMovieEngineVector3.create(0, length, 0),
+    AutoMovieCoreVector3.create(0, head, 0),
+    AutoMovieCoreVector3.create(0, length, 0),
     {
       color,
     },
   );
-  const face: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const face: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     FIELD_HOCKEY_STICK_TOE / 4,
     toeDepth / 2,
     width / 2,

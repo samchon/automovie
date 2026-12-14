@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieConstraintError,
@@ -97,11 +97,11 @@ export function stepCapture<Instant extends string>(
       0,
     ) / placed.base.length;
   const hip: number =
-    (body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!.y +
-      body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!.y) /
+    (body.rest[AutoMovieCoreBoneIndex.leftUpperLeg]!.y +
+      body.rest[AutoMovieCoreBoneIndex.rightUpperLeg]!.y) /
     2;
   const decision =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieBalanceOutcome({
+    AutoMovieCoreKinematics.prepareResolveAutoMovieBalanceOutcome({
       mass: body.massModel.mass,
       length: placed.centre.y - floor,
       reach: Math.min(step.value, walkLongestStep() * hip),
@@ -191,11 +191,11 @@ export function stepCapture<Instant extends string>(
       const stood: ICaptureStood = before?.stood ?? entered;
       const left: boolean =
         before === undefined
-          ? AutoMovieEngineVector3.horizontalDistance(
+          ? AutoMovieCoreVector3.horizontalDistance(
               feet.left.ankle,
               landing,
             ) <=
-            AutoMovieEngineVector3.horizontalDistance(
+            AutoMovieCoreVector3.horizontalDistance(
               feet.right.ankle,
               landing,
             )
@@ -205,9 +205,9 @@ export function stepCapture<Instant extends string>(
         ? stood.left
         : stood.right;
       const arrival: IAutoMovieMotionHumanFoot.IPlacement = {
-        ankle: AutoMovieEngineVector3.subtract(
+        ankle: AutoMovieCoreVector3.subtract(
           { x: landing.x, y: floor, z: landing.z },
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             departure.rotation,
             soles[side],
           ),
@@ -233,7 +233,7 @@ export function stepCapture<Instant extends string>(
     },
     [],
   );
-  const origin = AutoMovieEngineVector3.prepareLerp(feet.left.ankle, feet.right.ankle)(
+  const origin = AutoMovieCoreVector3.prepareLerp(feet.left.ankle, feet.right.ankle)(
     0.5,
   );
   const root = context.entry.posture.root;
@@ -244,21 +244,21 @@ export function stepCapture<Instant extends string>(
     context.entry.posture.joints.hips,
   );
   const short = prepareHumanPostureShort(body)(HUMAN_POSTURE_KNEE);
-  const position: AutoMovieEngineMotionKeyCurve.IVectorKey[] = [
+  const position: AutoMovieCoreMotionKeyCurve.IVectorKey[] = [
     { type: "stop", time: start, value: root },
   ];
   const errors: IAutoMovieMotionError[] = [];
   for (const { stood } of planned) {
-    const middle = AutoMovieEngineVector3.prepareLerp(stood.left.ankle, stood.right.ankle)(
+    const middle = AutoMovieCoreVector3.prepareLerp(stood.left.ankle, stood.right.ankle)(
       0.5,
     );
     const moved = { x: middle.x - origin.x, y: 0, z: middle.z - origin.z };
     const leftDrop = short(
-      AutoMovieEngineVector3.add(hips.left, moved),
+      AutoMovieCoreVector3.add(hips.left, moved),
       stood.left.ankle,
     );
     const rightDrop = short(
-      AutoMovieEngineVector3.add(hips.right, moved),
+      AutoMovieCoreVector3.add(hips.right, moved),
       stood.right.ankle,
     );
     if (leftDrop === -Infinity || rightDrop === -Infinity) {

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+  type AutoMovieCorePhysicsGjkTypes,
+} from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -35,19 +35,19 @@ export function readSockFaceClearance(
   screen: ISockFaceScreen,
   probes: readonly ISockFaceProbe[],
   observed: readonly (readonly ISockObservedSolid[])[],
-  solids: readonly (readonly (AutoMovieEnginePhysicsGjkTypes.IAdmittedSolid | undefined)[])[],
-  queries: AutoMovieEnginePhysicsGjkTypes.IAdmittedQueries,
+  solids: readonly (readonly (AutoMovieCorePhysicsGjkTypes.IAdmittedSolid | undefined)[])[],
+  queries: AutoMovieCorePhysicsGjkTypes.IAdmittedQueries,
 ): { success: true } | { success: false; probe: number; distance: number } {
-  const refinement: number = AutoMovieEngineFilmTolerance.REFINEMENT;
+  const refinement: number = AutoMovieCoreFilmTolerance.REFINEMENT;
   const { position } = screen;
   const points: IAutoMovieVector3[] = padSockFacePoints(
     screen.endpoints,
     position,
   );
-  const cloud: AutoMovieEnginePhysicsGjkTypes.IAdmittedSolid | undefined =
+  const cloud: AutoMovieCorePhysicsGjkTypes.IAdmittedSolid | undefined =
     queries.admit({
       points: points.map((point: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(position, point),
+        AutoMovieCoreVector3.add(position, point),
       ),
       radius: 0,
     });
@@ -63,14 +63,14 @@ export function readSockFaceClearance(
   const cloth: ISockSweptFace = prepareSockSweptFace(points, pose);
   for (const { probe, observation } of uncertain) {
     const limb: ISockObservedSolid = observed[observation]![probe]!;
-    const distance: number = AutoMovieEnginePhysics.readShapePairContact(
+    const distance: number = AutoMovieCorePhysics.readShapePairContact(
       probes[probe]!.geometry,
       cloth.geometry,
       limb.pose,
       pose,
       [limb.bounds, cloth.bounds],
     ).distance;
-    if (distance < -AutoMovieEngineFilmTolerance.RIGID)
+    if (distance < -AutoMovieCoreFilmTolerance.RIGID)
       return { success: false, probe, distance };
   }
   return { success: true };

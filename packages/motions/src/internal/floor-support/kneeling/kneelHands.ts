@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanArmPlanned,
@@ -42,8 +42,8 @@ export function kneelHands(scope: IKneelHandScope): IKneelHands {
   // capped by the body's own straight-arm vertical reach below the hip joint
   // so shorter-armed proportions (e.g. f1) never place the target beyond reach.
   const shoulderAboveHip: number =
-    body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!.y -
-    body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!.y;
+    body.rest[AutoMovieCoreBoneIndex.leftUpperArm]!.y -
+    body.rest[AutoMovieCoreBoneIndex.leftUpperLeg]!.y;
   const armLength: number = body.measure.upperArm + body.measure.forearm;
   const wristReachY: number = Math.sqrt(
     Math.max(0, armLength * armLength - 0.1 * 0.1),

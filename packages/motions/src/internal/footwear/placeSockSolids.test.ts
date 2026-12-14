@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  type AutoMovieCorePhysicsGjkTypes,
+} from "@automovie/core";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
@@ -16,9 +16,9 @@ import type { ISockFaceScreen } from "./ISockFaceScreen";
 import type { ISockObservedSolid } from "./ISockObservedSolid";
 import { placeSockSolids } from "./placeSockSolids";
 
-const admit: AutoMovieEnginePhysicsGjkTypes.IAdmittedQueries["admit"] =
-  AutoMovieEnginePhysics.preparePhysicalShapeGjkAdmitted(
-    AutoMovieEngineFilmTolerance.REFINEMENT,
+const admit: AutoMovieCorePhysicsGjkTypes.IAdmittedQueries["admit"] =
+  AutoMovieCorePhysics.preparePhysicalShapeGjkAdmitted(
+    AutoMovieCoreFilmTolerance.REFINEMENT,
   ).admit;
 
 describe("placeSockSolids", () => {
@@ -98,11 +98,11 @@ function counted(radius: number): ICountedProbe {
     radius,
   };
   const place: ISockFaceProbe["placeSolid"] =
-    AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape);
+    AutoMovieCorePhysics.preparePhysicalShapeGjkSolid(shape);
   let placements: number = 0;
   return {
     probe: {
-      geometry: AutoMovieEnginePhysics.prepareShapeContact(shape),
+      geometry: AutoMovieCorePhysics.prepareShapeContact(shape),
       placeSolid: (pose: IAutoMovieRigidTransform) => {
         ++placements;
         return place(pose);

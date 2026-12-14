@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -28,7 +28,7 @@ export function wardrobeOpeningMidpoint(
       "the slot supplies no positive opening dimensions",
     ));
   const frame: IAutoMovieRigidTransform = wardrobeAffordanceFrame(aperture);
-  const value = AutoMovieEngineRigidTransform.prepareCompose(frame)({
+  const value = AutoMovieCoreRigidTransform.prepareCompose(frame)({
     position: { x: 0, y: aperture.height / 2, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
   });

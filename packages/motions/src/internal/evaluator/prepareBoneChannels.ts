@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
@@ -15,7 +15,7 @@ export function prepareBoneChannels(
   if (requested === undefined) return undefined;
   const channels: Set<AutoMovieMotionHumanChannel> = new Set(["root"]);
   for (const bone of requested) {
-    if (body.bones[AutoMovieEngineBoneIndex[bone]] === undefined) continue;
+    if (body.bones[AutoMovieCoreBoneIndex[bone]] === undefined) continue;
     for (const channel of boneDependencies(body, bone)) channels.add(channel);
   }
   return [...channels];

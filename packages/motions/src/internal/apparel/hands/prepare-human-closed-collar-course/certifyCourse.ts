@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  type AutoMovieCorePhysicsGjkTypes,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanColliders,
@@ -21,22 +21,22 @@ export function certifyCourse(
   route: readonly [IAutoMovieRigidTransform, IAutoMovieRigidTransform, IAutoMovieRigidTransform],
   garment: string,
 ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined {
-  const floor: number = -AutoMovieEngineFilmTolerance.RIGID;
-  const gap: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
-    AutoMovieEnginePhysics.preparePhysicalShapeGjk(floor);
-  const obstacles: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[] =
+  const floor: number = -AutoMovieCoreFilmTolerance.RIGID;
+  const gap: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeGjk> =
+    AutoMovieCorePhysics.preparePhysicalShapeGjk(floor);
+  const obstacles: readonly AutoMovieCorePhysicsGjkTypes.ISolid[] =
     colliders.flatMap(({ pose, shapes }) =>
       shapes.map((shape) =>
-        AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(pose),
+        AutoMovieCorePhysics.preparePhysicalShapeGjkSolid(shape)(pose),
       ),
     );
   for (const shape of shapes) {
-    const read: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid> =
-      AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape);
-    const [a, b, c]: AutoMovieEnginePhysicsGjkTypes.ISolid[] = route.map(read);
+    const read: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeGjkSolid> =
+      AutoMovieCorePhysics.preparePhysicalShapeGjkSolid(shape);
+    const [a, b, c]: AutoMovieCorePhysicsGjkTypes.ISolid[] = route.map(read);
     for (const sweep of [
-      AutoMovieEnginePhysics.physicalShapeGjkCast(a!, b!, 0),
-      AutoMovieEnginePhysics.physicalShapeGjkCast(b!, c!, 0),
+      AutoMovieCorePhysics.physicalShapeGjkCast(a!, b!, 0),
+      AutoMovieCorePhysics.physicalShapeGjkCast(b!, c!, 0),
     ])
       if (obstacles.some((other) => gap(sweep, other).lower < floor))
         return refuseHumanMotion(wardrobeFinding("reach", garment, "the collar rim cannot clear the displayed head or upper torso along the straight route"));

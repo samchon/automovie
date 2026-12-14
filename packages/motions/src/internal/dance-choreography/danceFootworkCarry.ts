@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -38,7 +38,7 @@ export function danceFootworkCarry(
   joints: (t: number) => IAutoMovieMotionHumanPosture["joints"],
   hands?: (t: number) => IAutoMovieMotionHumanDanceTrajectory.IHands,
 ): IAutoMovieMotionHumanPrimitive {
-  const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  const rest: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.hips]!;
   const goalOf: Record<
     AutoMovieHumanSide,
     ReturnType<typeof prepareHumanArmTargetGoal>
@@ -73,9 +73,9 @@ export function danceFootworkCarry(
             ? {}
             : { rightArm: goalOf.right(placed.right) }),
         },
-        root: AutoMovieEngineVector3.subtract(
+        root: AutoMovieCoreVector3.subtract(
           hips(t),
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             humanPostureHeading(turned),
             rest,
           ),

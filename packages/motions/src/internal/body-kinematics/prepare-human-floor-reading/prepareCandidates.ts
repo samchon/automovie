@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
@@ -65,7 +65,7 @@ export function prepareCandidates(
     for (let i: number = 0; i < count; ++i) {
       const entry: ICandidate = local[i]!;
       const point: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-      AutoMovieEngineQuaternion.rotateVectorInto(rotation, entry.point, point);
+      AutoMovieCoreQuaternion.rotateVectorInto(rotation, entry.point, point);
       point.x = cx + point.x;
       point.y = cy + point.y;
       point.z = cz + point.z;

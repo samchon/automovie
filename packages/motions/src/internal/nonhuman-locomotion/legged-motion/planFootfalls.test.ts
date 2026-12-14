@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
+import { AutoMovieCoreMotionTrajectoryPlanner } from "@automovie/core";
 import type {
   IAutoMovieGaitTable,
   IAutoMovieMotionLegged,
@@ -59,7 +59,7 @@ describe("planFootfalls", () => {
     const result = footfalls({
       table,
       body: { ...body, withers: 0 },
-      trajectory: prepared(AutoMovieEngineMotionTrajectoryPlanner.plan(line)),
+      trajectory: prepared(AutoMovieCoreMotionTrajectoryPlanner.plan(line)),
     });
     assert.ok(!result.success);
     assert.equal(result.axis, "body.withers");
@@ -67,7 +67,7 @@ describe("planFootfalls", () => {
 
   test("requires a backward gait and refuses a conflicting reverse cue", () => {
     const trajectory = prepared(
-      AutoMovieEngineMotionTrajectoryPlanner.plan({
+      AutoMovieCoreMotionTrajectoryPlanner.plan({
         ...line,
         legs: [{ kind: "straight", length: 3, reverse: true }],
       }),
@@ -88,7 +88,7 @@ describe("planFootfalls", () => {
 
   test("reports the available gait range when the trajectory is too fast", () => {
     const trajectory = prepared(
-      AutoMovieEngineMotionTrajectoryPlanner.plan({
+      AutoMovieCoreMotionTrajectoryPlanner.plan({
         ...line,
         cruise: 3,
         startSpeed: 3,
@@ -110,7 +110,7 @@ describe("planFootfalls", () => {
     const result = footfalls({
       table,
       body,
-      trajectory: prepared(AutoMovieEngineMotionTrajectoryPlanner.plan(line)),
+      trajectory: prepared(AutoMovieCoreMotionTrajectoryPlanner.plan(line)),
     });
     assert.ok(result.success, !result.success ? result.reason : undefined);
     const { cycle, strides, stances } = result.value;

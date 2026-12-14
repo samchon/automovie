@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanBody,
@@ -45,22 +45,22 @@ const WEAR: IAutoMovieAffordance = {
 test("places the held object's wear socket on the body region", async () => {
   const props: IKeyProps = await fixture(true);
   const key: IAutoMovieMotionHumanGrasp.IKey = requireMotionValue(prepareWornGraspKey(props))(WRIST);
-  const originalSocket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const originalSocket: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     WORLD.position,
     WEAR.frame.translation,
   );
-  const wristSocket: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const wristSocket: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     originalSocket,
     WRIST.point,
   );
-  const wornSocket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const wornSocket: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     key.wrist.point,
-    AutoMovieEngineQuaternion.rotateVector(key.wrist.rotation, wristSocket),
+    AutoMovieCoreQuaternion.rotateVector(key.wrist.rotation, wristSocket),
   );
   const site: IAutoMovieVector3 = prepareHumanTrunkRegion({
     body: props.context.body, region: props.at,
   })(props.context.entry.posture).point;
-  assert.ok(AutoMovieEngineVector3.distance(wornSocket, site) < 1e-10);
+  assert.ok(AutoMovieCoreVector3.distance(wornSocket, site) < 1e-10);
 });
 
 test("refuses a held prop that does not declare a wear socket", async () => {

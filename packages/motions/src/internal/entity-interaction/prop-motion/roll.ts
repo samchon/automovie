@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysicalProp } from "@automovie/engine";
+import { AutoMovieCorePhysicalProp } from "@automovie/core";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionProp,
@@ -12,16 +12,16 @@ import { bindPropResult } from "./bindPropResult";
 /**
  * Stage a rolling ball, barrel or wheel over its declared support.
  *
- * @see AutoMovieEnginePhysicalProp.roll
+ * @see AutoMovieCorePhysicalProp.roll
  */
 export function roll<Link extends string>(
-  props: AutoMovieMotionProp.IRootMotion<Link, AutoMovieEnginePhysicalProp.IRoll>,
+  props: AutoMovieMotionProp.IRootMotion<Link, AutoMovieCorePhysicalProp.IRoll>,
 ): IAutoMovieResult<
   IAutoMovieMotionEntityPlan<Link> | null,
-  IAutoMovieMotionProp.IError<AutoMovieEnginePhysicalProp.RefusalKind> | IAutoMovieTrajectoryIntegrationError
+  IAutoMovieMotionProp.IError<AutoMovieCorePhysicalProp.RefusalKind> | IAutoMovieTrajectoryIntegrationError
 > {
-  const roll: ReturnType<typeof AutoMovieEnginePhysicalProp.roll> =
-    AutoMovieEnginePhysicalProp.roll(props.motion);
+  const roll: ReturnType<typeof AutoMovieCorePhysicalProp.roll> =
+    AutoMovieCorePhysicalProp.roll(props.motion);
   const { entity, motion } = props;
   return bindPropResult(
     entity,

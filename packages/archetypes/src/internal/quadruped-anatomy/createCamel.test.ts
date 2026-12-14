@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { CAMEL_COHORTS_MEASURES } from "./CAMEL_COHORTS_MEASURES";
 import { CAMEL_CONSTRUCTION } from "./CAMEL_CONSTRUCTION";
@@ -16,7 +16,7 @@ describe("createCamel", (): void => {
     assert.ok(Math.abs(hump.geometry.shape.radius - expectedRadius) <= 1e-12);
     assert.ok(hump.transform !== null);
     assert.ok(hump.transform.translation.z < 0);
-    assert.ok(AutoMovieEngineVector3.length(hump.transform.translation) > 0);
+    assert.ok(AutoMovieCoreVector3.length(hump.transform.translation) > 0);
   });
 
   test("draws deterministic cohort dimensions from seed and refuses non-positive mass", (): void => {

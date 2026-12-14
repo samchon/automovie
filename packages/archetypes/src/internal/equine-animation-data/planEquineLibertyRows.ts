@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
@@ -63,7 +63,7 @@ export function planEquineLibertyRows<Id extends string, D extends string>(
   function flat(
     limb: AutoMovieArchetypeQuadrupedBody.Limb,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.subtract(
+    return AutoMovieCoreVector3.subtract(
       body.chains[limb][4]!,
       body.chains[limb][3]!,
     );
@@ -73,8 +73,8 @@ export function planEquineLibertyRows<Id extends string, D extends string>(
   function middle(end: EquineLibertyConstantsEnd): IAutoMovieVector3 {
     return pointEquineBodyPose(
       start.trunk,
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.add(
           body.chains[`left${end}`][0]!,
           body.chains[`right${end}`][0]!,
         ),
@@ -104,14 +104,14 @@ export function planEquineLibertyRows<Id extends string, D extends string>(
       "hindquarters",
     );
     const rear: IAutoMovieVector3 =
-      AutoMovieEngineVector3.dot(quarters.from, forward) <
-      AutoMovieEngineVector3.dot(quarters.to, forward)
+      AutoMovieCoreVector3.dot(quarters.from, forward) <
+      AutoMovieCoreVector3.dot(quarters.to, forward)
         ? quarters.from
         : quarters.to;
 
     // The rounded rear end sits on the floor; its level lateral axis leaves the half-depth below its centre.
     const pitch: number = solvePitchEquineLibertyRows(
-      AutoMovieEngineVector3.subtract(rear, shoulders),
+      AutoMovieCoreVector3.subtract(rear, shoulders),
       forward,
       floor + quarters.section.halfDepth - shoulders.y,
       true,
@@ -166,7 +166,7 @@ export function planEquineLibertyRows<Id extends string, D extends string>(
     );
     const lying: number = Math.max(...supports);
     const pitch: number = solvePitchEquineLibertyRows(
-      AutoMovieEngineVector3.subtract(shoulders, hips),
+      AutoMovieCoreVector3.subtract(shoulders, hips),
       forward,
       floor +
         lying +
@@ -205,7 +205,7 @@ export function planEquineLibertyRows<Id extends string, D extends string>(
       target[limb] = {
         kind: "placed",
         anchor: {
-          ...AutoMovieEngineVector3.addScaled(shoulder, forward, ahead),
+          ...AutoMovieCoreVector3.addScaled(shoulder, forward, ahead),
           y: ground,
         },
         fold: 0,

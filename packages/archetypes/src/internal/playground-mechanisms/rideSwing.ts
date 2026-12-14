@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSwing } from "../../architecture/AutoMovieArchetypeSwing";
@@ -71,7 +71,7 @@ export function rideSwing(
       reason: "each half swing's added angle must stay in the swing's small range",
       fix: "add less than 15 degrees a half swing",
     });
-  const omega: number = Math.sqrt(AutoMovieEngineGravity.STANDARD / length);
+  const omega: number = Math.sqrt(AutoMovieCoreGravity.STANDARD / length);
   const half: number = Math.PI / omega;
 
   // The turning points, alternating in sign: each pumped half swing ends
@@ -85,7 +85,7 @@ export function rideSwing(
     turns.push(turns[k]! >= 0 ? -amplitude : amplitude);
   }
   const swung: (angleDeg: number) => IAutoMovieTransform["rotation"] =
-    AutoMovieEngineQuaternion.prepareAxisAngle(X_AXIS);
+    AutoMovieCoreQuaternion.prepareAxisAngle(X_AXIS);
   function angle(t: number): number {
     const k: number = Math.max(
       0,

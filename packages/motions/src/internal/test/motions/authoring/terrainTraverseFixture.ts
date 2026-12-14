@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { qclose, vclose } from "@automovie/config";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineKinematics, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { AutoMovieHumanSide, IAutoMovieHumanoidSurfaces, IAutoMovieMotionFrameTargetWorld, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanProp, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanTerrain } from "../../../../terrain/AutoMovieMotionHumanTerrain";
@@ -17,22 +17,22 @@ export namespace terrainTraverseFixture {
     const owner: IAutoMovieResolvedBone =
       context.body.poseResolution.resolveMap(
         context.entry.pose,
-      )[AutoMovieEngineBoneIndex[socket.bone]]!;
+      )[AutoMovieCoreBoneIndex[socket.bone]]!;
     const point: IAutoMovieVector3 =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
         owner,
       );
     return {
       type: "world",
       transform: {
-        position: AutoMovieEngineVector3.add(point, {
+        position: AutoMovieCoreVector3.add(point, {
           x: 0,
           y: patch.rise,
           z: patch.advance,
         }),
         rotation: patch.pitch === undefined
           ? owner.worldRotation
-          : AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+          : AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
               patch.pitch,
             ),
       },
@@ -62,14 +62,14 @@ export namespace terrainTraverseFixture {
   export const RAMP: number = Math.tan(Math.PI / 18);
 
   const ANGLE: number =
-    1 - Math.cos((AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 360);
+    1 - Math.cos((AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI) / 360);
 
   /** The fixed reference surface used by each crossing. */
   export const TERRAIN: IAutoMovieMotionHumanProp = {
     subject: "terrain",
     frame: {
       position: { x: 0, y: 0, z: 0 },
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
     },
     fixed: true,
     points: {},
@@ -121,13 +121,13 @@ export namespace terrainTraverseFixture {
     socket: IAutoMovieHumanoidSurfaces.IFrame,
     goal: IAutoMovieMotionFrameTargetWorld,
   ): void {
-    const foot: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
-    const owner: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[socket.bone]]!;
+    const foot: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
+    const owner: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[socket.bone]]!;
     const point: IAutoMovieVector3 =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
         owner,
       );
-    assert.ok(vclose(point, goal.transform.position, AutoMovieEngineFilmTolerance.SITE) &&
+    assert.ok(vclose(point, goal.transform.position, AutoMovieCoreFilmTolerance.SITE) &&
         qclose(foot.worldRotation, goal.transform.rotation, ANGLE), `${label} ${side} held contact frame`);
   }
 

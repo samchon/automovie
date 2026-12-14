@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
@@ -44,7 +44,7 @@ export namespace HandOverlap {
         others.segments.map((v: IAutoMovieMotionHumanColliders.ISegment) =>
           u.shapes.map((shapeA: IAutoMoviePhysicalShape) =>
             v.shapes.map((shapeB: IAutoMoviePhysicalShape) =>
-              AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+              AutoMovieCorePhysics.preparePhysicalShapePairDistance(
                 shapeA,
                 shapeB,
               ),

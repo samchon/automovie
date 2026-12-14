@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -24,7 +24,7 @@ describe("layerEquineLine", (): void => {
   const times: number[] = [0, ride.duration / 3, ride.duration];
   /** The held run 0.2 m beside where the lead's run hangs on the base ride. */
   function beside(seconds: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(ride.frame("lead", seconds).translation, { x: 0.2, y: 0, z: 0 });
+    return AutoMovieCoreVector3.add(ride.frame("lead", seconds).translation, { x: 0.2, y: 0, z: 0 });
   }
 
   test("refuses a line without a positive length", (): void => {
@@ -42,7 +42,7 @@ describe("layerEquineLine", (): void => {
   test("moves the lead's run to the held point, every other contact and the placement as ridden", (): void => {
     const lined = requireArchetypeFixture(layerEquineLine(ride, "lead", beside, 10));
     for (const t of times) {
-      assert.ok(AutoMovieEngineVector3.distance(lined.frame("lead", t).translation, beside(t)) <= 1e-9, `t = ${t}`);
+      assert.ok(AutoMovieCoreVector3.distance(lined.frame("lead", t).translation, beside(t)) <= 1e-9, `t = ${t}`);
       assert.deepEqual(lined.at(t).placement, ride.at(t).placement);
       const before = ride.at(t).archetype.parts;
       const after = lined.at(t).archetype.parts;
@@ -53,7 +53,7 @@ describe("layerEquineLine", (): void => {
         if (part.id === "lead") continue;
         assert.deepEqual(next.geometry, part.geometry, part.id);
         if (part.transform !== null && next.transform !== null) {
-          assert.ok(AutoMovieEngineVector3.distance(next.transform.translation, part.transform.translation) <= 1e-12, part.id);
+          assert.ok(AutoMovieCoreVector3.distance(next.transform.translation, part.transform.translation) <= 1e-12, part.id);
           const dot: number =
             next.transform.rotation.x * part.transform.rotation.x +
             next.transform.rotation.y * part.transform.rotation.y +
@@ -71,7 +71,7 @@ describe("layerEquineLine", (): void => {
       ride,
       "lead",
       (seconds: number): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(ride.frame("lead", seconds).translation, { x: 50, y: 0, z: 0 }),
+        AutoMovieCoreVector3.add(ride.frame("lead", seconds).translation, { x: 50, y: 0, z: 0 }),
       10,
     ));
     const sample = lined.at(0);

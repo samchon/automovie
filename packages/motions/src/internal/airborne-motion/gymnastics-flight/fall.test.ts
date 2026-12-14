@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 
 import { fall } from "./fall";
 
-const G: number = AutoMovieEngineGravity.STANDARD;
+const G: number = AutoMovieCoreGravity.STANDARD;
 
 test("times the descending crossing of a ballistic centre", () => {
   // Dropped from rest, g/2 below takes 1 s; launched at g up, it returns in 2 s.

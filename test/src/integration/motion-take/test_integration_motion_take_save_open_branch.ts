@@ -83,7 +83,7 @@ export async function test_integration_motion_take_save_open_branch(): Promise<v
       ),
       fs.writeFile(
         path.join(enginePackage, "package.json"),
-        '{"name":"@automovie/engine","version":"0.0.0"}',
+        '{"name":"@automovie/core","version":"0.0.0"}',
       ),
       fs.writeFile(
         path.join(esbuildPackage, "index.cjs"),

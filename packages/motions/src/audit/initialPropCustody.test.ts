@@ -1,13 +1,13 @@
 import { AutoMovieArchetypeBox, AutoMovieArchetypeCookingPot } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieComposition,
@@ -39,7 +39,7 @@ const ANGLE_ROUNDING: number = 1e-9;
 const ENTRY_STEP: number = AutoMovieMotionHumanPerformance.STEP;
 
 const GRIP_ATTITUDE: number =
-  (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180;
+  (AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI) / 180;
 
 /* The right holding arm's own segments: the upper arm, forearm, hand and digits. */
 const HOLDING: RegExp =
@@ -55,9 +55,9 @@ function assertOpeningFloor(
     for (const shape of shapes)
       lowest = Math.min(
         lowest,
-        AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowest(shape)(pose),
+        AutoMovieCorePhysics.preparePhysicalShapeBoundsLowest(shape)(pose),
       );
-  assert.ok(Math.abs(lowest) <= AutoMovieEngineFilmTolerance.SELF, `${subject}'s opening body stays within the floor tolerance`);
+  assert.ok(Math.abs(lowest) <= AutoMovieCoreFilmTolerance.SELF, `${subject}'s opening body stays within the floor tolerance`);
 }
 
 /* Read the prop in its displayed holding hand's local frame at film seconds. */
@@ -76,8 +76,8 @@ function assertOpeningGrip(
   function relative(t: number): IAutoMovieRigidTransform {
     const wrist: IAutoMovieResolvedBone = bones(
       t,
-    )[AutoMovieEngineBoneIndex[hand]]!;
-    return AutoMovieEngineRigidTransform.prepareRelative({
+    )[AutoMovieCoreBoneIndex[hand]]!;
+    return AutoMovieCoreRigidTransform.prepareRelative({
       position: wrist.worldPosition,
       rotation: wrist.worldRotation,
     })(propAt(t));
@@ -86,9 +86,9 @@ function assertOpeningGrip(
   for (const time of new Set([ENTRY_STEP, ...times]))
     if (time > 0) {
       const shown: IAutoMovieRigidTransform = relative(time);
-      assert.ok(AutoMovieEngineVector3.distance(shown.position, initial.position) <=
-          AutoMovieEngineFilmTolerance.SITE &&
-          AutoMovieEngineQuaternion.angle(shown.rotation, initial.rotation) <=
+      assert.ok(AutoMovieCoreVector3.distance(shown.position, initial.position) <=
+          AutoMovieCoreFilmTolerance.SITE &&
+          AutoMovieCoreQuaternion.angle(shown.rotation, initial.rotation) <=
             GRIP_ATTITUDE, `${prop} keeps its opening grip at ${time} s`);
     }
 }
@@ -186,7 +186,7 @@ test("guards the initial carry pose and the two full takes that use it", async (
               for (const sb of b.shapes)
                 least = Math.min(
                   least,
-                  AutoMovieEnginePhysics.prepareShapePairContact(sa, sb)(
+                  AutoMovieCorePhysics.prepareShapePairContact(sa, sb)(
                     a.pose,
                     b.pose,
                   ).distance,

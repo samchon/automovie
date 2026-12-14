@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineRomTolerance,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreRomTolerance,
+} from "@automovie/core";
 import type {
   IAutoMovieFitDigitDescent,
   IAutoMovieMotionHumanBodyFitTypes,
@@ -36,7 +36,7 @@ export function prepareSupportDescent(
   opening?: IHumanBodyFitMeritEvaluation,
   limits?: readonly IAutoMovieMotionHumanQuadraticProgram.IRow[],
 ) => IHumanBodyFitMeritEvaluation | undefined {
-  const stopBand: number = AutoMovieEngineFilmTolerance.REFINEMENT / 2;
+  const stopBand: number = AutoMovieCoreFilmTolerance.REFINEMENT / 2;
   return (
     merit: IHumanBodyFitMeritMerit,
     seed: Float64Array,
@@ -102,9 +102,9 @@ export function prepareSupportDescent(
       }
       return out;
     }
-    const descend: ReturnType<typeof AutoMovieEngineKinematics.prepareFitDigitDescent> =
-      AutoMovieEngineKinematics.prepareFitDigitDescent(start.length, {
-        step: AutoMovieEngineRomTolerance,
+    const descend: ReturnType<typeof AutoMovieCoreKinematics.prepareFitDigitDescent> =
+      AutoMovieCoreKinematics.prepareFitDigitDescent(start.length, {
+        step: AutoMovieCoreRomTolerance,
         tolerance: (): number => stopBand,
         stopAtTolerance: true,
         skipFinalJacobian: true,

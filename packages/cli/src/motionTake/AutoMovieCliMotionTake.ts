@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionTake } from "@automovie/engine";
+import { AutoMovieCoreMotionTake } from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieMotionError,
@@ -27,7 +27,7 @@ export namespace AutoMovieCliMotionTake {
     /** Omit to reopen. Creation requires an unused artifact destination. */
     create?:
       | ({ mode: "save" } & Parameters<
-          typeof AutoMovieEngineMotionTake.resolveMotionTakeAnchor
+          typeof AutoMovieCoreMotionTake.resolveMotionTakeAnchor
         >[2])
       | { mode: "branch" };
   }

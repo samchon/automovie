@@ -1,4 +1,4 @@
-import { AutoMovieEngineEntity, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreEntity, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieEntity,
@@ -35,8 +35,8 @@ test("draws the oxeye daisy's band middles with its stem on one hinge", (): void
 });
 
 test("is an entity whose stem bends a quarter turn either way toward the wind", (): void => {
-  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(requireArchetypeFixture(createFlower({})));
-  const prepared = AutoMovieEngineEntity.prepare(entity);
+  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(requireArchetypeFixture(createFlower({})));
+  const prepared = AutoMovieCoreEntity.prepare(entity);
   for (const id of ["stem"] as const) {
     const link: IAutoMovieArticulatedRig.IBone<string> = entity.rig.bones.find(
       ({ bone }) => bone === id,
@@ -49,7 +49,7 @@ test("is an entity whose stem bends a quarter turn either way toward the wind", 
     const rest = prepared.pose({ root: ROOT, links: {}, travels: {} }).links[id]!;
     const bent = prepared.pose({ root: ROOT, links: {}, travels: { [id]: 30 } }).links[id]!;
     const up = (rotation: IAutoMovieQuaternion): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 });
+      AutoMovieCoreQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 });
     assert.ok(up(rest.rotation).y > 0.7, `${id} stands up`);
     assert.ok(up(bent.rotation).z > up(rest.rotation).z + 0.3, `${id} leans toward +Z`);
     assert.deepEqual(bent.position, rest.position);

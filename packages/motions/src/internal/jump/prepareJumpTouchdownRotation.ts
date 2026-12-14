@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanPostureRotation,
   IAutoMovieMotionError,
@@ -38,14 +38,14 @@ export function prepareJumpTouchdownRotation(
   filmTime?: number,
 ): IAutoMovieMotionHumanFlight.ITouchdown {
   const turn: IAutoMovieQuaternion = humanFrameTurn(headingChange);
-  let radius: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(centre, landed.touched),
+  let radius: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(centre, landed.touched),
   );
   for (const point of ["heel", "ball", "toe"] as const) {
     radius = Math.max(
       radius,
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(
           centre,
           prepareHumanFootPoint(body, "left", point)()(landed.feet.left),
         ),
@@ -53,8 +53,8 @@ export function prepareJumpTouchdownRotation(
     );
     radius = Math.max(
       radius,
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(
           centre,
           prepareHumanFootPoint(body, "right", point)()(landed.feet.right),
         ),
@@ -71,15 +71,15 @@ export function prepareJumpTouchdownRotation(
     check(
       actual: IAutoMovieHumanPostureRotation,
     ): IAutoMovieResult<IAutoMovieHumanPostureRotation, IAutoMovieMotionError, null> {
-      const angle: number = AutoMovieEngineQuaternion.angle(actual.turn, turn);
-      const pivotDelta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const angle: number = AutoMovieCoreQuaternion.angle(actual.turn, turn);
+      const pivotDelta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         actual.about,
         centre,
       );
-      const pivotDrift: number = AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
+      const pivotDrift: number = AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(
           pivotDelta,
-          AutoMovieEngineQuaternion.rotateVector(actual.turn, pivotDelta),
+          AutoMovieCoreQuaternion.rotateVector(actual.turn, pivotDelta),
         ),
       );
       const displacement: number =

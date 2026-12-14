@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieQuaternion,
@@ -22,7 +22,7 @@ describe("readMountFootTurn", () => {
     const ball = socket(0.04, -0.07, 0.13);
     const turn: IAutoMovieQuaternion | undefined = readMountFootTurn(heel, ball);
     assert.ok(turn !== undefined);
-    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(turn, {
+    const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(turn, {
       x: 0.03,
       y: 0,
       z: 0.18,

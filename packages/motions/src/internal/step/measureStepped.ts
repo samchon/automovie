@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -42,8 +42,8 @@ export function measureStepped(
       footfalls.push({
         side,
         time: start + event.time,
-        point: AutoMovieEngineVector3.horizontal(
-          bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition,
+        point: AutoMovieCoreVector3.horizontal(
+          bones[AutoMovieCoreBoneIndex[`${side}Foot`]]!.worldPosition,
         ),
       });
     }

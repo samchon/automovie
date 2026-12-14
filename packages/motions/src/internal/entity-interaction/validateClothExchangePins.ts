@@ -1,11 +1,11 @@
-import type { AutoMovieEngineViolationCollector } from "@automovie/engine";
+import type { AutoMovieCoreViolationCollector } from "@automovie/core";
 
 import type { IPinSchedule } from "./validateClothExchangePins-operations/IPinSchedule";
 
 /** Place pin samples on distinct film keys and check the fixed pin set. */
 export function validateClothExchangePins(
   { pins, start, dt, domain }: IPinSchedule,
-  findings: AutoMovieEngineViolationCollector,
+  findings: AutoMovieCoreViolationCollector,
 ): number[] {
   const times: number[] = [];
   if (pins.length < 2 || pins.length > domain.solver.maxSteps + 1) {

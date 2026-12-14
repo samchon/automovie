@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -47,17 +47,17 @@ export function createGloveArchetype(
   const thick: number = GLOVE_THICKNESS[kind];
   builder.box(
     "glove",
-    AutoMovieEngineVector3.create(d.width, thick, d.length),
-    AutoMovieEngineVector3.create(0, thick / 2, 0),
+    AutoMovieCoreVector3.create(d.width, thick, d.length),
+    AutoMovieCoreVector3.create(0, thick / 2, 0),
     { color: "#8b4513" },
   );
   builder.affordance({
     id: "hand",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, thick / 2, -d.length / 2),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, thick / 2, -d.length / 2),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -66,7 +66,7 @@ export function createGloveArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, thick, 0),
+      AutoMovieCoreVector3.create(0, thick, 0),
     ),
     extent: null,
     width: d.width / 2,

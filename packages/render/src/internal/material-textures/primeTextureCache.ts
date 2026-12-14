@@ -1,4 +1,4 @@
-import { AutoMovieEngineRenderTexture } from "@automovie/engine";
+import { AutoMovieCoreRenderTexture } from "@automovie/core";
 import type {
   AutoMovieTextureBinding,
   IAutoMovieImage,
@@ -26,7 +26,7 @@ export async function primeTextureCache(
   const assets: Set<string> = new Set<string>();
   for (const binding of bindings)
     if (binding !== null && binding !== undefined)
-      assets.add(AutoMovieEngineRenderTexture.bindingAsset(binding));
+      assets.add(AutoMovieCoreRenderTexture.bindingAsset(binding));
   const carried: Map<string, IAutoMovieImage> = new Map<
     string,
     IAutoMovieImage

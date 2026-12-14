@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -104,7 +104,7 @@ function tip(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
   const sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   for (const child of children) {
     const at: IAutoMovieVector3 =
-      placed[AutoMovieEngineBoneIndex[child]]!.worldPosition;
+      placed[AutoMovieCoreBoneIndex[child]]!.worldPosition;
     sum.x += at.x / children.length;
     sum.y += at.y / children.length;
     sum.z += at.z / children.length;

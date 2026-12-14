@@ -1,4 +1,4 @@
-import { AutoMovieEngineStationHermite } from "@automovie/engine";
+import { AutoMovieCoreStationHermite } from "@automovie/core";
 import type { IAutoMovieHumanTrunkSolve } from "@automovie/interface";
 
 /**
@@ -31,7 +31,7 @@ export function humanTrunkSolveQuintic(
     b.value,
   ];
   function read(order: 0 | 1 | 2): number {
-    const w: number[] = AutoMovieEngineStationHermite.weights(
+    const w: number[] = AutoMovieCoreStationHermite.weights(
       u,
       H,
       order,

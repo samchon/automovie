@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -126,7 +126,7 @@ export function prepareBrace(
     aimed === undefined
       ? prepareHumanFramePoint({ origin: middle, yaw })({ x: 0, y: 0, z: 1 })
       : aimed.value.point;
-  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+  const toward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
     x: source.x - middle.x,
     y: 0,
     z: source.z - middle.z,
@@ -135,29 +135,29 @@ export function prepareBrace(
 
   // The foot farther from the source steps back along the line and out.
   const back: AutoMovieHumanSide =
-    AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(feet.left, feet.right),
+    AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(feet.left, feet.right),
       toward,
     ) < 0
       ? "left"
       : "right";
-  const out: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const out: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     left,
     back === "left" ? 1 : -1,
   );
   const leg: number = m.thigh + m.shank;
   const across: number = Math.abs(
-    AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(feet.left, feet.right),
+    AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(feet.left, feet.right),
       out,
     ),
   );
   const widen: number = Math.max(0, 2 * m.shoulderHalfWidth - across);
-  const placed: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const placed: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     feet[back],
-    AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(toward, -stagger.value * leg),
-      AutoMovieEngineVector3.scale(out, widen),
+    AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.scale(toward, -stagger.value * leg),
+      AutoMovieCoreVector3.scale(out, widen),
     ),
   );
   // Split the double support around the swing (Perry and Burnfield 2010,
@@ -171,10 +171,10 @@ export function prepareBrace(
   };
   // Lift and lower between stops (Flash and Hogan 1985). Invert the
   // ascending half once to keep horizontal travel out of the bearing band.
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const clear: number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(
+    AutoMovieCoreMotionSampling.prepareMinimumJerkTime()(
       HUMAN_FOOT_BEARING / LIFT,
     ) / 2;
   const travel: (u: number) => number = prepareMotionIntervalProgress(
@@ -186,8 +186,8 @@ export function prepareBrace(
     const standing: IAutoMovieVector3 = feet[side];
     if (side !== back)
       return (): IPlanFootAt => ({ ankle: standing, planted: true });
-    const landing: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
-      AutoMovieEngineVector3.prepareLerp(standing, placed);
+    const landing: ReturnType<typeof AutoMovieCoreVector3.prepareLerp> =
+      AutoMovieCoreVector3.prepareLerp(standing, placed);
     return (t: number): IPlanFootAt => {
       if (t < swing.start) return { ankle: standing, planted: true };
       if (swing.end <= t) return { ankle: placed, planted: true };
@@ -207,16 +207,16 @@ export function prepareBrace(
   // The pelvis settles over the new base, lowered; the trunk leans into the force.
   const centre: IAutoMovieVector3 = turned({
     x:
-      (body.rest[AutoMovieEngineBoneIndex.leftFoot]!.x +
-        body.rest[AutoMovieEngineBoneIndex.rightFoot]!.x) /
+      (body.rest[AutoMovieCoreBoneIndex.leftFoot]!.x +
+        body.rest[AutoMovieCoreBoneIndex.rightFoot]!.x) /
       2,
     y: 0,
     z:
-      (body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z +
-        body.rest[AutoMovieEngineBoneIndex.rightFoot]!.z) /
+      (body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z +
+        body.rest[AutoMovieCoreBoneIndex.rightFoot]!.z) /
       2,
   });
-  const settled: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+  const settled: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
     feet[back === "left" ? "right" : "left"],
     placed,
   )(0.5);
@@ -292,10 +292,10 @@ export function prepareBrace(
       supportOf(context.entry.posture),
       support,
       left,
-      AutoMovieEngineVector3.scale(toward, -1),
+      AutoMovieCoreVector3.scale(toward, -1),
       leg,
     );
-    return setAt(AutoMovieEngineVector3.add(at, shift)).root;
+    return setAt(AutoMovieCoreVector3.add(at, shift)).root;
   })();
 
   const adjust: ReturnType<typeof prepareGroundedBalance> =

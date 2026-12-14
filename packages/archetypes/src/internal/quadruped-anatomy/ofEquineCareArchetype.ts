@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
@@ -55,7 +55,7 @@ export function ofEquineCareArchetype(
       index: animal.parts.indexOf(part),
       record,
       origin: { ...was.translation },
-      inverse: AutoMovieEngineQuaternion.inverse(was.rotation),
+      inverse: AutoMovieCoreQuaternion.inverse(was.rotation),
     });
   }
   function add(
@@ -82,12 +82,12 @@ export function ofEquineCareArchetype(
 
   // The barrel's flanks at the middle of the trunk, stroked backward.
   const trunk: IQuadrupedBarrelBar = posedQuadrupedBarrel(animal, "trunk");
-  const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+  const middle: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
     trunk.from,
     trunk.to,
   )(0.5);
-  const back: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(trunk.from, trunk.to),
+  const back: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(trunk.from, trunk.to),
   );
   for (const [id, sign] of [
     ["groomLeft", 1],
@@ -96,7 +96,7 @@ export function ofEquineCareArchetype(
     add(
       id,
       "trunk",
-      AutoMovieEngineVector3.addScaled(
+      AutoMovieCoreVector3.addScaled(
         middle,
         { x: sign, y: 0, z: 0 },
         trunk.section.halfWidth,
@@ -108,16 +108,16 @@ export function ofEquineCareArchetype(
 
   // The poll's crown, dorsal to the head capsule's axis.
   const head: IQuadrupedBar = readQuadrupedBar(placed("head"));
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(head.to, head.from),
+  const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(head.to, head.from),
   );
-  const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.addScaled(UP, along, -along.y),
+  const up: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.addScaled(UP, along, -along.y),
   );
   add(
     "poll",
     "head",
-    AutoMovieEngineVector3.addScaled(head.from, up, head.radius),
+    AutoMovieCoreVector3.addScaled(head.from, up, head.radius),
     up,
     { x: 1, y: 0, z: 0 },
     null,
@@ -154,12 +154,12 @@ export function ofEquineCareArchetype(
     const id: AutoMovieArchetypeQuadrupedBody.Bone =
       AutoMovieArchetypeQuadrupedBody.BONES[limb][3];
     const pastern: IQuadrupedBar = readQuadrupedBar(placed(id));
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(pastern.to, pastern.from),
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(pastern.to, pastern.from),
     );
     const sign: number = limb.startsWith("left") ? 1 : -1;
-    const outside: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.addScaled(
+    const outside: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.addScaled(
         { x: sign, y: 0, z: 0 },
         axis,
         -sign * axis.x,
@@ -168,7 +168,7 @@ export function ofEquineCareArchetype(
     add(
       `${limb}Hoof`,
       id,
-      AutoMovieEngineVector3.prepareLerp(pastern.from, pastern.to)(0.5),
+      AutoMovieCoreVector3.prepareLerp(pastern.from, pastern.to)(0.5),
       outside,
       axis,
       pastern.radius,
@@ -203,7 +203,7 @@ export function ofEquineCareArchetype(
       )?.transform;
       if (now === null || now === undefined)
         throw new RangeError(`The posed equid lost its placed ${binding.part}`);
-      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         now.rotation,
         binding.inverse,
       );
@@ -212,9 +212,9 @@ export function ofEquineCareArchetype(
         AutoMovieArchetypeFrame.move(
           {
             rotation: turn,
-            translation: AutoMovieEngineVector3.subtract(
+            translation: AutoMovieCoreVector3.subtract(
               now.translation,
-              AutoMovieEngineQuaternion.rotateVector(turn, binding.origin),
+              AutoMovieCoreQuaternion.rotateVector(turn, binding.origin),
             ),
           },
           binding.record.frame,

@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMoviePhysicalShape,
@@ -28,8 +28,8 @@ export function prepareMeasurePair(
     part: obstacle.part,
     ...(clearance === undefined ? {} : { clearance }),
   };
-  const contact: ReturnType<typeof AutoMovieEnginePhysics.prepareShapePairContact> =
-    AutoMovieEnginePhysics.prepareShapePairContact(shape, obstacle.shape);
+  const contact: ReturnType<typeof AutoMovieCorePhysics.prepareShapePairContact> =
+    AutoMovieCorePhysics.prepareShapePairContact(shape, obstacle.shape);
   return (pose: IAutoMovieRigidTransform): IHumanFitExteriorPair => ({
     ...fixed,
     contact: contact(pose, obstacle.pose),

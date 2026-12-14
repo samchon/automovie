@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -21,14 +21,14 @@ export function preparePointVelocity(
   const h: number = HUMAN_PROP_OUTCOME_CONTACT_SECOND;
   return (point: IAutoMovieVector3, t: number): IAutoMovieVector3 => {
     const now: IAutoMovieRigidTransform = frame(t);
-    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(now.rotation),
-      AutoMovieEngineVector3.subtract(point, now.position),
+    const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(now.rotation),
+      AutoMovieCoreVector3.subtract(point, now.position),
     );
-    return AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(
-        AutoMovieEngineRigidTransform.preparePoint(frame(t + h))(local),
-        AutoMovieEngineRigidTransform.preparePoint(frame(t - h))(local),
+    return AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.subtract(
+        AutoMovieCoreRigidTransform.preparePoint(frame(t + h))(local),
+        AutoMovieCoreRigidTransform.preparePoint(frame(t - h))(local),
       ),
       1 / (2 * h),
     );

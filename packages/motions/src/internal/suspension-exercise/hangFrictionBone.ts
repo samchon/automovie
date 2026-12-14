@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieMotionHumanBase } from "@automovie/interface";
 
 /**
@@ -15,13 +15,13 @@ export function hangFrictionBone(
   const left: boolean = effector.side === "left";
   return effector.type === "foot"
     ? left
-      ? AutoMovieEngineBoneIndex.leftToes
-      : AutoMovieEngineBoneIndex.rightToes
+      ? AutoMovieCoreBoneIndex.leftToes
+      : AutoMovieCoreBoneIndex.rightToes
     : effector.type === "knee"
       ? left
-        ? AutoMovieEngineBoneIndex.leftLowerLeg
-        : AutoMovieEngineBoneIndex.rightLowerLeg
+        ? AutoMovieCoreBoneIndex.leftLowerLeg
+        : AutoMovieCoreBoneIndex.rightLowerLeg
       : left
-        ? AutoMovieEngineBoneIndex.leftHand
-        : AutoMovieEngineBoneIndex.rightHand;
+        ? AutoMovieCoreBoneIndex.leftHand
+        : AutoMovieCoreBoneIndex.rightHand;
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
@@ -57,7 +57,7 @@ export function humanPreparedKinematicsPrepare(
         joint: IAutoMovieHumanJointCentres.IJoint,
       ): [string, AutoMovieVector3Tuple] => [
         joint.bone,
-        humanSegmentFrameUnit(AutoMovieEngineSolidVector.sub(joint.toward, joint.position)),
+        humanSegmentFrameUnit(AutoMovieCoreSolidVector.sub(joint.toward, joint.position)),
       ],
     ),
   );
@@ -68,7 +68,7 @@ export function humanPreparedKinematicsPrepare(
       offset:
         joint.parent === null
           ? [0, 0, 0]
-          : AutoMovieEngineSolidVector.sub(joint.position, byBone.get(joint.parent)!.position),
+          : AutoMovieCoreSolidVector.sub(joint.position, byBone.get(joint.parent)!.position),
       axes: humanSkeletonMathBoneAxes(joint.bone, directions.get(joint.bone)!, byBone),
       lowerArm: joint.bone.endsWith("LowerArm"),
       hand: joint.bone.endsWith("Hand"),
@@ -151,7 +151,7 @@ export function humanPreparedKinematicsPrepare(
             : path === "head.jaw.opening"
               ? (applied /
                   Math.hypot(
-                    ...AutoMovieEngineSolidVector.sub(
+                    ...AutoMovieCoreSolidVector.sub(
                       byBone.get(bone)!.tip!,
                       byBone.get(bone)!.position,
                     ),
@@ -324,13 +324,13 @@ export function humanPreparedKinematicsPrepare(
           const placement: IWorldPlacement =
             parent === undefined
               ? {
-                  position: AutoMovieEngineSolidVector.scale(j.position, scale),
+                  position: AutoMovieCoreSolidVector.scale(j.position, scale),
                   rotation: local,
                 }
               : {
-                  position: AutoMovieEngineSolidVector.add(
+                  position: AutoMovieCoreSolidVector.add(
                     parent.position,
-                    AutoMovieEngineSolidVector.scale(humanSkeletonMathRotate(parent.rotation, shifted), scale),
+                    AutoMovieCoreSolidVector.scale(humanSkeletonMathRotate(parent.rotation, shifted), scale),
                   ),
                   rotation: humanSkeletonMathMultiply(parent.rotation, local),
                 };

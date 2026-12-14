@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import { buildingFrame } from "./buildingFrame";
@@ -11,9 +11,9 @@ import { buildingFrame } from "./buildingFrame";
  */
 export function buildingHorizontalPlate(y: number): IAutoMovieTransform {
   return buildingFrame(
-    AutoMovieEngineVector3.create(0, y, 0),
-    AutoMovieEngineQuaternion.prepareAxisAngle(
-      AutoMovieEngineVector3.create(1, 0, 0),
+    AutoMovieCoreVector3.create(0, y, 0),
+    AutoMovieCoreQuaternion.prepareAxisAngle(
+      AutoMovieCoreVector3.create(1, 0, 0),
     )(90),
   );
 }

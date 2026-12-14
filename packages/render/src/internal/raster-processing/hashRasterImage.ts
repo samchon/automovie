@@ -1,4 +1,4 @@
-import { AutoMovieEnginePicture } from "@automovie/engine";
+import { AutoMovieCorePicture } from "@automovie/core";
 import type { IAutoMovieRasterImage } from "@automovie/interface";
 
 import type { INodeCrypto } from "./INodeCrypto";
@@ -63,5 +63,5 @@ export function hashRasterImage(
     source += 4;
     destination += 3;
   }
-  return AutoMovieEnginePicture.digestAutoMovieBytes(bytes);
+  return AutoMovieCorePicture.digestAutoMovieBytes(bytes);
 }

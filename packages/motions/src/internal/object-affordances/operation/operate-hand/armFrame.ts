@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IArmFrame } from "./IArmFrame";
@@ -8,27 +8,27 @@ export function armFrame(
   shoulder: IAutoMovieVector3,
   wrist: IAutoMovieVector3,
 ): IArmFrame {
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(wrist, shoulder),
+  const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(wrist, shoulder),
   );
   const below: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
-  let down: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  let down: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     below,
-    AutoMovieEngineVector3.scale(
+    AutoMovieCoreVector3.scale(
       along,
-      AutoMovieEngineVector3.dot(below, along),
+      AutoMovieCoreVector3.dot(below, along),
     ),
   );
-  if (AutoMovieEngineVector3.length(down) < 1e-6)
-    down = AutoMovieEngineVector3.subtract(
+  if (AutoMovieCoreVector3.length(down) < 1e-6)
+    down = AutoMovieCoreVector3.subtract(
       { x: 0, y: 0, z: 1 },
-      AutoMovieEngineVector3.scale(along, along.z),
+      AutoMovieCoreVector3.scale(along, along.z),
     );
-  down = AutoMovieEngineVector3.normalize(down);
+  down = AutoMovieCoreVector3.normalize(down);
   return {
     shoulder,
     along,
     down,
-    across: AutoMovieEngineVector3.cross(along, down),
+    across: AutoMovieCoreVector3.cross(along, down),
   };
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 import { EXERTION_RATE } from "./EXERTION_RATE";
 import type { ICycles } from "./ICycles";
@@ -32,7 +32,7 @@ export function prepareCycles(
       if (bound >= 0) hi += pad;
       else lo -= pad;
     }
-    return AutoMovieEngineMath.bracketedRoot(f, lo, hi, TIME_TOLERANCE);
+    return AutoMovieCoreMath.bracketedRoot(f, lo, hi, TIME_TOLERANCE);
   }
   return { at, time };
 }

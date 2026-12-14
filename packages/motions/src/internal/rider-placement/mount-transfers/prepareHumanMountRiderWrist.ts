@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanMountRider,
@@ -31,16 +31,16 @@ export function prepareHumanMountRiderWrist(
     const across: IAutoMovieVector3 =
       grip.axis === undefined
         ? { x: 0, y: 0, z: 0 }
-        : AutoMovieEngineVector3.cross(grip.axis, grip.normal);
+        : AutoMovieCoreVector3.cross(grip.axis, grip.normal);
     let fingers: IAutoMovieVector3;
-    if (AutoMovieEngineVector3.length(across) < 1e-6)
+    if (AutoMovieCoreVector3.length(across) < 1e-6)
       fingers = forward(posture);
     else {
       const side: number =
         grip.across ??
-        (AutoMovieEngineVector3.dot(across, forward(posture)) < 0 ? -1 : 1);
-      fingers = AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.normalize(across),
+        (AutoMovieCoreVector3.dot(across, forward(posture)) < 0 ? -1 : 1);
+      fingers = AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.normalize(across),
         side,
       );
     }
@@ -55,14 +55,14 @@ export function prepareHumanMountRiderWrist(
         contact: material.reinPalm.frame.point,
       };
     return {
-      point: AutoMovieEngineVector3.add(
+      point: AutoMovieCoreVector3.add(
         grip.point,
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.scale(
             grip.normal,
             (material.palmDepth ?? palm) + (grip.radius ?? 0),
           ),
-          AutoMovieEngineVector3.scale(fingers, behind),
+          AutoMovieCoreVector3.scale(fingers, behind),
         ),
       ),
       fingers,

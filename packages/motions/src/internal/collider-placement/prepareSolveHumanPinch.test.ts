@@ -2,12 +2,12 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -38,7 +38,7 @@ function onFaces(
   box: IAutoMoviePhysicalShapeBox,
   shape: IAutoMovieRigidTransform,
 ): readonly [IPad, IPad] {
-  const x: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const x: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     shape.rotation,
     { x: 1, y: 0, z: 0 },
   );
@@ -48,15 +48,15 @@ function onFaces(
     ["thumb", thumb, 1],
     ["index", index, -1],
   ] as const) {
-    const outward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(x, sign);
+    const outward: IAutoMovieVector3 = AutoMovieCoreVector3.scale(x, sign);
     const height: number =
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(pad.point, shape.position),
+      AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(pad.point, shape.position),
         outward,
       ) - box.halfExtents.x;
     const limit: number = Math.cos(Math.asin(CONTACT / pad.radius));
     assert.ok(nclose(height, 0, CONTACT), `${tag}: the ${digit} pad lies on its face (${(height * 1000).toFixed(3)} mm)`);
-    assert.ok(-AutoMovieEngineVector3.dot(pad.normal, outward) >= limit, `${tag}: the ${digit} pad faces against its face`);
+    assert.ok(-AutoMovieCoreVector3.dot(pad.normal, outward) >= limit, `${tag}: the ${digit} pad faces against its face`);
   }
   return [thumb, index];
 }
@@ -78,9 +78,9 @@ function padOf(
       `${digit}Pad${side === "left" ? "Left" : "Right"}`
     ];
   const placed: IAutoMovieHumanoidSurfaces.IPlaceResult =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       region,
-    )(bones[AutoMovieEngineBoneIndex[region.bone]]!);
+    )(bones[AutoMovieCoreBoneIndex[region.bone]]!);
   const capsule = body.profile.segments
     .find((segment) => segment.bone === region.bone)
     ?.shapes.find((shape) => shape.kind === "capsule");
@@ -88,7 +88,7 @@ function padOf(
     throw new Error(`The fixture has no pad capsule on ${region.bone}`);
   return {
     point: placed.point,
-    normal: AutoMovieEngineVector3.normalize(placed.normal),
+    normal: AutoMovieCoreVector3.normalize(placed.normal),
     radius: capsule.radius,
   };
 }
@@ -117,7 +117,7 @@ function boxFrame(
   box: IAutoMoviePhysicalShapeBox,
 ): IAutoMovieRigidTransform {
   const wrist: IAutoMovieResolvedBone =
-    bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+    bones[AutoMovieCoreBoneIndex[`${side}Hand`]]!;
   const item: IAutoMovieRigidTransform = compose(
     { position: wrist.worldPosition, rotation: wrist.worldRotation },
     pinched.item!,
@@ -130,11 +130,11 @@ function compose(
   local: IAutoMovieRigidTransform,
 ): IAutoMovieRigidTransform {
   return {
-    position: AutoMovieEngineVector3.add(
+    position: AutoMovieCoreVector3.add(
       parent.position,
-      AutoMovieEngineQuaternion.rotateVector(parent.rotation, local.position),
+      AutoMovieCoreQuaternion.rotateVector(parent.rotation, local.position),
     ),
-    rotation: AutoMovieEngineQuaternion.multiply(
+    rotation: AutoMovieCoreQuaternion.multiply(
       parent.rotation,
       local.rotation,
     ),
@@ -146,7 +146,7 @@ function handBones(side: AutoMovieHumanSide): readonly AutoMovieHumanoidBone[] {
     `${side}Hand`,
     ...(["Thumb", "Index", "Middle", "Ring", "Little"] as const).flatMap(
       (digit): AutoMovieHumanoidBone[] =>
-        AutoMovieEngineKinematics.humanoidDigitBones(`${side}${digit}`),
+        AutoMovieCoreKinematics.humanoidDigitBones(`${side}${digit}`),
     ),
   ];
 }
@@ -262,32 +262,32 @@ describe("prepareSolveHumanPinch", () => {
         }));
         const bones: IAutoMovieResolvedBones = posedBones(body, tab);
         const wrist: IAutoMovieResolvedBone =
-          bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+          bones[AutoMovieCoreBoneIndex[`${side}Hand`]]!;
         const thumb: IPad = padOf(body, bones, side, "thumb");
         const index: IPad = padOf(body, bones, side, "index");
-        const between: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const between: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
           thumb.point,
           index.point,
         );
         assert.ok(tab.item === undefined &&
-            nclose(AutoMovieEngineVector3.length(between), 0.003, CONTACT) &&
+            nclose(AutoMovieCoreVector3.length(between), 0.003, CONTACT) &&
             vclose(
-              AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.rotateVector(
                 wrist.worldRotation,
                 tab.axis,
               ),
-              AutoMovieEngineVector3.normalize(between),
+              AutoMovieCoreVector3.normalize(between),
               0.02,
             ) &&
             vclose(
-              AutoMovieEngineVector3.add(
+              AutoMovieCoreVector3.add(
                 wrist.worldPosition,
-                AutoMovieEngineQuaternion.rotateVector(
+                AutoMovieCoreQuaternion.rotateVector(
                   wrist.worldRotation,
                   tab.contact,
                 ),
               ),
-              AutoMovieEngineVector3.prepareLerp(thumb.point, index.point)(0.5),
+              AutoMovieCoreVector3.prepareLerp(thumb.point, index.point)(0.5),
               CONTACT,
             ), `${name} ${side} on a 3 mm tab: the pads 3 mm apart along the axis, no box`);
       }
@@ -313,23 +313,23 @@ describe("prepareSolveHumanPinch", () => {
           box,
         );
         const [thumb, index] = onFaces(tag, body, bones, side, box, shape);
-        const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+        const middle: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
           thumb.point,
           index.point,
         )(0.5);
-        const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
           shape.rotation,
           resting.normal,
         );
-        const lowered: number = AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(middle, shape.position),
+        const lowered: number = AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.subtract(middle, shape.position),
           up,
         );
         assert.ok(lowered >= -CONTACT && lowered <= box.halfExtents.y + CONTACT, `${tag}: the box lowers within the pinched faces`);
-        const plane: number = AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.add(
+        const plane: number = AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.add(
             shape.position,
-            AutoMovieEngineQuaternion.rotateVector(shape.rotation, resting.point),
+            AutoMovieCoreQuaternion.rotateVector(shape.rotation, resting.point),
           ),
           up,
         );
@@ -341,7 +341,7 @@ describe("prepareSolveHumanPinch", () => {
           for (const solid of placed.shapes)
             lowest = Math.min(
               lowest,
-              AutoMovieEnginePhysics.preparePhysicalShapeSpan(solid)(
+              AutoMovieCorePhysics.preparePhysicalShapeSpan(solid)(
                 placed.pose,
                 up,
               )[0],

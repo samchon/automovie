@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -52,21 +52,21 @@ export function createHammerThrowArchetype(
   });
   const radius: number = d.diameter / 2;
   const top: number = d.length + HAMMER_THROW_HANDLE / 2;
-  builder.ball("head", radius, AutoMovieEngineVector3.create(0, radius, 0), {
+  builder.ball("head", radius, AutoMovieCoreVector3.create(0, radius, 0), {
     color: "#4a4d52",
   });
   builder.rod(
     "wire",
     HAMMER_THROW_WIRE / 2,
-    AutoMovieEngineVector3.create(0, d.diameter, 0),
-    AutoMovieEngineVector3.create(0, d.length, 0),
+    AutoMovieCoreVector3.create(0, d.diameter, 0),
+    AutoMovieCoreVector3.create(0, d.length, 0),
     { color: "#8a8d91" },
   );
   builder.rod(
     "handle",
     HAMMER_THROW_HANDLE / 2,
-    AutoMovieEngineVector3.create(-HAMMER_THROW_HANDLE_WIDTH / 2, top, 0),
-    AutoMovieEngineVector3.create(HAMMER_THROW_HANDLE_WIDTH / 2, top, 0),
+    AutoMovieCoreVector3.create(-HAMMER_THROW_HANDLE_WIDTH / 2, top, 0),
+    AutoMovieCoreVector3.create(HAMMER_THROW_HANDLE_WIDTH / 2, top, 0),
     { color: "#2c2f33" },
   );
   builder.affordance({
@@ -74,9 +74,9 @@ export function createHammerThrowArchetype(
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, top, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, top, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "two-hand",
@@ -88,9 +88,9 @@ export function createHammerThrowArchetype(
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, radius, 0),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, radius, 0),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import type { IContext as IHumanArmTrajectoryModelContext } from "../../human-arm-trajectory-model/IContext";
 import { prepareHumanArmKnotWeights } from "../prepareHumanArmKnotWeights";
@@ -18,7 +18,7 @@ export function prepareKnots(
   // after its place among the grid's.
   const contact: boolean[] = new Array<boolean>(grid.n).fill(false);
   const atOrAfter: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
       grid.n,
       (index: number): number => grid.times[index]!,
     );

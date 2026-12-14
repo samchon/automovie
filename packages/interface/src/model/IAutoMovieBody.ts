@@ -9,7 +9,7 @@ import type { IAutoMovieBodyDrag } from "./IAutoMovieBodyDrag";
  * skips it; `detectBodyCollision` still observes proxy contacts but refuses a
  * requested physical response without mass and restitution; the centre of mass
  * still derives a primitive estimate. Units and ranges are enforced at runtime
- * by `@automovie/engine`, not by the type.
+ * by `@automovie/core`, not by the type.
  */
 export interface IAutoMovieBody {
   /**

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -18,11 +18,11 @@ export function prepareSprintSetFrame(
   feet: Record<AutoMovieHumanSide, ISprintFrameFeetEntry>,
   yaw: number,
 ): IAutoMovieMotionHumanFrame {
-  const rest: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
-    body.rest[AutoMovieEngineBoneIndex.leftFoot]!,
-    body.rest[AutoMovieEngineBoneIndex.rightFoot]!,
+  const rest: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
+    body.rest[AutoMovieCoreBoneIndex.leftFoot]!,
+    body.rest[AutoMovieCoreBoneIndex.rightFoot]!,
   )(0.5);
-  const ankles: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+  const ankles: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
     feet.left.ankle,
     feet.right.ankle,
   )(0.5);

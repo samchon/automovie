@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneNames,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneNames,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieVector3,
@@ -34,17 +34,17 @@ export function prepareHumanAuditQuarter(
       where: "none",
     };
     if (level === HUMAN_AUDIT_QUARTER_LEVELS) {
-      for (let b: number = 0; b < AutoMovieEngineBoneNames.length; ++b) {
+      for (let b: number = 0; b < AutoMovieCoreBoneNames.length; ++b) {
         const point: IAutoMovieVector3 | undefined = first[b];
         if (point === undefined) continue;
         const value: number = readHumanAuditDisplacementLength(
-          AutoMovieEngineVector3.subtract(last[b]!, point),
+          AutoMovieCoreVector3.subtract(last[b]!, point),
         );
         if (value > worst.value)
           worst = {
             value,
             time: start,
-            where: AutoMovieEngineBoneNames[b]!,
+            where: AutoMovieCoreBoneNames[b]!,
           };
       }
       return worst;
@@ -68,7 +68,7 @@ export function prepareHumanAuditQuarter(
     const dx: number[] = [0, 0, 0, 0];
     const dy: number[] = [0, 0, 0, 0];
     const dz: number[] = [0, 0, 0, 0];
-    for (let b: number = 0; b < AutoMovieEngineBoneNames.length; ++b) {
+    for (let b: number = 0; b < AutoMovieCoreBoneNames.length; ++b) {
       if ((parent ?? first)[b] === undefined) continue;
       let earlier: IAutoMovieVector3 = frames[0]![b]!;
       for (let k: number = 0; k < 4; k++) {

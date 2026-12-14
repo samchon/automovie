@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
@@ -18,11 +18,11 @@ export function readLyingOrientation(
   posture: Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll">,
 ): IAutoMovieMotionHumanPose.ILying {
   const rotation: IAutoMovieQuaternion = humanPostureHeading(posture);
-  const head: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const head: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
     UP,
   );
-  const chest: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const chest: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
     FORWARD,
   );
@@ -35,7 +35,7 @@ export function readLyingOrientation(
   return {
     yaw,
     turn:
-      (Math.atan2(AutoMovieEngineVector3.dot(chest, left), chest.y) * 180) /
+      (Math.atan2(AutoMovieCoreVector3.dot(chest, left), chest.y) * 180) /
       Math.PI,
   };
 }

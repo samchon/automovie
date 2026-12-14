@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEvaluator,
@@ -170,7 +170,7 @@ export function prepareWritePreparedLimb(
         ? follow(t, inputs, local)
         : on === undefined
           ? carry(inputs, local)
-          : AutoMovieEngineRigidTransform.prepareCompose(on(posture))(local);
+          : AutoMovieCoreRigidTransform.prepareCompose(on(posture))(local);
     return close(
       parent(posture),
       wrist === undefined

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -16,10 +16,10 @@ export function prepareStaggerPredicted(
   xi0: IAutoMovieVector3,
   w: number,
 ): (t: number) => IAutoMovieVector3 {
-  const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(xi0, held);
+  const off: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(xi0, held);
   return (t: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       held,
-      AutoMovieEngineVector3.scale(off, Math.exp(w * t)),
+      AutoMovieCoreVector3.scale(off, Math.exp(w * t)),
     );
 }

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematicsJointRotation,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematicsJointRotation,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -33,7 +33,7 @@ export namespace armTrajectoryReading {
       material: "rubber",
       transform: {
         position: point(0),
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
     };
   }
@@ -50,7 +50,7 @@ export namespace armTrajectoryReading {
     ): IAutoMovieMotionHumanArmGeometry.ISetup["rest"]["upper"] {
       return {
         translation: point(x),
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
         scale: { x: 1, y: 1, z: 1 },
       };
     }
@@ -86,7 +86,7 @@ export namespace armTrajectoryReading {
       },
       parent: {
         position: point(wrist - 3 / 8),
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
       tip: point(0),
       surface: offsets.map(
@@ -118,7 +118,7 @@ export namespace armTrajectoryReading {
                 part,
                 pose: {
                   position: point(0),
-                  rotation: AutoMovieEngineQuaternion.identity(),
+                  rotation: AutoMovieCoreQuaternion.identity(),
                 },
                 shapes: [sphere(radius)],
               },
@@ -185,14 +185,14 @@ export namespace armTrajectoryReading {
    * identity), in the planner's chart. Neither the chart's zero, centred
    * forward (`prepareHumanArmChart`), nor the clinical zero, the upper arm
    * hanging where the T-pose bind abducts it 90 degrees
-   * (`AutoMovieEngineHumanoidRestFrame`), is that pose.
+   * (`AutoMovieCoreHumanoidRestFrame`), is that pose.
    */
   export function rest(setup: IAutoMovieMotionHumanArmGeometry.ISetup): number[] {
     function bind(bone: AutoMovieHumanoidBone): [number, number, number] {
-      const angles = AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
+      const angles = AutoMovieCoreKinematicsJointRotation.prepareDecomposeJointRotation(
         setup.basis(bone, "armTrajectoryReading.rest"),
-        AutoMovieEngineHumanoidRestFrame[bone],
-      )(AutoMovieEngineQuaternion.identity());
+        AutoMovieCoreHumanoidRestFrame[bone],
+      )(AutoMovieCoreQuaternion.identity());
       return [angles.flexion, angles.abduction, angles.twist];
     }
     return prepareEncodeHumanArm(setup)({

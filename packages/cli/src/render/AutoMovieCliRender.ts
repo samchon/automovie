@@ -150,7 +150,7 @@ export namespace AutoMovieCliRender {
     readonly AutoMovieRenderDelivery: IRenderVideoDelivery;
     /**
      * Creates the delivery loudness meter. Defaults to
-     * `AutoMovieEngineSound.createLoudnessMeter`.
+     * `AutoMovieCoreSound.createLoudnessMeter`.
      */
     createAutoMovieLoudnessMeter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter;
   }

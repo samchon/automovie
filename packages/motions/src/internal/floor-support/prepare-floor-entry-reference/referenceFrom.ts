@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
@@ -23,8 +23,8 @@ export function referenceFrom(
   const at: IAutoMovieVector3 =
     over === "hips"
       ? prepareHips(context.body)(entered)
-      : AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.add(
+      : AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.add(
             context.entry.feet.left.ankle,
             context.entry.feet.right.ankle,
           ),

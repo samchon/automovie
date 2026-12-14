@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import type { IHumanArmTrajectoryKnotWeight } from "./IHumanArmTrajectoryKnotWeight";
 import { prepareHumanArmKnotBasis } from "./prepareHumanArmKnotBasis";
@@ -20,7 +20,7 @@ export function prepareHumanArmKnotWeights(
   knots: readonly number[],
 ): (t: number) => IHumanArmTrajectoryKnotWeight[] {
   const segmentAt: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareSegment(
+    AutoMovieCoreKeyframeSearch.prepareSegment(
       knots.length,
       (index: number): number => knots[index]!,
       "next",

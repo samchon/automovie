@@ -27,7 +27,7 @@
  * individual maxima.
  *
  * The elbow's abduction and the wrist's twist do not move
- * (`AutoMovieEngineDefaultHumanoidRom`), so they have no measured rate and no limit.
+ * (`AutoMovieCoreDefaultHumanoidRom`), so they have no measured rate and no limit.
  */
 export const HUMAN_ARM_COORDINATE_RATES: readonly number[] = [
   233.0,

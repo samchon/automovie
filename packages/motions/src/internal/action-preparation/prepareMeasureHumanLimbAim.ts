@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -24,10 +24,10 @@ export function prepareMeasureHumanLimbAim(
   const upper: AutoMovieHumanoidBone = chain.chain.upper;
   const lower: AutoMovieHumanoidBone = chain.chain.lower;
   return (posture: IAutoMovieMotionHumanPosture): number => {
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const line: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       chain.lowerOffset,
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(
+      AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.multiply(
           chain.lowerRotation,
           body.poseResolution.joint({
             bone: lower,
@@ -39,7 +39,7 @@ export function prepareMeasureHumanLimbAim(
         chain.effectorOffset,
       ),
     );
-    const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const turned: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       body.poseResolution.joint({
         bone: upper,
         flexion: posture.joints[upper]?.[0] ?? 0,
@@ -53,9 +53,9 @@ export function prepareMeasureHumanLimbAim(
         1,
         Math.max(
           -1,
-          AutoMovieEngineVector3.dot(line, turned) /
-            (AutoMovieEngineVector3.length(line) *
-              AutoMovieEngineVector3.length(turned)),
+          AutoMovieCoreVector3.dot(line, turned) /
+            (AutoMovieCoreVector3.length(line) *
+              AutoMovieCoreVector3.length(turned)),
         ),
       ),
     );

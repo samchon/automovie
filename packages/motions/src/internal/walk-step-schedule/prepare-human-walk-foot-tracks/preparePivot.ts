@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -19,17 +19,17 @@ export function preparePivot(
   articulated: boolean,
 ): (pitch: number) => IWalkFootEnd {
   const turned: (pitch: number) => IAutoMovieQuaternion = prepareTurned(print);
-  const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     level.ankle,
-    AutoMovieEngineQuaternion.rotateVector(level.rotation, offset(0)),
+    AutoMovieCoreQuaternion.rotateVector(level.rotation, offset(0)),
   );
   return (pitch: number): IWalkFootEnd => {
     const rotation: IAutoMovieQuaternion = turned(pitch);
     const toes: number = articulated ? pitch : 0;
     return {
-      ankle: AutoMovieEngineVector3.subtract(
+      ankle: AutoMovieCoreVector3.subtract(
         point,
-        AutoMovieEngineQuaternion.rotateVector(rotation, offset(toes)),
+        AutoMovieCoreQuaternion.rotateVector(rotation, offset(toes)),
       ),
       rotation,
       toes,

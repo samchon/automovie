@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionPose,
   IAutoMovieRigidTransform,
@@ -21,11 +21,11 @@ export function preparePose<Link extends string>(
   const offsetRotation = { ...mount.rotation };
   return (frame: IAutoMovieRigidTransform): IAutoMovieMotionPose<Link> => ({
     root: {
-      position: AutoMovieEngineVector3.add(
+      position: AutoMovieCoreVector3.add(
         frame.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, offsetPosition),
+        AutoMovieCoreQuaternion.rotateVector(frame.rotation, offsetPosition),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(
+      rotation: AutoMovieCoreQuaternion.multiply(
         frame.rotation,
         offsetRotation,
       ),

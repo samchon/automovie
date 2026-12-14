@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -228,9 +228,9 @@ export function stages(
         // in the frame, so every point of it turns the effector as the first
         // point does, and the goal's point and bend move by the path's step.
         function traceStep(t: number): IAutoMovieVector3 {
-          const step: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(traced.local(t), first);
+          const step: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(traced.local(t), first);
           return align === "contact"
-            ? AutoMovieEngineQuaternion.rotateVector(HUMAN_REACH_OPPOSED, step)
+            ? AutoMovieCoreQuaternion.rotateVector(HUMAN_REACH_OPPOSED, step)
             : step;
         }
         const opened: ReturnType<typeof prepareGoal> = prepareGoal({
@@ -244,7 +244,7 @@ export function stages(
               of: stage.frame,
               transform: {
                 position: first,
-                rotation: AutoMovieEngineQuaternion.identity(),
+                rotation: AutoMovieCoreQuaternion.identity(),
               },
             },
             ...(stage.contact === undefined ? {} : { freedom: stage.contact }),
@@ -377,12 +377,12 @@ export function stages(
       const reachedGoal: IAutoMovieHumanLimbGoal = reached.value;
       const arrival: IAutoMovieVector3 = reachedGoal.point;
       if (enteredKey && entryRotation !== undefined) {
-        const gap: number = AutoMovieEngineVector3.distance(entry, arrival);
+        const gap: number = AutoMovieCoreVector3.distance(entry, arrival);
         const turns: boolean =
           reachedGoal.rotation !== undefined &&
-          AutoMovieEngineQuaternion.angle(entryRotation, reachedGoal.rotation) *
-            (180 / Math.PI) > AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE;
-        if (gap > AutoMovieEngineFilmTolerance.REFINEMENT || turns)
+          AutoMovieCoreQuaternion.angle(entryRotation, reachedGoal.rotation) *
+            (180 / Math.PI) > AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE;
+        if (gap > AutoMovieCoreFilmTolerance.REFINEMENT || turns)
           return refuseHumanMotion({
             kind: "parameter",
             axis: "stages",
@@ -456,8 +456,8 @@ export function stages(
           : placed;
         return {
           ...placed,
-          point: AutoMovieEngineVector3.add(placed.point, shift),
-          bend: AutoMovieEngineVector3.add(placed.bend, shift),
+          point: AutoMovieCoreVector3.add(placed.point, shift),
+          bend: AutoMovieCoreVector3.add(placed.bend, shift),
         };
       }
       function read(now: IAutoMovieMotionHumanPosture, t: number): IAutoMovieHumanLimbGoal {

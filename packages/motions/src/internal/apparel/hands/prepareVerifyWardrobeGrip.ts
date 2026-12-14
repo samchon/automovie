@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -39,7 +39,7 @@ export function prepareVerifyWardrobeGrip(
     film?: number,
   ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined => {
     const shown: IAutoMovieRigidTransform = read(posture);
-    const miss: number = AutoMovieEngineVector3.distance(
+    const miss: number = AutoMovieCoreVector3.distance(
       shown.position,
       expected.position,
     );

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMotionFrame,
-  AutoMovieEngineMotionTrajectory,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionFrame,
+  AutoMovieCoreMotionTrajectory,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieIntegrateMotionTrajectory,
@@ -40,7 +40,7 @@ import { roles } from "./tow-operations/roles";
  * The coupling stays on the leader's `site` and every axle rolls without
  * sideways slip, so the drawbar swings toward the site's path as a tractrix
  * (the engine's closed form on a straight or an arc,
- * `AutoMovieEngineMotionVehicle.tow`), integrated behind a leader on any
+ * `AutoMovieCoreMotionVehicle.tow`), integrated behind a leader on any
  * path. A two-wheeled cart pitches about its axle to keep the coupling on a
  * site that rises or falls; a four-wheeled wagon's front axle turns on its
  * pivot with the drawbar, and a drawbar hinge, when the sheet names one,
@@ -51,9 +51,9 @@ import { roles } from "./tow-operations/roles";
  *
  * @example
  *   const result = AutoMovieMotionVehicle.tow({
- *     entity: AutoMovieEngineEntity.fromModel(cart),
+ *     entity: AutoMovieCoreEntity.fromModel(cart),
  *     vehicle: AutoMovieArchetypeCart.towed(cart),
- *     leader: AutoMovieEngineEntity.reader(horsePlan),
+ *     leader: AutoMovieCoreEntity.reader(horsePlan),
  *     site: "hitch",
  *     from: 0,
  *     to: 12,
@@ -138,11 +138,11 @@ export function tow<Link extends string>(
     entity: props.leader.entity,
   } as const;
   const siteRate: ReturnType<
-    ReturnType<typeof AutoMovieEngineMotionFrame.prepareSample>
-  > = AutoMovieEngineMotionFrame.prepareSample(scope, siteTarget)(siteTarget);
+    ReturnType<typeof AutoMovieCoreMotionFrame.prepareSample>
+  > = AutoMovieCoreMotionFrame.prepareSample(scope, siteTarget)(siteTarget);
   const rootRate: ReturnType<
-    ReturnType<typeof AutoMovieEngineMotionFrame.prepareSample>
-  > = AutoMovieEngineMotionFrame.prepareSample(scope, rootTarget)(rootTarget);
+    ReturnType<typeof AutoMovieCoreMotionFrame.prepareSample>
+  > = AutoMovieCoreMotionFrame.prepareSample(scope, rootTarget)(rootTarget);
 
   // Whether a site at this height stands within the drawbar's length of the
   // pivot's height, where the lever has a horizontal reach.
@@ -195,7 +195,7 @@ export function tow<Link extends string>(
     front?.pitch === undefined
       ? 1
       : Math.sign(
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             frames[place(front.pitch)]!.rotation,
             axis(props.entity.rig.bones[place(front.pitch)]!.joint),
           ).x,
@@ -208,7 +208,7 @@ export function tow<Link extends string>(
       "name a drawbar hinge whose axis runs across the vehicle",
     );
 
-  const start: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const start: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     props.leader.root(props.start).rotation,
     { x: 0, y: 0, z: 1 },
   );
@@ -216,7 +216,7 @@ export function tow<Link extends string>(
   // The first second the integration met the site out of the drawbar's reach.
   let outside: number = Infinity;
   const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-    AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+    AutoMovieCoreMotionTrajectory.integrateMotionTrajectory({
       f: (
         t: number,
         x: readonly number[],
@@ -293,9 +293,9 @@ export function tow<Link extends string>(
     });
 
   const heading: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const pitching: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   function pose(time: number): IAutoMovieMotionPose<Link> {
     const t: number = Math.min(props.end, Math.max(props.start, time));
     const x: readonly number[] = trajectory.at(t).x;
@@ -304,7 +304,7 @@ export function tow<Link extends string>(
     const lifted: ILift = lift(point.y, floor);
     const theta: number = x[0]!;
     const phi: number = front === undefined ? theta : x[1]!;
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       heading(phi * DEGREES),
       pitching(front === undefined ? lifted.pitch * DEGREES : 0),
     );
@@ -324,9 +324,9 @@ export function tow<Link extends string>(
         travels[front.pitch] = (lifted.pitch / hinge) * DEGREES;
     }
     const root: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineVector3.subtract(
+      position: AutoMovieCoreVector3.subtract(
         world,
-        AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
+        AutoMovieCoreQuaternion.rotateVector(rotation, pivot),
       ),
       rotation,
     };
@@ -340,7 +340,7 @@ export function tow<Link extends string>(
     const lifted: ILift = lift(point.y, floor);
     const theta: number = x[0]!;
     const phi: number = front === undefined ? theta : x[1]!;
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       heading(phi * DEGREES),
       pitching(front === undefined ? lifted.pitch * DEGREES : 0),
     );
@@ -350,9 +350,9 @@ export function tow<Link extends string>(
       z: point.z - Math.cos(theta) * lifted.reach,
     };
     return {
-      position: AutoMovieEngineVector3.subtract(
+      position: AutoMovieCoreVector3.subtract(
         world,
-        AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
+        AutoMovieCoreQuaternion.rotateVector(rotation, pivot),
       ),
       rotation,
     };

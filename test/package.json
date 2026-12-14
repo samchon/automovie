@@ -14,7 +14,7 @@
   "license": "MIT",
   "dependencies": {
     "@automovie/archetypes": "workspace:^",
-    "@automovie/engine": "workspace:^",
+    "@automovie/core": "workspace:^",
     "@automovie/evidence": "workspace:^",
     "@automovie/gallery": "workspace:^",
     "@automovie/human": "workspace:^",

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineSpace } from "@automovie/engine";
+import { AutoMovieCoreSpace } from "@automovie/core";
 import type { IAutoMovieFootprint, IAutoMovieHeightRule, IAutoMovieVector3 } from "@automovie/interface";
 
 import { admitTerrainRoute } from "./admitTerrainRoute";
@@ -9,7 +9,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 
 const v = (x: number, z: number, y: number = 0): IAutoMovieVector3 => ({ x, y, z });
 // A 20 by 10 m parcel with a 4 by 2 m hole at (8..12, 4..6).
-const LAND: IAutoMovieFootprint = AutoMovieEngineSpace.surfaceFootprint({
+const LAND: IAutoMovieFootprint = AutoMovieCoreSpace.surfaceFootprint({
   id: "park/ground",
   kind: "floor",
   polygon: [v(0, 0), v(20, 0), v(20, 10), v(0, 10)],

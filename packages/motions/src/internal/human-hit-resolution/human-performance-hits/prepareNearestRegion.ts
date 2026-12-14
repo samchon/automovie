@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import {
   IAutoMovieResolvedBones,
   type AutoMovieHumanoidRegion,
@@ -22,12 +22,12 @@ export function prepareNearestRegion(
   point: IAutoMovieVector3,
 ) => AutoMovieHumanoidRegion | undefined {
   const indices: readonly number[] = frames.map(
-    ([, frame]): number => AutoMovieEngineBoneIndex[frame.bone],
+    ([, frame]): number => AutoMovieCoreBoneIndex[frame.bone],
   );
   const points: readonly ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
   >[] = frames.map(([, frame]) =>
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       frame,
     ),
   );
@@ -41,7 +41,7 @@ export function prepareNearestRegion(
       const [region] = frames[i]!;
       const bone: IAutoMovieResolvedBone | undefined = bones[indices[i]!];
       if (bone === undefined) continue;
-      const distance: number = AutoMovieEngineVector3.distance(
+      const distance: number = AutoMovieCoreVector3.distance(
         points[i]!(bone),
         point,
       );

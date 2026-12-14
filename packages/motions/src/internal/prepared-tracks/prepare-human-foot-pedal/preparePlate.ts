@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineAffordanceArticulation,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreAffordanceArticulation,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
@@ -59,7 +59,7 @@ export function preparePlate(
     joint.rides !== undefined || joint.follows !== undefined ||
     !(plate === joint || (plate.rides === joint.id && plate.travel === undefined &&
         plate.follows === undefined && (joint.kind === "hinge" || joint.kind === "slider"))) ||
-    AutoMovieEngineAffordanceArticulation.travel(
+    AutoMovieCoreAffordanceArticulation.travel(
       affordances,
       source.state?.(context.offset) ?? {},
       joint.id,
@@ -71,8 +71,8 @@ export function preparePlate(
   const articulate: IAutoMovieMotionHumanProp["articulate"] = prop.articulate;
   if (project === undefined && articulate === undefined)
     return plateRefusal("articulation", articulation, "provide the prop's articulation reader", context.offset);
-  const place: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
-    AutoMovieEngineRigidTransform.prepareCompose(source.frame(context.offset));
+  const place: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose> =
+    AutoMovieCoreRigidTransform.prepareCompose(source.frame(context.offset));
   function at(travel: number, filmTime: number): ReturnType<IPlate["at"]> {
     const state: Readonly<Record<string, number>> = { [articulation]: travel };
     let posed: IAutoMovieAffordance | undefined = project?.(site, state);
@@ -95,12 +95,12 @@ export function preparePlate(
     const value: IPlateFrame = {
       point: frame.position,
       rotation: frame.rotation,
-      normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+      normal: AutoMovieCoreQuaternion.rotateVector(frame.rotation, {
         x: 0,
         y: 1,
         z: 0,
       }),
-      local: AutoMovieEngineRigidTransform.prepareLocalPoint(frame),
+      local: AutoMovieCoreRigidTransform.prepareLocalPoint(frame),
     };
     return { success: true, value, ...notices() };
 

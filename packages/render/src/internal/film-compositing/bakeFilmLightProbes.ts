@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmShading } from "@automovie/engine";
+import { AutoMovieCoreFilmShading } from "@automovie/core";
 import type {
   IAutoMovieIrradianceProbe,
   IAutoMovieIrradianceVolume,
@@ -52,8 +52,8 @@ export function bakeFilmLightProbes(
       "Film shading probes need a renderer that can clear and read back targets",
     );
   const grid: ReturnType<
-    typeof AutoMovieEngineFilmShading.autoMovieIrradianceGrid
-  > = AutoMovieEngineFilmShading.autoMovieIrradianceGrid(probes);
+    typeof AutoMovieCoreFilmShading.autoMovieIrradianceGrid
+  > = AutoMovieCoreFilmShading.autoMovieIrradianceGrid(probes);
   const target: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(
     6 * FACE,
     FACE,
@@ -163,7 +163,7 @@ export function bakeFilmLightProbes(
         },
       );
       probesBaked.push(
-        AutoMovieEngineFilmShading.projectAutoMovieIrradianceProbe({
+        AutoMovieCoreFilmShading.projectAutoMovieIrradianceProbe({
           size: FACE,
           faces,
         }),

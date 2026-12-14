@@ -1,4 +1,4 @@
-import { AutoMovieEnginePlanarGeometry } from "@automovie/engine";
+import { AutoMovieCorePlanarGeometry } from "@automovie/core";
 import type {
   IAutoMovieEnvironmentModule,
   IAutoMovieError,
@@ -63,7 +63,7 @@ export function prepareTerrainGrades(
     for (let second: number = first + 1; second < grades.length; ++second) {
       const b: ITerrainGradePad = grades[second]!;
       if (a.height === b.height) continue;
-      const overlap: boolean = AutoMovieEnginePlanarGeometry.polygonsOverlap(
+      const overlap: boolean = AutoMovieCorePlanarGeometry.polygonsOverlap(
         a.outline,
         b.outline,
       );

@@ -15,7 +15,7 @@ Settle these by measurement before looking. Before measuring, write each one tha
 - open edges and edges that more than two triangles share;
 - reversed faces, triangles without area and a surface passing through itself.
 
-Check the form against the expectation with `AutoMovieEngineGeometry.checkFormExpectation` from `@automovie/engine`. The check also tries the form's box and convex hull, which a useful expectation rejects. When it reports either as loose, add the empty point or genus that tells the form from it. List it in `matches` when the form is meant to equal it.
+Check the form against the expectation with `AutoMovieCoreGeometry.checkFormExpectation` from `@automovie/core`. The check also tries the form's box and convex hull, which a useful expectation rejects. When it reports either as loose, add the empty point or genus that tells the form from it. List it in `matches` when the form is meant to equal it.
 
 The check measures `pairs` on placed parts. Measure any other clearance or contact, such as one a placement solves for, on each part's transformed vertices. A rotated part's rest or axis-aligned bounds miss its tilted extremes.
 

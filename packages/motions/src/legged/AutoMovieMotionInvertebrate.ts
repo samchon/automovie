@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineMotionChain,
-  AutoMovieEngineMotionCycle,
-  AutoMovieEngineMotionWing,
-  type IAutoMovieEngineKernelError,
-  type IAutoMovieEngineMotionChainAlong,
-  type IAutoMovieEngineMotionChainWaveSerpenoid,
-} from "@automovie/engine";
+  AutoMovieCoreMotionChain,
+  AutoMovieCoreMotionCycle,
+  AutoMovieCoreMotionWing,
+  type IAutoMovieCoreKernelError,
+  type IAutoMovieCoreMotionChainAlong,
+  type IAutoMovieCoreMotionChainWaveSerpenoid,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionCycle,
   IAutoMovieResult,
@@ -19,7 +19,7 @@ import { serpentine } from "../internal/nonhuman-propulsion/snake-motion/serpent
 /** Action templates for invertebrate footfalls, body motion and wing poses. */
 export namespace AutoMovieMotionInvertebrate {
   /** Distinct left and right planting effector IDs on one body pair. */
-  export type ILegPair = Required<AutoMovieEngineMotionCycle.IMetachronalPair>;
+  export type ILegPair = Required<AutoMovieCoreMotionCycle.IMetachronalPair>;
 
   /** A constant stride frequency in hertz and its window in film seconds. */
   export type IStride = Pick<
@@ -40,24 +40,24 @@ export namespace AutoMovieMotionInvertebrate {
   }
 
   /** A body segment and its gait pair bindings. */
-  export interface ISegment extends IAutoMovieEngineMotionChainAlong.ILink {
+  export interface ISegment extends IAutoMovieCoreMotionChainAlong.ILink {
     /** Pairs in front-to-back order. Use an empty tuple for a legless segment. */
     pairs:
       | readonly []
-      | readonly [AutoMovieEngineMotionCycle.IMetachronalPair]
+      | readonly [AutoMovieCoreMotionCycle.IMetachronalPair]
       | readonly [
-          AutoMovieEngineMotionCycle.IMetachronalPair,
-          AutoMovieEngineMotionCycle.IMetachronalPair,
+          AutoMovieCoreMotionCycle.IMetachronalPair,
+          AutoMovieCoreMotionCycle.IMetachronalPair,
         ];
   }
 
   /** The clock and phase settings for a metachronal leg wave. */
   export interface IWaveStride
-    extends IStride, Omit<AutoMovieEngineMotionCycle.IMetachronal, "pairs"> {}
+    extends IStride, Omit<AutoMovieCoreMotionCycle.IMetachronal, "pairs"> {}
 
   /** A segmented body along a prepared path, with an authored leg wave. */
   export interface IMyriapodTravel extends Omit<
-    IAutoMovieEngineMotionChainAlong.IProps,
+    IAutoMovieCoreMotionChainAlong.IProps,
     "links"
   > {
     /** Body segments from head to tail, with at least one leg pair in all. */
@@ -70,7 +70,7 @@ export namespace AutoMovieMotionInvertebrate {
   /** World body frames and the corresponding stride clock. */
   export interface IMyriapodPlan {
     /** Leading-point frames, in input segment order, and total occupied span. */
-    body: IAutoMovieEngineMotionChainAlong.ILaid;
+    body: IAutoMovieCoreMotionChainAlong.ILaid;
 
     /** A `stride` cycle with footfalls in segment, pair and left-right order. */
     stride: IAutoMovieMotionCycle.IPlanned;
@@ -78,20 +78,20 @@ export namespace AutoMovieMotionInvertebrate {
 
   /** A refused field in the gait or its constant-frequency clock. */
   export type StrideRefusal =
-    | AutoMovieEngineMotionCycle.MetachronalRefusal
+    | AutoMovieCoreMotionCycle.MetachronalRefusal
     | "frequency"
     | "end";
 
   /** A prepared stride or the gait and clock findings. */
   export type IStrideResult = IAutoMovieResult<
     IAutoMovieMotionCycle.IPlanned,
-    IAutoMovieEngineKernelError<StrideRefusal>,
+    IAutoMovieCoreKernelError<StrideRefusal>,
     null
   >;
 
   /** A finding reports a body, gait or clock constraint. */
-  export type IMyriapodError = IAutoMovieEngineKernelError<
-    IAutoMovieEngineMotionChainAlong.RefusalKind | StrideRefusal
+  export type IMyriapodError = IAutoMovieCoreKernelError<
+    IAutoMovieCoreMotionChainAlong.RefusalKind | StrideRefusal
   >;
 
   /** Both readers, or findings with any independently admitted reader. */
@@ -112,7 +112,7 @@ export namespace AutoMovieMotionInvertebrate {
 
   /** The wing settings for a single mirrored stroke, including coupled wings. */
   export interface IWings extends Omit<
-    AutoMovieEngineMotionWing.IProps,
+    AutoMovieCoreMotionWing.IProps,
     "duty" | "mode"
   > {
     /** Elevation strokes, horizontal hover sweep or a held spread glide. */
@@ -129,7 +129,7 @@ export namespace AutoMovieMotionInvertebrate {
 
   /** Body lengths and wave for a nematode's lateral undulation. */
   export type IWormUndulation = Omit<
-    IAutoMovieEngineMotionChainWaveSerpenoid,
+    IAutoMovieCoreMotionChainWaveSerpenoid,
     "type" | "plane" | "bias"
   >;
 
@@ -188,8 +188,8 @@ export namespace AutoMovieMotionInvertebrate {
    * @returns The body and stride readers, or findings and any admitted reader.
    * @throws {RangeError} Body reads refuse inadmissible head distance, coincident
    *   chord endpoints or a nonfinite twist.
-   * @see {@link AutoMovieEngineMotionChain.alongCurve} for span and twist.
-   * @see {@link AutoMovieEngineMotionCycle.metachronal} for gait admission.
+   * @see {@link AutoMovieCoreMotionChain.alongCurve} for span and twist.
+   * @see {@link AutoMovieCoreMotionCycle.metachronal} for gait admission.
    * @see {@link https://doi.org/10.1242/jeb.244688 | Diaz et al. on direct and retrograde centipede stepping}
    */
   export function myriapodTravel(props: IMyriapodTravel): IMyriapodResult {
@@ -212,13 +212,13 @@ export namespace AutoMovieMotionInvertebrate {
    * @param props The wing dimensions, stroke mode and timing.
    * @returns The prepared wing poses and beat reader, or the wing kernel's
    *   refusal and correction for size, frequency, amplitude or duty.
-   * @see {@link AutoMovieEngineMotionWing.prepare} for admission and sampling.
+   * @see {@link AutoMovieCoreMotionWing.prepare} for admission and sampling.
    * @see {@link https://doi.org/10.1088/1748-3182/5/2/026003 | Tanaka and Shimoyama on simple flapping in swallowtails}
    * @see {@link https://pubmed.ncbi.nlm.nih.gov/24554578/ | Nabawy and Crowther on hovering insect flight}
    */
   export function insectWings(
     props: IWings,
-  ): ReturnType<typeof AutoMovieEngineMotionWing.prepare> {
+  ): ReturnType<typeof AutoMovieCoreMotionWing.prepare> {
     return insectWingsImplementation(props);
   }
 
@@ -232,12 +232,12 @@ export namespace AutoMovieMotionInvertebrate {
    *
    * @param props The body lengths and prescribed undulation.
    * @returns The prepared chain or the wave kernel's refusal and correction.
-   * @see {@link AutoMovieEngineMotionChain.wave} for admission and sampling.
+   * @see {@link AutoMovieCoreMotionChain.wave} for admission and sampling.
    * @see {@link https://doi.org/10.1073/pnas.1003016107 | Fang-Yen et al. on travelling body waves in nematodes}
    */
   export function wormUndulation(
     props: IWormUndulation,
-  ): ReturnType<typeof AutoMovieEngineMotionChain.wave> {
+  ): ReturnType<typeof AutoMovieCoreMotionChain.wave> {
     return serpentine(props);
   }
 }

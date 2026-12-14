@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
@@ -38,11 +38,11 @@ export function prepareHumanHandContactVerification(
       ? context.body.surfaces.sockets[`${surface}${label}`]
       : readHumanBodySurfaceFrame(context.body, `${surface}${label}`);
   const pointOn: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
     surfaceFrame,
   );
-  const bone: number = AutoMovieEngineBoneIndex[surfaceFrame.bone];
+  const bone: number = AutoMovieCoreBoneIndex[surfaceFrame.bone];
   const target: IAutoMovieMotionFrameTarget = goal.target;
   const nearest: INearestPatch | undefined =
     target.type === "surfacePatch" && target.placement.type === "nearest"
@@ -71,8 +71,8 @@ export function prepareHumanHandContactVerification(
               ...nearest.placement,
               toward: {
                 type: "world",
-                transform: AutoMovieEngineRigidTransform.bone(
-                  shown[AutoMovieEngineBoneIndex[shoulder]]!,
+                transform: AutoMovieCoreRigidTransform.bone(
+                  shown[AutoMovieCoreBoneIndex[shoulder]]!,
                 ),
               },
             },
@@ -86,10 +86,10 @@ export function prepareHumanHandContactVerification(
     const expected: IAutoMovieVector3 =
       goal.offset === undefined
         ? frame.position
-        : AutoMovieEngineRigidTransform.preparePoint(frame)(
+        : AutoMovieCoreRigidTransform.preparePoint(frame)(
             goal.offset.position,
           );
-    const miss: number = AutoMovieEngineVector3.distance(actual, expected);
+    const miss: number = AutoMovieCoreVector3.distance(actual, expected);
     if (miss > tolerance)
       return [...(placedFrame.warnings ?? []), toHumanMotionError({
         kind: "reach",

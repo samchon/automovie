@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import type { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanComposed,
   IAutoMovieMotionHumanPosture,
@@ -17,7 +17,7 @@ export function prepareShown(
   action: IAutoMovieMotionHumanComposed["read"],
   posed: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose,
   step: number,
-  sampled: ReturnType<typeof AutoMovieEngineMotionSampling.prepareSamplePoseVelocity>,
+  sampled: ReturnType<typeof AutoMovieCoreMotionSampling.prepareSamplePoseVelocity>,
 ): (t: number) => IPrepareContinueHumanFrameContinued {
   const far: number = 2 * step;
   return (t: number): IPrepareContinueHumanFrameContinued => {

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedRoot,
@@ -105,7 +105,7 @@ export function prepareBodySpeed(
         const da = boundCurveDerivative(jointTrack.angles, from, to);
         if (da === undefined) return undefined;
         const wRad: number = (da[0] + da[1] + da[2]) * DEG_TO_RAD;
-        const boneIdx: number = AutoMovieEngineBoneIndex[jointTrack.bone];
+        const boneIdx: number = AutoMovieCoreBoneIndex[jointTrack.bone];
         if (jointTrack.blend === "add") {
           jointAdd.set(boneIdx, (jointAdd.get(boneIdx) ?? 0) + wRad);
         } else {

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -73,7 +73,7 @@ export function bindHumanSimulationGrips(
         const arm: IArm = window.part === "leftHand" ? LEFT_ARM : RIGHT_ARM;
         const previous: number = errors.length;
         for (const bone of arm.chain)
-          if (own.places[AutoMovieEngineBoneIndex[bone]] === undefined)
+          if (own.places[AutoMovieCoreBoneIndex[bone]] === undefined)
             errors.push(toHumanMotionError({
               kind: "parameter",
               axis: "window.subjects",
@@ -89,7 +89,7 @@ export function bindHumanSimulationGrips(
         // (`weldHumanSimulationProfile`), so the chain ends at the carrier and
         // the bound collider is one of the hand's own, wherever it rides.
         const carried: AutoMovieHumanoidBone = own.carrier(arm.hand);
-        const carriedIndex: number = AutoMovieEngineBoneIndex[carried];
+        const carriedIndex: number = AutoMovieCoreBoneIndex[carried];
         const chain: AutoMovieHumanoidBone[] = [
           ...arm.chain,
           ...(carried === arm.chain[0] || carried === arm.chain[1]

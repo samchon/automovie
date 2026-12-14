@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineSeamStation,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreSeamStation,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -27,33 +27,33 @@ export function humanFootToeChainOf(
   // The section's axes: along the line, the foot's lateral made square to it,
   // up from the two, and across from up and the line.
   const lateral: AutoMovieVector3Tuple = humanLimbFrameUnit(
-    AutoMovieEngineSolidVector.sub(
+    AutoMovieCoreSolidVector.sub(
       t.lateral,
-      AutoMovieEngineSolidVector.scale(
+      AutoMovieCoreSolidVector.scale(
         t.tangent,
-        AutoMovieEngineSolidVector.dot(t.lateral, t.tangent),
+        AutoMovieCoreSolidVector.dot(t.lateral, t.tangent),
       ),
     ),
   );
-  const dorsal: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+  const dorsal: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
     t.tangent,
     lateral,
   );
   const up: AutoMovieVector3Tuple = dorsal[1] >= 0
     ? dorsal
-    : AutoMovieEngineSolidVector.scale(dorsal, -1);
-  const across: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+    : AutoMovieCoreSolidVector.scale(dorsal, -1);
+  const across: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
     up,
     t.tangent,
   );
   const side: AutoMovieVector3Tuple =
-    AutoMovieEngineSolidVector.dot(across, lateral) >= 0
+    AutoMovieCoreSolidVector.dot(across, lateral) >= 0
       ? across
-      : AutoMovieEngineSolidVector.scale(across, -1);
+      : AutoMovieCoreSolidVector.scale(across, -1);
   function ringAt(s: number): AutoMovieVector3Tuple[] {
-    const c: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+    const c: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
       t.head,
-      AutoMovieEngineSolidVector.scale(t.tangent, s),
+      AutoMovieCoreSolidVector.scale(t.tangent, s),
     );
     const size: [number, number, number] = t.size(s);
 
@@ -64,18 +64,18 @@ export function humanFootToeChainOf(
       t.order,
     ).map(
       (q: AutoMovieVector2Tuple): AutoMovieVector3Tuple =>
-        AutoMovieEngineSolidVector.add(c, AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(side, q[0]), AutoMovieEngineSolidVector.scale(up, q[1]))),
+        AutoMovieCoreSolidVector.add(c, AutoMovieCoreSolidVector.add(AutoMovieCoreSolidVector.scale(side, q[0]), AutoMovieCoreSolidVector.scale(up, q[1]))),
     );
   }
-  const normal: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+  const normal: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
     t.tangent,
     -1,
   );
   function frameAt(s: number): IAutoMovieLoftSectionFrame {
     return humanLimbFrame(
-      AutoMovieEngineSolidVector.add(
+      AutoMovieCoreSolidVector.add(
         t.head,
-        AutoMovieEngineSolidVector.scale(t.tangent, s),
+        AutoMovieCoreSolidVector.scale(t.tangent, s),
       ),
       normal,
       up,
@@ -111,7 +111,7 @@ export function humanFootToeChainOf(
       return humanLimbFrameLayer(here, before, after, t.order);
     });
 
-  return AutoMovieEngineSeamStation.continuous({
+  return AutoMovieCoreSeamStation.continuous({
     name,
     basis: "spline",
     order: t.order,

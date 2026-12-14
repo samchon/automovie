@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -72,7 +72,7 @@ export function prepareInstrumentPlayAction(
         name: "approach",
         length: {
           type: "aimed",
-          reach: AutoMovieEngineVector3.distance(hand.value.position, site.value.position),
+          reach: AutoMovieCoreVector3.distance(hand.value.position, site.value.position),
           target: 0,
         },
         event: false,

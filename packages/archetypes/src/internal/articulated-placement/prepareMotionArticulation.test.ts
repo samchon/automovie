@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -38,7 +38,7 @@ test("turns a hinge, knob, crank or wheel about its own +Y through its origin", 
     assert.ok(motion, kind);
     const turned = motion(90);
     const place = (p: IAutoMovieVector3): IAutoMovieVector3 => {
-      const r = AutoMovieEngineQuaternion.rotateVector(turned.rotation, p);
+      const r = AutoMovieCoreQuaternion.rotateVector(turned.rotation, p);
       return { x: r.x + turned.translation.x, y: r.y + turned.translation.y, z: r.z + turned.translation.z };
     };
     near(place(FRAME.translation), FRAME.translation, `${kind} keeps its pivot`);

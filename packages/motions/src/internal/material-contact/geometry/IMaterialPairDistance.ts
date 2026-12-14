@@ -1,5 +1,5 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 
 export type IMaterialPairDistance = ReturnType<
-  typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance
+  typeof AutoMovieCorePhysics.preparePhysicalShapePairDistance
 >;

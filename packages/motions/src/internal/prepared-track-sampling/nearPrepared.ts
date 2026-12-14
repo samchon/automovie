@@ -1,4 +1,4 @@
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import { AutoMovieCoreHingedArmSwivel } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieMotionHumanResolveHumanPosture,
@@ -21,7 +21,7 @@ export function nearPrepared(
     if (seed !== undefined && seed !== null)
       out[limb] = {
         ...seed,
-        tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+        tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
         ...prescribed,
       };
   }

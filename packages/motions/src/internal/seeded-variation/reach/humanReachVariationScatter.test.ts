@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanEffectorGoal,
@@ -64,7 +64,7 @@ describe("humanReachVariationScatter", async () => {
     // Direction is (0.6, 0, 0.8), so y-component and cross product must vanish.
     assert.ok(Math.abs(result.offset.y) < 1e-12);
     assert.ok(Math.abs(result.offset.x * 0.8 - result.offset.z * 0.6) < 1e-12);
-    assert.ok(AutoMovieEngineVector3.length(result.offset) <= 0.05 + 1e-12);
+    assert.ok(AutoMovieCoreVector3.length(result.offset) <= 0.05 + 1e-12);
     assert.ok(result.variations.length >= 2);
   });
 });

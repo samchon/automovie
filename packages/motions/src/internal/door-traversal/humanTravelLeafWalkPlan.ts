@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -69,11 +69,11 @@ export function humanTravelLeafWalkPlan(
   if (!opening.success) return opening;
   const taken: IAutoMovieRigidTransform = opening.value;
   const observations: IAutoMovieMotionError[] = [...(opening.warnings ?? [])];
-  const unturned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const unturned: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     taken.rotation,
   );
   const yaw: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(UP);
+    AutoMovieCoreQuaternion.prepareAxisAngle(UP);
   const floor: number = humanSupportFrameFloor(context.body, context.entry);
   const entry: IAutoMovieMotionHumanActionContext["entry"] = context.entry;
   // The stance's datum is the pelvis's floor point as the entry displays
@@ -81,10 +81,10 @@ export function humanTravelLeafWalkPlan(
   // it as the walk's own closing steps place them.
   const pelvis: IAutoMovieVector3 = preparePoseBones(context.body, HIPS)(
     entry.pose,
-  )[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+  )[AutoMovieCoreBoneIndex.hips]!.worldPosition;
   const start: IAutoMovieVector3 = { x: pelvis.x, y: floor, z: pelvis.z };
   // The stance's offset from the handle at the take, in the world.
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     start,
     taken.position,
   );
@@ -93,11 +93,11 @@ export function humanTravelLeafWalkPlan(
   // the vertical since the take, and the pelvis's floor point carried with it.
   function asked(now: IAutoMovieRigidTransform): IHumanTravelLeafWalkStance {
     const turn: number = twist(
-      AutoMovieEngineQuaternion.multiply(now.rotation, unturned),
+      AutoMovieCoreQuaternion.multiply(now.rotation, unturned),
     );
-    const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const at: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       now.position,
-      AutoMovieEngineQuaternion.rotateVector(yaw(turn), offset),
+      AutoMovieCoreQuaternion.rotateVector(yaw(turn), offset),
     );
     return { at: { x: at.x, y: floor, z: at.z }, turn };
   }
@@ -106,7 +106,7 @@ export function humanTravelLeafWalkPlan(
   // reading holds the stance's way, metres from its start, to that tick.
   const readings: IHumanTravelLeafWalkReading[] = [];
   const times: readonly number[] =
-    AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
+    AutoMovieCoreMotionSampling.prepareWindowSampleTimes(
       0,
       props.duration,
       1 / HUMAN_TRAVEL_LEAF_WALK_TICK,
@@ -125,12 +125,12 @@ export function humanTravelLeafWalkPlan(
         i === 0
           ? 0
           : readings[i - 1]!.length +
-            AutoMovieEngineVector3.horizontalDistance(stance.at, readings[i - 1]!.at),
+            AutoMovieCoreVector3.horizontalDistance(stance.at, readings[i - 1]!.at),
     });
   }
   let rests: number = 0;
   for (let i: number = 1; i < readings.length; ++i)
-    if (AutoMovieEngineVector3.horizontalDistance(readings[i]!.at, readings[i - 1]!.at) > 1e-4) rests = i;
+    if (AutoMovieCoreVector3.horizontalDistance(readings[i]!.at, readings[i - 1]!.at) > 1e-4) rests = i;
   const last: IHumanTravelLeafWalkReading = readings[rests]!;
   if (last.time <= take || Math.abs(last.turn) < HUMAN_TRAVEL_LEAF_WALK_TURN)
     return withContactWarnings({ success: true, value: null }, { warnings: observations });
@@ -157,7 +157,7 @@ export function humanTravelLeafWalkPlan(
   );
   for (let i: number = every; i < rests; i += every) {
     const point: IAutoMovieVector3 = readings[i]!.at;
-    if (AutoMovieEngineVector3.horizontalDistance(point, way.at(-1) ?? start) > HUMAN_TRAVEL_LEAF_WALK_GAP) way.push(point);
+    if (AutoMovieCoreVector3.horizontalDistance(point, way.at(-1) ?? start) > HUMAN_TRAVEL_LEAF_WALK_GAP) way.push(point);
   }
 
   // The hinge: the centre the stance turns about, from the first stance
@@ -167,8 +167,8 @@ export function humanTravelLeafWalkPlan(
     type: "toward",
     toward: hinge,
     turn: turned(
-      AutoMovieEngineVector3.heading(
-        AutoMovieEngineVector3.subtract(hinge, start),
+      AutoMovieCoreVector3.heading(
+        AutoMovieCoreVector3.subtract(hinge, start),
       ),
       entry.posture.yaw,
     ),
@@ -222,7 +222,7 @@ export function humanTravelLeafWalkPlan(
   const went: number[] = [0];
   let before: WalkStationHorizontalPoint = root(0);
   const walkTimes: readonly number[] =
-    AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
+    AutoMovieCoreMotionSampling.prepareWindowSampleTimes(
       0,
       walked.end,
       1 / HUMAN_TRAVEL_LEAF_WALK_TICK,
@@ -237,7 +237,7 @@ export function humanTravelLeafWalkPlan(
   // The first walked tick whose way is not short of a length, less one: the
   // tick the length lies after, the last when the walk falls short of it.
   const walkedTo: (length: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
       went.length - 1,
       (i: number): number => went[i + 1]!,
     );
@@ -315,7 +315,7 @@ export function humanTravelLeafWalkPlan(
       ),
     );
   const nextReading: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       rests + 1,
       (i) => times[i]!,
     );
@@ -340,7 +340,7 @@ export function humanTravelLeafWalkPlan(
   // The first swing that has not landed by a second: the swings are joined,
   // so their landings rise, and the clock never runs back.
   const upcoming: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       swings.length,
       (k: number): number => swings[k]!.on,
     );

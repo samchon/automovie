@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -21,14 +21,14 @@ export function prepareMeasureHumanJoint(
     "root" | "yaw" | "pitch" | "roll"
   >,
 ) => IAutoMovieVector3 {
-  const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex[bone]]!;
+  const rest: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex[bone]]!;
   return (
     posture: Pick<
       IAutoMovieMotionHumanPosture,
       "root" | "yaw" | "pitch" | "roll"
     >,
   ): IAutoMovieVector3 =>
-    AutoMovieEngineRigidTransform.preparePoint({
+    AutoMovieCoreRigidTransform.preparePoint({
       position: posture.root,
       rotation: humanPostureHeading(posture),
     })(rest);

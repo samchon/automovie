@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -30,8 +30,8 @@ export function createStagePrimingWireArchetype(
   builder.rod(
     "ring",
     ring / 2,
-    AutoMovieEngineVector3.create(-wire / 2, ring / 2, 0),
-    AutoMovieEngineVector3.create(wire / 2, ring / 2, 0),
+    AutoMovieCoreVector3.create(-wire / 2, ring / 2, 0),
+    AutoMovieCoreVector3.create(wire / 2, ring / 2, 0),
     {
       color: "#4a4d52",
       surface: "steel",
@@ -40,8 +40,8 @@ export function createStagePrimingWireArchetype(
   builder.rod(
     "stem",
     wire / 2,
-    AutoMovieEngineVector3.create(0, ring, 0),
-    AutoMovieEngineVector3.create(0, length, 0),
+    AutoMovieCoreVector3.create(0, ring, 0),
+    AutoMovieCoreVector3.create(0, length, 0),
     {
       color: "#4a4d52",
       surface: "steel",
@@ -52,9 +52,9 @@ export function createStagePrimingWireArchetype(
     kind: "handle",
     symmetry: "half",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, ring / 2, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, ring / 2, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "precision",
@@ -66,7 +66,7 @@ export function createStagePrimingWireArchetype(
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, length, 0),
+      AutoMovieCoreVector3.create(0, length, 0),
     ),
     extent: null,
   });

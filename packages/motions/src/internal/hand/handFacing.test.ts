@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanHand,
@@ -32,7 +32,7 @@ function carries(
     [out(side), fingers],
     [DOWN, palm],
   ] as const) {
-    const actual: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, rest);
+    const actual: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(rotation, rest);
     assert.ok(
       Math.hypot(actual.x - expected.x, actual.y - expected.y, actual.z - expected.z) < 1e-12,
       `${side}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`,

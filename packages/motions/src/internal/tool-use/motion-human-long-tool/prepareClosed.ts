@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanHand,
@@ -29,31 +29,31 @@ export function prepareClosed(
     point: IAutoMovieVector3,
     line: IAutoMovieVector3,
   ): IAutoMovieHumanLimbGoal => {
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const toward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       point,
       chest,
     );
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
+    const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(
         toward,
-        AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.scale(
           line,
-          AutoMovieEngineVector3.dot(toward, line),
+          AutoMovieCoreVector3.dot(toward, line),
         ),
       ),
     );
     const rotation: IAutoMovieQuaternion = align({ normal, forward: line });
-    const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const wrist: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       point,
-      AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+      AutoMovieCoreQuaternion.rotateVector(rotation, contact),
     );
     return {
       point: wrist,
       rotation,
       contact,
-      bend: AutoMovieEngineVector3.add(
+      bend: AutoMovieCoreVector3.add(
         wrist,
-        AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(normal, -0.2), {
+        AutoMovieCoreVector3.add(AutoMovieCoreVector3.scale(normal, -0.2), {
           x: 0,
           y: -0.15,
           z: 0,

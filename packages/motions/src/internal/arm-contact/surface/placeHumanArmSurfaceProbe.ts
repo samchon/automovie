@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
@@ -30,7 +30,7 @@ export function placeHumanArmSurfaceProbe(
       : owner === "lower"
         ? chain.lower
         : chain.hand;
-  const point: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const point: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
     offset,
   );

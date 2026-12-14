@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -30,7 +30,7 @@ export function prepareToolTraceTimes(
   for (let i: number = 1; i < points.length; ++i)
       distances.push(
         distances[i - 1]! +
-          AutoMovieEngineVector3.distance(points[i - 1]!, points[i]!),
+          AutoMovieCoreVector3.distance(points[i - 1]!, points[i]!),
       );
   const length: number = distances[distances.length - 1]!;
   if (clock.type === "pace") {

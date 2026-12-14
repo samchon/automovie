@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanOperateInsert,
@@ -20,8 +20,8 @@ export function prepareGrip(
   posture: IAutoMovieMotionHumanPosture,
   ratio: number,
 ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-  const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.normalize(socket.normal),
+  const inward: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    AutoMovieCoreVector3.normalize(socket.normal),
     -1,
   );
   const read: ReturnType<typeof prepareStrikingRollHand> = prepareStrikingRollHand(
@@ -34,9 +34,9 @@ export function prepareGrip(
   const depth: ReturnType<typeof prepareDepth> = prepareDepth(mechanism);
   return (posture, ratio): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
     read(
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         socket.point,
-        AutoMovieEngineVector3.scale(inward, depth(ratio)),
+        AutoMovieCoreVector3.scale(inward, depth(ratio)),
       ),
       posture,
     );

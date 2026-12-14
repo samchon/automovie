@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -45,17 +45,17 @@ export function prepareHumanFrameHipSeat(
       position: segment.offset,
       rotation: segment.rotation,
     };
-    const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(pose.rotation),
+    const direction: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(pose.rotation),
       outward,
     );
     for (const shape of segment.shapes) {
       const candidate: IAutoMovieVector3 =
-        AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor(shape)(
+        AutoMovieCorePhysics.preparePhysicalShapeSurfaceAnchor(shape)(
           pose,
           direction,
         ).point;
-      const support: number = AutoMovieEngineVector3.dot(candidate, outward);
+      const support: number = AutoMovieCoreVector3.dot(candidate, outward);
       if (support > reach) {
         point = candidate;
         reach = support;
@@ -78,13 +78,13 @@ export function prepareHumanFrameHipSeat(
     success: true,
     value: (posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform => {
       const bones: IAutoMovieResolvedBones = posed(posture);
-      const hips: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex.hips]!;
+      const hips: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex.hips]!;
       return {
-        position: AutoMovieEngineVector3.add(
+        position: AutoMovieCoreVector3.add(
           hips.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(hips.worldRotation, local),
+          AutoMovieCoreQuaternion.rotateVector(hips.worldRotation, local),
         ),
-        rotation: bones[AutoMovieEngineBoneIndex.chest]!.worldRotation,
+        rotation: bones[AutoMovieCoreBoneIndex.chest]!.worldRotation,
       };
     },
   };

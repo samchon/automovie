@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
@@ -21,17 +21,17 @@ export function prepareCentres(
   return (
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
   ): readonly IAutoMovieVector3[] => [
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       placed.shoulder,
-      AutoMovieEngineQuaternion.rotateVector(placed.upper, upper.centre),
+      AutoMovieCoreQuaternion.rotateVector(placed.upper, upper.centre),
     ),
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       placed.elbow,
-      AutoMovieEngineQuaternion.rotateVector(placed.lower, lower.centre),
+      AutoMovieCoreQuaternion.rotateVector(placed.lower, lower.centre),
     ),
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       placed.wrist,
-      AutoMovieEngineQuaternion.rotateVector(placed.hand, hand.centre),
+      AutoMovieCoreQuaternion.rotateVector(placed.hand, hand.centre),
     ),
   ];
 }

@@ -2,17 +2,17 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineAir,
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionBallistic,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAir,
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionBallistic,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidSocket,
   IAutoMovieMotionFrameTarget,
@@ -83,8 +83,8 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
 describe("fall", () => {
   test("Pins Flight's terminal descent, timed inflation and touchdown", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const g: number = AutoMovieEngineGravity.STANDARD;
-    const areaPerAcceleration: number = (2 * body.massModel.mass * g) / AutoMovieEngineAir.DENSITY;
+    const g: number = AutoMovieCoreGravity.STANDARD;
+    const areaPerAcceleration: number = (2 * body.massModel.mass * g) / AutoMovieCoreAir.DENSITY;
     const terminal: number = 50;
     const canopyTerminal: number = 6;
     const drag: number = areaPerAcceleration / terminal ** 2;
@@ -289,7 +289,7 @@ describe("flight", () => {
         },
       },
     );
-    const g: number = AutoMovieEngineGravity.STANDARD;
+    const g: number = AutoMovieCoreGravity.STANDARD;
     const world = (position: IAutoMovieVector3): IAutoMovieMotionFrameTarget => ({
       type: "world",
       transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } },
@@ -472,9 +472,9 @@ describe("flight", () => {
     );
     assert.ok(vclose(
         coast(beforeEnd).root,
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           entry.root,
-          AutoMovieEngineVector3.scale(velocity, beforeEnd - start),
+          AutoMovieCoreVector3.scale(velocity, beforeEnd - start),
         ),
         1e-12,
       ), "zero gravity coasts on a straight line");
@@ -534,7 +534,7 @@ describe("flight", () => {
     // 5b: without a velocity, the arc flies from the posture before it at
     // take-off to where that posture holds the root at its end (a hang base's
     // stance on the rim), the projectile through both.
-    const caught: IAutoMovieVector3 = AutoMovieEngineVector3.add(entry.root, {
+    const caught: IAutoMovieVector3 = AutoMovieCoreVector3.add(entry.root, {
       x: 0.3,
       y: 1.1,
       z: 0.6,
@@ -546,8 +546,8 @@ describe("flight", () => {
         start: "airborne",
         end: "release",
         gravity: 0,
-        velocity: AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.subtract(caught, entry.root),
+        velocity: AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.subtract(caught, entry.root),
           1 / span,
         ),
       }));
@@ -580,7 +580,7 @@ describe("flight", () => {
     // 6: the turn rests again before the first quarter point of the arc.
     const yaw: number = 8;
     const facing: (angle: number) => IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
     const forward: IAutoMovieQuaternion = facing(0);
     const turned: IAutoMovieQuaternion = facing(yaw);
     const narrow: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanPose.root(
@@ -601,7 +601,7 @@ describe("flight", () => {
         { phases, start: "airborne", end: "contact", velocity },
       )),
     );
-    const angleTolerance: number = AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE;
+    const angleTolerance: number = AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE;
     assert.ok(nclose(inherited(phases.time("crest")).yaw, yaw, angleTolerance) &&
         nclose(inherited(start + span / 4).yaw, 0, angleTolerance), "a short turn between the arc's initial probes keeps its keyed yaw");
     const touchdown: IAutoMovieMotionHumanPreparedPart =
@@ -690,12 +690,12 @@ describe("flight dive lineup", () => {
       ],
     }));
     const origin: IAutoMovieVector3 = context.entry.posture.root;
-    const lifted: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const lifted: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       origin,
       velocity,
       release,
     );
-    const rotation = AutoMovieEngineQuaternion.identity();
+    const rotation = AutoMovieCoreQuaternion.identity();
     const launch: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanPose.root(context, {
       frame: "world",
       phases: before,
@@ -748,21 +748,21 @@ describe("flight dive lineup", () => {
     );
     const hips = (t: number): IAutoMovieVector3 => bones(
       t,
-    )[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    )[AutoMovieCoreBoneIndex.hips]!.worldPosition;
     const d: number = 0.0001;
     const hipStart: IAutoMovieVector3 = hips(release);
     const hipEnd: IAutoMovieVector3 = hips(line);
     const duration: number = line - release;
     assert.ok((
-      vclose(hipStart, AutoMovieEngineVector3.addScaled(hips(0), velocity, release), 0.00001) &&
-      vclose(hipEnd, AutoMovieEngineVector3.add(hipStart, { x: velocity.x * duration, y: velocity.y * duration - gravity * duration ** 2 / 2, z: velocity.z * duration }), 0.00001) &&
-      vclose(AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(hips(line + d), hips(line - d)), 0.5 / d), { ...velocity, y: velocity.y - gravity * duration }, 0.002)
+      vclose(hipStart, AutoMovieCoreVector3.addScaled(hips(0), velocity, release), 0.00001) &&
+      vclose(hipEnd, AutoMovieCoreVector3.add(hipStart, { x: velocity.x * duration, y: velocity.y * duration - gravity * duration ** 2 / 2, z: velocity.z * duration }), 0.00001) &&
+      vclose(AutoMovieCoreVector3.scale(AutoMovieCoreVector3.subtract(hips(line + d), hips(line - d)), 0.5 / d), { ...velocity, y: velocity.y - gravity * duration }, 0.002)
     ), "release uses the displayed pre-flight translation and exits ballistically");
     const previous: IAutoMovieResolvedBones = bones(line - d);
     const lined: IAutoMovieResolvedBones = bones(line);
-    const wrist = AutoMovieEngineBoneIndex[entry.hand];
+    const wrist = AutoMovieCoreBoneIndex[entry.hand];
     assert.ok((
-      [AutoMovieEngineBoneIndex.leftFoot, AutoMovieEngineBoneIndex.rightFoot, AutoMovieEngineBoneIndex.leftHand, AutoMovieEngineBoneIndex.rightHand].every((bone): boolean =>
+      [AutoMovieCoreBoneIndex.leftFoot, AutoMovieCoreBoneIndex.rightFoot, AutoMovieCoreBoneIndex.leftHand, AutoMovieCoreBoneIndex.rightHand].every((bone): boolean =>
         vclose(previous[bone]!.worldPosition, lined[bone]!.worldPosition, 0.002)) &&
       lined[wrist]!.worldPosition.y > water &&
       nclose(bones(entry.time)[wrist]!.worldPosition.y, water, 0.00001) && nclose(phases.time("stopped"), stop, 1e-10)
@@ -816,7 +816,7 @@ describe("flight feet first immersion", () => {
     const reads: number[] = [];
     const frame: IAutoMovieRigidTransform = {
       position: { x: 0, y: height, z: 0 },
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
     };
     const board: IAutoMovieMotionHumanProp = {
       subject: "board",
@@ -854,7 +854,7 @@ describe("flight feet first immersion", () => {
       ],
     }));
     const root: IAutoMovieVector3 = context.entry.posture.root;
-    const releaseRoot: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const releaseRoot: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       root,
       velocity,
       release,
@@ -895,14 +895,14 @@ describe("flight feet first immersion", () => {
       water: { height: surface, x: [-2, 4], z: [-2, 4] },
     };
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
-    const hipIndex: number = AutoMovieEngineBoneIndex.hips;
+    const hipIndex: number = AutoMovieCoreBoneIndex.hips;
     const placedShape: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
       display(shape),
     );
     const shapeMarkers: IAutoMovieVector3[] = markers(placedShape);
     const lowest: number = Math.min(...shapeMarkers.map((marker) => marker.y));
     const highest: number = Math.max(...shapeMarkers.map((marker) => marker.y));
-    const releaseHips: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const releaseHips: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       body.poseResolution.resolveMap(context.entry.pose)[hipIndex]!.worldPosition,
       velocity,
       release,
@@ -1000,8 +1000,8 @@ describe("flight feet first immersion", () => {
       entry.time + braking / 2,
     )[hipIndex]!.worldPosition;
     assert.ok((
-      vclose(mid, AutoMovieEngineVector3.addScaled(hipAtHit, entryVelocity, (3 * braking) / 8), tolerance) &&
-      vclose(stopped[hipIndex]!.worldPosition, AutoMovieEngineVector3.addScaled(hipAtHit, entryVelocity, braking / 2), tolerance) &&
+      vclose(mid, AutoMovieCoreVector3.addScaled(hipAtHit, entryVelocity, (3 * braking) / 8), tolerance) &&
+      vclose(stopped[hipIndex]!.worldPosition, AutoMovieCoreVector3.addScaled(hipAtHit, entryVelocity, braking / 2), tolerance) &&
       vclose(rate(bonesAt(stop - dt)[hipIndex]!.worldPosition, stopped[hipIndex]!.worldPosition), { x: 0, y: 0, z: 0 }, 0.001) &&
       stoppedMarkers.every((marker, i) =>
         marker.y < surface && marker.x >= -2 && marker.x <= 4 &&
@@ -1043,7 +1043,7 @@ describe("flight feet first immersion", () => {
           kind: "ground",
           frame: {
             position: frame.position,
-            rotation: AutoMovieEngineQuaternion.prepareFromEuler()({
+            rotation: AutoMovieCoreQuaternion.prepareFromEuler()({
               order: "XYZ",
               x: 15,
               y: 0,
@@ -1071,23 +1071,23 @@ describe("flight feet first immersion", () => {
 
     function markers(bones: IAutoMovieResolvedBones): IAutoMovieVector3[] {
       return [
-        ...BONES.map((name) => bones[AutoMovieEngineBoneIndex[name]]!.worldPosition),
+        ...BONES.map((name) => bones[AutoMovieCoreBoneIndex[name]]!.worldPosition),
         ...FEET.map((name) => socket(bones, name)),
       ];
     }
 
     function socket(bones: IAutoMovieResolvedBones, name: typeof FEET[number]): IAutoMovieVector3 {
       const site = body.surfaces.sockets[name];
-      const bone = bones[AutoMovieEngineBoneIndex[site.bone]]!;
-      return AutoMovieEngineVector3.add(
+      const bone = bones[AutoMovieCoreBoneIndex[site.bone]]!;
+      return AutoMovieCoreVector3.add(
         bone.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, site.point),
+        AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, site.point),
       );
     }
 
     function rate(from: IAutoMovieVector3, to: IAutoMovieVector3): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(to, from),
+      return AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.subtract(to, from),
         1 / dt,
       );
     }
@@ -1117,10 +1117,10 @@ describe("flight feet first water entry", () => {
   /** Use the engine gate to supply the independent trajectory for the marker stage. */
   const free: Parameters<typeof prepareHumanFlightFeetFirstWaterEntry>[3] = (release, origin, drop, velocity, gravity) => {
     const down: IAutoMovieVector3 = { x: 0, y: -gravity, z: 0 };
-    const time: number = release + AutoMovieEngineMotionBallistic.prepareGate(
+    const time: number = release + AutoMovieCoreMotionBallistic.prepareGate(
       down, 0, { centre: { ...origin, y: origin.y - drop }, normal: { x: 0, y: -1, z: 0 }, radius: 100 }, 10,
     )(origin, velocity)!;
-    const read = AutoMovieEngineMotionBallistic.prepare({
+    const read = AutoMovieCoreMotionBallistic.prepare({
       origin,
       velocity,
       gravity: down,
@@ -1155,12 +1155,12 @@ describe("flight feet first water entry", () => {
       ],
     }));
     const root: IAutoMovieVector3 = context.entry.posture.root;
-    const end: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const end: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       root,
       velocity,
       release,
     );
-    const rotation = AutoMovieEngineQuaternion.identity();
+    const rotation = AutoMovieCoreQuaternion.identity();
     const launch: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanPose.root(context, {
       frame: "world",
       phases: clock,
@@ -1190,8 +1190,8 @@ describe("flight feet first water entry", () => {
       body.poseResolution.resolveMap(display(posture));
     const shown: IAutoMovieResolvedBones = bonesAt(entry.posture);
     const model: IAutoMovieResolvedBones = bonesAt(shape);
-    const hipIndex: number = AutoMovieEngineBoneIndex.hips;
-    const hipAtRelease: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const hipIndex: number = AutoMovieCoreBoneIndex.hips;
+    const hipAtRelease: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       bonesAt(context.entry.posture)[hipIndex]!.worldPosition,
       velocity,
       release,
@@ -1257,17 +1257,17 @@ describe("flight feet first water entry", () => {
       ), "water", "a zero-width patch is refused");
     assert.deepEqual(refusal(() =>
         measured.admitPatch(
-          AutoMovieEngineVector3.addScaled(entry.posture.root, entry.velocity, 10),
+          AutoMovieCoreVector3.addScaled(entry.posture.root, entry.velocity, 10),
           entry.time + 20,
         ),
       ), "water", "drifting beyond the patch by the stop is refused");
 
     function socket(bones: IAutoMovieResolvedBones, name: AutoMovieHumanoidSocket): IAutoMovieVector3 {
       const site = body.surfaces.sockets[name];
-      const bone = bones[AutoMovieEngineBoneIndex[site.bone]]!;
-      return AutoMovieEngineVector3.add(
+      const bone = bones[AutoMovieCoreBoneIndex[site.bone]]!;
+      return AutoMovieCoreVector3.add(
         bone.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, site.point),
+        AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, site.point),
       );
     }
   });
@@ -1289,7 +1289,7 @@ describe("flight feet first water entry", () => {
 describe("flight mat arrival", () => {
   test("Pins the finite receiving layer's first arrival and normal compression", async () => {
     const body = await humanFixtureBody("m-average");
-    const identity = AutoMovieEngineQuaternion.identity();
+    const identity = AutoMovieCoreQuaternion.identity();
     const mat: IAutoMovieMotionHumanProp = {
       subject: "mat",
       frame: { position: { x: 0, y: 0, z: 0 }, rotation: identity },
@@ -1327,7 +1327,7 @@ describe("flight mat arrival", () => {
     }));
     const origin: IAutoMovieVector3 = context.entry.posture.root;
     const velocity: IAutoMovieVector3 = { x: 0, y: -0.8, z: 0 };
-    const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({
+    const pitch = AutoMovieCoreQuaternion.prepareAxisAngle({
       x: 1,
       y: 0,
       z: 0,
@@ -1453,7 +1453,7 @@ describe("flight mat arrival", () => {
     const normalSpeed: number = -velocity.y + omega * (material.point.z - origin.z);
     const elapsed: number = 0.1;
     const w: number = 2 * Math.PI * props.frequency;
-    const staticDepth: number = AutoMovieEngineGravity.STANDARD / w ** 2;
+    const staticDepth: number = AutoMovieCoreGravity.STANDARD / w ** 2;
     const expected: number = staticDepth + ((normalSpeed - w * staticDepth) * elapsed - staticDepth) * Math.exp(-w * elapsed);
     const drive = landing.tracks.find((track) => track.type === "prop")!;
     const propRate: number = -drive.position.coefficients[5]!;
@@ -1503,7 +1503,7 @@ describe("flight neutral", () => {
     const slack: number = 0.3;
     const length: number = 1;
     const omega: number = 7;
-    const g: number = AutoMovieEngineGravity.STANDARD;
+    const g: number = AutoMovieCoreGravity.STANDARD;
     const anchor: IAutoMovieVector3 = { ...origin, y: origin.y + length - slack };
     const props: IAutoMovieMotionHumanFlight.IMeasureTether = {
       anchor: world(anchor),
@@ -1702,7 +1702,7 @@ describe("flight neutral", () => {
       {},
       { offset: 7 },
     );
-    const g: number = AutoMovieEngineGravity.STANDARD;
+    const g: number = AutoMovieCoreGravity.STANDARD;
     const cue: IAutoMovieMotionHumanPhases<"start" | "end" | "before" | "flight" | "land"> = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         { name: "before", length: 0.2, fixed: true, event: false },
@@ -1836,7 +1836,7 @@ describe("flight neutral", () => {
     const mid: IAutoMovieMotionHumanPosture = read(start + measured.duration / 2);
     assert.ok(nclose(read(start / 2).root.x, origin.x + drift * start / 2, 1e-7) &&
       nclose(mid.root.x, origin.x + drift * start + measured.duration / 2, 1e-7) &&
-      nclose(mid.root.y, origin.y - AutoMovieEngineGravity.STANDARD * measured.duration ** 2 / 8, 1e-7), "the displayed root inherits position and velocity on the placed clock");
+      nclose(mid.root.y, origin.y - AutoMovieCoreGravity.STANDARD * measured.duration ** 2 / 8, 1e-7), "the displayed root inherits position and velocity on the placed clock");
     assert.deepEqual(part.events.map((event) => event.name), ["left", "touchdown", "stood"], "the leap publishes the release and standing landing");
     const other: IAutoMovieMotionHumanFlight.ILeapMeasure = AutoMovieMotionHumanFlight.measureLeap(
       context,
@@ -1867,7 +1867,7 @@ describe("flight neutral", () => {
   function world(position: IAutoMovieVector3): IAutoMovieMotionFrameTargetWorld {
     return {
       type: "world",
-      transform: { position, rotation: AutoMovieEngineQuaternion.identity() },
+      transform: { position, rotation: AutoMovieCoreQuaternion.identity() },
     };
   }
 
@@ -1919,7 +1919,7 @@ describe("flight one foot support", () => {
       {
         posture: {
           ...strike,
-          root: AutoMovieEngineVector3.addScaled(strike.root, incoming, -start),
+          root: AutoMovieCoreVector3.addScaled(strike.root, incoming, -start),
         },
         base: { kind: "airborne" },
       },
@@ -2078,16 +2078,16 @@ describe("flight one foot support", () => {
 
     function socket(bones: IAutoMovieResolvedBones, key: AutoMovieHumanoidSocket): IAutoMovieVector3 {
       const site = body.surfaces.sockets[key];
-      const bone = bones[AutoMovieEngineBoneIndex[site.bone]]!;
-      return AutoMovieEngineVector3.add(
+      const bone = bones[AutoMovieCoreBoneIndex[site.bone]]!;
+      return AutoMovieCoreVector3.add(
         bone.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, site.point),
+        AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, site.point),
       );
     }
 
     function rate(t: number): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(shown(t + eps).root, shown(t - eps).root),
+      return AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.subtract(shown(t + eps).root, shown(t - eps).root),
         0.5 / eps,
       );
     }
@@ -2130,8 +2130,8 @@ describe("flight one foot transitions", () => {
     start: number,
     end: number,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(read(end).root, read(start).root),
+    return AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.subtract(read(end).root, read(start).root),
       1 / (end - start),
     );
   }
@@ -2226,24 +2226,24 @@ describe("flight one foot transitions", () => {
         end: "airborne",
       }, "only the right foot bears and releases");
     assert.ok((
-      vclose(site(bearing, "soleRight"), sole, AutoMovieEngineFilmTolerance.SITE) &&
-      vclose(site(rolling, "ballRight"), ball, AutoMovieEngineFilmTolerance.SITE) &&
-      site(bearing, "toeLeft").y > sole.y + AutoMovieEngineFilmTolerance.RIGID &&
+      vclose(site(bearing, "soleRight"), sole, AutoMovieCoreFilmTolerance.SITE) &&
+      vclose(site(rolling, "ballRight"), ball, AutoMovieCoreFilmTolerance.SITE) &&
+      site(bearing, "toeLeft").y > sole.y + AutoMovieCoreFilmTolerance.RIGID &&
       site(rolling, "heelRight").y > site(entered, "heelRight").y + 0.01
     ), "the right sole then its ball holds and the left foot clears");
-    const heelTurn: number = (AutoMovieEngineQuaternion.angle(
-      entered[AutoMovieEngineBoneIndex.rightFoot]!.worldRotation,
-      nearRelease[AutoMovieEngineBoneIndex.rightFoot]!.worldRotation,
+    const heelTurn: number = (AutoMovieCoreQuaternion.angle(
+      entered[AutoMovieCoreBoneIndex.rightFoot]!.worldRotation,
+      nearRelease[AutoMovieCoreBoneIndex.rightFoot]!.worldRotation,
     ) * 180) / Math.PI;
-    const toeTurn: number = (AutoMovieEngineQuaternion.angle(
+    const toeTurn: number = (AutoMovieCoreQuaternion.angle(
       toeRotation(entered),
       toeRotation(nearRelease),
     ) * 180) / Math.PI;
     assert.ok((
       heelTurn > 30 && toeTurn > heelTurn &&
       [rolling, nearRelease, at(launchRead, release)].every((sample) => (
-        vclose(site(sample, "ballRight"), ball, AutoMovieEngineFilmTolerance.SITE) &&
-        site(sample, "toeRight").y >= sole.y - AutoMovieEngineFilmTolerance.RIGID
+        vclose(site(sample, "ballRight"), ball, AutoMovieCoreFilmTolerance.SITE) &&
+        site(sample, "toeRight").y >= sole.y - AutoMovieCoreFilmTolerance.RIGID
       ))
     ), "the metatarsal joint clears the toe while the ball stays fixed");
     assert.ok((
@@ -2276,7 +2276,7 @@ describe("flight one foot transitions", () => {
     assert.ok((
       vclose(rate(strideRead, 0, dt), approach, 0.003) &&
       vclose(rate(strideRead, release - dt, release), departure, 0.003) &&
-      vclose(site(striding, "soleRight"), sole, AutoMovieEngineFilmTolerance.SITE) &&
+      vclose(site(striding, "soleRight"), sole, AutoMovieCoreFilmTolerance.SITE) &&
       strideRead(release).root.z - strideRead(0).root.z > launchRead(release).root.z - launchRead(0).root.z
     ), "a running step enters at its approach rate, keeps its sole and travels further");
     assert.deepEqual(readMotionFinding(AutoMovieMotionHumanFlight.takeoff({
@@ -2305,7 +2305,7 @@ describe("flight one foot transitions", () => {
       type: "world",
       transform: {
         position: sole,
-        rotation: entered[AutoMovieEngineBoneIndex.rightFoot]!.worldRotation,
+        rotation: entered[AutoMovieCoreBoneIndex.rightFoot]!.worldRotation,
       },
     } as const;
     const touch = {
@@ -2343,10 +2343,10 @@ describe("flight one foot transitions", () => {
     assert.ok((
       vclose(rate(landingRead, 0, dt), incoming, 0.003) &&
       landingRead(0.14).root.y < landingRead(0).root.y &&
-      vclose(site(absorbed, "soleRight"), sole, AutoMovieEngineFilmTolerance.SITE) &&
-      vclose(site(settled, "soleRight"), sole, AutoMovieEngineFilmTolerance.SITE) &&
-      site(absorbed, "toeRight").y >= sole.y - AutoMovieEngineFilmTolerance.RIGID &&
-      site(absorbed, "toeLeft").y > sole.y + AutoMovieEngineFilmTolerance.RIGID &&
+      vclose(site(absorbed, "soleRight"), sole, AutoMovieCoreFilmTolerance.SITE) &&
+      vclose(site(settled, "soleRight"), sole, AutoMovieCoreFilmTolerance.SITE) &&
+      site(absorbed, "toeRight").y >= sole.y - AutoMovieCoreFilmTolerance.RIGID &&
+      site(absorbed, "toeLeft").y > sole.y + AutoMovieCoreFilmTolerance.RIGID &&
       vclose(rate(landingRead, landingPhases.end - dt, landingPhases.end), { x: 0, y: 0, z: 0 }, 0.003)
     ), "landing retains the incoming rate, fixes its sole and stops");
     assert.deepEqual(readMotionFinding(AutoMovieMotionHumanFlight.land(falling, { ...touch, target: { right: {
@@ -2360,19 +2360,19 @@ describe("flight one foot transitions", () => {
 
     function site(bones: IAutoMovieResolvedBones, socket: AutoMovieHumanoidSocket): IAutoMovieVector3 {
       const frame = body.surfaces.sockets[socket];
-      const bone = bones[AutoMovieEngineBoneIndex[frame.bone]]!;
-      return AutoMovieEngineVector3.add(
+      const bone = bones[AutoMovieCoreBoneIndex[frame.bone]]!;
+      return AutoMovieCoreVector3.add(
         bone.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, frame.point),
+        AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, frame.point),
       );
     }
 
     function toeRotation(bones: IAutoMovieResolvedBones): IAutoMovieQuaternion {
-      return AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(
-          bones[AutoMovieEngineBoneIndex.rightFoot]!.worldRotation,
+      return AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.inverse(
+          bones[AutoMovieCoreBoneIndex.rightFoot]!.worldRotation,
         ),
-        bones[AutoMovieEngineBoneIndex.rightToes]!.worldRotation,
+        bones[AutoMovieCoreBoneIndex.rightToes]!.worldRotation,
       );
     }
   });
@@ -2409,7 +2409,7 @@ describe("flight transitions", () => {
       {},
     );
     const level: number = standing.entry.feet.left.ankle.y -
-      body.rest[AutoMovieEngineBoneIndex.leftFoot]!.y;
+      body.rest[AutoMovieCoreBoneIndex.leftFoot]!.y;
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(
       body,
       {},
@@ -2423,7 +2423,7 @@ describe("flight transitions", () => {
         ],
       },
     );
-    const g: number = AutoMovieEngineGravity.STANDARD;
+    const g: number = AutoMovieCoreGravity.STANDARD;
     const weight: number = body.massModel.mass * g;
     const push: number = 0.25;
     const depth: number = 0.1;
@@ -2525,7 +2525,7 @@ describe("flight transitions", () => {
       context,
       props,
     ));
-    const g: number = AutoMovieEngineGravity.STANDARD;
+    const g: number = AutoMovieCoreGravity.STANDARD;
     const speed: number = Math.sqrt(2 * g * drop);
     const top: number = context.entry.pose.root!.translation.y;
     const braking: number = (speed ** 2) / (2 * (top - drop - stop));
@@ -2580,7 +2580,7 @@ describe("flight transitions", () => {
     const hips: IAutoMovieVector3 = requireMotionValue(AutoMovieMotionHumanFrame.prepareAt(context, {
       target: { type: "link", link: "hips" },
     })(0)).position;
-    const g: number = AutoMovieEngineGravity.STANDARD;
+    const g: number = AutoMovieCoreGravity.STANDARD;
     const radius: number = Math.hypot(0.8, 2);
     const omega: number = Math.sqrt(g / radius);
     const theta: number = Math.atan(0.8 / 2);
@@ -2591,7 +2591,7 @@ describe("flight transitions", () => {
     };
     const time: number = Math.PI / (2 * omega);
     const flight: number = Math.sqrt(0.5 / g);
-    const restHip: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+    const restHip: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.hips]!;
     // The quiet stance is 5 mm down from extension, with its measured lean
     // turned in +X toward the landing.
     const landHipOffset: IAutoMovieVector3 = {
@@ -2616,7 +2616,7 @@ describe("flight transitions", () => {
     );
     const left: IAutoMovieVector3 = palm(bones, "palmLeft");
     const right: IAutoMovieVector3 = palm(bones, "palmRight");
-    const between: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const between: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       right,
       left,
     );
@@ -2629,13 +2629,13 @@ describe("flight transitions", () => {
           kind: "bar",
           id: "grip",
           extent: null,
-          length: AutoMovieEngineVector3.length(between),
+          length: AutoMovieCoreVector3.length(between),
           frame: {
-            translation: AutoMovieEngineVector3.subtract(
-              AutoMovieEngineVector3.prepareLerp(left, right)(0.5),
+            translation: AutoMovieCoreVector3.subtract(
+              AutoMovieCoreVector3.prepareLerp(left, right)(0.5),
               anchor,
             ),
-            rotation: AutoMovieEngineMath.rotationBetween(
+            rotation: AutoMovieCoreMath.rotationBetween(
               { x: 1, y: 0, z: 0 },
               between,
             ),
@@ -2696,21 +2696,21 @@ describe("flight transitions", () => {
       display(show(timeInSwing, [], undefined, posed.entry.posture)),
     );
     const angle: number = theta * (1 - Math.cos(omega * timeInSwing));
-    const pivoted = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
-      AutoMovieEngineMath.degrees(angle),
+    const pivoted = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+      AutoMovieCoreMath.degrees(angle),
     );
     for (const [name, first] of [
       ["palmLeft", left],
       ["palmRight", right],
     ] as const) {
-      const expected: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const expected: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         anchor,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           pivoted,
-          AutoMovieEngineVector3.subtract(first, anchor),
+          AutoMovieCoreVector3.subtract(first, anchor),
         ),
       );
-      assert.ok(AutoMovieEngineVector3.distance(palm(shown, name), expected) <= 0.001, "each hand retains its point on the swinging rope");
+      assert.ok(AutoMovieCoreVector3.distance(palm(shown, name), expected) <= 0.001, "each hand retains its point on the swinging rope");
     }
     const settled: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
       display(show(timed.duration - 0.01, [], undefined, posed.entry.posture)),
@@ -2718,11 +2718,11 @@ describe("flight transitions", () => {
     const compressed: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
       display(show(timed.touchdown + 0.175, [], undefined, posed.entry.posture)),
     );
-    assert.ok(compressed[AutoMovieEngineBoneIndex.hips]!.worldPosition.y <
-        settled[AutoMovieEngineBoneIndex.hips]!.worldPosition.y - 0.01 &&
+    assert.ok(compressed[AutoMovieCoreBoneIndex.hips]!.worldPosition.y <
+        settled[AutoMovieCoreBoneIndex.hips]!.worldPosition.y - 0.01 &&
       (["leftFoot", "rightFoot"] as const).every((part): boolean => {
-        const index: number = AutoMovieEngineBoneIndex[part];
-        return AutoMovieEngineVector3.distance(
+        const index: number = AutoMovieCoreBoneIndex[part];
+        return AutoMovieCoreVector3.distance(
           compressed[index]!.worldPosition,
           settled[index]!.worldPosition,
         ) <= 0.005;
@@ -2738,8 +2738,8 @@ describe("flight transitions", () => {
       name: "palmLeft" | "palmRight",
     ): IAutoMovieVector3 {
       const frame = body.surfaces.regions[name];
-      return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(
-        resolved[AutoMovieEngineBoneIndex[frame.bone]]!,
+      return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(
+        resolved[AutoMovieCoreBoneIndex[frame.bone]]!,
       );
     }
   }
@@ -2776,7 +2776,7 @@ describe("flight transitions", () => {
     );
     assert.deepEqual(turn.measure, measured, "playback shares the measured flight");
     assert.equal(turn.part.tracks[0]!.end, measured.duration, "the turn spans the flight");
-    const g: number = AutoMovieEngineGravity.STANDARD;
+    const g: number = AutoMovieCoreGravity.STANDARD;
     assert.ok(nclose(measured.duration, (2 * velocity.y) / g, 1e-12) &&
         nclose(measured.apex, velocity.y ** 2 / (2 * g), 1e-12) &&
         measured.momentum > 0, "level flight has the analytical duration and apex");
@@ -2813,7 +2813,7 @@ describe("flight transitions", () => {
       })),
     );
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
-    const centre = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+    const centre = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
       body.massModel,
     );
     const bones = (t: number): IAutoMovieResolvedBones =>
@@ -2839,10 +2839,10 @@ describe("flight transitions", () => {
           nclose(position.y, start.y + velocity.y * time - (g / 2) * time ** 2, 0.002) &&
           nclose(position.z, start.z + velocity.z * time, 0.002), "the changing root offset follows the ballistic centre");
     }
-    const poseMass = AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumPose(
+    const poseMass = AutoMovieCoreKinematics.prepareResolveAutoMovieMomentumPose(
       body.massModel,
     );
-    const momentumBetween = AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumBetween(
+    const momentumBetween = AutoMovieCoreKinematics.prepareResolveAutoMovieMomentumBetween(
       body.massModel,
     );
     const angular = (time: number): IAutoMovieVector3 => {
@@ -2855,8 +2855,8 @@ describe("flight transitions", () => {
     };
     const first: IAutoMovieVector3 = angular(0.28 * phases.end);
     const last: IAutoMovieVector3 = angular(0.7 * phases.end);
-    assert.ok(nclose(AutoMovieEngineVector3.length(first), measured.momentum, 0.03 * measured.momentum) &&
-        AutoMovieEngineVector3.distance(first, last) <= 0.03 * measured.momentum, "the world angular momentum stays fixed through the tuck");
+    assert.ok(nclose(AutoMovieCoreVector3.length(first), measured.momentum, 0.03 * measured.momentum) &&
+        AutoMovieCoreVector3.distance(first, last) <= 0.03 * measured.momentum, "the world angular momentum stays fixed through the tuck");
     const refusal = readMotionFinding(AutoMovieMotionHumanFlight.rotate(context, {
         ...props,
         phases,
@@ -2912,8 +2912,8 @@ describe("flight transitions", () => {
     const releaseBones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(display(releasePose));
     function height(name: AutoMovieHumanoidSocket): number {
       const socket: typeof body.surfaces.sockets[typeof name] = body.surfaces.sockets[name];
-      const bone: NonNullable<IAutoMovieResolvedBones[number]> = releaseBones[AutoMovieEngineBoneIndex[socket.bone]]!;
-      return bone.worldPosition.y + AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, socket.point).y;
+      const bone: NonNullable<IAutoMovieResolvedBones[number]> = releaseBones[AutoMovieCoreBoneIndex[socket.bone]]!;
+      return bone.worldPosition.y + AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, socket.point).y;
     }
     const lowest: number = Math.min(height("ballLeft"), height("ballRight"), height("heelLeft"), height("heelRight"));
     const touchdown: number = lowest + turning.velocity.y * released.duration - g * released.duration ** 2 / 2;
@@ -2951,7 +2951,7 @@ describe("flight transitions", () => {
   function world(position: IAutoMovieVector3): IAutoMovieMotionFrameTargetWorld {
     return {
       type: "world",
-      transform: { position, rotation: AutoMovieEngineQuaternion.identity() },
+      transform: { position, rotation: AutoMovieCoreQuaternion.identity() },
     };
   }
 
@@ -3049,11 +3049,11 @@ describe("water entry", () => {
       display(shape),
     );
     const origin: IAutoMovieVector3 =
-      takeoffBones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+      takeoffBones[AutoMovieCoreBoneIndex.hips]!.worldPosition;
     const wrist: IAutoMovieVector3 =
-      shapeBones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+      shapeBones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
     const shapeHips: IAutoMovieVector3 =
-      shapeBones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+      shapeBones[AutoMovieCoreBoneIndex.hips]!.worldPosition;
     const wristOffset: number = wrist.y - shapeHips.y;
     const drop: number = origin.y + wristOffset - props.water;
     const gravity: number = props.gravity!;
@@ -3088,11 +3088,11 @@ describe("water entry", () => {
     assert.deepEqual(prepared.hand, "rightHand", "the right wrist leads the bent left arm");
     assert.ok(nclose(prepared.point.y, props.water, tolerance) &&
         vclose(
-          placed[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+          placed[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
           prepared.point,
           tolerance,
         ) &&
-        placed[AutoMovieEngineBoneIndex.leftHand]!.worldPosition.y > props.water, "the entry posture places the leading wrist on the water plane");
+        placed[AutoMovieCoreBoneIndex.leftHand]!.worldPosition.y > props.water, "the entry posture places the leading wrist on the water plane");
     assert.ok(prepared.event.name === "waterEntry" &&
         prepared.event.time === prepared.time &&
         nclose(
@@ -3142,7 +3142,7 @@ describe("water entry", () => {
     };
     const highest: number = Math.max(
       ...markers.map((marker): number =>
-        shapeBones[AutoMovieEngineBoneIndex[marker]]!.worldPosition.y,
+        shapeBones[AutoMovieCoreBoneIndex[marker]]!.worldPosition.y,
       ),
     );
     const braking: number = (2 * (highest - wrist.y + 0.2)) / -entryVelocity.y;
@@ -3186,13 +3186,13 @@ describe("water entry", () => {
     assert.ok([phases.time("linedUp"), (lineUp + impact) / 2].every((t): boolean => {
         const flightBones: IAutoMovieResolvedBones = bonesAt(t);
         return vclose(
-          flightBones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
+          flightBones[AutoMovieCoreBoneIndex.hips]!.worldPosition,
           hipsAfter(t - props.release),
           tolerance,
-        ) && flightBones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y > props.water;
+        ) && flightBones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition.y > props.water;
       }), "the displayed line-up follows the ballistic hips and remains dry");
     assert.ok(markers.every((marker): boolean => {
-        const index: number = AutoMovieEngineBoneIndex[marker];
+        const index: number = AutoMovieCoreBoneIndex[marker];
         return vclose(
           entryBones[index]!.worldPosition,
           placed[index]!.worldPosition,
@@ -3203,26 +3203,26 @@ describe("water entry", () => {
     const ahead: IAutoMovieResolvedBones = bonesAt(prepared.time + eps);
     const behind: IAutoMovieResolvedBones = bonesAt(prepared.time - eps);
     assert.ok((["hips", "rightHand"] as const).every((marker): boolean => {
-        const index: number = AutoMovieEngineBoneIndex[marker];
+        const index: number = AutoMovieCoreBoneIndex[marker];
         const point: IAutoMovieVector3 = entryBones[index]!.worldPosition;
         return (
           vclose(rate(behind[index]!.worldPosition, point), entryVelocity, 1e-4) &&
           vclose(rate(point, ahead[index]!.worldPosition), entryVelocity, 1e-4)
         );
-      }) && ahead[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y < props.water, "the hips and wrist carry the incoming velocity into immersion");
+      }) && ahead[AutoMovieCoreBoneIndex.rightHand]!.worldPosition.y < props.water, "the hips and wrist carry the incoming velocity into immersion");
     const stop: number = phases.time("stopped");
     const mid: IAutoMovieResolvedBones = bonesAt(impact + braking / 2);
     const stopped: IAutoMovieResolvedBones = bonesAt(stop);
     const held: IAutoMovieResolvedBones = bonesAt(stop + 0.1);
-    const hipIndex: number = AutoMovieEngineBoneIndex.hips;
+    const hipIndex: number = AutoMovieCoreBoneIndex.hips;
     assert.ok(vclose(
         mid[hipIndex]!.worldPosition,
-        AutoMovieEngineVector3.addScaled(hipsAfter(duration), entryVelocity, (3 * braking) / 8),
+        AutoMovieCoreVector3.addScaled(hipsAfter(duration), entryVelocity, (3 * braking) / 8),
         tolerance,
       ) &&
         vclose(
           stopped[hipIndex]!.worldPosition,
-          AutoMovieEngineVector3.addScaled(hipsAfter(duration), entryVelocity, braking / 2),
+          AutoMovieCoreVector3.addScaled(hipsAfter(duration), entryVelocity, braking / 2),
           tolerance,
         ) &&
         vclose(
@@ -3231,7 +3231,7 @@ describe("water entry", () => {
           1e-4,
         ) &&
         markers.every((marker): boolean => {
-          const index: number = AutoMovieEngineBoneIndex[marker];
+          const index: number = AutoMovieCoreBoneIndex[marker];
           return (
             stopped[index]!.worldPosition.y < props.water &&
             vclose(stopped[index]!.worldPosition, held[index]!.worldPosition, tolerance)
@@ -3269,8 +3269,8 @@ describe("water entry", () => {
     assert.deepEqual(unreachable?.path, "launch apex above entry plane", "a crossing above the apex is refused");
 
     function rate(from: IAutoMovieVector3, to: IAutoMovieVector3): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(to, from),
+      return AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.subtract(to, from),
         1 / eps,
       );
     }
@@ -3302,7 +3302,7 @@ describe("perform flight rotation", () => {
 
   const QUARTER: number = 1.25;
 
-  const GRAVITY: number = AutoMovieEngineGravity.STANDARD;
+  const GRAVITY: number = AutoMovieCoreGravity.STANDARD;
 
   const LAUNCH: IAutoMovieVector3 = { x: 0.8, y: GRAVITY / 2, z: -0.4 };
 
@@ -3311,7 +3311,7 @@ describe("perform flight rotation", () => {
   const ROUNDING: number = 1e-8;
 
   const ANGLE: number =
-    (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180;
+    (AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180;
 
   function stage(
     actor: IAutoMovieMotionHumanPerformer,
@@ -3402,12 +3402,12 @@ describe("perform flight rotation", () => {
   }
 
   function spin(left: IAutoMoviePose, right: IAutoMoviePose): IAutoMovieVector3 {
-    const delta: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const delta: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       right.root!.rotation,
-      AutoMovieEngineQuaternion.inverse(left.root!.rotation),
+      AutoMovieCoreQuaternion.inverse(left.root!.rotation),
     );
-    return AutoMovieEngineVector3.scale(
-      AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(delta),
+    return AutoMovieCoreVector3.scale(
+      AutoMovieCoreMotionSampling.samplePoseVelocityRotationVector(delta),
       1 / STEP,
     );
   }
@@ -3416,8 +3416,8 @@ describe("perform flight rotation", () => {
     left: IAutoMovieVector3,
     right: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(right, left),
+    return AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.subtract(right, left),
       1 / STEP,
     );
   }
@@ -3432,7 +3432,7 @@ describe("perform flight rotation", () => {
     };
     const normal: AutoMovieMotionHumanPerformance = stage(actor, false);
     const pose: (t: number) => IAutoMoviePose = normal.pose(actor.subject);
-    const centre = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+    const centre = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
       actor.body.massModel,
     );
     function centreOf(frame: IAutoMoviePose): IAutoMovieVector3 {
@@ -3469,7 +3469,7 @@ describe("perform flight rotation", () => {
     checkJoints("apex", apex, held);
     checkJoints("touchdown", touchdown, held);
     checkJoints("held touchdown", late, touchdown);
-    const turnAboutX = AutoMovieEngineQuaternion.prepareAxisAngle({
+    const turnAboutX = AutoMovieCoreQuaternion.prepareAxisAngle({
       x: 1,
       y: 0,
       z: 0,
@@ -3478,16 +3478,16 @@ describe("perform flight rotation", () => {
       [QUARTER, 90],
       [1.5, 180],
     ] as const) {
-      assert.ok(AutoMovieEngineQuaternion.angle(
+      assert.ok(AutoMovieCoreQuaternion.angle(
           pose(t).root!.rotation,
           turnAboutX(degrees),
         ) <= ANGLE, `the displayed somersault reaches ${degrees} degrees`);
     }
-    assert.ok(AutoMovieEngineQuaternion.angle(standing.root!.rotation, upright) <= ANGLE &&
-        AutoMovieEngineQuaternion.angle(launch.root!.rotation, upright) <= ANGLE &&
-        AutoMovieEngineQuaternion.angle(touchdown.root!.rotation, upright) <=
+    assert.ok(AutoMovieCoreQuaternion.angle(standing.root!.rotation, upright) <= ANGLE &&
+        AutoMovieCoreQuaternion.angle(launch.root!.rotation, upright) <= ANGLE &&
+        AutoMovieCoreQuaternion.angle(touchdown.root!.rotation, upright) <=
           ANGLE &&
-        AutoMovieEngineQuaternion.angle(late.root!.rotation, upright) <= ANGLE &&
+        AutoMovieCoreQuaternion.angle(late.root!.rotation, upright) <= ANGLE &&
         vclose(held.root!.translation, standing.root!.translation, ROUNDING) &&
         vclose(held.root!.translation, launch.root!.translation, ROUNDING) &&
         vclose(late.root!.translation, touchdown.root!.translation, ROUNDING), "the early and late reads hold the nearest upright endpoint");
@@ -3507,7 +3507,7 @@ describe("perform flight rotation", () => {
     const [source, successor] = cut.segments(actor.subject);
     assert.deepEqual([source?.end, successor?.entryTime, successor?.transition?.kind], [QUARTER, QUARTER, "inertialize"], "the source really ends at the in-flight cut");
     assert.ok(vclose(at.root!.translation, flight.root!.translation, ROUNDING) &&
-        AutoMovieEngineQuaternion.angle(at.root!.rotation, flight.root!.rotation) <=
+        AutoMovieCoreQuaternion.angle(at.root!.rotation, flight.root!.rotation) <=
           ANGLE, "the entered display matches the flying pose at the cut");
     const expectedRate: IAutoMovieVector3 = {
       ...LAUNCH,
@@ -3549,7 +3549,7 @@ describe("perform flight successor landing", () => {
     const absorption = 0.75;
     const touchdown = takeoff + flight;
     const standing = touchdown + absorption;
-    const gravity = AutoMovieEngineGravity.STANDARD;
+    const gravity = AutoMovieCoreGravity.STANDARD;
     const speed = (gravity * flight) / 2;
     const show = new AutoMovieMotionHumanPerformance({
       seed: "flight-successor-landing",
@@ -3671,7 +3671,7 @@ describe("perform flight successor landing", () => {
     );
     const delta = 0.0001;
     const origin = height(takeoff - delta);
-    const tolerance = AutoMovieEngineFilmTolerance.REFINEMENT;
+    const tolerance = AutoMovieCoreFilmTolerance.REFINEMENT;
     const inferred = (time: number): number => origin + (speed - gravity * time / 2) * time;
     const flightTimes = [0.18, 0.02, flight / 2];
     const flightErrors = flightTimes.map(
@@ -3689,8 +3689,8 @@ describe("perform flight successor landing", () => {
     const feet = at(takeoff - delta).bones!;
     const slips = [takeoff, touchdown - delta, touchdown, touchdown + 0.1, standing, standing + 0.1].map((t) => {
       const posed = at(t).bones!;
-      return Math.max(...([AutoMovieEngineBoneIndex.leftFoot, AutoMovieEngineBoneIndex.rightFoot] as const).map((foot) =>
-        AutoMovieEngineVector3.distance(posed[foot]!.worldPosition, feet[foot]!.worldPosition),
+      return Math.max(...([AutoMovieCoreBoneIndex.leftFoot, AutoMovieCoreBoneIndex.rightFoot] as const).map((foot) =>
+        AutoMovieCoreVector3.distance(posed[foot]!.worldPosition, feet[foot]!.worldPosition),
       ));
     });
     assert.deepEqual({

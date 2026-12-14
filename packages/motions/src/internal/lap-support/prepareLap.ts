@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieResolvedBones,
@@ -23,17 +23,17 @@ export function prepareLap(
   const { body } = partner;
   const left = prepareStrikingRegion(body, SIT_ON_LAP_THIGHS[0]);
   const right = prepareStrikingRegion(body, SIT_ON_LAP_THIGHS[1]);
-  const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const turn = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   return (bones: IAutoMovieResolvedBones): ILap => {
-    const hips: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
-      bones[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition,
-      bones[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition,
+    const hips: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
+      bones[AutoMovieCoreBoneIndex.leftUpperLeg]!.worldPosition,
+      bones[AutoMovieCoreBoneIndex.rightUpperLeg]!.worldPosition,
     )(0.5);
-    const knees: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
-      bones[AutoMovieEngineBoneIndex.leftLowerLeg]!.worldPosition,
-      bones[AutoMovieEngineBoneIndex.rightLowerLeg]!.worldPosition,
+    const knees: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
+      bones[AutoMovieCoreBoneIndex.leftLowerLeg]!.worldPosition,
+      bones[AutoMovieCoreBoneIndex.rightLowerLeg]!.worldPosition,
     )(0.5);
-    const top: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    const top: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
       left(bones).point,
       right(bones).point,
     )(0.5);

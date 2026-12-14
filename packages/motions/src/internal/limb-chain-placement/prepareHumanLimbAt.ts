@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKinematics } from "@automovie/engine";
+import type { AutoMovieCoreMotionKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
@@ -37,7 +37,7 @@ export function prepareHumanLimbAt(
 ): (
   pose: IAutoMoviePose,
   goal: IAutoMovieHumanLimbGoal,
-  capture?: (source: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace) => void,
+  capture?: (source: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace) => void,
 ) => (
   point: IAutoMovieVector3,
   swivel: number,
@@ -50,10 +50,10 @@ export function prepareHumanLimbAt(
   return (
     pose: IAutoMoviePose,
     goal: IAutoMovieHumanLimbGoal,
-    capture?: (source: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace) => void,
+    capture?: (source: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace) => void,
   ) => {
     const read: IHumanLimbRead = request(pose, goal);
-    const source: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace = placerOf(
+    const source: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace = placerOf(
       read,
     );
     // A left arm or leg is solved in its mirror, so only the unreflected

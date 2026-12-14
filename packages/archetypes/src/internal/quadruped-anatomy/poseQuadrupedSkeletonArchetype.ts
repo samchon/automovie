@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieArticulatedRigReader,
@@ -27,7 +27,7 @@ export function poseQuadrupedSkeletonArchetype<Id extends string, Dimension exte
   const rig: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> =
     prepareOfQuadrupedSkeletonArchetype(animal)(animal);
   const reader: IAutoMovieArticulatedRigReader<AutoMovieArchetypeQuadrupedBody.Bone> =
-    AutoMovieEngineKinematics.prepareArticulatedRig(rig);
+    AutoMovieCoreKinematics.prepareArticulatedRig(rig);
   const whole: IAutoMovieArticulatedRigReader.IDemand = reader.demand();
   // The reader lists its links in its own order; the carriers read them at the skeleton's places.
   const order: IQuadrupedRigOrder = prepareQuadrupedRigOrder(reader.bones);

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditTangleModel,
@@ -25,7 +25,7 @@ export function humanAuditModelSegments(
   const out: AutoMovieHumanoidBone[] = [];
   for (const part of body.tangle
     .parts as readonly IAutoMovieMotionHumanAuditTangleModel.IPart[]) {
-    const at: number = AutoMovieEngineBoneIndex[part.bone];
+    const at: number = AutoMovieCoreBoneIndex[part.bone];
     if (seen[at] === true) continue;
     seen[at] = true;
     out.push(part.bone);

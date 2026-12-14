@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftRelief,
@@ -47,7 +47,7 @@ export function synthesizeHumanAuricleConchaPole(
   const s1: number = conchaFloor.poleStationMm;
   const coreSpan: number = conchaFloor.coreStartStationMm - sBlend;
   const smoother: (t: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+    AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
   const periodCount: number = columns - 3;
   const heights: number[] = new Array<number>(rows * columns).fill(0);
   const coupling: number = conchaFloor.tangentPlaneCoupling ?? 0;

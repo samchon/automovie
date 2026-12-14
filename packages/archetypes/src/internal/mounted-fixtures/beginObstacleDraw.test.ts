@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { beginObstacleDraw } from "./beginObstacleDraw";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -29,7 +29,7 @@ describe("beginObstacleDraw", (): void => {
     assert.equal(first.d.mass, second.d.mass);
     const mass: number = first.d.mass ?? NaN;
     assert.ok(mass >= 15 && mass <= 25);
-    first.builder.box("block", AutoMovieEngineVector3.create(1, 1, 1), AutoMovieEngineVector3.create(0, 0.5, 0));
+    first.builder.box("block", AutoMovieCoreVector3.create(1, 1, 1), AutoMovieCoreVector3.create(0, 0.5, 0));
     const built = first.builder.build(mass);
     assert.equal(built.id, "posts");
     assert.equal(built.name, "rope and posts");

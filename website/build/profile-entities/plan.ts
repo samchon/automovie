@@ -1,4 +1,4 @@
-import { AutoMovieEngineEntity } from "@automovie/engine";
+import { AutoMovieCoreEntity } from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieEntity,
@@ -54,6 +54,6 @@ export function rig(id: string, ...links: IAutoMovieArticulatedRig.IBone<string>
 
 /** Resolve the driven joints and their followers, including coupled links. */
 export function posed(plan: IAutoMovieMotionEntityPlan, duration: number = plan.end): IProfileEntityPlan {
-  const reader = AutoMovieEngineEntity.prepare(plan.entity);
+  const reader = AutoMovieCoreEntity.prepare(plan.entity);
   return { duration, read: (t: number) => reader.pose(plan.pose(t)).links };
 }

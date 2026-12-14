@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
@@ -38,13 +38,13 @@ export function readQuadrupedTailBars(
         (geometry.shape.type !== "capsule" && geometry.shape.type !== "cylinder")
       )
         return undefined;
-      const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const half: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         bar.transform.rotation,
         { x: 0, y: geometry.shape.height / 2, z: 0 },
       );
       bars.push({
-        base: AutoMovieEngineVector3.subtract(bar.transform.translation, half),
-        tip: AutoMovieEngineVector3.add(bar.transform.translation, half),
+        base: AutoMovieCoreVector3.subtract(bar.transform.translation, half),
+        tip: AutoMovieCoreVector3.add(bar.transform.translation, half),
         radius: geometry.shape.radius,
       });
     }

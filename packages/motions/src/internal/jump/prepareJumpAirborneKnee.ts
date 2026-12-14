@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -27,12 +27,12 @@ export function prepareJumpAirborneKnee(
   const left: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
     prepareHumanFrameFixedPoint(
       heading,
-      body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!,
+      body.rest[AutoMovieCoreBoneIndex.leftLowerLeg]!,
     );
   const right: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
     prepareHumanFrameFixedPoint(
       heading,
-      body.rest[AutoMovieEngineBoneIndex.rightLowerLeg]!,
+      body.rest[AutoMovieCoreBoneIndex.rightLowerLeg]!,
     );
   return (
     side: AutoMovieHumanSide,

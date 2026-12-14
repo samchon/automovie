@@ -1,12 +1,12 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
@@ -71,14 +71,14 @@ export function prepareSolveHumanPinch(
   const seed = prepareSolveHumanPinchSeed(body, side);
   const posed = preparePoseBones(body);
   const joined = preparePoseHumanJoints(body);
-  const wristIndex: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+  const wristIndex: number = AutoMovieCoreBoneIndex[`${side}Hand`];
   const bonesOf: ReturnType<typeof prepareHumanGripBones> =
     prepareHumanGripBones(side);
   const colliders = prepareHumanCollidersPlaced(
     body,
     [`${side}Hand`, ...HUMAN_PINCH_DIGITS.flatMap(bonesOf)],
     (segment): HumanPinchShapeSpan[] =>
-      segment.shapes.map(AutoMovieEnginePhysics.preparePhysicalShapeSpan),
+      segment.shapes.map(AutoMovieCorePhysics.preparePhysicalShapeSpan),
   );
   return (
     item: IAutoMovieMotionHumanHand.IPinch["item"],
@@ -104,25 +104,25 @@ export function prepareSolveHumanPinch(
 
   // On the neutral wrist, so the result is wrist-relative.
     const bones: IAutoMovieResolvedBones = posed(joined(solved.joints));
-    const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
+    const wrist: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(
       bones[wristIndex]!,
     );
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       wrist.rotation,
       solved.axis,
     );
     const middle: IAutoMovieVector3 =
-    AutoMovieEngineRigidTransform.prepareCompose(wrist)({
+    AutoMovieCoreRigidTransform.prepareCompose(wrist)({
       position: solved.contact,
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
     }).position;
 
     const up: IAutoMovieVector3 = box.support?.normal ?? UP;
-    if (Math.abs(AutoMovieEngineVector3.dot(up, LEFT)) > HUMAN_PINCH_PARALLEL)
+    if (Math.abs(AutoMovieCoreVector3.dot(up, LEFT)) > HUMAN_PINCH_PARALLEL)
     return refuseHumanMotion({
       kind: "parameter",
       axis: "support",
-      value: AutoMovieEngineVector3.dot(up, LEFT),
+      value: AutoMovieCoreVector3.dot(up, LEFT),
       reason: "the face the box rests on is not square to the two x faces the pads pinch",
       fix: "rest the box on a face square to the pinched x faces",
     }, filmTime);
@@ -135,33 +135,33 @@ export function prepareSolveHumanPinch(
   // outward normal (the box's +Y in the air) is turned onto it, so the hand
   // stays on the free side of what the box rests on.
     const lowest = prepareHumanPinchLowest(colliders(bones), middle);
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const toward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       wrist.position,
       middle,
     );
-    const u: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.addScaled(
+    const u: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.addScaled(
         toward,
         axis,
-        -AutoMovieEngineVector3.dot(toward, axis),
+        -AutoMovieCoreVector3.dot(toward, axis),
       ),
     );
-    const v: IAutoMovieVector3 = AutoMovieEngineVector3.cross(axis, u);
+    const v: IAutoMovieVector3 = AutoMovieCoreVector3.cross(axis, u);
     function direction(degrees: number): IAutoMovieVector3 {
       const radians: number = (degrees * Math.PI) / 180;
-      return AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(u, Math.cos(radians)),
-        AutoMovieEngineVector3.scale(v, Math.sin(radians)),
+      return AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.scale(u, Math.cos(radians)),
+        AutoMovieCoreVector3.scale(v, Math.sin(radians)),
       );
     }
     let best: number = 0;
     for (let degrees: number = HUMAN_PINCH_SCAN; degrees < 360; degrees += HUMAN_PINCH_SCAN)
     if (lowest(direction(degrees)) > lowest(direction(best))) best = degrees;
-    const turn: number = AutoMovieEngineMath.bracketedMinimum(
+    const turn: number = AutoMovieCoreMath.bracketedMinimum(
       (degrees: number): number => -lowest(direction(degrees)),
       best - HUMAN_PINCH_SCAN,
       best + HUMAN_PINCH_SCAN,
-      AutoMovieEngineRomTolerance,
+      AutoMovieCoreRomTolerance,
     ).at;
     const across: IAutoMovieVector3 = direction(turn);
     const rotation: IAutoMovieQuaternion = prepareAlignHumanHandSurface({
@@ -174,8 +174,8 @@ export function prepareSolveHumanPinch(
   // box, so the gap grows one for one.
     let lowered: number = 0;
     if (box.support !== undefined) {
-      const plane: number = AutoMovieEngineVector3.dot(
-        AutoMovieEngineQuaternion.rotateVector(rotation, box.support.point),
+      const plane: number = AutoMovieCoreVector3.dot(
+        AutoMovieCoreQuaternion.rotateVector(rotation, box.support.point),
         across,
       );
       lowered = Math.max(0, HUMAN_PINCH_CONTACT - (lowest(across) - plane));
@@ -191,16 +191,16 @@ export function prepareSolveHumanPinch(
       }, filmTime);
     }
     const shape: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineVector3.addScaled(middle, across, -lowered),
+      position: AutoMovieCoreVector3.addScaled(middle, across, -lowered),
       rotation,
     };
     const posedBox: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareParent(box.box.transform)(shape);
+    AutoMovieCoreRigidTransform.prepareParent(box.box.transform)(shape);
     const value: IAutoMovieMotionHumanHand.IPinched = {
       joints: solved.joints,
       contact: solved.contact,
       axis: solved.axis,
-      item: AutoMovieEngineRigidTransform.prepareRelative(wrist)(posedBox),
+      item: AutoMovieCoreRigidTransform.prepareRelative(wrist)(posedBox),
     };
     return { success: true, value };
   };

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
@@ -32,8 +32,8 @@ export function trickEquineSaddle(
   builder.rod(
     "horn",
     0.015,
-    AutoMovieEngineVector3.create(0, top + 0.03, pommel),
-    AutoMovieEngineVector3.create(0, hornTop, pommel),
+    AutoMovieCoreVector3.create(0, top + 0.03, pommel),
+    AutoMovieCoreVector3.create(0, hornTop, pommel),
     {
       color: "#4a3324",
       share: 0,
@@ -44,7 +44,7 @@ export function trickEquineSaddle(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, hornTop, pommel),
+      AutoMovieCoreVector3.create(0, hornTop, pommel),
     ),
     extent: null,
     grip: "power",
@@ -60,7 +60,7 @@ export function trickEquineSaddle(
       kind: "handle",
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           sign * (EQUINE_SADDLE_SEAT_WIDTH / 2),
           top,
           pommel,
@@ -72,7 +72,7 @@ export function trickEquineSaddle(
       length: 0.1,
     });
     const x: number = sign * (rig.barrel.halfWidth + 0.03);
-    const strap: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const strap: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       x,
       top - EQUINE_SADDLE_TRICK.strap,
       pommel,
@@ -80,7 +80,7 @@ export function trickEquineSaddle(
     builder.rod(
       `strap-${side}`,
       0.008,
-      AutoMovieEngineVector3.create(x, top - 0.02, pommel),
+      AutoMovieCoreVector3.create(x, top - 0.02, pommel),
       strap,
       {
         color: "#4a3324",
@@ -101,8 +101,8 @@ export function trickEquineSaddle(
   builder.rod(
     "hippodrome",
     0.008,
-    AutoMovieEngineVector3.create(-EQUINE_SADDLE_SEAT_WIDTH / 2, over, middle),
-    AutoMovieEngineVector3.create(EQUINE_SADDLE_SEAT_WIDTH / 2, over, middle),
+    AutoMovieCoreVector3.create(-EQUINE_SADDLE_SEAT_WIDTH / 2, over, middle),
+    AutoMovieCoreVector3.create(EQUINE_SADDLE_SEAT_WIDTH / 2, over, middle),
     {
       color: "#4a3324",
       share: 0,
@@ -112,7 +112,7 @@ export function trickEquineSaddle(
     id: "hippodrome",
     kind: "stirrup",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, top, middle),
+      AutoMovieCoreVector3.create(0, top, middle),
     ),
     extent: null,
     width: EQUINE_SADDLE_SEAT_WIDTH,

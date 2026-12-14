@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanReach,
   IAutoMovieVector3,
@@ -20,8 +20,8 @@ export function prepareMeasureHumanReach(
     root: IAutoMovieVector3,
     point: IAutoMovieVector3,
   ): IAutoMovieMotionHumanReach.ICheck => {
-    const distance: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(point, root),
+    const distance: number = AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(point, root),
     );
     return {
       root,

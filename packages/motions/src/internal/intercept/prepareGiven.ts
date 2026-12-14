@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -53,11 +53,11 @@ export function prepareGiven(
     const value: IGiveSample = {
       held,
       shift,
-      point: AutoMovieEngineVector3.add(
+      point: AutoMovieCoreVector3.add(
         held.point,
         held.frame === undefined
           ? shift
-          : AutoMovieEngineRigidTransform.prepareLocalDirection(held.frame)(
+          : AutoMovieCoreRigidTransform.prepareLocalDirection(held.frame)(
               shift,
             ),
       ),
@@ -78,7 +78,7 @@ export function prepareGiven(
       const frame: IAutoMovieRigidTransform | undefined = held.frame;
       // A catch declares no pole of its own at a singular natural bend.
       const bend: IAutoMovieVector3 =
-        natural(AutoMovieEngineVector3.add(held.world, shift)) ?? hanging;
+        natural(AutoMovieCoreVector3.add(held.world, shift)) ?? hanging;
       return {
         type: index === 0 ? "pass" : "stop",
         time: t,
@@ -88,7 +88,7 @@ export function prepareGiven(
           bend:
             frame === undefined
               ? bend
-              : AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(bend),
+              : AutoMovieCoreRigidTransform.prepareLocalPoint(frame)(bend),
         },
         pose: context.entry.pose,
         ...(frame === undefined ? {} : { frame }),
@@ -111,7 +111,7 @@ export function prepareGiven(
           curve = prepareHumanCurve({
             type: "vector",
             keys: keys.map(
-              ({ point }: IGiveSample, index: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+              ({ point }: IGiveSample, index: number): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
                 type: stops.has(seconds[index]!) ? "stop" : "pass",
                 time: seconds[index]!,
                 value: point,
@@ -124,8 +124,8 @@ export function prepareGiven(
             const measured: ReturnType<typeof sample> = sample(t);
             if (!measured.success) return measured;
             const key: IGiveSample = measured.value;
-            const error: number = AutoMovieEngineVector3.distance(read(t), key.point) /
-              AutoMovieEngineFilmTolerance.REFINEMENT;
+            const error: number = AutoMovieCoreVector3.distance(read(t), key.point) /
+              AutoMovieCoreFilmTolerance.REFINEMENT;
             return { ...measured, value: error <= 1 ? error : {
               error,
               fit: (): ReturnType<typeof sample> => ({ success: true, value: key }),

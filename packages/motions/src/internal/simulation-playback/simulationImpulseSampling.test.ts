@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanForceSite,
@@ -33,7 +33,7 @@ test("samples extra impulse bones only at their opening steps and retains only t
         if (requested.includes(distal)) distalReads.push(time);
         const bones: IAutoMovieResolvedBone[] = [];
         for (const bone of requested)
-          bones[AutoMovieEngineBoneIndex[bone]] = {
+          bones[AutoMovieCoreBoneIndex[bone]] = {
             bone,
             localRotation: { x: 0, y: 0, z: 0, w: 1 },
             worldRotation: { x: 0, y: 0, z: 0, w: 1 },

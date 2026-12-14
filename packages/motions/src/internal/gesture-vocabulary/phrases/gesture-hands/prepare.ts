@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -59,7 +59,7 @@ export function prepare(
   const turn: IAutoMovieQuaternion | undefined =
     p.turn === undefined
       ? undefined
-      : AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: -1, z: 0 })(
+      : AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: -1, z: 0 })(
           (side === "left" ? -1 : 1) * p.turn,
         );
   // The aimed digit's turn onto the world's up or down, when one is aimed.
@@ -141,7 +141,7 @@ export function prepare(
       const turned: IAutoMovieQuaternion =
         turn === undefined
           ? goal.rotation
-          : AutoMovieEngineQuaternion.multiply(goal.rotation, turn);
+          : AutoMovieCoreQuaternion.multiply(goal.rotation, turn);
       const point: IAutoMovieVector3 = goal.point;
       const rotation: IAutoMovieQuaternion =
         aimed === undefined ? turned : aimed(turned);

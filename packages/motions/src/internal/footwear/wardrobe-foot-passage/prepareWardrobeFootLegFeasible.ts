@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -30,9 +30,9 @@ export function prepareWardrobeFootLegFeasible(
     const resolved = read(posture);
     return sides.every((side) => {
       const wanted = posture.limbs[`${side}Leg`]?.point;
-      const reached = resolved[AutoMovieEngineBoneIndex[`${side}Foot`]];
+      const reached = resolved[AutoMovieCoreBoneIndex[`${side}Foot`]];
       return wanted === undefined || (reached !== undefined &&
-        AutoMovieEngineVector3.distance(wanted, reached.worldPosition) <= AutoMovieEngineFilmTolerance.SITE);
+        AutoMovieCoreVector3.distance(wanted, reached.worldPosition) <= AutoMovieCoreFilmTolerance.SITE);
     }) && material(resolved) === undefined;
   };
 }

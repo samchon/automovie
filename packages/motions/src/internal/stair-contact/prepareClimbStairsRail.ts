@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -107,7 +107,7 @@ export function prepareClimbStairsRail(
     prepareHumanHandTargetFrame(body, side, normal, {
       surface: "grip",
       shape: "relaxed",
-      forward: left ? AutoMovieEngineVector3.scale(along, -1) : along,
+      forward: left ? AutoMovieCoreVector3.scale(along, -1) : along,
     });
   const target: ReturnType<typeof prepareHumanArmTargetFromWrist> =
     prepareHumanArmTargetFromWrist(
@@ -126,7 +126,7 @@ export function prepareClimbStairsRail(
   const transit: number = Math.min(TRANSIT, duration * TRANSIT_SHARE);
   const release: number = duration - transit;
   const ease: (u: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+    AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
   // The arm on the rail at a second the stairs' posture is given at.
   function gripped(
     t: number,
@@ -175,8 +175,8 @@ export function prepareClimbStairsRail(
         const observed: IAutoMovieMotionHumanPosture = carries(t)
           ? carrier.carry(gripped(t, bodyPose, point))
           : bodyPose;
-        return AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(
+        return AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(
             grip(pose(resolve(observed).pose)).point,
             point,
           ),

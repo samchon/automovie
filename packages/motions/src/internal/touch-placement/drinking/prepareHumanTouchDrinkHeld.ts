@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -75,13 +75,13 @@ export function prepareHumanTouchDrinkHeld(
   ): IAutoMovieResult<IAutoMovieMotionHumanTouchDrink.IHeld, IAutoMovieMotionError, null> => {
     const laid: IAutoMovieHumanLimbGoal = rest(posture, place, hint);
     const contact: IAutoMovieVector3 = laid.contact ?? { x: 0, y: 0, z: 0 };
-    const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const at: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       laid.point,
-      AutoMovieEngineQuaternion.rotateVector(laid.rotation!, contact),
+      AutoMovieCoreQuaternion.rotateVector(laid.rotation!, contact),
     );
     // The vessel's axis in the hand: the one the grasp stands upright.
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(rotation),
+    const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(rotation),
       { x: 0, y: 1, z: 0 },
     );
     const tip: (lean: number) => IAutoMovieQuaternion =
@@ -104,12 +104,12 @@ export function prepareHumanTouchDrinkHeld(
         {
           ...there,
           rotation: turned,
-          point: AutoMovieEngineVector3.subtract(
-            AutoMovieEngineVector3.add(
+          point: AutoMovieCoreVector3.subtract(
+            AutoMovieCoreVector3.add(
               there.point,
-              AutoMovieEngineQuaternion.rotateVector(there.rotation!, contact),
+              AutoMovieCoreQuaternion.rotateVector(there.rotation!, contact),
             ),
-            AutoMovieEngineQuaternion.rotateVector(turned, contact),
+            AutoMovieCoreQuaternion.rotateVector(turned, contact),
           ),
         },
         true,
@@ -125,15 +125,15 @@ export function prepareHumanTouchDrinkHeld(
         nearest: IAutoMovieMotionHumanDrinkingArm.INearest | undefined,
       ) => {
         const turned: IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(tip(lean), rotation),
+          AutoMovieCoreQuaternion.normalize(
+            AutoMovieCoreQuaternion.multiply(tip(lean), rotation),
           );
         const goal: IAutoMovieHumanLimbGoal = {
           ...laid,
           rotation: turned,
-          point: AutoMovieEngineVector3.subtract(
+          point: AutoMovieCoreVector3.subtract(
             at,
-            AutoMovieEngineQuaternion.rotateVector(turned, contact),
+            AutoMovieCoreQuaternion.rotateVector(turned, contact),
           ),
         };
         const arm: IAutoMovieMotionHumanDrinkingArm.IArm = reader(

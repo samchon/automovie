@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -111,7 +111,7 @@ describe("AutoMovieMotionHumanJumping.jump", () => {
     function upAt(t: number): number {
       const orientation: IAutoMovieQuaternion =
         display(read(t, [], undefined, context.entry.posture)).root!.rotation;
-      return AutoMovieEngineQuaternion.rotateVector(orientation, { x: 0, y: 1, z: 0 }).y;
+      return AutoMovieCoreQuaternion.rotateVector(orientation, { x: 0, y: 1, z: 0 }).y;
     }
   });
 });

@@ -1,4 +1,4 @@
-import { AutoMovieEngineText } from "@automovie/engine";
+import { AutoMovieCoreText } from "@automovie/core";
 import type {
   IAutoMovieInteractionEvent,
   IAutoMovieMotionHumanPropFlight,
@@ -55,6 +55,6 @@ export function solve(
     ...humanPerformanceHitsFlights(self, targets, propFlights),
   ].sort(
     (a: IAutoMovieInteractionEvent, b: IAutoMovieInteractionEvent): number =>
-      a.time - b.time || AutoMovieEngineText.compareCodeUnits(a.id, b.id),
+      a.time - b.time || AutoMovieCoreText.compareCodeUnits(a.id, b.id),
   );
 }

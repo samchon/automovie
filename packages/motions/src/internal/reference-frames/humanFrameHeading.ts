@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -11,7 +11,7 @@ import type {
  * @returns Degrees about +Y.
  */
 export function humanFrameHeading(rotation: IAutoMovieQuaternion): number {
-  const f: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const f: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
     {
       x: 0,

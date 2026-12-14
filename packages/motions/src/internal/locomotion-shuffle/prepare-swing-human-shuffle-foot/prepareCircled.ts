@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
@@ -23,5 +23,5 @@ export function prepareCircled(
     centre,
   );
   return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement =>
-    turned(turn * ratio, AutoMovieEngineVector3.scale(travel, ratio));
+    turned(turn * ratio, AutoMovieCoreVector3.scale(travel, ratio));
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineModelValidation, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreModelValidation, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieResult, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -65,7 +65,7 @@ describe("createSiegeEngineArchetype fittings", (): void => {
   /** A box face's centre along its local Y. */
   function face(engine: Engine, id: string, side: 1 | -1): IAutoMovieVector3 {
     const { shape, transform } = box(engine, id);
-    return AutoMovieEngineVector3.add(transform.translation, AutoMovieEngineQuaternion.rotateVector(transform.rotation, { x: 0, y: (side * shape.height) / 2, z: 0 }));
+    return AutoMovieCoreVector3.add(transform.translation, AutoMovieCoreQuaternion.rotateVector(transform.rotation, { x: 0, y: (side * shape.height) / 2, z: 0 }));
   }
 
   function radius(engine: Engine, id: string): number {
@@ -117,7 +117,7 @@ describe("createSiegeEngineArchetype fittings", (): void => {
       for (const angle of [-d.cocked!, 0, 90, d.release!, d.reach!]) {
         const posed = requireArchetypeFixture(engine.articulate({ arm: angle }));
         const at: string = `${label}/${angle}`;
-        assert.ok(AutoMovieEngineModelValidation.validateModel({ model: posed }).success, `${at} admitted`);
+        assert.ok(AutoMovieCoreModelValidation.validateModel({ model: posed }).success, `${at} admitted`);
         const turn: number = (angle * Math.PI) / 180;
         const tip: IAutoMovieVector3 = { x: 0, y: height + long * Math.sin(turn), z: long * Math.cos(turn) };
         const butt: IAutoMovieVector3 = { x: 0, y: height - short * Math.sin(turn), z: -short * Math.cos(turn) };
@@ -126,8 +126,8 @@ describe("createSiegeEngineArchetype fittings", (): void => {
         point(from, butt, `${at} arm short end`);
         point(to, tip, `${at} arm long end`);
         const shaft = ends(posed, "axle");
-        point(AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(shaft[0], shaft[1]), 0.5), { x: 0, y: height, z: 0 }, `${at} shaft pivot`);
-        near(AutoMovieEngineVector3.distance(shaft[0], shaft[1]), d.frameWidth! + 0.25, `${at} shaft spans the posts`);
+        point(AutoMovieCoreVector3.scale(AutoMovieCoreVector3.add(shaft[0], shaft[1]), 0.5), { x: 0, y: height, z: 0 }, `${at} shaft pivot`);
+        near(AutoMovieCoreVector3.distance(shaft[0], shaft[1]), d.frameWidth! + 0.25, `${at} shaft spans the posts`);
         for (const [side, sign] of [
           ["left", 1],
           ["right", -1],
@@ -138,7 +138,7 @@ describe("createSiegeEngineArchetype fittings", (): void => {
           const sling = ends(posed, `sling-${side}`);
           point(sling[0], { ...tip, x: sign * r }, `${at} ${side} sling on the arm`);
           point(sling[1], { ...socket, x: sign * r }, `${at} ${side} sling on the cradle`);
-          near(AutoMovieEngineVector3.distance(sling[0], sling[1]), r, `${at} ${side} folded sling`);
+          near(AutoMovieCoreVector3.distance(sling[0], sling[1]), r, `${at} ${side} folded sling`);
           // Tarver's 5/8 in cord.
           near(radius(posed, `sling-${side}`), ((5 / 8) * 0.0254) / 2, `${at} ${side} rope`);
           point(face(posed, `pouch-${side}`, -1), { ...socket, x: (sign * (2 * r - box(posed, `pouch-${side}`).shape.width)) / 2 }, `${at} ${side} wall on the floor`);
@@ -146,8 +146,8 @@ describe("createSiegeEngineArchetype fittings", (): void => {
         point(posed.affordance("pouch").frame.translation, socket, `${at} pouch socket`);
         point(face(posed, "pouch", 1), socket, `${at} socket on the inner floor`);
         const floor = box(posed, "pouch");
-        const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(floor.transform.rotation, { x: 0, y: 1, z: 0 });
-        near(AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(face(posed, "pouch-back", -1), socket), normal), 0, `${at} back on the floor plane`);
+        const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(floor.transform.rotation, { x: 0, y: 1, z: 0 });
+        near(AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(face(posed, "pouch-back", -1), socket), normal), 0, `${at} back on the floor plane`);
         const back: number = box(posed, "pouch-back").shape.width;
         assert.ok(back > 0 && back < floor.shape.width, `${at} open cradle`);
         for (const { id, transform } of posed.parts) {
@@ -171,10 +171,10 @@ describe("createSiegeEngineArchetype fittings", (): void => {
           const turn: number = (angle * Math.PI) / 180;
           const butt: IAutoMovieVector3 = { x: 0, y: height - short * Math.sin(turn), z: -short * Math.cos(turn) };
           const pin = ends(posed, "counterweight-axle");
-          point(AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(pin[0], pin[1]), 0.5), butt, `${at} pin on the short end`);
+          point(AutoMovieCoreVector3.scale(AutoMovieCoreVector3.add(pin[0], pin[1]), 0.5), butt, `${at} pin on the short end`);
           const weight = box(posed, "counterweight");
-          point(AutoMovieEngineVector3.add(weight.transform.translation, { x: 0, y: 0.5, z: 0 }), butt, `${at} box on its pin`);
-          point(AutoMovieEngineQuaternion.rotateVector(weight.transform.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 1, z: 0 }, `${at} box plumb`);
+          point(AutoMovieCoreVector3.add(weight.transform.translation, { x: 0, y: 0.5, z: 0 }), butt, `${at} box on its pin`);
+          point(AutoMovieCoreQuaternion.rotateVector(weight.transform.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 1, z: 0 }, `${at} box plumb`);
         }
         const findings: string[] = [];
         siegeStructureControls(engine, posed, angle, at, findings);

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -34,7 +34,7 @@ export function prepareHumanReferenceDistance(
     return withContactWarnings(
       {
         ...last,
-        value: AutoMovieEngineVector3.distance(
+        value: AutoMovieCoreVector3.distance(
           first.value.position,
           last.value.position,
         ),

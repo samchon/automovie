@@ -42,7 +42,7 @@ import { humanSeamViolations } from "../internal/seam/seam/humanSeamViolations";
  *   the plane normal to the seam's tangent ({@link measure}).
  *
  * Knot jets and sector assembly (J2) live in `AutoMovieHumanSeamKnot`, and
- * the station rule along a chain (J3) in `AutoMovieEngineSeamStation`.
+ * the station rule along a chain (J3) in `AutoMovieCoreSeamStation`.
  * Vectors are plain arrays of any dimension unless a function says 3.
  */
 export namespace AutoMovieHumanSeam {

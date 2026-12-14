@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
@@ -341,7 +341,7 @@ export function buildHumanNail(
     const levelDorsal: AutoMovieVector3Tuple = unit(
       mix(frame.dorsal, Math.cos(move[0]!), cut.lateral, Math.sin(move[0]!)),
     );
-    const sideways: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+    const sideways: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
       frame.distal,
       levelDorsal,
     );
@@ -359,8 +359,8 @@ export function buildHumanNail(
         shifted,
         1,
         distal,
-        AutoMovieEngineSolidVector.dot(
-          AutoMovieEngineSolidVector.sub(segment.origin, shifted),
+        AutoMovieCoreSolidVector.dot(
+          AutoMovieCoreSolidVector.sub(segment.origin, shifted),
           distal,
         ),
       ),
@@ -439,17 +439,17 @@ export function buildHumanNail(
   frame = {
     origin: frame.origin,
     distal,
-    dorsal: AutoMovieEngineSolidVector.cross(lateral, distal),
+    dorsal: AutoMovieCoreSolidVector.cross(lateral, distal),
   };
   const read: IReader = createReader(skin, frame, ringCount);
 
-  const at: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+  const at: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
     skin.point(foldPoint.station, foldPoint.phase),
     frame.origin,
   );
-  const fold: number = AutoMovieEngineSolidVector.dot(at, frame.distal);
+  const fold: number = AutoMovieCoreSolidVector.dot(at, frame.distal);
   const crown: number =
-    AutoMovieEngineSolidVector.dot(at, frame.dorsal) - proportions.fold;
+    AutoMovieCoreSolidVector.dot(at, frame.dorsal) - proportions.fold;
   const tip: number = read.at(skin.tip, 0)[0];
   function height(x: number): number {
     return dorsal(read.cut(x));
@@ -1111,19 +1111,19 @@ function createReader(
   frame: IAutoMovieHumanNail.IFrame,
   ringCount: number,
 ): IReader {
-  const lateral: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+  const lateral: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
     frame.distal,
     frame.dorsal,
   );
   function at(station: number, phase: number): AutoMovieVector3Tuple {
-    const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+    const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
       skin.point(station, phase),
       frame.origin,
     );
     return [
-      AutoMovieEngineSolidVector.dot(d, frame.distal),
-      AutoMovieEngineSolidVector.dot(d, frame.dorsal),
-      AutoMovieEngineSolidVector.dot(d, lateral),
+      AutoMovieCoreSolidVector.dot(d, frame.distal),
+      AutoMovieCoreSolidVector.dot(d, frame.dorsal),
+      AutoMovieCoreSolidVector.dot(d, lateral),
     ];
   }
   function station(x: number, phase: number): number {

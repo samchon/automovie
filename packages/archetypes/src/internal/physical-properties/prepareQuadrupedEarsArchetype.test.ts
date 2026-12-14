@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -48,8 +48,8 @@ test("lays mirrored plates whose length runs along the normalized direction", ()
   const right = plate(model, "rightEar");
   assert.ok(left.geometry.type === "primitive" && left.geometry.shape.type === "box" && left.transform !== null && right.transform !== null);
   assert.deepEqual([left.geometry.shape.width, left.geometry.shape.height, left.geometry.shape.depth], [0.2, 0.4, 0.02]);
-  near(AutoMovieEngineQuaternion.rotateVector(left.transform.rotation, { x: 0, y: 1, z: 0 }), { x: 0.6, y: 0.8, z: 0 });
-  near(AutoMovieEngineQuaternion.rotateVector(right.transform.rotation, { x: 0, y: 1, z: 0 }), { x: -0.6, y: 0.8, z: 0 });
+  near(AutoMovieCoreQuaternion.rotateVector(left.transform.rotation, { x: 0, y: 1, z: 0 }), { x: 0.6, y: 0.8, z: 0 });
+  near(AutoMovieCoreQuaternion.rotateVector(right.transform.rotation, { x: 0, y: 1, z: 0 }), { x: -0.6, y: 0.8, z: 0 });
   // The root sinks from the hint (0.2, 1.2, 0) toward the poll until its 0.2 by 0.02 m
   // section clears the 0.2 m head; the centre lies half the 0.4 m length beyond it.
   const inset: number = (0.2 - Math.hypot(0.2, 0.02) / 2) / Math.SQRT2;
@@ -71,8 +71,8 @@ test("normalizes a finite direction whose squared length overflows", (): void =>
   const left = plate(model, "leftEar");
   const right = plate(model, "rightEar");
   assert.ok(left.transform !== null && right.transform !== null);
-  near(AutoMovieEngineQuaternion.rotateVector(left.transform.rotation, { x: 0, y: 1, z: 0 }), { x: Math.SQRT1_2, y: Math.SQRT1_2, z: 0 });
-  near(AutoMovieEngineQuaternion.rotateVector(right.transform.rotation, { x: 0, y: 1, z: 0 }), { x: -Math.SQRT1_2, y: Math.SQRT1_2, z: 0 });
+  near(AutoMovieCoreQuaternion.rotateVector(left.transform.rotation, { x: 0, y: 1, z: 0 }), { x: Math.SQRT1_2, y: Math.SQRT1_2, z: 0 });
+  near(AutoMovieCoreQuaternion.rotateVector(right.transform.rotation, { x: 0, y: 1, z: 0 }), { x: -Math.SQRT1_2, y: Math.SQRT1_2, z: 0 });
 });
 
 test("refuses a plate size or pair volume that overflows metres before laying either plate", (): void => {

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -54,7 +54,7 @@ export function prepareLiftedStrikingLegGoals(
       };
       return prepareStrikingLegGoal(
         point,
-        AutoMovieEngineVector3.add(point, offset),
+        AutoMovieCoreVector3.add(point, offset),
         { ...rotation },
         planted,
         planted ? { ...contact } : undefined,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IReachDisc } from "./IReachDisc";
@@ -9,7 +9,7 @@ export function reachDisc(
   ankle: IAutoMovieVector3,
   reach: number,
 ): IReachDisc | undefined {
-  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(ankle, hip);
+  const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(ankle, hip);
   const squared: number = reach * reach - delta.y * delta.y;
   return squared < 0
     ? undefined

@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineBuiltEnvironmentWorkflow,
-  AutoMovieEngineProductionValidation,
-  AutoMovieEngineProp,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineSubjects,
-  AutoMovieEngineTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBuiltEnvironmentWorkflow,
+  AutoMovieCoreProductionValidation,
+  AutoMovieCoreProp,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreSubjects,
+  AutoMovieCoreTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieClip,
@@ -61,7 +61,7 @@ export function createEnvironment(
   );
   if (invalidId !== undefined) return refuse("$input.id", recipe.id, invalidId);
   const root: IAutoMovieTransform =
-    recipe.frame ?? AutoMovieEngineTransform.identity();
+    recipe.frame ?? AutoMovieCoreTransform.identity();
   const invalidRoot: string | undefined = environmentFrameError(
     root,
     "$input.frame",
@@ -185,9 +185,9 @@ export function createEnvironment(
           warnings = reference.warnings;
         } else offset = { x: at.x, y: at.y, z: at.z };
       }
-      const local: IAutoMovieTransform = AutoMovieEngineTransform.of(
+      const local: IAutoMovieTransform = AutoMovieCoreTransform.of(
         offset,
-        item.rotation ?? AutoMovieEngineQuaternion.identity(),
+        item.rotation ?? AutoMovieCoreQuaternion.identity(),
       );
       const invalidLocal: string | undefined = environmentFrameError(local, `${path}.placement`);
       if (invalidLocal !== undefined) return refuse(`${path}.placement`, local, invalidLocal);
@@ -282,7 +282,7 @@ export function createEnvironment(
     return { success: false, value: null, errors: [...errors], warnings: [...warnings] };
 
   const merged: IAutoMovieSubjectContribution =
-    AutoMovieEngineSubjects.mergeContributions(contributions);
+    AutoMovieCoreSubjects.mergeContributions(contributions);
   const set: readonly IAutoMovieStageSetPiece[] = merged.set ?? [];
   const props: readonly IAutoMoviePropSpec[] = merged.props ?? [];
   const builtEnvironments: readonly IAutoMovieBuiltEnvironment[] =
@@ -325,7 +325,7 @@ export function createEnvironment(
       ).errors);
   }
   if (props.length !== 0) {
-    const validation = AutoMovieEngineProp.validatePropPlacements({
+    const validation = AutoMovieCoreProp.validatePropPlacements({
       set,
       props,
       builtEnvironments,
@@ -342,13 +342,13 @@ export function createEnvironment(
   if (invalidSpace !== undefined) return refuseIdentity("spaces", invalidSpace);
   const space: IAutoMovieSpace | undefined =
     spaces.length !== 0
-      ? AutoMovieEngineBuiltEnvironmentWorkflow.mergeAutoMovieSpaces(
+      ? AutoMovieCoreBuiltEnvironmentWorkflow.mergeAutoMovieSpaces(
           recipe.id,
           spaces,
         )
       : undefined;
   if (space !== undefined) {
-    const validation = AutoMovieEngineProductionValidation.validateSpace({
+    const validation = AutoMovieCoreProductionValidation.validateSpace({
       space,
     });
     for (const warning of validation.warnings ?? []) warnings.add(warning);
@@ -373,7 +373,7 @@ export function createEnvironment(
     if (invalid !== undefined) return refuseIdentity(`world.${label}`, invalid);
   }
 
-  const support = AutoMovieEngineBuiltEnvironmentWorkflow.environmentSupportReport(
+  const support = AutoMovieCoreBuiltEnvironmentWorkflow.environmentSupportReport(
     {
       set,
       models: [...models.values()],
@@ -409,7 +409,7 @@ export function createEnvironment(
     builtEnvironments,
     support: support.value,
     clearance:
-      AutoMovieEngineBuiltEnvironmentWorkflow.environmentOpeningClearance({
+      AutoMovieCoreBuiltEnvironmentWorkflow.environmentOpeningClearance({
         set,
         models: [...models.values()],
         buildings: builtEnvironments,

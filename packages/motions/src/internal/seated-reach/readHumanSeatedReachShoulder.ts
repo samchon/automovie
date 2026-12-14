@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPosture,
@@ -30,7 +30,7 @@ export function readHumanSeatedReachShoulder(
     role.body,
     joints,
   );
-  const index: number = AutoMovieEngineBoneIndex[shoulder];
+  const index: number = AutoMovieCoreBoneIndex[shoulder];
   return (ratio: number): IAutoMovieVector3 =>
     ratio === 0 ? original : read(posed(entry, ratio))[index]!.worldPosition;
 }

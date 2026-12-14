@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
@@ -10,8 +10,8 @@ export function humanSegmentFrameMultiplyVector(
   v: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple {
   return [
-    AutoMovieEngineSolidVector.dot(m[0], v),
-    AutoMovieEngineSolidVector.dot(m[1], v),
-    AutoMovieEngineSolidVector.dot(m[2], v),
+    AutoMovieCoreSolidVector.dot(m[0], v),
+    AutoMovieCoreSolidVector.dot(m[1], v),
+    AutoMovieCoreSolidVector.dot(m[2], v),
   ];
 }

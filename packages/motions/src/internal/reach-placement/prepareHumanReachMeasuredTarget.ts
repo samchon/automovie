@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -85,7 +85,7 @@ export function prepareHumanReachMeasuredTarget(
         return posed.success
           ? {
               ...posed,
-              value: AutoMovieEngineRigidTransform.preparePoint(posed.value)(
+              value: AutoMovieCoreRigidTransform.preparePoint(posed.value)(
                 offset!,
               ),
             }
@@ -93,7 +93,7 @@ export function prepareHumanReachMeasuredTarget(
       }
       const opening: IAutoMovieVector3 | undefined = offset === undefined
         ? undefined
-        : AutoMovieEngineRigidTransform.preparePoint(frame.value)(offset);
+        : AutoMovieCoreRigidTransform.preparePoint(frame.value)(offset);
       type IPointRead = ReturnType<typeof measure.value>;
       const reading: IPointRead = measure.value(
         frame.value.position,

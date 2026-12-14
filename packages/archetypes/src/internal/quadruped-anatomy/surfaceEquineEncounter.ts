@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineEncounterCue } from "../../animals/AutoMovieArchetypeEquineEncounterCue";
@@ -40,47 +40,47 @@ export function surfaceEquineEncounter<Id extends string, D extends string>(
     sample.placement,
     shape.to,
   );
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(end, start),
+  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(end, start),
   );
-  const span: number = AutoMovieEngineVector3.distance(start, end);
+  const span: number = AutoMovieCoreVector3.distance(start, end);
   const along: number = facing
     ? Math.min(
         0.9,
         Math.max(
           0.1,
-          AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.subtract(toward, start),
+          AutoMovieCoreVector3.dot(
+            AutoMovieCoreVector3.subtract(toward, start),
             axis,
           ) / span,
         ),
       )
     : where.along;
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
     start,
     end,
   )(along);
-  const out: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const out: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     toward,
     centre,
   );
-  const radial: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.addScaled(
+  const radial: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.addScaled(
       out,
       axis,
-      -AutoMovieEngineVector3.dot(out, axis),
+      -AutoMovieCoreVector3.dot(out, axis),
     ),
   );
   const side: IQuadrupedBarrelSurface = surfaceQuadrupedBarrel(
     shape.section,
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       sample.placement.rotation,
       shape.lateral,
     ),
     radial,
   );
   return {
-    point: AutoMovieEngineVector3.addScaled(centre, radial, side.reach),
+    point: AutoMovieCoreVector3.addScaled(centre, radial, side.reach),
     normal: side.normal,
   };
 }

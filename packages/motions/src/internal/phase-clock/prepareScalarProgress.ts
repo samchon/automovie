@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type { IAutoMovieMotionHumanPhases } from "@automovie/interface";
 
 /** Flash and Hogan's minimum-jerk share or the linear share of an admitted nonzero span. */
@@ -7,7 +7,7 @@ export function prepareScalarProgress(
 ): (value: number) => number {
   const length: number = to - from;
   const linear: boolean = shape === "linear";
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (value: number): number => {
     const u: number = Math.min(1, Math.max(0, (value - from) / length));
     return linear ? u : share(u);

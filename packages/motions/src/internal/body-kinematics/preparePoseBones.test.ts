@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -41,14 +41,14 @@ test("binds one bone demand and reuses it across repeated and reverse pose reads
     joints: [],
   });
   const first = bones(pose(0));
-  const baseline = first[AutoMovieEngineBoneIndex.head]!.worldPosition.x;
+  const baseline = first[AutoMovieCoreBoneIndex.head]!.worldPosition.x;
   for (const [x, otherX] of [[4, 11], [-2, 6], [3, -7], [4, 6], [0, 11]] as const) {
     const result = bones(pose(x));
     const second = other(pose(otherX));
     assert.deepEqual(result.flatMap((bone) => bone === undefined ? [] : [bone.bone]), ["head"]);
-    assert.ok(Math.abs(result[AutoMovieEngineBoneIndex.head]!.worldPosition.x - baseline - x) < 1e-12);
-    assert.ok(Math.abs(second[AutoMovieEngineBoneIndex.head]!.worldPosition.x - baseline - otherX) < 1e-12);
+    assert.ok(Math.abs(result[AutoMovieCoreBoneIndex.head]!.worldPosition.x - baseline - x) < 1e-12);
+    assert.ok(Math.abs(second[AutoMovieCoreBoneIndex.head]!.worldPosition.x - baseline - otherX) < 1e-12);
   }
-  assert.equal(first[AutoMovieEngineBoneIndex.head]!.worldPosition.x, baseline);
+  assert.equal(first[AutoMovieCoreBoneIndex.head]!.worldPosition.x, baseline);
   assert.equal(prepared.length, bindingsBeforeReads);
 });

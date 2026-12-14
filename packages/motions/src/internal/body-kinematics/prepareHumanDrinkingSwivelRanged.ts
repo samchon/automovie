@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -41,7 +41,7 @@ export function prepareHumanDrinkingSwivelRanged(
       ? ["leftUpperArm", "leftLowerArm", "leftHand", "leftUpperLeg"]
       : ["rightUpperArm", "rightLowerArm", "rightHand", "rightUpperLeg"];
   const [upperArm, lowerArm, hand, upperLeg] = requested.map(
-    (bone: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[bone],
+    (bone: AutoMovieHumanoidBone): number => AutoMovieCoreBoneIndex[bone],
   ) as [number, number, number, number];
   const posed: IHumanPoseBones = preparePoseBones(body, requested);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
@@ -60,18 +60,18 @@ export function prepareHumanDrinkingSwivelRanged(
       resolve({ ...posture, limbs: {} }).pose,
     );
     const shoulder: IAutoMovieVector3 = bones[upperArm]!.worldPosition;
-    const hip: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const hip: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       bones[upperLeg]!.worldPosition,
       shoulder,
     );
     const elbow: IAutoMovieVector3 = bones[lowerArm]!.worldPosition;
     const of: IAutoMovieMotionHumanSwivelBound.IArm = {
       shoulder,
-      upper: AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(elbow, shoulder),
+      upper: AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(elbow, shoulder),
       ),
-      lower: AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(bones[hand]!.worldPosition, elbow),
+      lower: AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(bones[hand]!.worldPosition, elbow),
       ),
     };
     const heading: number = (posture.yaw * Math.PI) / 180;

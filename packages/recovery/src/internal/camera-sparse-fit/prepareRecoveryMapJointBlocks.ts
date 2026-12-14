@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryMapElimination,
@@ -78,7 +78,7 @@ export function prepareRecoveryMapJointBlocks(
         row.map((value: number, at: number): number => value / scales[at]!),
     );
     const factors: IAutoMovieSingularDecomposition =
-      AutoMovieEngineMath.decomposeSingularMatrix(pointRows, {
+      AutoMovieCoreMath.decomposeSingularMatrix(pointRows, {
         maxEntries: budget.maxLinearEntries,
         maxSweeps: budget.maxSingularSweeps,
         orthogonalityTolerance: 1e-12,

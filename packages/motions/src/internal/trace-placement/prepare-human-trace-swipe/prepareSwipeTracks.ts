@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -62,7 +62,7 @@ export function prepareSwipeTracks(
   const { side, start, end }: ISwipe = props;
   const limb: AutoMovieHumanLimb = `${side}Arm`;
   const forearm: AutoMovieHumanoidBone = `${side}LowerArm`;
-  const elbow: number = AutoMovieEngineBoneIndex[forearm];
+  const elbow: number = AutoMovieCoreBoneIndex[forearm];
   const readElbow: ReturnType<typeof preparePoseBones> = preparePoseBones(
     body,
     [forearm],
@@ -82,9 +82,9 @@ export function prepareSwipeTracks(
       joint.twist ?? 0,
     ];
   const at: (share: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(screen.first, screen.last);
+    AutoMovieCoreVector3.prepareLerp(screen.first, screen.last);
   const smooth: (share: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+    AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
   // Read the fitted endpoints first, then the interior quarters. The posture
   // beneath each read is independent of the candidate wrist turn.
   const warnings: IAutoMovieMotionError[] = [];
@@ -120,7 +120,7 @@ export function prepareSwipeTracks(
       };
     },
   );
-  const wrist: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+  const wrist: number = AutoMovieCoreBoneIndex[`${side}Hand`];
   const rests: ISwipeRest[] = [];
   for (const time of props.travel ?? []) {
     const observed: ReturnType<typeof observe> = observe(time);
@@ -130,7 +130,7 @@ export function prepareSwipeTracks(
     const bones: IAutoMovieResolvedBones = readPad(pose);
     const hand: IAutoMovieResolvedBone = bones[wrist]!;
     const depth: number = glassDepth(bones);
-    if (depth > AutoMovieEngineFilmTolerance.RIGID)
+    if (depth > AutoMovieCoreFilmTolerance.RIGID)
       return glassSide({ time, depth });
     rests.push({
       posture,
@@ -185,8 +185,8 @@ export function prepareSwipeTracks(
     normal,
     forward: offset,
   })({ normal: screen.inward, forward: screen.forward });
-  const roll: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-    AutoMovieEngineQuaternion.prepareAxisAngle(normal);
+  const roll: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
+    AutoMovieCoreQuaternion.prepareAxisAngle(normal);
   let rejected: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined;
   let travelled: ISwipeCrossing | undefined;
   let fitted: boolean = false;
@@ -194,7 +194,7 @@ export function prepareSwipeTracks(
     const rotation: IAutoMovieQuaternion =
       turn === 0
         ? preferred
-        : AutoMovieEngineQuaternion.multiply(preferred, roll(turn));
+        : AutoMovieCoreQuaternion.multiply(preferred, roll(turn));
     const place: ReturnType<typeof prepareHumanHandSurface> =
       prepareHumanHandSurface(offset, rotation);
     const keys: readonly IHumanLimbKey[] = endpoints.map(
@@ -239,16 +239,16 @@ export function prepareSwipeTracks(
           joints: { ...laid.joints, ...flat },
         }).pose;
         const actual: IAutoMovieMotionHumanHand.IFrame = pad.read(readPad(shown));
-        const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const error: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
           actual.point,
           target,
         );
         return (
-          AutoMovieEngineVector3.length(error) <=
-            AutoMovieEngineFilmTolerance.SITE &&
-          AutoMovieEngineVector3.dot(error, screen.inward) <=
-            AutoMovieEngineFilmTolerance.RIGID &&
-          AutoMovieEngineVector3.dot(actual.normal, screen.inward) >=
+          AutoMovieCoreVector3.length(error) <=
+            AutoMovieCoreFilmTolerance.SITE &&
+          AutoMovieCoreVector3.dot(error, screen.inward) <=
+            AutoMovieCoreFilmTolerance.RIGID &&
+          AutoMovieCoreVector3.dot(actual.normal, screen.inward) >=
             SWIPE_FACING
         );
       },
@@ -371,10 +371,10 @@ export function prepareSwipeTracks(
       );
       for (const write of writeFingers) write(time, placed.joints);
       const depth: number = glassDepth(readPad(assemble(placed).pose));
-      if (depth <= AutoMovieEngineFilmTolerance.RIGID) continue;
+      if (depth <= AutoMovieCoreFilmTolerance.RIGID) continue;
       if (i === 0 || i === steps) return { success: true, value: { time, depth } };
       const lift: number =
-        (depth + AutoMovieEngineFilmTolerance.SITE) / (16 * (u * (1 - u)) ** 2);
+        (depth + AutoMovieCoreFilmTolerance.SITE) / (16 * (u * (1 - u)) ** 2);
       if (lift > (crossing?.lift ?? 0)) crossing = { time, depth, lift };
     }
     return { success: true, value: crossing };
@@ -387,8 +387,8 @@ export function prepareSwipeTracks(
     );
 
     function depth(point: IAutoMovieVector3): number {
-      return AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(point, screen.first),
+      return AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(point, screen.first),
         screen.inward,
       );
     }

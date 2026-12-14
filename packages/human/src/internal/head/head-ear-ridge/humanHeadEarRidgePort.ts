@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineLoftSectionNative,
-  AutoMovieEngineLoftViewRead,
-  AutoMovieEngineLoftViewSource,
-  AutoMovieEngineViewOutlineRead,
-} from "@automovie/engine";
+  AutoMovieCoreLoftSectionNative,
+  AutoMovieCoreLoftViewRead,
+  AutoMovieCoreLoftViewSource,
+  AutoMovieCoreViewOutlineRead,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanHeadEarRidge,
   IAutoMovieLoftViewSource,
@@ -39,24 +39,24 @@ export function humanHeadEarRidgePort(
   if (knot === undefined)
     throw new Error(`Ear ridge ${owner.name} has no original port ${site}`);
   const admitted: IAutoMovieLoftViewSource.IResult | null =
-    AutoMovieEngineLoftViewSource.create(owner);
+    AutoMovieCoreLoftViewSource.create(owner);
   if (admitted === null || !admitted.success)
     throw new Error(
       `Ear ridge ${owner.name} has no admitted original port field`,
     );
-  const inputsResult = AutoMovieEngineLoftViewRead.values(
+  const inputsResult = AutoMovieCoreLoftViewRead.values(
     admitted.value,
     knot.station,
   );
   if (!inputsResult.success)
     throw new Error(`Ear port ${site}: ${humanResultReason(inputsResult)}`);
   const inputs = inputsResult.value;
-  const jets = AutoMovieEngineLoftViewRead.jets(admitted.value, knot.station);
+  const jets = AutoMovieCoreLoftViewRead.jets(admitted.value, knot.station);
   const coordinate: IAutoMovieViewOutline.IReading[] = owner.coordinates.map(
     (
       outline: IAutoMovieViewOutline.IOutline,
     ): IAutoMovieViewOutline.IReading => {
-      const reading = AutoMovieEngineViewOutlineRead.at(outline, knot.station);
+      const reading = AutoMovieCoreViewOutlineRead.at(outline, knot.station);
       if (!reading.success || reading.value.stationJet === null)
         throw new Error(
           `Ear port ${site} has no original coordinate2`,
@@ -83,6 +83,6 @@ export function humanHeadEarRidgePort(
           reading.stationJet![1],
       ) as [number, number, number],
     ],
-    phase: humanCalibratedSection(AutoMovieEngineLoftSectionNative.phase(inputs)),
+    phase: humanCalibratedSection(AutoMovieCoreLoftSectionNative.phase(inputs)),
   };
 }

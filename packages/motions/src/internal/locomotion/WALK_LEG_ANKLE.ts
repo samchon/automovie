@@ -6,6 +6,6 @@
 
 /**
  * Degrees a foot keeps inside the ankle's plantar limit (`PLANTAR`) and its
- * dorsal one, loaded or unloaded (`AutoMovieEngineAnkleDorsiflexion`).
+ * dorsal one, loaded or unloaded (`AutoMovieCoreAnkleDorsiflexion`).
  */
 export const WALK_LEG_ANKLE: number = 2;

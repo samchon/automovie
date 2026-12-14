@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -18,9 +18,9 @@ export function fuselageStation(
   half: number,
 ): IAutoMovieVector3[] {
   return [
-    AutoMovieEngineVector3.create(-half, low, z),
-    AutoMovieEngineVector3.create(half, low, z),
-    AutoMovieEngineVector3.create(half, high, z),
-    AutoMovieEngineVector3.create(-half, high, z),
+    AutoMovieCoreVector3.create(-half, low, z),
+    AutoMovieCoreVector3.create(half, low, z),
+    AutoMovieCoreVector3.create(half, high, z),
+    AutoMovieCoreVector3.create(-half, high, z),
   ];
 }

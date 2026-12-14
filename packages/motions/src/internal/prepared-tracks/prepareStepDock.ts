@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -142,7 +142,7 @@ export function prepareStepDock<Instant extends string>(
   const entryBones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
     entry.pose,
   );
-  const mean: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+  const mean: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
     entry.feet.left.ankle, entry.feet.right.ankle,
   )(0.5);
 
@@ -170,7 +170,7 @@ export function prepareStepDock<Instant extends string>(
         "The entry sole does not stand on the named platform",
         "Start with both feet planted inside the platform surface",
       );
-    const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const d: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       standing.ankle,
       mean,
     );
@@ -179,11 +179,11 @@ export function prepareStepDock<Instant extends string>(
         type: "socket",
         socket: "sole",
       })(
-        AutoMovieEngineVector3.add(at, { ...d, y: 0 }),
+        AutoMovieCoreVector3.add(at, { ...d, y: 0 }),
         humanFootHeading(standing.rotation),
         0,
       );
-    const distance: number = AutoMovieEngineVector3.distance(
+    const distance: number = AutoMovieCoreVector3.distance(
       goal.ankle,
       standing.ankle,
     );
@@ -242,10 +242,10 @@ export function prepareStepDock<Instant extends string>(
     { time: trailOn, ...touchdown },
   ];
   const startLocal: (frame: IAutoMovieRigidTransform) => IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareRelative(from.propFrame);
+    AutoMovieCoreRigidTransform.prepareRelative(from.propFrame);
   const endLocal: (frame: IAutoMovieRigidTransform) => IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareRelative(to.propFrame);
-  const swingLift: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreRigidTransform.prepareRelative(to.propFrame);
+  const swingLift: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     to.localRotation,
     { x: 0, y: 0.065, z: 0 },
   );
@@ -265,13 +265,13 @@ export function prepareStepDock<Instant extends string>(
   const supportSide: AutoMovieHumanSide = params.lead === "left"
     ? "right"
     : "left";
-  const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.subtract(entry.feet[supportSide].ankle, mean),
+  const shift: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    AutoMovieCoreVector3.subtract(entry.feet[supportSide].ankle, mean),
     0.6,
   );
   shift.y = 0;
-  const displacement: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    AutoMovieEngineVector3.prepareLerp(leftGoal.ankle, rightGoal.ankle)(0.5),
+  const displacement: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+    AutoMovieCoreVector3.prepareLerp(leftGoal.ankle, rightGoal.ankle)(0.5),
     mean,
   );
   const opening: (time: number) => number = phases.ratio(
@@ -289,25 +289,25 @@ export function prepareStepDock<Instant extends string>(
   const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
     prepareLowerHumanPosture(body)();
   const toStartPoint: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-    AutoMovieEngineRigidTransform.prepareLocalPoint(from.propFrame);
+    AutoMovieCoreRigidTransform.prepareLocalPoint(from.propFrame);
   // Keep exact entry height. Fit the remaining root keys to the prepared
   // ankle path, including swing apexes where the pelvis has to clear the step.
-  const positions: AutoMovieEngineMotionKeyCurve.IVectorKey[] = keys.map(
+  const positions: AutoMovieCoreMotionKeyCurve.IVectorKey[] = keys.map(
     (
       { time, platform, deck }: IDockKey,
       index: number,
-    ): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+    ): AutoMovieCoreMotionKeyCurve.IVectorKey => {
       if (index === 0) return { time, type: "stop", value: rootLocal.position };
       const across: number = crossing(time);
       const close: number = closing(time);
-      const nominal: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(
+      const nominal: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.add(
           root.position,
-          AutoMovieEngineVector3.scale(displacement, 0.5 * (across + close)),
+          AutoMovieCoreVector3.scale(displacement, 0.5 * (across + close)),
         ),
-        AutoMovieEngineVector3.scale(shift, opening(time) - 2 * across + close),
+        AutoMovieCoreVector3.scale(shift, opening(time) - 2 * across + close),
       );
-      const carried: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(platform)({
+      const carried: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(platform)({
         position: toStartPoint(nominal),
         rotation: rootLocal.rotation,
       });
@@ -331,15 +331,15 @@ export function prepareStepDock<Instant extends string>(
       return {
         time,
         type: time === trailOn ? "stop" : "pass",
-        value: AutoMovieEngineRigidTransform.prepareLocalPoint(platform)(point),
+        value: AutoMovieCoreRigidTransform.prepareLocalPoint(platform)(point),
       };
     },
   );
   // Convert the final source-local key into the destination at the same film
   // instant so the change of frame makes no displacement at the boundary.
   const arrived: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareRelative(touchdown.deck)(
-      AutoMovieEngineRigidTransform.prepareCompose(touchdown.platform)({
+    AutoMovieCoreRigidTransform.prepareRelative(touchdown.deck)(
+      AutoMovieCoreRigidTransform.prepareCompose(touchdown.platform)({
         position: positions[positions.length - 1]!.value,
         rotation: rootLocal.rotation,
       }),
@@ -413,15 +413,15 @@ export function prepareStepDock<Instant extends string>(
       rotation: foot.rotation,
     });
     const launch: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareRelative(lift.deck)(
-        AutoMovieEngineRigidTransform.prepareCompose(lift.platform)(anchored),
+      AutoMovieCoreRigidTransform.prepareRelative(lift.deck)(
+        AutoMovieCoreRigidTransform.prepareCompose(lift.platform)(anchored),
       );
     const landing: IAutoMovieRigidTransform = endLocal({
       position: goal.ankle,
       rotation: goal.rotation,
     });
-    const apex: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.prepareLerp(launch.position, landing.position)(0.5),
+    const apex: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.prepareLerp(launch.position, landing.position)(0.5),
       swingLift,
     );
     const swing: IAutoMovieMotionHumanPreparedLimb = prepareHumanLegTrack(context, {
@@ -440,7 +440,7 @@ export function prepareStepDock<Instant extends string>(
           type: "pass",
           time: middle,
           ankle: apex,
-          rotation: AutoMovieEngineQuaternion.prepareSlerp(
+          rotation: AutoMovieCoreQuaternion.prepareSlerp(
             launch.rotation,
             landing.rotation,
           )(0.5),
@@ -505,10 +505,10 @@ export function prepareStepDock<Instant extends string>(
       ],
       ankle: (time, platform, deck) =>
         time < off
-          ? AutoMovieEngineRigidTransform.preparePoint(platform)(
+          ? AutoMovieCoreRigidTransform.preparePoint(platform)(
               anchored.position,
             )
-          : AutoMovieEngineRigidTransform.preparePoint(deck)(ankle(time)),
+          : AutoMovieCoreRigidTransform.preparePoint(deck)(ankle(time)),
     };
   }
 }

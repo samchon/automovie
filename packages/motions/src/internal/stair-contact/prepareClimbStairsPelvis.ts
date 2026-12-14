@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
@@ -24,7 +24,7 @@ export function prepareClimbStairsPelvis(
   duration: number,
 ): (t: number) => IAutoMovieVector3 {
   const last: IAutoMovieVector3 = stance.at(-1)!;
-  const { share: ease } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share: ease } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const steps: readonly IStep[] = moves.map(
     (
       { start, end }: Pick<IClimbStairsPrintsMove, "start" | "end">,
@@ -47,19 +47,19 @@ export function prepareClimbStairsPelvis(
         place: preparePlace(
           ((i === 0 ? 0 : moves[i - 1]!.end) + end) / 2,
           arrival,
-          AutoMovieEngineVector3.prepareLerp(from, to),
+          AutoMovieCoreVector3.prepareLerp(from, to),
           ease,
         ),
       };
     },
   );
   const rising: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       steps.length,
       (index: number): number => steps[index]!.contact,
     );
   const travelling: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       steps.length,
       (index: number): number => steps[index]!.end,
     );

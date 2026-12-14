@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
@@ -40,7 +40,7 @@ export function prepareHumanReachGoalSample<Hint>(
     const result: ReturnType<typeof goal> = goal(posture, time, at, pole);
     if (!result.success || trace === undefined) return result;
     const placed: IAutoMovieHumanLimbGoal = result.value;
-    const shift: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const shift: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       at.rotation,
       trace(time),
     );
@@ -48,8 +48,8 @@ export function prepareHumanReachGoalSample<Hint>(
       ...result,
       value: {
         ...placed,
-        point: AutoMovieEngineVector3.add(placed.point, shift),
-        bend: AutoMovieEngineVector3.add(placed.bend, shift),
+        point: AutoMovieCoreVector3.add(placed.point, shift),
+        bend: AutoMovieCoreVector3.add(placed.bend, shift),
       },
     };
   }

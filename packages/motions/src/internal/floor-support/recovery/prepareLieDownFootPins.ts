@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -33,7 +33,7 @@ export function prepareLieDownFootPins(
   const left: Pin = preparePin(
     body,
     "left",
-    body.bones[AutoMovieEngineBoneIndex.leftToes]?.constraint ?? null,
+    body.bones[AutoMovieCoreBoneIndex.leftToes]?.constraint ?? null,
     leftSockets,
     leftSockets(standing),
     leftSockets(landing),
@@ -41,7 +41,7 @@ export function prepareLieDownFootPins(
   const right: Pin = preparePin(
     body,
     "right",
-    body.bones[AutoMovieEngineBoneIndex.rightToes]?.constraint ?? null,
+    body.bones[AutoMovieCoreBoneIndex.rightToes]?.constraint ?? null,
     rightSockets,
     rightSockets(standing),
     rightSockets(landing),
@@ -53,14 +53,14 @@ export function prepareLieDownFootPins(
     const leftFoot: IPinned = left(
       posture.root,
       bones,
-      bones[AutoMovieEngineBoneIndex.leftFoot]!,
-      bones[AutoMovieEngineBoneIndex.leftLowerLeg]!,
+      bones[AutoMovieCoreBoneIndex.leftFoot]!,
+      bones[AutoMovieCoreBoneIndex.leftLowerLeg]!,
     );
     const rightFoot: IPinned = right(
       posture.root,
       bones,
-      bones[AutoMovieEngineBoneIndex.rightFoot]!,
-      bones[AutoMovieEngineBoneIndex.rightLowerLeg]!,
+      bones[AutoMovieCoreBoneIndex.rightFoot]!,
+      bones[AutoMovieCoreBoneIndex.rightLowerLeg]!,
     );
     return {
       ...posture,

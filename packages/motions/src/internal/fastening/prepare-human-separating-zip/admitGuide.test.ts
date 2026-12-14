@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanHand,
@@ -21,8 +21,8 @@ import { requireMotionValue } from "../../test/motions/requireMotionValue";
 
 const HALF: number = Math.SQRT1_2;
 const DEG: number = Math.PI / 180;
-const RIGID: number = AutoMovieEngineFilmTolerance.RIGID;
-const SITE: number = AutoMovieEngineFilmTolerance.SITE;
+const RIGID: number = AutoMovieCoreFilmTolerance.RIGID;
+const SITE: number = AutoMovieCoreFilmTolerance.SITE;
 
 // A 6 mm circular mouth at (0.1, 0.2, 0.3), a quarter turn about +X: its +Y
 // normal points along +Z, so the guide runs down -Z to a seat 20 mm below.

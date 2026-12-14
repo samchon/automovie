@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieResolvedBone,
@@ -29,11 +29,11 @@ export function prepareLeg(
     lower: IAutoMovieResolvedBone,
     ratio: number,
   ): IAutoMovieHumanLimbGoal => ({
-    point: AutoMovieEngineVector3.prepareLerp(
+    point: AutoMovieCoreVector3.prepareLerp(
       foot.worldPosition,
       floor.point(ankle),
     )(ratio),
-    bend: AutoMovieEngineVector3.prepareLerp(
+    bend: AutoMovieCoreVector3.prepareLerp(
       lower.worldPosition,
       floor.point(knee),
     )(ratio),

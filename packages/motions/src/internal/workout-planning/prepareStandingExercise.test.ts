@@ -11,7 +11,7 @@ import type {
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
@@ -89,8 +89,8 @@ describe("prepareStandingExercise", () => {
     const start = boneAt(0);
     for (let t: number = 0; t <= prepared.end; t += 1 / 30)
       for (const side of ["left", "right"] as const) {
-        const foot: number = AutoMovieEngineBoneIndex[`${side}Foot`];
-        const slip: number = AutoMovieEngineVector3.distance(
+        const foot: number = AutoMovieCoreBoneIndex[`${side}Foot`];
+        const slip: number = AutoMovieCoreVector3.distance(
           boneAt(t)[foot]!.worldPosition,
           start[foot]!.worldPosition,
         );
@@ -100,8 +100,8 @@ describe("prepareStandingExercise", () => {
     for (const n of [1, 2]) {
       const placed = boneAt(at(prepared, `bottom${n}`));
       for (const side of ["left", "right"] as const) {
-        const hip = placed[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
-        const knee = placed[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition;
+        const hip = placed[AutoMovieCoreBoneIndex[`${side}UpperLeg`]]!.worldPosition;
+        const knee = placed[AutoMovieCoreBoneIndex[`${side}LowerLeg`]]!.worldPosition;
         const angle: number =
           (Math.atan2(knee.y - hip.y, Math.hypot(knee.x - hip.x, knee.z - hip.z)) * 180) / Math.PI;
         assert.ok(Math.abs(angle) <= 1, `bottom${n} ${side} thigh ${angle.toFixed(1)} degrees off level`);

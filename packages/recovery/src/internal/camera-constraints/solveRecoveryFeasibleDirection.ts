@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryError,
@@ -48,7 +48,7 @@ export function solveRecoveryFeasibleDirection(
   )
     throw new Error("camera-feasible: complete certificate work required");
   const solved: IAutoMovieResult<IAutoMovieSimplexMinimum, IAutoMovieRecoveryError.ISceneBudget, null> =
-    AutoMovieEngineMath.minimizeSimplexQuadratic(
+    AutoMovieCoreMath.minimizeSimplexQuadratic(
       width,
       rows,
       tolerance,
@@ -99,13 +99,13 @@ export function solveRecoveryFeasibleDirection(
       64 * Number.EPSILON * (row.indices.length + 1) * absoluteTerms;
     const rowNorm: number = row.values.reduce(
       (total: number, value: number): number =>
-        AutoMovieEngineMath.adjacentFloat64(total + Math.abs(value), true),
+        AutoMovieCoreMath.adjacentFloat64(total + Math.abs(value), true),
       0,
     );
-    const reconstructionAllowance: number = AutoMovieEngineMath.adjacentFloat64(
+    const reconstructionAllowance: number = AutoMovieCoreMath.adjacentFloat64(
       allowance +
-        AutoMovieEngineMath.adjacentFloat64(
-          AutoMovieEngineMath.adjacentFloat64(
+        AutoMovieCoreMath.adjacentFloat64(
+          AutoMovieCoreMath.adjacentFloat64(
             rowNorm * reconstruction.aggregate,
             true,
           ) + reconstruction.minimumPrice,
@@ -125,7 +125,7 @@ export function solveRecoveryFeasibleDirection(
       slack <= tolerance + reconstructionAllowance &&
       Math.abs(solution.weights[at]! * slack) <=
         tolerance +
-          AutoMovieEngineMath.adjacentFloat64(
+          AutoMovieCoreMath.adjacentFloat64(
             Math.max(1, solution.weights[at]!) * reconstructionAllowance,
             true,
           );
@@ -172,7 +172,7 @@ export function solveRecoveryFeasibleDirection(
     stationarityAllowance !== Infinity &&
     stationarityResidual <= tolerance + stationarityAllowance &&
     solution.weights.every((value: number): boolean => value >= 0);
-  const gapUpperBound: number = AutoMovieEngineMath.adjacentFloat64(
+  const gapUpperBound: number = AutoMovieCoreMath.adjacentFloat64(
     solution.gap + reconstruction.gap,
     true,
   );

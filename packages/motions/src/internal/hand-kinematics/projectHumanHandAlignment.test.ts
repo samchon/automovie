@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { projectHumanHandAlignment } from "./projectHumanHandAlignment";
@@ -12,7 +12,7 @@ function close(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
 test("maps x to the unit normal and y to the forward squared against it", () => {
   // A forward leaning into the normal keeps only its part across it.
   const q = projectHumanHandAlignment({ normal: { x: 0, y: 0, z: 2 }, forward: { x: 1, y: 0, z: 1 } })!;
-  const turn = (v: IAutoMovieVector3): IAutoMovieVector3 => AutoMovieEngineQuaternion.rotateVector(q, v);
+  const turn = (v: IAutoMovieVector3): IAutoMovieVector3 => AutoMovieCoreQuaternion.rotateVector(q, v);
   assert.ok(close(turn({ x: 1, y: 0, z: 0 }), { x: 0, y: 0, z: 1 }));
   assert.ok(close(turn({ x: 0, y: 1, z: 0 }), { x: 1, y: 0, z: 0 }));
   // A right-handed basis: z is normal x forward.

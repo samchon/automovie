@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -55,11 +55,11 @@ export function createSnake(
   const joints: IAutoMovieVector3[] = [];
   for (let k: number = 0; k <= count; k++) {
     const radius: number = girth * profile(k / count);
-    joints.push(AutoMovieEngineVector3.create(0, radius, -k * step));
+    joints.push(AutoMovieCoreVector3.create(0, radius, -k * step));
   }
   let volume: number = 0;
   const head: number = HEAD * girth;
-  builder.ball("head", head, AutoMovieEngineVector3.create(0, head, -head), {
+  builder.ball("head", head, AutoMovieCoreVector3.create(0, head, -head), {
     color: SCALES,
   });
   volume += (4 / 3) * Math.PI * head ** 3;

@@ -1,4 +1,4 @@
-import { AutoMovieEngineEntity } from "@automovie/engine";
+import { AutoMovieCoreEntity } from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
@@ -18,7 +18,7 @@ import { planFootfalls } from "./planFootfalls";
  * them, and its rig posed over them at every film second.
  *
  * Each foot is planted at its stances and swung between them by the stride
- * kernel (`AutoMovieEngineMotionStride.preparePlace`). At midstance, center
+ * kernel (`AutoMovieCoreMotionStride.preparePlace`). At midstance, center
  * the tip fore and aft under the first joint at the foot's rest width,
  * retaining its rest offset within a leading shoulder blade's span
  * (Raibert, Legged Robots That Balance, 1986). Without a standing reach
@@ -32,7 +32,7 @@ import { planFootfalls } from "./planFootfalls";
  * to its elevation, a point on the cannon between the fetlock's and the
  * carpus's or hock's heights at rest. The body follows the trajectory, fitted to
  * the ground over its feet's rest positions
- * (`AutoMovieEngineMotionGroundFit.preparePlacement`) and sunk by the gait's bob as many
+ * (`AutoMovieCoreMotionGroundFit.preparePlacement`) and sunk by the gait's bob as many
  * times a stride as the gait has beats, one for a leaded gait and two
  * otherwise, lowest at the reference foot's touchdown; the head nods about
  * `props.neck` within half its gait's nod range, timed to the footfalls as
@@ -42,7 +42,7 @@ import { planFootfalls } from "./planFootfalls";
  * farthest foot's tip joint needs to lie within the softened extension
  * allowed by the bend stop and shoulder width, so a planted foot
  * is never dragged. Each limb's chain is brought to its foot by FABRIK under
- * the rig's joint limits (`AutoMovieEngineMotionChain.prepareReach`; Aristidou and
+ * the rig's joint limits (`AutoMovieCoreMotionChain.prepareReach`; Aristidou and
  * Lasenby, "FABRIK: A fast, iterative solver for the Inverse Kinematics
  * problem", Graphical Models 73:243-260, 2011). On a chain of three or more
  * unlocked spherical links, the two-link closed form then closes FABRIK's
@@ -70,19 +70,19 @@ import { planFootfalls } from "./planFootfalls";
  * lands the sole on its path.
  *
  * To draw the result, prepare the model's reader once with
- * `AutoMovieEngineEntity.prepareDraw(model, prepared)` and call it with each
+ * `AutoMovieCoreEntity.prepareDraw(model, prepared)` and call it with each
  * pose; an archetype whose parts ride more than one link (a harnessed or
  * packed horse's backstrap and croup piece) lays them again through its
  * `reposed(parts)`. To let a person ride or lead the animal, give `plan` to
  * the performance as an entity and read its sites, its `stride` cycle and its
- * footfall instants through `AutoMovieEngineEntity.prepareReader`.
+ * footfall instants through `AutoMovieCoreEntity.prepareReader`.
  *
  * @example
  *   const construction = AutoMovieArchetypeHorse.create({}, 1);
  *   if (!construction.success)
  *     throw new Error(construction.errors.map((error) => error.reason).join("\n"));
  *   const horse = construction.value;
- *   const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
+ *   const trajectory = AutoMovieCoreMotionTrajectoryPlanner.plan({
  *     start: { x: 0, z: 0, heading: 0 },
  *     legs: [{ kind: "straight", length: 30 }],
  *     cruise: 3.6,
@@ -137,7 +137,7 @@ export function move<
   if (!planned.success) return planned;
   let prepared: IAutoMovieEntity.IPrepared<Link, string>;
   try {
-    prepared = AutoMovieEngineEntity.prepare(props.entity);
+    prepared = AutoMovieCoreEntity.prepare(props.entity);
   } catch (error) {
     return {
       success: false,

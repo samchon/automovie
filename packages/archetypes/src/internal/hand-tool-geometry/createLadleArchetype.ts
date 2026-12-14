@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -38,7 +38,7 @@ export function createLadleArchetype(
   builder.ball(
     "bowl",
     d.bowl / 2,
-    AutoMovieEngineVector3.create(0, length - d.bowl / 2, 0),
+    AutoMovieCoreVector3.create(0, length - d.bowl / 2, 0),
     {
       color: "#b9bcc0",
       surface: "steel",
@@ -49,9 +49,9 @@ export function createLadleArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, length - d.bowl / 2, d.bowl / 2),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, length - d.bowl / 2, d.bowl / 2),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

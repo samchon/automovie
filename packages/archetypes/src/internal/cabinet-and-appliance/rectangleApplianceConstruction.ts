@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -10,9 +10,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  */
 export function rectangleApplianceConstruction(width: number, depth: number): IAutoMovieVector3[] {
   return [
-    AutoMovieEngineVector3.create(-width / 2, 0, -depth / 2),
-    AutoMovieEngineVector3.create(width / 2, 0, -depth / 2),
-    AutoMovieEngineVector3.create(width / 2, 0, depth / 2),
-    AutoMovieEngineVector3.create(-width / 2, 0, depth / 2),
+    AutoMovieCoreVector3.create(-width / 2, 0, -depth / 2),
+    AutoMovieCoreVector3.create(width / 2, 0, -depth / 2),
+    AutoMovieCoreVector3.create(width / 2, 0, depth / 2),
+    AutoMovieCoreVector3.create(-width / 2, 0, depth / 2),
   ];
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionChain,
   IAutoMovieQuaternion,
@@ -50,7 +50,7 @@ describe("prepareReachTip", () => {
     const reach = prepareReachTip(CHAIN, { x: 0, y: 0, z: 1 });
     const tip: IAutoMovieVector3 = { x: 0, y: 0.2, z: 0.3 };
     const placed = frames(reach(PARENT, [IDENTITY, IDENTITY, IDENTITY], tip, SOLE));
-    assert.ok(AutoMovieEngineVector3.distance(placed[2]!.position, tip) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(placed[2]!.position, tip) <= 1e-9);
     assert.ok(same(placed[2]!.rotation, SOLE));
     // The knee bends toward the carried +Z side.
     assert.ok(placed[1]!.position.z > 0);
@@ -62,7 +62,7 @@ describe("prepareReachTip", () => {
     const placed = frames(
       reach(PARENT, [IDENTITY, IDENTITY, IDENTITY], tip, SOLE, { bend: { x: 0, y: 0, z: -1 }, distal: undefined }),
     );
-    assert.ok(AutoMovieEngineVector3.distance(placed[2]!.position, tip) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(placed[2]!.position, tip) <= 1e-9);
     assert.ok(placed[1]!.position.z < 0);
   });
 

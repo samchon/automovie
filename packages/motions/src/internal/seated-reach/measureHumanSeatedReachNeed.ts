@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanSeatedReach,
@@ -40,7 +40,7 @@ export function measureHumanSeatedReachNeed(
     joint,
   );
   function distance(ratio: number): number {
-    return AutoMovieEngineVector3.distance(read(ratio), point);
+    return AutoMovieCoreVector3.distance(read(ratio), point);
   }
   if (joints.length === 0 || distance(0) <= limit) return { share: 0, joints };
   const width: number = readHumanSeatedReachResolution([
@@ -54,7 +54,7 @@ export function measureHumanSeatedReachNeed(
     if (distance(high) > limit) return { share: high, joints };
   }
   return {
-    share: AutoMovieEngineMath.bracketedBisection(
+    share: AutoMovieCoreMath.bracketedBisection(
       (ratio: number): boolean => distance(ratio) > limit,
       0,
       high,

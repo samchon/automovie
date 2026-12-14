@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -23,7 +23,7 @@ describe("facingUp", () => {
     ] satisfies IAutoMovieVector3[]) {
       const turn: IAutoMovieQuaternion = facingUp(facing);
       assert.ok(
-        vclose(AutoMovieEngineQuaternion.rotateVector(turn, UP), facing),
+        vclose(AutoMovieCoreQuaternion.rotateVector(turn, UP), facing),
         `${facing.x}, ${facing.y}, ${facing.z}`,
       );
     }
@@ -34,18 +34,18 @@ describe("facingUp", () => {
     const facing: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
     const axis: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
     assert.ok(
-      vclose(AutoMovieEngineQuaternion.rotateVector(facingUp(facing), axis), axis),
+      vclose(AutoMovieCoreQuaternion.rotateVector(facingUp(facing), axis), axis),
     );
   });
 
   test("keeps the palm unturned along +Y and flips it about X along -Y", () => {
     const side: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
     assert.ok(
-      vclose(AutoMovieEngineQuaternion.rotateVector(facingUp(UP), side), side),
+      vclose(AutoMovieCoreQuaternion.rotateVector(facingUp(UP), side), side),
     );
     const down: IAutoMovieQuaternion = facingUp({ x: 0, y: -1, z: 0 });
     assert.ok(
-      vclose(AutoMovieEngineQuaternion.rotateVector(down, UP), {
+      vclose(AutoMovieCoreQuaternion.rotateVector(down, UP), {
         x: 0,
         y: -1,
         z: 0,
@@ -53,14 +53,14 @@ describe("facingUp", () => {
     );
     // A half turn about X sends +Z to -Z and keeps +X.
     assert.ok(
-      vclose(AutoMovieEngineQuaternion.rotateVector(down, side), {
+      vclose(AutoMovieCoreQuaternion.rotateVector(down, side), {
         x: 0,
         y: 0,
         z: -1,
       }),
     );
     assert.ok(
-      vclose(AutoMovieEngineQuaternion.rotateVector(down, { x: 1, y: 0, z: 0 }), {
+      vclose(AutoMovieCoreQuaternion.rotateVector(down, { x: 1, y: 0, z: 0 }), {
         x: 1,
         y: 0,
         z: 0,

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -114,7 +114,7 @@ return refuseHumanMotion(wardrobeFinding(
       "solve the opening independently of the threading arm",
     ));
 
-  const site: number = AutoMovieEngineFilmTolerance.SITE;
+  const site: number = AutoMovieCoreFilmTolerance.SITE;
   const radius: number = Math.max(
     body.measure.handBreadth / 2,
     body.measure.forearmRadius,
@@ -126,7 +126,7 @@ return refuseHumanMotion(wardrobeFinding(
   const gripDepth: number = Math.abs(grip.x);
   const depth: number = Math.max(gripDepth, body.measure.hand - gripDepth) + site;
   const duration: number = clear - ready;
-  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const crossingShare: number = share((opening - ready) / duration);
   if (crossingShare <= 0 || crossingShare >= 1)
 return refuseHumanMotion(wardrobeFinding(
@@ -148,15 +148,15 @@ return refuseHumanMotion(wardrobeFinding(
   const axial: number = props.direction === "off" ? -travel : travel;
   // The grip on the rim's guide centre, along the passage axis at a second.
   function position(t: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.addScaled(
+    return AutoMovieCoreVector3.addScaled(
       pass.centre(t),
       pass.normal,
       axial * (crossingShare - share((t - ready) / duration)),
     );
   }
   const orient = prepareRotation(side);
-  const turn = AutoMovieEngineQuaternion.prepareAxisAngle(pass.normal);
-  const fingers: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const turn = AutoMovieCoreQuaternion.prepareAxisAngle(pass.normal);
+  const fingers: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     pass.normal,
     -1,
   );
@@ -165,7 +165,7 @@ return refuseHumanMotion(wardrobeFinding(
   ].map((angle: number): IAutoMovieQuaternion =>
     orient({
       fingers,
-      palm: AutoMovieEngineQuaternion.rotateVector(turn(angle), pass.edge),
+      palm: AutoMovieCoreQuaternion.rotateVector(turn(angle), pass.edge),
     }),
   );
   const times: readonly number[] = [ready, opening, clear];

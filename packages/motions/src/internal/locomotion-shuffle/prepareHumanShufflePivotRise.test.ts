@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -28,7 +28,7 @@ describe("prepareHumanShufflePivotRise", () => {
   test("rises onto the ball as the turn starts, keeps it through the landings and comes down as it ends", async () => {
     const body = await humanFixtureBody("m-average");
     const clearance: number = 0.04;
-    const reach: number = AutoMovieEngineVector3.distance(
+    const reach: number = AutoMovieCoreVector3.distance(
       prepareHumanFootOffset(body, "left", "heel")(),
       prepareHumanFootOffset(body, "left", "ball")(),
     );
