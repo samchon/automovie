@@ -117,14 +117,9 @@ export function preparePoseResolution(
           ? index
           : nextOutput++
         : -1;
-    const node: IPoseFrameNode = {
-      name: bone.bone,
-      parent,
-      span: 1,
-      translation: bone.rest.translation,
-      rotation: bone.rest.rotation,
-    };
-    nodes.push(node);
+    // Reserve the parent index without reading an unused branch's rest
+    // transform. A descendant output keeps that slot on the way back.
+    ++nodes.length;
     bones.push(index);
     outputs.push(output);
     for (const child of topology.children[index] ?? []) visit(child, place);
@@ -132,7 +127,15 @@ export function preparePoseResolution(
       nodes.pop();
       bones.pop();
       outputs.pop();
-    } else node.span = nodes.length - place;
+    } else {
+      nodes[place] = {
+        name: bone.bone,
+        parent,
+        span: nodes.length - place,
+        translation: bone.rest.translation,
+        rotation: bone.rest.rotation,
+      };
+    }
   }
   for (const root of topology.roots) visit(root, -1);
 

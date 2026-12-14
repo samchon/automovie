@@ -7,6 +7,8 @@ description: Routes work on action templates, the commands and kernels they comp
 
 This skill covers people, animals, vehicles, fixtures and props.
 
+[Plan the target and arrival time first](laws/law-design.md#pose-by-time). Prepare the path once and evaluate it at the requested second.
+
 | Read | For |
 | --- | --- |
 | [Template authoring](templates.md) | Add or change an action template or row |

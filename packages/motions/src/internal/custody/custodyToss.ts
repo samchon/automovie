@@ -3,17 +3,22 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieErrorRange,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { describeHumanRefusalFeasible } from "../human-refusal-diagnostics/describeHumanRefusalFeasible";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareCustodyToss } from "../prop-custody/prepareCustodyToss";
+import { custodyLaunch } from "./custodyLaunch";
 
 /**
  * Toss a held ball underhand with one hand and a stated release velocity.
@@ -21,12 +26,14 @@ import { prepareCustodyToss } from "../prop-custody/prepareCustodyToss";
 export function custodyToss<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IToss<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
-  const { arm, side, aim, point, release, end } = prepareCustodyToss(
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
+  const tossed: ReturnType<typeof prepareCustodyToss> = prepareCustodyToss(
     context,
     props,
   );
-  const flight: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.launch(
+  if (!tossed.success) return tossed;
+  const { arm, side, aim, point, release, end }: NonNullable<typeof tossed.value> = tossed.value;
+  const flight: ReturnType<typeof custodyLaunch> = custodyLaunch(
     AutoMovieMotionHumanAuthoring.over(context, [arm]),
     {
       phases: props.phases,
@@ -37,25 +44,50 @@ export function custodyToss<Instant extends string>(
       followDisplayedHand: true,
     },
   );
-  AutoMovieMotionHumanRefusal.Bound.reach(
-    "point",
-    AutoMovieEngineVector3.distance(flight.launches[0]!.point, point),
-    AutoMovieEngineFilmTolerance.REFINEMENT,
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(tossed.warnings ?? []),
+    ...(flight.warnings ?? []),
+  ];
+  const findings: Pick<IAutoMovieResult.ISuccess<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError>, "warnings"> =
+    warnings.length === 0 ? {} : { warnings };
+  if (!flight.success) return { ...flight, value: arm, ...findings };
+  const gap: number = AutoMovieEngineVector3.distance(
+    flight.value.launches[0]!.point,
+    point,
   );
-  const opened: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.shape(
+  const maximum: number = AutoMovieEngineFilmTolerance.REFINEMENT;
+  if (!(0 <= gap && gap <= maximum)) {
+    const feasible: IAutoMovieErrorRange = {
+      kind: "range",
+      minimum: 0,
+      maximum,
+      unit: "m",
+    };
+    return { ...refuseHumanMotion({
+      kind: "reach",
+      axis: "point",
+      value: gap,
+      feasible,
+      reason: `point lies ${gap} m away, outside what this body reaches`,
+      fix: `place point at ${describeHumanRefusalFeasible(feasible)} from the body`,
+    }, context.offset + release, point), value: arm, ...findings };
+  }
+  const opened: ReturnType<typeof AutoMovieMotionHumanHand.shape> = AutoMovieMotionHumanHand.shape(
     context,
     { phases: props.phases, side, shape: "flat", start: props.time },
   );
+  if (!opened.success) return withContactWarnings({ ...opened, value: arm }, findings);
   const part: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
     arm,
-    flight,
-    opened,
+    flight.value,
+    opened.value,
   ]);
-  return {
+  const value: IAutoMovieMotionHumanPreparedPart = {
     ...part,
     events: [
       { name: "release", time: release },
       { name: "recover", time: end },
     ],
   };
+  return withContactWarnings({ ...opened, value }, findings);
 }

@@ -1,10 +1,13 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanPerformanceSoft,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { bindHumanSoftGripLoad } from "./bindHumanSoftGripLoad";
 import { readSolvedHumanSoftProp } from "./readSolvedHumanSoftProp";
 
 /** Read a gripping hand's compliant load in world newtons, held over each solver step. */
@@ -13,15 +16,11 @@ export function prepareHumanSoftGripLoad(
   subject: string,
   person: string,
   side: AutoMovieHumanSide,
-): (t: number) => IAutoMovieVector3 {
-  const { loads, dt, hands: bearing }: IAutoMovieMotionHumanPerformanceSoft.ISolved =
-    readSolvedHumanSoftProp(state, subject);
-  const hand: number = bearing.findIndex(
-    (each: IAutoMovieMotionHumanPerformanceSoft.IHand): boolean =>
-      each.person === person && each.side === side,
-  );
-  return (t: number): IAutoMovieVector3 =>
-    loads[Math.max(0, Math.min(loads.length - 1, Math.floor(t / dt)))]?.[
-      hand
-    ] ?? { x: 0, y: 0, z: 0 };
+): IAutoMovieResult<(t: number) => IAutoMovieVector3, IAutoMovieMotionError, ((t: number) => IAutoMovieVector3) | null> {
+  const solved = readSolvedHumanSoftProp(state, subject);
+  if (solved.value === null) return noHumanMotionValue(solved);
+  return {
+    ...solved,
+    value: bindHumanSoftGripLoad(solved.value, person, side),
+  };
 }

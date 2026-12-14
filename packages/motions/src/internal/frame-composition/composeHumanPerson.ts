@@ -17,6 +17,7 @@ export function composeHumanPerson(
   person: IAutoMovieMotionHumanSegment.IPerson,
   appended: boolean = false,
   prefixes?: Map<IAutoMovieMotionHumanSegment.IPerson, IHumanPlacedPrefix>,
+  tailReady: boolean = false,
 ): void {
   const { segments } = person;
   const length: number = segments.length;
@@ -26,7 +27,7 @@ export function composeHumanPerson(
     person.ready === undefined &&
     person.holds.length === 0 &&
     person.overlays.length === 0 &&
-    person.layers.length === 0;
+    person.layers.every(({ part }): boolean => part.inputs.length === 0);
   const previous: IHumanPlacedPrefix | undefined = canTrack
     ? prefixes?.get(person)
     : undefined;
@@ -45,9 +46,11 @@ export function composeHumanPerson(
       ? prefix.closed && independentDisplay(tail)
       : segments.every(independentDisplay));
 
-  // On an independent append only the previous tail gains a successor.
+  // On an independent append only the previous tail gains a successor; when
+  // the new tail was already staged with its transition, skip recomposing it.
   const changed: number = closed && prefix !== undefined ? length - 2 : 0;
-  for (let i: number = changed; i < segments.length; ++i) {
+  const stopAt: number = tailReady && closed ? length - 1 : segments.length;
+  for (let i: number = changed; i < stopAt; ++i) {
     const segment: IAutoMovieMotionHumanSegment = segments[i]!;
     segment.composed = composeHumanSegment(person, segment);
     carryHumanHoldsOverlays(person, segment);

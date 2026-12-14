@@ -8,6 +8,7 @@ import type {
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
 import { prepareAdmitPreparedSkeletonPoseSource } from "../kinematics/forward-kinematics/prepareAdmitPreparedSkeletonPoseSource";
+import { prepareHingedCandidateModel } from "../motion-kinematics/prepareHingedCandidateModel";
 import { plantingPrepareChainRigConstants } from "../motion-planting/plantingPrepareChainRigConstants";
 import type { IStage } from "./prepare-chain-fit/IStage";
 import { prepareChainBoneDemand } from "./prepareChainBoneDemand";
@@ -20,8 +21,7 @@ import { prepareChainBoneDemand } from "./prepareChainBoneDemand";
  * The geometry is the chain's rig constants for a limb prepared once, or the
  * articulation-free frames one source pose places for a one-shot fit; either
  * way nothing here reads a pose, a goal or a target. The demands compute only
- * the requested bones and their ancestors where the caller holds the rig's
- * immutable pose resolution, and full forward kinematics otherwise.
+ * the requested bones and their ancestors on both prepared and raw rigs.
  *
  * @param props The rig, the chain and its merged clinical tables.
  * @param poseResolution The rig's immutable pose resolution, where held.
@@ -45,8 +45,11 @@ export function prepareChainFitStage(
     plantingPrepareChainRigConstants(props, geometry);
   return {
     constants,
+    candidate: geometry?.lowerDomain.constraint?.abduction === null
+      ? prepareHingedCandidateModel(props, geometry, constants)
+      : undefined,
     swivel:
-      geometry === null
+      geometry === null || geometry.lowerDomain.constraint?.abduction !== null
         ? null
         : AutoMovieEngineHingedArmSwivel.prepare({
             midOffset: geometry.lowerOffset,

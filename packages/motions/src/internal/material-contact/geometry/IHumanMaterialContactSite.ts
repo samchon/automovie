@@ -1,5 +1,9 @@
 import type { AutoMovieEnginePhysics } from "@automovie/engine";
-import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
 
@@ -20,5 +24,5 @@ export interface IHumanMaterialContactSite {
   /**
    * The face's origin, rotation and fixed finite perimeter at `t`.
    */
-  at(t: number): IHumanMaterialContactFace;
+  at(t: number): IAutoMovieResult<IHumanMaterialContactFace, IAutoMovieMotionError, IHumanMaterialContactFace | null>;
 }

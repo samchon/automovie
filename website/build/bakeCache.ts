@@ -2,9 +2,9 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import { SCENE_FPS } from "@automovie/gallery";
 import type { IPlaygroundComposition } from "@automovie/gallery";
 import type { checkSceneTakes } from "@automovie/gallery/checks";
+import { digestBakeFiles } from "../src/baked/digestBakeFiles";
 
 const SITE: string = path.resolve(__dirname, "..");
 
@@ -29,7 +29,7 @@ const SOURCES: readonly string[] = [
 ];
 
 /** Bump to recompute every take when what is stored changes. */
-const VERSION: string = "2";
+const VERSION: string = "3";
 
 /**
  * The entry modules of what a worker computes and stores. Their loaded closure
@@ -70,77 +70,87 @@ export namespace bakeCache {
   /** The folder of verified results, which CI keeps between runs. */
   export const RESULTS: string = path.join(DIRECTORY, "results");
 
+  /** Verdicts for completed scene checks outside the bake's take roster. */
+  export const SCENE_CHECKS: string = path.join(DIRECTORY, "scene-checks");
+
   /**
-   * Hash the runtime, the source trees and the computation's loaded modules, in
-   * a stable order. Installed packages are identified by the lockfile.
-   *
-   * @returns The hex digest every take key starts from.
+   * Bind the source tree before the runner loads its catalog and checks. The
+   * loaded modules will identify the actual cache keys, but a later file hash
+   * alone cannot tell if the parent loaded the previous version of a module.
    */
-  export function fingerprint(): string {
-    const files: Set<string> = new Set();
-    for (const source of SOURCES) {
-      const root: string = path.join(SITE, source);
-      if (fs.statSync(root).isDirectory()) {
-        for (const file of fs.readdirSync(root, { recursive: true })) {
-          const full: string = path.join(root, String(file));
-          if (fs.statSync(full).isFile()) files.add(full);
-        }
-      } else files.add(root);
-    }
-    for (const entry of ENTRIES)
-      // Without the module graph the closure is unknown, so every package and
-      // site source counts.
-      if (closure(entry, files) === false)
-        for (const root of [
-          path.join(SITE, "src"),
-          path.join(SITE, "../gallery/src"),
-          path.join(SITE, "../packages"),
-        ])
-          tree(root, files);
-    return digest(`${VERSION}\0${process.version}\0`, files);
+  export function loadDigest(): string {
+    return digestBakeFiles(
+      [{ prefix: LOAD_PREFIX, files: sources([...SOURCES, ...LOAD]) }],
+      read,
+    )[0]!;
+  }
+
+  /** Source digests that bind take and verdict keys to one snapshot. */
+  export interface IInputs {
+    sources: string;
+    checks: string;
+  }
+
+  /** Read overlapping source trees and loaded modules once per selection. */
+  export function select(initial: string): IInputs {
+    const takes: Set<string> = sources(SOURCES);
+    const loaded: Set<string> = sources(LOAD, new Set(takes));
+    const judges: Set<string> = new Set();
+    includeModules(ENTRIES, takes, ["src", "../gallery/src", "../packages"]);
+    includeModules(CHECKS, judges, [
+      "build",
+      "src",
+      "../gallery/src",
+      "../packages",
+    ]);
+    const [current, fingerprint, checks]: string[] = digestBakeFiles(
+      [
+        { prefix: LOAD_PREFIX, files: loaded },
+        { prefix: `${VERSION}\0${process.version}\0`, files: takes },
+        { prefix: `checks\0${process.version}\0`, files: judges },
+      ],
+      read,
+    );
+    assertLoaded(initial, current!);
+    return { sources: fingerprint!, checks: checks! };
+  }
+
+  /** Reject source changes during loading, computation or publication. */
+  export function assertLoaded(
+    initial: string,
+    current: string = loadDigest(),
+  ): void {
+    if (current !== initial)
+      throw new Error("Gallery sources changed while verification loaded its inputs");
   }
 
   /**
    * The key a take is kept under: the fingerprint, the scene rate and the whole
    * composition.
    *
-   * @param fingerprint What `fingerprint` returned.
+   * @param fingerprint The selected take sources.
    * @param composition What the take performs.
+   * @param fps The take's sampling rate.
    * @returns The hex key.
    */
   export function take(
     fingerprint: string,
     composition: IPlaygroundComposition,
+    fps: number,
   ): string {
     return crypto
       .createHash("sha256")
       .update(fingerprint)
-      .update(String(SCENE_FPS))
+      .update(String(fps))
       .update(JSON.stringify(composition))
       .digest("hex");
   }
 
-  /**
-   * Hash the named scene checks' loaded modules: every reader, the playing of a
-   * take and the packages they reach. A changed check never reads a verdict an
-   * older check gave.
-   *
-   * @returns The hex digest every check key includes.
-   */
-  export function checks(): string {
-    const files: Set<string> = new Set();
-    for (const entry of CHECKS)
-      // Without the module graph the closure is unknown, so every build,
-      // package and site source counts.
-      if (closure(entry, files) === false)
-        for (const root of [
-          path.join(SITE, "build"),
-          path.join(SITE, "src"),
-          path.join(SITE, "../gallery/src"),
-          path.join(SITE, "../packages"),
-        ])
-          tree(root, files);
-    return digest(`checks\0${process.version}\0`, files);
+  /** Reject conclusions filed after a worker could have loaded different inputs. */
+  export function assertCurrent(initial: string, selected: IInputs): void {
+    const current: IInputs = select(initial);
+    if (current.sources !== selected.sources || current.checks !== selected.checks)
+      throw new Error("Gallery sources changed after verification selected its inputs");
   }
 
   /**
@@ -149,7 +159,7 @@ export namespace bakeCache {
    * selects the readers and names the take in every reason.
    *
    * @param take What `take` returned for the take's composition.
-   * @param checks What `checks` returned.
+   * @param checks The selected verdict sources.
    * @param job The take's place in its scene.
    * @returns The hex key.
    */
@@ -187,15 +197,33 @@ export namespace bakeCache {
   }
 }
 
-/*
- * Add an entry's loaded closure, or report that the entry is not loaded. Node
- * records a cached module as a child of each later importer, so the walk from
- * an entry reaches its whole static closure.
- */
-function closure(entry: string, files: Set<string>): boolean {
-  const loaded: NodeJS.Module | undefined = require.cache[entry];
-  if (loaded === undefined) return false;
-  const stack: NodeJS.Module[] = [loaded];
+const LOAD: readonly string[] = ["build", "src/baked", "src/motions"];
+const LOAD_PREFIX: string = "gallery-load\0";
+
+function sources(
+  roots: readonly string[],
+  files: Set<string> = new Set(),
+): Set<string> {
+  for (const source of roots) {
+    const root: string = path.join(SITE, source);
+    if (fs.statSync(root).isDirectory()) tree(root, files);
+    else files.add(relative(root));
+  }
+  return files;
+}
+
+/** Keep the entire fallback tree if the loaded graph misses an entry. */
+function includeModules(
+  entries: readonly string[],
+  files: Set<string>,
+  fallback: readonly string[],
+): void {
+  const stack: NodeJS.Module[] = [];
+  for (const entry of entries) {
+    const loaded: NodeJS.Module | undefined = require.cache[entry];
+    if (loaded !== undefined) stack.push(loaded);
+  }
+  if (stack.length !== entries.length) sources(fallback, files);
   const seen: Set<NodeJS.Module> = new Set();
   while (stack.length !== 0) {
     const node: NodeJS.Module = stack.pop()!;
@@ -205,37 +233,34 @@ function closure(entry: string, files: Set<string>): boolean {
     )
       continue;
     seen.add(node);
-    files.add(node.filename);
+    files.add(relative(node.filename));
     stack.push(...node.children);
   }
-  return true;
 }
 
-/* Add every file under a folder outside installed packages. */
+/* Add production files. Loaded test helpers still count through `includeModules`. */
 function tree(root: string, files: Set<string>): void {
-  for (const file of fs.readdirSync(root, { recursive: true })) {
-    const full: string = path.join(root, String(file));
-    if (
-      !full.includes(`${path.sep}node_modules${path.sep}`) &&
-      fs.statSync(full).isFile()
+  for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
+    const full: string = path.join(root, entry.name);
+    if (entry.isDirectory()) {
+      if (
+        entry.name === "node_modules" ||
+        (entry.name === "test" && path.basename(root) === "internal")
+      )
+        continue;
+      tree(full, files);
+    } else if (
+      !/\.test\.tsx?$/u.test(entry.name) &&
+      (entry.isFile() || (entry.isSymbolicLink() && fs.statSync(full).isFile()))
     )
-      files.add(full);
+      files.add(relative(full));
   }
 }
 
-/* Hash the files by their site-relative names in code-unit order. */
-function digest(prefix: string, files: ReadonlySet<string>): string {
-  const hash: crypto.Hash = crypto.createHash("sha256");
-  hash.update(prefix);
-  const names: string[] = [...files]
-    .map((file: string): string =>
-      path.relative(SITE, file).replaceAll("\\", "/"),
-    )
-    .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0));
-  for (const name of names) {
-    const bytes: Buffer = fs.readFileSync(path.join(SITE, name));
-    hash.update(`${name}\0${bytes.byteLength}\0`);
-    hash.update(bytes);
-  }
-  return hash.digest("hex");
+function relative(file: string): string {
+  return path.relative(SITE, file).replaceAll("\\", "/");
+}
+
+function read(name: string): Buffer {
+  return fs.readFileSync(path.join(SITE, name));
 }

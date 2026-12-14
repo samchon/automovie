@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPerformerReader,
@@ -10,6 +11,7 @@ import type {
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import { HUMAN_PERFORMANCE_PROP_MATERIAL } from "../material-contact/site/HUMAN_PERFORMANCE_PROP_MATERIAL";
 import type { IHumanPerformancePropMaterialReader } from "../material-contact/site/IHumanPerformancePropMaterialReader";
+import { locateHumanObjectFinding } from "../object-articulation/locateHumanObjectFinding";
 import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import type { IHumanClearanceSubjectReader } from "./IHumanClearanceSubjectReader";
 import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
@@ -23,55 +25,78 @@ import { prepareHumanClearanceSubjectsEntityMissing as missing } from "./prepare
 export function prepareHumanClearanceSubjectsEntity(
   context: IAutoMovieMotionHumanActionContext,
   id: string,
-): IHumanClearanceSubjectReader {
+): IHumanClearanceSubjectReader | undefined {
   const performer: IAutoMovieMotionHumanPerformerReader | undefined =
     humanClearanceSubjectsPerformerOf(context, id);
   if (performer !== undefined) {
-    const { bones, segments } = performer.body.colliders;
+    const { bones, segments }: typeof performer.body.colliders = performer.body.colliders;
+    if (segments.length === 0) return undefined;
     const place: ReturnType<typeof prepareHumanColliderPlacementPlace> =
-      prepareHumanColliderPlacementPlace(segments, (_, index): number => index);
+      prepareHumanColliderPlacementPlace(
+        segments,
+        (_: IAutoMovieMotionHumanColliders.ISegment, index: number): number => index,
+      );
     const readBones: ReturnType<IAutoMovieMotionHumanPerformerReader["prepareBones"]> =
       performer.prepareBones(bones);
     return {
       profile: segments,
-      read: (t: number): IHumanClearanceSubjectsLaid => ({
-        clear: place(readBones(t)),
-        external: [],
-      }),
+      read: (t: number): ReturnType<IHumanClearanceSubjectReader["read"]> => {
+        const clear: IHumanClearanceSubjectsLaid["clear"] = place(readBones(t));
+        return clear.length === 0
+          ? missing(id, context.subject, t)
+          : { success: true, value: { clear, external: [] } };
+      },
     };
   }
   const prop: IHumanPerformancePropMaterialReader | undefined =
     readHumanFrameProp(context, id);
-  if (prop === undefined) throw missing(id);
+  if (prop === undefined) return undefined;
   const rest: readonly IAutoMoviePhysicalShape[] | undefined = prop.prop.shapes;
   const fixed: boolean =
     prop.snapshot === undefined ||
     prop[HUMAN_PERFORMANCE_PROP_MATERIAL]?.fixed === true;
   function prepareShapes(
-    shapes: readonly IAutoMoviePhysicalShape[] | undefined,
+    shapes: readonly IAutoMoviePhysicalShape[],
   ): readonly Omit<IAutoMovieMotionHumanColliders.IExternal, "pose">[] {
-    if (shapes === undefined || shapes.length === 0) throw missing(id);
     return shapes.map(
       (
         shape: IAutoMoviePhysicalShape,
       ): Omit<IAutoMovieMotionHumanColliders.IExternal, "pose"> => ({
-      subject: id,
-      part: shape.id,
-      shapes: [shape],
-    }));
+        subject: id,
+        part: shape.id,
+        shapes: [shape],
+      }),
+    );
   }
+  if (fixed && !rest?.length) return undefined;
   const profile:
     | readonly Omit<IAutoMovieMotionHumanColliders.IExternal, "pose">[]
-    | undefined = fixed ? prepareShapes(rest) : undefined;
+    | undefined = fixed ? prepareShapes(rest!) : undefined;
   return {
     ...(profile === undefined ? {} : { profile }),
-    read: (t: number): IHumanClearanceSubjectsLaid => {
+    read: (t: number): ReturnType<IHumanClearanceSubjectReader["read"]> => {
       const snapshot: IAutoMovieMotionHumanPropReader.ISnapshot | undefined =
         fixed ? undefined : prop.snapshot?.(t);
+      const shapes: readonly IAutoMoviePhysicalShape[] | undefined = snapshot === undefined ? rest : snapshot.posed.shapes;
+      // Articulation can leave a measurable constrained pose. A query
+      // returns that measurement with the error, while an arm cannot
+      // certify its placement against a refused prop state.
+      const errors: IAutoMovieMotionError[] = [];
+      const warnings: IAutoMovieMotionError[] = [];
+      for (const finding of snapshot?.diagnostics ?? [])
+        (finding.severity === "error" ? errors : warnings).push(
+          locateHumanObjectFinding(finding, t),
+        );
+      const notices: Pick<ReturnType<IHumanClearanceSubjectReader["read"]>, "warnings"> =
+        warnings.length === 0 ? {} : { warnings };
+      if (profile === undefined && !shapes?.length) {
+        errors.push(...missing(id, context.subject, t).errors);
+        return { success: false, value: null, errors, ...notices };
+      }
       const rows: readonly Omit<IAutoMovieMotionHumanColliders.IExternal, "pose">[] =
-        profile ?? prepareShapes(snapshot?.posed.shapes ?? rest);
+        profile ?? prepareShapes(shapes!);
       const pose: IAutoMovieRigidTransform = snapshot?.frame ?? prop.frame(t);
-      return {
+      const value: IHumanClearanceSubjectsLaid = {
         clear: [],
         external: rows.map(
           (
@@ -79,6 +104,9 @@ export function prepareHumanClearanceSubjectsEntity(
           ): IAutoMovieMotionHumanColliders.IExternal => ({ ...row, pose }),
         ),
       };
+      return errors.length === 0
+        ? { success: true, value, ...notices }
+        : { success: false, value, errors, ...notices };
     },
   };
 }

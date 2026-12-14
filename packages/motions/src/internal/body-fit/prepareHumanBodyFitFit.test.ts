@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanJacobian,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalShape,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieResolvedBones,
@@ -19,6 +20,10 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { HUMAN_BODY_FIT_TOLERANCE } from "./HUMAN_BODY_FIT_TOLERANCE";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
+import type { IHumanBodyFitExterior } from "./exterior/IHumanBodyFitExterior";
+import type { IHumanFitExteriorPair } from "./exterior/IHumanFitExteriorPair";
+import { prepareHumanBodyFitExterior } from "./exterior/prepareHumanBodyFitExterior";
 import { prepareHumanBodyFitFit } from "./prepareHumanBodyFitFit";
 
 /** The left arm's clinical angles: the only variables the fit moves. */
@@ -49,6 +54,60 @@ describe("prepareHumanBodyFitFit", async () => {
   const wrist: IAutoMovieVector3 = rest[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
   const fit = (goal?: IAutoMovieVector3): IAutoMovieMotionHumanBodyFitTypes.IResult =>
     readFit({ posture: standing, targets: goal === undefined ? [] : [{ bone: "leftHand", goal }] });
+
+  test("a common support translation only reads the start and its correction", (): void => {
+    let reads: number = 0;
+    const counted: IAutoMovieMotionHumanBody = {
+      ...body,
+      poseResolution: {
+        ...body.poseResolution,
+        resolveMap: (pose: IAutoMoviePose): IAutoMovieResolvedBones => {
+          ++reads;
+          return body.poseResolution.resolveMap(pose);
+        },
+      },
+    };
+    const translate: ReturnType<typeof prepareHumanBodyFitFit> = prepareHumanBodyFitFit(
+      { body: counted, variables: [{ kind: "place", axis: "x" }] },
+      undefined,
+      "support",
+    );
+    for (const offset of [1 / 8, -1 / 8]) {
+      const before: number = reads;
+      const result: IAutoMovieMotionHumanBodyFitTypes.IResult = translate({
+        posture: standing,
+        targets: (["leftHand", "rightHand"] as const).map((bone: "leftHand" | "rightHand"): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
+          const at: IAutoMovieVector3 = rest[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+          return { bone, goal: { ...at, x: at.x + offset } };
+        }),
+      });
+      assert.ok(result.feasible);
+      assert.ok(nclose(result.posture.root.x, offset, HUMAN_BODY_FIT_TOLERANCE));
+      // A common horizontal displacement is one rigid degree of freedom.
+      assert.ok(reads - before <= 2, `read the full body ${reads - before} times`);
+    }
+  });
+
+  test("a translated set of handles preserves free arm angles", (): void => {
+    const translate: ReturnType<typeof prepareHumanBodyFitFit> = prepareHumanBodyFitFit(
+      { body, variables: [{ kind: "place", axis: "x" }, { kind: "place", axis: "z" }, ...ARM] },
+      undefined,
+      "support",
+    );
+    const result: IAutoMovieMotionHumanBodyFitTypes.IResult = translate({
+      posture: standing,
+      targets: (["leftHand", "rightHand"] as const).map(
+        (bone: "leftHand" | "rightHand"): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
+          const at: IAutoMovieVector3 = rest[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+          return { bone, goal: { ...at, x: at.x + 0.125, z: at.z - 0.0625 } };
+        },
+      ),
+    });
+    assert.ok(result.feasible);
+    assert.ok(Math.abs(result.posture.root.x - 0.125) < 1e-12);
+    assert.ok(Math.abs(result.posture.root.z + 0.0625) < 1e-12);
+    assert.deepEqual(result.posture.joints.leftUpperArm, standing.joints.leftUpperArm);
+  });
 
   test("keeps the preferred posture, feasible, with no target", () => {
     const still: IAutoMovieMotionHumanBodyFitTypes.IResult = fit();
@@ -118,8 +177,8 @@ describe("prepareHumanBodyFitFit balance forms", async () => {
 describe("prepareHumanBodyFitFit exterior", async () => {
   const RADIUS: number = 1 / 8;
   const ROUNDOFF: number = 1e-12;
-  // SCO's 0.0001 mm constraint accuracy, metres.
-  const REQUIRED_CONTACT_PRECISION: number = 1e-7;
+  // sco's constraint tolerance, metres: trajopt's 1e-4 m (0.1 mm in the fit's millimetre rows).
+  const REQUIRED_CONTACT_PRECISION: number = 1e-4;
   const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
   const SPHERE: IAutoMoviePhysicalShape = {
@@ -156,12 +215,63 @@ describe("prepareHumanBodyFitFit exterior", async () => {
     rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
   };
 
+  test("increases an explicit soft price until a reachable translation holds", (): void => {
+    // At 0.25 m the pull's slope is 10,000 x 0.25 / 1,000 = 2.5 per mm.
+    // A price of 0.1 alone stops at 0.01 m. The penalty loop can exceed
+    // 2.5 without changing the relative price of the goal.
+    const goal: IAutoMovieVector3 = { ...hip, x: hip.x + 0.25 };
+    const fit: IAutoMovieMotionHumanBodyFitTypes.IResult = prepareHumanBodyFitFit({
+      body,
+      variables: [{ kind: "place", axis: "x" }],
+    })({ posture, targets: [{ bone: "hips", goal, price: 0.1 }] });
+    assert.ok(fit.feasible && fit.converged);
+    assert.ok(nclose(hipOf(body, fit.posture).x, goal.x, HUMAN_BODY_FIT_TOLERANCE));
+  });
+
+  test("linearises a fixed contact once across penalties and reads the next pose afresh", (): void => {
+    // Two spheres overlap by one millimetre. Turning the head cannot
+    // change this gap, so all penalties refer to one exact reading.
+    const overlap: number = 0.001;
+    const obstacle: IAutoMovieVector3 = { ...hip, x: hip.x + 2 * RADIUS - overlap };
+    const source: IHumanBodyFitExterior = requireMotionValue(
+      prepareHumanBodyFitExterior(body, surrounding(obstacle)),
+    );
+    let derivatives: number = 0;
+    const readFit: ReturnType<typeof prepareHumanBodyFitFit> = prepareHumanBodyFitFit(
+      { body, variables: [{ kind: "angle", bone: "head", axis: 0 }] },
+      {
+        bones: source.bones,
+        read: (bones: IAutoMovieResolvedBones): IHumanFitExteriorPair[] =>
+          source.read(bones).map((pair: IHumanFitExteriorPair): IHumanFitExteriorPair => ({
+            ...pair,
+            get segment(): number {
+              ++derivatives;
+              return pair.segment;
+            },
+          })),
+      },
+    );
+    const fixed: IAutoMovieMotionHumanBodyFitTypes.IResult = readFit({ posture });
+    assert.equal(fixed.reason, "penaltyIterationLimit");
+    assert.ok(!fixed.feasible);
+    assert.ok(nclose(fixed.exterior!.separation, -overlap, ROUNDOFF));
+    assert.equal(derivatives, 1);
+    const clear: IAutoMovieMotionHumanBodyFitTypes.IResult = readFit({
+      posture: { ...posture, root: { ...posture.root, x: -2 * overlap } },
+    });
+    assert.ok(clear.feasible && clear.converged);
+    assert.ok(nclose(clear.exterior!.separation, overlap, ROUNDOFF));
+    // The preferred pose has zero pull and no contact violation. Its
+    // optimality follows from the exact reading without a derivative.
+    assert.equal(derivatives, 1);
+  });
+
   test("moves the root outward to the physical boundary of an overlapping obstacle", () => {
     const separation: number = 3 / 16;
     const fitted: IAutoMovieMotionHumanBodyFitTypes.IResult = prepareHumanBodyFitFit({
       body,
       variables: [{ kind: "place", axis: "x" }],
-    })({ posture, exterior: surrounding({ ...hip, x: hip.x + separation }) });
+    }, requireMotionValue(prepareHumanBodyFitExterior(body, surrounding({ ...hip, x: hip.x + separation }))))({ posture });
     assert.ok(nclose(fitted.posture.root.x, -1 / 16, HUMAN_BODY_FIT_TOLERANCE));
     assert.equal(fitted.exteriorContacts, undefined);
     assert.equal(fitted.feasible, separation - fitted.posture.root.x - 2 * RADIUS >= 0);
@@ -170,10 +280,10 @@ describe("prepareHumanBodyFitFit exterior", async () => {
   test("admits an exact touch and refuses a penetration inside the old row band when no variable moves the hips", () => {
     const overlap: number = HUMAN_BODY_FIT_TOLERANCE / 8;
     const held = (gap: number): IAutoMovieMotionHumanBodyFitTypes.IResult =>
-      prepareHumanBodyFitFit({ body, variables: [{ kind: "angle", bone: "head", axis: 0 }] })({
-        posture,
-        exterior: surrounding({ ...hip, x: hip.x + 2 * RADIUS + gap }),
-      });
+      prepareHumanBodyFitFit(
+        { body, variables: [{ kind: "angle", bone: "head", axis: 0 }] },
+        requireMotionValue(prepareHumanBodyFitExterior(body, surrounding({ ...hip, x: hip.x + 2 * RADIUS + gap }))),
+      )({ posture });
     const touching: IAutoMovieMotionHumanBodyFitTypes.IResult = held(0);
     assert.ok(touching.feasible);
     assert.equal(touching.exterior?.separation, 0);
@@ -243,10 +353,10 @@ describe("prepareHumanBodyFitFit exterior", async () => {
     const heldFit = (
       obstacles: IAutoMovieMotionHumanBodyFitTypes.IExterior["obstacles"],
     ): IAutoMovieMotionHumanBodyFitTypes.IResult =>
-      prepareHumanBodyFitFit({ body: turnedBody, variables: [{ kind: "angle", bone: "head", axis: 0 }] })({
-        posture: turned,
-        exterior: { ...tangent, obstacles, contacts: [group] },
-      });
+      prepareHumanBodyFitFit(
+        { body: turnedBody, variables: [{ kind: "angle", bone: "head", axis: 0 }] },
+        requireMotionValue(prepareHumanBodyFitExterior(turnedBody, { ...tangent, obstacles, contacts: [group] })),
+      )({ posture: turned });
     const matches: IAutoMovieMotionHumanBodyFitTypes.IResult = heldFit(tangent.obstacles);
     const witness = matches.exteriorContacts?.[0];
     assert.ok(matches.feasible);

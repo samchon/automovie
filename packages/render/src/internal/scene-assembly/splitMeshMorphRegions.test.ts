@@ -92,10 +92,12 @@ function drawn(
   channel: "position" | "normal",
   index: number,
 ): number[] {
-  const geometry: ReturnType<typeof buildGeometry> = buildGeometry({
+  const built = buildGeometry({
     type: "mesh",
     mesh: piece,
   });
+  assert.ok(built.success);
+  const geometry: THREE.BufferGeometry = built.value;
   try {
     return Array.from(geometry.morphAttributes[channel]![index]!.array);
   } finally {
@@ -217,7 +219,9 @@ describe("splitMeshMorphRegions", (): void => {
     try {
       for (const piece of pieces.slice(1)) {
         const source: number[] = sourcesOf(piece);
-        const geometry: THREE.BufferGeometry = buildGeometry({ type: "mesh", mesh: piece });
+        const built = buildGeometry({ type: "mesh", mesh: piece });
+        assert.ok(built.success);
+        const geometry: THREE.BufferGeometry = built.value;
         try {
           const drawn: THREE.Mesh = new THREE.Mesh(geometry, material);
           function check(near: number, far: number): void {
@@ -262,7 +266,9 @@ describe("splitMeshMorphRegions", (): void => {
     let seam: number = 0;
     for (const piece of pieces) {
       if (!piece.targets) continue;
-      const geometry: THREE.BufferGeometry = buildGeometry({ type: "mesh", mesh: piece });
+      const built = buildGeometry({ type: "mesh", mesh: piece });
+      assert.ok(built.success);
+      const geometry: THREE.BufferGeometry = built.value;
       try {
         for (const [i, vertex] of sourcesOf(piece).entries()) {
           const z: number = vertex === 0 ? 1 : vertex === 4 ? 2 : vertex === 6 ? 3 : vertex === 11 ? 4 : 0;
@@ -315,7 +321,9 @@ describe("splitMeshMorphRegions", (): void => {
     assert.equal(pieces[2]!.targets![0]!.name, "b");
     assert.equal(pieces[1]!.targets![0]!.normals, null);
     assert.equal(pieces[2]!.targets![0]!.normals, null);
-    const geometry: THREE.BufferGeometry = buildGeometry({ type: "mesh", mesh: pieces[2]! });
+    const built = buildGeometry({ type: "mesh", mesh: pieces[2]! });
+    assert.ok(built.success);
+    const geometry: THREE.BufferGeometry = built.value;
     const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
     try {
       const right: THREE.Mesh = new THREE.Mesh(geometry, material);

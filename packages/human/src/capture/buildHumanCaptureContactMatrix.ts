@@ -174,7 +174,7 @@ export function buildHumanCaptureContactMatrix(input: {
       expressionWeights: pose.expression,
     });
     if (!update.success)
-      throw new Error(`Contact pose ${pose.name}: ${update.reason}`);
+      throw new Error(`Contact pose ${pose.name}: ${update.errors.map((e) => e.reason).join("; ")}`);
     const positions: Float64Array = contact.place(probe);
     const placement: number = performance.now() - start;
     const measurement: IHumanSelfContactMeasurement =

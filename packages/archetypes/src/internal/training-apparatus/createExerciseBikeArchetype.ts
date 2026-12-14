@@ -1,11 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeExerciseBike } from "../../gym/AutoMovieArchetypeExerciseBike";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { EXERCISE_BIKE_BANDS } from "./EXERCISE_BIKE_BANDS";
 import { EXERCISE_BIKE_BRACKET } from "./EXERCISE_BIKE_BRACKET";
 import { EXERCISE_BIKE_FOOTPRINT } from "./EXERCISE_BIKE_FOOTPRINT";
@@ -25,19 +29,22 @@ import { EXERCISE_BIKE_UNITS } from "./EXERCISE_BIKE_UNITS";
 export function createExerciseBikeArchetype(
   params: AutoMovieArchetypeExerciseBike.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeExerciseBike.Affordance,
   AutoMovieArchetypeExerciseBike.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeExerciseBike.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeExerciseBike.Dimension>(
       "exerciseBike",
       EXERCISE_BIKE_UNITS,
       seed,
       params,
+      errors,
     );
   const d: Record<AutoMovieArchetypeExerciseBike.Dimension, number> =
     draw.dimensions(EXERCISE_BIKE_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeExerciseBike.Affordance,
     AutoMovieArchetypeExerciseBike.Dimension
@@ -207,5 +214,5 @@ export function createExerciseBikeArchetype(
       rides: "crank",
     });
   }
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

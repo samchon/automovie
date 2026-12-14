@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieExpression } from "@automovie/interface";
@@ -5,6 +6,28 @@ import type { IAutoMovieExpression } from "@automovie/interface";
 import { prepareInterpolateExpression } from "./prepareInterpolateExpression";
 
 describe("prepareInterpolateExpression", () => {
+  test("binds intensity at preparation and admits a changed key on the next preparation", () => {
+    let reads: number = 0;
+    let intensity: number = 1;
+    const key: IAutoMovieExpression = {
+      preset: "happy",
+      get intensity(): number {
+        ++reads;
+        return intensity;
+      },
+      blendshapes: null,
+    };
+    const first: ReturnType<typeof prepareInterpolateExpression> =
+      prepareInterpolateExpression(key, null);
+    intensity = 0.5;
+    const second: ReturnType<typeof prepareInterpolateExpression> =
+      prepareInterpolateExpression(key, null);
+    assert.ok(nclose(first(0.75)!.intensity, 0.25, 1e-15));
+    assert.ok(nclose(second(0.5)!.intensity, 0.25, 1e-15));
+    assert.ok(nclose(first(0.25)!.intensity, 0.75, 1e-15));
+    assert.equal(reads, 2);
+  });
+
   const happy: IAutoMovieExpression = { preset: "happy", intensity: 0.8, blendshapes: null };
 
   test("ramps an expression in from neutral and out to it", () => {

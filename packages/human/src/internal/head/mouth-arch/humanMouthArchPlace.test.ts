@@ -9,10 +9,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanMouthConstruction,
   IAutoMovieHumanToothPlacement,
-  IAutoMovieLoftViewRead,
-  IAutoMovieLoftViewSource,
   IAutoMovieQuarters,
-  IAutoMovieResult,
   IAutoMovieViewPart,
   IAutoMovieViewSection,
 } from "@automovie/interface";
@@ -82,13 +79,13 @@ function plane(
  */
 function reach(tooth: IAutoMovieHumanToothPlacement, direction: [number, number]): number {
   const crown: IHumanToothCrownSections = humanToothCrownSections(tooth);
-  const prepared: IAutoMovieLoftViewSource.IResult | null = AutoMovieEngineLoftViewSource.create(
+  const prepared = AutoMovieEngineLoftViewSource.create(
     humanToothCrown(tooth, crown, 1),
   );
-  assert.ok(prepared?.source, `${tooth.name} has no loft source`);
+  assert.ok(prepared !== null && prepared.success, `${tooth.name} has no loft source`);
   const station: number = HUMAN_MOUTH_PRIOR_GINGIVA / 2 + humanMouthArchContact(tooth.crown);
-  const sample: IAutoMovieResult<IAutoMovieLoftViewRead.IValues> = AutoMovieEngineLoftViewRead.values(
-    prepared.source,
+  const sample = AutoMovieEngineLoftViewRead.values(
+    prepared.value,
     station,
   );
   assert.ok(sample.success);
@@ -128,8 +125,8 @@ function reach(tooth: IAutoMovieHumanToothPlacement, direction: [number, number]
 function surface(tooth: IAutoMovieHumanToothPlacement): AutoMovieVector3Tuple[] {
   const crown: IHumanToothCrownSections = humanToothCrownSections(tooth);
   const part: IAutoMovieViewPart = humanToothCrown(tooth, crown, 1);
-  const prepared: IAutoMovieLoftViewSource.IResult | null = AutoMovieEngineLoftViewSource.create(part);
-  assert.ok(prepared?.source, `${tooth.name} has no loft source`);
+  const prepared = AutoMovieEngineLoftViewSource.create(part);
+  assert.ok(prepared !== null && prepared.success, `${tooth.name} has no loft source`);
   const origin: AutoMovieVector3Tuple = Vector.combine([
     [1, tooth.neck],
     [-HUMAN_MOUTH_PRIOR_GINGIVA / 2, crown.axis],
@@ -139,8 +136,8 @@ function surface(tooth: IAutoMovieHumanToothPlacement): AutoMovieVector3Tuple[] 
   const points: AutoMovieVector3Tuple[] = [];
   for (let j: number = 1; j < n; ++j) {
     const station: number = (j * height) / n;
-    const sample: IAutoMovieResult<IAutoMovieLoftViewRead.IValues> =
-      AutoMovieEngineLoftViewRead.values(prepared.source, station);
+    const sample =
+      AutoMovieEngineLoftViewRead.values(prepared.value, station);
     assert.ok(sample.success);
     const section: IAutoMovieViewSection.ISection = AutoMovieEngineViewSection.bare(
       { extents: sample.value.extents as IAutoMovieQuarters<number> },

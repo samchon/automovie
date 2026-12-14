@@ -12,8 +12,8 @@ import type { IHingedEnd } from "./IHingedEnd";
  * rig.
  */
 export function prepareHingedEnd(
-  source: Omit<IAutoMovieFitChainToTargetProps, "target">,
-  rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
+  source: Pick<IAutoMovieFitChainToTargetProps, "chain" | "restFrames">,
+  rig: Pick<AutoMovieEngineMotionKinematics.IHingedChainFitRig, "basis" | "bone" | "effectorRestInverse">,
 ): IHingedEnd {
   const effector: AutoMovieHumanoidBone = source.chain.effector;
   return {

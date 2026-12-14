@@ -1,15 +1,14 @@
 import type {
   IAutoMovieClip,
-  IAutoMovieClipChannelGate,
   IAutoMovieClipShapeFault,
   IAutoMovieClipTrackShapeFaults,
+  IAutoMovieConstraintValidation,
   IAutoMovieConstraintViolation,
   IAutoMovieDiagnostic,
   IAutoMovieShotContract,
   IAutoMovieValidateContinuity,
   IAutoMovieValidateFormationSlotMotions,
   IAutoMovieValidateMotion,
-  IAutoMovieValidation,
 } from "@automovie/interface";
 
 import { clipTrackShapeFaults as internalClipTrackShapeFaults } from "../internal/motion-validation/clipTrackShapeFaults";
@@ -27,7 +26,7 @@ export namespace AutoMovieEngineMotionValidation {
    */
   export function validateMotion(
     props: IAutoMovieValidateMotion.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return internalValidateMotion(props);
   }
 
@@ -37,7 +36,7 @@ export namespace AutoMovieEngineMotionValidation {
    */
   export function validateContinuity(
     props: IAutoMovieValidateContinuity.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return internalValidateContinuity(props);
   }
 
@@ -49,7 +48,7 @@ export namespace AutoMovieEngineMotionValidation {
     clip: IAutoMovieClip,
     path: string,
     violations: IAutoMovieConstraintViolation[],
-    channelGate: IAutoMovieClipChannelGate = validateHonorableChannel,
+    channelGate = validateHonorableChannel,
   ): void {
     internalValidateClipArtifact(clip, path, violations, channelGate);
   }

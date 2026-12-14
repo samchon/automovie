@@ -1,4 +1,5 @@
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
+import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieMotionCycle } from "./IAutoMovieMotionCycle";
 import type { IAutoMovieMotionFrameSample } from "./IAutoMovieMotionFrameSample";
 import type { IAutoMovieMotionPose } from "./IAutoMovieMotionPose";
@@ -33,6 +34,15 @@ export interface IAutoMovieMotionEntityPlan<Link extends string = string> {
    * @returns The pose.
    */
   pose(t: number): IAutoMovieMotionPose<Link>;
+
+  /**
+   * The entity's root rigid transform at a film second, matching `pose(t).root`
+   * without computing unrequested joint channels.
+   *
+   * @param t Film seconds.
+   * @returns The root transform.
+   */
+  root?(t: number): IAutoMovieRigidTransform;
 
   /**
    * The root's derivatives at a film second, in closed form where the law has

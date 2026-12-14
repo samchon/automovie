@@ -4,11 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
-import { prepareSmoother } from "../../keyframes/envelopes/prepareSmoother";
+import { prepareMinimumJerk } from "../../keyframes/motion-sampling/prepareMinimumJerk";
 import { GAUSS } from "./GAUSS";
 import { PANELS } from "./PANELS";
 
-const smoothstep: (ratio: number) => number = prepareSmoother();
+const smoothstep: (ratio: number) => number = prepareMinimumJerk().share;
 
 /** Integrate one admitted turn's tangent over an arclength from its start. */
 export function integrate(

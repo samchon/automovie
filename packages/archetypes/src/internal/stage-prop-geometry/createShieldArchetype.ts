@@ -1,11 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeShield } from "../../weapons/AutoMovieArchetypeShield";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IShieldModel } from "./IShieldModel";
 import { SHIELD_BANDS } from "./SHIELD_BANDS";
 import { SHIELD_BOARD } from "./SHIELD_BOARD";
@@ -18,19 +23,23 @@ import { SHIELD_UNITS } from "./SHIELD_UNITS";
 export function createShieldArchetype(
   params: AutoMovieArchetypeShield.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeShield.Affordance,
   AutoMovieArchetypeShield.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeShield.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeShield.Dimension>(
       "shield",
       SHIELD_UNITS,
       seed,
       params,
+      errors,
     );
   const kind: AutoMovieArchetypeShield.Kind = params.kind;
   // A buckler is one of the two Wallace Collection bucklers whole; a round shield has no read model, its bands.
+  if (!Object.hasOwn(SHIELD_BANDS, kind))
+    return refuseArchetypeVariant(draw.archetype, "kind", kind, SHIELD_BANDS);
   const model: IShieldModel = draw.model<AutoMovieArchetypeShield.Model>(
     "model",
     params.model,
@@ -43,6 +52,7 @@ export function createShieldArchetype(
     ),
     ...model.figures,
   };
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeShield.Affordance,
     AutoMovieArchetypeShield.Dimension
@@ -220,5 +230,5 @@ export function createShieldArchetype(
     ),
     extent: null,
   });
-  return builder.build(d.mass!);
+  return { success: true, value: builder.build(d.mass!) };
 }

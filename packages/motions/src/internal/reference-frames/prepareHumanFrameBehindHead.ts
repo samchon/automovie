@@ -6,12 +6,14 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -21,6 +23,7 @@ import { HUMAN_BEHIND_HEAD_OUTSIDE } from "../head-placement/HUMAN_BEHIND_HEAD_O
 import type { IHumanBehindHeadRay } from "../head-placement/IHumanBehindHeadRay";
 import { prepareFingersHumanBehindHead } from "../head-placement/prepareFingersHumanBehindHead";
 import { prepareRayHumanBehindHead } from "../head-placement/prepareRayHumanBehindHead";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { frameHumanSurface } from "./frameHumanSurface";
 import { prepareHumanBoneSurfaceFrame } from "./prepareHumanBoneSurfaceFrame";
 import { prepareHumanPostureBones } from "./prepareHumanPostureBones";
@@ -46,7 +49,7 @@ export function prepareHumanFrameBehindHead(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
   turn: number,
-): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform {
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const region: IAutoMovieHumanoidSurfaces.IFrame = readHumanBodySurfaceFrame(
     body,
@@ -78,7 +81,7 @@ export function prepareHumanFrameBehindHead(
     head: IAutoMovieResolvedBone["worldRotation"],
   ) => (normal: IAutoMovieVector3) => IAutoMovieVector3 =
     prepareFingersHumanBehindHead(side);
-  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform => {
+  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> => {
     const bones: IAutoMovieResolvedBones = posed(posture);
     const nape: IAutoMovieRigidTransform = back(bones[regionIndex]!);
     const head: IAutoMovieResolvedBone = bones[headIndex]!;
@@ -99,10 +102,17 @@ export function prepareHumanFrameBehindHead(
       only(bones),
     )(ray.from, ray.direction, 2 * HUMAN_BEHIND_HEAD_OUTSIDE);
     if (found === undefined)
-      throw new Error(
-        "The body's head has no colliders behind it to lay a palm on",
-      );
+      return refuseHumanMotion({
+        kind: "base",
+        axis: "target.name",
+        value: "behindHead",
+        reason: "The body's head has no colliders behind it to lay a palm on",
+        fix: "choose a body with a head collider or name a supported site",
+      });
     const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(found.normal);
-    return frameHumanSurface(found.point, y, fingers(head.worldRotation)(y));
+    return {
+      success: true,
+      value: frameHumanSurface(found.point, y, fingers(head.worldRotation)(y)),
+    };
   };
 }

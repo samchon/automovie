@@ -20,9 +20,9 @@ export function pinchWrist(
   pinch: IAutoMovieMotionHumanHand.IPinched,
   geometry: IPrepareHumanFastenGeometryHumanFastenGeometry,
   gap: IAutoMovieVector3,
+  axis: IAutoMovieVector3,
   entry: IAutoMovieRigidTransform,
 ): IAutoMovieRigidTransform {
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(gap);
   const carryForward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     entry.rotation,
     pinch.contact,

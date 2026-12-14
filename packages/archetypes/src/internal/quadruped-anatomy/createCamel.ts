@@ -1,3 +1,5 @@
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
 import type { AutoMovieArchetypeCamel } from "../../animals/AutoMovieArchetypeCamel";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
@@ -23,14 +25,12 @@ import { buildCamelBody } from "./buildCamelBody";
  * reference, timing coordinate and equipment.
  * @param seed Without a fixed cohort, selects one whole Maur1-Maur5 mean;
  * seedless construction retains the pooled mean.
- * @returns The shared quadruped with one coarse identifying hump.
- * @throws {AutoMovieArchetypeRefusal} For invalid mass, tempo or authored
- * equipment.
+ * @returns The hump-bearing model or independent construction findings.
  */
 export function createCamel(
   params: AutoMovieArchetypeCamel.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   CreateCohortQuadrupedAffordance,
   AutoMovieArchetypeQuadrupedBody.Dimension
 > {
@@ -49,6 +49,7 @@ export function createCamel(
     prepare: (
       rig: AutoMovieArchetypeQuadrupedBody.IRig,
       cohort: CamelCohortsName,
+      errors: IAutoMovieArchetypeError[],
     ): CreateCohortQuadrupedAddition => {
       const m: Readonly<ICamelCohortsMeasures> = CAMEL_COHORTS_MEASURES[cohort];
       const hump: AutoMovieArchetypeQuadrupedEquipment.ISphere = {
@@ -71,6 +72,7 @@ export function createCamel(
               "camel",
               [hump],
             );
+      if (equipment?.success === false) errors.push(...equipment.errors);
       return (
         builder: AutoMovieArchetypeBuilder<
           CreateCohortQuadrupedAffordance,
@@ -78,7 +80,7 @@ export function createCamel(
         >,
       ): void => {
         builder.ball(hump.id, hump.radius, hump.centre, { color: "#ae8b59" });
-        equipment?.emit(builder);
+        equipment?.value?.emit(builder);
       };
     },
   });

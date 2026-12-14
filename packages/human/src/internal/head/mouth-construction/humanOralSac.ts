@@ -339,7 +339,7 @@ export function humanOralSac(
         top: end,
       });
     if (!prepared.success)
-      throw new Error(`sac outline is not admitted: ${prepared.detail}`);
+      throw new Error(`sac outline is not admitted: ${prepared.errors.map((e) => e.reason).join("; ")}`);
     return stations.map((station: number): number => {
       const value = AutoMovieEngineViewOutlineRead.value(
         prepared.value,

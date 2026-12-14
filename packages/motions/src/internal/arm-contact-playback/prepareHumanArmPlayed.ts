@@ -26,6 +26,8 @@ export function prepareHumanArmPlayed(
   const start: number = times[0]!;
   const end: number = times[n - 1]!;
   const first: IAutoMovieMotionHumanPosture["joints"] = states[0]!;
+  if (states.every((state): boolean => state === first))
+    return (): IAutoMovieMotionHumanPosture["joints"] => first;
   const last: IAutoMovieMotionHumanPosture["joints"] = states[n - 1]!;
   const segment: (t: number) => number =
     AutoMovieEngineKeyframeSearch.prepareSegment(

@@ -1,8 +1,8 @@
 import type {
   IAutoMovieBeat,
+  IAutoMovieConstraintValidation,
   IAutoMovieScriptNode,
   IAutoMovieValidateScriptTree,
-  IAutoMovieValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -19,7 +19,7 @@ import { validateRefinementCycles } from "./validateRefinementCycles";
  */
 export function validateScriptTree(
   props: IAutoMovieValidateScriptTree.IProps,
-): IAutoMovieValidation {
+): IAutoMovieConstraintValidation {
   const path: string = "$input.tree";
   const out: IAutoMovieViolationCollector =
     new AutoMovieEngineViolationCollector();

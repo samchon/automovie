@@ -1,9 +1,9 @@
+import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBodyFitTypes,
 } from "@automovie/interface";
 
-import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 import { PREPARE_COUPLED_MOUNT_PRECISION } from "./PREPARE_COUPLED_MOUNT_PRECISION";
 
 /**
@@ -24,7 +24,7 @@ export function admittedFit(
           Math.abs(separation) <=
           (bone === seatBone
             ? PREPARE_COUPLED_MOUNT_PRECISION
-            : HUMAN_FOOT_BEARING),
+            : AutoMovieEngineFilmTolerance.SITE),
       ))
   );
 }

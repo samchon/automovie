@@ -1,10 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { TABLE_ALTAR_PEDESTAL } from "./TABLE_ALTAR_PEDESTAL";
 import { TABLE_BANDS } from "./TABLE_BANDS";
 import { TABLE_COUNTER_OVERHANG } from "./TABLE_COUNTER_OVERHANG";
@@ -18,18 +21,22 @@ import { TABLE_UNITS } from "./TABLE_UNITS";
 export function createTableArchetype(
   params: AutoMovieArchetypeTable.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeTable.Affordance,
   AutoMovieArchetypeTable.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTable.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTable.Dimension>(
       "table",
       TABLE_UNITS,
       seed,
       params,
+      errors,
     );
   const kind: AutoMovieArchetypeTable.Kind = params.kind;
+  if (!Object.hasOwn(TABLE_BANDS, kind))
+    return refuseArchetypeVariant(draw.archetype, "kind", kind, TABLE_BANDS);
   const d: Partial<Record<AutoMovieArchetypeTable.Dimension, number>> =
     draw.dimensions(TABLE_BANDS[kind], TABLE_BANDS);
   // A service counter's length and a pupil desk's height are one of the sizes their sheets list, never a value between two.
@@ -38,6 +45,7 @@ export function createTableArchetype(
     params.size,
     TABLE_SIZES[kind],
   );
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const sized: Partial<Record<AutoMovieArchetypeTable.Dimension, number>> = {
     ...d,
     ...size.figures,
@@ -162,7 +170,7 @@ export function createTableArchetype(
       extent: null,
       length: span,
     });
-  return builder.build(d.mass!);
+  return { success: true, value: builder.build(d.mass!) };
 }
 
 /**

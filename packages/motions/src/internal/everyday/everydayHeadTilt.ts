@@ -1,16 +1,16 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHeadTilt,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Tilt the head toward one shoulder, hold, and return, over the entry
@@ -18,55 +18,62 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  */
 export function everydayHeadTilt(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHeadTilt>,
-): IAutoMovieMotionHumanPrepared {
-  const { duration, manner } = context.params;
-  const degrees: number = AutoMovieMotionHumanRefusal.Bound.within(
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  const { duration, manner }: IAutoMovieMotionHumanHeadTilt = context.params;
+  const degrees: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "degrees",
     context.params.degrees,
-    -20,
-    20,
-    "degrees",
+    { kind: "range", minimum: -20, maximum: 20, unit: "degrees" },
   );
+  const seconds: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "seconds",
+    duration ?? 0.9,
+    { kind: "range", minimum: 0.6, maximum: null, unit: "s" },
+  );
+  if (!degrees.success || !seconds.success)
+    return humanValidationFailure(context, [
+      ...(degrees.success ? [] : degrees.errors),
+      ...(seconds.success ? [] : seconds.errors),
+    ]);
   const [third]: [number] = AutoMovieMotionHumanPhases.partition(
-    AutoMovieMotionHumanRefusal.Bound.least(
-      "seconds",
-      duration ?? 0.9,
-      0.6,
-      "s",
-    ),
+    seconds.value,
     [1 / 3],
   );
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "strokeStart" | "stroke" | "strokeEnd" | "end" | "ready" | "relax"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
-    ...(duration === undefined && manner !== undefined ? { manner } : {}),
-    phases: [
-      { name: "strokeStart", length: third, fixed: true },
-      { name: "stroke", length: third, still: true },
-      { name: "strokeEnd", length: third, fixed: true },
-    ],
-    names: { start: "ready", strokeEnd: "relax" },
-  });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    overlay: true,
-    interrupts: AutoMovieMotionHumanCut.table({
-      rows: [{ target: "any", window: "anytime", blend: "smooth" }],
-    }),
-    accepts: AutoMovieMotionHumanCut.table({
-      rows: [{ target: "any", window: "anytime", blend: "smooth" }],
-    }),
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanLook.tilt(context, {
-        phases,
-        start: "start",
-        end: "end",
-        rise: third,
-        fall: third,
-        roll: degrees,
-        toward: "right",
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"strokeStart" | "stroke" | "strokeEnd", "ready" | "relax">> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
+      ...(duration === undefined && manner !== undefined ? { manner } : {}),
+      phases: [
+        { name: "strokeStart", length: third, fixed: true },
+        { name: "stroke", length: third, still: true },
+        { name: "strokeEnd", length: third, fixed: true },
+      ],
+      names: { start: "ready", strokeEnd: "relax" },
+    });
+  if (!clock.success) return clock;
+  const phases: typeof clock.value = clock.value;
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      overlay: true,
+      interrupts: defineHumanCuts({
+        rows: [{ target: "any", window: "anytime", blend: "smooth" }],
       }),
-    ],
-  });
+      accepts: defineHumanCuts({
+        rows: [{ target: "any", window: "anytime", blend: "smooth" }],
+      }),
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanLook.tilt(context, {
+          phases,
+          start: "start",
+          end: "end",
+          rise: third,
+          fall: third,
+          roll: degrees.value,
+          toward: "right",
+        }),
+      ],
+    }),
+    clock,
+  );
 }

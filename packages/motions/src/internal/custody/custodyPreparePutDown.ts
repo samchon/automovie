@@ -1,10 +1,13 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPutDown,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { preparePutDownPlan } from "../put-down/preparePutDownPlan";
 import { custodyPutDownPlan } from "./custodyPutDownPlan";
 
@@ -13,10 +16,15 @@ import { custodyPutDownPlan } from "./custodyPutDownPlan";
  */
 export function custodyPreparePutDown(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
-): IAutoMovieMotionHumanAuthoring.IPrepare {
-  return custodyPutDownPlan(
+): IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepare, IAutoMovieMotionError, null> {
+  const planned: ReturnType<typeof preparePutDownPlan> = preparePutDownPlan(
     context,
-    preparePutDownPlan(context),
+  );
+  if (!planned.success) return planned;
+  const prepared: ReturnType<typeof custodyPutDownPlan> = custodyPutDownPlan(
+    context,
+    planned.value,
     AutoMovieMotionHumanDominance.hand(context, context.params.hand),
   );
+  return withContactWarnings(prepared, planned);
 }

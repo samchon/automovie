@@ -1,3 +1,4 @@
+export * from "../archery";
 export * from "./AutoMovieArchetypeArmour";
 export * from "./AutoMovieArchetypeBow";
 export * from "./AutoMovieArchetypeCannon";

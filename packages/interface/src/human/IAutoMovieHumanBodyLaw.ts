@@ -1,5 +1,7 @@
 import type { IAutoMovieLoftChain } from "../construction/IAutoMovieLoftChain";
 import type { IAutoMovieLoftContract } from "../construction/IAutoMovieLoftContract";
+import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieHumanArmConstruction } from "./IAutoMovieHumanArmConstruction";
 import type { IAutoMovieHumanBodyCalibration } from "./IAutoMovieHumanBodyCalibration";
 import type { IAutoMovieHumanBodyLane } from "./IAutoMovieHumanBodyLane";
@@ -83,7 +85,7 @@ export namespace IAutoMovieHumanBodyLaw {
      * Explicit engine-evaluated legacy neck interval; ordinary source/metadata
      * reads do not request raw geometry.
      */
-    neckRaw(): IAutoMovieLoftChain;
+    neckRaw(): IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null>;
 
     /** Anatomy and source assembly diagnostics; final joins have not run. */
     diagnostics: IAutoMovieLoftContract.IDiagnostic[];

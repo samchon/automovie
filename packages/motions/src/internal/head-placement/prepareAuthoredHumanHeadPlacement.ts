@@ -5,7 +5,6 @@ import {
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEngineMotionChain,
-  AutoMovieEngineMotionStack,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -14,6 +13,7 @@ import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieJointPose,
   IAutoMovieMotionChain,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
@@ -26,27 +26,32 @@ import type {
   IAutoMovieMotionInfluence,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanChainPlace } from "../body-kinematics/prepareHumanChainPlace";
-import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
+import { prepareReadHumanStanceObservation } from "../foot-support/prepareReadHumanStanceObservation";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanChainPlaced } from "../limb-chain-placement/IHumanChainPlaced";
 import type { IHumanChainPrepared } from "../limb-chain-placement/IHumanChainPrepared";
 import { humanChainBetween } from "../limb-chain-placement/humanChainBetween";
 import { prepareHumanChain } from "../limb-chain-placement/prepareHumanChain";
 import { prepareHumanChainWrite } from "../limb-chain-placement/prepareHumanChainWrite";
 import { prepareHumanHeadShare } from "../partner-contact/prepareHumanHeadShare";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
+import type { IHumanFrameReader } from "../reference-frames/IHumanFrameReader";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
 import { addWeightedTrunkSpineAngles } from "../trunk-authoring/addWeightedTrunkSpineAngles";
 import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
+import { prepareInfluenceKeyWeight } from "../trunk-authoring/prepareInfluenceKeyWeight";
 import { prepareAuthoredHumanTrunkPose } from "../trunk-pose/prepareAuthoredHumanTrunkPose";
 import { prepareHumanTrunkPoseHingeNearest } from "../trunk-pose/prepareHumanTrunkPoseHingeNearest";
 import { prepareHumanTrunkPoseLean } from "../trunk-pose/prepareHumanTrunkPoseLean";
@@ -114,8 +119,7 @@ import { resolveHumanHeadTargetRegion } from "./resolveHumanHeadTargetRegion";
  *
  * @param context The occurrence's context.
  * @param props The phases, the head goal and its instants.
- * @returns The part.
- * @throws {AutoMovieMotionHumanRefusal} `parameter` on `goal.effector` for an
+ * @returns The prepared part or `parameter` on `goal.effector` for an
  *   effector other than a head point (fix: bring a hand with
  *   `AutoMovieMotionHumanReach.arm`, or name a head point); `parameter`, as
  *   the phases' influence refuses its window, when `time` comes before `start`
@@ -130,26 +134,57 @@ import { resolveHumanHeadTargetRegion } from "./resolveHumanHeadTargetRegion";
 export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanTrunk.IHead<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const effector: IAutoMovieMotionHumanEffectorGoal["effector"] =
     props.goal.effector;
   if (effector.type !== "head")
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "goal.effector",
       value: effector.type,
       feasible: { kind: "alternatives", values: ["head"] },
       reason: `the spine and the neck carry a head point, not a ${effector.type}`,
       fix: "name a head point, or bring a hand with AutoMovieMotionHumanReach.arm",
-    });
-  const start: number = props.phases.time(props.time);
-  const end: number = props.phases.time(props.holdEnd ?? props.time);
-  const influence: IAutoMovieMotionInfluence = props.phases.influence({
-    start: props.start,
-    end: props.end,
-    rise: start - props.phases.time(props.start),
-    fall: props.phases.time(props.end) - end,
-  });
+    }, context.offset);
+  const opening: ReturnType<typeof readHumanValidation<number>> = readHumanValidation(
+    context,
+    (): number => props.phases.time(props.time),
+  );
+  if (!opening.success) return opening;
+  const start: number = opening.value;
+  const closing: ReturnType<typeof readHumanValidation<number>> = props.holdEnd === undefined
+    ? opening
+    : readHumanValidation(context, (): number =>
+        props.phases.time(props.holdEnd!),
+      );
+  if (!closing.success) return withContactWarnings(closing, opening);
+  const end: number = closing.value;
+  const rise: ReturnType<typeof readHumanValidation<number>> =
+    readHumanValidation(
+      context,
+      (): number => start - props.phases.time(props.start),
+    );
+  if (!rise.success) return withContactWarnings(rise, opening, closing === opening ? undefined : closing);
+  const fall: ReturnType<typeof readHumanValidation<number>> =
+    readHumanValidation(
+      context,
+      (): number => props.phases.time(props.end) - end,
+    );
+  if (!fall.success) return withContactWarnings(fall, opening, closing === opening ? undefined : closing, rise);
+  const timed: ReturnType<typeof props.phases.influence> = withContactWarnings(
+    props.phases.influence({
+      start: props.start,
+      end: props.end,
+      rise: rise.value,
+      fall: fall.value,
+    }),
+    opening,
+    closing === opening ? undefined : closing,
+    rise,
+    fall,
+  );
+  if (!timed.success) return timed;
+  const influence: IAutoMovieMotionInfluence = timed.value;
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const headContact: NonNullable<IAutoMovieMotionHumanEffectorHead["point"]> =
     effector.point ?? "forehead";
@@ -172,49 +207,48 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
         target.type === "segment") &&
       target.entity !== undefined &&
       target.entity !== context.subject);
-  const clearance = prepareTrunkHeadClearance(context, region, target);
-  function prepareTargetFrame(): (t: number) => IAutoMovieRigidTransform {
-    const frame: (t: number) => IAutoMovieRigidTransform =
-      prepareHumanFrame(context, target)().at;
-    const delayed: (t: number) => IAutoMovieRigidTransform =
-      goal.delay === undefined
-        ? frame
-        : prepareHumanFrame(context, target, goal.delay)().at;
-    return (t: number): IAutoMovieRigidTransform =>
-      t < start ? delayed(t) : frame(t);
-  }
-  const readTarget: (
-    t: number,
-    shown?: IAutoMovieResolvedBones,
-  ) => IAutoMovieRigidTransform =
-    clearance === undefined
-      ? prepareTargetFrame()
-      : (t, shown): IAutoMovieRigidTransform =>
-          clearance.frame(
-            shown ??
-              clearance.read(
-                context.offset + t - (t < start ? (goal.delay ?? 0) : 0),
-              ),
-          );
+  const clearance: ReturnType<typeof prepareTrunkHeadClearance> = prepareTrunkHeadClearance(
+    context,
+    region,
+    target,
+  );
+  const frame: IHumanFrameReader["at"] | undefined = clearance === undefined
+    ? prepareHumanFrame(context, target)().at
+    : undefined;
+  const delayed: typeof frame = frame === undefined || goal.delay === undefined
+    ? frame
+    : prepareHumanFrame(context, target, goal.delay)().at;
   const offset: IAutoMovieVector3 | undefined = goal.offset?.position;
-  function targetAt(
-    t: number,
-    shown?: IAutoMovieResolvedBones,
-  ): IAutoMovieRigidTransform {
-    const read: IAutoMovieRigidTransform = readTarget(t, shown);
-    return offset === undefined
-      ? read
+  function targetAt(t: number, shown?: IAutoMovieResolvedBones): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
+    const targetFrame: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> = clearance === undefined
+      ? (t < start ? delayed! : frame!)(t)
       : {
-          rotation: read.rotation,
-          position: AutoMovieEngineVector3.add(
-            read.position,
-            AutoMovieEngineQuaternion.rotateVector(read.rotation, offset),
+          success: true,
+          value: clearance.frame(
+            shown ?? clearance.read(context.offset + t - (t < start ? (goal.delay ?? 0) : 0)),
           ),
         };
+    if (!targetFrame.success || offset === undefined) return targetFrame;
+    const { position, rotation }: IAutoMovieRigidTransform = targetFrame.value;
+    return {
+      ...targetFrame,
+      value: {
+        rotation,
+        position: AutoMovieEngineVector3.add(
+          position,
+          AutoMovieEngineQuaternion.rotateVector(rotation, offset),
+        ),
+      },
+    };
   }
-  const frozen: IAutoMovieRigidTransform | undefined = live
+  const frozen: ReturnType<typeof targetAt> | undefined = live
     ? undefined
     : targetAt(influence.start);
+  if (frozen !== undefined && !frozen.success) return withContactWarnings(frozen, timed);
+  const warnings: IAutoMovieMotionError[] = [
+    ...(timed.warnings ?? []),
+    ...(frozen?.warnings ?? []),
+  ];
   // The head's turn, shared by the neck and the head, held inside the solve.
   const turn: IAutoMovieMotionHumanJoints.Angles | undefined =
     props.turn === undefined || props.turn === 0
@@ -315,9 +349,9 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
       }),
     };
   }
-  const stance: (t: number) => IAutoMovieMotionHumanPosture =
-    prepareReadHumanStance(context);
-  const recourse = props.recourse?.length
+  const stance: ReturnType<typeof prepareReadHumanStanceObservation> =
+    prepareReadHumanStanceObservation(context);
+  const recourse: ReturnType<typeof prepareTrunkHeadRecourse> | undefined = props.recourse?.length
     ? prepareTrunkHeadRecourse(body, props.recourse, tolerance.value)
     : undefined;
   const write: ReturnType<typeof prepareHumanChainWrite> =
@@ -342,7 +376,7 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
     );
   }
   const weighted: (t: number) => number =
-    AutoMovieEngineMotionStack.prepareWeight(influence);
+    prepareInfluenceKeyWeight(influence);
   const hang: ReturnType<typeof prepareTrunkHeadHangingArms> | undefined =
     leans && clearance !== undefined
       ? prepareTrunkHeadHangingArms(context)
@@ -356,173 +390,251 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
     ),
     { type: "stop" as const, time: end },
     { type: "stop" as const, time: influence.end },
-  ].filter((key, i, all) => i === 0 || key.time > all[i - 1]!.time);
-  return prepareHumanPart({
-    tracks: prepareHumanChange(
-      context,
-      keys.map(
-        (key: IInfluenceKeyTime): IHumanChangeKey => {
-          const beneath: IAutoMovieMotionHumanPosture = stance(key.time);
-          const weight: number = weighted(key.time);
-          const contact: boolean = key.time === start || key.time === end;
-          if (weight === 0 && !contact)
-            return { ...key, beneath, changed: beneath };
-          // Only the live goal on the actual contact clock can share this
-          // head sample with clearance. A frozen goal keeps its own time.
-          const shown: IAutoMovieResolvedBones | undefined =
-            live && key.time >= start
-              ? clearance?.read(context.offset + key.time)
-              : undefined;
-          const goalFrame: IAutoMovieRigidTransform =
-            frozen ?? targetAt(key.time, shown);
-          function from(posture: IAutoMovieMotionHumanPosture): ISolvedHumanHeadPlacement {
-            return solve(posture, goalFrame.position, contact ? 1 : weight);
-          }
-          const first: ISolvedHumanHeadPlacement = from(beneath);
-          const solved: ISolvedHumanHeadPlacement =
-            recourse === undefined || first.result.residual <= tolerance.value
-              ? first
-              : recourse(beneath, first, from, (fitted): number => fitted.result.residual);
-          const miss: number = solved.result.residual;
-          if (contact && miss > tolerance.value)
-            throw new AutoMovieMotionHumanRefusal({
-              kind: "reach",
-              axis: "goal.target",
-              value: miss,
-              reason: `at ${key.time.toFixed(3)} s the spine and the neck bring the head point no nearer than ${(miss * 1000).toFixed(1)} mm of the goal`,
-              fix: "bring the target nearer the head, or step or lean closer first",
-            });
-          if (weight === 0) return { ...key, beneath, changed: beneath };
-          const changed: IAutoMovieMotionHumanPosture = display(solved, weight);
-          if (clearance === undefined || key.time < start || key.time > end)
-            return { ...key, beneath, changed };
-          const compare = clearance.compare(
-            shown ?? clearance.read(context.offset + key.time),
+  ].filter((key: IInfluenceKeyTime, i: number, all: readonly IInfluenceKeyTime[]): boolean => i === 0 || key.time > all[i - 1]!.time);
+  function fitKey(key: IInfluenceKeyTime): IAutoMovieResult<IHumanChangeKey, IAutoMovieMotionError, null> {
+    const observed: ReturnType<typeof stance> = stance(key.time);
+    if (!observed.success) return observed;
+    warnings.push(...(observed.warnings ?? []));
+    const beneath: IAutoMovieMotionHumanPosture = observed.value;
+    const weight: number = weighted(key.time);
+    const contact: boolean = key.time === start || key.time === end;
+    if (weight === 0 && !contact)
+      return { success: true, value: { ...key, beneath, changed: beneath } };
+    // Only the live goal on the actual contact clock can share this
+    // head sample with clearance. A frozen goal keeps its own time.
+    const shown: IAutoMovieResolvedBones | undefined =
+      live && key.time >= start
+        ? clearance?.read(context.offset + key.time)
+        : undefined;
+    const sample: ReturnType<typeof targetAt> = frozen ?? targetAt(key.time, shown);
+    if (!sample.success) return sample;
+    if (frozen === undefined && sample.warnings !== undefined) warnings.push(...sample.warnings);
+    const goalFrame: IAutoMovieRigidTransform = sample.value;
+    function from(posture: IAutoMovieMotionHumanPosture): ISolvedHumanHeadPlacement {
+      return solve(posture, goalFrame.position, contact ? 1 : weight);
+    }
+    const first: ISolvedHumanHeadPlacement = from(beneath);
+    const solved: ISolvedHumanHeadPlacement =
+      recourse === undefined || first.result.residual <= tolerance.value
+        ? first
+        : recourse(
+            beneath,
+            first,
+            from,
+            (fitted: ISolvedHumanHeadPlacement): number => fitted.result.residual,
           );
-          const { gap } = compare;
-          const minimum: number = -AutoMovieEngineFilmTolerance.SELF;
-          const distance: number = gap(changed);
-          if (distance >= 0) return { ...key, beneath, changed };
-          let nearest: IAutoMovieMotionHumanPosture = changed;
-
-          // FABRIK with a prescribed tip attitude (Aristidou and Lasenby,
-          // 2011, Fig. 11). Keep the staged turn if it clears. If needed,
-          // turn by the shortest arc so the two surface normals oppose.
-          const tip: IAutoMovieQuaternion = solved.placed.frames.at(-1)!.rotation;
-          const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-            goalFrame.rotation,
-            { x: 0, y: -1, z: 0 },
-          );
-          const aligned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineMath.rotationBetween(
-              AutoMovieEngineQuaternion.rotateVector(tip, region.normal),
-              outward,
-            ),
-            tip,
-          );
-          let best: number = distance;
-          for (const rotation of [tip, aligned]) {
-            const result: IAutoMovieMotionChain.IReachResult = fitAttitude({
-              base: solved.placed.base,
-              parent: solved.placed.parent,
-              target: goalFrame.position,
-              rotation,
-            });
-            // An attitude the point misses with leaves the free fit, whose
-            // posture is `changed` and does not clear.
-            if (
-              result.residual > HUMAN_HEAD_TARGET_CHAIN_KEY.tolerance ||
-              result.residual > tolerance.value
-            )
-              continue;
-            const candidate: IAutoMovieMotionHumanPosture = display({ ...solved, result }, weight);
-            const separation: number = gap(candidate);
-            if (separation >= 0) return { ...key, beneath, changed: candidate };
-            if (separation > best) {
-              best = separation;
-              nearest = candidate;
-            }
-          }
-          // Full tip rotation can overconstrain the reach. Fit the contact
-          // point first, then oppose its normal using the same prioritized
-          // descent that fits a digit's point and facing (Chiaverini 1997).
-          face ??= AutoMovieEngineKinematics.prepareFitDigitToTarget({
-            skeleton: body.skeleton,
-            topology: body.topology,
-            rig: body.poseResolution,
-            bones: chain.bones,
-            effector: region,
-            jointAxes: AutoMovieEngineHumanoidJointAxes,
-            restFrames: AutoMovieEngineHumanoidRestFrame,
-          });
-          authored ??= prepareAuthoredHumanTrunkPose(body);
-          context.work?.({
-            kind: "solve",
-            operation: "AutoMovieEngineKinematics.prepareFitDigitToTarget",
-            command: "AutoMovieMotionHumanTrunk.head",
-          });
-          const facing: IAutoMovieFitDigitToTarget.IResult = face(
-            authored(changed, changed.joints),
-            goalFrame.position,
-            outward,
-          );
-          if (facing.residual <= tolerance.value) {
-            const joints: IAutoMovieMotionHumanPosture["joints"] = { ...changed.joints };
-            facing.joints.forEach((joint: IAutoMovieJointPose): void => {
-              joints[joint.bone] = [
-                joint.flexion ?? 0,
-                joint.abduction ?? 0,
-                joint.twist ?? 0,
-              ];
-            });
-            const candidate: IAutoMovieMotionHumanPosture = { ...changed, joints };
-            const separation: number = gap(candidate);
-            if (separation >= 0) return { ...key, beneath, changed: candidate };
-            if (separation > best) {
-              best = separation;
-              nearest = candidate;
-            }
-          }
-          context.work?.({
-            kind: "solve",
-            operation: "AutoMovieEngineKinematics.prepareFitDigitDescent",
-            command: "AutoMovieMotionHumanTrunk.head",
-          });
-          const separated: IAutoMovieMotionHumanPosture = compare.fit(
-            nearest,
-            chain.bones,
-            goalFrame.position,
-            0,
-            tolerance.value,
-          );
-          const missAfterClearance: number = AutoMovieEngineVector3.distance(
-            headPoint(separated),
-            goalFrame.position,
-          );
-          if (missAfterClearance <= tolerance.value) {
-            const separation: number = gap(separated);
-            if (separation >= minimum) return { ...key, beneath, changed: separated };
-            if (separation > best) {
-              best = separation;
-              nearest = separated;
-            }
-          }
-          if (best >= minimum) return { ...key, beneath, changed: nearest };
-          throw new AutoMovieMotionHumanRefusal({
-            kind: "reach",
-            axis: "goal.target",
-            value: -best,
-            feasible: { kind: "range", minimum: 0, maximum: -minimum, unit: "m" },
-            reason: `at ${key.time.toFixed(3)} s the head colliders still overlap by ${(-1000 * best).toFixed(1)} mm while holding the head site`,
-            fix: "place the performers farther apart or use a head site facing the approach",
-          });
-        },
-      ).map((key: IHumanChangeKey): IHumanChangeKey =>
-        hang === undefined ? key : { ...key, changed: hang(key.beneath, key.changed) },
+    const miss: number = solved.result.residual;
+    if (contact && miss > tolerance.value)
+      return refuseHumanMotion({
+        kind: "reach",
+        axis: "goal.target",
+        value: miss,
+        reason: `at ${key.time.toFixed(3)} s the spine and the neck bring the head point no nearer than ${(miss * 1000).toFixed(1)} mm of the goal`,
+        fix: "bring the target nearer the head, or step or lean closer first",
+      }, context.offset + key.time, goalFrame.position);
+    if (weight === 0) return { success: true, value: { ...key, beneath, changed: beneath } };
+    const changed: IAutoMovieMotionHumanPosture = display(solved, weight);
+    if (clearance === undefined || key.time < start || key.time > end)
+      return { success: true, value: { ...key, beneath, changed } };
+    const compare: ReturnType<typeof clearance.compare> = clearance.compare(
+      shown ?? clearance.read(context.offset + key.time),
+    );
+    const { gap } = compare;
+    const minimum: number = -AutoMovieEngineFilmTolerance.SELF;
+    const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      goalFrame.rotation,
+      { x: 0, y: -1, z: 0 },
+    );
+    interface IClearedPlacement {
+      readonly posture: IAutoMovieMotionHumanPosture;
+      readonly gap: number;
+    }
+    function clearFit(
+      candidateSolved: ISolvedHumanHeadPlacement,
+      candidateChanged: IAutoMovieMotionHumanPosture = display(
+        candidateSolved,
+        weight,
       ),
-      influence.start,
-      influence.end,
-    ),
+    ): IClearedPlacement {
+      const distance: number = gap(candidateChanged);
+      if (distance >= 0) return { posture: candidateChanged, gap: distance };
+      let nearest: IAutoMovieMotionHumanPosture = candidateChanged;
+
+      // FABRIK with a prescribed tip attitude (Aristidou and Lasenby,
+      // 2011, Fig. 11). Keep the staged turn if it clears. If needed,
+      // turn by the shortest arc so the two surface normals oppose.
+      const tip: IAutoMovieQuaternion = candidateSolved.placed.frames.at(
+        -1,
+      )!.rotation;
+      const aligned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineMath.rotationBetween(
+          AutoMovieEngineQuaternion.rotateVector(tip, region.normal),
+          outward,
+        ),
+        tip,
+      );
+      let best: number = distance;
+      for (const rotation of [tip, aligned]) {
+        const result: IAutoMovieMotionChain.IReachResult = fitAttitude({
+          base: candidateSolved.placed.base,
+          parent: candidateSolved.placed.parent,
+          target: goalFrame.position,
+          rotation,
+        });
+        // An attitude the point misses with leaves the free fit, whose
+        // posture is `candidateChanged` and does not clear.
+        if (
+          result.residual > HUMAN_HEAD_TARGET_CHAIN_KEY.tolerance ||
+          result.residual > tolerance.value
+        )
+          continue;
+        const candidate: IAutoMovieMotionHumanPosture = display(
+          { ...candidateSolved, result },
+          weight,
+        );
+        const separation: number = gap(candidate);
+        if (separation >= 0) return { posture: candidate, gap: separation };
+        if (separation > best) {
+          best = separation;
+          nearest = candidate;
+        }
+      }
+      // Full tip rotation can overconstrain the reach. Fit the contact
+      // point first, then oppose its normal using the same prioritized
+      // descent that fits a digit's point and facing (Chiaverini 1997).
+      face ??= AutoMovieEngineKinematics.prepareFitDigitToTarget({
+        skeleton: body.skeleton,
+        topology: body.topology,
+        rig: body.poseResolution,
+        bones: chain.bones,
+        effector: region,
+        jointAxes: AutoMovieEngineHumanoidJointAxes,
+        restFrames: AutoMovieEngineHumanoidRestFrame,
+      });
+      authored ??= prepareAuthoredHumanTrunkPose(body);
+      context.work?.({
+        kind: "solve",
+        operation: "AutoMovieEngineKinematics.prepareFitDigitToTarget",
+        command: "AutoMovieMotionHumanTrunk.head",
+      });
+      const facing: IAutoMovieFitDigitToTarget.IResult = face(
+        authored(candidateChanged, candidateChanged.joints),
+        goalFrame.position,
+        outward,
+      );
+      if (facing.residual <= tolerance.value) {
+        const joints: IAutoMovieMotionHumanPosture["joints"] = {
+          ...candidateChanged.joints,
+        };
+        facing.joints.forEach((joint: IAutoMovieJointPose): void => {
+          joints[joint.bone] = [
+            joint.flexion ?? 0,
+            joint.abduction ?? 0,
+            joint.twist ?? 0,
+          ];
+        });
+        const candidate: IAutoMovieMotionHumanPosture = {
+          ...candidateChanged,
+          joints,
+        };
+        const separation: number = gap(candidate);
+        if (separation >= 0) return { posture: candidate, gap: separation };
+        if (separation > best) {
+          best = separation;
+          nearest = candidate;
+        }
+      }
+      context.work?.({
+        kind: "solve",
+        operation: "AutoMovieEngineKinematics.prepareFitDigitDescent",
+        command: "AutoMovieMotionHumanTrunk.head",
+      });
+      const separated: IAutoMovieMotionHumanPosture = compare.fit(
+        nearest,
+        chain.bones,
+        goalFrame.position,
+        0,
+        tolerance.value,
+      );
+      const missAfterClearance: number = AutoMovieEngineVector3.distance(
+        headPoint(separated),
+        goalFrame.position,
+      );
+      if (missAfterClearance <= tolerance.value) {
+        const separation: number = gap(separated);
+        if (separation >= minimum) return { posture: separated, gap: separation };
+        if (separation > best) {
+          best = separation;
+          nearest = separated;
+        }
+      }
+      return { posture: nearest, gap: best };
+    }
+    const cleared: IClearedPlacement = clearFit(solved, changed);
+    if (cleared.gap >= minimum)
+      return { success: true, value: { ...key, beneath, changed: cleared.posture } };
+    let best: number = cleared.gap;
+    if (recourse !== undefined) {
+      // Standing or minimally sunk height can place the mouth on the partner's
+      // head while angling the skull through theirs. Let the requested knee
+      // sink or heel rise also find the least height change that clears both
+      // the target point and the head colliders.
+      interface IRecourseCleared {
+        readonly solved: ISolvedHumanHeadPlacement;
+        readonly cleared: IClearedPlacement;
+      }
+      const clearedRecourse: IRecourseCleared = recourse(
+        beneath,
+        { solved, cleared },
+        (posture: IAutoMovieMotionHumanPosture): IRecourseCleared => {
+          const next: ISolvedHumanHeadPlacement = from(posture);
+          return {
+            solved: next,
+            cleared: next.result.residual <= tolerance.value
+              ? clearFit(next)
+              : { posture: display(next, weight), gap: -Infinity },
+          };
+        },
+        ({ solved: next, cleared: nextCleared }: IRecourseCleared): number =>
+          next.result.residual > tolerance.value
+            ? tolerance.value + 1 + next.result.residual
+            : nextCleared.gap >= minimum
+              ? 0
+              : tolerance.value + (minimum - nextCleared.gap),
+      );
+      if (
+        clearedRecourse.solved.result.residual <= tolerance.value &&
+        clearedRecourse.cleared.gap >= minimum
+      )
+        return {
+          success: true,
+          value: { ...key, beneath, changed: clearedRecourse.cleared.posture },
+        };
+      if (clearedRecourse.cleared.gap > best) best = clearedRecourse.cleared.gap;
+    }
+    return refuseHumanMotion({
+      kind: "reach",
+      axis: "goal.target",
+      value: -best,
+      feasible: { kind: "range", minimum: 0, maximum: -minimum, unit: "m" },
+      reason: `at ${key.time.toFixed(3)} s the head colliders still overlap by ${(-1000 * best).toFixed(1)} mm while holding the head site`,
+      fix: "place the performers farther apart or use a head site facing the approach",
+    }, context.offset + key.time, goalFrame.position);
+  }
+  const changes: IHumanChangeKey[] = [];
+  for (const key of keys) {
+    const fitted: ReturnType<typeof fitKey> = fitKey(key);
+    if (!fitted.success) return withContactWarnings(fitted, { warnings });
+    const change: IHumanChangeKey = fitted.value;
+    changes.push(
+      hang === undefined
+        ? change
+        : { ...change, changed: hang(change.beneath, change.changed) },
+    );
+  }
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
+    tracks: prepareHumanChange(context, changes, influence.start, influence.end),
     defaults: [tolerance.use],
   });
+  return withContactWarnings({ success: true, value }, { warnings });
 }

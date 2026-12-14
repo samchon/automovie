@@ -1,3 +1,5 @@
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeMule } from "../../animals/AutoMovieArchetypeMule";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -15,16 +17,18 @@ import { profileMuleRecipe } from "./profileMuleRecipe";
 export function createMuleArchetype(
   params: AutoMovieArchetypeMule.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeEquine.Affordance,
   AutoMovieArchetypeEquine.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension>(
       MULE_RECIPE_ARCHETYPE,
       AutoMovieArchetypeEquine.UNITS,
       seed,
       params,
+      errors,
     );
   const sex: AutoMovieArchetypeDrawSession.IModel<
     AutoMovieArchetypeMule.Sex,
@@ -35,8 +39,11 @@ export function createMuleArchetype(
     MULE_RECIPE_MEASURES,
   );
   return equidEquineArchetype(
-    profileMuleRecipe(sex.figures, sex.name!),
+    sex.name === undefined
+      ? undefined
+      : profileMuleRecipe(sex.figures, sex.name),
     params,
     draw,
+    errors,
   );
 }

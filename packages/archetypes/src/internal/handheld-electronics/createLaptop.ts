@@ -8,6 +8,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeKeyboard } from "../../props/AutoMovieArchetypeKeyboard";
 import type { AutoMovieArchetypeLaptop } from "../../props/AutoMovieArchetypeLaptop";
 import type { ILaptopRide } from "./ILaptopRide";
 import { KEYBOARD_HARDWARE_LID } from "./KEYBOARD_HARDWARE_LID";
@@ -22,7 +23,7 @@ import { drawKeyboardHardware } from "./drawKeyboardHardware";
  * leaves its original screen and lid contacts fixed.
  */
 export function createLaptop<Extra extends string = never>(
-  params: AutoMovieArchetypeLaptop.IParams,
+  params: Omit<AutoMovieArchetypeLaptop.IParams, "model"> & Pick<AutoMovieArchetypeKeyboard.IParams, "model">,
   seed?: number,
   articulate?: (
     builder: AutoMovieArchetypeBuilder<
@@ -32,20 +33,17 @@ export function createLaptop<Extra extends string = never>(
     pivot: IAutoMovieVector3,
     tilt: number,
   ) => string,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   KeyboardHardwareAffordance | Extra,
   KeyboardHardwareDimension
 > {
-  const {
-    builder,
-    d,
-  }: ReturnType<
-    typeof drawKeyboardHardware<AutoMovieArchetypeLaptop.Display | Extra>
-  > = drawKeyboardHardware<AutoMovieArchetypeLaptop.Display | Extra>(
+  const admitted = drawKeyboardHardware<AutoMovieArchetypeLaptop.Display | Extra>(
     "laptop",
     params,
     seed,
   );
+  if (!admitted.success) return admitted;
+  const { builder, d } = admitted.value;
   const rad: number = KEYBOARD_HARDWARE_LID * AutoMovieArchetypeUnits.DEGREE;
   // The bottom edge rests on the rear of the deck. The lid leans back from it.
   const up: IAutoMovieVector3 = AutoMovieEngineVector3.create(
@@ -130,5 +128,5 @@ export function createLaptop<Extra extends string = never>(
     length: d.width / 3,
     ...ride,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

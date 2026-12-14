@@ -26,10 +26,16 @@ import type {
   IHumanArmTrajectoryAllowancesReaders,
 } from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryAllowancesReaders";
 import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
+import {
+  prepareFixedArmCollisionSolid,
+  prepareHumanArmShapeGaps,
+  preparePlacedHumanArmColliders,
+} from "../arm-shape/HumanArmShapes";
 import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
 import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
 import type { IHumanArmHeld } from "./kinematics/IHumanArmHeld";
 import { prepareHumanArmHeld } from "./kinematics/prepareHumanArmHeld";
+import { prepareHumanArmTrajectoryLinks } from "./kinematics/prepareHumanArmTrajectoryLinks";
 
 /**
  * The contexts of one body's arms' problems: each arm's setup, frames and
@@ -159,15 +165,32 @@ export function prepareHumanArmTrajectoryContext(
     // leaves to, so the arm resting there is that one.
     const waypoint: ReturnType<typeof prepareHumanArmTrajectoryWaypoint> =
       prepareHumanArmTrajectoryWaypoint(problem, setups);
+    // Immutable contact views can persist through a stationary hold.
+    // A site or a terminal rest change still owns its waypoint, and every
+    // time retains its own trajectory variables and admission checks.
+    let lastBase: IHumanArmBase | undefined;
+    let lastPoint: IHumanArmTrajectoryWaypoint | undefined;
+    let lastRest: typeof rest | undefined;
+    const framesByBase: Map<
+      IHumanArmBase,
+      IAutoMovieMotionHumanArmGeometry.IFrame[]
+    > = new Map();
     const points: IHumanArmTrajectoryWaypoint[] = problem.times.map(
       (_: number, k: number): IHumanArmTrajectoryWaypoint => {
         // Each arm reads its own view of the base where it has one
         // (`IBase.arms`): its own rests, never the other hand's.
         const base: IHumanArmTrajectoryContextProblem["bases"][number] =
           problem.bases[k]!;
-        return waypoint(
-          k === n - 1 && !open ? back : rest,
-          framers.map(
+        const resting: typeof rest = k === n - 1 && !open ? back : rest;
+        const prior: IHumanArmTrajectoryWaypoint | undefined =
+          base === lastBase ? lastPoint : undefined;
+        if (prior !== undefined && resting === lastRest &&
+            problem.arms.every((arm, a): boolean => arm.sites[k] === prior.sites[a]))
+          return prior;
+        let builtFrames: IAutoMovieMotionHumanArmGeometry.IFrame[] | undefined =
+          prior?.frames ?? framesByBase.get(base);
+        if (builtFrames === undefined) {
+          builtFrames = framers.map(
             (
               frame: ReturnType<typeof prepareHumanArmFrame>,
               a: number,
@@ -181,13 +204,29 @@ export function prepareHumanArmTrajectoryContext(
                 helds[a],
               );
             },
-          ),
+          );
+          framesByBase.set(base, builtFrames);
+        }
+        const reused =
+          lastPoint !== undefined &&
+          resting === lastRest &&
+          lastPoint.frames.length === builtFrames.length &&
+          builtFrames.every((frame, a): boolean => frame === lastPoint!.frames[a])
+            ? lastPoint
+            : undefined;
+        lastBase = base;
+        lastRest = resting;
+        lastPoint = waypoint(
+          resting,
+          builtFrames,
           problem.arms.map(
             (
               arm: IHumanArmTrajectoryContextProblem["arms"][number],
             ): IHumanArmTrajectoryModelSite | undefined => arm.sites[k],
           ),
+          reused,
         );
+        return lastPoint;
       },
     );
 
@@ -210,6 +249,9 @@ export function prepareHumanArmTrajectoryContext(
     const sites: (IHumanArmTrajectoryModelSite | undefined)[][] = columns(
       (point: IHumanArmTrajectoryWaypoint) => point.sites,
     );
+    const reachable: number[][][] = columns(
+      (point: IHumanArmTrajectoryWaypoint) => point.reachable,
+    );
     const readers: IHumanArmTrajectoryAllowancesReaders =
       HumanArmTrajectoryAllowances({
         problem,
@@ -219,6 +261,69 @@ export function prepareHumanArmTrajectoryContext(
         frames,
         sites,
       });
+    // Bind placed-collider and link-group readers once per unique frame of
+    // this trajectory context so evaluators, sweeps, and contact circles share
+    // the prepared geometry without rebuilding it per waypoint or per search.
+    const collidersByFrame: Map<
+      IAutoMovieMotionHumanArmGeometry.IFrame,
+      ReturnType<typeof preparePlacedHumanArmColliders>
+    > = new Map();
+    for (let a: number = 0; a < frames.length; ++a) {
+      const armFrames: readonly IAutoMovieMotionHumanArmGeometry.IFrame[] =
+        frames[a]!;
+      for (let k: number = 0; k < armFrames.length; ++k) {
+        const frame: IAutoMovieMotionHumanArmGeometry.IFrame = armFrames[k]!;
+        if (!collidersByFrame.has(frame))
+          collidersByFrame.set(frame, preparePlacedHumanArmColliders(frame));
+      }
+    }
+    const placeColliders = (
+      frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+    ): ReturnType<typeof preparePlacedHumanArmColliders> =>
+      collidersByFrame.get(frame) ?? preparePlacedHumanArmColliders(frame);
+    const linksByArmFrame: Map<
+      IAutoMovieMotionHumanArmGeometry.IFrame,
+      ReturnType<typeof prepareHumanArmTrajectoryLinks>
+    >[] = frames.map(
+      (
+        armFrames: readonly IAutoMovieMotionHumanArmGeometry.IFrame[],
+        a: number,
+      ): Map<
+        IAutoMovieMotionHumanArmGeometry.IFrame,
+        ReturnType<typeof prepareHumanArmTrajectoryLinks>
+      > => {
+        const table: Map<
+          IAutoMovieMotionHumanArmGeometry.IFrame,
+          ReturnType<typeof prepareHumanArmTrajectoryLinks>
+        > = new Map();
+        for (let k: number = 0; k < armFrames.length; ++k) {
+          const frame: IAutoMovieMotionHumanArmGeometry.IFrame = armFrames[k]!;
+          if (!table.has(frame))
+            table.set(
+              frame,
+              prepareHumanArmTrajectoryLinks(
+                { frames, setups, placeColliders },
+                a,
+                k,
+              ),
+            );
+        }
+        return table;
+      },
+    );
+    const linksOf = (
+      a: number,
+      frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+    ): ReturnType<typeof prepareHumanArmTrajectoryLinks> => {
+      const existing = linksByArmFrame[a]?.get(frame);
+      if (existing !== undefined) return existing;
+      const k: number = frames[a]!.indexOf(frame);
+      return prepareHumanArmTrajectoryLinks(
+        { frames, setups, placeColliders },
+        a,
+        k < 0 ? 0 : k,
+      );
+    };
     const { material }: IHumanArmTrajectoryContextProblem = problem;
     return {
       ...(material === undefined
@@ -266,6 +371,10 @@ export function prepareHumanArmTrajectoryContext(
       ...(preceding?.beyond === undefined ? {} : { beyond: preceding.beyond }),
       setups,
       partContacts,
+      gap: prepareHumanArmShapeGaps(frames, reachable),
+      fixedSolid: prepareFixedArmCollisionSolid(),
+      placeColliders,
+      linksOf,
       frames,
       sites,
       rest,
@@ -289,9 +398,7 @@ export function prepareHumanArmTrajectoryContext(
       siteHeights: columns(
         (point: IHumanArmTrajectoryWaypoint) => point.heights,
       ),
-      reachable: columns(
-        (point: IHumanArmTrajectoryWaypoint) => point.reachable,
-      ),
+      reachable,
       rested: readers.rested,
     };
   };

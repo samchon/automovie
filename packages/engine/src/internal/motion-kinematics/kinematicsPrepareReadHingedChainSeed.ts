@@ -16,9 +16,7 @@ import type { ISource as IPrepareHingedChainSourceSource } from "../hinged-arm-f
 import { prepareHingedChainSource } from "../hinged-arm-fit/prepareHingedChainSource";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "../motion-chain/prepare-chain-fit/IWorkspace";
 import { prepareChainFit } from "../motion-chain/prepareChainFit";
-import type { IHingedChainPosed } from "./IHingedChainPosed";
 import { hingedGeometryOf } from "./hingedGeometryOf";
-import { prepareHingedChainPosed } from "./prepareHingedChainPosed";
 
 /**
  * Prepare the swivel and bend branch of a posed hinged chain, in the frame the
@@ -48,7 +46,6 @@ export function kinematicsPrepareReadHingedChainSeed(
       prepared.lowerBasis,
       source.restFrames?.[source.chain.lower],
     );
-  const posedAt: IHingedChainPosed = prepareHingedChainPosed(prepared);
   const swivelOf: (
     root: IAutoMovieHingedChainGeometry["upper"],
     target: IAutoMovieVector3,
@@ -66,7 +63,7 @@ export function kinematicsPrepareReadHingedChainSeed(
     if (at === null) return null;
     const root: IAutoMovieQuaternion = composeUpper(upper);
     const mid: IAutoMovieQuaternion = composeLower(lower);
-    const posed: IAutoMovieHingedArmSwivel.IPreparedTarget = posedAt(at);
+    const posed: IAutoMovieHingedArmSwivel.IPreparedTarget = at.posed;
     let branch: number = 0;
     let nearest: number = Infinity;
     at.branches.forEach(

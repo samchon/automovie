@@ -5,7 +5,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { add, cross, dot, scale, subtract } from "../vectors/vector3";
 import { physicalPrincipalAxes } from "./physicalPrincipalAxes";
 
 export function hullFacesMass(
@@ -27,58 +26,85 @@ export function hullFacesMass(
    * rotation from the principal frame to the points' frame.
    * When the points span no volume.
    */
-  const axes: ("x" | "y" | "z")[] = ["x", "y", "z"];
+  const centre: IAutoMovieVector3 = hull.centre;
+  const hcx: number = centre.x;
+  const hcy: number = centre.y;
+  const hcz: number = centre.z;
   let volume: number = 0;
-  let moment: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const second: number[][] = [
-    [0, 0, 0],
-    [0, 0, 0],
-    [0, 0, 0],
-  ];
-  for (const face of hull.faces)
-    for (let index: number = 1; index + 1 < face.loop.length; index++) {
-      const a: IAutoMovieVector3 = subtract(face.loop[0]!, hull.centre);
-      const b: IAutoMovieVector3 = subtract(face.loop[index]!, hull.centre);
-      const c: IAutoMovieVector3 = subtract(face.loop[index + 1]!, hull.centre);
+  let mx: number = 0;
+  let my: number = 0;
+  let mz: number = 0;
+  let sxx: number = 0;
+  let syy: number = 0;
+  let szz: number = 0;
+  let sxy: number = 0;
+  let sxz: number = 0;
+  let syz: number = 0;
+
+  const faces: readonly IAutoMoviePhysicalHullFaces.IFace[] = hull.faces;
+  for (let f: number = 0; f < faces.length; ++f) {
+    const loop: readonly IAutoMovieVector3[] = faces[f]!.loop;
+    const loopLen: number = loop.length;
+    if (loopLen < 3) continue;
+    const p0: IAutoMovieVector3 = loop[0]!;
+    const ax: number = p0.x - hcx;
+    const ay: number = p0.y - hcy;
+    const az: number = p0.z - hcz;
+    for (let index: number = 1; index + 1 < loopLen; ++index) {
+      const p1: IAutoMovieVector3 = loop[index]!;
+      const p2: IAutoMovieVector3 = loop[index + 1]!;
+      const bx: number = p1.x - hcx;
+      const by: number = p1.y - hcy;
+      const bz: number = p1.z - hcz;
+      const cx: number = p2.x - hcx;
+      const cy: number = p2.y - hcy;
+      const cz: number = p2.z - hcz;
       const v: number =
-        dot(a, cross(b, c)) / 6;
-      const s: IAutoMovieVector3 = add(add(a, b), c);
+        (ax * (by * cz - bz * cy) +
+          ay * (bz * cx - bx * cz) +
+          az * (bx * cy - by * cx)) /
+        6;
+      const sx: number = ax + bx + cx;
+      const sy: number = ay + by + cy;
+      const sz: number = az + bz + cz;
       volume += v;
-      moment = add(
-        moment,
-        scale(s, v / 4),
-      );
-      for (let row: number = 0; row < 3; row++)
-        for (let column: number = 0; column < 3; column++)
-          second[row]![column]! +=
-            (v / 20) *
-            (a[axes[row]!] * a[axes[column]!] +
-              b[axes[row]!] * b[axes[column]!] +
-              c[axes[row]!] * c[axes[column]!] +
-              s[axes[row]!] * s[axes[column]!]);
+      const v4: number = v * 0.25;
+      mx += sx * v4;
+      my += sy * v4;
+      mz += sz * v4;
+      const v20: number = v * 0.05;
+      sxx += v20 * (ax * ax + bx * bx + cx * cx + sx * sx);
+      syy += v20 * (ay * ay + by * by + cy * cy + sy * sy);
+      szz += v20 * (az * az + bz * bz + cz * cz + sz * sz);
+      sxy += v20 * (ax * ay + bx * by + cx * cy + sx * sy);
+      sxz += v20 * (ax * az + bx * bz + cx * cz + sx * sz);
+      syz += v20 * (ay * az + by * bz + cy * cz + sy * sz);
     }
+  }
   if (volume <= 0) throw new Error("A hull must span a volume");
-  const offset: IAutoMovieVector3 = scale(moment, 1 / volume);
+  const invVol: number = 1 / volume;
+  const ox: number = mx * invVol;
+  const oy: number = my * invVol;
+  const oz: number = mz * invVol;
   // Second moments about the centroid per unit mass, then the inertia tensor
   // as their trace on the diagonal less the moments themselves.
-  for (let row: number = 0; row < 3; row++)
-    for (let column: number = 0; column < 3; column++)
-      second[row]![column] =
-        second[row]![column]! / volume -
-        offset[axes[row]!] * offset[axes[column]!];
-  const trace: number = second[0]![0]! + second[1]![1]! + second[2]![2]!;
-  const tensor: number[][] = second.map(
-    (line: number[], row: number): number[] =>
-      line.map(
-        (value: number, column: number): number =>
-          (row === column ? trace : 0) - value,
-      ),
-  );
+  const c00: number = sxx * invVol - ox * ox;
+  const c11: number = syy * invVol - oy * oy;
+  const c22: number = szz * invVol - oz * oz;
+  const c01: number = sxy * invVol - ox * oy;
+  const c02: number = sxz * invVol - ox * oz;
+  const c12: number = syz * invVol - oy * oz;
+  const trace: number = c00 + c11 + c22;
+  const tensor: number[][] = [
+    [trace - c00, -c01, -c02],
+    [-c01, trace - c11, -c12],
+    [-c02, -c12, trace - c22],
+  ];
   const principal: IAutoMoviePrincipalTensorFrame =
     physicalPrincipalAxes(tensor);
   return {
     volume,
-    centerOfMass: add(hull.centre, offset),
+    centerOfMass: { x: hcx + ox, y: hcy + oy, z: hcz + oz },
     inertia: principal.moments,
     inertiaRotation: principal.rotation,
   };

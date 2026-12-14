@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IHumanStrokeArm } from "./IHumanStrokeArm";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
@@ -18,19 +22,21 @@ import { prepareStrokeRead } from "./prepareStrokeRead";
 export function humanStrokeArm(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanStrokeArm,
-): IHumanStrokeStroked & { stops: readonly number[] } {
-  const timing: IHumanStrokeClock =
+): IAutoMovieResult<IHumanStrokeStroked, IAutoMovieMotionError, null> {
+  const clock: ReturnType<typeof humanStrokeClock> =
     props.stroke.type === "meeting" ||
-    (props.stroke.type === "aim" &&
-      props.stroke.mode === "centered" &&
-      !props.stroke.vary)
-      ? humanStrokeShared(props)
+    (props.stroke.type === "aim" && props.stroke.mode === "centered" && !props.stroke.vary)
+      ? humanStrokeShared(props, context)
       : humanStrokeClock(context, props);
-  const { read, uses, rests }: IStrokeRead = prepareStrokeRead(
+  if (!clock.success) return clock;
+  const timing: IHumanStrokeClock = clock.value;
+  const stroke: ReturnType<typeof prepareStrokeRead> = prepareStrokeRead(
     context,
     props,
     timing,
   );
+  if (!stroke.success) return stroke;
+  const { read, uses, rests }: IStrokeRead = stroke.value;
   const events: IHumanStrokeStroked["events"] =
     props.events === undefined
       ? []
@@ -41,11 +47,14 @@ export function humanStrokeArm(
           }),
         );
   return {
-    hold: { start: props.start, end: props.end, read },
-    clock: timing,
-    stops: humanStrokeStops(timing, rests),
-    events,
-    variations: timing.variations,
-    uses,
+    ...stroke,
+    value: {
+      hold: { start: props.start, end: props.end, read },
+      clock: timing,
+      stops: humanStrokeStops(timing, rests),
+      events,
+      variations: timing.variations,
+      uses,
+    },
   };
 }

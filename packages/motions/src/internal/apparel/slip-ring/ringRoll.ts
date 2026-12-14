@@ -3,13 +3,17 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionContactFreedomSlab,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanSlipRing,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
-import { readWardrobeAffordance } from "../hands/readWardrobeAffordance";
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 
 /**
  * The hole's axis in the hand's frame, for the placement owner to free its
@@ -19,26 +23,41 @@ import { readWardrobeAffordance } from "../hands/readWardrobeAffordance";
 export function ringRoll(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSlipRing>,
   side: AutoMovieHumanSide,
-): IAutoMovieMotionContactFreedomSlab | undefined {
-  const held: IAutoMovieMotionHumanCustody.ICustody | null =
+): IAutoMovieResult<IAutoMovieMotionContactFreedomSlab | undefined, IAutoMovieMotionError, null> {
+  const custody: ReturnType<typeof AutoMovieMotionHumanCustody.held> =
     AutoMovieMotionHumanCustody.held(context, {
       prop: context.params.prop,
       time: 0,
     });
-  if (held?.side !== side) return undefined;
-  const wear: IAutoMovieAffordance = readWardrobeAffordance(
-    context.prop(context.params.prop).prop,
-    "wear",
-    "socket",
+  if (!custody.success) return custody;
+  const held: IAutoMovieMotionHumanCustody.ICustody | null = custody.value;
+  if (held?.side !== side) return { ...custody, value: undefined };
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    context.params.prop,
   );
+  if (!binding.success) return withContactWarnings(binding, custody);
+  const wear: IAutoMovieAffordance | undefined = binding.value.prop
+    .affordances?.find((site: IAutoMovieAffordance): boolean => site.id === "wear" && site.kind === "socket");
+  if (wear === undefined)
+    return withContactWarnings(refuseHumanMotion({
+      kind: "affordance",
+      axis: "opening",
+      value: "wear",
+      reason: "the wearable does not declare a compatible contact",
+      fix: "use a staged ring with a wear socket",
+    }, context.offset), custody);
   return {
-    type: "slab",
-    normal: AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.multiply(
-        held.offset.rotation,
-        wear.frame.rotation,
+    ...custody,
+    value: {
+      type: "slab",
+      normal: AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.multiply(
+          held.offset.rotation,
+          wear.frame.rotation,
+        ),
+        { x: 0, y: 1, z: 0 },
       ),
-      { x: 0, y: 1, z: 0 },
-    ),
+    },
   };
 }

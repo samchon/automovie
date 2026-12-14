@@ -1,7 +1,9 @@
 import type {
   AutoMovieHumanLimb,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanLimbBeneathGoal } from "./IHumanLimbBeneathGoal";
@@ -21,5 +23,5 @@ export interface IHumanLimbBeneath {
   input?: IAutoMovieMotionHumanPreparedInput;
 
   /** The goal it holds the limb at, by the second. */
-  goal: (t: number) => IHumanLimbBeneathGoal;
+  goal: (t: number) => IAutoMovieResult<IHumanLimbBeneathGoal, IAutoMovieMotionError, null>;
 }

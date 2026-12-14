@@ -4,20 +4,24 @@ import type {
 } from "@automovie/interface";
 
 import type { IWalkLocomoteSwingPlaces } from "../locomotion/IWalkLocomoteSwingPlaces";
+import type { IWalkReachPelvis } from "../locomotion/IWalkReachPelvis";
 import type { IWalkReachStance } from "../locomotion/IWalkReachStance";
 import { WALK_TICK } from "../locomotion/WALK_TICK";
 import { prepareRunStanceAirborne } from "../locomotion/prepareRunStanceAirborne";
+import { prepareWalkReachShort } from "../locomotion/prepareWalkReachShort";
 import type { IWalkFootEnd } from "../walk-foot-contacts/IWalkFootEnd";
 import type { IWalkLocomoteGroundContext } from "./IWalkLocomoteGroundContext";
 import type { IWalkLocomoteGroundGround } from "./IWalkLocomoteGroundGround";
 import type { IWalkLocomoteGroundScheduledFeet as Feet } from "./IWalkLocomoteGroundScheduledFeet";
 import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
 import { type IWalkReachGround } from "./IWalkReachGround";
+import { WALK_DESCENT_START } from "./WALK_DESCENT_START";
 import type { WalkLocomoteGroundHips as Hips } from "./WalkLocomoteGroundHips";
 import { planWalkDescent } from "./planWalkDescent";
 import type { IClaim } from "./prepare-walk-locomote-ground/IClaim";
 import type { IExactGround } from "./prepare-walk-locomote-ground/IExactGround";
 import type { IGround } from "./prepare-walk-locomote-ground/IGround";
+import type { IReachAt } from "./prepare-walk-locomote-ground/IReachAt";
 import type { IReaching } from "./prepare-walk-locomote-ground/IReaching";
 import type { IStanceEnd } from "./prepare-walk-locomote-ground/IStanceEnd";
 import type { IStanceReading } from "./prepare-walk-locomote-ground/IStanceReading";
@@ -113,6 +117,31 @@ export function prepareWalkLocomoteGround(
     );
     claims.push(claim);
   });
+  if (context.gait.swing > 1 && context.support === undefined) {
+    const short = prepareWalkReachShort(context.body);
+    swings.forEach((swing: IWalkLocomoteSwingsSwing, i: number): void => {
+      const claim: IClaim = claims[i]!;
+      const flight: NonNullable<IClaim["flight"]> = claim.flight!;
+      const scheduled = context.scheduled(swing.side, swing);
+      const bodyReach = (u: number, current?: IReachAt): number => {
+        const t: number = swing.off + u * (swing.on - swing.off);
+        const frame: IWalkReachPelvis =
+          current?.time === t
+            ? current.pelvis
+            : pelvis(context.root(t), context.steps.yaw(t), context.pelvis(t), {
+                left: context.steps.foot("left", t),
+                right: context.steps.foot("right", t),
+              });
+        return short(frame.hips[swing.side], scheduled(u).placement.ankle);
+      };
+      const descent = prepareWalkDescentClaim(
+        planWalkDescent((u: number): number => bodyReach(u)),
+      );
+      const from: number = flight(WALK_DESCENT_START);
+      claim.landing = (u: number, current: IReachAt): number =>
+        descent(u, bodyReach(u, current), from);
+    });
+  }
   function readGround(
     t: number,
     requested?: ReadonlySet<AutoMovieHumanSide>,

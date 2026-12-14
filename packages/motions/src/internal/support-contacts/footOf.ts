@@ -29,6 +29,7 @@ export function footOf(
     ),
     level: prepareSupportTrajectoryHeel(body, left ? "leftFoot" : "rightFoot"),
     heelIndex: AutoMovieEngineBoneIndex[socket.bone],
+    toesIndex: AutoMovieEngineBoneIndex[left ? "leftToes" : "rightToes"],
     hipIndex: left
       ? AutoMovieEngineBoneIndex.leftUpperLeg
       : AutoMovieEngineBoneIndex.rightUpperLeg,

@@ -13,9 +13,11 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieJointPose,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanJacobian,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalShape,
   IAutoMoviePose,
@@ -27,12 +29,14 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "../../body-fit/HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
+import { prepareHumanBodyFitExterior } from "../../body-fit/exterior/prepareHumanBodyFitExterior";
 import { prepareHumanBodyFitFit } from "../../body-fit/prepareHumanBodyFitFit";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../body-fit/variables/HUMAN_FIT_VARIABLES_BODY";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
+import { FORWARD } from "../../reference-frames/FORWARD";
 import { LEFT } from "../../reference-frames/LEFT";
 import type { IPrepareCoupledMountResult } from "./IPrepareCoupledMountResult";
 import type { IPrepareMountMaterialSeatContext } from "./IPrepareMountMaterialSeatContext";
@@ -41,6 +45,7 @@ import { PREPARE_COUPLED_MOUNT_PRECISION } from "./PREPARE_COUPLED_MOUNT_PRECISI
 import { admitted } from "./admitted";
 import { admittedFit } from "./admittedFit";
 import { legOverlap } from "./legOverlap";
+import { mountFootrestError } from "./mountFootrestError";
 import { prepareAnkle } from "./prepareAnkle";
 import { prepareHumanMountPushKnee } from "./prepareHumanMountPushKnee";
 import { resolvedJoints } from "./resolvedJoints";
@@ -70,14 +75,17 @@ export function prepareCoupledMount(
   }).pose;
   const left: ITread | undefined = tread(body, support, source, "left");
   const right: ITread | undefined = tread(body, support, source, "right");
-  if (left === undefined || right === undefined)
-    return {
-      success: false,
-      reason: `the ${left === undefined ? "left" : "right"} tread has no bearing foothold`,
-    };
+  if (left === undefined || right === undefined) {
+    const errors: IAutoMovieMotionError[] = [];
+    if (left === undefined)
+      errors.push(mountFootrestError(support, "the left tread has no bearing foothold", "left"));
+    if (right === undefined)
+      errors.push(mountFootrestError(support, "the right tread has no bearing foothold", "right"));
+    return { success: false, value: null, errors };
+  }
 
   const seatSocket = body.surfaces.sockets.seat;
-  const treads = [left, right];
+  const treads: readonly [ITread, ITread] = [left, right];
   const hips = preparePoseBones(
     body,
     // The anchor's bone joins the side's hip and foot unless it is one of them.
@@ -96,7 +104,22 @@ export function prepareCoupledMount(
         : [upper, foot, bone];
     }),
   )(source);
-  const anchors = treads.map((tread) => prepareAnkle(tread, hips));
+  const errors: IAutoMovieMotionError[] = [];
+  for (const { side, candidate } of treads) {
+    const hip: number = side === "left"
+      ? AutoMovieEngineBoneIndex.leftUpperLeg
+      : AutoMovieEngineBoneIndex.rightUpperLeg;
+    const foot: number = side === "left"
+      ? AutoMovieEngineBoneIndex.leftFoot
+      : AutoMovieEngineBoneIndex.rightFoot;
+    if (hips[hip] === undefined || hips[foot] === undefined || hips[AutoMovieEngineBoneIndex[candidate.anchor.bone]] === undefined)
+      errors.push(mountFootrestError(support, "the " + side + " tread requires a resolved hip, foot and bearing point", side));
+  }
+  if (errors.length !== 0) return { success: false, value: null, errors };
+  const anchors: ReturnType<typeof prepareAnkle>[] = treads.map(
+    (tread: ITread): ReturnType<typeof prepareAnkle> =>
+      prepareAnkle(tread, hips),
+  );
   const targets = treads.map<IAutoMovieMotionHumanBodyFitTypes.ITarget>(
     ({ frame, candidate }) => ({
       bone: candidate.anchor.bone,
@@ -112,17 +135,21 @@ export function prepareCoupledMount(
   const advance = supportedReach(body, support, anchors, hips);
   const root = AutoMovieEngineVector3.add(preferred.root, advance);
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
+  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    support.seat.frame.rotation,
+    FORWARD,
+  );
+  const flexions: (() => void)[] = [];
+  const forwardLimbs: IAutoMovieMotionHumanPosture["limbs"] = {};
   const kneeAt: ReturnType<typeof prepareHumanMountPushKnee> =
     prepareHumanMountPushKnee(body);
   for (const { side, ankle, frame } of anchors) {
-    const hip: IAutoMovieResolvedBone | undefined =
+    const hip: IAutoMovieResolvedBone =
       hips[
         side === "left"
           ? AutoMovieEngineBoneIndex.leftUpperLeg
           : AutoMovieEngineBoneIndex.rightUpperLeg
-      ];
-    if (hip === undefined)
-      return { success: false, reason: `the rig has no ${side} hip` };
+      ]!;
     const joint = AutoMovieEngineVector3.add(hip.worldPosition, advance);
     const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       support.seat.frame.rotation,
@@ -145,49 +172,54 @@ export function prepareCoupledMount(
       ankle.position,
       AutoMovieEngineVector3.add(joint, outward),
     );
-    if (bend === null)
-      return {
-        success: false,
-        reason: `the ${side} leg has no knee plane at its tread`,
-      };
+    if (bend === null) {
+      errors.push(
+        mountFootrestError(
+          support,
+          `the ${side} leg has no knee plane at its tread`,
+          side,
+        ),
+      );
+      continue;
+    }
     if (side === "left") limbs.leftLeg = { point: ankle.position, bend };
     else limbs.rightLeg = { point: ankle.position, bend };
+    // A knee turned entirely out can bind the hip or ankle before the
+    // sole reaches the iron. Keep the same reach circle and bisect the
+    // outward and forward poles for a flexed riding stance.
+    flexions.push((): void => {
+      const pole: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        outward, AutoMovieEngineVector3.scale(forward, AutoMovieEngineVector3.length(outward)),
+      );
+      const diagonal: IAutoMovieVector3 | null = kneeAt(
+        joint, ankle.position, AutoMovieEngineVector3.add(joint, pole),
+      );
+      forwardLimbs[side === "left" ? "leftLeg" : "rightLeg"] = {
+        point: ankle.position, bend: diagonal ?? bend,
+      };
+    });
   }
-  const placed = resolve({ ...preferred, root, limbs }).pose;
+  if (errors.length !== 0) return { success: false, value: null, errors };
+  const placed: IAutoMoviePose = resolve({ ...preferred, root, limbs }).pose;
   const unseeded: IAutoMovieMotionHumanPosture = resolvedJoints(
     { ...preferred, root },
     placed,
   );
-  const start: IAutoMovieMotionHumanPosture = {
-    ...unseeded,
-    joints: { ...unseeded.joints },
-  };
-  // Seed each ankle joint alone toward the level tread orientation without
-  // moving the hip or knee swivel, so the toes start level on the tread rather
-  // than plunged nose-down through the tread base.
-  const shins: IAutoMovieResolvedBones = preparePoseBones(body, [
-    "leftLowerLeg",
-    "rightLowerLeg",
-  ])(placed);
+  const readShins: ReturnType<typeof preparePoseBones> =
+    preparePoseBones(body, ["leftLowerLeg", "rightLowerLeg"]);
+  type LevelFoot = (bones: IAutoMovieResolvedBones, joints: IAutoMovieMotionHumanPosture["joints"]) => void;
+  const level: LevelFoot[] = [];
   for (const { side, ankle } of anchors) {
     const lowerBone: AutoMovieHumanoidBone =
       side === "left" ? "leftLowerLeg" : "rightLowerLeg";
     const footBone: AutoMovieHumanoidBone =
       side === "left" ? "leftFoot" : "rightFoot";
-    const lower: IAutoMovieResolvedBone | undefined =
-      shins[AutoMovieEngineBoneIndex[lowerBone]];
     const def: IAutoMovieBone | undefined = readHumanBone(body, footBone);
-    if (lower === undefined || def === undefined) continue;
-    const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(def.rest.rotation),
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.inverse(lower.worldRotation),
-          ankle.rotation,
-        ),
-      ),
+    if (def === undefined) continue;
+    const rest: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      def.rest.rotation,
     );
-    const projected: IAutoMovieJointPose =
+    const project: ReturnType<typeof AutoMovieEngineMotionJointProjection.prepare> =
       AutoMovieEngineMotionJointProjection.prepare({
         domain: {
           bone: footBone,
@@ -207,12 +239,38 @@ export function prepareCoupledMount(
           footBone,
           body.skeleton,
         ),
-      })(local);
-    start.joints[footBone] = [
-      projected.flexion ?? 0,
-      projected.abduction ?? 0,
-      projected.twist ?? 0,
-    ];
+      });
+    level.push((bones: IAutoMovieResolvedBones, joints: IAutoMovieMotionHumanPosture["joints"]): void => {
+      const lower: IAutoMovieResolvedBone | undefined = bones[AutoMovieEngineBoneIndex[lowerBone]];
+      if (lower === undefined) return;
+      const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(
+          rest,
+          AutoMovieEngineQuaternion.multiply(
+            AutoMovieEngineQuaternion.inverse(lower.worldRotation),
+            ankle.rotation,
+          ),
+        ),
+      );
+      const projected: IAutoMovieJointPose = project(local);
+      joints[footBone] = [
+        projected.flexion ?? 0,
+        projected.abduction ?? 0,
+        projected.twist ?? 0,
+      ];
+    });
+  }
+  // Seed only the ankles toward the tread orientation, keeping the knee swivel.
+  function levelFeet(
+    posture: IAutoMovieMotionHumanPosture,
+    pose: IAutoMoviePose,
+  ): IAutoMovieMotionHumanPosture {
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {
+      ...posture.joints,
+    };
+    const shins: IAutoMovieResolvedBones = readShins(pose);
+    for (const apply of level) apply(shins, joints);
+    return { ...posture, joints };
   }
   const legs: readonly AutoMovieHumanoidBone[] = [
     "leftUpperLeg",
@@ -260,7 +318,7 @@ export function prepareCoupledMount(
   // The arm trajectory uses the resolved legs when it is prepared afterwards.
   const problem: IAutoMovieMotionHumanBodyFitTypes.IProps = {
     body,
-    posture: start,
+    posture: unseeded,
     self: false,
     targets,
     variables: HUMAN_FIT_VARIABLES_BODY.filter(
@@ -277,27 +335,35 @@ export function prepareCoupledMount(
             variable.bone === "rightFoot" ||
             variable.bone === "rightToes")),
     ),
-    exterior: {
-      bones: subjectBones,
-      obstacles: [...exterior, ...treadSurfaces],
-      clearanceBones: legs,
-      contacts: [
-        {
-          bone: seatSocket.bone,
-          subject: support.subject,
-          part: support.seat.deck.id,
-        },
-        ...treads.map(({ side }, index) => ({
-          bone: [`${side}Foot`, `${side}Toes`] as const,
-          subject: support.subject,
-          part: treadSurfaces[index]!.part,
-        })),
-      ],
-    },
   };
-  // Move the geometric reach seed into a neighborhood of the fixed material
-  // anchors before enforcing both exact positions in every linear step.
-  const fit = prepareHumanBodyFitFit(problem);
+  const geometry: IAutoMovieMotionHumanBodyFitTypes.IExterior = {
+    bones: subjectBones,
+    obstacles: [...exterior, ...treadSurfaces],
+    clearanceBones: legs,
+    contacts: [
+      {
+        bone: seatSocket.bone,
+        subject: support.subject,
+        part: support.seat.deck.id,
+      },
+      ...treads.map(({ side }: (typeof treads)[number], index: number): IAutoMovieMotionHumanBodyFitTypes.IExteriorContact => ({
+        bone: [`${side}Foot`, `${side}Toes`] as const,
+        subject: support.subject,
+        part: treadSurfaces[index]!.part,
+      })),
+    ],
+  };
+  // Use the nominal footprint to approach each iron. The contact constraint
+  // is on the finite surface, since rolling the foot can move the supporting
+  // feature from the ball to a toe. See Drake a09e1934, InverseKinematics::
+  // AddPositionCost and AddDistanceConstraint (inverse_kinematics.cc).
+  const bound: ReturnType<typeof prepareHumanBodyFitExterior> =
+    prepareHumanBodyFitExterior(body, geometry);
+  if (!bound.success) return { ...bound, value: null };
+  const fit: ReturnType<typeof prepareHumanBodyFitFit> = prepareHumanBodyFitFit(
+    problem,
+    bound.value,
+  );
   const relaxedTargets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[] =
     targets.map(
       ({
@@ -306,27 +372,62 @@ export function prepareCoupledMount(
       }: IAutoMovieMotionHumanBodyFitTypes.ITarget): IAutoMovieMotionHumanBodyFitTypes.ITarget =>
         relaxed,
     );
-  function solveFrom(
-    seed: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanBodyFitTypes.IResult {
+  const settle: ReturnType<typeof prepareHumanBodyFitFit> = prepareHumanBodyFitFit(
+    {
+      body,
+      self: false,
+      variables: problem.variables!.filter(
+        (variable: IAutoMovieMotionHumanJacobian.IVariable): boolean =>
+          variable.kind === "angle",
+      ),
+    },
+    bound.value,
+  );
+  function solveFrom(seed: IAutoMovieMotionHumanPosture): IPrepareCoupledMountResult {
     const neighborhood: IAutoMovieMotionHumanBodyFitTypes.IResult = fit({
       ...problem,
       posture: seed,
       targets: relaxedTargets,
     });
-    return admittedFit(neighborhood, seatSocket.bone, targets.length)
-      ? neighborhood
-      : fit({ ...problem, posture: neighborhood.posture });
+    if (admittedFit(neighborhood, seatSocket.bone, targets.length))
+      return verify(neighborhood);
+    // Lock a seated pelvis before settling the legs on the material. The
+    // exterior problem retains all three contacts and every clearance row.
+    const seat: IAutoMovieMotionHumanBodyFitTypes.IExteriorContactResidual | undefined =
+      neighborhood.exteriorContacts?.find(
+        (contact: IAutoMovieMotionHumanBodyFitTypes.IExteriorContactResidual): boolean =>
+          contact.bone === seatSocket.bone,
+      );
+    if (seat !== undefined && Math.abs(seat.separation) <= PREPARE_COUPLED_MOUNT_PRECISION) {
+      const settled: IAutoMovieMotionHumanBodyFitTypes.IResult =
+        settle({ posture: neighborhood.posture });
+      if (admittedFit(settled, seatSocket.bone, targets.length))
+        return verify(settled);
+    }
+    const fixed: IAutoMovieMotionHumanBodyFitTypes.IResult =
+      fit({ ...problem, posture: neighborhood.posture });
+    return admittedFit(fixed, seatSocket.bone, targets.length)
+      ? verify(fixed)
+      : refuse(fixed);
   }
-  let first: IAutoMovieMotionHumanBodyFitTypes.IResult = solveFrom(start);
-  if (!admittedFit(first, seatSocket.bone, targets.length)) {
-    const alternate: IAutoMovieMotionHumanBodyFitTypes.IResult =
-      solveFrom(unseeded);
-    if (admittedFit(alternate, seatSocket.bone, targets.length))
-      first = alternate;
-  }
-  if (!admittedFit(first, seatSocket.bone, targets.length)) {
-    const closest = first.exterior;
+  const natural: IPrepareCoupledMountResult = solveFrom(unseeded);
+  if (natural.success) return natural;
+  const levelled: IPrepareCoupledMountResult = solveFrom(
+    levelFeet(unseeded, placed),
+  );
+  if (levelled.success) return levelled;
+  for (const flex of flexions) flex();
+  const flexed: IAutoMoviePose = resolve({
+    ...preferred,
+    root,
+    limbs: forwardLimbs,
+  }).pose;
+  const diagonal: IAutoMovieMotionHumanPosture =
+    resolvedJoints({ ...preferred, root }, flexed);
+  return solveFrom(levelFeet(diagonal, flexed));
+
+  function refuse(first: IAutoMovieMotionHumanBodyFitTypes.IResult): IPrepareCoupledMountResult {
+    const closest: typeof first.exterior = first.exterior;
     const gaps = (first.exteriorContacts ?? []).map(
       ({ bone, part, separation }) =>
         `${bone} to ${part} ${separation.toExponential(3)} m`,
@@ -336,65 +437,88 @@ export function prepareCoupledMount(
         `${targets[index]!.bone} anchor ${point.toExponential(3)} mm`,
     );
     const details = [first.reason, ...gaps, ...anchors].join(", ");
+    const reason: string =
+      closest !== undefined && closest.separation < 0
+        ? `the ${closest.bone} penetrates ${closest.subject}.${closest.part} by ${(-closest.separation).toExponential(3)} m (${details})`
+        : `the rider did not retain the seat and both treads (${details})`;
     return {
       success: false,
-      reason:
-        closest !== undefined && closest.separation < 0
-          ? `the ${closest.bone} penetrates ${closest.subject}.${closest.part} by ${(-closest.separation).toExponential(3)} m (${details})`
-          : `the rider did not retain the seat and both treads (${details})`,
+      value: null,
+      errors: [mountFootrestError(support, reason)],
     };
   }
 
-  const posture = first.posture;
-  const shown: IAutoMoviePose = resolve(posture).pose;
-  const bones: IAutoMovieResolvedBones = preparePoseBones(body, subjectBones)(
-    shown,
-  );
-  const pelvisFrame: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
-      seatSocket,
-    )(
-      bones[AutoMovieEngineBoneIndex[seatSocket.bone]]!,
-    ),
-    rotation: support.seat.frame.rotation,
-  };
-  const pelvic = AutoMovieEngineRigidTransform.prepareRelative(
-    support.seat.frame,
-  )(pelvisFrame).position;
-  const placedBody = prepareHumanColliderPlacement(body)(bones);
-  if (legOverlap(placedBody))
-    return { success: false, reason: "the fitted legs overlap" };
-  const near = admitted(
-    body,
-    left,
-    shown,
-    bones,
-    first.exteriorContacts?.find(({ part }) => part === treadSurfaces[0]!.part),
-  );
-  const far = admitted(
-    body,
-    right,
-    shown,
-    bones,
-    first.exteriorContacts?.find(({ part }) => part === treadSurfaces[1]!.part),
-  );
-  if (near === undefined || far === undefined)
-    return {
-      success: false,
-      reason: `the ${near === undefined ? "left" : "right"} foot has no bearing point on its tread`,
+  function verify(first: IAutoMovieMotionHumanBodyFitTypes.IResult): IPrepareCoupledMountResult {
+    const errors: IAutoMovieMotionError[] = [];
+    const posture = first.posture;
+    const shown: IAutoMoviePose = resolve(posture).pose;
+    const bones: IAutoMovieResolvedBones = preparePoseBones(body, subjectBones)(
+      shown,
+    );
+    const pelvisFrame: IAutoMovieRigidTransform = {
+      position: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+        seatSocket,
+      )(
+        bones[AutoMovieEngineBoneIndex[seatSocket.bone]]!,
+      ),
+      rotation: support.seat.frame.rotation,
     };
-  if (
-    !supports(body, shown, support, placedBody, pelvisFrame, pelvic, [
-      near.bearing,
-      far.bearing,
-    ])
-  )
+    const pelvic = AutoMovieEngineRigidTransform.prepareRelative(
+      support.seat.frame,
+    )(pelvisFrame).position;
+    const placedBody = prepareHumanColliderPlacement(body)(bones);
+    const overlap: ReturnType<typeof legOverlap> = legOverlap(placedBody);
+    if (!overlap.success) return { ...overlap, value: null };
+    if (overlap.value)
+      return {
+        success: false,
+        value: null,
+        errors: [mountFootrestError(support, "the fitted legs overlap")],
+      };
+    const near = admitted(
+      body,
+      treads[0],
+      shown,
+      bones,
+      first.exteriorContacts?.find(
+        ({ part }) => part === treadSurfaces[0]!.part,
+      ),
+    );
+    const far = admitted(
+      body,
+      treads[1],
+      shown,
+      bones,
+      first.exteriorContacts?.find(
+        ({ part }) => part === treadSurfaces[1]!.part,
+      ),
+    );
+    if (near === undefined || far === undefined) {
+      if (near === undefined)
+        errors.push(mountFootrestError(support, "the left foot has no bearing point on its tread", "left"));
+      if (far === undefined)
+        errors.push(mountFootrestError(support, "the right foot has no bearing point on its tread", "right"));
+      return { success: false, value: null, errors };
+    }
+    const supported: IAutoMovieMotionHumanPosture | undefined = supports(
+      body,
+      shown,
+      posture,
+      support,
+      placedBody,
+      pelvisFrame,
+      pelvic,
+      [near.bearing, far.bearing],
+    );
+    if (supported === undefined)
+      return {
+        success: false,
+        value: null,
+        errors: [mountFootrestError(support, "the actual seat and treads cannot support the fitted rider")],
+      };
     return {
-      success: false,
-      reason: "the actual seat and treads cannot support the fitted rider",
+      success: true,
+      value: { posture: supported, feet: { left: near.goal, right: far.goal } },
     };
-  return {
-    success: true,
-    value: { posture, feet: { left: near.goal, right: far.goal } },
-  };
+  }
 }

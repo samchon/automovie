@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanConicLoftCreate } from "../../conic/conic-loft/humanConicLoftCreate";
+import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import type { IHumanDigitNailResult } from "./IHumanDigitNailResult";
 import type { IHumanDigitNailRow } from "./IHumanDigitNailRow";
 import type { IHumanDigitNailsParams } from "./IHumanDigitNailsParams";
@@ -116,7 +117,7 @@ export function buildHumanDigitNail(
     (_: unknown, i: number): AutoMovieVector3Tuple[] => {
       const station: number = i === rows - 1 ? end : first + pitch * i;
       const at: (phase: number) => AutoMovieVector3Tuple =
-        AutoMovieEngineLoftPoint.sampler(chain, station);
+        humanCalibratedSection(AutoMovieEngineLoftPoint.sampler(chain, station));
       return Array.from(
         { length: phaseSamples },
         (_: unknown, j: number): AutoMovieVector3Tuple =>

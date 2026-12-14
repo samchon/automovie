@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieSkinHelperBone,
   IAutoMovieExpressionJoint,
+  IAutoMovieGeometryError,
   IAutoMovieLookAt,
   IAutoMovieVisemeJoint,
 } from "@automovie/interface";
@@ -35,6 +36,9 @@ export interface IAutoMovieRenderModelObject {
    * one, so a name search would move whichever it reached first.
    */
   parts: ReadonlyMap<string, THREE.Object3D>;
+
+  /** Original geometry findings by part. An omitted surface retains its placement group. */
+  geometryFindings?: ReadonlyMap<string, readonly IAutoMovieGeometryError[]>;
 
   /** Optional expression sinks: morph managers, VRM expression managers, etc. */
   expressionTargets?: readonly IAutoMovieRenderExpressionTarget[];

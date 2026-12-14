@@ -1,6 +1,6 @@
-import { prepareFixedArmCollisionSolid } from "../../arm-shape/HumanArmShapes";
 import { prepareHumanLinkCertificateCertify } from "../../limb-chain-placement/prepareHumanLinkCertificateCertify";
 import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
+import type { IContext } from "../human-arm-trajectory-model/IContext";
 
 /**
  * What a waypoint fixes of one cluster's part: its audit offset, whether it is
@@ -12,5 +12,5 @@ export interface IClusterPart {
   bounds: HumanArmTrajectoryBox;
   certify: ReturnType<typeof prepareHumanLinkCertificateCertify>;
   related: readonly boolean[];
-  shapes: readonly ReturnType<typeof prepareFixedArmCollisionSolid>[];
+  shapes: readonly ReturnType<IContext["fixedSolid"]>[];
 }

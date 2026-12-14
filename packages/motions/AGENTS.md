@@ -12,7 +12,7 @@ Prefix public names with `AutoMovieMotion`. Keep checkout-only capture and audit
 
 A template only combines public primitives, such as the `authoring/`, `legged/` and `entity/` commands, the grammar's operators and `engine` kernels. It implements no logic or algorithm of its own. [Template authoring](../../.agents/skills/motion/templates.md) · [What a law holds](../../.agents/skills/motion/laws/law-design.md#what-a-law-holds)
 
-Define a human template that returns `AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts })`. Read entity data through `interface` contracts.
+Define a human template that returns `AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts })`. Read entity data through `interface` contracts.
 
 Read every human value a template does not take as a parameter through `AutoMovieMotionHumanDefaults.value`, and cite each override through `override`. Vary proficiency and style through the shared skill and seeded `AutoMovieMotionHumanVariation`. Author abrupt changes with `AutoMovieMotionHumanPhases` and `AutoMovieMotionHumanCut`. [Variation](../../.agents/skills/motion/laws/variation.md)
 
@@ -21,6 +21,8 @@ When the primitives lack a capability a template needs, stop that template and r
 ## Primitives
 
 Stage every motion command and helper so only live inputs remain at sample time. [Pose by time](../../.agents/skills/motion/laws/law-design.md#pose-by-time) · [Time](../../.agents/skills/motion/laws/time.md)
+
+Escalate solves from closed-form geometry and partial free-DOF fits before local or whole-body optimization, and consume typed targets, contact intervals, intentional contact exemptions, fixed postures and active channels instead of branching on template names. [Fitting](../../.agents/skills/motion/primitives/fitting.md) · [Real-time evaluation](../../.agents/skills/motion/primitives/evaluation.md)
 
 Land a missing capability at its primitive owner, as a public SDK operation, before a template uses it. [Missing capabilities](../../.agents/skills/motion/primitives/ownership.md#missing-capabilities) · [Public SDK](../../.agents/skills/development/convention.md#public-sdk)
 

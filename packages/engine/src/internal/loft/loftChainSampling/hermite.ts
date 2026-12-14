@@ -3,9 +3,10 @@ import type {
   IAutoMovieLoftCoefficientSource,
 } from "@automovie/interface";
 
-import { AutoMovieEngineLoftCoefficientSource } from "../../../geometry/AutoMovieEngineLoftCoefficientSource";
 import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
 import { powBinary64 } from "../../binary64/binary64Operations";
+import { controls } from "../engineLoftCoefficientSource/controls";
+import { weights as coefficientWeights } from "../engineLoftCoefficientSource/weights";
 import type { Pick } from "./Pick";
 import { readLoftChainLayerBracket } from "./readLoftChainLayerBracket";
 import { sectionArrays } from "./sectionArrays";
@@ -25,12 +26,12 @@ export function hermite(
   const [lo, hi]: [number, number] = readLoftChainLayerBracket(chain, y);
   if (pick === sectionArrays) {
     const source: IAutoMovieLoftCoefficientSource.IControls | null =
-      AutoMovieEngineLoftCoefficientSource.controls(chain, y);
+      controls(chain, y);
     if (source !== null)
       return AutoMovieEngineStationHermite.combine(
         source.a,
         source.b,
-        AutoMovieEngineLoftCoefficientSource.weights(
+        coefficientWeights(
           source,
           differentiate ? 1 : 0,
         ),

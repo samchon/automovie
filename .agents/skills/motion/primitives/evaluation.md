@@ -4,7 +4,7 @@ A primitive meets the [pose-by-time contract](../laws/law-design.md#pose-by-time
 
 ## Tolerances
 
-Take every stop, admission and search bound from `AutoMovieEngineFilmTolerance`, the bounds the motion audit reads. Refine a position or an angle no finer than its refinement resolution. Admit a pose against the colliders and body pairs the audit reads, and against no other geometry.
+Distinguish visual and physical quality gates from internal solver stopping tolerances. Take every solver stop, admission and search bound from `AutoMovieEngineFilmTolerance`, the bounds the motion audit reads. Refine a position or an angle no finer than its refinement resolution, and record any tolerance change with visual justification in the commit body. Admit a pose against the colliders and body pairs the audit reads, and against no other geometry.
 
 ## Solving at keys
 
@@ -13,6 +13,8 @@ Run solvers, collision searches and fits only at keys, or not at all. Use a clos
 Fit each candidate's key poses before planning any path between them. Drop a candidate whose key pose fails, and refuse in preparation when no candidate remains.
 
 Run a physical solve or a diagnostic during preparation or sampling only over the interval and degrees of freedom that need it. Solve during sampling only what depends on a live input other than the time. Simulate only a response that kinematic motion cannot show.
+
+Read known targets, contact intervals, intentional contact exemptions, fixed postures and active channels from typed inputs to skip unneeded searches, settlement passes and unrelated broadphase checks. Never branch on a template name.
 
 Keep exact event states and any curve or solver trajectory needed between events in the prepared data.
 
@@ -40,6 +42,10 @@ Retime a path to rate and acceleration limits with TOPP-RA (Pham and Pham 2018).
 
 A contact stop between two performers is a key. Locate it once in preparation with a continuous collision query on both performers' displayed paths, as `fcl` and `bullet3` implement one, never by scanning frames. Then fit only at that key.
 
+Separate pre-scheduled contact waypoints from earlier first-contact discovery. Evaluate a scheduled contact frame once at its resolved time and share it across participants. Restrict continuous first-contact queries to the narrow active interval where an earlier obstruction can occur, and supply certified closing-speed bounds for conservative advancement.
+
+Never re-enter a moving partner's whole-body solver while fitting another performer. Read the partner's prepared path, or solve the shared contact frame together first.
+
 Resolve stops in time order, so each sees the earlier ones. A stop that changes a path changes every later contact candidate involving that path.
 
 ## Refusals
@@ -48,12 +54,12 @@ Check the domain conditions the types cannot express before any solve, such as a
 
 ## Prepared reuse
 
-Prepare one pose for a hold whose base, goals, contacts and collision conditions are fixed in its working frame. Prepare one curve for repeats in which those conditions recur at the same phase. Verify pose, rates and contacts at each join.
+Prepare one pose for a hold whose base, goals, contacts and collision conditions are fixed in its working frame. Prepare one curve for repeats in which those conditions recur at the same phase. Compare reuse keys in root-local coordinates where posture and self-clearance are invariant under rigid motion. Skip re-preparation during settlement when no upstream dependency, entry state or active stop changed. Verify pose, rates and contacts at each join.
 
 ## Sampling
 
 Read a prepared curve under [time](../laws/time.md#reading-a-curve).
 
-At each sample, place a limb that has a goal by closed-form IK on the goal's live frame. Take its swivel and twist from their curves, so a held contact stays exact while the body moves.
+At each sample, place a limb by closed-form IK only when its goal moves relative to its root, taking its swivel and twist from their prepared curves so a held contact stays exact while the body moves. Never run a swivel search, solve a static hold or re-project an already-settled posture or digit closure during sampling.
 
 Evaluate only the requested channels and their dependencies. Compute each value once per sample and pass it to its consumers.

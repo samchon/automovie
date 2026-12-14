@@ -95,6 +95,9 @@ export function prepareKneelWrite(
     prepareHumanTrunkPoseTip(body);
   const lowerOnto: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
     prepareLowerHumanPosture(body)();
+  const stepped: number = REACH * length;
+  const leftDelta: number = stepped - solved.reach.left;
+  const rightDelta: number = stepped - solved.reach.right;
   // Each phase's feet between its two keys: whether a foot stays, and where in
   // the phase it lifts off and strikes.
   const transitions: Record<AutoMovieHumanSide, ITransition>[] = phases.map(
@@ -125,12 +128,8 @@ export function prepareKneelWrite(
         : linear > strike
           ? 1 - share((linear - strike) / (1 - strike))
           : Math.min(
-              lift > 0
-                ? 1
-                : Math.max(0, Math.min(1, (linear * duration) / EASE)),
-              strike < 1
-                ? 1
-                : Math.max(0, Math.min(1, ((1 - linear) * duration) / EASE)),
+              lift > 0 ? 1 : share((linear * duration) / EASE),
+              strike < 1 ? 1 : share(((1 - linear) * duration) / EASE),
             );
   }
   function prepareFrame(t: number): IKneelWriteFrame {
@@ -202,11 +201,19 @@ export function prepareKneelWrite(
           ),
           AutoMovieEngineVector3.scale(aside, share(step)),
         );
-        const reach: number =
-        (solved.extension + (REACH - solved.extension) * step) * length;
         const high: number = Math.min(
-          height(frame.left.placement.ankle, solved.rest.left, flat, reach),
-          height(frame.right.placement.ankle, solved.rest.right, flat, reach),
+          height(
+            frame.left.placement.ankle,
+            solved.rest.left,
+            flat,
+            solved.reach.left + leftDelta * step,
+          ),
+          height(
+            frame.right.placement.ankle,
+            solved.rest.right,
+            flat,
+            solved.reach.right + rightDelta * step,
+          ),
         );
       // Once the foot has landed the hips never ride above the straight
       // way between the neighbouring states' heights.
@@ -232,6 +239,7 @@ export function prepareKneelWrite(
           left: frame.left.placement.ankle,
           right: frame.right.placement.ankle,
         },
+        step * (1 - low),
       );
       } else root = fixed;
       const placed: IAutoMovieMotionHumanPosture = tip(

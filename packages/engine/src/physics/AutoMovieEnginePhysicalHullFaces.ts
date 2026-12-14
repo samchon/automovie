@@ -6,6 +6,7 @@ import type {
 import { buildPhysicalHullFaces } from "../internal/convex-hull/physical-hull/buildPhysicalHullFaces";
 import { mirrorPhysicalHullFaces } from "../internal/convex-hull/physical-hull/mirrorPhysicalHullFaces";
 import { mirrorPhysicalHullPoints } from "../internal/convex-hull/physical-hull/mirrorPhysicalHullPoints";
+import { shiftPhysicalHullFaces } from "../internal/convex-hull/physical-hull/shiftPhysicalHullFaces";
 import { shiftPhysicalHullPoints } from "../internal/convex-hull/physical-hull/shiftPhysicalHullPoints";
 
 /** Convex hull records of collider point sets. */
@@ -20,13 +21,15 @@ export namespace AutoMovieEnginePhysicalHullFaces {
    * carries its hull on its record.
    *
    * @param points Shape-local points, metres.
+   * @param includeTables Whether to precompute `flat` and `edges` tables (default true).
    * @returns The faces, vertices, vertex mean, outer and inner radii about
    *   that mean, and the deepest input point's depth below the surface.
    */
   export function build(
     points: readonly IAutoMovieVector3[],
+    includeTables: boolean = true,
   ): IAutoMoviePhysicalHullFaces.IHull {
-    return buildPhysicalHullFaces(points);
+    return buildPhysicalHullFaces(points, includeTables);
   }
 
   /**
@@ -53,6 +56,20 @@ export namespace AutoMovieEnginePhysicalHullFaces {
     by: IAutoMovieVector3,
   ): IAutoMovieVector3[] {
     return shiftPhysicalHullPoints(points, by);
+  }
+
+  /**
+   * Translate a built hull record by `-by` without rerunning hull extraction.
+   *
+   * @param source The source hull record.
+   * @param by The offset subtracted from every vertex and plane, metres.
+   * @returns The translated hull record with flat plane and edge tables.
+   */
+  export function shiftHull(
+    source: IAutoMoviePhysicalHullFaces.IHull,
+    by: IAutoMovieVector3,
+  ): IAutoMoviePhysicalHullFaces.IHull {
+    return shiftPhysicalHullFaces(source, by);
   }
 
   /**

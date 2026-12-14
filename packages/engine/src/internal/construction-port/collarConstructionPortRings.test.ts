@@ -24,12 +24,18 @@ test("a bent groove keeps both ends of its collar free of folds", (): void => {
     const scale: number = width / 0.3;
     const channel: IAutoMovieSolidSurface = {
       name: "groove", orientation: 1,
-      jet(u: number, v: number): IAutoMovieSolidSurface.IJet {
+      jet(u: number, v: number) {
         const z: number = scale * v;
         return {
-          p: [u * u / 2, u - slope * z * z / (2 * width), z],
-          u: [u, 1, 0], v: [0, -scale * slope * z / width, scale],
-          uu: [1, 0, 0], uv: [0, 0, 0], vv: [0, -scale * scale * slope / width, 0],
+          success: true as const,
+          value: {
+            p: [u * u / 2, u - slope * z * z / (2 * width), z] as AutoMovieVector3Tuple,
+            u: [u, 1, 0] as AutoMovieVector3Tuple,
+            v: [0, -scale * slope * z / width, scale] as AutoMovieVector3Tuple,
+            uu: [1, 0, 0] as AutoMovieVector3Tuple,
+            uv: [0, 0, 0] as AutoMovieVector3Tuple,
+            vv: [0, -scale * scale * slope / width, 0] as AutoMovieVector3Tuple,
+          },
         };
       },
     };

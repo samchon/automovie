@@ -1,9 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionParams,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanStep,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -11,6 +11,7 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanStep,
 } from "../../authoring/index";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { DOUBLE_SUPPORT } from "./DOUBLE_SUPPORT";
 import { SETTLE } from "./SETTLE";
 import { STEP_OVER_CUTS } from "./STEP_OVER_CUTS";
@@ -23,16 +24,20 @@ export function standingTransitionsStepOver(
   context: IAutoMovieMotionHumanActionContext<
     IAutoMovieMotionHumanActionParams["stepOver"]
   >,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const {
     obstacle,
     manner,
     ...landing
   }: IAutoMovieMotionHumanActionParams["stepOver"] = context.params;
-  const { lead, trail }: IAutoMovieMotionHumanStep.IOverMeasure =
-    AutoMovieMotionHumanStep.measureOver(context, { obstacle });
-  const phases: IAutoMovieMotionHumanPhases<StepOverInstant> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const measured = AutoMovieMotionHumanStep.measureOver(context, {
+    obstacle,
+    ...(landing.lead === undefined ? {} : { lead: landing.lead }),
+  });
+  if (!measured.success) return measured;
+  const { lead, trail }: typeof measured.value = measured.value;
+  const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<StepOverInstant>, IAutoMovieMotionError, null> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       ...(manner === undefined ? {} : { manner }),
       phases: [
         { name: "prepare", length: DOUBLE_SUPPORT, event: false },
@@ -42,20 +47,26 @@ export function standingTransitionsStepOver(
         { name: "trailContact", length: SETTLE },
       ],
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases,
-    base: AutoMovieMotionHumanStep.over(context, {
-      ...landing,
+  if (!clock.success) return withContactWarnings(clock, measured);
+  const phases: IAutoMovieMotionHumanPhases<StepOverInstant> = clock.value;
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    context,
+    {
       phases,
-      obstacle,
-      times: {
-        leadToeOff: "leadToeOff",
-        leadContact: "leadContact",
-        trailToeOff: "trailToeOff",
-        trailContact: "trailContact",
-      },
-    }),
-    parts: [],
-    interrupts: STEP_OVER_CUTS,
-  });
+      base: AutoMovieMotionHumanStep.over(context, {
+        ...landing,
+        phases,
+        obstacle,
+        times: {
+          leadToeOff: "leadToeOff",
+          leadContact: "leadContact",
+          trailToeOff: "trailToeOff",
+          trailContact: "trailContact",
+        },
+      }),
+      parts: [],
+      interrupts: STEP_OVER_CUTS,
+    },
+  );
+  return withContactWarnings(prepared, measured, clock);
 }

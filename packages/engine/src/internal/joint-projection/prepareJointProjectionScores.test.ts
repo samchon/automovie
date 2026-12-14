@@ -14,6 +14,7 @@ import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES"
 import type { IJointClamp } from "./IJointClamp";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
 import { prepareJointProjectionScores } from "./prepareJointProjectionScores";
+import { prepareJointRotationCoefficientDots } from "./prepareJointRotationCoefficientDots";
 
 // The twist turns the joint about +z.
 function compose(joint: Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">): IAutoMovieQuaternion {
@@ -98,6 +99,15 @@ describe("prepareJointProjectionScores", () => {
     const pairs: readonly number[] = [
       -0, 0, 50, -25, -40, 40, -40, -25, 50, 40, 12.5, -25, -40, 0, 50, 0, 18.25, -7.75,
     ];
+    const dots = prepareJointRotationCoefficientDots({
+      basis: DEFAULT_JOINT_AXES,
+      frame,
+      immobile: ["twist"],
+      mobile: ["flexion", "abduction"],
+      fixed: { bone: "rightHand", flexion: -40, abduction: -30, twist: 0 },
+      order: ["abduction", "flexion", "twist"],
+    });
+    const dotBuf: Float64Array = new Float64Array(4);
     for (const target of [
       refCompose({ flexion: 32, abduction: -18, twist: 0 }),
       refCompose({ flexion: -40, abduction: 35, twist: 0 }),
@@ -119,8 +129,38 @@ describe("prepareJointProjectionScores", () => {
         nativeClamp,
         true,
       );
-      assert.ok("quaternion" in a && "quaternion" in b && "quaternion" in c);
-      for (const actual of [b, c]) {
+      dots.fillMatrix(
+        reference.flexion,
+        reference.abduction,
+        reference.twist,
+        target.x,
+        target.y,
+        target.z,
+        target.w,
+        dotBuf,
+      );
+      const d = fast.scoreScalar!(
+        target.x,
+        target.y,
+        target.z,
+        target.w,
+        reference.bone,
+        reference.flexion,
+        reference.abduction,
+        reference.twist,
+        pairs,
+        props,
+        nativeClamp,
+        true,
+        dotBuf[0]!,
+        dotBuf[1]!,
+        dotBuf[2]!,
+        dotBuf[3]!,
+        (reference.flexion! - frame.flexion!.neutral) / frame.flexion!.sign,
+        (reference.abduction! - frame.abduction!.neutral) / frame.abduction!.sign,
+      );
+      assert.ok("quaternion" in a && "quaternion" in b && "quaternion" in c && "quaternion" in d);
+      for (const actual of [b, c, d]) {
         assert.equal(actual.joint.bone, a.joint.bone);
         assert.ok(Object.is(actual.joint.flexion, a.joint.flexion));
         assert.ok(Object.is(actual.joint.abduction, a.joint.abduction));

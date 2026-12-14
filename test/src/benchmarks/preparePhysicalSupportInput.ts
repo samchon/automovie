@@ -8,6 +8,8 @@ import {
 import { AutoMovieHumanPhysicalStandingPose } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieConstraintValidation,
+  IAutoMovieFitHumanPhysicalStandingPose,
   IAutoMovieMotionHumanBody,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
@@ -15,7 +17,6 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
-  IAutoMovieValidation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
@@ -137,7 +138,7 @@ export namespace preparePhysicalSupportInput {
       /** Source film duration in seconds. */
       duration: number;
       /** Ordinary clinical schema and motion limits of the public pose. */
-      clinical: IAutoMovieValidation;
+      clinical: IAutoMovieConstraintValidation;
       /**
        * Physical measurements before the handoff, including any native
        * disagreement.
@@ -150,6 +151,8 @@ export namespace preparePhysicalSupportInput {
       strictPhysical?: IPhysicalPoseObservation;
       /** Final fit residual in metres, when the handoff reached the solver. */
       residual?: number;
+      /** Structured standing-fit findings, in producer order. */
+      findings?: readonly IAutoMovieFitHumanPhysicalStandingPose.IError[];
       /** Reason no pose was admitted to native qualification. */
       rejection?: string;
     };
@@ -239,14 +242,20 @@ export namespace preparePhysicalSupportInput {
         iterations: 32,
         tolerance: 0.000025,
       });
-    observation.residual = fit.residual;
+    const { residual, targets }: IAutoMovieFitHumanPhysicalStandingPose.IValue = fit.value;
+    if (residual !== null) observation.residual = residual;
     if (!fit.success) {
-      observation.rejection = String(fit.reason);
+      observation.findings = fit.errors;
+      observation.rejection = fit.errors.map(({ reason }) => reason).join("\n");
+      return { profile, observation };
+    }
+    if (targets === null) {
+      observation.rejection = "Standing fit returned no motor targets";
       return { profile, observation };
     }
     const strict: IPhysicalPoseObservation = observePhysicalPose(
       profile,
-      fit.targets,
+      targets,
     );
     observation.strictPhysical = strict;
     if (strict.anchor.error > 0.001 || strict.rom.violation > 0.0001) {
@@ -254,7 +263,7 @@ export namespace preparePhysicalSupportInput {
         "Fitted Stand started outside physical anchor or ROM bounds";
       return { profile, observation };
     }
-    return { profile, observation, projected: fit.targets };
+    return { profile, observation, projected: targets };
   }
 }
 

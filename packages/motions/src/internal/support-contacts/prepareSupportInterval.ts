@@ -1,13 +1,23 @@
+import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieResolvedBones,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
-import { prepareSupportHeldFrames } from "../body-kinematics/prepareSupportHeldFrames";
+import { prepareSupportHeldLegs } from "../body-kinematics/prepareSupportHeldLegs";
+import { prepareHumanColliderMinima } from "../collider-placement/bounds/prepareHumanColliderMinima";
 import { prepareHumanFloorRestHeight } from "../floor-support/prepareHumanFloorRestHeight";
 import type { IPrepareSupportHeldFramesHeld } from "../locomotion/IPrepareSupportHeldFramesHeld";
+import type { IPrepareSupportHeldFramesHeldFrames } from "../locomotion/IPrepareSupportHeldFramesHeldFrames";
+import type { IPrepareSupportHeldLegsReader } from "../locomotion/IPrepareSupportHeldLegsReader";
 import type { IPrepareSupportLiftTrajectoryTrajectory } from "../locomotion/IPrepareSupportLiftTrajectoryTrajectory";
 import type { ISupportInterval } from "../locomotion/ISupportInterval";
 import { PREPARE_SUPPORT_HELD_FRAMES_LIMBS } from "../locomotion/PREPARE_SUPPORT_HELD_FRAMES_LIMBS";
@@ -15,16 +25,22 @@ import type { PrepareSupportHeldFramesSocket } from "../locomotion/PrepareSuppor
 import type { PrepareSupportIntervalMaterial } from "../locomotion/PrepareSupportIntervalMaterial";
 import { prepareSupportKeyBlended } from "../locomotion/prepareSupportKeyBlended";
 import { prepareSupportLiftTrajectory } from "../locomotion/prepareSupportLiftTrajectory";
+import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepareHumanSampledTrajectory";
 import type { prepareSupportStationInterval } from "../stationing/prepareSupportStationInterval";
+import { prepareStrikingTrunkBones } from "../striking-body/prepareStrikingTrunkBones";
 import type { Floor } from "./Floor";
 import type { IKey } from "./IKey";
 import type { IPinned } from "./IPinned";
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
+import type { ISupportPinFloor } from "./ISupportPinFloor";
 import type { Point } from "./Point";
+import type { SupportContactForm } from "./SupportContactForm";
 import type { SupportContactPlace } from "./SupportContactPlace";
 import { heldLimbs } from "./heldLimbs";
 import { observedPoint } from "./observedPoint";
+import { prepareCachedHeldFrames } from "./prepareCachedHeldFrames";
 import { preparePinned } from "./preparePinned";
+import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { resting } from "./resting";
 import { supportContactsByIdentity } from "./supportContactsByIdentity";
 
@@ -36,30 +52,12 @@ import { supportContactsByIdentity } from "./supportContactsByIdentity";
  * while the body moves, each on the trajectory of swivel the two keys hold it at
  * (`prepareSupportHeldFrames`), so it meets each key as the key holds it.
  *
- * Every held hand or foot is posed after the joint blend, as an animation
- * pipeline's late contact pass is. Above the floor the same toe, palm or grip
- * datum used to solve the keys stays on the achieved contact while the wrist or
- * ankle turns. On the floor a foot rolls about the lower of its starting heel
- * and ball sockets and a hand keeps its wrist placement. The elbow or knee
- * bends toward the keys' own middle joints. The floor bound is checked after
- * limiting hip height to the reach of any elevated foot, then confirmed on the
- * held legs as their goals fit them, reading only their chains, and the root
- * lifted by what they still sink: with a foot planted, a hip the blend carries
- * lower folds the knee toward the floor. That lift is planned on the interval's
- * share at knots AutoKnots places, no finer than the frame grid, and read
- * between them (`prepareSupportLiftTrajectory`). A held knee or trunk contact has
- * no two-bone chain ending at it and stays held only through the root pin and
- * the floor bound.
- * Parameter body: The unchanged body.
- * Parameter socket: The sole socket each floor foot holds through its window
- * (`supportHeldSocket`); the lower of its heel and ball at the key before
- * when absent.
- * Parameter bind: The exact reader of a shared contact's named material, when
- * given.
- * Parameter floor: The unchanged body's prepared floor bound, shared by the plan.
- * Parameter station: The prepared projection onto retained fixed stations.
- * Returns: The interior writer between a key and the key after it, by the
- * entry-time contact lookup, which may observe an unsettled schedule.
+ * For stationary-material intervals, compiles the bounded 3D root path (pin
+ * shift, elevated-foot lowering, floor collider clearance and held-leg lift)
+ * once in preparation via AutoKnots (`prepareHumanSampledTrajectory`) so
+ * default-projection `time(t)` sampling performs O(1) curve evaluation with
+ * zero FK and zero collider minima. Identical repeated transitions within one
+ * plan reuse their prepared interval.
  */
 export function prepareSupportInterval(
   body: IAutoMovieMotionHumanBody,
@@ -67,15 +65,224 @@ export function prepareSupportInterval(
   bind?: PrepareSupportIntervalMaterial,
   floor: Floor = prepareHumanFloorRestHeight(body),
   station?: ReturnType<typeof prepareSupportStationInterval>,
-): (a: IKey, b: IKey, place: SupportContactPlace) => ISupportInterval {
-  const framesOf: ReturnType<typeof prepareSupportHeldFrames> =
-    prepareSupportHeldFrames(body, socket);
+  keys?: readonly IKey[],
+): (a: IKey, b: IKey, place: SupportContactPlace) => IAutoMovieResult<ISupportInterval, IAutoMovieMotionError, null> {
+  const demand: Set<AutoMovieHumanLimb> = new Set<AutoMovieHumanLimb>();
+  // The plan fixes the chain sets up front. A standalone interval can
+  // instead select its single reader directly from the actual held frames.
+  const readers: (IPrepareSupportHeldLegsReader | null)[] = [];
+  if (keys !== undefined) {
+    const sets: Set<number> = new Set<number>();
+    for (let i: number = 0; i < Math.max(1, keys.length - 1); ++i) {
+      const next: ReturnType<typeof supportContactsByIdentity> =
+        supportContactsByIdentity(
+          keys[Math.min(i + 1, keys.length - 1)]!.contacts,
+        );
+      let mask: number = 0;
+      for (const { part, identity, limb } of keys[i]!.contacts)
+        if (next[identity] !== undefined && (part.endsWith("Foot") || part.endsWith("Hand"))) {
+          const chain: AutoMovieHumanLimb = PREPARE_SUPPORT_HELD_FRAMES_LIMBS[limb]!.limb;
+          demand.add(chain);
+          if (chain === "leftLeg") mask |= 1;
+          if (chain === "rightLeg") mask |= 2;
+        }
+      if (mask !== 0) sets.add(mask);
+    }
+    for (const mask of sets)
+      readers[mask] = prepareSupportHeldLegs(body,
+        PREPARE_SUPPORT_HELD_FRAMES_LIMBS.filter(({ limb }): boolean =>
+          (limb === "leftLeg" && (mask & 1) !== 0) ||
+          (limb === "rightLeg" && (mask & 2) !== 0),
+        ).map((limb) => ({ limb })),
+      );
+  }
+  const framesOf: ReturnType<typeof prepareCachedHeldFrames> =
+    prepareCachedHeldFrames(
+      body,
+      socket,
+      keys === undefined ? undefined : demand,
+    );
+  function legsOf(frames: readonly IPrepareSupportHeldFramesHeldFrames[]): IPrepareSupportHeldLegsReader | null {
+    let mask: number = 0;
+    for (const { limb } of frames)
+      if (limb.limb === "leftLeg") mask |= 1;
+      else if (limb.limb === "rightLeg") mask |= 2;
+    if (mask === 0) return null;
+    return keys === undefined
+      ? prepareSupportHeldLegs(body, frames)
+      : readers[mask]!;
+  }
   const lower: (
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(body)();
-  return (a, b, place) => {
-    const blend: (w: number) => IAutoMovieMotionHumanPosture =
-      prepareSupportKeyBlended(body, a.posture, b.posture);
+  const form: SupportContactForm = prepareSupportContactForm(body, false);
+  const minima: (bones: IAutoMovieResolvedBones) => number[] =
+    prepareHumanColliderMinima(body);
+  const allColliderBones: readonly AutoMovieHumanoidBone[] = body.colliders.bones;
+  const perBoneMinima: (bones: IAutoMovieResolvedBones) => number[] =
+    prepareHumanColliderMinima(
+      body,
+      allColliderBones.map(
+        (bone: AutoMovieHumanoidBone): readonly AutoMovieHumanoidBone[] => [
+          bone,
+        ],
+      ),
+    );
+  const allBonesReader = prepareStrikingTrunkBones(body, allColliderBones);
+  const lowBonesByPosture: Map<IAutoMovieMotionHumanPosture, readonly AutoMovieHumanoidBone[]> = new Map();
+  const subsetMinimaCache: Map<string, (bones: IAutoMovieResolvedBones) => number[]> = new Map();
+  function lowBonesOf(posture: IAutoMovieMotionHumanPosture): readonly AutoMovieHumanoidBone[] {
+    let cached: readonly AutoMovieHumanoidBone[] | undefined = lowBonesByPosture.get(
+      posture,
+    );
+    if (cached !== undefined) return cached;
+    const bones: IAutoMovieResolvedBones = allBonesReader(posture, project);
+    const lows: number[] = perBoneMinima(bones);
+    const low: AutoMovieHumanoidBone[] = [];
+    for (let i: number = 0; i < allColliderBones.length; ++i)
+      if (lows[i]! < 0.3) low.push(allColliderBones[i]!);
+    cached = low;
+    lowBonesByPosture.set(posture, cached);
+    return cached;
+  }
+  function intervalMinima(
+    aPosture: IAutoMovieMotionHumanPosture,
+    bPosture: IAutoMovieMotionHumanPosture,
+  ): (bones: IAutoMovieResolvedBones) => number[] {
+    const set: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>();
+    for (const bone of lowBonesOf(aPosture)) set.add(bone);
+    for (const bone of lowBonesOf(bPosture)) set.add(bone);
+    if (set.size === 0 || set.size >= allColliderBones.length) return minima;
+    const ordered: AutoMovieHumanoidBone[] = [...set].sort(
+      (x: AutoMovieHumanoidBone, y: AutoMovieHumanoidBone): number =>
+        x < y ? -1 : x > y ? 1 : 0,
+    );
+    const key: string = ordered.join(",");
+    let cached: ((bones: IAutoMovieResolvedBones) => number[]) | undefined =
+      subsetMinimaCache.get(key);
+    if (cached === undefined) {
+      cached = prepareHumanColliderMinima(body, [ordered]);
+      subsetMinimaCache.set(key, cached);
+    }
+    return cached;
+  }
+  const posedByBone: Map<
+    AutoMovieHumanoidBone,
+    (
+      posture: IAutoMovieMotionHumanPosture,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
+    ) => IAutoMovieResolvedBones
+  > = new Map();
+  const hipBones = prepareStrikingTrunkBones(body, [
+    "leftUpperLeg",
+    "rightUpperLeg",
+  ]);
+  const pinFloorCache: Map<string, Map<IAutoMovieMotionHumanPosture, ISupportPinFloor>> = new Map();
+  const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
+  const legLowest: WeakMap<
+    IPrepareSupportHeldLegsReader,
+    Map<IAutoMovieMotionHumanPosture, number>
+  > = new WeakMap();
+  const legSeeds: WeakMap<
+    IPrepareSupportHeldLegsReader,
+    Map<
+      IAutoMovieMotionHumanPosture,
+      IAutoMovieMotionHumanResolveHumanPosture.INear
+    >
+  > = new WeakMap();
+  const preparedRepeats: Array<{
+    a: IAutoMovieMotionHumanPosture;
+    b: IAutoMovieMotionHumanPosture;
+    signature: string;
+    interval: ISupportInterval;
+  }> = [];
+
+  /**
+   * Adaptive piecewise-quadratic (3-point Simpson/Lagrange) curve over [0, 1]
+   * for smooth root and held-leg lift paths (`w` is already eased by `resting()`).
+   * Achieves O(h^4) accuracy within film tolerance in 3-5 samples on smooth arcs
+   * (instead of 23-29 piecewise-linear subdivisions), reusing quarter-point probes
+   * as child midpoints whenever a floor-contact kink requires subdivision.
+   */
+  function sampleAdaptiveLinear(
+    sample: (w: number) => readonly number[],
+    tolerance: number,
+    minStep: number,
+    knownStart?: readonly number[],
+    knownEnd?: readonly number[],
+  ): (w: number) => readonly number[] {
+    const u0: readonly number[] = knownStart ?? sample(0);
+    const u1: readonly number[] = knownEnd ?? sample(1);
+    const dim: number = u0.length;
+    const spans: Array<{
+      wa: number;
+      wb: number;
+      va: readonly number[];
+      vm: readonly number[];
+      vb: readonly number[];
+    }> = [];
+    function subdivide(
+      wa: number,
+      va: readonly number[],
+      wb: number,
+      vb: readonly number[],
+      knownMid?: readonly number[],
+    ): void {
+      const wm: number = 0.5 * (wa + wb);
+      const vm: readonly number[] = knownMid ?? sample(wm);
+      let linErr: number = 0;
+      for (let d: number = 0; d < dim; ++d) {
+        const err: number = Math.abs(vm[d]! - 0.5 * (va[d]! + vb[d]!));
+        if (err > linErr) linErr = err;
+      }
+      if (linErr <= tolerance * 0.5 || wb - wa <= minStep * 2) {
+        spans.push({ wa, wb, va, vm, vb });
+        return;
+      }
+      const wq1: number = 0.5 * (wa + wm);
+      const wq3: number = 0.5 * (wm + wb);
+      const vq1: readonly number[] = sample(wq1);
+      const vq3: readonly number[] = sample(wq3);
+      let quadErr: number = 0;
+      for (let d: number = 0; d < dim; ++d) {
+        const p1: number = 0.375 * va[d]! + 0.75 * vm[d]! - 0.125 * vb[d]!;
+        const p3: number = -0.125 * va[d]! + 0.75 * vm[d]! + 0.375 * vb[d]!;
+        const e1: number = Math.abs(vq1[d]! - p1);
+        const e3: number = Math.abs(vq3[d]! - p3);
+        if (e1 > quadErr) quadErr = e1;
+        if (e3 > quadErr) quadErr = e3;
+      }
+      if (quadErr <= tolerance) {
+        spans.push({ wa, wb, va, vm, vb });
+        return;
+      }
+      subdivide(wa, va, wm, vm, vq1);
+      subdivide(wm, vm, wb, vb, vq3);
+    }
+    subdivide(0, u0, 1, u1);
+    return (w: number): readonly number[] => {
+      if (w <= 0) return u0;
+      if (w >= 1) return u1;
+      let lo: number = 0;
+      let hi: number = spans.length - 1;
+      while (lo < hi) {
+        const mid: number = (lo + hi) >> 1;
+        if (spans[mid]!.wb < w) lo = mid + 1;
+        else hi = mid;
+      }
+      const sp = spans[lo]!;
+      const u: number = (w - sp.wa) / (sp.wb - sp.wa);
+      const c0: number = (1 - u) * (1 - 2 * u);
+      const c1: number = 4 * u * (1 - u);
+      const c2: number = u * (2 * u - 1);
+      const out: number[] = new Array<number>(dim);
+      for (let d: number = 0; d < dim; ++d)
+        out[d] = c0 * sp.va[d]! + c1 * sp.vm[d]! + c2 * sp.vb[d]!;
+      return out;
+    };
+  }
+
+  return (a: IKey, b: IKey, place: SupportContactPlace): IAutoMovieResult<ISupportInterval, IAutoMovieMotionError, null> => {
     const arriving: ReturnType<typeof supportContactsByIdentity> =
       supportContactsByIdentity(b.contacts);
     const common: readonly ISupportContactPlaced[] = a.contacts.filter(
@@ -90,8 +297,29 @@ export function prepareSupportInterval(
           !contact.part.endsWith("Foot") && !contact.part.endsWith("Hand"),
       ) ?? common[0];
     const span: number = b.time - a.time;
+    const hasMaterial: boolean =
+      bind !== undefined &&
+      ((pin !== undefined && bind(pin) !== undefined) ||
+        common.some((contact: ISupportContactPlaced): boolean => bind(contact) !== undefined));
+
+    // A stationary hold on unchanged stationary supports needs no pin sweep,
+    // no held-leg swivel search, and no lift trajectory.
+    if (a.posture === b.posture && !hasMaterial) {
+      const low: number = floor(a.posture, project);
+      const held: IAutoMovieMotionHumanPosture =
+        low > a.posture.root.y
+          ? { ...a.posture, root: { ...a.posture.root, y: low } }
+          : a.posture;
+      return {
+        success: true,
+        value: { write: (): IAutoMovieMotionHumanPosture => held },
+      };
+    }
+
     if (pin === undefined) {
-      const write = (
+      const blend: (w: number) => IAutoMovieMotionHumanPosture =
+        prepareSupportKeyBlended(body, a.posture, b.posture);
+      const exact = (
         w: number,
         _t: number,
         projection?: IAutoMovieMotionHumanPosture.Projection,
@@ -101,19 +329,68 @@ export function prepareSupportInterval(
           ...shaped,
           root: {
             ...shaped.root,
-            y: Math.max(
-              shaped.root.y,
-              floor(shaped, projection ?? body.projection),
-            ),
+            y: Math.max(shaped.root.y, floor(shaped, projection ?? project)),
           },
         };
       };
-      return resting(a, b, write);
+      const filmStep: number = 1 / 24;
+      const step: number = filmStep / Math.max(span, filmStep);
+      const rootY: (w: number) => number[] = prepareHumanSampledTrajectory({
+        start: 0,
+        end: 1,
+        sample: (w: number): readonly number[] => [
+          exact(w, a.time + w * span, project).root.y,
+        ],
+        tolerance: {
+          kind: "absolute",
+          absolute: AutoMovieEngineFilmTolerance.REFINEMENT / 2,
+        },
+        step,
+      });
+      const write = (
+        w: number,
+        t: number,
+        projection?: IAutoMovieMotionHumanPosture.Projection,
+      ): IAutoMovieMotionHumanPosture => {
+        if ((projection ?? project) !== project) return exact(w, t, projection);
+        const shaped: IAutoMovieMotionHumanPosture = blend(w);
+        return { ...shaped, root: { ...shaped.root, y: rootY(w)[0]! } };
+      };
+      return { success: true, value: resting(a, b, write) };
     }
+
     const aimed: Point = observedPoint(place, pin);
+    const repeatSignature: string | undefined =
+      !hasMaterial && station === undefined
+        ? `${pin.identity}|${common.map((c) => c.identity).join(",")}|${span}|${aimed === null ? "" : `${aimed.x},${aimed.y},${aimed.z}`}`
+        : undefined;
+    if (repeatSignature !== undefined) {
+      const existing = preparedRepeats.find(
+        (entry): boolean =>
+          entry.a === a.posture && entry.b === b.posture && entry.signature === repeatSignature,
+      );
+      if (existing !== undefined) return { success: true, value: existing.interval };
+    }
+
+    const blend: (w: number) => IAutoMovieMotionHumanPosture =
+      prepareSupportKeyBlended(body, a.posture, b.posture);
     const pinned: IPinned = preparePinned(
       body,
-      { blend, floor, lower, bind, framesOf },
+      {
+        blend,
+        floor,
+        lower,
+        bind,
+        framesOf,
+        legsOf,
+        form,
+        minima: hasMaterial ? minima : intervalMinima(a.posture, b.posture),
+        posedByBone,
+        hipBones,
+        pinFloorCache,
+        legLowest,
+        legSeeds,
+      },
       a,
       b,
       pin,
@@ -126,16 +403,93 @@ export function prepareSupportInterval(
         }),
       ),
     );
-    // The finest spacing of the lift trajectory's knots: the frame grid's share
-    // of the interval's seconds.
+    const filmStep: number = 1 / 24;
+    const step: number =
+      pinned.material
+        ? HUMAN_ARM_TRAJECTORY_STEP / Math.max(span, HUMAN_ARM_TRAJECTORY_STEP)
+        : filmStep / Math.max(span, filmStep);
+
+    // For stationary-material intervals, compile the bounded 3D root path
+    // and held-leg lift separately once during preparation at film refinement
+    // tolerance using adaptive piecewise-linear subdivision (3-5 samples per
+    // smooth arc instead of 24-35 zero-slope quintic subdivisions) so
+    // default-projection `time(t)` reads run in O(1) with zero FK/colliders.
+    if (!pinned.material && pinned.sample !== undefined) {
+      const sampleAt = pinned.sample;
+      const curveTolerance: number =
+        station !== undefined || pinned.endpoints === undefined
+          ? AutoMovieEngineFilmTolerance.REFINEMENT / 2
+          : AutoMovieEngineFilmTolerance.REFINEMENT;
+      const rootCurve: (w: number) => readonly number[] = sampleAdaptiveLinear(
+        (w: number): readonly number[] => {
+          const bounded: IAutoMovieMotionHumanPosture = pinned.placed(
+            w,
+            a.time + w * span,
+            project,
+          );
+          return [bounded.root.x, bounded.root.y, bounded.root.z];
+        },
+        curveTolerance,
+        step,
+        pinned.endpoints?.[0],
+        pinned.endpoints?.[1],
+      );
+      const liftCurve: ((w: number) => readonly number[]) | undefined =
+        pinned.lift === undefined
+          ? undefined
+          : sampleAdaptiveLinear(
+              (w: number): readonly number[] => {
+                const root: readonly number[] = rootCurve(w);
+                const preplaced: IAutoMovieMotionHumanPosture = sampleAt(w, {
+                  x: root[0]!,
+                  y: root[1]!,
+                  z: root[2]!,
+                });
+                return [pinned.lift!(w, preplaced)];
+              },
+              curveTolerance,
+              step,
+              pinned.endpoints === undefined ? undefined : [0],
+              pinned.endpoints === undefined ? undefined : [0],
+            );
+      let fallbackLifts: IPrepareSupportLiftTrajectoryTrajectory | undefined;
+      const write = (
+        w: number,
+        t: number,
+        projection?: IAutoMovieMotionHumanPosture.Projection,
+      ): IAutoMovieMotionHumanPosture => {
+        if ((projection ?? project) === project) {
+          const root: readonly number[] = rootCurve(w);
+          const rise: number = liftCurve === undefined ? 0 : liftCurve(w)[0]!;
+          return sampleAt(w, { x: root[0]!, y: root[1]! + rise, z: root[2]! });
+        }
+        const bounded: IAutoMovieMotionHumanPosture = pinned.placed(
+          w,
+          t,
+          projection!,
+        );
+        if (pinned.lift === undefined) return bounded;
+        fallbackLifts ??= prepareSupportLiftTrajectory(step, pinned.lift);
+        return {
+          ...bounded,
+          root: { ...bounded.root, y: bounded.root.y + fallbackLifts.read(w) },
+        };
+      };
+      const observed: ReturnType<ReturnType<typeof prepareSupportStationInterval>> =
+        station === undefined
+          ? { success: true, value: write }
+          : station(a, b, common, place, write);
+      if (!observed.success) return observed;
+      const interval: ISupportInterval = resting(a, b, observed.value);
+      if (repeatSignature !== undefined)
+        preparedRepeats.push({ a: a.posture, b: b.posture, signature: repeatSignature, interval });
+      return { ...observed, value: interval };
+    }
+
     const lifts: IPrepareSupportLiftTrajectoryTrajectory | undefined =
       pinned.lift === undefined
         ? undefined
-        : prepareSupportLiftTrajectory(
-            HUMAN_ARM_TRAJECTORY_STEP /
-              Math.max(span, HUMAN_ARM_TRAJECTORY_STEP),
-            pinned.lift,
-          );
+        : prepareSupportLiftTrajectory(step, pinned.lift);
     // Material travels on the action clock, not on the eased pose share.
     const ratioAt: (w: number, t: number) => number =
       !pinned.material || span <= 0
@@ -149,7 +503,7 @@ export function prepareSupportInterval(
       const bounded: IAutoMovieMotionHumanPosture = pinned.placed(
         w,
         t,
-        projection ?? body.projection,
+        projection ?? project,
       );
       return lifts === undefined
         ? bounded
@@ -161,9 +515,15 @@ export function prepareSupportInterval(
             },
           };
     };
-    const observed = station === undefined || a.posture === b.posture
-      ? write
+    const observed: ReturnType<ReturnType<typeof prepareSupportStationInterval>> = station === undefined || a.posture === b.posture
+      ? { success: true, value: write }
       : station(a, b, common, place, write);
-    return pinned.material ? { write: observed } : resting(a, b, observed);
+    if (!observed.success) return observed;
+    return {
+      ...observed,
+      value: pinned.material
+        ? { write: observed.value }
+        : resting(a, b, observed.value),
+    };
   };
 }

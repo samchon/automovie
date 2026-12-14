@@ -36,9 +36,9 @@ export function crossingPort(
     },
   };
   if (side === "right") return wrist;
-  // The left wrist lifts past the same-side thigh as its fingers open. Move
-  // the lower mark half a forearm radius farther out around the lift point,
-  // keeping its depth and the length of the approach.
+  // The lower mark clears the forearm and the inner half of the opening
+  // hand as it passes the thigh. Rotate the setback in the frontal plane,
+  // preserving its length and its depth in the wrist frame.
   const halfForearm: number = context.body.measure.forearm / 2;
   const radius: number = context.body.measure.forearmRadius;
   const lateral: number = (3 * radius) / 4;
@@ -47,9 +47,13 @@ export function crossingPort(
     y: lateral,
     z: radius,
   });
-  const clearance: number = lateral + radius / 2;
+  const frontal: number = Math.hypot(halfForearm, lateral);
+  const clearance: number = Math.min(
+    frontal,
+    radius + context.body.measure.handBreadth / 2,
+  );
   const approach: IAutoMovieVector3 = {
-    x: Math.sqrt(halfForearm ** 2 + lateral ** 2 - clearance ** 2),
+    x: Math.sqrt(frontal ** 2 - clearance ** 2),
     y: clearance,
     z: radius,
   };

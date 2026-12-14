@@ -48,7 +48,10 @@ export function readHumanMouthInputs(
   ): { x: number; station: number; phase: number } {
     let [s, p] = seed;
     for (let i: number = 0; i < 40; ++i) {
-      const j: IAutoMovieSolidSurface.IJet = surface.jet(s, p);
+      const sampled = surface.jet(s, p);
+      if (!sampled.success)
+        throw new Error(`mouth host sample failed at (${s}, ${p}): ${sampled.errors.map((e) => e.reason).join("; ")}`);
+      const j: IAutoMovieSolidSurface.IJet = sampled.value;
       const dy: number = j.p[1] - y;
       const dz: number = j.p[2] - z;
       if (Math.hypot(dy, dz) < 1e-10) return { x: j.p[0], station: s, phase: p };
@@ -129,7 +132,10 @@ export function readHumanMouthInputs(
     }
   }
   labrale = golden(ahead, labrale - pitch, labrale + pitch, 1);
-  const chin: readonly number[] = surface.jet(params.mentonStationMm, 0).p;
+  const chinSample = surface.jet(params.mentonStationMm, 0);
+  if (!chinSample.success)
+    throw new Error(`mouth chin sample failed: ${chinSample.errors.map((e) => e.reason).join("; ")}`);
+  const chin: readonly number[] = chinSample.value.p;
   const cervical: readonly number[] = placed.point("cervical");
 
   // The tongue's root and the jaw's centre in the globe-stomion frame, `(x,

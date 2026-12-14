@@ -12,6 +12,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import type { IHumanBendCarried as ICarried } from "../bend-search/IHumanBendCarried";
+import { YAW } from "../body-kinematics/human-posture-heading/YAW";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 
 /**
@@ -38,8 +39,20 @@ export function bendPrepareArm(
     y: shoulder.y + shares.up * length,
     z: shoulder.z + shares.forward * length,
   };
-  return (posture: ICarried): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  return (posture: ICarried): IAutoMovieVector3 => {
+    // An upright carrier needs only its world-up turn. A translation
+    // without a turn needs no quaternion at all.
+    if ((posture.pitch ?? 0) === 0 && (posture.roll ?? 0) === 0)
+      return AutoMovieEngineVector3.add(
+        posture.root,
+        posture.yaw === 0
+          ? elbow
+          : AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieEngineQuaternion.normalize(YAW(posture.yaw)),
+              elbow,
+            ),
+      );
+    return AutoMovieEngineVector3.add(
       posture.root,
       AutoMovieEngineQuaternion.rotateVector(
         humanPostureHeading({
@@ -50,4 +63,5 @@ export function bendPrepareArm(
         elbow,
       ),
     );
+  };
 }

@@ -35,7 +35,7 @@ export function preparePointSegmentMeasurement<T>(
       overflowsBinary64(ry) ||
       overflowsBinary64(rz)
     )
-      throw new Error("Segment proximity coordinates or differences overflow.");
+      throw new RangeError("Segment proximity coordinates or differences overflow.");
     const scale: number = Math.max(
       widest,
       Math.abs(rx),
@@ -52,7 +52,7 @@ export function preparePointSegmentMeasurement<T>(
       const z: number = rz / scale;
       const length: number = ux * ux + uy * uy + uz * uz;
       if (length === 0 && spans)
-        throw new Error(
+        throw new RangeError(
           "Segment proximity cannot represent a nonzero scaled span.",
         );
       if (length > 0) {

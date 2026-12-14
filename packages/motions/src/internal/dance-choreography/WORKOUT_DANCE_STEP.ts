@@ -1,9 +1,6 @@
 /**
- * A figure's forward step in hip heights. The step belongs to the legs, so it
- * scales with them, not with the shoulders the lateral offsets are counted
- * in: a shoulder width forward outran short legs and broad shoulders, whose
- * trailing ankle could not dorsiflex enough to leave the floor, and 0.4 asked
- * every body for 20.4 degrees against its 20. Provisional: 0.35 makes an
- * average man's box-step side about 0.33 m, a short dance step.
+ * Provisional compact box step, in hip heights. An average dancer with
+ * 0.94 m hips advances about 0.33 m per side. A measured box-step length
+ * relative to the dancer's legs is still missing.
  */
 export const WORKOUT_DANCE_STEP: number = 0.35;

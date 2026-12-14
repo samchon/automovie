@@ -1,9 +1,11 @@
 import type {
   AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
 } from "@automovie/interface";
 
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { isOnSolidChartSegment } from "../solid-construction/isOnSolidChartSegment";
 import { orientSolidChart } from "./orientSolidChart";
 import { solidChartCrosses } from "./solidChartCrosses";
@@ -15,16 +17,13 @@ export function witnessSolidChartTriangle(
   edge: IAutoMovieSolidMeshConstraints.ISegment,
   probe: Readonly<AutoMovieVector2Tuple>,
   period?: number,
-): IAutoMovieResult<boolean> {
+): IAutoMovieResult<boolean, IAutoMovieGeometryError, null> {
   const a: Readonly<AutoMovieVector2Tuple> | undefined = vertices.get(edge.a);
   const stored: Readonly<AutoMovieVector2Tuple> | undefined = vertices.get(
     edge.b,
   );
   if (a === undefined || stored === undefined)
-    return {
-      success: false,
-      reason: "probe edge has an unavailable original endpoint",
-    };
+    return refuseGeometry("mesh", "probe edge has an unavailable original endpoint");
   const b: Readonly<AutoMovieVector2Tuple> = [
     stored[0],
     stored[1] + edge.turn * (period ?? 0),
@@ -81,10 +80,7 @@ export function witnessSolidChartTriangle(
       boundary.b,
     );
     if (c0 === undefined || storedD === undefined)
-      return {
-        success: false,
-        reason: "probe constraint has an unavailable original endpoint",
-      };
+      return refuseGeometry("mesh", "probe constraint has an unavailable original endpoint");
     if ((c0[0] < left && storedD[0] < left) || (c0[0] > right && storedD[0] > right))
       continue;
     const end: number = storedD[1] + boundary.turn * (period ?? 0);

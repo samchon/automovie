@@ -8,6 +8,8 @@ import type { AutoMovieEngineMotionAirborneRotation } from "../../motion/AutoMov
 import type { IAirborneOwnedInstant } from "../airborne-motion/IAirborneOwnedInstant";
 import type { IReduction as IAirborneShapeReductionReduction } from "../airborne-motion/airborne-shape-reduction/IReduction";
 import { prepareAirborneShapeReduction } from "../airborne-motion/airborne-shape-reduction/prepareAirborneShapeReduction";
+import { declareConstantAirborneFactor } from "../airborne-motion/constant-airborne-factor/declareConstantAirborneFactor";
+import { prepareAirborneOwnedInstant } from "../airborne-motion/prepareAirborneOwnedInstant";
 import type { IKnots as ITabulateAirborneShapeKnotsKnots } from "../airborne-motion/tabulate-airborne-shape-knots/IKnots";
 import { tabulateAirborneShapeKnots } from "../airborne-motion/tabulateAirborneShapeKnots";
 import type { IPosedBody } from "../body-momentum/IPosedBody";
@@ -33,7 +35,7 @@ export function airborneRotationPrepareTabulated(
   span: AutoMovieEngineMotionAirborneRotation.ITabulatedSpan,
   uniformCentre: ((index: number, centre: IAutoMovieVector3) => void) | undefined,
 ): IAutoMovieIntegrateAirborneRotation.IHistory {
-  const { start, end, step }: AutoMovieEngineMotionAirborneRotation.ITabulatedSpan = span;
+  const { start, end, step, hold }: AutoMovieEngineMotionAirborneRotation.ITabulatedSpan = span;
   if (end <= start)
     throw new Error("A tabulated shape history needs an increasing span");
   if (step <= 0)
@@ -51,6 +53,40 @@ export function airborneRotationPrepareTabulated(
   if (turn <= 0)
     throw new Error("A tabulated shape history needs a positive turn bound");
 
+  // When a declared hold covers the entire flight span, pose and factor the
+  // constant inertia once so commuting flights take the direct invariant arc.
+  if (hold !== undefined && hold.start <= start && hold.end >= end) {
+    const posed: IPosedBody = reduction.pose(shape(start));
+    if (uniformCentre !== undefined) {
+      for (let k: number = 0; k <= intervals; ++k)
+        uniformCentre(k, { ...posed.centre });
+    }
+    const raw: number[][] = reduction.tensor(posed);
+    reduction.admit(raw);
+    const matrix: number[][] = symmetricTensor((i: number): number =>
+      i === 0
+        ? raw[0]![0]!
+        : i === 1
+          ? raw[1]![1]!
+          : i === 2
+            ? raw[2]![2]!
+            : i === 3
+              ? (raw[0]![1]! + raw[1]![0]!) / 2
+              : i === 4
+                ? (raw[0]![2]! + raw[2]![0]!) / 2
+                : (raw[1]![2]! + raw[2]![1]!) / 2,
+    );
+    const factor: ReturnType<typeof preparePhysicalInertiaFactor> =
+      preparePhysicalInertiaFactor(matrix);
+    return declareConstantAirborneFactor(
+      (): IAirborneOwnedInstant =>
+        prepareAirborneOwnedInstant(matrix, { x: 0, y: 0, z: 0 }, factor),
+      factor,
+      { start, end },
+    );
+  }
+
+  let held: IPosedBody | undefined;
   const { times, knots }: ITabulateAirborneShapeKnotsKnots = tabulateAirborneShapeKnots(
     { start, end, intervals, turn },
     TABLE_KNOTS,
@@ -58,21 +94,49 @@ export function airborneRotationPrepareTabulated(
       t: number,
       uniformIndex?: number,
     ): IPosedBody => {
-      const posed: IPosedBody = reduction.pose(
-        shape(t),
-      );
+      const posed: IPosedBody =
+        hold !== undefined && t >= hold.start && t <= hold.end
+          ? (held ??= reduction.pose(shape(t)))
+          : reduction.pose(shape(t));
       if (uniformCentre !== undefined && uniformIndex !== undefined)
         uniformCentre(uniformIndex, { ...posed.centre });
       return posed;
     },
   );
+  // Two nested five-point stencils read at most four neighbours on
+  // either side. Keep the four transition knots and the two neighbours
+  // their final slope reads. The middle is a single constant segment.
+  const timeAt: (index: number) => number = (index: number): number => times[index]!;
+  const firstHeld: number = held === undefined || hold === undefined
+    ? Infinity
+    : AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(times.length, timeAt)(
+        hold.start,
+      );
+  let lastHeld: number = held === undefined || hold === undefined
+    ? -Infinity
+    : AutoMovieEngineKeyframeSearch.prepareFirstAfter(times.length, timeAt)(hold.end) - 1;
+  const radius: number = 2;
+  const retained: number = 3 * radius;
+  const removed: number = lastHeld - firstHeld + 1 - 2 * retained;
+  if (removed > 0) {
+    times.splice(firstHeld + retained, removed);
+    knots.splice(firstHeld + retained, removed);
+    lastHeld -= removed;
+  }
+  const flatStart: number = firstHeld + 2 * radius;
+  const flatEnd: number = lastHeld - 2 * radius;
   const last: number = knots.length - 1;
 
   const values: Float64Array = new Float64Array(TABLE_WIDTH * knots.length);
   for (let k: number = 0; k <= last; ++k) {
+    const row: number = TABLE_WIDTH * k;
+    if (k > firstHeld && k <= lastHeld) {
+      const source: number = TABLE_WIDTH * firstHeld;
+      values.copyWithin(row, source, source + 6);
+      continue;
+    }
     const matrix: number[][] = reduction.tensor(knots[k]!);
     reduction.admit(matrix);
-    const row: number = TABLE_WIDTH * k;
     values[row] = matrix[0]![0]!;
     values[row + 1] = matrix[1]![1]!;
     values[row + 2] = matrix[2]![2]!;
@@ -104,6 +168,8 @@ export function airborneRotationPrepareTabulated(
         )
       : preparePointMomentum(knots, stencils);
   for (let k: number = 0; k <= last; ++k) {
+    // A stencil wholly within the hold measures zero relative motion.
+    if (k >= firstHeld + radius && k <= lastHeld - radius) continue;
     const momentum: IAutoMovieVector3 = momentumAt(k);
     const row: number = TABLE_WIDTH * k + 6;
     values[row] = momentum.x;
@@ -118,6 +184,7 @@ export function airborneRotationPrepareTabulated(
   // knots, and the chord with a single interval.
   const slopes: Float64Array = new Float64Array(values.length);
   for (let k: number = 0; k <= last; ++k) {
+    if (k >= flatStart && k <= flatEnd) continue;
     const stencil: IStencil | undefined = stencils[k];
     const row: number = TABLE_WIDTH * k;
     for (let i: number = row; i < row + TABLE_WIDTH; ++i) {
@@ -151,6 +218,7 @@ export function airborneRotationPrepareTabulated(
   // one third of the interval times the signed endpoint derivative.
   for (let k: number = 0; k <= last; ++k) {
     const row: number = TABLE_WIDTH * k;
+    if (k >= flatStart && k <= flatEnd) continue;
     const before: number = k === 0 ? 0 : (times[k - 1]! - times[k]!) / 3;
     const after: number = k === last ? 0 : (times[k + 1]! - times[k]!) / 3;
     if (
@@ -171,14 +239,24 @@ export function airborneRotationPrepareTabulated(
       slopes.fill(0, row, row + 6);
   }
   const segments: ((t: number) => IAirborneOwnedInstant)[] = [];
-  for (let k: number = 0; k < last; ++k)
-    segments.push(prepareTableSegment(times, values, slopes, k));
-  const segmentOf: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareSegment(
-      times.length,
-      (index: number): number => times[index]!,
-      "next",
+  let fixed: (() => IAirborneOwnedInstant) | undefined;
+  if (flatStart < flatEnd) {
+    const matrix: number[][] = symmetricTensor(
+      (i: number): number => values[TABLE_WIDTH * firstHeld + i]!,
     );
+    const factor: ReturnType<typeof preparePhysicalInertiaFactor> =
+      preparePhysicalInertiaFactor(matrix);
+    fixed = (): IAirborneOwnedInstant =>
+      prepareAirborneOwnedInstant(matrix, { x: 0, y: 0, z: 0 }, factor);
+  }
+  for (let k: number = 0; k < last; ++k)
+    segments.push(
+      fixed !== undefined && k >= flatStart && k < flatEnd
+        ? fixed
+        : prepareTableSegment(times, values, slopes, k),
+    );
+  const segmentOf: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareSegment(times.length, timeAt, "next");
   return Object.assign(
     (t: number): IAirborneOwnedInstant => {
       const held: number = Math.min(end, Math.max(start, t));

@@ -3,6 +3,8 @@ import type {
   IAutoMovieMotionHumanPerformerReader,
 } from "@automovie/interface";
 
+import { isHumanMissing } from "../human-performance-reading/refuseHumanMissing";
+
 /**
  * The context's reader of a performer, or none when the subject is not one.
  *
@@ -18,7 +20,8 @@ function performerOf(
 ): IAutoMovieMotionHumanPerformerReader | undefined {
   try {
     return context.performer(subject);
-  } catch {
+  } catch (error: unknown) {
+    if (!isHumanMissing(error, "performer", subject)) throw error;
     return undefined;
   }
 }

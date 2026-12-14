@@ -2,7 +2,9 @@ import type {
   IAutoMovieIntegrateAirborneRotation,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieSkeleton,
+  IAutoMovieTrajectoryIntegrationError,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -64,7 +66,7 @@ export namespace AutoMovieEngineMotionAirborneRotation {
     /** The last second. */
     end: number;
 
-    /** The largest knot spacing, seconds. */
+    /** The largest uniform sampling step, seconds. */
     step: number;
 
     /**
@@ -72,6 +74,13 @@ export namespace AutoMovieEngineMotionAirborneRotation {
      * that turns more is subdivided. Absent, none is.
      */
     turn?: number;
+
+    /**
+     * An optional closed interval on which the caller guarantees one
+     * unchanged root-frame shape. Its sampled mass parts are shared.
+     * Transition stencils and all uniform centre observations remain.
+     */
+    hold?: IAutoMovieIntegrateAirborneRotation.IHistorySpan;
   }
 
   /**
@@ -254,14 +263,11 @@ export namespace AutoMovieEngineMotionAirborneRotation {
    * constructor-proved constant history may instead use its supported exact
    * commuting solution. Unsupported controls and derivative requests retain the
    * numerical integrator, including explicit dense physical admission.
-   * @param props The shape's history, the flight and the momentum.
-   * @returns The flight's orientation, read by time.
-   * For an invalid failure scope or error budget, a refused
-   * trajectory interval or step, or a shape/history reduction failure.
+   * A refused integration retains the flight through its last admitted instant.
    */
   export function prepareIntegrate(
     props: IAutoMovieIntegrateAirborneRotation.IProps,
-  ): IAutoMovieIntegrateAirborneRotation.IFlight {
+  ): IAutoMovieResult<IAutoMovieIntegrateAirborneRotation.IFlight, IAutoMovieTrajectoryIntegrationError> {
     return airborneRotationPrepareIntegrate(props);
   }
 }

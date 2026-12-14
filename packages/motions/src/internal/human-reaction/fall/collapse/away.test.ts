@@ -1,35 +1,45 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieMotionHumanCollapse, IAutoMovieMotionTarget, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanCollapse,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { motionActionContext } from "../../../test/motions/motionActionContext";
-import { motionHumanBody } from "../../../test/human/motionHumanBody";
+import { AutoMovieMotionHumanBody } from "../../../../body/AutoMovieMotionHumanBody";
+import { humanFixture } from "../../../test/human/fixtures/humanFixture";
+import { requireMotionValue } from "../../../test/motions/requireMotionValue";
 import { prepareStandPosture } from "../../../locomotion/prepareStandPosture";
 import { away } from "./away";
 
-const body = motionHumanBody("m-average");
-const stand = prepareStandPosture(body);
+const rig: ReturnType<typeof humanFixture.rig> = humanFixture.rig("m-average");
+const body: IAutoMovieMotionHumanBody =
+  AutoMovieMotionHumanBody.create(rig.skeleton, rig.profile, rig.anthropometry);
+const stand: ReturnType<typeof prepareStandPosture> = prepareStandPosture(body);
 
-function side(yaw: number, at?: IAutoMovieVector3) {
-  const target: IAutoMovieMotionTarget | undefined =
-    at === undefined ? undefined : ({ kind: "point", frame: "world", at } as IAutoMovieMotionTarget);
-  const params = { ...(target === undefined ? {} : { target }) } as IAutoMovieMotionHumanCollapse.IParams;
-  return away(motionActionContext(body, params, { posture: stand({ x: 0, y: 0, z: 0 }, yaw) }));
+function side(yaw: number, at?: IAutoMovieVector3): AutoMovieHumanSide {
+  const params: IAutoMovieMotionHumanCollapse.IParams =
+    at === undefined ? {} : { target: { kind: "point", frame: "world", at } };
+  return requireMotionValue(away(motionActionContext(body, params, {
+    posture: stand({ x: 0, y: 0, z: 0 }, yaw),
+  })));
 }
 
-test("falls to the left with no blow or a blow from straight ahead", () => {
+test("falls to the left with no blow or a blow from straight ahead", (): void => {
   assert.equal(side(0), "left");
   assert.equal(side(0, { x: 0, y: 1.2, z: 1 }), "left");
 });
 
-test("falls away from the blow: mirroring the blow across the body flips the side", () => {
-  const one = side(0, { x: 1, y: 1.2, z: 0.3 });
-  const other = side(0, { x: -1, y: 1.2, z: 0.3 });
-  assert.notEqual(one, other);
+test("falls away from a blow on either side", (): void => {
+  // The performer's +X is left at zero yaw.
+  assert.equal(side(0, { x: 1, y: 1.2, z: 0.3 }), "right");
+  assert.equal(side(0, { x: -1, y: 1.2, z: 0.3 }), "left");
 });
 
-test("reads the blow in the body's frame: a half turn flips the side of a fixed blow", () => {
-  const blow = { x: 1, y: 1.2, z: 0.2 };
+test("a half turn reverses the side of a fixed blow in the body's frame", (): void => {
+  const blow: IAutoMovieVector3 = { x: 1, y: 1.2, z: 0.2 };
   assert.notEqual(side(0, blow), side(180, blow));
   assert.equal(side(90, { x: 0, y: 1.2, z: -1 }), side(0, { x: 1, y: 1.2, z: 0 }));
 });

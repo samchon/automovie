@@ -1,5 +1,6 @@
 import type {
   IAutoMovieConstructionSkinCut,
+  IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -39,7 +40,7 @@ export namespace AutoMovieEngineConstructionSkinCut {
    */
   export function create(
     input: IAutoMovieConstructionSkinCut.IInput,
-  ): IAutoMovieResult<IAutoMovieConstructionSkinCut.ICut> {
+  ): IAutoMovieResult<IAutoMovieConstructionSkinCut.ICut, IAutoMovieGeometryError, null> {
     return createConstructionSkinCut(input);
   }
 }

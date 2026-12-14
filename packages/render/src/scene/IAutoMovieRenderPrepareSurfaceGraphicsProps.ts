@@ -4,8 +4,8 @@ import type {
   IAutoMovieShot,
 } from "@automovie/interface";
 
+import type { AutoMovieRenderTextureLoader } from "./AutoMovieRenderTextureLoader";
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
-import type { IAutoMovieRenderTextureLoader } from "./IAutoMovieRenderTextureLoader";
 
 /** Inputs for mounting and playing one shot's surface graphics. */
 export interface IAutoMovieRenderPrepareSurfaceGraphicsProps {
@@ -36,7 +36,7 @@ export interface IAutoMovieRenderPrepareSurfaceGraphicsProps {
    * graphics take ownership of each returned texture. Absent, such an image is
    * refused while preparing.
    */
-  loadImage?: IAutoMovieRenderTextureLoader;
+  loadImage?: AutoMovieRenderTextureLoader;
 
   /**
    * Reader of an `"asset"` font source's bytes by its project asset path.

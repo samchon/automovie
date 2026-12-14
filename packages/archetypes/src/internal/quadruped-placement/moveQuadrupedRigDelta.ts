@@ -27,6 +27,35 @@ export function moveQuadrupedRigDelta(
     bone === undefined ? undefined : deltas[QUADRUPED_SKELETON_INDEX[bone]];
   if (delta === undefined)
     throw new RangeError(`Missing quadruped carrier for ${id}`);
+  if (
+    delta.rotation.x === 0 &&
+    delta.rotation.y === 0 &&
+    delta.rotation.z === 0 &&
+    delta.rotation.w === 1
+  ) {
+    if (
+      delta.translation.x === 0 &&
+      delta.translation.y === 0 &&
+      delta.translation.z === 0
+    ) {
+      return {
+        translation: { ...frame.translation },
+        rotation: { ...frame.rotation },
+        scale: { ...frame.scale },
+      };
+    }
+    const current: IAutoMovieTransform = {
+      translation: {
+        x: frame.translation.x + delta.translation.x,
+        y: frame.translation.y + delta.translation.y,
+        z: frame.translation.z + delta.translation.z,
+      },
+      rotation: { ...frame.rotation },
+      scale: { ...frame.scale },
+    };
+    rigidQuadrupedRigDelta(current, id);
+    return current;
+  }
   const current: IAutoMovieTransform = AutoMovieArchetypeFrame.move(
     delta,
     frame,

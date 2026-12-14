@@ -3,12 +3,12 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
 import { prepareHumanLimbBeneathGoal } from "../action-preparation/prepareHumanLimbBeneathGoal";
 import type { IHumanLimbBeneath } from "./IHumanLimbBeneath";
 import type { IHold } from "./prepare-human-limb-beneath/IHold";
+import { prepareHumanLimbHolds } from "./prepareHumanLimbHolds";
 
 /**
  * What a part beneath holds a limb by: the last of the context's `beneath`
@@ -24,36 +24,22 @@ export function prepareHumanLimbBeneath(
   context: IAutoMovieMotionHumanActionContext,
   limb: AutoMovieHumanLimb,
 ): (t: number) => IHumanLimbBeneath | undefined {
-  const parts: readonly IAutoMovieMotionHumanPreparedPart[] =
-    context.beneath ?? [];
-  const inputs: readonly IAutoMovieMotionHumanPreparedInput[] = parts.flatMap(
-    (
-      part: IAutoMovieMotionHumanPreparedPart,
-    ): readonly IAutoMovieMotionHumanPreparedInput[] => part.inputs,
-  );
-  const posture: IHumanLimbBeneath = {
-    limb,
-    goal: prepareHumanLimbBeneathGoal(context, { limb }),
-  };
-  const holds: readonly IHold[] = parts
-    .flatMap(
-      (
-        part: IAutoMovieMotionHumanPreparedPart,
-      ): readonly IAutoMovieMotionHumanPreparedTrack[] => part.tracks,
-    )
-    .flatMap((track: IAutoMovieMotionHumanPreparedTrack): IHold[] => {
-      if (track.type === "posture")
-        return track.channels.includes(limb)
-          ? [
-              {
-                track,
-                held: (t: number): boolean =>
-                  track.read(t).limbs[limb] !== undefined,
-                beneath: posture,
-              },
-            ]
-          : [];
-      if (track.type !== "limb" || track.limb !== limb) return [];
+  const holds: readonly IHold[] = prepareHumanLimbHolds(context, limb);
+  if (holds.length === 0) return (): undefined => undefined;
+  const inputs: readonly IAutoMovieMotionHumanPreparedInput[] =
+    holds.some(({ track }: IHold): boolean =>
+      track.type === "limb" && track.input !== undefined)
+      ? (context.beneath ?? []).flatMap(
+          (part: IAutoMovieMotionHumanPreparedPart) => part.inputs,
+        )
+      : [];
+  const posture: IHumanLimbBeneath | undefined =
+    holds.some(({ track }: IHold): boolean => track.type === "posture")
+      ? { limb, goal: prepareHumanLimbBeneathGoal(context, { limb }) }
+      : undefined;
+  const goals: IHumanLimbBeneath[] = holds.map(
+    ({ track }: IHold): IHumanLimbBeneath => {
+      if (track.type === "posture") return posture!;
       const input: IAutoMovieMotionHumanPreparedInput | undefined =
         track.input === undefined
           ? undefined
@@ -66,26 +52,14 @@ export function prepareHumanLimbBeneath(
         track,
         ...(input === undefined ? {} : { input }),
       };
-      return [
-        {
-          track,
-          held: (): boolean => true,
-          beneath: {
-            ...hold,
-            goal: prepareHumanLimbBeneathGoal(context, hold),
-          },
-        },
-      ];
-    });
-  return (t: number): IHumanLimbBeneath | undefined =>
-    holds.reduce(
-      (
-        last: IHumanLimbBeneath | undefined,
-        hold: IHold,
-      ): IHumanLimbBeneath | undefined =>
-        hold.track.start <= t && t < hold.track.end && hold.held(t)
-          ? hold.beneath
-          : last,
-      undefined,
-    );
+      return { ...hold, goal: prepareHumanLimbBeneathGoal(context, hold) };
+    },
+  );
+  return (t: number): IHumanLimbBeneath | undefined => {
+    // Later writers take precedence. Earlier goals cannot affect the result
+    // once the first active writer in reverse order has been found.
+    for (let index: number = holds.length - 1; index >= 0; --index)
+      if (holds[index]!.held(t)) return goals[index]!;
+    return undefined;
+  };
 }

@@ -4,11 +4,11 @@ import { rotateVector } from "../rotation/quaternion";
 import type { IInfluence } from "./IInfluence";
 import { stretchJointPoint } from "./stretchJointPoint";
 import type { IJointTransform } from "./IJointTransform";
-import type { IVertexBlend } from "./IVertexBlend";
+import type { VertexBlend } from "./VertexBlend";
 
 export function prepareBlendLinear(
   vertices: readonly (readonly IInfluence[])[],
-): IVertexBlend {
+): VertexBlend {
   return (
     joints: readonly IJointTransform[],
     vertex: number,

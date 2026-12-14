@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_LOFT_STATIONS_BODY_PITCH_MM } from "../../loft-sampling/loft-stations/HUMAN_LOFT_STATIONS_BODY_PITCH_MM";
+import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 
 /**
  * Apply the existing phase-turn density rule to the actual original part. The
@@ -93,9 +94,8 @@ function spaced(
     return d.map((x: number): number => x / l);
   }
   for (const s of stations) {
-    const at: (t: number) => number[] = AutoMovieEngineLoftPoint.sampler(
-      chain,
-      s,
+    const at: (t: number) => number[] = humanCalibratedSection(
+      AutoMovieEngineLoftPoint.sampler(chain, s),
     );
     const ring: number[][] = Array.from(
       { length: SPACING_SAMPLES },

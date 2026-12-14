@@ -15,9 +15,10 @@ import type {
 export function posePreparedLimb(
   chain: IAutoMovieHingedChainGeometry,
   swivel: number,
+  bind?: ReturnType<typeof AutoMovieEngineHingedArmSwivel.prepare>,
 ): IAutoMovieHingedArmSwivel.IPoseResultShape {
   const target: IAutoMovieHingedArmSwivel.IPreparedTarget =
-    AutoMovieEngineHingedArmSwivel.prepare(chain)(chain.upper).target(
+    (bind ?? AutoMovieEngineHingedArmSwivel.prepare(chain))(chain.upper).target(
       chain.target,
       chain.range,
     );

@@ -3,28 +3,26 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeCamera } from "../../props/AutoMovieArchetypeCamera";
+import type { AutoMovieArchetypeDevice } from "../../props/AutoMovieArchetypeDevice";
 import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
 import { drawHandheldDevice } from "./drawHandheldDevice";
 
 /** Build an upright compact camera with the lens facing model `+Z`. */
 export function createCameraArchetype(
-  params: AutoMovieArchetypeCamera.IParams = {},
+  params: Omit<AutoMovieArchetypeCamera.IParams, "model"> & Pick<AutoMovieArchetypeDevice.IParams, "model"> = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeCamera.Affordance,
   AutoMovieArchetypeCamera.Dimension
 > {
-  const {
-    builder,
-    size,
-  }: ReturnType<
-    typeof drawHandheldDevice<AutoMovieArchetypeCamera.Affordance>
-  > = drawHandheldDevice<AutoMovieArchetypeCamera.Affordance>(
+  const admitted = drawHandheldDevice<AutoMovieArchetypeCamera.Affordance>(
     "camera",
     "compact camera",
     params,
     seed,
   );
+  if (!admitted.success) return admitted;
+  const { builder, size } = admitted.value;
   const {
     width,
     height,
@@ -117,5 +115,5 @@ export function createCameraArchetype(
     ),
     extent: null,
   });
-  return builder.build(size.mass);
+  return { success: true, value: builder.build(size.mass) };
 }

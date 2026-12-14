@@ -1,8 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanCustodyPushed,
-  IAutoMovieMotionHumanMeasureFailure,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { measureCustodyPush } from "../prop-custody/measureCustodyPush";
@@ -13,12 +14,12 @@ import { measureCustodyPush } from "../prop-custody/measureCustodyPush";
 export function custodyMeasurePush(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IMeasurePush,
-):
-  | IAutoMovieMotionHumanCustodyPushed
-  | IAutoMovieMotionHumanMeasureFailure {
+): IAutoMovieResult<IAutoMovieMotionHumanCustodyPushed, IAutoMovieMotionError, null> {
   const measured: ReturnType<typeof measureCustodyPush> = measureCustodyPush(
     context,
     props,
   );
-  return measured.success ? measured.effort : measured;
+  return measured.success
+    ? { ...measured, value: measured.value.effort }
+    : measured;
 }

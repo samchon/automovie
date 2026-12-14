@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 import { fitHumanSegment } from "./fitHumanSegment";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { preparedMotion } from "../test/motions/preparedMotion";
@@ -46,7 +47,7 @@ function verifyOpenedSample(
   const reads: number[] = [];
   function prepare(offset: number): IAutoMovieMotionHumanPreparedFits {
     reads.length = 0;
-    const motion = fitHumanSegment(person, {
+    const motion: IAutoMovieMotionHumanSegment["motion"] = requireMotionValue(fitHumanSegment(person, {
       ...segment,
       context: { ...context, offset },
       offset,
@@ -75,7 +76,7 @@ function verifyOpenedSample(
           { name: "exact", time: exact },
         ],
       },
-    });
+    }));
     const track = motion.tracks.find((candidate) => candidate.type === "goals");
     assert.ok(track?.fits);
     return track.fits;
@@ -138,7 +139,7 @@ describe("fitHumanSegment", () => {
     const instants: readonly number[] = [0.5, 1, 1.5, 2, 3, 3.5];
 
     function fit(follows: readonly IAutoMovieMotionHumanFollow[]): void {
-      fitHumanSegment(person, {
+      requireMotionValue(fitHumanSegment(person, {
         ...segment,
         end: 4,
         motion: {
@@ -167,7 +168,7 @@ describe("fitHumanSegment", () => {
           end: 4,
           events: instants.map((time, index) => ({ name: `read${index}`, time })),
         },
-      });
+      }));
     }
 
     const withoutBoth: readonly AutoMovieMotionHumanChannel[] = [
@@ -225,5 +226,39 @@ describe("fitHumanSegment", () => {
     fit([]);
     assert.ok(reads.length !== 0 && reads.every(([, channels]) => channels === undefined), "an action without follows reads the whole posture");
     verifyOpenedSample(person, segment);
+
+    // A driven prop ride with prop contacts keeps a pure opening and shares the grid.
+    reads.length = 0;
+    requireMotionValue(fitHumanSegment(person, {
+      ...segment,
+      end: 1,
+      motion: {
+        ...preparedMotion.of([
+          {
+            type: "posture",
+            name: "ride",
+            slot: 0,
+            over: false,
+            start: 0,
+            end: 1,
+            channels: ["root", "leftArm", "rightArm"],
+            driven: ["root", "leftArm", "rightArm"],
+            read: (t: number): IAutoMovieMotionHumanPosture => {
+              reads.push([t, undefined]);
+              return posture;
+            },
+          },
+          { type: "goals", of: "ride", slot: 0, start: 0, end: 1 },
+        ]),
+        end: 1,
+        contacts: [{ part: "leftFoot", kind: "bear", start: 0, end: 1, support: { kind: "prop", subject: "bike" } }],
+        drives: [{ prop: "bike", articulation: "crank", travel: { times: [0, 1], width: 1, degree: 0, coefficients: [0] } }],
+      },
+    }));
+    assert.equal(
+      reads.filter(([time]) => time === 0).length,
+      1,
+      "prop-contact driven rides should share the sampled posture grid",
+    );
   });
 });

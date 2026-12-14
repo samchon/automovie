@@ -65,6 +65,13 @@ describe("prepareHumanPerformanceRest", () => {
     const writerRest = prepareHumanPerformanceRest(writerState, "box");
     assert.equal(writerRest(0.79), true);
     assert.equal(writerRest(0.8), false);
+    assert.equal(writerRest(3), false);
+    assert.equal(writerRest(3, 0.7), false);
+    assert.equal(writerRest(3, 1.49), false);
+    assert.equal(writerRest(3, 1.5), true);
+    assert.equal(writerRest(3, 2), true);
+    assert.equal(writerRest(3, 4), false);
+    assert.equal(grippedRest(3, 2), false);
 
     const sharedState: IHumanPerformanceState = {
       ...base,

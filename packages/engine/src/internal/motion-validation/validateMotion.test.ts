@@ -30,7 +30,7 @@ function paths(keys: IAutoMovieKeyframe[], duration: number, skeletonId: string 
     motion: { ...makeMotion(keys, duration), skeleton: skeletonId },
     skeleton: createSkeleton(),
   });
-  return result.success ? [] : result.violations.map((v) => `${v.kind} ${v.path}`);
+  return result.success ? [] : result.errors.map((v) => `${v.kind} ${v.path}`);
 }
 
 describe("validateMotion", (): void => {
@@ -105,7 +105,7 @@ describe("validateMotion", (): void => {
       motion: { ...makeMotion([lidded(0), lidded(1)], 1), skeleton: HELPER_TEST_SKELETON.id },
       skeleton: HELPER_TEST_SKELETON,
     });
-    assert.deepEqual(result.success ? [] : result.violations.map((v) => `${v.kind} ${v.path}`), [
+    assert.deepEqual(result.success ? [] : result.errors.map((v) => `${v.kind} ${v.path}`), [
       "type $input.keyframes[0].pose.helpers",
       "type $input.keyframes[1].pose.helpers",
     ]);

@@ -4,7 +4,8 @@ import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionPose,
-  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 /** Place the kernel's body and ordered blade channels together on the film clock. */
@@ -13,7 +14,7 @@ export function bind<Link extends string>(
   offset: number,
   plan: AutoMovieEngineMotionRotorcraft.IPlan,
   links: readonly Link[],
-): IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>> {
+): IAutoMovieResult.ISuccess<IAutoMovieMotionEntityPlan<Link>, never> {
   const { start, end, at, turns, instants } = plan;
   return {
     success: true,
@@ -31,14 +32,16 @@ export function bind<Link extends string>(
       pose: (t: number): IAutoMovieMotionPose<Link> => {
         const local: number = t - offset;
         const angles: number[] = turns(local);
+        const travels: Partial<Record<Link, number>> = {};
+        for (let index: number = 0; index < links.length; ++index)
+          travels[links[index]!] = angles[index]!;
         return {
           root: at(local).transform,
           links: {},
-          travels: Object.fromEntries(
-            links.map((link, index): [Link, number] => [link, angles[index]!]),
-          ) as IAutoMovieMotionPose<Link>["travels"],
+          travels,
         };
       },
+      root: (t: number): IAutoMovieRigidTransform => at(t - offset).transform,
       rate: (t: number): IAutoMovieMotionFrameSample => at(t - offset),
     },
   };

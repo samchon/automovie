@@ -7,12 +7,28 @@ import { prepareDistance } from "./prepareDistance";
 import { prepareIntegral } from "./prepareIntegral";
 import { prepareIntegrals } from "./prepareIntegrals";
 import { prepareReader } from "./prepareReader";
+import { prepareStraightDistance } from "./prepareStraightDistance";
 
 /** Bind a wheel's signed roll and covered distance from the same factors. */
 export function prepareVehicleWheelRoll(
   grid: IPreparedVehicleRollGrid,
   factor: (state: IVehicleRollGridInput) => number,
 ): IPreparedVehicleWheelRolls {
+  if (grid.straight) {
+    const { start, end, trajectory } = grid;
+    return {
+      covered: prepareStraightDistance(grid),
+      roll: {
+        at: (t: number): number => trajectory.at(Math.min(end, Math.max(start, t))).progress,
+        atSample: ({ progress }): number => progress,
+        rate: (t: number): number => {
+          if (t < start || t >= end) return 0;
+          const { reverse, speed } = trajectory.at(t);
+          return reverse ? -speed : speed;
+        },
+      },
+    };
+  }
   const roll: IIntegral = prepareIntegral();
   const covered: IIntegral = prepareIntegral();
   prepareIntegrals(grid, [roll, covered], (state, weight) => {

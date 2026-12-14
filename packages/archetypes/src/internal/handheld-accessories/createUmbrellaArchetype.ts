@@ -1,10 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeUmbrella } from "../../props/AutoMovieArchetypeUmbrella";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IUmbrellaModel } from "./IUmbrellaModel";
 import { UMBRELLA_BANDS } from "./UMBRELLA_BANDS";
 import { UMBRELLA_CANOPY } from "./UMBRELLA_CANOPY";
@@ -18,16 +20,18 @@ import { furlUmbrellaRunnerArchetype } from "./furlUmbrellaRunnerArchetype";
 export function createUmbrellaArchetype(
   params: AutoMovieArchetypeUmbrella.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeUmbrella.Affordance,
   AutoMovieArchetypeUmbrella.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeUmbrella.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeUmbrella.Dimension>(
       "umbrella",
       UMBRELLA_UNITS,
       seed,
       params,
+      errors,
     );
   // The umbrella is one of BLUNT's two models whole.
   const model: IUmbrellaModel = draw.model(
@@ -39,6 +43,7 @@ export function createUmbrellaArchetype(
     ...draw.dimensions(UMBRELLA_BANDS),
     ...model.figures,
   };
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeUmbrella.Affordance,
     AutoMovieArchetypeUmbrella.Dimension
@@ -104,5 +109,5 @@ export function createUmbrellaArchetype(
       depth: d.canopy,
     });
   }
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

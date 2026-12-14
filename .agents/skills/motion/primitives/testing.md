@@ -28,6 +28,8 @@ For a reader with a channel demand, verify the requested values against independ
 
 Measure every change to a primitive on each case it affects, with the same inputs and the same tree before and after. Report the CPU time of preparation, of sampling every frame, and of both against the take's duration, the [real-time budget](../laws/law-design.md#pose-by-time). Fix an unexplained increase at its cause before the change lands.
 
+Report single-action, composite and full-take timings separately. Measure matched baseline and candidate runs on an uncontended machine in alternating order, and record the baseline commit, concurrent process count, median and worst-case timings. Verify forward, reverse and shuffled sampling determinism and zero post-prepare recomputation under [work-count guards](../../development/testing/unit.md#work-count-guards).
+
 Time compile and module loading, fixture and scene preparation, motion preparation and sampling apart. When a fixture is the cost, shrink it to the smallest test that keeps the public behavior and its coverage. When product computation is the cost, count each solve and fit by caller and instant. Remove calls away from key instants before making a kernel faster or a tolerance looser.
 
 A change made for speed keeps every result within a stated film tolerance of the baseline, never a tuned number, and reports the measured difference. A change beyond that tolerance is accepted only as one that moves a plan.

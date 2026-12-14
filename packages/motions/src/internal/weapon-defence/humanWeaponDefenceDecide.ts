@@ -1,11 +1,11 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanDefenceOutcome,
   IAutoMovieRandom,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import {
   humanWeaponDefenceAnticipation,
 } from "./human-weapon-defence-decide/humanWeaponDefenceAnticipation";
@@ -32,9 +32,11 @@ export function humanWeaponDefenceDecide(
   input: IAutoMovieMotionHumanDefenceOutcome.IInput,
   random: IAutoMovieRandom,
   forced?: IAutoMovieMotionHumanDefenceOutcome.Outcome,
-): IAutoMovieMotionHumanDefenceOutcome.IDecision {
+  performer: string = "",
+): IAutoMovieResult<IAutoMovieMotionHumanDefenceOutcome.IDecision, IAutoMovieMotionError, null> {
   if (input.hit <= input.launch)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
+      performer,
       kind: "parameter",
       axis: "attack.hit",
       value: input.hit,
@@ -47,9 +49,10 @@ export function humanWeaponDefenceDecide(
       },
       reason: "a strike makes contact after it launches",
       fix: "give a contact second after the launch",
-    });
+    }, input.launch);
   if (input.movement <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
+      performer,
       kind: "parameter",
       axis: "movement",
       value: input.movement,
@@ -62,50 +65,62 @@ export function humanWeaponDefenceDecide(
       },
       reason: "a defence takes a positive time",
       fix: "give the defence's movement time in seconds, above 0",
-    });
+    }, input.launch);
   if (input.telegraph < 0 || input.telegraph > 1)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
+      performer,
       kind: "parameter",
       axis: "attack.telegraph",
       value: input.telegraph,
       feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },
       reason: "a telegraph is the share of the attack its preparation shows",
       fix: "give a telegraph in [0, 1]",
-    });
+    }, input.launch);
   const [sLow, sHigh] = input.stretch ?? [1, 1];
   if (sLow > 1 || sHigh < 1)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
+      performer,
       kind: "parameter",
       axis: "attack.stretch",
       value: `${sLow} ${sHigh}`,
       reason: "an attack's stretch band contains its own duration, the factor 1",
       fix: "give a band low at or below 1 and high at or above 1",
-    });
+    }, input.launch);
   const [rLow, rHigh] = humanWeaponDefenceReactions(input.skill);
   const [aLow, aHigh] = humanWeaponDefenceAnticipation(input.skill);
+  // The movement starts no earlier than the defender is free: a start the
+  // reaction and the lead put before then waits for it.
+  const free: number = input.earliest ?? -Infinity;
+  const moving = (start: number): number => Math.max(start, free);
 
   // Unforced: the reaction is the skill's draw, the lead a uniform draw in
   // its band, and the outcome is whatever the margin gives.
   if (forced === undefined) {
     const reacted: number = humanWeaponDefenceReaction(input.skill, random, 0);
     const lead: number = aLow + (aHigh - aLow) * random.float(3);
-    const start: number = input.launch + reacted - lead * input.telegraph;
+    const start: number = moving(
+      input.launch + reacted - lead * input.telegraph,
+    );
     const margin: number = input.hit - (start + input.movement);
     return {
-      outcome: humanWeaponDefenceClassify(margin, input.movement),
-      start,
-      reaction: reacted,
-      lead,
-      margin,
-      stretch: 1,
-      hit: input.hit,
+      success: true,
+      value: {
+        outcome: humanWeaponDefenceClassify(margin, input.movement),
+        start,
+        reaction: reacted,
+        lead,
+        margin,
+        stretch: 1,
+        hit: input.hit,
+      },
     };
   }
 
   // The plausible margins: the earliest start reacts fastest with the most
-  // lead, the latest reacts slowest with none.
-  const earliest: number = rLow - aHigh * input.telegraph;
-  const latest: number = rHigh - aLow * input.telegraph;
+  // lead, the latest reacts slowest with none, both no earlier than the
+  // defender is free (offsets from the launch).
+  const earliest: number = moving(input.launch + rLow - aHigh * input.telegraph) - input.launch;
+  const latest: number = moving(input.launch + rHigh - aLow * input.telegraph) - input.launch;
   const wanted: readonly [number, number] = humanWeaponDefenceBand(
     forced,
     input.movement,
@@ -157,14 +172,15 @@ export function humanWeaponDefenceDecide(
         return Math.max(b0, reach[0]) <= Math.min(b1, reach[1]);
       },
     );
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
+      performer,
       kind: "parameter",
       axis: "outcome",
       value: forced,
       feasible: { kind: "alternatives", values: reachable },
       reason: `a ${forced} defence needs a margin in [${wanted[0].toFixed(3)}, ${wanted[1].toFixed(3)}] s, but plausible timing gives [${q0.toFixed(3)}, ${q1.toFixed(3)}] s even at attack stretch ${factor.toFixed(3)}`,
       fix: "force one of the outcomes listed, or change what sets the timing: the attack's telegraph or the defender's proficiency",
-    });
+    }, input.launch);
   }
 
   // A strictly-inside draw: the late band's ends are exclusive.
@@ -186,16 +202,21 @@ export function humanWeaponDefenceDecide(
         ? Math.min(aHigh, Math.max(aLow, (reacted - offset) / input.telegraph))
         : aLow;
   }
-  const realised: number = input.launch + reacted - lead * input.telegraph;
+  const realised: number = moving(
+    input.launch + reacted - lead * input.telegraph,
+  );
   const realisedMargin: number = hit - (realised + input.movement);
   return {
-    outcome: humanWeaponDefenceClassify(realisedMargin, input.movement),
-    start: realised,
-    reaction: reacted,
-    lead,
-    margin: realisedMargin,
-    stretch: factor,
-    hit,
+    success: true,
+    value: {
+      outcome: humanWeaponDefenceClassify(realisedMargin, input.movement),
+      start: realised,
+      reaction: reacted,
+      lead,
+      margin: realisedMargin,
+      stretch: factor,
+      hit,
+    },
   };
 }
 
@@ -207,7 +228,8 @@ export function humanWeaponDefenceDecide(
  * The defender starts at `t_start = launch + RT - lead x telegraph`, where `RT`
  * is a simple reaction time from the defender's ex-Gaussian, `lead` the
  * anticipation the defender's skill buys and `telegraph` in [0, 1] how much of
- * the attack its preparation shows. With the defence's own movement time
+ * the attack its preparation shows, or at `earliest`, the second the defender
+ * is free to move, when that comes later. With the defence's own movement time
  * `T_def` and the attacker's contact second `t_hit`, the margin is `m = t_hit -
  * (t_start + T_def)`:
  *

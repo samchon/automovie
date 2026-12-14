@@ -10,6 +10,8 @@ export interface IGoal {
   misses: ReturnType<typeof prepareHumanFitTargetsMisses>;
   required: boolean;
   bounded: boolean;
+  pointCount: number;
   weight: number;
   tolerance: number;
+  angleTolerance: number;
 }

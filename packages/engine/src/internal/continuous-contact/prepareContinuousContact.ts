@@ -1,41 +1,43 @@
 import type {
   IAutoMovieMotionInterval,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieResolveContactEvents,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineCompositionContact } from "../../composition/AutoMovieEngineCompositionContact";
 import type { AutoMovieEngineMotionBound } from "../../geometry/AutoMovieEngineMotionBound";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import type { IAutoMovieEngineKernelError } from "../../motion/IAutoMovieEngineKernelError";
 import { prepareTimeOfImpact } from "../motion-speed-bounds/prepareTimeOfImpact";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
+import { refuseKernel } from "../motion-validation/refuseKernel";
+import { admitKernelResult } from "../validation-shared/admitKernelResult";
 import type { IContinuousContactActiveWindow } from "./IContinuousContactActiveWindow";
 import type { IContinuousContactFixedPair } from "./IContinuousContactFixedPair";
 import type { IContinuousContactPair } from "./IContinuousContactPair";
 import { invalidContinuousContactTime } from "./invalidContinuousContactTime";
 import { readContinuousContactPairs } from "./readContinuousContactPairs";
-import { refuseContinuousContact } from "./refuseContinuousContact";
 
 /** Prepare pair orientation, activity and geometry before binding paths. */
 export function prepareContinuousContact(
   props: AutoMovieEngineCompositionContact.IContinuousProps,
 ):
-  | IAutoMovieMotionPreparationSuccess<AutoMovieEngineCompositionContact.IContinuousBinding>
-  | IAutoMovieEngineRefusal<"pair" | "times"> {
+  | IAutoMovieResult.ISuccess<AutoMovieEngineCompositionContact.IContinuousBinding, never>
+  | IKernelRefusal<"pair" | "times"> {
   const count: number = props.shapes.length;
   const pairs: IContinuousContactPair[] = [];
   const activity: IContinuousContactActiveWindow[] = [];
   for (const [slot, { a, b, windows }] of props.pairs.entries()) {
     if (!Number.isInteger(a) || a < 0 || a >= count)
-      return refuseContinuousContact("pair", `pairs[${slot}].a`, a, "Supply a collider slot.");
+      return refuseKernel("pair", `pairs[${slot}].a`, a, "Supply a collider slot.");
     if (!Number.isInteger(b) || b < 0 || b >= count || b === a)
-      return refuseContinuousContact(
+      return refuseKernel(
         "pair",
         `pairs[${slot}].b`,
         b,
         "Supply a distinct collider slot.",
       );
     if (windows.length === 0)
-      return refuseContinuousContact(
+      return refuseKernel(
         "times",
         `pairs[${slot}].windows.length`,
         0,
@@ -45,14 +47,14 @@ export function prepareContinuousContact(
     let previousEnd: number = -Infinity;
     for (const [index, { start, end }] of windows.entries()) {
       if (start < previousEnd)
-        return refuseContinuousContact(
+        return refuseKernel(
           "times",
           `pairs[${slot}].windows[${index}].start`,
           start,
           "Supply a start at or after the preceding end.",
         );
       if (end <= start)
-        return refuseContinuousContact(
+        return refuseKernel(
           "times",
           `pairs[${slot}].windows[${index}].end`,
           end,
@@ -71,7 +73,7 @@ export function prepareContinuousContact(
     const previous: IContinuousContactPair = identities[i - 1]!;
     const pair: IContinuousContactPair = identities[i]!;
     if (previous.low === pair.low && previous.high === pair.high)
-      return refuseContinuousContact(
+      return refuseKernel(
         "pair",
         `pairs[${pair.slot}]`,
         pair.slot,
@@ -98,11 +100,13 @@ export function prepareContinuousContact(
     value: {
       preparePaths(
         paths: readonly IAutoMovieResolveContactEvents.IContinuousPath[],
-      ):
-        | IAutoMovieMotionPreparationSuccess<IAutoMovieResolveContactEvents.IContinuousRead>
-        | IAutoMovieEngineRefusal<"count" | "path"> {
+      ): IAutoMovieResult<
+        IAutoMovieResolveContactEvents.IContinuousRead,
+        IAutoMovieEngineKernelError<"count" | "path">,
+        null
+      > {
         if (paths.length !== count)
-          return {
+          return admitKernelResult({
             success: false,
             type: "count",
             axis: "paths.length",
@@ -114,26 +118,28 @@ export function prepareContinuousContact(
               unit: "slots",
             },
             fix: "Supply one path for every collider slot.",
-          };
+          });
         const bound: (
           | AutoMovieEngineMotionBound.IImpact
           | "coverage"
           | "pair"
         )[] = [];
+        const errors: IAutoMovieEngineKernelError<"path">[] = [];
         for (const [slot, { a, b, geometry }] of fixed.entries()) {
           if (geometry === undefined) {
             bound.push("pair");
             continue;
           }
           const prepared = geometry.preparePaths(paths[a]!, paths[b]!);
-          if (!prepared.success && prepared.type === "path")
-            return {
-              ...prepared,
-              type: "path",
-              axis: `pairs[${slot}].${prepared.axis}`,
-            };
+          if (!prepared.success)
+            for (const error of prepared.errors)
+              if (error.cause === "path") {
+                const axis: string = `pairs[${slot}].${error.axis}`;
+                errors.push({ ...error, cause: error.cause, axis, path: `$input.${axis}` });
+              }
           bound.push(prepared.success ? prepared.value : "coverage");
         }
+        if (errors.length !== 0) return { success: false, value: null, errors };
         return {
           success: true,
           value: {
@@ -149,13 +155,9 @@ export function prepareContinuousContact(
                   end: interval.end,
                 });
               if (maximumBracket !== undefined && maximumBracket <= 0)
-                return {
-                  ...invalidContinuousContactTime(maximumBracket),
-                  axis: "maximumBracket",
-                  fix: "Supply a positive width in seconds.",
-                };
+                return invalidContinuousContactTime(maximumBracket, "maximumBracket");
               if (interval.start === interval.end)
-                return { success: true, type: "clear" };
+                return { success: true, value: { type: "clear" } };
               return readContinuousContactPairs(
                 activity,
                 bound,

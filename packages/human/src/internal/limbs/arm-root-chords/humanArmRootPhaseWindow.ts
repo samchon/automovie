@@ -1,10 +1,10 @@
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
+import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
 import type { IHumanPhaseWindowParams } from "./IHumanPhaseWindowParams";
 
 const TURN: number = 2 * Math.PI;
 const SMOOTHER: (t: number) => number =
-  AutoMovieEngineEnvelope.prepareSmoother();
+  AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
 
 /**
  * Evaluate a periodic C2 quintic phase window on the circle `S^1`.

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidBlendChain,
   IAutoMovieSolidBody,
@@ -85,7 +86,7 @@ export namespace AutoMovieEngineSolidClip {
     blend: IColumns,
     index: number[],
     count: number,
-  ): IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[]> {
+  ): IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[], IAutoMovieGeometryError, null> {
     return solidClipRail(body, join, blend, index, count);
   }
 
@@ -106,7 +107,7 @@ export namespace AutoMovieEngineSolidClip {
     blend: number,
     kind: IAutoMovieSolidCycle.ICycle["kind"],
     exact?: IAutoMovieSolidCycle.IExact,
-  ): IAutoMovieResult<undefined> {
+  ): IAutoMovieResult<null, IAutoMovieGeometryError, null> {
     return solidClipTrim(body, rail, blend, kind, exact);
   }
 
@@ -131,8 +132,8 @@ export namespace AutoMovieEngineSolidClip {
      * Read the rail at a curve parameter.
      *
      * @param t The curve parameter, radians.
-     * @returns The rail's host sample, or null where the rail fails locally.
+     * @returns The rail's host sample, with a successful null where the local solve has no rail.
      */
-    rail(t: number): ISample | null;
+    rail(t: number): IAutoMovieResult<ISample | null, IAutoMovieGeometryError, null>;
   }
 }

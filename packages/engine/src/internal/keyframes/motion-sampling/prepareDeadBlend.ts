@@ -8,11 +8,11 @@ import { shortestDegrees } from "../../scalar-arithmetic/scalarArithmetic/shorte
 import { BONE_NAMES } from "../../skeleton-bones/BONE_NAMES";
 import { ZERO } from "../../vectors/vector3/ZERO";
 import { prepareLerp } from "../../vectors/vector3/prepareLerp";
+import { smoothstep } from "../envelopes/smoothstep";
 import type { Angles } from "./Angles";
 import { IDENTITY_TRANSFORM } from "./IDENTITY_TRANSFORM";
 import type { IPosed } from "./IPosed";
 import { NEUTRAL } from "./NEUTRAL";
-import { deadFade } from "./deadFade";
 import { deadPosition } from "./deadPosition";
 import { posed } from "./posed";
 import { prepareDeadRotation } from "./prepareDeadRotation";
@@ -78,7 +78,7 @@ export function prepareDeadBlend(
     if (t <= 0) return source.pose;
     if (t >= duration) return pose;
     const seconds = extrapolate(t);
-    const fade = deadFade(t / duration);
+    const fade: number = smoothstep(t / duration);
     const incoming = posed(pose);
     const indices = incoming.order.concat(
       active.filter((i) => incoming.angles[i] === undefined),

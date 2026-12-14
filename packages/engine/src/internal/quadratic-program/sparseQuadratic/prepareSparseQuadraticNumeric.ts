@@ -33,7 +33,15 @@ export function prepareSparseQuadraticNumeric(
 
   const cValues: readonly number[] = problem.constraints.value;
   const a: Float64Array = new Float64Array(cValues.length);
-  for (let i: number = 0; i < cValues.length; i++) a[i] = cValues[i]!;
+  const retained: Int32Array | undefined = conic.retained;
+  if (retained === undefined) {
+    for (let i: number = 0; i < cValues.length; i++) a[i] = cValues[i]!;
+  } else {
+    for (let i: number = 0; i < retained.length; i++) {
+      const at: number = retained[i]!;
+      a[at] = cValues[at]!;
+    }
+  }
 
   const linear: readonly number[] = problem.linear;
   const q: Float64Array = new Float64Array(linear.length);

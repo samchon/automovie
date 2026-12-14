@@ -1,5 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
@@ -7,6 +10,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { BOWLING_PIN_CROWN } from "./BOWLING_PIN_CROWN";
 import { BOWLING_PIN_PROFILE } from "./BOWLING_PIN_PROFILE";
 import type { IBowlingPinParams } from "./IBowlingPinParams";
@@ -22,9 +26,16 @@ import type { IBowlingPinParams } from "./IBowlingPinParams";
 export function createBowlingPin(
   params: IBowlingPinParams = {},
   seed?: number,
-): AutoMovieArchetype<"base" | "belly", "mass"> {
+): AutoMovieArchetype.IConstruction<"base" | "belly", "mass"> {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<"mass"> =
-    new AutoMovieArchetypeDrawSession("bowlingPin", { mass: "kg" }, seed, {});
+    new AutoMovieArchetypeDrawSession(
+      "bowlingPin",
+      { mass: "kg" },
+      seed,
+      {},
+      errors,
+    );
   const { mass }: Record<"mass", number> = draw.dimensions({
     mass: AutoMovieArchetypeBand.of(
       "kg",
@@ -33,6 +44,7 @@ export function createBowlingPin(
       "USBC Bowling Pin Measurements, 3 lb 6 oz to 3 lb 10 oz",
     ),
   });
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<"base" | "belly", "mass"> =
     new AutoMovieArchetypeBuilder({
       material: "wood",
@@ -78,5 +90,5 @@ export function createBowlingPin(
     ),
     extent: null,
   });
-  return builder.build(mass);
+  return { success: true, value: builder.build(mass) };
 }

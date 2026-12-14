@@ -1,9 +1,9 @@
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
+import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
 import type { IHumanCurvatureMatchParams } from "./IHumanCurvatureMatchParams";
 
 const SMOOTHER: (t: number) => number =
-  AutoMovieEngineEnvelope.prepareSmoother();
+  AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
 
 /**
  * Evaluate the C2 quintic plateau blend share `alpha(s) in [0, 1]` at axial

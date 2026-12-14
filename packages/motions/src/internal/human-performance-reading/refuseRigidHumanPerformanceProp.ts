@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
@@ -7,8 +7,8 @@ import type { IHumanPerformanceState } from "../performance-state/IHumanPerforma
 function refuseRigid(
   state: IHumanPerformanceState,
   subject: string,
-): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+): ReturnType<typeof refuseHumanMotion> {
+  return refuseHumanMotion({
     kind: "affordance",
     axis: "prop",
     value: subject,

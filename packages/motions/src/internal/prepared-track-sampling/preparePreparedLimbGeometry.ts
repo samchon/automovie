@@ -11,6 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IPreparedLimbGeometryReader } from "./IPreparedLimbGeometryReader";
 import { ranged } from "./prepare-prepared-limb-geometry/ranged";
 
 /**
@@ -21,11 +22,8 @@ import { ranged } from "./prepare-prepared-limb-geometry/ranged";
 export function preparePreparedLimbGeometry(
   body: IAutoMovieMotionHumanBody,
   constants: IAutoMoviePrepareChainConstants.IConstants,
-): (
-  parent: IAutoMovieRigidTransform,
-  target: IAutoMovieVector3,
-  twist: number,
-) => IAutoMovieHingedChainGeometry {
+  preferred: number = 0,
+): IPreparedLimbGeometryReader {
   const lower: AutoMovieHumanoidBone = constants.chain.lower;
   const axes: IAutoMovieJointAxes | undefined =
     body.poseResolution.jointAxes[lower];
@@ -37,17 +35,20 @@ export function preparePreparedLimbGeometry(
   const range: IAutoMovieHingedChainGeometry["range"] = ranged(body, constants);
   const jointAdmit: IAutoMovieMotionHumanBody["poseResolution"]["joint"] =
     body.poseResolution.joint;
-  const zeroTurn: IAutoMovieQuaternion = jointAdmit({
+  const preferredTurn: IAutoMovieQuaternion = jointAdmit({
     bone: lower,
     flexion: null,
     abduction: null,
-    twist: 0,
+    twist: preferred,
   });
-  const zeroMidRest: IAutoMovieQuaternion = distal
+  const preferredMidRest: IAutoMovieQuaternion = distal
     ? constants.lowerRotation
-    : AutoMovieEngineQuaternion.multiply(constants.lowerRotation, zeroTurn);
-  const zeroEndOffset: IAutoMovieVector3 = distal
-    ? AutoMovieEngineQuaternion.rotateVector(zeroTurn, constants.effectorOffset)
+    : AutoMovieEngineQuaternion.multiply(constants.lowerRotation, preferredTurn);
+  const preferredEndOffset: IAutoMovieVector3 = distal
+    ? AutoMovieEngineQuaternion.rotateVector(
+        preferredTurn,
+        constants.effectorOffset,
+      )
     : constants.effectorOffset;
   const scratchTwist: IAutoMovieJointPose = {
     bone: lower,
@@ -57,16 +58,16 @@ export function preparePreparedLimbGeometry(
   };
   let busy: boolean = false;
 
-  return (
+  function read(
     parent: IAutoMovieRigidTransform,
     target: IAutoMovieVector3,
     twist: number,
-  ): IAutoMovieHingedChainGeometry => {
+  ): IAutoMovieHingedChainGeometry {
     let midRest: IAutoMovieQuaternion;
     let endOffset: IAutoMovieVector3;
-    if (Object.is(twist, 0)) {
-      midRest = zeroMidRest;
-      endOffset = zeroEndOffset;
+    if (Object.is(twist, preferred)) {
+      midRest = preferredMidRest;
+      endOffset = preferredEndOffset;
     } else {
       const ownScratch: boolean = !busy;
       if (ownScratch) busy = true;
@@ -149,5 +150,13 @@ export function preparePreparedLimbGeometry(
       target,
       range,
     };
-  };
+  }
+  return Object.assign(read, {
+    reference: {
+      midOffset: constants.lowerOffset,
+      midRest: preferredMidRest,
+      endOffset: preferredEndOffset,
+      hinge: constants.hinge,
+    },
+  });
 }

@@ -6,6 +6,7 @@ import type {
 
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareBoneChannels } from "../evaluator/prepareBoneChannels";
 import type { HumanPerformanceFrameReader } from "./HumanPerformanceFrameReader";
 
 /**
@@ -18,5 +19,7 @@ export function preparePlacedHumanPerformanceBones(
   requested?: readonly AutoMovieHumanoidBone[],
 ): (t: number) => IAutoMovieResolvedBones {
   const bones: IHumanPoseBones = preparePoseBones(body, requested);
-  return (t: number): IAutoMovieResolvedBones => bones(frame(t).pose);
+  const channels: ReturnType<typeof prepareBoneChannels> =
+    prepareBoneChannels(body, requested);
+  return (t: number): IAutoMovieResolvedBones => bones(frame(t, channels).pose);
 }

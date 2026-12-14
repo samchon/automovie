@@ -56,11 +56,17 @@ export function footPattern<Instant extends string>(
       };
     },
   );
+  const depth: Record<AutoMovieHumanSide, number> = { left: 0, right: 0 };
   const steps: IAutoMovieMotionHumanBase.IFootfall<Instant>[] = props.windows.map(
-    (window: IAutoMovieMotionHumanFoot.IPatternWindow<Instant>, index: number): IAutoMovieMotionHumanBase.IFootfall<Instant> => ({
-      ...window,
-      ...cycle[index % cycle.length]!,
-    }),
+    (window: IAutoMovieMotionHumanFoot.IPatternWindow<Instant>, index: number): IAutoMovieMotionHumanBase.IFootfall<Instant> => {
+      const row: number = index % cycle.length;
+      const step: IFootPatternStep = cycle[row]!;
+      const forward: number = used[row]![2];
+      const other: AutoMovieHumanSide = step.side === "left" ? "right" : "left";
+      const trailing: boolean = depth[step.side] < depth[other] && depth[step.side] < forward;
+      depth[step.side] = forward;
+      return { ...window, ...step, ...(trailing ? { forefoot: true } : {}) };
+    },
   );
   return { steps, lift: props.clearance * context.body.measure.stature };
 }

@@ -1,9 +1,9 @@
 import type {
+  IAutoMovieConstraintValidation,
   IAutoMoviePlantingBudget,
   IAutoMoviePlantingChild,
   IAutoMoviePlantingStructure,
   IAutoMovieValidatePlantingDomain,
-  IAutoMovieValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -25,7 +25,7 @@ import { direction } from "./direction";
  */
 export function validatePlantingDomain(
   props: IAutoMovieValidatePlantingDomain.IProps,
-): IAutoMovieValidation {
+): IAutoMovieConstraintValidation {
   const { domain }: typeof props = props;
   const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
   const root: string = "$input";

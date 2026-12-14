@@ -11,6 +11,7 @@ import type {
   IAutoMovieConstructionPortField,
   IAutoMovieConstructionSplitBand,
   IAutoMovieConstructionState,
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieResult,
   IAutoMovieSolidBody,
@@ -21,16 +22,17 @@ import type {
 
 import type { AutoMovieEngineConstructionPortBand } from "../../geometry/AutoMovieEngineConstructionPortBand";
 import type { AutoMovieEngineConstructionPortCurve } from "../../geometry/AutoMovieEngineConstructionPortCurve";
-import { AutoMovieEngineLoftAdmissionError } from "../../geometry/AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineSolidMeshWrite } from "../../geometry/AutoMovieEngineSolidMeshWrite";
-import { AutoMovieEngineSolidRibbon } from "../../geometry/AutoMovieEngineSolidRibbon";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { profiledConstructionSplitBand } from "../construction-split/profiledConstructionSplitBand";
 import { stripConstructionSplitBand } from "../construction-split/stripConstructionSplitBand";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
+import { prepareConstructionWarnings } from "../solid-construction/prepareConstructionWarnings";
 import { restoreConstructionState } from "../solid-construction/restoreConstructionState";
 import { snapConstructionState } from "../solid-construction/snapConstructionState";
 import type { IShearConstructionPortHost } from "./IShearConstructionPortHost";
+import { solidRibbonFromJet } from "../solid-join/solidRibbonOf";
 import { carriedConstructionPortBand } from "./carriedConstructionPortBand";
 import { collarConstructionPortRings } from "./collarConstructionPortRings";
 import { constantConstructionPortField } from "./constantConstructionPortField";
@@ -44,7 +46,7 @@ export function constructionPortRealize(
   body: IAutoMovieSolidBody.IBody,
   state: IAutoMovieConstructionState.IState,
   walk: (node: IAutoMovieConstructionNode) => void,
-  report: (node: string, contract: string, detail: string) => void,
+  report: (node: string, contract: string, detail: string, findings?: readonly IAutoMovieGeometryError[]) => void,
   prepared?: IAutoMovieConstructionState.ISnapshot,
 ): void {
   if (prepared === undefined) walk(node.host);
@@ -61,8 +63,15 @@ export function constructionPortRealize(
   /*
    * Keep the diagnostic while discarding every post-checkpoint effect.
    */
-  function fail(detail: string): void {
-    report(node.name, "port", detail);
+  const observe: ReturnType<typeof prepareConstructionWarnings> =
+    prepareConstructionWarnings(node.name, "port", report);
+  function fail(
+    detail: string | IAutoMovieResult.IFailure<unknown, IAutoMovieGeometryError>,
+    prefix: string = "",
+  ): void {
+    if (typeof detail === "string") report(node.name, "port", detail);
+    else for (const error of detail.errors)
+      report(node.name, "port", prefix + error.reason, [error]);
     restoreConstructionState(body, state, snapshot);
   }
   try {
@@ -159,21 +168,21 @@ export function constructionPortRealize(
     const curveResult: ReturnType<
       typeof AutoMovieEngineConstructionPortCurve.curve
     > = curveConstructionPortCurve(plain, n, host.period);
-    if (!curveResult.success) return fail(curveResult.reason);
+    observe(curveResult);
+    if (!curveResult.success) return fail(curveResult);
     const portCurve: IAutoMovieConstructionPortCurve.ICurve = curveResult.value;
     const { addresses: chart, inward }: IAutoMovieConstructionPortCurve.ICurve =
       portCurve;
-    const jets: IAutoMovieSolidSurface.IJet[] = chart.map(
-      (c: [number, number]): IAutoMovieSolidSurface.IJet =>
-        host.jet(c[0], c[1]),
-    );
+    const jets: IAutoMovieSolidSurface.IJet[] = [];
+    for (const [u, v] of chart) {
+      const sampled: ReturnType<typeof host.jet> = host.jet(u, v);
+      observe(sampled);
+      if (!sampled.success) return fail(sampled);
+      jets.push(sampled.value);
+    }
     // The collar's rings and the rims the band starts from (`collarConstructionPortRings`): where the band leaves as a crease, the
     // rims recess from the host on the curve to the apex where the slit's two sides meet.
-    const rings: IAutoMovieResult<{
-      charts: [number, number][][];
-      points: AutoMovieVector3Tuple[][];
-      rims: AutoMovieVector3Tuple[];
-    }> | null =
+    const rings: ReturnType<typeof collarConstructionPortRings> | null =
       node.collar === undefined
         ? null
         : collarConstructionPortRings(
@@ -182,7 +191,8 @@ export function constructionPortRealize(
             node.collar.map((x: number): number => x * CONSTRUCTION_VIEWS_SCALE),
             crease,
           );
-    if (rings !== null && !rings.success) return fail(rings.reason);
+    observe(rings);
+    if (rings !== null && !rings.success) return fail(rings);
     const loop: AutoMovieVector3Tuple[] =
       rings === null
         ? jets.map(
@@ -196,7 +206,7 @@ export function constructionPortRealize(
     function near(
       k: number,
       L: number,
-    ): IAutoMovieResult<IAutoMovieBlendCrossJet> {
+    ): IAutoMovieResult<IAutoMovieBlendCrossJet, IAutoMovieGeometryError, null> {
       const j: IAutoMovieSolidSurface.IJet = jets[k]!;
       // A crease's ribbon is the straight ray along its direction from the rim, as long as the column's chord.
       if (crease !== undefined)
@@ -216,20 +226,10 @@ export function constructionPortRealize(
         ]),
       );
       if (speed <= 0)
-        return {
-          success: false,
-          reason: `column ${k}: the host's chart direction into the port has no speed`,
-        };
+        return refuseGeometry("construction", `column ${k}: the host's chart direction into the port has no speed`);
       return {
         success: true,
-        value: AutoMovieEngineSolidRibbon.of(
-          host,
-          chart[k]![0],
-          chart[k]![1],
-          du,
-          dv,
-          L / speed,
-        ),
+        value: solidRibbonFromJet(j, du, dv, L / speed),
       };
     }
     // The band's outward side at clock 0: the host's own outside where the band runs on from it, and where it leaves as a crease, the
@@ -249,7 +249,7 @@ export function constructionPortRealize(
       return fail(
         "the host's tangent plane at the port's clock origin is degenerate",
       );
-    const bandResult = stripConstructionSplitBand(
+    const bandResult: ReturnType<typeof stripConstructionSplitBand> = stripConstructionSplitBand(
       node.band,
       loop,
       near,
@@ -258,15 +258,17 @@ export function constructionPortRealize(
         surface: part,
         station: rail,
         into,
-        ...(profile === undefined ? {} : { along: profile }),
+        ...(profile === undefined
+          ? {}
+          : { along: (psi: number) => ({ success: true as const, value: profile(psi) }) }),
       },
       undefined,
       node.correspondence ?? "angle",
       node.ribbons ?? "common",
     );
-    if (!bandResult.success)
-      return fail(`band ${node.band}: ${bandResult.reason}`);
-    const band = bandResult.value;
+    observe(bandResult);
+    if (!bandResult.success) return fail(bandResult, `band ${node.band}: `);
+    const band: typeof bandResult.value = bandResult.value;
 
     // The band's face: the exact band on both seams (`AutoMovieEngineConstructionPortBand`), the column strip's own values joined round the
     // loop.
@@ -290,12 +292,13 @@ export function constructionPortRealize(
               ),
             }),
       });
-    if (!built.success) return fail(`band ${node.band}: ${built.reason}`);
+    observe(built);
+    if (!built.success) return fail(built, `band ${node.band}: `);
     const exact: IAutoMovieConstructionBandEdge = built.value;
 
     // A profiled band: the exact band carried in by the profiles' displacement, the profiled column strip less the plain one, its
     // cross sections laid along the exact band's normal. The seams and their readers stay the exact band's.
-    const shapedResult =
+    const shapedResult: ReturnType<typeof profiledConstructionSplitBand> | null =
       (node.profiles ?? []).length === 0
         ? null
         : profiledConstructionSplitBand(
@@ -316,8 +319,9 @@ export function constructionPortRealize(
             exact.surface,
           );
     // A band without profiles has no profiled result to refuse.
+    observe(shapedResult);
     if (shapedResult !== null && !shapedResult.success)
-      return fail(`band ${node.band}: ${shapedResult.reason}`);
+      return fail(shapedResult, `band ${node.band}: `);
     const shaped: IAutoMovieConstructionSplitBand.IProfiled | null =
       shapedResult === null ? null : shapedResult.value;
     const surface: IAutoMovieSolidSurface =
@@ -411,26 +415,36 @@ export function constructionPortRealize(
           else strip.push([a, b, d], [b, c, d]);
         }
       const turned: number = body.faces[hostIndex]!.inverted === true ? -1 : 1;
+      const facings: AutoMovieVector3Tuple[] = [];
+      for (const tri of strip) {
+        const faced = AutoMovieEngineSolidMeshWrite.facing(mesh, original, tri);
+        observe(faced);
+        if (!faced.success) return fail(faced);
+        facings.push(AutoMovieEngineSolidVector.scale(faced.value, turned));
+      }
       AutoMovieEngineSolidMeshWrite.emit(
         mesh,
         strip,
-        (t: number): AutoMovieVector3Tuple =>
-          AutoMovieEngineSolidVector.scale(
-            AutoMovieEngineSolidMeshWrite.facing(mesh, original, strip[t]!),
-            turned,
-          ),
+        (t: number): AutoMovieVector3Tuple => facings[t]!,
       );
     }
     const partOwner: number = AutoMovieEngineSolidMeshWrite.owner(mesh, part);
-    const ring: number[] = band.childPhases.map((psi: number): number =>
-      AutoMovieEngineSolidMeshWrite.vertex(
-        mesh,
-        part.jet(railAt(psi), psi).p,
-        partOwner,
-        railAt(psi),
-        psi,
-      ),
-    );
+    const ring: number[] = [];
+    for (const psi of band.childPhases) {
+      const station: number = railAt(psi);
+      const sampled: ReturnType<typeof part.jet> = part.jet(station, psi);
+      observe(sampled);
+      if (!sampled.success) return fail(sampled);
+      ring.push(
+        AutoMovieEngineSolidMeshWrite.vertex(
+          mesh,
+          sampled.value.p,
+          partOwner,
+          station,
+          psi,
+        ),
+      );
+    }
     const face: number =
       body.faces.push({
         surface,
@@ -464,12 +478,14 @@ export function constructionPortRealize(
         : {
             exact: {
               count: n,
-              kept: (u: number, v: number): boolean =>
-                !portCurve.inside(...fromHost(u, v)),
-              across: (u: number, v: number): [number, number] => [
-                0,
-                portCurve.clock(...fromHost(u, v)),
-              ],
+              kept: (u, v) => ({
+                success: true,
+                value: !portCurve.inside(...fromHost(u, v)),
+              }),
+              across: (u, v) => ({
+                success: true,
+                value: { u: 0, v: portCurve.clock(...fromHost(u, v)) },
+              }),
             },
           }),
     });
@@ -496,8 +512,10 @@ export function constructionPortRealize(
         // Its station-0 line is already exact; a point before it maps to the host on the port curve at its own clock.
         exact: {
           count: n,
-          across: (_: number, v: number): [number, number] =>
-            toHost(portCurve.at(v).point),
+          across: (_, v) => {
+            const [u, phase]: [number, number] = toHost(portCurve.at(v).point);
+            return { success: true, value: { u, v: phase } };
+          },
         },
       },
       {
@@ -522,7 +540,7 @@ export function constructionPortRealize(
         // Its station-L line is already exact; a point past it maps to the part's rail at the band's correspondence of its clock.
         exact: {
           count: n,
-          across: (_: number, v: number): [number, number] => exact.rail(v),
+          across: (_, v) => exact.rail(v),
         },
       },
     );
@@ -544,14 +562,18 @@ export function constructionPortRealize(
       // and the band's chain runs between them), so the part keeps the stations past that curve, not past the chords through the columns:
       // on f1's arm under its armpit band those chords stood up to 0.032 mm past the band's end mid-column, a strip of the arm that belonged
       // to neither face, and the slit cutter's host rail crossed the seam through it. A straight rail's chords are the rail itself.
-      ...(profile === undefined ? {} : { along: railAt }),
+      ...(profile === undefined
+        ? {}
+        : {
+            along: (v: number) => ({ success: true as const, value: railAt(v) }),
+          }),
       // A point past the rail maps to the band's end edge at the clock whose rail point stands at its phase.
       exact: {
         count: n,
-        across: (_: number, v: number): [number, number] => [
-          band.length,
-          exact.clock(v),
-        ],
+        across: (_, v) => ({
+          success: true,
+          value: { u: band.length, v: exact.clock(v) },
+        }),
       },
       neighbours: order.map(
         (k: number, j: number): IAutoMovieSolidCycle.INeighbour => {
@@ -576,7 +598,6 @@ export function constructionPortRealize(
     state.chainSurfaces.push(surface);
   } catch (error: unknown) {
     restoreConstructionState(body, state, snapshot);
-    if (!(error instanceof AutoMovieEngineLoftAdmissionError)) throw error;
-    report(node.name, "port", error.message);
+    throw error;
   }
 }

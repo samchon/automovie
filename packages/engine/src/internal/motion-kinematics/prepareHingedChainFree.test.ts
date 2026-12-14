@@ -13,7 +13,6 @@ import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSke
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { prepareHingedChainSource } from "../hinged-arm-fit/prepareHingedChainSource";
 import { prepareHingedChainFree } from "./prepareHingedChainFree";
-import { prepareHingedChainPosed } from "./prepareHingedChainPosed";
 
 const axes: IAutoMovieJointAxes = {
   flexion: { x: 1, y: 0, z: 0 },
@@ -52,7 +51,7 @@ describe("prepareHingedChainFree", () => {
   test("bends both branches by the law of cosines, in opposite senses", () => {
     const props = request(target, true);
     const prepared = prepareHingedChainSource(props)!;
-    const free = prepareHingedChainFree(props, prepared, prepareHingedChainPosed(prepared));
+    const free = prepareHingedChainFree(props, prepared);
     const at = prepared.at(target)!;
     const near = free(at, 20, 0);
     const far = free(at, 20, 1);
@@ -65,7 +64,7 @@ describe("prepareHingedChainFree", () => {
   test("reads no end joint without a requested rotation", () => {
     const props = request(target, false);
     const prepared = prepareHingedChainSource(props)!;
-    const free = prepareHingedChainFree(props, prepared, prepareHingedChainPosed(prepared))(prepared.at(target)!, 0, 0);
+    const free = prepareHingedChainFree(props, prepared)(prepared.at(target)!, 0, 0);
     assert.equal(free.effector, null);
     assert.equal(free.charts.effector, null);
   });

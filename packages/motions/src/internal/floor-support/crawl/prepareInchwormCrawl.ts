@@ -1,22 +1,24 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCrawl,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanLieDown,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionManner,
   IAutoMovieMotionTarget,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanRangeRefusal } from "../../human-refusal-diagnostics/createHumanRangeRefusal";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { standQuietKey } from "../../locomotion/standQuietKey";
-import { motionManner } from "../../phase-clock/motionManner";
+import { readMotionManner } from "../../phase-clock/readMotionManner";
 import type { IFloorEntryStart } from "../IFloorEntryStart";
 import { prepareFloorEntryReference } from "../prepareFloorEntryReference";
 import type { ICrawlChain } from "./ICrawlChain";
@@ -45,27 +47,31 @@ import { prepareInchwormCrawlPose } from "./prepareInchwormCrawlPose";
  */
 export function prepareInchwormCrawl(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrawl.IParams>,
-): IAutoMovieMotionHumanPreparedPart & { end: number } {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart & { end: number }, IAutoMovieMotionError, (IAutoMovieMotionHumanPreparedPart & { end: number }) | null> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const m = body.measure;
-  const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole(
-    "count",
-    context.params.count ?? 3,
-  );
-  const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
+  const requested: number = context.params.count ?? 3;
+  const cycles: number = Math.round(requested);
+  if (!(cycles >= 1))
+    return createHumanRangeRefusal("count", requested, {
+      kind: "range", minimum: 1, maximum: null, unit: "", whole: true,
+    }, refuseHumanMotion);
+  const timingManner: ReturnType<typeof readMotionManner> = readMotionManner(
     context,
     context.params.manner,
   );
+  if (!timingManner.success) return timingManner;
+  const modifiers: IAutoMovieMotionManner.IModifiers = timingManner.value;
 
   // The reaches are measured from a stance over the entry's feet, so an
   // inchworm entered crouched or on the knees walks from where it is.
-  const { standing }: IFloorEntryStart = prepareFloorEntryReference(
+  const opening: ReturnType<typeof prepareFloorEntryReference> = prepareFloorEntryReference(
     context,
     "inchworm",
     "feet",
-    (): IAutoMovieMotionHumanPosture =>
-      AutoMovieMotionHumanBase.standEntry(context),
   );
+  if (!opening.success) return opening;
+  const { standing }: IFloorEntryStart = opening.value;
   const frame: IAutoMovieMotionHumanFrame = {
     origin: { ...standing.root, y: 0 },
     yaw: standing.yaw,
@@ -217,7 +223,7 @@ export function prepareInchwormCrawl(
 
   // The walk's events on the support plan's keys: a limb lifts as the
   // stance before its step is left and touches down as its step bears.
-  return AutoMovieMotionHumanBase.support(context, {
+  const support = AutoMovieMotionHumanBase.support(context, {
     stances,
     ends: { kind: "standing" },
     ...(context.params.balance === undefined ? {} : { balance: context.params.balance }),
@@ -249,4 +255,7 @@ export function prepareInchwormCrawl(
       ].sort((a, b): number => a.time - b.time);
     },
   });
+  if (!support.success && support.value === null) return { ...support, value: null };
+  const value = support.value!;
+  return { ...support, value: { ...value, end: value.end! } };
 }

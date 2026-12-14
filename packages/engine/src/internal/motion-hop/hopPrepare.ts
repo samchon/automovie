@@ -1,20 +1,20 @@
 import type {
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionInterval,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionTrajectory,
   IAutoMovieProjectileState,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import type { AutoMovieEngineMotionHop } from "../../motion/AutoMovieEngineMotionHop";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
 import type { IVerticalHopStance as IPrepareVerticalHopStanceVerticalHopStance } from "../motion-stance/prepare-vertical-hop-stance/IVerticalHopStance";
 import { prepareVerticalHopStance } from "../motion-stance/prepareVerticalHopStance";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { GRAVITY_DOWN } from "../physical-gravity/GRAVITY_DOWN";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
@@ -26,8 +26,8 @@ import type { IStance } from "./IStance";
 export function hopPrepare(
   props: AutoMovieEngineMotionHop.IProps,
 ):
-  | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionHop.IPlan>
-  | IAutoMovieEngineRefusal<AutoMovieEngineMotionHop.RefusalKind> {
+  | IAutoMovieResult.ISuccess<AutoMovieEngineMotionHop.IPlan, never>
+  | IKernelRefusal<AutoMovieEngineMotionHop.RefusalKind> {
   const { mass, stiffness, leg, apex, count, distance, origin, ground }: AutoMovieEngineMotionHop.IProps =
     props;
   if (mass <= 0)

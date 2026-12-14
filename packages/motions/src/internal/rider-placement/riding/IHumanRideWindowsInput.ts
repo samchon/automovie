@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanRideWindowsResting } from "./IHumanRideWindowsResting";
+import type { IPlaceRideFeetRideFoot } from "./IPlaceRideFeetRideFoot";
 
 /**
  * What the ride's windows read.
@@ -37,7 +38,10 @@ export interface IHumanRideWindowsInput {
   /**
    * The feet the ride places on their rests.
    */
-  placed: readonly AutoMovieHumanSide[];
+  placed: readonly Pick<IPlaceRideFeetRideFoot, "side" | "id">[];
+
+  /** Hands on named handles after acquiring them. */
+  hands?: Partial<Record<AutoMovieHumanSide, string>> | undefined;
 
   /**
    * The seconds a placed foot takes to its rest.

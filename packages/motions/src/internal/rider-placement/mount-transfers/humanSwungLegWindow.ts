@@ -2,6 +2,7 @@ import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
+  IAutoMovieAngleRange,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
@@ -21,7 +22,6 @@ import type { Fitted } from "./Fitted";
 import { HUMAN_SWUNG_LEG_LEGS } from "./HUMAN_SWUNG_LEG_LEGS";
 import type { IHumanSwungLegJoints } from "./IHumanSwungLegJoints";
 import type { IHumanSwungLegKeys } from "./IHumanSwungLegKeys";
-import type { IHumanSwungLegLegBone } from "./IHumanSwungLegLegBone";
 import type { IHumanSwungLegLegField } from "./IHumanSwungLegLegField";
 import type { IHumanSwungLegSwing } from "./IHumanSwungLegSwing";
 import { humanSwungLegAngles } from "./humanSwungLegAngles";
@@ -113,37 +113,37 @@ export function humanSwungLegWindow(
     times.push(t);
   times.push(swing[1]);
   // The hips and the knee, each axis's bounds, fixed by the leg.
-  const pins: { leg: IHumanSwungLegLegBone; limits: readonly (readonly [number, number])[] }[] =
-    HUMAN_SWUNG_LEG_LEGS[side]
-      .filter((leg: IHumanSwungLegLegBone): boolean => leg.pinned)
-      .map((leg: IHumanSwungLegLegBone) => ({
-        leg,
-        limits: [0, 1, 2].map(
-          (axis: number): readonly [number, number] =>
-            humanSwungLegBounds(body, leg.bone, axis),
-        ),
-      }));
-  const atBound = (
-    value: number | undefined,
-    [low, high]: readonly [number, number],
+  function atBound(
+    value: number,
+    { min: low, max: high }: IAutoMovieAngleRange,
     knee: boolean,
-  ): boolean => {
-    if (value === undefined) return false;
+  ): boolean {
     // An immobile axis holds no range to leave, and a straight knee
     // is the leg at its reach, not past its range.
     if (high <= low) return false;
     return (value <= low + HUMAN_SWUNG_LEG_EDGE && !knee) || value >= high - HUMAN_SWUNG_LEG_EDGE;
-  };
-  const isPinned = (joints: IHumanSwungLegJoints): boolean =>
-    pins.some(({ leg, limits }): boolean => {
-      const angles: readonly [number, number, number] | undefined =
-        joints[leg.bone];
+  }
+  const pins: ((joints: IHumanSwungLegJoints) => boolean)[] = [];
+  for (const leg of HUMAN_SWUNG_LEG_LEGS[side]) {
+    if (!leg.pinned) continue;
+    const limits: ReturnType<typeof humanSwungLegBounds> = humanSwungLegBounds(
+      body,
+      leg.bone,
+    );
+    pins.push((joints: IHumanSwungLegJoints): boolean => {
+      const angles: readonly [number, number, number] | undefined = joints[leg.bone];
+      if (angles === undefined) return false;
       return (
-        atBound(angles?.[0], limits[0]!, leg.knee) ||
-        atBound(angles?.[1], limits[1]!, leg.knee) ||
-        atBound(angles?.[2], limits[2]!, leg.knee)
+        atBound(angles[0], limits(0, angles[0]), leg.knee) ||
+        atBound(angles[1], limits(1, angles[0]), leg.knee) ||
+        atBound(angles[2], limits(2, angles[0]), leg.knee)
       );
     });
+  }
+  function isPinned(joints: IHumanSwungLegJoints): boolean {
+    for (const pinned of pins) if (pinned(joints)) return true;
+    return false;
+  }
   // The frames fit in order, each continuing the fit before it, and the
   // first frame pinned at a bound and the first lifted off the floor are
   // noted as they are fitted.

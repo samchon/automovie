@@ -1,3 +1,5 @@
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -13,10 +15,11 @@ import { DONKEY_PROFILE } from "./DONKEY_PROFILE";
 export function createDonkeyArchetype(
   params: AutoMovieArchetypeEquine.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeEquine.Affordance,
   AutoMovieArchetypeEquine.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   return equidEquineArchetype(
     DONKEY_PROFILE,
     params,
@@ -25,6 +28,8 @@ export function createDonkeyArchetype(
       AutoMovieArchetypeEquine.UNITS,
       seed,
       params,
+      errors,
     ),
+    errors,
   );
 }

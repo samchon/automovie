@@ -1,11 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeShuttlecock } from "../../sport/AutoMovieArchetypeShuttlecock";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { SHUTTLECOCK_BANDS } from "./SHUTTLECOCK_BANDS";
 import { SHUTTLECOCK_FEATHERS } from "./SHUTTLECOCK_FEATHERS";
 import { SHUTTLECOCK_UNITS } from "./SHUTTLECOCK_UNITS";
@@ -14,19 +18,22 @@ import { SHUTTLECOCK_UNITS } from "./SHUTTLECOCK_UNITS";
 export function createShuttlecockArchetype(
   params: AutoMovieArchetypeShuttlecock.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeShuttlecock.Affordance,
   AutoMovieArchetypeShuttlecock.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeShuttlecock.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "shuttlecock",
       SHUTTLECOCK_UNITS,
       seed,
       params,
+      errors,
     );
   const dimensions: Record<AutoMovieArchetypeShuttlecock.Dimension, number> =
     draw.dimensions(SHUTTLECOCK_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeShuttlecock.Affordance,
     AutoMovieArchetypeShuttlecock.Dimension
@@ -124,5 +131,5 @@ export function createShuttlecockArchetype(
     ),
     extent: null,
   });
-  return builder.build(dimensions.mass);
+  return { success: true, value: builder.build(dimensions.mass) };
 }

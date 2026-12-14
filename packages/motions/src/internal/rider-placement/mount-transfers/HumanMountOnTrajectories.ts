@@ -6,6 +6,7 @@ import type {
 
 import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { humanArmPlannedTogether } from "../../arm-pose-planning/humanArmPlannedTogether";
+import { readHumanArmFrameGrid } from "../../arm-trajectory/readHumanArmFrameGrid";
 import { prepareSitHandMeet } from "../../body-kinematics/prepareSitHandMeet";
 import { prepareArms as seatedHandsPrepareArms } from "../../body-kinematics/seated-hands/prepareArms";
 import type { IProps as ISitHandMeetProps } from "../../seated-placement/sit-hand-meet/IProps";
@@ -74,9 +75,24 @@ export function HumanMountOnTrajectories(
           : meetings[side];
       if (meet !== undefined && meet > 0 && meet < climb) ready = meet;
     }
+    if (props.materialSeat !== undefined)
+      return { start: 0, ready, relax: duration, end: duration };
+    // A free climb carries the thigh independently of the hand. The
+    // hand's own travel can be short even as the knee swings past it.
+    // Resolve that moving obstacle on the arm planner's frame grid.
+    const swing: ReturnType<typeof props.swing> = props.swing(side);
+    const instants: number[] = [
+      ...props.plan.events.map(
+        ({ time }: IAutoMovieMotionHumanActionPlan["events"][number]): number => time,
+      ),
+      ...(swing === null ? [] : swing),
+      ...(crossing === undefined ? [] : [crossing.landing]),
+    ].filter((t: number): boolean => t > 0 && t < ready)
+      .sort((a: number, b: number): number => a - b);
     return {
       start: 0,
       ready,
+      knots: readHumanArmFrameGrid(0, ...instants, ready),
       relax: duration,
       end: duration,
     };
@@ -85,12 +101,18 @@ export function HumanMountOnTrajectories(
   // goal. A swing may replace the world ankle goal with joint keys.
   const arms: ReturnType<typeof seatedHandsPrepareArms> =
     seatedHandsPrepareArms(body, props.palms);
-  const prepareBearing = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read =>
-    (t, projection, evaluation) => arms(read(t, projection, evaluation), 1);
+  function prepareBearing(
+    read: IAutoMovieMotionHumanActionPlan.Read,
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    return (...args: Parameters<typeof read>): ReturnType<typeof read> => arms(
+      read(...args),
+      1,
+    );
+  }
   const bearing: IAutoMovieMotionHumanActionPlan = {
     ...swung,
     posture: prepareBearing(swung.posture),
-    preparePosture: (channels) =>
+    preparePosture: (channels: Parameters<NonNullable<typeof swung.preparePosture>>[0]): IAutoMovieMotionHumanActionPlan.Read =>
       prepareBearing(swung.preparePosture?.(channels) ?? swung.posture),
   };
   const disc: number = 0.25 * body.measure.thigh;
@@ -104,7 +126,7 @@ export function HumanMountOnTrajectories(
     side: "left",
     span: span("left"),
     disc,
-    beside: humanArmPlannedTogether(),
+    beside: humanArmPlannedTogether(undefined, false, props.tempo),
     with: [
       {
         side: "right",

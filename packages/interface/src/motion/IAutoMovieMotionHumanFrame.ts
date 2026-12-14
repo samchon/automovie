@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
@@ -8,9 +10,7 @@ import type { IAutoMovieMotionFrameTargetSurfacePatch } from "./IAutoMovieMotion
 import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanFrameBinding } from "./IAutoMovieMotionHumanFrameBinding";
 import type { IAutoMovieMotionHumanFrameDoorway } from "./IAutoMovieMotionHumanFrameDoorway";
-import type { IAutoMovieMotionHumanFramePlaced } from "./IAutoMovieMotionHumanFramePlaced";
 import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
-import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHumanMeasureFailure";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
@@ -136,7 +136,11 @@ export namespace IAutoMovieMotionHumanFrame {
     /** The ray's direction, world; any non-zero vector. */
     direction: IAutoMovieVector3;
 
-    /** The ray's length, metres, positive; 1 when absent. */
+    /**
+     * The ray's length, metres, positive; 1 when absent.
+     *
+     * @exclusiveMinimum 0
+     */
     distance?: number;
 
     /**
@@ -158,10 +162,18 @@ export namespace IAutoMovieMotionHumanFrame {
     target: IAutoMovieMotionTarget;
 
     /**
-     * `entry` yaws a floor frame (a world point) to the acting performer's
-     * entry heading; the world's axes when absent.
+     * For a point, use the entry heading, an inward palm heading, or the
+     * world's axes when absent.
      */
-    facing?: "entry";
+    facing?: "entry" | IInward;
+  }
+
+  /** A level palm halfway between reaching straight out and pointing across the body. */
+  export interface IInward {
+    /** Bisect the shoulder-to-point heading and the direction toward the other shoulder. */
+    type: "inward";
+    /** The working hand. */
+    side: AutoMovieHumanSide;
   }
   /** `formation`'s inputs. */
   export interface IFormation {
@@ -174,7 +186,11 @@ export namespace IAutoMovieMotionHumanFrame {
     /** The formation's centre on the floor, world metres. */
     center: IAutoMovieVector3;
 
-    /** Metres between neighbouring places, positive. */
+    /**
+     * Metres between neighbouring places, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     spacing: number;
 
     /** The formation's front, degrees about +Y; 0 when absent. */
@@ -449,17 +465,11 @@ export namespace IAutoMovieMotionHumanFrame {
   }
 
   /** `doorway`'s result. */
-  export type IDoorwayResult =
-    | IAutoMovieMotionHumanFrameDoorway
-    | IAutoMovieMotionHumanMeasureFailure;
+  export type IDoorwayResult = IAutoMovieResult<IAutoMovieMotionHumanFrameDoorway, IAutoMovieMotionError, null>;
 
   /** `binding`'s result. */
-  export type IBindingResult =
-    | IAutoMovieMotionHumanFrameBinding
-    | IAutoMovieMotionHumanMeasureFailure;
+  export type IBindingResult = IAutoMovieResult<IAutoMovieMotionHumanFrameBinding, IAutoMovieMotionError, null>;
 
   /** `bar`, `wall` and `beyond`'s result. */
-  export type IPlaceResult =
-    | IAutoMovieMotionHumanFramePlaced
-    | IAutoMovieMotionHumanMeasureFailure;
+  export type IPlaceResult = IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null>;
 }

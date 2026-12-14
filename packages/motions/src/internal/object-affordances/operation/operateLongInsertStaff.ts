@@ -1,10 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanOperateInsert,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IOperateLongInsertStaffContext } from "./operate-long-insert-staff/IOperateLongInsertStaffContext";
 import type { IRun as IOperateLongInsertStaffRun } from "./operate-long-insert-staff/IRun";
 
@@ -25,7 +27,8 @@ export function operateLongInsertStaff(
     IAutoMovieMotionHumanOperateInsert.IMechanism,
     "prop" | "tip"
   >,
-): IOperateLongInsertStaffRun {
+  filmTime?: number,
+): IAutoMovieResult<IOperateLongInsertStaffRun, IAutoMovieMotionError, null> {
   const sites: readonly IAutoMovieAffordance[] =
     context.prop(mechanism.prop).prop.affordances ?? [];
   const tip: IAutoMovieAffordance | undefined = sites.find(
@@ -40,21 +43,22 @@ export function operateLongInsertStaff(
     )
       bar = a;
   if (tip === undefined || bar === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "mechanism.prop",
       value: mechanism.prop,
       feasible: null,
       reason: `${mechanism.prop} declares no working point and handle or bar with a length along it to regrip`,
       fix: "insert a staff that declares its grippable run, or insert no deeper than one grip reaches",
-    });
+    }, filmTime);
   const middle: number = AutoMovieEngineVector3.distance(
     bar.frame.translation,
     tip.frame.translation,
   );
-  return {
+  const value: IOperateLongInsertStaffRun = {
     lo: middle - bar.length! / 2,
     hi: middle + bar.length! / 2,
     width: bar.aperture ?? 0,
   };
+  return { success: true, value };
 }

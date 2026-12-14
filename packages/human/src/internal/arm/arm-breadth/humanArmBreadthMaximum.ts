@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanSiteControlsOutline } from "../../calibration/site-controls/humanSiteControlsOutline";
+import { humanResultContext } from "../../result/humanResultContext";
 import { humanResultFailure } from "../../result/humanResultFailure";
 
 /** Read the selected source's outward support using the common scalar owner. */
@@ -33,14 +34,19 @@ export function humanArmBreadthMaximum(
       humanSiteControlsOutline(input, quarter),
       ends,
     );
-  if (!curveResult.success) return humanResultFailure(curveResult.detail);
+  if (!curveResult.success) return curveResult;
   const curve: IAutoMovieViewOutline.IOutline = curveResult.value;
   if (
     domain[0] < curve.domain[0] ||
     domain[1] > curve.domain[1] ||
     domain[1] <= domain[0]
   )
-    return humanResultFailure("Deltoid source domain lies outside its original curve");
+    return humanResultFailure(
+      "Deltoid source domain lies outside its original curve",
+      "$input.domain",
+      domain,
+      "a domain inside the deltoid source outline",
+    );
   const stations: number[] = [
     domain[0],
     domain[1],
@@ -56,7 +62,7 @@ export function humanArmBreadthMaximum(
     const sample: ReturnType<typeof AutoMovieEngineViewOutlineRead.value> =
       AutoMovieEngineViewOutlineRead.value(curve, s);
     if (!sample.success)
-      return humanResultFailure(`Deltoid source support at ${s}: ${sample.reason}`);
+      return humanResultContext(sample, `Deltoid source support at ${s}`);
     const value: number = sample.value;
     if (sign * value > radius) {
       radius = sign * value;

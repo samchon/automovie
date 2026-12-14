@@ -1,3 +1,9 @@
+import type {
+  IAutoMovieResult,
+  IAutoMovieTrajectoryIntegrationError,
+} from "@automovie/interface";
+
+import type { AutoMovieEngineMotionAirborneTakeoff } from "../../../motion/AutoMovieEngineMotionAirborneTakeoff";
 import type { IPoint as IAirborneTakeoffTrialPoint } from "./IPoint";
 
 /**
@@ -23,7 +29,11 @@ export interface IOperation {
     current?: IAirborneTakeoffTrialPoint,
     rejected?: IAirborneTakeoffTrialPoint,
     judged?: boolean,
-  ): IAirborneTakeoffTrialPoint;
+  ): IAutoMovieResult<
+    IAirborneTakeoffTrialPoint,
+    IAutoMovieTrajectoryIntegrationError,
+    AutoMovieEngineMotionAirborneTakeoff.IIntegratingFlight
+  >;
   /**
    * Change only the target subtracted from an unchanged physical endpoint.
    */

@@ -316,11 +316,16 @@ describe("cutHumanMouth", (): void => {
     // rims along the crease, back into the head, so they part only at second order behind the rims.
     for (let k: number = 0; k < PARAMS.port.columns / 4; ++k) {
       const c: number = (2 * Math.PI * k) / PARAMS.port.columns;
-      const gap: number = Vector.norm(Vector.sub(band.jet(0, c).p, band.jet(0, Math.PI - c).p));
+      const ja = band.jet(0, c);
+      const jb = band.jet(0, Math.PI - c);
+      assert.ok(ja.success && jb.success);
+      const gap: number = Vector.norm(Vector.sub(ja.value.p, jb.value.p));
       assert.ok(gap <= 2 * HUMAN_MOUTH_CLOSED + 1e-6, `clock ${c}: lips ${gap} mm apart`);
       if (k === 0) assert.ok(Math.abs(gap - 2 * HUMAN_MOUTH_CLOSED) < 1e-6, `the lips stand ${gap} mm apart at the middle`);
       for (const clock of [c, Math.PI - c]) {
-        const leaving = Vector.unit(band.jet(0, clock).u)!;
+        const j = band.jet(0, clock);
+        assert.ok(j.success);
+        const leaving = Vector.unit(j.value.u)!;
         assert.ok(Vector.dot(leaving, [-1, 0, 0]) > 1 - 1e-9, `clock ${clock}: the lining leaves along ${leaving}`);
       }
     }
@@ -337,7 +342,9 @@ describe("cutHumanMouth", (): void => {
     assert.equal(crease.size, rim.length);
     for (const [v, host] of crease) {
       const clock: number = coordinates[3 * v + 2]!;
-      const gap: number = Vector.norm(Vector.sub(made.point(host), band.jet(0, clock).p));
+      const j = band.jet(0, clock);
+      assert.ok(j.success);
+      const gap: number = Vector.norm(Vector.sub(made.point(host), j.value.p));
       assert.ok(gap < 1e-6, `column ${clock} leaves its host by ${gap} mm`);
     }
     const right: number = rim.indexOf(rim.reduce((a: number, b: number): number =>
@@ -425,7 +432,9 @@ describe("cutHumanMouth", (): void => {
       const last: number = part.stations.at(-1)!;
       for (let i: number = 1; i < 8; ++i)
         for (let j: number = 0; j < 8; ++j) {
-          const p: AutoMovieVector3Tuple = surface.jet(first + ((last - first) * i) / 8, (2 * Math.PI * j) / 8).p;
+          const sampled = surface.jet(first + ((last - first) * i) / 8, (2 * Math.PI * j) / 8);
+          assert.ok(sampled.success);
+          const p: AutoMovieVector3Tuple = sampled.value.p;
           const away: number = p[1] < humanMouthContactAt(made.mouth.mouth, p[2]) ? -0.3 : 0.3;
           assert.equal(crossings(made, skin, p, [1, away, 0.03]).length, 1, `${part.name} at ${p} lies behind the skin`);
         }

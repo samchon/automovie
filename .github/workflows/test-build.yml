@@ -10,6 +10,7 @@ on:
       - "packages/*/tsconfig.json"
       - "packages/*/lint.config.ts"
       - "packages/*/package.json"
+      - "packages/template/build/**"
       - "gallery/src/**/*.ts"
       - "gallery/src/**/*.tsx"
       - "gallery/tsconfig.json"
@@ -21,6 +22,7 @@ on:
       - "test/tsconfig.json"
       - "test/lint.config.ts"
       - "test/package.json"
+      - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
   workflow_dispatch:

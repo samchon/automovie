@@ -1,16 +1,18 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanGrip,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanVehicleRiding } from "../../carrier/AutoMovieMotionHumanVehicleRiding";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { approachClock } from "./approachClock";
 
 /**
@@ -20,32 +22,58 @@ import { approachClock } from "./approachClock";
  */
 export function vehicleRidingRideMechanicalBull(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanVehicleRiding.IMechanicalBull>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { duration, approach, handle, hand, ...seat }: AutoMovieMotionHumanVehicleRiding.IMechanicalBull = context.params;
-  AutoMovieMotionHumanEntry.base(context, ["seated"]);
-  AutoMovieMotionHumanEntry.free(context, { side: hand, axis: "hand" });
-  const phases = approachClock(context, approach, duration, "handleHeld");
-  const base: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.ride(context, {
+  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["seated"],
+  );
+  if (!entered.success) return entered;
+  const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(
+    context,
+    { side: hand, axis: "hand" },
+  );
+  if (!free.success) return free;
+  const clock: ReturnType<typeof approachClock<"handleHeld">> = approachClock(
+    context,
+    approach,
+    duration,
+    "handleHeld",
+  );
+  if (!clock.success) return clock;
+  const phases: typeof clock.value = clock.value;
+  const support: ReturnType<typeof AutoMovieMotionHumanBase.ride> = AutoMovieMotionHumanBase.ride(
+    context,
+    {
       ...seat,
       phases,
       posture: "astride",
-    });
-  const riding: IAutoMovieMotionHumanActionContext =
-    AutoMovieMotionHumanAuthoring.over(context, [base]);
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    },
+  );
+  return prepareHumanSupportedAction(
+    context,
     phases,
-    base,
-    parts: [
-      AutoMovieMotionHumanGrip.on(riding, {
+    withContactWarnings(support, clock),
+    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
+      const riding: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
+        context,
+        [base],
+      );
+      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
         phases,
-        target: handle,
-        side: hand,
-        time: "handleHeld",
-        take: false,
-        beneath: base,
-      }),
-    ],
-    decisive: "handleHeld",
-  });
+        base,
+        parts: [
+          AutoMovieMotionHumanGrip.on(riding, {
+            phases,
+            target: handle,
+            side: hand,
+            time: "handleHeld",
+            take: false,
+            beneath: base,
+          }),
+        ],
+        decisive: "handleHeld",
+      });
+    },
+  );
 }

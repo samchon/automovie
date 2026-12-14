@@ -1,10 +1,12 @@
 import type {
+  IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieEnginePhysicalHull } from "../../../physics/AutoMovieEnginePhysicalHull";
+import { PHYSICAL_HULL_SOURCE_POINTS } from "../../convex-hull/physical-hull/PHYSICAL_HULL_SOURCE_POINTS";
 import { buildPhysicalHullFaces } from "../../convex-hull/physical-hull/buildPhysicalHullFaces";
 import { identity } from "../../rotation/quaternion/identity";
 import { subtract } from "../../vectors/vector3/subtract";
@@ -25,15 +27,22 @@ export function createPhysicalHullShapeFactory(): AutoMovieEnginePhysicalHull.IS
       material: string,
       position: IAutoMovieVector3,
       points: IAutoMovieVector3[],
+      hull?: IAutoMoviePhysicalHullFaces.IHull,
     ): IAutoMoviePhysicalShape {
-      return {
+      const built: IAutoMoviePhysicalHullFaces.IHull =
+        hull ?? buildPhysicalHullFaces(points);
+      const record: IAutoMoviePhysicalShape = {
         id,
         material,
         transform: { position, rotation },
         kind: "hull",
         points,
-        hull: buildPhysicalHullFaces(points),
+        hull: built,
       };
+      Object.defineProperty(record, PHYSICAL_HULL_SOURCE_POINTS, {
+        value: points,
+      });
+      return record;
     },
   };
 }

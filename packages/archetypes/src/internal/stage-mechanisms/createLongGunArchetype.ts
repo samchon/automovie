@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -7,6 +8,8 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeLongGun } from "../../weapons/AutoMovieArchetypeLongGun";
 import { LONG_GUN_BANDS } from "../firearm-geometry/LONG_GUN_BANDS";
 import { LONG_GUN_MODELS } from "../firearm-geometry/LONG_GUN_MODELS";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { LONG_GUN_FORE_END } from "./LONG_GUN_FORE_END";
 import { LONG_GUN_NAMES } from "./LONG_GUN_NAMES";
 import { LONG_GUN_TRIGGER } from "./LONG_GUN_TRIGGER";
@@ -23,19 +26,23 @@ import { swellLongGunLock } from "./swellLongGunLock";
 export function createLongGunArchetype(
   params: AutoMovieArchetypeLongGun.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeLongGun.Affordance,
   AutoMovieArchetypeLongGun.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLongGun.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLongGun.Dimension>(
       "longGun",
       LONG_GUN_UNITS,
       seed,
       params,
+      errors,
     );
   const kind: AutoMovieArchetypeLongGun.Kind = params.kind;
   // A carbine is one of Colt's three, each weighed whole; a shotgun has one read model, its bands.
+  if (!Object.hasOwn(LONG_GUN_BANDS, kind))
+    return refuseArchetypeVariant(draw.archetype, "kind", kind, LONG_GUN_BANDS);
   const model: AutoMovieArchetypeDrawSession.IModel<
     AutoMovieArchetypeLongGun.Model,
     AutoMovieArchetypeLongGun.Dimension
@@ -49,6 +56,7 @@ export function createLongGunArchetype(
     ...draw.dimensions(LONG_GUN_BANDS[kind], LONG_GUN_BANDS),
     ...model.figures,
   };
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeLongGun.Affordance,
     AutoMovieArchetypeLongGun.Dimension
@@ -200,11 +208,20 @@ export function createLongGunArchetype(
     ),
     extent: null,
   });
+  // The sight line runs at the sight height over the bore, from the breech to above the muzzle.
   builder.affordance({
     id: "sight",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
       AutoMovieEngineVector3.create(0, d.sightHeight!, breech),
+    ),
+    extent: null,
+  });
+  builder.affordance({
+    id: "frontSight",
+    kind: "surface",
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, d.sightHeight!, d.length!),
     ),
     extent: null,
   });
@@ -237,5 +254,5 @@ export function createLongGunArchetype(
       travel: d.travel!,
       parts: ["fore-end"],
     });
-  return builder.build(d.mass!);
+  return { success: true, value: builder.build(d.mass!) };
 }

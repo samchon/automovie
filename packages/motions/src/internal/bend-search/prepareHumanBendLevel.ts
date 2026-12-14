@@ -1,4 +1,8 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IHumanBendArmPreset } from "./IHumanBendArmPreset";
 import type { IHumanBendChain } from "./IHumanBendChain";
@@ -15,7 +19,7 @@ import {
 export function prepareHumanBendLevel(
   props: IFixed,
   preparePreset: IHumanBendArmPreset,
-): (moment: IMoment) => IAutoMovieVector3 {
+): (moment: IMoment) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
   return prepareHumanBendLevelSolver(
     props,
     preparePreset,

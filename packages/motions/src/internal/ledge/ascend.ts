@@ -2,27 +2,26 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanEntry,
-  AutoMovieMotionHumanPhases,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanLedge } from "../../climbing/AutoMovieMotionHumanLedge";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import type { AscentInstant } from "./AscentInstant";
 import { GRIP } from "./GRIP";
 import { OTHER_SIDE } from "./OTHER_SIDE";
+import { prepareLedgePhases } from "./prepareLedgePhases";
 
 /** Author the support transfer shared by both ledge finishes. */
 export function ascend(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanLedge.IAscent>,
   family: "mantle" | "climbUp",
   ends: "crouched" | "standing",
-): IAutoMovieMotionHumanPrepared {
-  AutoMovieMotionHumanEntry.base(context, ["hanging"]);
+): ReturnType<typeof prepareHumanSupportedAction> {
   const {
     grips,
     feet,
@@ -38,8 +37,9 @@ export function ascend(
     finishPose,
   }: AutoMovieMotionHumanLedge.IAscent = context.params;
   const trailing: AutoMovieHumanSide = OTHER_SIDE[lead];
-  const phases: IAutoMovieMotionHumanPhases<AscentInstant> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof prepareLedgePhases<AscentInstant>> = prepareLedgePhases<AscentInstant>(
+    context,
+    {
       phases: [
         { name: "pull", length: pull, event: false, fixed: true },
         { name: "pressed", length: step, fixed: true },
@@ -47,10 +47,14 @@ export function ascend(
         { name: "bothFeetDown", length: transfer, fixed: true },
         { name: "handsFree", length: settle, fixed: true },
       ],
-    });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    },
+  );
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<AscentInstant> = clock.value;
+  const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
+    context,
     phases,
-    base: AutoMovieMotionHumanBase.support(context, {
+    AutoMovieMotionHumanBase.support(context, {
       phases,
       contacts: [
         {
@@ -86,8 +90,19 @@ export function ascend(
       balance: "free",
       ends,
     }),
-    parts: [],
-    family,
-    decisive: "bothFeetDown",
-  });
+    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
+      AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases,
+        base,
+        parts: [],
+        family,
+        decisive: "bothFeetDown",
+      }),
+  );
+  return clock.warnings === undefined
+    ? prepared
+    : {
+        ...prepared,
+        warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
+      };
 }

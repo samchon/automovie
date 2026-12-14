@@ -201,7 +201,7 @@ catalogs:
       version: 1.62.0
     playwright-core:
       specifier: ^1.60.0
-      version: 1.60.0
+      version: 1.62.0
   react:
     '@types/react':
       specifier: ^19.2.0
@@ -229,9 +229,6 @@ catalogs:
     '@ttsc/lint':
       specifier: ^0.40.1
       version: 0.40.1
-    '@ttsc/unplugin':
-      specifier: ^0.40.1
-      version: 0.40.1
     '@wrtnlabs/evidence':
       specifier: ^0.11.1
       version: 0.11.1
@@ -255,7 +252,7 @@ catalogs:
   utils:
     '@types/node':
       specifier: ^22.19.17
-      version: 22.20.5
+      version: 22.19.20
     bumpp:
       specifier: ^12.3.0
       version: 12.3.0
@@ -265,9 +262,6 @@ catalogs:
     rimraf:
       specifier: ^6.0.1
       version: 6.1.3
-    tinyglobby:
-      specifier: ^0.2.17
-      version: 0.2.17
   vite:
     esbuild:
       specifier: ^0.21.5
@@ -280,6 +274,7 @@ catalogs:
       version: 5.1.2
 
 overrides:
+  '@wrtnlabs/evidence>typia': ^15.6.0
   nextra>zod: 4.1.12
   nextra-theme-docs>zod: 4.1.12
 
@@ -308,18 +303,12 @@ importers:
       '@ttsc/lint':
         specifier: catalog:samchon
         version: 0.40.1(ttsc@0.40.1(typescript@7.0.2))
-      '@ttsc/unplugin':
-        specifier: catalog:samchon
-        version: 0.40.1(ttsc@0.40.1(typescript@7.0.2))
       '@types/node':
         specifier: catalog:utils
         version: 22.20.5
       '@wrtnlabs/evidence':
         specifier: catalog:samchon
         version: 0.11.1(ttsc@0.40.1(typescript@7.0.2))
-      tinyglobby:
-        specifier: catalog:utils
-        version: 0.2.17
       ttsc:
         specifier: catalog:samchon
         version: 0.40.1(typescript@7.0.2)
@@ -427,6 +416,9 @@ importers:
       rimraf:
         specifier: catalog:utils
         version: 6.1.3
+      rolldown:
+        specifier: catalog:rolldown
+        version: 1.3.1
       three:
         specifier: catalog:three
         version: 0.187.0
@@ -669,6 +661,9 @@ importers:
       rimraf:
         specifier: catalog:utils
         version: 6.1.3
+      rolldown:
+        specifier: catalog:rolldown
+        version: 1.3.1
       ttsc:
         specifier: catalog:samchon
         version: 0.40.1(typescript@7.0.2)
@@ -766,6 +761,9 @@ importers:
       rimraf:
         specifier: catalog:utils
         version: 6.1.3
+      rolldown:
+        specifier: catalog:rolldown
+        version: 1.3.1
       three:
         specifier: catalog:three
         version: 0.187.0
@@ -809,6 +807,9 @@ importers:
       rimraf:
         specifier: catalog:utils
         version: 6.1.3
+      rolldown:
+        specifier: catalog:rolldown
+        version: 1.3.1
       ttsc:
         specifier: catalog:samchon
         version: 0.40.1(typescript@7.0.2)
@@ -1740,9 +1741,6 @@ packages:
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
 
-  '@jridgewell/remapping@2.3.5':
-    resolution: {integrity: sha512-LI9u/+laYG4Ds1TDKSJW2YPrIlcVYOwi2fUC6xB43lueCjgxV4lffOCZCtYFiH6TNOX+tQKXx97T4IKHbhyHEQ==}
-
   '@jridgewell/resolve-uri@3.1.2':
     resolution: {integrity: sha512-bRISgCIjP20/tbWSPWMEi54QVPRZExkuD9lJL+UIxUKtwVJA8wW1Trb1jMs1RFXo1CBTNZ/5hpC9QvmKWdopKw==}
     engines: {node: '>=6.0.0'}
@@ -2407,11 +2405,6 @@ packages:
     cpu: [x64]
     os: [linux]
 
-  '@ttsc/unplugin@0.40.1':
-    resolution: {integrity: sha512-9U549t1afHUeZ0lR0hQrZDjK4xfTMDpBZLApniAIo45xIbJZb53zXvT8Be2rDW5FKnYJw/2BPjoWeqJLtGRBBQ==}
-    peerDependencies:
-      ttsc: ^0.40.1
-
   '@ttsc/win32-arm64@0.40.1':
     resolution: {integrity: sha512-bz5UmyG32xuy9vqJcXGoBHQo04moVmVbDMrt4Cboz4YrNt8MBenr099fAyw1cITvITjcnK2DKMlRakBLy4zZug==}
     cpu: [arm64]
@@ -2726,17 +2719,11 @@ packages:
   '@typia/interface@15.4.1':
     resolution: {integrity: sha512-faKfnudnyAniFnI4X418qob1TfK1ubNIFabBELWP3ez93o99UmcNXFR3NcRVZmwrjVEw94zoh/AYujdq5PH+Yw==}
 
-  '@typia/interface@15.5.0':
-    resolution: {integrity: sha512-MT8Y1DXD2OqB9wXAQLyXnMxfi/KIavW0p0/vHLh/YxTdz7g9LOBoy+jboWvq+TDSxMNAtdEBMumxwhJV9kajow==}
-
   '@typia/interface@15.6.0':
     resolution: {integrity: sha512-cmKyCtUn3ChNMK6f9ukrci/OEfmDfqr7Z4Dfn4H0+UCKy204quKbZ3KAoJmxYhLxtBCnXL4nxKPQih+Zz9j6Bw==}
 
   '@typia/utils@15.4.1':
     resolution: {integrity: sha512-FZbVanZfCt/0senADKVe85UROUMrAtx5vEMZmftH3+f95Dx0ShNi0cCZATsFKe+Ll3FILe9wqBi4zyk0jMY0Jg==}
-
-  '@typia/utils@15.5.0':
-    resolution: {integrity: sha512-xMOnM991jjKmhZd/3carQGDWAX4ORyERgovbLhqp51nHr8Yt3AGlsKO6tO3WvShmiw6xB+0Df4eiX/Ot2qT+qw==}
 
   '@typia/utils@15.6.0':
     resolution: {integrity: sha512-hSJL9e3X+G4I7fopSw+Q6gGfDP2FPvjskwrerLv8BZfn3ibS7QD+jIBc8kfjQvWIFYxtSTIaASeoDSeBFvN+WA==}
@@ -4777,10 +4764,10 @@ packages:
     engines: {node: '>=16.20.0'}
     hasBin: true
 
-  typia@15.5.0:
-    resolution: {integrity: sha512-ZiwOS2p6kDpS3LjEXmx4Kj5o17ly12MWmvkHPC1/8wXQCEYP8nxBXYToL/OC5ZNaD8+iWxcLVmhVv/a5WDRM3g==}
+  typia@15.6.0:
+    resolution: {integrity: sha512-XHkaJH13Y/xEw+tmM3mC4WJQ3t+QWIqkxh4npom74r5rtcLYiN23HN3kRhgat8En/fIv+PkRhy1cXiX8HggbOQ==}
     peerDependencies:
-      ttsc: '>=0.38.0'
+      ttsc: '>=0.40.0'
     peerDependenciesMeta:
       ttsc:
         optional: true
@@ -4833,10 +4820,6 @@ packages:
   universalify@2.0.1:
     resolution: {integrity: sha512-gptHNQghINnc/vTGIk0SOFGFNXw7JVrlRUtConJRlvaw6DuX0wO5Jeko9sWrMBhh+PsYAZ7oXAiOnf/UKogyiw==}
     engines: {node: '>= 10.0.0'}
-
-  unplugin@2.3.11:
-    resolution: {integrity: sha512-5uKD0nqiYVzlmCRs01Fhs2BdkEgBS3SAVP6ndrBsuK42iC2+JHyxM05Rm9G8+5mkmRtzMZGY8Ct5+mliZxU/Ww==}
-    engines: {node: '>=18.12.0'}
 
   update-browserslist-db@1.3.4:
     resolution: {integrity: sha512-t8wonIOdQyOjtPd2VktlBu6QjTVTks6v8bSi7kd0r2Vll8TK1JYDZtRRdbmCHOAMphkZgrzK+L+vXK4pyZ8t4A==}
@@ -4971,9 +4954,6 @@ packages:
   webpack-sources@3.7.0:
     resolution: {integrity: sha512-PdUhbCycwEgiS1hB/FBDksWKg/ashAIuJKqwdbPn8/dFVgU5LxQiBvG0js6VRRIzPujMrStYCczywp82P0KWng==}
     engines: {node: '>=10.13.0'}
-
-  webpack-virtual-modules@0.6.2:
-    resolution: {integrity: sha512-66/V2i5hQanC51vBQKPH4aI8NMAcBW59FVBs+rC7eGHupMyfn34q7rZIE+ETlJ+XTevqfUhVVBgSUNSW2flEUQ==}
 
   webpack@5.112.2:
     resolution: {integrity: sha512-B2tp1LI9D8GVpPDqprdt12ukTkXXahj9MzqSWJq4faSPgOUM7CdZaGAB6HrL/8E6UwbBpdj4vzWDbKoFnVoU6g==}
@@ -5467,11 +5447,6 @@ snapshots:
       '@jridgewell/sourcemap-codec': 1.6.0
       '@jridgewell/trace-mapping': 0.3.31
 
-  '@jridgewell/remapping@2.3.5':
-    dependencies:
-      '@jridgewell/gen-mapping': 0.3.13
-      '@jridgewell/trace-mapping': 0.3.31
-
   '@jridgewell/resolve-uri@3.1.2': {}
 
   '@jridgewell/source-map@0.3.11':
@@ -5956,13 +5931,6 @@ snapshots:
   '@ttsc/linux-x64@0.40.1':
     optional: true
 
-  '@ttsc/unplugin@0.40.1(ttsc@0.40.1(typescript@7.0.2))':
-    dependencies:
-      ttsc: 0.40.1(typescript@7.0.2)
-      unplugin: 2.3.11
-    optionalDependencies:
-      fsevents: 2.3.3
-
   '@ttsc/win32-arm64@0.40.1':
     optional: true
 
@@ -6241,17 +6209,11 @@ snapshots:
 
   '@typia/interface@15.4.1': {}
 
-  '@typia/interface@15.5.0': {}
-
   '@typia/interface@15.6.0': {}
 
   '@typia/utils@15.4.1':
     dependencies:
       '@typia/interface': 15.4.1
-
-  '@typia/utils@15.5.0':
-    dependencies:
-      '@typia/interface': 15.5.0
 
   '@typia/utils@15.6.0':
     dependencies:
@@ -6366,7 +6328,7 @@ snapshots:
       '@typia/interface': 15.4.1
       '@typia/utils': 15.4.1
       tstl: 3.0.0
-      typia: 15.5.0(ttsc@0.40.1(typescript@7.0.2))
+      typia: 15.6.0(ttsc@0.40.1(typescript@7.0.2))
       web-tree-sitter: 0.27.0
       yaml: 2.9.0
     transitivePeerDependencies:
@@ -8937,10 +8899,10 @@ snapshots:
       '@typescript/typescript-win32-arm64': 7.0.2
       '@typescript/typescript-win32-x64': 7.0.2
 
-  typia@15.5.0(ttsc@0.40.1(typescript@7.0.2)):
+  typia@15.6.0(ttsc@0.40.1(typescript@7.0.2)):
     dependencies:
-      '@typia/interface': 15.5.0
-      '@typia/utils': 15.5.0
+      '@typia/interface': 15.6.0
+      '@typia/utils': 15.6.0
       randexp: 0.5.3
     optionalDependencies:
       ttsc: 0.40.1(typescript@7.0.2)
@@ -9020,13 +8982,6 @@ snapshots:
       unist-util-visit-parents: 6.1.0
 
   universalify@2.0.1: {}
-
-  unplugin@2.3.11:
-    dependencies:
-      '@jridgewell/remapping': 2.3.5
-      acorn: 8.18.0
-      picomatch: 4.0.7
-      webpack-virtual-modules: 0.6.2
 
   update-browserslist-db@1.3.4(browserslist@4.29.5):
     dependencies:
@@ -9172,8 +9127,6 @@ snapshots:
     optional: true
 
   webpack-sources@3.7.0: {}
-
-  webpack-virtual-modules@0.6.2: {}
 
   webpack@5.112.2(esbuild@0.21.5)(postcss@8.5.15)(sharp@0.34.5):
     dependencies:

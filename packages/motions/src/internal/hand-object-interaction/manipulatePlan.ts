@@ -10,6 +10,7 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
@@ -18,6 +19,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -47,7 +49,7 @@ export function manipulatePlan(
   presses: readonly IAutoMovieMotionHumanManipulate.IPress[],
   span: number,
   reach: number,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
   // The act lasts to the latest press's lift, which with authored times need
   // not be the last one named.
   const duration: number =
@@ -58,6 +60,8 @@ export function manipulatePlan(
     ) +
     reach * span;
   const hands: IHand[] = [];
+  const warnings: IAutoMovieMotionError[] = [];
+  const errors: IAutoMovieMotionError[] = [];
   for (const side of ["left", "right"] as const) {
     const mine: IAutoMovieMotionHumanManipulate.IPress[] = presses.filter(
       (press: IAutoMovieMotionHumanManipulate.IPress): boolean =>
@@ -88,15 +92,21 @@ export function manipulatePlan(
       });
     const resolve: ReturnType<typeof prepareResolveHumanPosture> =
       prepareResolveHumanPosture(body, bones);
-    const prepared: IPress[] = mine.map(
-      (press: IAutoMovieMotionHumanManipulate.IPress): IPress => {
-        const wrist: IAutoMovieVector3 = wristOf({
-          digit: `${press.digit}Tip`,
-          point: press.site,
-          normal: press.normal,
-          travel: press.depth,
-        });
-        const contact: IAutoMovieVector3 =
+    const prepared: IPress[] = [];
+    for (const press of mine) {
+      const placed: ReturnType<typeof wristOf> = wristOf({
+        digit: `${press.digit}Tip`,
+        point: press.site,
+        normal: press.normal,
+        travel: press.depth,
+      });
+      warnings.push(...(placed.warnings ?? []));
+      if (!placed.success) {
+        errors.push(...placed.errors);
+        continue;
+      }
+      const wrist: IAutoMovieVector3 = placed.value;
+      const contact: IAutoMovieVector3 =
           AutoMovieEngineQuaternion.rotateVector(
             AutoMovieEngineQuaternion.inverse(rotation),
             AutoMovieEngineVector3.subtract(
@@ -108,42 +118,42 @@ export function manipulatePlan(
               wrist,
             ),
           );
-        const goal: IAutoMovieHumanLimbGoal = {
-          point: wrist,
-          rotation,
-          bend,
-          elbow: "strain",
-          contact,
-        };
-        const posed: IAutoMovieMotionHumanPosture = {
+      const goal: IAutoMovieHumanLimbGoal = {
+        point: wrist,
+        rotation,
+        bend,
+        elbow: "strain",
+        contact,
+      };
+      const posed: IAutoMovieMotionHumanPosture = {
           ...hold,
           limbs:
             side === "left"
               ? { ...hold.limbs, leftArm: goal }
               : { ...hold.limbs, rightArm: goal },
         };
-        const achieved: IAutoMovieResolvedBone = handFrame(
-          resolve(posed).pose,
-        )[AutoMovieEngineBoneIndex[handBone]]!;
-        const shape: IAutoMovieMotionHumanHand.IPressShaped = shapeOf({
-          digit: `${press.digit}Tip`,
-          wrist: {
-            point: achieved.worldPosition,
-            rotation: achieved.worldRotation,
-          },
-          point: press.site,
-          normal: press.normal,
-        });
-        return {
+      const achieved: IAutoMovieResolvedBone = handFrame(
+        resolve(posed).pose,
+      )[AutoMovieEngineBoneIndex[handBone]]!;
+      const shape: IAutoMovieMotionHumanHand.IPressShaped = shapeOf({
+        digit: `${press.digit}Tip`,
+        wrist: {
+          point: achieved.worldPosition,
+          rotation: achieved.worldRotation,
+        },
+        point: press.site,
+        normal: press.normal,
+      });
+      prepared.push({
           press,
           ...shape,
           digit:
             `${side}${press.digit[0]!.toUpperCase()}${press.digit.slice(1)}` as AutoMovieHumanDigit,
           wrist,
           contact,
-        };
-      },
-    );
+        });
+    }
+    if (prepared.length !== mine.length) continue;
     const ordered: IWindow[] = mine
       .map(
         (
@@ -166,16 +176,21 @@ export function manipulatePlan(
       side,
       rotation,
       prepared,
-      wrist: prepared.map(({ wrist }, i) =>
-        AutoMovieEngineVector3.prepareLerp(
-          prepared[Math.max(0, i - 1)]!.wrist,
-          wrist,
-        ),
+      wrist: prepared.map(
+        ({ wrist }: IPress, i: number): ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =>
+          AutoMovieEngineVector3.prepareLerp(
+            prepared[Math.max(0, i - 1)]!.wrist,
+            wrist,
+          ),
       ),
       active: prepareActive(windows),
       bend,
     });
   }
+  const notices: Pick<ReturnType<typeof manipulatePlan>, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
+  if (errors.length !== 0) return { success: false, errors, value: null, ...notices };
   const contacts: IAutoMovieMotionHumanContactWindow[] = (
     ["leftFoot", "rightFoot"] as const
   ).map(
@@ -189,7 +204,7 @@ export function manipulatePlan(
   );
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  return {
+  return { success: true, ...notices, value: {
     end: duration,
     events: presses.map(
       (
@@ -248,7 +263,7 @@ export function manipulatePlan(
       }
       return { ...hold, joints, limbs, digits };
     },
-  };
+  } };
 }
 
 /**

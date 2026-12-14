@@ -1,6 +1,7 @@
 import type {
   AutoMovieSolidChartVector4,
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidSurface,
@@ -28,6 +29,8 @@ export namespace AutoMovieEngineSolidTraceSolve {
     | "invalid-host-chart"
     | "host-jet-unavailable"
     | "host-crossing-budget"
+    | "host-crossing-refused"
+      | "host-region-refused"
     | "host-face-limit"
     | "host-open-boundary"
     | "host-receiver-unavailable"
@@ -109,6 +112,8 @@ export namespace AutoMovieEngineSolidTraceSolve {
     chart: readonly number[];
     /** Actual host-atlas face index used by the rejected attempt. */
     face: number;
+    /** Findings from a refused source read at this trial. */
+    readonly errors?: readonly IAutoMovieGeometryError[];
   }
 
   /**

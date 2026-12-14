@@ -1,3 +1,12 @@
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieHumanBindBone,
+  IAutoMovieHumanBonePlacement,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+import { prepareFigureTracks } from "./prepareFigureTracks";
+
 /**
  * The placements of one computed take, and how a pose at any second is read
  * from them.
@@ -12,9 +21,9 @@
  * Tracks that span more space keep the same precision in 32 bits.
  *
  * Frames follow the sampling rate up to the final frame, whose timestamp is the
- * exact end and may shorten the last interval. Reading between two frames
- * interpolates each position linearly and each rotation along the shorter arc,
- * so a take posed at a low rate still plays smoothly.
+ * exact end and may shorten the last interval. Each figure's joints move in
+ * their rotating parent frames. Roots and prop entries translate linearly.
+ * Rotations follow the shorter arc in the frame in which they were recorded.
  */
 export namespace SceneTrack {
   /**
@@ -35,18 +44,14 @@ export namespace SceneTrack {
   export type Values = Int16Array | Int32Array;
 
   /** The decoded transform of one packed entry. */
-  export interface ITransform {
-    /** World position, metres. */
-    position: [number, number, number];
-
-    /** Rotation, unit quaternion `[x, y, z, w]`. */
-    rotation: [number, number, number, number];
-  }
+  export type ITransform = IAutoMovieRigidTransform;
 
   /** One entry's placement, the shape `buildHumanPolygon`'s `setPose` takes. */
-  export interface IPlacement extends ITransform {
-    /** Bone id, or `frame` for a prop. */
-    bone: string;
+  export type IPlacement = IAutoMovieHumanBonePlacement;
+
+  /** A figure supplies parent links by name, independently of packed order. */
+  export interface IFigure {
+    bones: readonly Pick<IAutoMovieHumanBindBone, "bone" | "parent">[];
   }
 
   /** A track ready to be read. */
@@ -63,8 +68,79 @@ export namespace SceneTrack {
     /** Each entry group's order: a figure's bones, or a prop's one frame. */
     orders: string[][];
 
+    /** Leading figure groups share the take's skeletons. Other groups are props. */
+    figures?: readonly IFigure[];
+
     /** The values. */
     values: Values;
+  }
+
+  /** Packed values and the number of complete frames they hold. */
+  export interface IEncoded {
+    /** The complete packed frame rows in film order. */
+    values: Values;
+
+    /** The number of complete frame rows. */
+    frames: number;
+  }
+
+  /** The film address of a sampled placement. */
+  export interface IFilmAddress {
+    /** One subject per group in track order. */
+    subjects: readonly string[];
+
+    /** The original presentation second of a frame. */
+    time: (frame: number) => number;
+  }
+
+  /** A recorded track with its group layout and optional packing measurement. */
+  export interface IRecording {
+    orders: string[][];
+    packed: ReturnType<typeof encode>;
+    packedMs: number;
+    /** Last complete frame's time in seconds, or zero for an empty prefix. */
+    end: number;
+  }
+
+  /**
+   * Consume each pose before requesting the next, as with the reusable output
+   * of ozz-animation's SamplingJob::Run (744eb9d9, sampling_job.cc).
+   *
+   * The first pose supplies prop orders after the declared figure orders.
+   * A take includes at least its opening pose. Stop at the first unencodable
+   * frame so the caller never samples past the refused prefix.
+   */
+  export function record(
+    count: number,
+    read: (frame: number, seconds: number) => IPlacement[][],
+    address: IFilmAddress,
+    figures: readonly string[][],
+    measure: boolean,
+  ): IRecording {
+    let previous: number = 0;
+    let seconds: number = address.time(0);
+    const first: IPlacement[][] = read(0, seconds);
+    const orders: string[][] = [
+      ...figures,
+      ...first.slice(figures.length).map((group) => group.map(({ bone }) => bone)),
+    ];
+    const start: number = measure ? performance.now() : 0;
+    let samplingMs: number = 0;
+    const packed = pack(count, (frame) => {
+      if (frame === 0) return first;
+      const before: number = measure ? performance.now() : 0;
+      previous = seconds;
+      seconds = address.time(frame);
+      const pose: IPlacement[][] = read(frame, seconds);
+      if (measure) samplingMs += performance.now() - before;
+      return pose;
+    }, orders, { subjects: address.subjects, time: () => seconds });
+    return {
+      orders,
+      packed,
+      packedMs: measure ? performance.now() - start - samplingMs : 0,
+      end: packed.success ? seconds : previous,
+    };
   }
 
   /**
@@ -73,73 +149,96 @@ export namespace SceneTrack {
    * @param frames For each frame, for each group, its placements in that
    *   group's order.
    * @param orders Each group's order.
-   * @returns The values.
-   * @throws {Error} When a frame has the wrong entries or a position cannot be
-   *   stored in signed 32-bit millimetres.
+   * @param address The subjects and film clock of the packed values.
+   * @returns The encoded track or its complete frame prefix and the refused coordinate.
+   * @throws {Error} When a frame's groups or entries differ from its declared layout.
    */
   export function encode(
     frames: readonly (readonly (readonly IPlacement[])[])[],
     orders: readonly (readonly string[])[],
-  ): Values {
+    address?: IFilmAddress,
+  ): IAutoMovieResult<IEncoded, IAutoMovieConstraintError, IEncoded | null> {
+    return pack(frames.length, (frame) => frames[frame]!, orders, address);
+  }
+
+  function pack(
+    count: number,
+    read: (frame: number) => readonly (readonly IPlacement[])[],
+    orders: readonly (readonly string[])[],
+    address?: IFilmAddress,
+  ): ReturnType<typeof encode> {
     const width: number = orders.reduce(
       (sum: number, order: readonly string[]): number => sum + order.length,
       0,
     );
-    let values: Values = new Int16Array(frames.length * width * STRIDE);
-    function position(metres: number): number {
-      const stored: number = Math.round(metres * POSITION_SCALE);
-      if (stored < -2147483648 || stored > 2147483647)
-        throw new Error(
-          `A position of ${metres} m cannot be stored in the track`,
-        );
-      if ((stored < -32767 || stored > 32767) && values instanceof Int16Array)
-        values = new Int32Array(values);
-      return stored;
-    }
+    const stride: number = width * STRIDE;
+    let values: Values = new Int16Array(count * stride);
     let k: number = 0;
-    frames.forEach(
-      (groups: readonly (readonly IPlacement[])[], frame: number): void =>
-        groups.forEach(
-          (placements: readonly IPlacement[], group: number): void => {
-            const order: readonly string[] = orders[group]!;
-            if (
-              placements.length !== order.length ||
-              placements.some(
-                (p: IPlacement, i: number): boolean => p.bone !== order[i],
-              )
-            )
-              throw new Error(
-                `Frame ${frame} gives group ${group} other entries than its order`,
-              );
-            for (const p of placements) {
-              const x: number = position(p.position[0]);
-              const y: number = position(p.position[1]);
-              const z: number = position(p.position[2]);
-              values[k] = x;
-              values[k + 1] = y;
-              values[k + 2] = z;
+    for (let frame: number = 0; frame < count; ++frame) {
+      const groups = read(frame);
+      if (groups.length !== orders.length)
+        throw new Error(`Frame ${frame} gives other groups than its order`);
+      for (const [group, placements] of groups.entries()) {
+        const order = orders[group]!;
+        if (placements.length !== order.length ||
+            placements.some((p, index) => p.bone !== order[index]))
+          throw new Error(`Frame ${frame} gives group ${group} other entries than its order`);
+        for (const placement of placements) {
+          const { position } = placement;
+          const x = Math.round(position.x * POSITION_SCALE);
+          const y = Math.round(position.y * POSITION_SCALE);
+          const z = Math.round(position.z * POSITION_SCALE);
+          const axis = !fitsWide(x) ? "x" : !fitsWide(y) ? "y" : !fitsWide(z) ? "z" : undefined;
+          if (axis !== undefined)
+            return {
+              success: false,
+              value: frame === 0 ? null : { frames: frame, values: values.slice(0, frame * stride) },
+              errors: [{
+                domain: "constraint", kind: "range", severity: "error",
+                path: `track.frames[${frame}].groups[${group}].${placement.bone}.position.${axis}`,
+                value: position[axis], axis,
+                expected: "a finite position representable in signed 32-bit millimetres",
+                reason: `A position of ${position[axis]} m cannot be stored in the track`,
+                fix: "Place the subject or its local part within the track's position range.",
+                location: {
+                  subject: address?.subjects[group],
+                  filmTime: address?.time(frame),
+                  ...(placement.bone === "frame" &&
+                      Number.isFinite(position.x) && Number.isFinite(position.y) && Number.isFinite(position.z)
+                    ? { point: position } : {}),
+                },
+              }],
+            };
+          if (values instanceof Int16Array &&
+              (x < -32767 || x > 32767 || y < -32767 || y > 32767 || z < -32767 || z > 32767))
+            values = new Int32Array(values);
+          values[k] = x;
+          values[k + 1] = y;
+          values[k + 2] = z;
 
-              // q and -q are one rotation; storing the one with w ≥ 0 keeps
-              // neighbouring frames on one side, so interpolation turns the
-              // short way.
-              const sign: number = p.rotation[3] < 0 ? -1 : 1;
-              for (let c: number = 0; c < 4; c++)
-                values[k + 3 + c] = Math.round(
-                  sign * p.rotation[c]! * ROTATION_SCALE,
-                );
-              k += STRIDE;
-            }
-          },
-        ),
-    );
-    return values;
+          // Keep equivalent quaternion signs consistent between neighbouring frames.
+          const { x: qx, y: qy, z: qz, w: qw } = placement.rotation;
+          const sign: number = qw < 0 ? -1 : 1;
+          values[k + 3] = Math.round(sign * qx * ROTATION_SCALE);
+          values[k + 4] = Math.round(sign * qy * ROTATION_SCALE);
+          values[k + 5] = Math.round(sign * qz * ROTATION_SCALE);
+          values[k + 6] = Math.round(sign * qw * ROTATION_SCALE);
+          k += STRIDE;
+        }
+      }
+    }
+    return { success: true, value: { values, frames: count } };
+  }
+
+  function fitsWide(stored: number): boolean {
+    return stored >= -2147483648 && stored <= 2147483647;
   }
 
   /**
    * A track's packed layout and a cursor on its frames, bound once.
    *
    * After `seek`, every `read` decodes at that second into caller-owned
-   * tuples, so a seek allocates nothing and reads no field of the track.
+   * frames, so a seek allocates nothing and reads no field of the track.
    */
   export interface IReader {
     /** The number of packed values in one frame. */
@@ -155,68 +254,115 @@ export namespace SceneTrack {
     read(offset: number, into: ITransform): void;
   }
 
+  /** A reader with whole-pose sampling and bounds for curved joint paths. */
+  export interface IPrepared extends IReader {
+    /** Return independent placements in packed order. */
+    sample(seconds: number): IPlacement[][];
+
+    /** Reads during and after a visit use the last seek, even if the visitor throws. */
+    sweep(visit: VisitArc): void;
+  }
+
+  /** Consume each world point before the next call. Both position and chord padding are in metres. */
+  export type VisitArc = (point: Readonly<ITransform["position"]>, padding: number) => void;
+
   /**
-   * Bind the group offsets and the track's fields without unpacking it.
+   * Bind the group offsets and prepare each figure's parent-local keys.
    *
    * After ozz-animation `src/animation/runtime/sampling_job.cc`:
    * `SamplingJob::Context::Resize` binds the workspace once, and
    * `SamplingJob::Run` writes each sample into caller-owned output.
    */
-  export function prepare(track: ITrack): IReader {
+  export function prepare(track: ITrack): IPrepared {
+    return bind(track);
+  }
+
+  /** A one-shot sample only needs the two keys around its time. */
+  function bind(track: ITrack, at?: number): IPrepared {
     const fps: number = track.fps;
     const frames: number = track.frames;
     const duration: number | undefined = track.duration;
     const values: Values = track.values;
+    const orders: string[][] = track.orders;
+    const figures: readonly IFigure[] | undefined = track.figures;
     const offsets: number[] = [];
     let width: number = 0;
-    for (const order of track.orders) {
+    for (const order of orders) {
       offsets.push(width);
       width += order.length * STRIDE;
     }
 
+    const fixed: number | undefined = at === undefined
+      ? undefined : frameAt(fps, frames, duration, at);
+    const skeleton: ReturnType<typeof prepareFigureTracks> | undefined =
+      figures === undefined || figures.length === 0 || (fixed !== undefined && Number.isInteger(fixed))
+        ? undefined
+        : prepareFigureTracks(figures, orders, values, width,
+            fixed === undefined ? 0 : Math.floor(fixed), fixed === undefined ? frames : 2,
+            STRIDE, POSITION_SCALE);
     let a: number = 0;
     let b: number = 0;
     let t: number = 0;
     function seek(seconds: number): void {
-      const frame: number = frameAt(fps, frames, duration, seconds);
+      const frame: number = fixed ?? frameAt(fps, frames, duration, seconds);
       const lower: number = Math.floor(frame);
       const upper: number = Math.min(frames - 1, lower + 1);
       t = frame - lower;
       a = lower * width;
       b = upper * width;
+      if (t !== 0) skeleton?.pose(lower, t);
     }
     function read(offset: number, into: ITransform): void {
-      for (let axis: number = 0; axis < 3; axis++) {
-        const first: number = values[a + offset + axis]!;
-        const last: number = values[b + offset + axis]!;
-        into.position[axis] = (first + (last - first) * t) / POSITION_SCALE;
+      if (t !== 0 && skeleton !== undefined && offset < skeleton.joints.length * STRIDE) {
+        const joint: typeof skeleton.joints[number] = skeleton.joints[offset / STRIDE]!;
+        into.position.x = joint.position.x;
+        into.position.y = joint.position.y;
+        into.position.z = joint.position.z;
+        into.rotation.x = joint.rotation.x;
+        into.rotation.y = joint.rotation.y;
+        into.rotation.z = joint.rotation.z;
+        into.rotation.w = joint.rotation.w;
+        return;
       }
+      into.position.x = translation(offset);
+      into.position.y = translation(offset + 1);
+      into.position.z = translation(offset + 2);
       slerp(values, a + offset + 3, b + offset + 3, t, into.rotation);
     }
-    return { width, offsets, seek, read };
+    function translation(offset: number): number {
+      const first = values[a + offset]!;
+      const last = values[b + offset]!;
+      return (first + (last - first) * t) / POSITION_SCALE;
+    }
+    function sweep(visit: VisitArc): void {
+      skeleton?.sweep(visit);
+    }
+    function sample(seconds: number): IPlacement[][] {
+      seek(seconds);
+      return orders.map((order: string[], group: number): IPlacement[] =>
+        order.map((bone: string, entry: number): IPlacement => {
+          const placement: IPlacement = {
+            bone,
+            position: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          };
+          read(offsets[group]! + entry * STRIDE, placement);
+          return placement;
+        }),
+      );
+    }
+    return { width, offsets, seek, read, sample, sweep };
   }
 
   /**
-   * The placements of every group at a second, with tuples owned by the caller.
+   * The placements of every group at a second.
    *
    * @param track The track.
    * @param seconds The film second; held at the ends outside the film.
    * @returns For each group, its placements in its order.
    */
   export function sample(track: ITrack, seconds: number): IPlacement[][] {
-    const { offsets, seek, read }: IReader = prepare(track);
-    seek(seconds);
-    return track.orders.map((order: string[], group: number): IPlacement[] =>
-      order.map((bone: string, entry: number): IPlacement => {
-        const placement: IPlacement = {
-          bone,
-          position: [0, 0, 0],
-          rotation: [0, 0, 0, 1],
-        };
-        read(offsets[group]! + entry * STRIDE, placement);
-        return placement;
-      }),
-    );
+    return bind(track, seconds).sample(seconds);
   }
 
   /**
@@ -284,9 +430,9 @@ export namespace SceneTrack {
     const z: number = p * az + q * bz;
     const w: number = p * aw + q * bw;
     const length: number = Math.hypot(x, y, z, w) || 1;
-    into[0] = x / length;
-    into[1] = y / length;
-    into[2] = z / length;
-    into[3] = w / length;
+    into.x = x / length;
+    into.y = y / length;
+    into.z = z / length;
+    into.w = w / length;
   }
 }

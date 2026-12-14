@@ -1,10 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeLongCane } from "../../props/AutoMovieArchetypeLongCane";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { LONG_CANE_BANDS } from "./LONG_CANE_BANDS";
 import { LONG_CANE_GRIP } from "./LONG_CANE_GRIP";
 import { LONG_CANE_UNITS } from "./LONG_CANE_UNITS";
@@ -16,19 +18,22 @@ import { LONG_CANE_UNITS } from "./LONG_CANE_UNITS";
 export function createLongCaneArchetype(
   params: AutoMovieArchetypeLongCane.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeLongCane.Affordance,
   AutoMovieArchetypeLongCane.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLongCane.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLongCane.Dimension>(
       "longCane",
       LONG_CANE_UNITS,
       seed,
       params,
+      errors,
     );
   const d: Record<AutoMovieArchetypeLongCane.Dimension, number> =
     draw.dimensions(LONG_CANE_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeLongCane.Affordance,
     AutoMovieArchetypeLongCane.Dimension
@@ -88,5 +93,5 @@ export function createLongCaneArchetype(
     ),
     extent: null,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

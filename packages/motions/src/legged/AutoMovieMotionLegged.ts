@@ -1,7 +1,6 @@
 import type { AutoMovieEngineGroundImprint } from "@automovie/engine";
 import type {
   IAutoMovieMotionLegged,
-  IAutoMovieMotionLeggedFailure,
   IAutoMovieMotionLeggedMoved,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -12,6 +11,7 @@ import {
   plan as planImplementation,
   pose as poseImplementation,
 } from "../internal/nonhuman-locomotion/legged";
+import { validateLeggedPreparation } from "../internal/nonhuman-locomotion/validateLeggedPreparation";
 
 /**
  * Legged locomotion of any entity with a gait table along a trajectory: each
@@ -57,7 +57,7 @@ export namespace AutoMovieMotionLegged {
     /** A successful displayed movement from {@link move}. */
     movement: IAutoMovieMotionLeggedMoved<Gait, Effector, Link>;
 
-    /** The bearing patches in strictly increasing stance index order. */
+    /** Patches for positive-duration stances in strictly increasing index order. */
     contacts: readonly IImprintContact[];
   }
 
@@ -103,21 +103,27 @@ export namespace AutoMovieMotionLegged {
    */
   export function plan<Gait extends string, Effector extends string>(
     props: IAutoMovieMotionLegged.IProps<Gait, Effector, string>,
-  ):
-    | IAutoMovieMotionLegged.ISuccess<Gait, Effector>
-    | IAutoMovieMotionLeggedFailure {
-    return planImplementation<Gait, Effector>(props);
+  ): IAutoMovieMotionLegged.IPlanResult<Gait, Effector> {
+    return validateLeggedPreparation(
+      planImplementation<Gait, Effector>(props),
+      ({ value }): IAutoMovieMotionLegged.IPlan<Gait, Effector> => value,
+      "plan",
+    );
   }
 
   /**
    * Move a legged entity along a trajectory: its footfalls planned as `plan` plans
    * them, and its rig posed over them at every film second.
    *
-   * Each foot plants under its rest position on the trajectory's carrier at
-   * the stance's middle, Raibert's neutral point (Legged Robots That Balance,
-   * 1986), moved by the least that keeps it in reach
+   * At midstance the tip is centered fore and aft under the first joint
+   * at the foot's rest width (Raibert, Legged Robots That Balance, 1986).
+   * A shoulder blade retains the tip's rest offset within its span.
+   * Without a standing reach interval, use the rest foot. The plant moves
+   * by the least offset that fits the stance where such an offset exists
    * (`IAutoMovieMotionStride.IRange`). Between plants it swings by
-   * `AutoMovieEngineMotionStride.preparePlace`, rising by `sin(pi u)` to its
+   * `AutoMovieEngineMotionStride.preparePlace`. For travel beyond the standing
+   * fore-aft range it eases into and out of uniform speed in the first and
+   * last eighths. It rises by `sin(pi u)` to its
    * gait's lift (`IAutoMovieGaitTable.IGait.lift`, a share of withers height)
    * or to its elevation on the cannon.
    *
@@ -127,7 +133,7 @@ export namespace AutoMovieMotionLegged {
    * head nods about `props.neck` within half the gait's nod range. Bob, nod
    * and lift scale with speed over the gait's slowest, so a halt stands
    * still. The body sinks in closed form until every foot's tip joint lies
-   * within 0.97 of its leg's straight reach, so a planted foot never drags.
+   * within the softened extension allowed by the bend stop and shoulder width.
    *
    * Each limb reaches its foot by FABRIK under the rig's joint limits
    * (`AutoMovieEngineMotionChain.prepareReach`; Aristidou and Lasenby,
@@ -138,19 +144,30 @@ export namespace AutoMovieMotionLegged {
    * point and attitude to rounding. Other multi-link chains fit joint tracks
    * at contact and trajectory keys, refusing a foot they cannot keep within
    * the film's rigid-contact tolerance. A one-link chain turns in closed form.
-   * The sole aligns to `props.ground.normal` when given, else keeps its rest
-   * attitude at the stance heading. A `props.tail` trails its parent by the
-   * engine's damped secondary motion. An effector with `swingFold` folds its
+   * A downward-facing sole opposes the upward `props.ground.normal`. A
+   * missing normal keeps its rest attitude at the stance heading. The
+   * body fits its support plane across the stance locations and interpolates
+   * support heights through each swing. For long steps the height curve
+   * joins limiting heights under gravity between supports.
+   * A tail rooted at `props.tail` trails its
+   * parent by the engine's damped secondary motion, its chain curling link by
+   * link. An effector with `swingFold` folds its
    * next-to-last joint to the gait's `fold` at swing apex on a minimum-jerk
    * share, adding nothing at lift-off or touchdown. The pose is a pure
    * function of film seconds and holds its endpoints outside its plan.
    *
-   * Draw the result with `AutoMovieEngineEntity.draw`; a rider or leader
+   * Draw the result with the reader `AutoMovieEngineEntity.prepareDraw(model,
+   * prepared)` gives, called with each pose; an archetype whose parts ride
+   * more than one link (a harnessed or packed horse's backstrap and croup
+   * piece) lays them again through its `reposed(parts)`. A rider or leader
    * reads its sites, `stride` cycle and footfall instants through
-   * `AutoMovieEngineEntity.reader`.
+   * `AutoMovieEngineEntity.prepareReader`.
    *
    * @example
-   *   const horse = AutoMovieArchetypeHorse.create({}, 1);
+   *   const construction = AutoMovieArchetypeHorse.create({}, 1);
+   *   if (!construction.success)
+   *     throw new Error(construction.errors.map((error) => error.reason).join("\n"));
+   *   const horse = construction.value;
    *   const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
    *     start: { x: 0, z: 0, heading: 0 },
    *     legs: [{ kind: "straight", length: 30 }],
@@ -158,7 +175,8 @@ export namespace AutoMovieMotionLegged {
    *     acceleration: 1,
    *     deceleration: 1,
    *   });
-   *   if (!trajectory.success) throw new Error(trajectory.reason);
+   *   if (!trajectory.success) throw new Error(trajectory.errors[0]!.reason);
+   *   if (trajectory.value === null) throw new Error("No trajectory was prepared");
    *   const moved = AutoMovieMotionLegged.move({
    *     table: AutoMovieArchetypeQuadruped.species(horse).table,
    *     body: {
@@ -167,12 +185,12 @@ export namespace AutoMovieMotionLegged {
    *       mass: 500,
    *     },
    *     seed: "rowan",
-   *     trajectory: trajectory.plan,
+   *     trajectory: trajectory.value,
    *     entity: AutoMovieArchetypeQuadrupedEntity.of(horse),
    *     neck: "neck",
    *     tail: "tail",
    *   });
-   *   if (moved.success) moved.plan.pose(4); // the horse 4 s into the trajectory
+   *   if (moved.success) moved.value.plan.pose(4); // the horse 4 s into the trajectory
    *
    * @param props The footfall plan's props, the entity, its neck and tail
    *   links, the ground and any turn lean.
@@ -181,11 +199,13 @@ export namespace AutoMovieMotionLegged {
    *   effector carries or a foot path the fitted articulation cannot hold
    *   (`entity.effectors`), a chain link off a spherical joint
    *   or a chain with no parent (`entity.rig`), or a swing fold whose link is
-   *   not the next-to-last, with a flexion axis, of a chain of four or five
-   *   unlocked, freely turning spherical joints (`entity.effectors.swingFold`).
+   *   not the next-to-last, with a flexion axis whose declared range holds
+   *   the rest, of a chain of four or five unlocked spherical joints
+   *   (`entity.effectors.swingFold`).
    *   Use a spherical neck joint outside the limb chains (`neck`), a separate
-   *   free spherical tail branch with a body centre away from its joint
-   *   (`tail`) and upward directions for every supplied terrain normal
+   *   unforked chain of unlocked spherical tail links, each joint away from
+   *   the next and the last with a body centre away from its joint (`tail`),
+   *   and upward directions for every supplied terrain normal
    *   (`ground.normal`).
    */
   export function move<
@@ -195,7 +215,15 @@ export namespace AutoMovieMotionLegged {
   >(
     props: IAutoMovieMotionLegged.IMove<Gait, Effector, Link, string>,
   ): IAutoMovieMotionLegged.IMoveResult<Gait, Effector, Link> {
-    return moveImplementation<Gait, Effector, Link>(props);
+    return validateLeggedPreparation(
+      moveImplementation<Gait, Effector, Link>(props),
+      ({ plan, footfalls }): IAutoMovieMotionLeggedMoved<Gait, Effector, Link> => ({
+        plan,
+        footfalls,
+      }),
+      "move",
+      props.entity.id,
+    );
   }
 
   /**
@@ -212,7 +240,8 @@ export namespace AutoMovieMotionLegged {
    * imprint surface supplies no normal there.
    *
    * @param props The placed movement, original ground, material and patches.
-   * @returns Prepared ground history in authored contact order, or the first refusal.
+   * @returns Prepared ground history or null with the contact findings,
+   *   followed by the ground model's findings at the original contact indices.
    * @see AutoMovieEngineGroundImprint.prepare
    * @evidence contracts/development/common.md#meaningful-documentation Describes the displayed contact, load window, fixed history cut for later moves and unknown normals at impressions.
    * @evidence contracts/development/implementation.md#principled-implementation Uses the placed effector and the movement's own stance interval, with the original Engine imprint kernel determining material response.
@@ -257,6 +286,11 @@ export namespace AutoMovieMotionLegged {
   >(
     props: IAutoMovieMotionLegged.IPose<Gait, Effector, Link>,
   ): IAutoMovieMotionLegged.IPoseResult<Link> {
-    return poseImplementation<Gait, Effector, Link>(props);
+    return validateLeggedPreparation(
+      poseImplementation<Gait, Effector, Link>(props),
+      ({ value }) => value,
+      "pose",
+      props.entity.id,
+    );
   }
 }

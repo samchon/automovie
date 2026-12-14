@@ -1,3 +1,18 @@
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanGrasp,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanObject,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanProp,
+  IAutoMoviePhysicalShape,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieArchetypeCyclingHelmet } from "@automovie/archetypes";
@@ -9,22 +24,10 @@ import {
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type {
-  IAutoMovieAffordance,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanGrasp,
-  IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanObject,
-  IAutoMoviePhysicalShape,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -36,8 +39,8 @@ import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHu
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
-import { motionHumanGripChoice } from "./motionHumanGripChoice";
-import { prepareHumanGraspTarget } from "./prepareHumanGraspTarget";
+import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
+import { prepareHumanGripChoice } from "./motionHumanGripChoice";
 
 /** The workbench's height, metres. */
 const BENCH: number = 0.9;
@@ -167,13 +170,13 @@ describe("motionHumanGripChoice", () => {
     // end reverses it.
     const chosen = (rides?: readonly IAutoMovieRigidTransform[]): IAutoMovieVector3 =>
       inWrist(
-        motionHumanGripChoice(context, {
+        requireMotionValue(prepareHumanGripChoice(context, {
           prop: "carton",
           site: "left",
           side: "right",
           time: 0,
           ...(rides === undefined ? {} : { rides }),
-        }).wrist.rotation,
+        })).wrist.rotation,
         axis,
       );
     const declared: IAutoMovieVector3 = chosen();
@@ -207,18 +210,18 @@ describe("motionHumanGripChoice", () => {
             name: "takeCarton",
             params: {},
             template: (action) => {
-              const phases = AutoMovieMotionHumanPhases.sequence(action, {
+              const phases: IAutoMovieMotionHumanPhases<"start" | "end" | "approach" | "close" | "carry"> = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult(action, {
                 phases: [
                   { name: "approach", length: 0.6, fixed: true, event: false },
                   { name: "close", length: 0.5, fixed: true, event: false },
                   { name: "carry", length: 0.4, fixed: true, event: false },
                 ],
-              });
-              return AutoMovieMotionHumanAuthoring.prepare(action, {
+              }));
+              return requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(action, {
                 phases,
                 base: AutoMovieMotionHumanBase.entered(action, { phases }),
                 parts: [
-                  AutoMovieMotionHumanGrip.on(action, {
+                  requireMotionValue(AutoMovieMotionHumanGrip.on(action, {
                     phases,
                     time: "close",
                     side: "right",
@@ -241,9 +244,9 @@ describe("motionHumanGripChoice", () => {
                               },
                             },
                           ],
-                  }),
+                  })),
                 ],
-              });
+              }));
             },
           }).node,
         });
@@ -260,11 +263,11 @@ describe("motionHumanGripChoice", () => {
 
   test("takes the hand the arm shows for a grasp the wrist holds only nearly", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    // At 0.45 m and -30 degrees the helmet's left wall asks the left wrist
-    // some two degrees past its range; at 0.6 m and -15 degrees it holds.
-    for (const [x, yaw, holds] of [
-      [0.45, -30, false],
-      [0.6, -15, true],
+    // The same wall crosses the fitted wrist's turn limit as the helmet turns.
+    for (const [x, yaw, fit] of [
+      [0.45, -42, "near"],
+      [0.45, -30, "outside"],
+      [0.6, -15, "exact"],
     ] as const) {
       const context: IAutoMovieMotionHumanActionContext = motionActionContext(
         body,
@@ -273,41 +276,41 @@ describe("motionHumanGripChoice", () => {
           props: [
             AutoMovieMotionHumanObject.prop(
               "helmet",
-              AutoMovieArchetypeCyclingHelmet.create({ id: "helmet" }),
+              requireArchetypeFixture(AutoMovieArchetypeCyclingHelmet.create({ id: "helmet" })),
               { at: { x, y: 0.9, z: 0.0458 }, yaw },
             ),
           ],
         },
       );
-      const target: IAutoMovieMotionHumanGrasp.ITarget = prepareHumanGraspTarget(
-        context,
-        "helmet",
-        "hold",
-      )(context.offset);
+      const helmet: ReturnType<typeof context.prop> = context.prop("helmet");
+      const target: IAutoMovieMotionHumanGrasp.ITarget =
+        requireMotionValue(prepareHumanGraspTargetModel(helmet.prop, "hold", context.offset))
+          .at(helmet.frame(context.offset));
       const asked: IAutoMovieMotionHumanHand.IWrist = prepareHumanGraspHand(body, "left")(
         target,
         0,
       );
-      const taken: IAutoMovieMotionHumanHand.IWrist = motionHumanGripChoice(context, {
+      const taken: IAutoMovieMotionHumanHand.IWrist = requireMotionValue(prepareHumanGripChoice(context, {
         prop: "helmet",
         site: "hold",
         side: "left",
         time: 0,
-      }).wrist;
+      })).wrist;
       const turned: number = degrees(asked.rotation, taken.rotation);
-      if (holds) assert.ok(turned <= 1e-6, `held grasp turned ${turned} degrees`);
+      if (fit !== "near") assert.ok(turned <= 1e-6, `declared grasp turned ${turned} degrees`);
       else
         assert.ok(
           turned > 1 && turned <= AutoMovieEngineFilmTolerance.SITE_ATTITUDE,
           `shown grasp turned ${turned} degrees`,
         );
-      // Either way the grasp stays on its site.
+      // The selected wrist stays on site in all three cases.
       assert.ok(
         AutoMovieEngineVector3.distance(asked.point, taken.point) <=
           AutoMovieEngineFilmTolerance.SITE,
       );
-      // The arm fitted to the taken wrist shows it to a hundredth of a degree.
-      const bones = preparePoseBones(body, ["leftHand"])(
+      // Refit independently to distinguish an exact or nearby closure from
+      // an unmodified request that still needs an approach.
+      const bones: ReturnType<ReturnType<typeof preparePoseBones>> = preparePoseBones(body, ["leftHand"])(
         prepareResolveHumanPosture(body)({
           ...context.entry.posture,
           limbs: {
@@ -325,7 +328,11 @@ describe("motionHumanGripChoice", () => {
         bones[AutoMovieEngineBoneIndex.leftHand]!.worldRotation,
         taken.rotation,
       );
-      assert.ok(off <= 0.01, `the arm shows the taken grasp ${off} degrees off`);
+      if (fit === "outside") {
+        // An unreachable orientation must stay a request for the caller's
+        // approach planner. Substituting the fitted wrist would lose the site.
+        assert.ok(off > AutoMovieEngineFilmTolerance.SITE_ATTITUDE, `unexpectedly reachable at ${off} degrees`);
+      } else assert.ok(off <= 0.01, `the arm shows the taken grasp ${off} degrees off`);
     }
   });
 
@@ -407,15 +414,91 @@ describe("motionHumanGripChoice", () => {
         {},
         { props: [wallProp] },
       );
-      return motionHumanGripChoice(context, {
+      return requireMotionValue(prepareHumanGripChoice(context, {
         prop: "item",
         site: siteId,
         side: "left",
         time: 0,
-      });
+      }));
     };
     assert.equal(choose("heelLeft", true).fixedWrist, true);
     assert.equal(choose("edge", false).fixedWrist, undefined);
+  });
+
+  test("selects a shoulder-facing grasp on a carried round cylinder and remains deterministic", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const cylinderProp: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+      "stem",
+      {
+        affordances: [
+          {
+            id: "stem",
+            kind: "handle",
+            symmetry: "round",
+            extent: null,
+            grip: "power",
+            aperture: 0.036,
+            length: 0.14,
+            frame: {
+              translation: { x: 0, y: 0.09, z: 0 },
+              rotation: AutoMovieEngineMath.quaternionFromBasis(
+                { x: 0, y: 1, z: 0 },
+                { x: 0, y: 0, z: 1 },
+                { x: 1, y: 0, z: 0 },
+              ),
+              scale: { x: 1, y: 1, z: 1 },
+            },
+          },
+        ],
+        shapes: () => [
+          {
+            id: "body",
+            kind: "capsule",
+            material: "glass",
+            radius: 0.018,
+            halfLength: 0.07,
+            transform: { position: { x: 0, y: 0.09, z: 0 }, rotation: IDENTITY },
+          },
+        ],
+      },
+      // Facing away (+Z approach away from body) so turn=0 approaches from the far side.
+      { at: { x: 0.16, y: 0.9, z: 0.34 }, yaw: 0 },
+    );
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+      body,
+      {},
+      { props: [cylinderProp] },
+    );
+    const first = requireMotionValue(
+      prepareHumanGripChoice(context, {
+        prop: "stem",
+        site: "stem",
+        side: "right",
+        time: 0,
+        rides: [carried(0)],
+      }),
+    );
+    const second = requireMotionValue(
+      prepareHumanGripChoice(context, {
+        prop: "stem",
+        site: "stem",
+        side: "right",
+        time: 0,
+        rides: [carried(0)],
+      }),
+    );
+    assert.deepEqual(first.wrist, second.wrist);
+    const shoulder = preparePoseBones(body, ["rightUpperArm"])(
+      context.entry.pose,
+    )[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+    const toTarget = AutoMovieEngineVector3.subtract(
+      { x: 0.16, y: 0.99, z: 0.34 },
+      shoulder,
+    );
+    assert.ok(
+      AutoMovieEngineVector3.dot(first.approach, toTarget) > 0,
+      "chosen approach enters from the shoulder side of the cylinder",
+    );
   });
 });
 

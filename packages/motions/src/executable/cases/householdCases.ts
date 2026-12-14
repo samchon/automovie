@@ -32,12 +32,13 @@ import { prepareMotionCaseSocket } from "./internal/prepareMotionCaseSocket";
  * within -10 to +10 mm of the counter's top and within 10 mm of the wipe's
  * circle's rim (provisional bounds at decision 11's accuracy).
  * Parameter bodies: The sweep bodies; `m-average` when absent.
+ * Parameter only: Select by full case name before planning the performance.
  * Returns: The cases.
  */
 export function* householdCases(
   bodies: readonly string[] = ["m-average"],
+  only?: (name: string) => boolean,
 ): Iterable<IMotionCaptureCase> {
-  const out: IMotionCaptureCase[] = [];
   for (const id of bodies) {
     const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
     const suffix: string = bodies.length === 1 ? "" : `-${id}`;
@@ -81,12 +82,19 @@ export function* householdCases(
       ],
     ];
     for (const [label, chain] of chains) {
-      const performance: IAutoMovieMotionHumanPerformance.IView =
-        FamilyCaseKit.perform(
+      const name: string = `household-${label}${suffix}`;
+      if (only !== undefined && !only(name)) continue;
+      let performance: IAutoMovieMotionHumanPerformance.IView;
+      try {
+        performance = FamilyCaseKit.perform(
           "household",
           [{ subject: "a", body: who.body }],
           chain.node,
         );
+      } catch (error: unknown) {
+        yield FamilyCaseKit.refused(name, error);
+        continue;
+      }
       const segment = performance.segments("a").at(-1)!;
       function at(name: string): number {
         return (
@@ -98,26 +106,25 @@ export function* householdCases(
       const to: number = at("strokeEnd");
       const palm: ReturnType<typeof prepareMotionCaseSocket> =
         prepareMotionCaseSocket(who.body, performance, "a", "palmRight");
-      let height: IHouseholdCasesHeight = {
-        low: Infinity,
-        high: -Infinity,
-      };
+      const radius: number = m.forearm / 4;
+      const frames: number = Math.ceil((to - from) * 24);
+      let low: number = Infinity;
+      let high: number = -Infinity;
       let path: number = 0;
-      for (let t: number = from; t <= to + 1e-9; t += 1 / 24) {
-        const p: IAutoMovieVector3 = palm(t);
-        height = {
-          low: Math.min(height.low, p.y - top),
-          high: Math.max(height.high, p.y - top),
-        };
+      for (let frame: number = 0; frame <= frames; ++frame) {
+        const p: IAutoMovieVector3 = palm(Math.min(from + frame / 24, to));
+        const height: number = p.y - top;
+        low = Math.min(low, height);
+        high = Math.max(high, height);
         // Off the circle by how far the palm lies from its rim, level: the
         // path is timed along the circle, so only its place is judged.
         path = Math.max(
           path,
-          Math.abs(Math.hypot(p.x - centre.x, p.z - centre.z) - m.forearm / 4),
+          Math.abs(Math.hypot(p.x - centre.x, p.z - centre.z) - radius),
         );
       }
-      out.push({
-        name: `household-${label}${suffix}`,
+      yield {
+        name,
         times: FamilyCaseKit.times(performance, 0.25, [[from, "strokeStart"]]),
         performers: [FamilyCaseKit.figure(performance, who.man)],
         boxes: [
@@ -131,8 +138,8 @@ export function* householdCases(
           ...everydayVerdicts.standard(performance, "a", who.body),
           {
             name: "palm on the counter while wiping",
-            passed: height.low >= -0.01 && height.high <= 0.01,
-            detail: `${(height.low * 1000).toFixed(1)} to ${(height.high * 1000).toFixed(1)} mm (band -10.0 to 10.0 mm)`,
+            passed: low >= -0.01 && high <= 0.01,
+            detail: `${(low * 1000).toFixed(1)} to ${(high * 1000).toFixed(1)} mm (band -10.0 to 10.0 mm)`,
           },
           everydayVerdicts.within(
             "palm on the planned circle",
@@ -141,17 +148,9 @@ export function* householdCases(
             "mm",
           ),
         ],
-      });
+      };
     }
-    out.push(...householdActionCases(who, suffix));
-    out.push(...householdWorkCases(who, suffix));
-    // Release this body's performances before the next body is built.
-    yield* out.splice(0);
+    yield* householdActionCases(who, suffix, only);
+    yield* householdWorkCases(who, suffix, only);
   }
-  yield* out;
 }
-
-/*
- * The record of `IHouseholdCasesHeight`'s site.
- */
-type IHouseholdCasesHeight = { low: number; high: number };

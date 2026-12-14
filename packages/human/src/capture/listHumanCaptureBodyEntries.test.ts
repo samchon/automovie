@@ -154,7 +154,7 @@ test("the prepared skin admits every whole-body pose, including the spread thumb
           root: null,
           joints: [...entry.joints],
         });
-      if (!result.success) refused.push(`${entry.name} - ${result.reason}`);
+      if (!result.success) refused.push(`${entry.name} - ${result.errors.map((e) => e.reason).join("; ")}`);
     }
     assert.deepEqual(refused, []);
   } finally {

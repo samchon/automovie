@@ -17,6 +17,7 @@ import type { ICentroidAxis } from "./ICentroidAxis";
 import { LEVEL } from "./LEVEL";
 import { groundFitPlane } from "./groundFitPlane";
 import { prepareCentroidAxis } from "./prepareCentroidAxis";
+import { refuseEmptyGroundFit } from "./refuseEmptyGroundFit";
 
 /** Fit the level contacts and finish the requested result. */
 export function prepare<Value>(
@@ -33,11 +34,10 @@ export function prepare<Value>(
     (contact: IAutoMovieVector3): IAutoMovieVector3 => ({ ...contact }),
   );
   const count: number = contacts.length;
-  if (count === 0)
-    return (): IAutoMovieMotionGroundFit.IFailure => ({
-      success: false,
-      reason: "no support point carries the plane",
-    });
+  if (count === 0) {
+    const empty = refuseEmptyGroundFit("$input.contacts");
+    return (): IAutoMovieMotionGroundFit.IResult<never> => empty;
+  }
   const headroom: number = powBinary64(2, Math.ceil(Math.log2(count + 1)));
   const centroidX: ICentroidAxis = prepareCentroidAxis(contacts, "x", headroom);
   const centroidY: ICentroidAxis = prepareCentroidAxis(contacts, "y", headroom);
@@ -49,9 +49,7 @@ export function prepare<Value>(
   return (
     given: IAutoMovieMotionGroundFit.IProps["placement"],
     ground: IAutoMovieMotionGround = defaultGround,
-  ):
-    | IAutoMovieMotionGroundFit.ISuccess<Value>
-    | IAutoMovieMotionGroundFit.IFailure => {
+  ): IAutoMovieMotionGroundFit.IResult<Value> => {
     const heading: number = spatialFrameHeading(given.rotation);
     const level: IAutoMovieTransform = {
       translation: given.translation,
@@ -67,9 +65,9 @@ export function prepare<Value>(
         return p;
       },
     );
-    const fitted:
-      | IAutoMovieMotionGroundFit.ISuccess<IAutoMovieMotionGroundFit.IPlane>
-      | IAutoMovieMotionGroundFit.IFailure = groundFitPlane(under);
+    const fitted: IAutoMovieMotionGroundFit.IResult<IAutoMovieMotionGroundFit.IPlane> = groundFitPlane(
+      under,
+    );
     if (fitted.success === false) return fitted;
     const surface: IAutoMovieMotionGroundFit.IPlane = fitted.value;
 

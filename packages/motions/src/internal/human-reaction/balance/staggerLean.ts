@@ -12,7 +12,6 @@ import {
   prepareHumanFramePoint,
 } from "../../reference-frames/prepareHumanFramePoint";
 import type { StaggerBendAxis } from "./StaggerBendAxis";
-import { humanTimingSeconds } from "./humanTimingSeconds";
 import { STAGGER_PENDULUM } from "./stagger-bounds/STAGGER_PENDULUM";
 import { STAGGER_REACTION } from "./stagger-bounds/STAGGER_REACTION";
 import { STAGGER_TRANSFER } from "./stagger-bounds/STAGGER_TRANSFER";
@@ -29,7 +28,10 @@ import type { IStaggerLeanWalk } from "./stagger-lean/IStaggerLeanWalk";
  * is the extrapolated centre of mass's lead `v / omega0` (Hof, Gazendam and
  * Sinke 2005) seen from the pendulum length `l`: `atan(|v| / (omega0 l))`.
  * The relation is provisional: neither source gives the trunk angle as a
- * function of the lead, and it has no fitted coefficient. Koolen et al.'s
+ * function of the lead. The lateral response splits the angle equally
+ * between hip counter-lean and the sideways step. Assigning the whole
+ * angle to roll rotates both hip sockets away from the planted ankle
+ * during a sidestep. This split is also provisional. Koolen et al.'s
  * reaction-mass relation does not apply: it pulls a capture point just
  * outside a base the body will not step from, and on a stepping recovery it
  * saturates the trunk at the hip's range and drags the feet.
@@ -66,8 +68,8 @@ export function staggerLean(
   })({ x: 0, y: 0, z: 1 });
   const across: IAutoMovieVector3 = { x: forward.z, y: 0, z: -forward.x };
   const length: number = STAGGER_PENDULUM * body.measure.hipHeight;
-  const onset: number = humanTimingSeconds(STAGGER_REACTION);
-  const rise: number = humanTimingSeconds(STAGGER_TRANSFER);
+  const onset: number = STAGGER_REACTION.seconds;
+  const rise: number = STAGGER_TRANSFER.seconds;
   const rolling: number =
     AutoMovieEngineVector3.dot(bend.roll, across) < 0 ? -1 : 1;
   const root: IAutoMovieVector3 = entry.posture.root;
@@ -98,7 +100,7 @@ export function staggerLean(
     }
     const trunk: IStaggerLeanTrunk = {
       pitch: angle * against(forward),
-      roll: rolling * angle * against(across),
+      roll: rolling * angle * against(across) / 2,
     };
 
     // The root carries the centre on its trajectory less the trunk's shift.

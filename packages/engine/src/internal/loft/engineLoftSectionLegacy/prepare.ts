@@ -5,8 +5,9 @@ import type {
   IAutoMovieStationHermite,
 } from "@automovie/interface";
 
-import { AutoMovieEngineLoftCoefficientSource } from "../../../geometry/AutoMovieEngineLoftCoefficientSource";
 import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
+import { controls } from "../engineLoftCoefficientSource/controls";
+import { weights as coefficientWeights } from "../engineLoftCoefficientSource/weights";
 import { readLoftChainLayerBracket } from "../loftChainSampling";
 
 /**
@@ -29,7 +30,7 @@ export function prepare(
   const H: number = b.y - a.y;
   const u: number = Math.min(1, Math.max(0, (station - a.y) / H));
   const source: IAutoMovieLoftCoefficientSource.IControls | null =
-    AutoMovieEngineLoftCoefficientSource.controls(chain, station);
+    controls(chain, station);
   const quintic: boolean =
     a.curvatures !== undefined && b.curvatures !== undefined;
   const first: IAutoMovieStationHermite.IEnd = source?.a ?? {
@@ -54,10 +55,7 @@ export function prepare(
               derivative as 0 | 1 | 2,
               quintic,
             )
-          : AutoMovieEngineLoftCoefficientSource.weights(
-              source,
-              derivative as 0 | 1 | 2,
-            ),
+          : coefficientWeights(source, derivative as 0 | 1 | 2),
       ),
   );
   if (!rows.every((row: number[]): boolean => row.length === 2 * chain.order))

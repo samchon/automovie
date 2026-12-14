@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
@@ -14,8 +16,8 @@ export function prepareWardrobeOverheadPhases(
     AutoMovieMotionHumanWardrobe.IHelmet,
     "lift" | "lower" | "seat" | "recover"
   >,
-): IAutoMovieMotionHumanPhases<OverheadCue> {
-  return AutoMovieMotionHumanPhases.sequence(context, {
+): IAutoMovieResult<IAutoMovieMotionHumanPhases<OverheadCue>, IAutoMovieMotionError, null> {
+  return AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       { name: "lift", length: lift, fixed: true, event: false },
       { name: "lifted", length: lower, fixed: true, event: false },

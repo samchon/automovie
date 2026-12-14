@@ -27,6 +27,7 @@ import type { IWalkReachStanceEnd } from "./IWalkReachStanceEnd";
 import type { IWalkReachStanceHandover } from "./IWalkReachStanceHandover";
 import { WALK_LEG_ANKLE } from "./WALK_LEG_ANKLE";
 import { WALK_LEG_PLANTAR } from "./WALK_LEG_PLANTAR";
+import { WALK_LEG_ROCKER } from "./WALK_LEG_ROCKER";
 import { WALK_REACH_STANCE_EASE } from "./WALK_REACH_STANCE_EASE";
 import { WALK_REACH_STANCE_SETTLED } from "./WALK_REACH_STANCE_SETTLED";
 import { WALK_REACH_STANCE_SIDE } from "./WALK_REACH_STANCE_SIDE";
@@ -274,6 +275,14 @@ export function prepareWalkReachStance(
           pitch = risen;
           placement = at(pitch);
         }
+      }
+      // The trailing-leg correction belongs to locomotion. Preserve the
+      // entered support while the gait gathers from a staggered stance.
+      // A sampled pitch already includes this preparation-time blend.
+      if (solved === undefined && foot.forefoot === true &&
+          about === "mtp" && rocker < WALK_LEG_ROCKER && pitch !== starting) {
+        pitch = starting + (pitch - starting) * (rocker / WALK_LEG_ROCKER);
+        placement = at(pitch);
       }
       const toes: number = Math.max(foot.toes, -pitch);
       // The pivot turn: the foot turns about its toe pad by its pivot.

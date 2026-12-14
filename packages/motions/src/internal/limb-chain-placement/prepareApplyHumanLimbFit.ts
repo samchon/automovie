@@ -2,18 +2,22 @@ import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
+  IAutoMovieResult,
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import { prepareAdmitHumanLimbGoal } from "./prepareAdmitHumanLimbGoal";
 import { prepareAdmitHumanLimbReach } from "./prepareAdmitHumanLimbReach";
 import { prepareSolveHumanLimbFit } from "./prepareSolveHumanLimbFit";
+import { readHumanLimbFit } from "./readHumanLimbFit";
 
 /**
  * The limb fit an ordered refit applies (`refitHumanPosture`), the paired arms'
@@ -40,7 +44,8 @@ export function prepareApplyHumanLimbFit(
   near?: IAutoMovieSwivelNear,
   admitted?: boolean,
   incumbent?: IAutoMovieSwivelSeed,
-) => IAutoMovieSeededChainFit {
+  filmTime?: number,
+) => IAutoMovieResult<IAutoMovieSeededChainFit, IAutoMovieMotionError, null> {
   const admitGoal: ReturnType<typeof prepareAdmitHumanLimbGoal> =
     prepareAdmitHumanLimbGoal(limb);
   const admitReach: ReturnType<typeof prepareAdmitHumanLimbReach> =
@@ -55,14 +60,29 @@ export function prepareApplyHumanLimbFit(
     near?: IAutoMovieSwivelNear,
     admitted: boolean = false,
     incumbent?: IAutoMovieSwivelSeed,
-  ): IAutoMovieSeededChainFit =>
-    solve({
+    filmTime?: number,
+  ): IAutoMovieResult<IAutoMovieSeededChainFit, IAutoMovieMotionError, null> => {
+    const valid: ReturnType<typeof admitGoal> = admitGoal(goal, filmTime);
+    if (!valid.success) return valid;
+    const reachable: ReturnType<typeof admitReach> = admitReach(
       pose,
-      goal: admitReach(pose, admitGoal(goal)),
+      valid.value,
+      filmTime,
+    );
+    if (!reachable.success) return withContactWarnings(reachable, valid);
+    const fit: IAutoMovieSeededChainFit = solve({
+      pose,
+      goal: reachable.value,
       placed,
       rival,
       near,
       admitted,
       incumbent,
     });
+    return withContactWarnings(
+      readHumanLimbFit(limb, fit, filmTime),
+      valid,
+      reachable,
+    );
+  };
 }

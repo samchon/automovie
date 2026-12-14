@@ -48,6 +48,11 @@ describe("constructionPortRealize", () => {
     rows: 4,
     ...change,
   });
+  const readJet = (surface: IAutoMovieSolidSurface, u: number, v: number): IAutoMovieSolidSurface.IJet => {
+    const res = surface.jet(u, v);
+    assert.ok(res.success);
+    return res.value;
+  };
   const realize = (root: IAutoMovieConstructionNode): IAutoMovieConstructionRealization.IRealization =>
     AutoMovieEngineConstruction.realize({ name: "made", root }, { chord: 1e-4 });
 
@@ -60,18 +65,18 @@ describe("constructionPortRealize", () => {
       const c: number = (2 * Math.PI * k) / 24;
       // The band starts on the wall at the bent loop's own address.
       const [u, v] = constructionPortAddress(loop, c, 1);
-      const start = band.jet(0, c);
-      const expected = wall.jet(u, v).p;
+      const start = readJet(band, 0, c);
+      const expected = readJet(wall, u, v).p;
       assert.ok(Vector.norm(Vector.sub(start.p, expected)) < 1e-6, `clock ${c}: ${start.p} vs ${expected}`);
       // It leaves straight into the wall, along the crease.
       const leaving = Vector.unit(start.u)!;
       assert.ok(Vector.dot(leaving, [-1, 0, 0]) > 1 - 1e-9, `clock ${c}: ${leaving}`);
     }
     // The rims stand the slit's 0.04 mm apart at its middle, and the centre line falls 2.7 mm to its ends.
-    const top = band.jet(0, 0).p;
-    const bottom = band.jet(0, Math.PI).p;
+    const top = readJet(band, 0, 0).p;
+    const bottom = readJet(band, 0, Math.PI).p;
     assert.ok(Math.abs(Vector.norm(Vector.sub(top, bottom)) - 0.04) < 1e-6, `${top} ${bottom}`);
-    const end = band.jet(0, Math.PI / 2).p;
+    const end = readJet(band, 0, Math.PI / 2).p;
     assert.ok(Math.abs(end[2] - (-100 - 2.7)) < 1e-6, `${end}`);
   });
 
@@ -132,8 +137,8 @@ describe("constructionPortRealize", () => {
       // The rim vertex's clock on the band, read by its nearest column.
       let c: number = 0;
       for (let k: number = 0; k < 32; ++k)
-        if (Vector.norm(Vector.sub(band.jet(0, (2 * Math.PI * k) / 32).p, point(v))) < 1e-6) c = (2 * Math.PI * k) / 32;
-      const along = Vector.unit(band.jet(0, c).v)!;
+        if (Vector.norm(Vector.sub(readJet(band, 0, (2 * Math.PI * k) / 32).p, point(v))) < 1e-6) c = (2 * Math.PI * k) / 32;
+      const along = Vector.unit(readJet(band, 0, c).v)!;
       let nearest: number = -1;
       let least: number = Infinity;
       for (const w of neighbours.get(v)!) {
@@ -159,8 +164,8 @@ describe("constructionPortRealize", () => {
     for (let k: number = 0; k < 32; ++k) {
       const c: number = (2 * Math.PI * k) / 32;
       const [u, v] = constructionPortAddress(loop, c, 1);
-      const start = band.jet(0, c).p;
-      const expected = wall.jet(u, v).p;
+      const start = readJet(band, 0, c).p;
+      const expected = readJet(wall, u, v).p;
       assert.ok(Vector.norm(Vector.sub(start, expected)) < 1e-6, `clock ${c}: rim ${start} vs ${expected}`);
     }
     const { positions, coordinates, owners } = real.mesh;

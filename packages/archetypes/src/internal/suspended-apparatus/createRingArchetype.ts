@@ -1,11 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRing } from "../../gym/AutoMovieArchetypeRing";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { RING_APRON } from "./RING_APRON";
 import { RING_BANDS } from "./RING_BANDS";
 import { RING_LEVELS } from "./RING_LEVELS";
@@ -21,19 +25,22 @@ import { RING_UNITS } from "./RING_UNITS";
 export function createRingArchetype(
   params: AutoMovieArchetypeRing.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeRing.Affordance,
   AutoMovieArchetypeRing.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRing.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRing.Dimension>(
       "ring",
       RING_UNITS,
       seed,
       params,
+      errors,
     );
   const d: Record<AutoMovieArchetypeRing.Dimension, number> =
     draw.dimensions(RING_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeRing.Affordance,
     AutoMovieArchetypeRing.Dimension
@@ -138,5 +145,5 @@ export function createRingArchetype(
     width: d.size,
     depth: d.size,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

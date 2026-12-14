@@ -4,6 +4,8 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@a
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { HUMAN_BODY_FIT_PRICE } from "./HUMAN_BODY_FIT_PRICE";
+import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluation";
+import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
 import type { IHumanBodyFitMeritProps } from "./IHumanBodyFitMeritProps";
 import type { IHumanFitBalanceRider } from "./balance/IHumanFitBalanceRider";
 import { prepareHumanBodyFitMerit } from "./prepareHumanBodyFitMerit";
@@ -33,6 +35,21 @@ describe("prepareHumanBodyFitMerit", async () => {
     price: HUMAN_BODY_FIT_PRICE,
   };
   const balance = (props: IHumanBodyFitMeritProps) => prepareHumanBodyFitMerit(props).evaluate(key).r.balance;
+
+  test("recovery probes match the signed support rows of the full fit", (): void => {
+    const merit: IHumanBodyFitMeritMerit = prepareHumanBodyFitMerit({
+      ...input,
+      targets: [{ bone: "leftHand", goal: { x: 0, y: 1, z: 0 } }],
+    });
+    const { misses, r, touching }: IHumanBodyFitMeritEvaluation = merit.evaluate(key);
+    assert.deepEqual(merit.supportResidual(key), [
+      ...misses.goals.flat(),
+      ...misses.pairs.map((v: number): number => Math.min(0, -v)),
+      ...r.heights.map((h: number, i: number): number =>
+        touching.includes(i) ? h : Math.min(0, h),
+      ),
+    ]);
+  });
 
   test("reads no balance when none is asked", () => {
     assert.equal(balance(input), undefined);

@@ -8,6 +8,7 @@ import { inverse } from "../rotation/quaternion/inverse";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { subtract } from "../vectors/vector3/subtract";
 import { localPosition } from "./localPosition";
+import { refusePlacedContact } from "./refusePlacedContact";
 import { validateFrame } from "./validateFrame";
 
 /**
@@ -31,8 +32,7 @@ export function measureSupport(
     Infinity,
     "tangential slip limit",
   );
-  if (collector.items.length !== 0)
-    return { success: false, type: "invalid", violations: collector.items };
+  if (collector.items.length !== 0) return refusePlacedContact(collector.items);
 
   const local: IAutoMovieVector3 = localPosition(
     sample.point,
@@ -57,7 +57,7 @@ export function measureSupport(
       Number.MAX_VALUE,
       "tangential support slip in metres",
     );
-    return { success: false, type: "invalid", violations: collector.items };
+    return refusePlacedContact(collector.items);
   }
   collector.range(
     `${path}.gap`,
@@ -75,10 +75,13 @@ export function measureSupport(
   );
   return {
     success: true,
-    kind: "support",
-    local,
-    gap,
-    slip,
-    violations: collector.items,
+    value: {
+      type: "measured",
+      kind: "support",
+      local,
+      gap,
+      slip,
+      violations: collector.items,
+    },
   };
 }

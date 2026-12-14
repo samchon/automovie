@@ -1,8 +1,12 @@
 import "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { GOAL_BANDS } from "../sport-implements/GOAL_BANDS";
 import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
 import { GOAL_BUILD_NETS } from "./GOAL_BUILD_NETS";
@@ -17,9 +21,18 @@ export function drawGoalBuild<Id extends AutoMovieArchetypeGoal.Affordance>(
   kind: AutoMovieArchetypeGoal.Kind,
   params: Readonly<Omit<AutoMovieArchetypeGoal.IParams, "kind">>,
   seed: number | undefined,
-): IGoalBuildDrawResult<Id> {
+): AutoMovieArchetype.IAdmission<IGoalBuildDrawResult<Id>> {
+  if (!Object.hasOwn(GOAL_BANDS, kind))
+    return refuseArchetypeVariant("goal", "kind", kind, GOAL_BANDS);
+  const errors: IAutoMovieArchetypeError[] = [];
   const drawGoalBuild: AutoMovieArchetypeDrawSession<AutoMovieArchetypeGoal.Dimension> =
-    new AutoMovieArchetypeDrawSession("goal", GOAL_BUILD_UNITS, seed, params);
+    new AutoMovieArchetypeDrawSession(
+      "goal",
+      GOAL_BUILD_UNITS,
+      seed,
+      params,
+      errors,
+    );
   const net: AutoMovieArchetypeDrawSession.IModel<
     AutoMovieArchetypeGoal.Net,
     AutoMovieArchetypeGoal.Dimension
@@ -28,6 +41,7 @@ export function drawGoalBuild<Id extends AutoMovieArchetypeGoal.Affordance>(
     ...drawGoalBuild.dimensions(GOAL_BANDS[kind], GOAL_BANDS),
     ...net.figures,
   };
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     Id,
     AutoMovieArchetypeGoal.Dimension
@@ -39,5 +53,5 @@ export function drawGoalBuild<Id extends AutoMovieArchetypeGoal.Affordance>(
       net.name === undefined ? GOAL_BUILD_NAMES[kind] : `${net.name}'s ${GOAL_BUILD_NAMES[kind]}`,
     draw: drawGoalBuild,
   });
-  return { builder, d };
+  return { success: true, value: { builder, d } };
 }

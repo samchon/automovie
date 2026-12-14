@@ -6,8 +6,7 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { warnHumanRefusal } from "../../human-refusal-diagnostics/warnHumanRefusal";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 import type { IHumanPerformanceState } from "../IHumanPerformanceState";
 import type { IGiven } from "./IGiven";
 
@@ -41,21 +40,18 @@ export function given(
               cue: IAutoMovieMotionHumanAuthoring.ICue,
               k: number,
             ): readonly IGiven[] => {
-              if (!placed.includes(cue.entity)) {
-                warnHumanRefusal(
-                  new AutoMovieMotionHumanRefusal({
-                    kind: "participant",
-                    axis: `cues[${k}].entity`,
-                    value: cue.entity,
-                    feasible: { kind: "alternatives", values: placed },
-                    reason: `the action cues "${cue.entity}", which the performance does not place`,
-                    fix: "cue a performer, a prop or an entity the performance places",
-                    performer: person.performer.subject,
-                    act: segment.name,
-                  }),
-                );
-                return [];
-              }
+              if (!placed.includes(cue.entity))
+                throw createHumanMotionAbort({
+                  structural: true,
+                  kind: "participant",
+                  axis: `cues[${k}].entity`,
+                  value: cue.entity,
+                  feasible: { kind: "alternatives", values: placed },
+                  reason: `the action cues "${cue.entity}", which the performance does not place`,
+                  fix: "cue a performer, a prop or an entity the performance places",
+                  performer: person.performer.subject,
+                  act: segment.name,
+                });
               const time: number = segment.offset + cue.time;
               return time < segment.entryTime || time > segment.end
                 ? []

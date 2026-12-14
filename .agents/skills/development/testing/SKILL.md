@@ -7,9 +7,9 @@ description: Type-checks, writes and runs AutoMovie tests and checks.
 
 ## Type checking
 
-Type-check locally only with the test ttsc watch, `pnpm test:types:watch`. It checks the test program without emitting files. Run one watch per checkout, and start it only when none is running.
+Type-check locally only with the test ttsc watch, `pnpm test:types:watch`, and read `type.watch.log`. It checks `test/tsconfig.json` without emitting files. Run at most one watch per checkout, and start it only when none is running.
 
-Report files outside the watched test program as unchecked.
+`website/` sits outside `test/tsconfig.json`; check it with `pnpm --filter @automovie/website typecheck` and `website.yml` in CI. Report any other files outside the watched test program as unchecked.
 
 ## Checks
 

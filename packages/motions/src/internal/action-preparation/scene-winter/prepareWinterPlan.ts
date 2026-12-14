@@ -2,14 +2,15 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
+import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { IHumanPlan } from "../IHumanPlan";
-import { planHumanAction } from "../planHumanAction";
 import { prepareHumanPlan } from "../prepareHumanPlan";
+import { readHumanActionPlan } from "../readHumanActionPlan";
 
 /** Prepare a winter travel plan as a one-phase action, with an optional event. */
 export function prepareWinterPlan(
@@ -17,25 +18,40 @@ export function prepareWinterPlan(
   law: Pick<IAutoMovieMotionHumanActionLaw, "interrupts" | "yields">,
   plan: IAutoMovieMotionHumanActionPlan,
   event?: { name: string; time: number },
-): IAutoMovieMotionHumanPrepared {
-  const motion: IHumanPlan = planHumanAction(plan, context);
-  const phases = AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [{ name: "travel", length: motion.end, fixed: true, event: false }],
-  });
-  const yields = plan.yields ?? law.yields;
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases: { ...phases, events: () => [] },
-    base: prepareHumanPlan(
-      event === undefined
-        ? motion
-        : {
-            ...motion,
-            events: [...motion.events, { name: event.name, time: event.time }],
-          },
-    ),
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  const placed: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(
+    plan,
+    context,
+  );
+  if (placed.value === null) return noHumanMotionValue(placed);
+  const motion: IHumanPlan = placed.value;
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"travel">> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
+      phases: [
+        { name: "travel", length: motion.end, fixed: true, event: false },
+      ],
+    });
+  if (!clock.success) return withContactWarnings({
+    ...clock, errors: placed.success ? clock.errors : [...placed.errors, ...clock.errors],
+  }, placed);
+  const yields: IAutoMovieMotionHumanActionPlan["yields"] = plan.yields ?? law.yields;
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    phases: { ...clock.value, events: (): [] => [] },
+    base: {
+      ...placed,
+      warnings: [...(placed.warnings ?? []), ...(clock.warnings ?? [])],
+      value: prepareHumanPlan(
+        !placed.success || event === undefined
+          ? motion
+          : {
+              ...motion,
+              events: [...motion.events, { name: event.name, time: event.time }],
+            },
+      ),
+    },
     parts: [],
     interrupts: law.interrupts,
-    ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
+    ...(!placed.success || plan.contact === undefined ? {} : { decisive: plan.contact }),
     ...(yields === undefined ? {} : { yields }),
   });
 }

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieArchetypeError,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -13,6 +14,7 @@ import { tailEquineBankArchetype } from "../equine-body-placement/tailEquineBank
 import { prepareCarryQuadrupedTail } from "../quadruped-anatomy/prepareCarryQuadrupedTail";
 import type { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
 import { prepareQuadrupedFootingArchetype } from "../quadruped-footing/prepareQuadrupedFootingArchetype";
+import type { IQuadrupedCarriageOfResult } from "../quadruped-placement/IQuadrupedCarriageOfResult";
 import type { QuadrupedCornerClear } from "../quadruped-placement/QuadrupedCornerClear";
 import { ofQuadrupedCorner } from "../quadruped-placement/ofQuadrupedCorner";
 import type { EquineFootworkLimbGoal } from "./EquineFootworkLimbGoal";
@@ -29,9 +31,7 @@ import { prepareLimbGoalEquineFootwork } from "./prepareLimbGoalEquineFootwork";
  * @param plan The trajectory plan.
  * @param gait The ride's fixed gait, if any.
  * @param rig The animal's admitted joints.
- * @returns The terrain.
- * @throws {AutoMovieArchetypeRefusal} As `prepareEquineFootwork` and
- * `AutoMovieArchetypeQuadrupedFooting.prepare` refuse.
+ * @returns The terrain or the original footwork or footing finding.
  */
 export function prepareEquineRideTerrain<Id extends string, D extends string>(
   animal: AutoMovieArchetype<Id, D>,
@@ -41,8 +41,9 @@ export function prepareEquineRideTerrain<Id extends string, D extends string>(
   gait: AutoMovieArchetypeQuadrupedGait.Gait | undefined,
   rig: ReturnType<typeof readQuadrupedJoints>,
   fixedFooting: boolean,
-): IEquineRideTerrainTerrain<Id, D> {
-  const footwork: IEquineFootworkPlan = prepareEquineFootwork(
+  carriers: IQuadrupedCarriageOfResult,
+): AutoMovieArchetype.IAdmission<IEquineRideTerrainTerrain<Id, D>> {
+  const techniques: AutoMovieArchetype.IAdmission<IEquineFootworkPlan> = prepareEquineFootwork(
     species.archetype,
     trajectory,
     plan,
@@ -62,13 +63,16 @@ export function prepareEquineRideTerrain<Id extends string, D extends string>(
     rig.limbs.leftFore[0]!.y - rig.limbs.leftFore[4]!.y,
     tailEquineBankArchetype(animal.parts),
   );
-  const ground: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined =
-    prepareQuadrupedFootingArchetype(
-      species.archetype,
-      trajectory.footing,
-      footwork.slide !== undefined,
-      animal,
-    );
+  if (!techniques.success) return techniques;
+  const footwork: IEquineFootworkPlan = techniques.value;
+  const terrain = prepareQuadrupedFootingArchetype(
+    species.archetype,
+    trajectory.footing,
+    footwork.slide !== undefined,
+    animal,
+  );
+  if (!terrain.success) return terrain;
+  const ground: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined = terrain.value;
   const corner: QuadrupedCornerClear = ofQuadrupedCorner(trajectory.footing);
   function mover(
     limb: AutoMovieArchetypeQuadrupedBody.Limb,
@@ -99,12 +103,13 @@ export function prepareEquineRideTerrain<Id extends string, D extends string>(
     | ((
         model: AutoMovieArchetype<Id, D>,
         placement: IAutoMovieTransform,
+        notice?: (finding: IAutoMovieArchetypeError) => void,
       ) => AutoMovieArchetype<Id, D>)
     | undefined =
     ground !== undefined && footwork.bank.length + footwork.scramble.length > 0
-      ? prepareCarryQuadrupedTail(animal, species, ground)
+      ? prepareCarryQuadrupedTail(animal, carriers, ground)
       : undefined;
-  return {
+  const value: IEquineRideTerrainTerrain<Id, D> = {
     footwork,
     ground,
     clear: {
@@ -125,4 +130,5 @@ export function prepareEquineRideTerrain<Id extends string, D extends string>(
     ): AutoMovieArchetype<Id, D> =>
       carry === undefined ? model : carry(model, placement),
   };
+  return { ...terrain, value };
 }

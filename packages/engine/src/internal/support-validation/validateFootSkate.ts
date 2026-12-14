@@ -1,10 +1,10 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
+  IAutoMovieConstraintValidation,
   IAutoMovieFootContactWindow,
   IAutoMovieSkeletonTopology,
   IAutoMovieValidateFootSkate,
-  IAutoMovieValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -26,7 +26,7 @@ import { sampleWindow } from "./sampleWindow";
  */
 export function validateFootSkate(
   props: IAutoMovieValidateFootSkate.IProps,
-): IAutoMovieValidation {
+): IAutoMovieConstraintValidation {
   const collector: IAutoMovieViolationCollector =
     new AutoMovieEngineViolationCollector();
   const suppressed: boolean = props.physicsIntent !== undefined;

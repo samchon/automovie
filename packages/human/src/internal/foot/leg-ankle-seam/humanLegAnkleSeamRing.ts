@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_LEG_SAMPLING_PHASES } from "../../leg/leg-sampling/HUMAN_LEG_SAMPLING_PHASES";
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 
 /**
  * The foot's top ring, world.
@@ -21,9 +22,11 @@ export function humanLegAnkleSeamRing(
   const foot: IAutoMovieLoftChain = calibration.chains.find(
     (c: IAutoMovieLoftChain): boolean => c.name === `foot.${side}`,
   )!;
-  return AutoMovieEngineLoftChain.ring(
-    foot,
-    foot.layers[foot.layers.length - 1]!.y,
-    HUMAN_LEG_SAMPLING_PHASES,
+  return humanCalibratedValue(
+    AutoMovieEngineLoftChain.ring(
+      foot,
+      foot.layers[foot.layers.length - 1]!.y,
+      HUMAN_LEG_SAMPLING_PHASES,
+    ),
   );
 }

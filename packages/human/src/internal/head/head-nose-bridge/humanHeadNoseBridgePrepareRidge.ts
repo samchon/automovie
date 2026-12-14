@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineEnvelope,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineNaturalSpline,
 } from "@automovie/engine";
 import type {
@@ -24,7 +24,7 @@ export function humanHeadNoseBridgePrepareRidge(
 ): (frame: IAutoMovieHumanHeadNoseFrame.IFrame, a: number) => number {
   const nasion: number = knots[0]!;
   const smoother: (ratio: number) => number =
-    AutoMovieEngineEnvelope.prepareSmoother();
+    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
   return (frame: IAutoMovieHumanHeadNoseFrame.IFrame, a: number): number => {
     const v: number = frame.v;
     return v > nasion && v < 1

@@ -1,7 +1,9 @@
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanBodyCalibration,
   IAutoMovieHumanChainRings,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_BINDING_INPUTS_PHASES } from "./HUMAN_BINDING_INPUTS_PHASES";
@@ -16,28 +18,31 @@ import { HUMAN_BINDING_INPUTS_PHASES } from "./HUMAN_BINDING_INPUTS_PHASES";
 export function humanBindingInputsRings(
   calibration: IAutoMovieHumanBodyCalibration,
   names: RegExp | null,
-): IAutoMovieHumanChainRings[] {
+): IAutoMovieResult<IAutoMovieHumanChainRings[], IAutoMovieGeometryError, null> {
   const phases: number[] = Array.from(
     { length: HUMAN_BINDING_INPUTS_PHASES },
     (_: unknown, i: number): number => (2 * Math.PI * i) / HUMAN_BINDING_INPUTS_PHASES,
   );
-  return calibration.chains
-    .filter(
-      (c: IAutoMovieHumanBodyCalibration["chains"][number]): boolean =>
-        names === null || names.test(c.name),
-    )
-    .map(
-      (
-        chain: IAutoMovieHumanBodyCalibration["chains"][number],
-      ): IAutoMovieHumanChainRings => {
-        const stations: number[] = chain.layers.map(
-          (l: { y: number }): number => l.y,
-        );
-        const points: number[] = [];
-        for (const y of stations)
-          for (const p of AutoMovieEngineLoftChain.ring(chain, y, phases))
-            points.push(p[0], p[1], p[2]);
-        return { chain: chain.name, phases: HUMAN_BINDING_INPUTS_PHASES, stations, points };
-      },
-    );
+  const rings: IAutoMovieHumanChainRings[] = [];
+  const warnings: IAutoMovieGeometryError[] = [];
+  for (const chain of calibration.chains) {
+    if (names !== null && !names.test(chain.name)) continue;
+    const stations: number[] = [];
+    const points: number[] = [];
+    for (const layer of chain.layers) {
+      const ring: ReturnType<typeof AutoMovieEngineLoftChain.ring> =
+        AutoMovieEngineLoftChain.ring(chain, layer.y, phases);
+      if (ring.warnings !== undefined) warnings.push(...ring.warnings);
+      if (!ring.success) return { ...ring, warnings };
+      stations.push(layer.y);
+      for (const p of ring.value) points.push(p[0], p[1], p[2]);
+    }
+    rings.push({
+      chain: chain.name,
+      phases: HUMAN_BINDING_INPUTS_PHASES,
+      stations,
+      points,
+    });
+  }
+  return { success: true, value: rings, warnings };
 }

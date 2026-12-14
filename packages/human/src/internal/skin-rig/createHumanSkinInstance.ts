@@ -12,7 +12,8 @@ import type {
   AutoMovieViseme,
   IAutoMovieBlendshapeChannel,
   IAutoMovieBone,
-  IAutoMovieConstraintViolation,
+  IAutoMovieConstraintError,
+  IAutoMovieConstraintValidation,
   IAutoMovieExpression,
   IAutoMovieExpressionJoint,
   IAutoMovieHelperBone,
@@ -34,10 +35,11 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
-  IAutoMovieValidation,
   IAutoMovieVector3,
   IAutoMovieVisemeJoint,
 } from "@automovie/interface";
+
+import { humanResultFailure } from "../result/humanResultFailure";
 
 /** An eye or mouth part's posed positions, cached per pose revision. */
 interface IPosedPart {
@@ -328,41 +330,55 @@ export function createHumanSkinInstance(
     return null;
   }
 
+  function refuseUpdate(
+    reason: string,
+    path: string,
+    value: unknown,
+    expected: string,
+  ): IAutoMovieHumanSkinInstanceUpdateResult {
+    return {
+      ...humanResultFailure(
+        reason,
+        path,
+        value,
+        expected,
+        "mesh",
+      ),
+      value: { revision: poseRevision },
+    };
+  }
+
   function commitState(
     nextPose: IAutoMoviePose,
     nextExpressions: Record<string, number>,
   ): IAutoMovieHumanSkinInstanceUpdateResult {
     if (disposed)
-      return {
-        success: false,
-        reason: "instance has been disposed",
-        revision: poseRevision,
-      };
+      return refuseUpdate("instance has been disposed", "$instance.disposed", disposed, "an active skin instance");
     const poseError: string | null = validatePoseAdmission(
       nextPose,
       prepared.skeleton.id,
       bonesByName,
     );
     if (poseError !== null)
-      return { success: false, reason: poseError, revision: poseRevision };
+      return refuseUpdate(poseError, "$input.pose", nextPose, "a pose admitted by the prepared skeleton");
     const helperError: string | null = validateHelperAdmission(nextPose);
     if (helperError !== null)
-      return { success: false, reason: helperError, revision: poseRevision };
+      return refuseUpdate(helperError, "$input.pose.helpers", nextPose.helpers, "helper poses admitted by the prepared skeleton");
     const exprError: string | null = validateExpressions(nextExpressions);
     if (exprError !== null)
-      return { success: false, reason: exprError, revision: poseRevision };
+      return refuseUpdate(exprError, "$input.expressionWeights", nextExpressions, "admitted expression weights");
     // The patch merge and snapshot reader already own the weight record.
     if (nextPose !== currentPose) currentPose = clonePose(nextPose);
     expressionWeights = nextExpressions;
     poseRevision += 1;
     poseUpdates += 1;
-    return { success: true, revision: poseRevision };
+    return { success: true, value: { revision: poseRevision } };
   }
 
   /** The helper articulation's admission, through the engine's pose check. */
   function validateHelperAdmission(pose: IAutoMoviePose): string | null {
     if ((pose.helpers?.length ?? 0) === 0) return null;
-    const result: IAutoMovieValidation =
+    const result: IAutoMovieConstraintValidation =
       AutoMovieEngineValidation.validatePoseResult(
         {
           skeleton: pose.skeleton,
@@ -373,7 +389,7 @@ export function createHumanSkinInstance(
         prepared.skeleton,
       );
     if (result.success) return null;
-    const first: IAutoMovieConstraintViolation = result.violations[0]!;
+    const first: IAutoMovieConstraintError = result.errors[0]!;
     return `${first.path}: expected ${first.expected}`;
   }
 
@@ -409,11 +425,7 @@ export function createHumanSkinInstance(
       patch: IAutoMovieHumanSkinInstancePatch,
     ): IAutoMovieHumanSkinInstanceUpdateResult {
       if (disposed)
-        return {
-          success: false,
-          reason: "instance has been disposed",
-          revision: poseRevision,
-        };
+        return refuseUpdate("instance has been disposed", "$instance.disposed", disposed, "an active skin instance");
       const nextPose: IAutoMoviePose = patch.root === undefined &&
         patch.compression === undefined && patch.helpers === undefined && patch.joints === undefined
         ? currentPose
@@ -434,11 +446,7 @@ export function createHumanSkinInstance(
         const patchSeen: Set<AutoMovieSkinHelperBone> = new Set();
         for (const h of patch.helpers) {
           if (patchSeen.has(h.bone))
-            return {
-              success: false,
-              reason: `patch duplicates helper "${h.bone}"`,
-              revision: poseRevision,
-            };
+            return refuseUpdate(`patch duplicates helper "${h.bone}"`, "$input.helpers", h.bone, "one edit per helper");
           patchSeen.add(h.bone);
           merged.set(h.bone, h);
         }
@@ -456,11 +464,7 @@ export function createHumanSkinInstance(
         const patchSeen: Set<AutoMovieHumanoidBone> = new Set();
         for (const j of patch.joints) {
           if (patchSeen.has(j.bone))
-            return {
-              success: false,
-              reason: `patch duplicates joint "${j.bone}"`,
-              revision: poseRevision,
-            };
+            return refuseUpdate(`patch duplicates joint "${j.bone}"`, "$input.joints", j.bone, "one edit per joint");
           patchSeen.add(j.bone);
           merged.set(j.bone, j);
         }

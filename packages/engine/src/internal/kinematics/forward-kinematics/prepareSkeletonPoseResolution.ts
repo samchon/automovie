@@ -14,19 +14,15 @@ import type {
 
 import { preparePoseOverlay } from "../../pose-overlay/preparePoseOverlay";
 import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
-import type { IPoseFrames } from "./IPoseFrames";
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
-import type { IPreparedPoseReading } from "./IPreparedPoseReading";
 import type { IPreparedRigReaders } from "./IPreparedRigReaders";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import { indexSkeletonTopology } from "./indexSkeletonTopology";
-import { prepareAdmitPreparedJoints } from "./prepareAdmitPreparedJoints";
-import { prepareComposePreparedPose } from "./prepareComposePreparedPose";
 import { prepareNeutralChildDirection } from "./prepareNeutralChildDirection";
 import { preparePoseBones } from "./preparePoseBones";
 import { preparePoseDemand } from "./preparePoseDemand";
 import { preparePoseTuples } from "./preparePoseTuples";
-import { prepareReadPreparedPose } from "./prepareReadPreparedPose";
+import { prepareReadPoseChannels } from "./prepareReadPoseChannels";
 import { prepareResolvePoseBoneDemand } from "./prepareResolvePoseBoneDemand";
 import { prepareSkeletonRig } from "./prepareSkeletonRig";
 
@@ -44,24 +40,11 @@ export function prepareSkeletonPoseResolution(
     topology,
   );
   const complete: IPreparedPoseDemand = preparePoseDemand(rig);
-  const admitJoints: (
-    joints: readonly IAutoMovieJointPose[],
-    into?: Float64Array,
-  ) => Float64Array = prepareAdmitPreparedJoints(rig);
   const wholeDemand: Pick<
     IAutoMovieSkeletonPoseResolution.IBoneDemand,
     "resolve" | "map"
   > = prepareResolvePoseBoneDemand(rig, complete);
-  const composeWhole: (
-    articulations: Float64Array,
-    root: IAutoMoviePose["root"],
-  ) => IPoseFrames = prepareComposePreparedPose(rig);
-  const readPose: (
-    frames: IPoseFrames,
-  ) => IPreparedPoseReading = prepareReadPreparedPose(rig);
-  let articulationsWorkspace: Float64Array | undefined = new Float64Array(
-    4 * rig.tables.count,
-  );
+  const rigRows: Int32Array = rig.rows;
   const resolve: (pose: IAutoMoviePose) => IAutoMovieResolvedBone[] =
     wholeDemand.resolve;
   const resolveMap: (pose: IAutoMoviePose) => IAutoMovieResolvedBones =
@@ -85,7 +68,7 @@ export function prepareSkeletonPoseResolution(
       ),
     prepareTuples: (
       requested?: readonly AutoMovieHumanoidBone[],
-    ): IAutoMovieSkeletonPoseResolution.ITupleReader =>
+    ): ReturnType<IAutoMovieSkeletonPoseResolution.IRig["prepareTuples"]> =>
       preparePoseTuples(rig, requested),
     preparePose: (
       source: IAutoMoviePose,
@@ -93,29 +76,23 @@ export function prepareSkeletonPoseResolution(
     ): IAutoMovieSkeletonPoseResolution.IOverlayReader =>
       preparePoseOverlay(rig, source, requested),
     prepareBones,
-    read: (
-      pose: IAutoMoviePose,
-    ): IAutoMovieSkeletonPoseResolution.IReading => {
-      const into: Float64Array | undefined = articulationsWorkspace;
-      articulationsWorkspace = undefined;
-      try {
-        return readPose(
-          composeWhole(admitJoints(pose.joints, into), pose.root),
-        );
-      } finally {
-        articulationsWorkspace = into;
-      }
-    },
+    read: prepareReadPoseChannels(rig),
     resolve,
     resolveMap,
     admits: resolveMap,
+    // The rig has validated its axes. Admission alone reads and coerces every
+    // authored rig joint angle in order without converting unrequested frames.
     admit: (pose: IAutoMoviePose): void => {
-      const into: Float64Array | undefined = articulationsWorkspace;
-      articulationsWorkspace = undefined;
-      try {
-        admitJoints(pose.joints, into);
-      } finally {
-        articulationsWorkspace = into;
+      const joints: readonly IAutoMovieJointPose[] = pose.joints;
+      for (let i: number = 0; i < joints.length; ++i) {
+        const joint: IAutoMovieJointPose = joints[i]!;
+        const bone: number = BONE_INDEX[joint.bone];
+        const { flexion, abduction, twist }: IAutoMovieJointPose = joint;
+        if ((rigRows[bone] ?? -1) >= 0) {
+          if (flexion !== null) Number(flexion);
+          if (abduction !== null) Number(abduction);
+          if (twist !== null) Number(twist);
+        }
       }
     },
     rests: resolve,

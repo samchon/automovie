@@ -1,11 +1,14 @@
 import { AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
+import type { HumanMountOffSupportsRead } from "./HumanMountOffSupportsRead";
 import type { IHumanMountOffSupportsFrame } from "./IHumanMountOffSupportsFrame";
-import type { IHumanMountOffSupportsRead } from "./IHumanMountOffSupportsRead";
 import { prepareHumanMountOffSupportsFrame } from "./prepareHumanMountOffSupportsFrame";
 
 /**
@@ -18,10 +21,15 @@ export function prepareHumanMountOffSupportsMaterial(
   start: number,
   release: number,
   world: IAutoMovieRigidTransform,
-): IHumanMountOffSupportsFrame | undefined {
-  const read: IHumanMountOffSupportsRead | undefined =
-    name === undefined ? prop.frame.bind(prop) : prop.prepareSite?.(name);
-  if (read === undefined) return undefined;
+): IAutoMovieResult<IHumanMountOffSupportsFrame | undefined, IAutoMovieMotionError, null> {
+  const read: HumanMountOffSupportsRead | undefined =
+    name === undefined
+      ? (film: number): ReturnType<HumanMountOffSupportsRead> =>
+          readHumanValidation(undefined, (): IAutoMovieRigidTransform =>
+            prop.frame(film),
+          )
+      : prop.prepareSite?.(name);
+  if (read === undefined) return { success: true, value: undefined };
   const fixed: boolean =
     name === undefined &&
     (AutoMovieEngineRigidCarrierSample.holds(prop.prop)?.some(

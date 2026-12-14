@@ -1,6 +1,5 @@
 import type {
   IAutoMovieIntent,
-  IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanResponse,
   IAutoMovieMotionHumanSegment,
   IAutoMovieScheduleAlignment,
@@ -10,6 +9,7 @@ import type {
 import {
   readHumanPerformancePerson,
 } from "../human-performance-reading/readHumanPerformancePerson";
+import type { IHumanMotionAbortPlace } from "../human-refusal-diagnostics/IHumanMotionAbortPlace";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { latency as humanResponseLatency } from "../seeded-variation/human-response/latency";
 import { stream as humanSkillStream } from "../striking-timing/human-skill/stream";
@@ -22,7 +22,7 @@ export function readHumanScheduleLatency(
   self: IHumanPerformanceState,
   intent: IAutoMovieIntent,
   context: IAutoMovieScheduleAlignment,
-  where: IAutoMovieMotionHumanRefusal.IWhere,
+  where: IHumanMotionAbortPlace,
 ): number {
   const raw: unknown = intent.parameters?.latency;
   const kind: IAutoMovieMotionHumanResponse.Latency | undefined =

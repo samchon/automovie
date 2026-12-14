@@ -1,10 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeScubaSet } from "../../props/AutoMovieArchetypeScubaSet";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { SCUBA_SET_BANDS } from "./SCUBA_SET_BANDS";
 import { SCUBA_SET_UNITS } from "./SCUBA_SET_UNITS";
 
@@ -12,19 +14,22 @@ import { SCUBA_SET_UNITS } from "./SCUBA_SET_UNITS";
 export function createScubaSetArchetype(
   params: AutoMovieArchetypeScubaSet.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeScubaSet.Affordance,
   AutoMovieArchetypeScubaSet.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeScubaSet.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "scubaSet",
       SCUBA_SET_UNITS,
       seed,
       params,
+      errors,
     );
   const d: Record<AutoMovieArchetypeScubaSet.Dimension, number> =
     draw.dimensions(SCUBA_SET_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeScubaSet.Affordance,
     AutoMovieArchetypeScubaSet.Dimension
@@ -79,5 +84,5 @@ export function createScubaSetArchetype(
     ),
     extent: null,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

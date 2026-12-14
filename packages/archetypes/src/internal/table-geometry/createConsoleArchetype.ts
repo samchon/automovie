@@ -1,10 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeConsole } from "../../furniture/AutoMovieArchetypeConsole";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { CONSOLE_BANDS } from "./CONSOLE_BANDS";
 import { CONSOLE_DATA_CONSOLE } from "./CONSOLE_DATA_CONSOLE";
 import { CONSOLE_SIZES } from "./CONSOLE_SIZES";
@@ -18,22 +20,24 @@ import { CONSOLE_UNITS } from "./CONSOLE_UNITS";
  * @param seed Numeric seed for omitted options. Without it the width is 48
  *   inches and the top is 0.73104375 metres high.
  * @returns The work `surface` and its front `edge` along X.
- * @throws {AutoMovieArchetypeRefusal} If size or a fixed option is
+ * @throws {IAutoMovieArchetypeError} If size or a fixed option is
  *   inadmissible.
  */
 export function createConsoleArchetype(
   params: AutoMovieArchetypeConsole.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeConsole.Affordance,
   AutoMovieArchetypeConsole.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeConsole.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeConsole.Dimension>(
       "console",
       CONSOLE_UNITS,
       seed,
       params,
+      errors,
     );
   const size: ICreateSize = draw.model<AutoMovieArchetypeConsole.Size>(
     "size",
@@ -44,6 +48,7 @@ export function createConsoleArchetype(
     ...draw.dimensions(CONSOLE_BANDS),
     width: size.figures.width!,
   };
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const width: number = d.width;
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeConsole.Affordance,
@@ -125,7 +130,7 @@ export function createConsoleArchetype(
     extent: null,
     length: width,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }
 
 interface ICreateSize {

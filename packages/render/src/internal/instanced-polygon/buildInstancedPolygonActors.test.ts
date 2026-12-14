@@ -29,14 +29,14 @@ function buildActorTrack(
     for (let r: number = 0; r < order.length; ++r) {
       const p = openingByBone.get(order[r]!)!;
       const dst: number = baseFrame + r * 8;
-      values[dst] = p.position[0];
-      values[dst + 1] = p.position[1];
-      values[dst + 2] = p.position[2];
+      values[dst] = p.position.x;
+      values[dst + 1] = p.position.y;
+      values[dst + 2] = p.position.z;
       values[dst + 3] = 0;
-      values[dst + 4] = p.rotation[0];
-      values[dst + 5] = p.rotation[1];
-      values[dst + 6] = p.rotation[2];
-      values[dst + 7] = p.rotation[3];
+      values[dst + 4] = p.rotation.x;
+      values[dst + 5] = p.rotation.y;
+      values[dst + 6] = p.rotation.z;
+      values[dst + 7] = p.rotation.w;
     }
     const rootDst: number = baseFrame + order.length * 8;
     values[rootDst] = actorIndex * 1.5 + t;
@@ -59,6 +59,26 @@ function buildActorTrack(
 }
 
 describe("buildInstancedPolygonActors", (): void => {
+  test("uploads the chest ring's physical depth for GPU compression", (): void => {
+    const drawing: ReturnType<typeof buildHumanPolygon> = buildHumanPolygon(fixture);
+    const order: string[] = [...drawing.parts.keys()];
+    const batch: ReturnType<typeof buildInstancedPolygonActors> = buildInstancedPolygonActors([
+      { id: "one", geometryKey: "body", opening: fixture, track: buildActorTrack(0, 2, order) },
+    ]);
+    try {
+      const positions: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
+        drawing.parts.get("chest")!.geometry.getAttribute("position");
+      const depth: number = positions.getX(0) - positions.getX(4);
+      const attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
+        batch.mesh.geometry.getAttribute("automovieTrackChest");
+      // Opposing ring vertices and depth are uploaded as float32 metres.
+      assert.ok(Math.abs(attribute.getY(0) - depth) < 1e-7);
+    } finally {
+      batch.dispose();
+      drawing.dispose();
+    }
+  });
+
   test("batches 1, 10, 100 and 300 uniform actors into one InstancedMesh draw call with zero CPU part writes", (): void => {
     const sampleDrawing = buildHumanPolygon(fixture);
     const order: string[] = [...sampleDrawing.parts.keys()];
@@ -155,8 +175,8 @@ describe("buildInstancedPolygonActors", (): void => {
             ? p
             : {
                 bone: p.bone,
-                position: [...matched.position] as [number, number, number],
-                rotation: [...matched.rotation] as [number, number, number, number],
+                position: { x: matched.position[0], y: matched.position[1], z: matched.position[2] },
+                rotation: { x: matched.rotation[0], y: matched.rotation[1], z: matched.rotation[2], w: matched.rotation[3] },
               };
         }),
         compression: evaluated.root.compression,

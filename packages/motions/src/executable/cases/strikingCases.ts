@@ -10,9 +10,8 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { isHumanMotionAbort } from "../../internal/human-refusal-diagnostics/humanMotionAbort";
 import { humanWeaponDefenceClassify } from "../../internal/weapon-defence/humanWeaponDefenceClassify";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -20,6 +19,7 @@ import { FamilyCaseKit } from "./FamilyCaseKit";
 import { StrikingEventVerdicts } from "./StrikingEventVerdicts";
 import { StrikingLimb } from "./StrikingLimb";
 import { StrikingVerdicts } from "./StrikingVerdicts";
+import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 import { strikingScenarios } from "./strikingScenarios";
 
 /*
@@ -215,7 +215,7 @@ function build(
     // A refusal the scenario expects is its admission's answer.
     if (
       expected !== undefined &&
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.axis === expected
     )
       return {
@@ -227,7 +227,7 @@ function build(
   function perform(
     a: AutoMovieMotionHumanChain,
   ): IAutoMovieMotionHumanPerformance.IView {
-    return new AutoMovieMotionHumanPerformance({
+    return requireCapturePerformance({
       seed: s.coverAfterContact?.seed ?? scenario,
       performers: [
         {

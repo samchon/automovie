@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { ISeatBack as IPrepareSeatedMaterialSeatBack } from "./ISeatBack";
@@ -23,7 +25,7 @@ export interface ISeat {
   bearing(
     posture: IAutoMovieMotionHumanPosture,
     t?: number,
-  ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
+  ): IAutoMovieResult<IAutoMovieMotionHumanContactWindow.IMaterial | undefined, IAutoMovieMotionError, null>;
   /**
    * The separate finite backrest when the seat declares one.
    */

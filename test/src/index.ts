@@ -1,5 +1,6 @@
 import { DynamicExecutor } from "@nestia/e2e";
 import chalk from "chalk";
+import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
@@ -28,16 +29,43 @@ async function main(): Promise<void> {
     }
   }
 
+  const location: string = path.join(__dirname, "integration");
+  const extension: string = path.extname(__filename);
+  // DynamicExecutor filters filenames, but the CLI selects scenario names.
+  const selected: Set<string> = new Set();
+  const missing: Map<string, string> = new Map();
+  for (const entry of fs.readdirSync(location, {
+    recursive: true,
+    withFileTypes: true,
+  })) {
+    if (
+      !entry.isFile() ||
+      !entry.name.startsWith("test_") ||
+      !entry.name.endsWith(extension)
+    )
+      continue;
+    const name: string = entry.name.slice(0, -extension.length);
+    if (
+      (include.length > 0 &&
+        !include.some((term: string): boolean => name.includes(term))) ||
+      exclude.some((term: string): boolean => name.includes(term))
+    )
+      continue;
+    selected.add(entry.name);
+    missing.set(path.join(entry.parentPath, entry.name), name);
+  }
+  if (missing.size === 0)
+    throw new Error("No integration scenarios matched the selection");
+
   const report: DynamicExecutor.IReport = await DynamicExecutor.validate({
     prefix: "test_",
-    location: path.join(__dirname, "integration"),
+    location,
     parameters: (): [] => [],
-    extension: path.extname(__filename).slice(1),
-    filter: (name: string): boolean =>
-      (include.length === 0 ||
-        include.some((term: string): boolean => name.includes(term))) &&
-      exclude.every((term: string): boolean => !name.includes(term)),
+    extension: extension.slice(1),
+    filter: (file: string): boolean => selected.has(file),
     onComplete: (exec: DynamicExecutor.IExecution): void => {
+      // An export in another workflow cannot account for a missing scenario.
+      if (missing.get(exec.location) === exec.name) missing.delete(exec.location);
       const elapsed: number =
         new Date(exec.completed_at).getTime() -
         new Date(exec.started_at).getTime();
@@ -48,6 +76,10 @@ async function main(): Promise<void> {
     },
   });
 
+  if (missing.size > 0)
+    throw new Error(
+      `Integration scenarios did not execute: ${[...missing.keys()].join(", ")}`,
+    );
   const failures: DynamicExecutor.IExecution[] = report.executions.filter(
     (exec: DynamicExecutor.IExecution): boolean => exec.error !== null,
   );

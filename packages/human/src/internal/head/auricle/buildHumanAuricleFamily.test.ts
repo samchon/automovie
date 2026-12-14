@@ -412,17 +412,22 @@ describe("buildHumanAuricleFamily", () => {
       AutoMovieHumanConicLoft.create(tuckedFamily, stations);
     assert.strictEqual(afterLoft.diagnostics.length, 0);
     assert.ok(beforeLoft.surface !== null && afterLoft.surface !== null);
+    const readP = (surface: NonNullable<IAutoMovieViewLoft.IResult["surface"]>, s: number, phi: number) => {
+      const res = surface.jet(s, phi);
+      assert.ok(res.success);
+      return res.value.p;
+    };
 
     // Root port (s = rootStationMm) is bitwise preserved and side-view (x, y) is unchanged.
     for (let k: number = 0; k < 16; ++k) {
       const phi: number = -Math.PI + (2 * Math.PI * k) / 16;
-      const r0 = beforeLoft.surface.jet(tiltConfig.rootStationMm, phi).p;
-      const r1 = afterLoft.surface.jet(tiltConfig.rootStationMm, phi).p;
+      const r0 = readP(beforeLoft.surface, tiltConfig.rootStationMm, phi);
+      const r1 = readP(afterLoft.surface, tiltConfig.rootStationMm, phi);
       assert.ok(nclose(r1[0], r0[0], 1e-12));
       assert.ok(nclose(r1[1], r0[1], 1e-12));
       assert.ok(nclose(r1[2], r0[2], 1e-12));
-      const m0 = beforeLoft.surface.jet(5.0, phi).p;
-      const m1 = afterLoft.surface.jet(5.0, phi).p;
+      const m0 = readP(beforeLoft.surface, 5.0, phi);
+      const m1 = readP(afterLoft.surface, 5.0, phi);
       assert.ok(nclose(m1[0], m0[0], 1e-12));
       assert.ok(nclose(m1[1], m0[1], 1e-12));
       // Superior tucked vertices remain strictly lateral to root depth.
@@ -433,14 +438,14 @@ describe("buildHumanAuricleFamily", () => {
 
     // Superior apex (phi = -pi/2 -> +Y, s = 5.0) moves significantly medially (-Z),
     // while inferior lobule (phi = +pi/2 -> -Y, s = 5.0) is untouched.
-    const topBefore = beforeLoft.surface.jet(5.0, -Math.PI / 2).p;
-    const topAfter = afterLoft.surface.jet(5.0, -Math.PI / 2).p;
+    const topBefore = readP(beforeLoft.surface, 5.0, -Math.PI / 2);
+    const topAfter = readP(afterLoft.surface, 5.0, -Math.PI / 2);
     assert.ok(
       topBefore[2] - topAfter[2] > 4.0,
       `expected >4 mm medial tuck at superior apex, got ${(topBefore[2] - topAfter[2]).toFixed(2)} mm`,
     );
-    const botBefore = beforeLoft.surface.jet(5.0, Math.PI / 2).p;
-    const botAfter = afterLoft.surface.jet(5.0, Math.PI / 2).p;
+    const botBefore = readP(beforeLoft.surface, 5.0, Math.PI / 2);
+    const botAfter = readP(afterLoft.surface, 5.0, Math.PI / 2);
     assert.ok(nclose(botAfter[2], botBefore[2], 1e-6));
 
     // Pole vanishes identically for admitPole compliance.
@@ -462,7 +467,7 @@ describe("buildHumanAuricleFamily", () => {
     assert.ok(mirroredLoft.surface !== null);
     let maxMirrorTopZ: number = Infinity;
     for (let k: number = 0; k < 36; ++k) {
-      const p = mirroredLoft.surface.jet(5.0, (2 * Math.PI * k) / 36).p;
+      const p = readP(mirroredLoft.surface, 5.0, (2 * Math.PI * k) / 36);
       if (p[1] > topAfter[1] - 2.0 && p[2] < maxMirrorTopZ) {
         maxMirrorTopZ = p[2];
       }

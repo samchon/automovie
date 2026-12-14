@@ -1,10 +1,7 @@
-import type {
-  IAutoMovieMotionPreparationSuccess,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionOrbit } from "../../motion/AutoMovieEngineMotionOrbit";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import type { IOrbitalElements } from "./IOrbitalElements";
@@ -17,8 +14,8 @@ export function prepareReadOrbitalElements(
 ): (
   state: AutoMovieEngineMotionOrbit.IState,
 ) =>
-  | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionOrbit.IElements>
-  | IAutoMovieEngineRefusal<AutoMovieEngineMotionOrbit.RefusalKind> {
+  | IAutoMovieResult.ISuccess<AutoMovieEngineMotionOrbit.IElements, never>
+  | IKernelRefusal<AutoMovieEngineMotionOrbit.RefusalKind> {
   const read: (
     position: IAutoMovieVector3,
     velocity: IAutoMovieVector3,
@@ -26,8 +23,8 @@ export function prepareReadOrbitalElements(
   return (
     state: AutoMovieEngineMotionOrbit.IState,
   ):
-    | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionOrbit.IElements>
-    | IAutoMovieEngineRefusal<AutoMovieEngineMotionOrbit.RefusalKind> => {
+    | IAutoMovieResult.ISuccess<AutoMovieEngineMotionOrbit.IElements, never>
+    | IKernelRefusal<AutoMovieEngineMotionOrbit.RefusalKind> => {
     const coe: IOrbitalElements = read(state.position, state.velocity);
     if (Math.abs(coe.ecc - 1) < 1e-8)
       return refuseKernel(

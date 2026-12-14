@@ -1,7 +1,8 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanBodySources,
-  IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanSourceRealization,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanSiteViewPartLoft } from "../../calibration/site-view-part/humanSiteViewPartLoft";
@@ -11,14 +12,16 @@ import { humanBodyPreparationOriginal } from "./humanBodyPreparationOriginal";
 export function humanBodyPreparationLoft(
   context: IAutoMovieHumanBodySources.IOriginal,
   name: string,
-): IAutoMovieHumanSourceRealization | null {
+): IAutoMovieResult<IAutoMovieHumanSourceRealization | null, IAutoMovieGeometryError, null> {
   const retained: IAutoMovieHumanSourceRealization | undefined =
     context.rawSources?.get(name);
-  if (retained !== undefined) return retained;
-  const definition: IAutoMovieHumanSourceDefinition | null = humanBodyPreparationOriginal(
-    context,
-    name,
-  );
-  if (definition === null) return null;
-  return humanSiteViewPartLoft(definition);
+  if (retained !== undefined) return { success: true, value: retained };
+  const definition = humanBodyPreparationOriginal(context, name);
+  if (!definition.success) return definition;
+  return {
+    success: true,
+    value: definition.value === null
+      ? null
+      : humanSiteViewPartLoft(definition.value),
+  };
 }

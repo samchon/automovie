@@ -8,11 +8,43 @@ import type { IVehicleRollSample } from "./IVehicleRollSample";
 import { GAUSS } from "./prepareVehicleRollGrid-operations/GAUSS";
 import { sampleVehicleRollGrid } from "./sampleVehicleRollGrid";
 
-/** Prepare the fixed quadrature points before deriving any wheel tracks. */
+/**
+ * Prepare the shared roll corrections.
+ *
+ * On straight legs without slip every contact advances by the chassis
+ * progress, even in reverse or on a grade. The excess integral is zero on
+ * the whole ride. Timed curves and custom factors still need quadrature.
+ */
 export function prepareVehicleRollGrid(
   trajectory: IAutoMovieMotionTrajectory.IPlan,
   knots: readonly number[] = trajectory.knots,
+  motion: "rolling" | "general" = "general",
 ): IPreparedVehicleRollGrid {
+  if (motion === "rolling" && trajectory.trajectory.kind !== "timed" &&
+      trajectory.trajectory.legs.every((leg) => leg.kind === "straight")) {
+    const start: number = knots[0]!;
+    const end: number = knots.at(-1)!;
+    const nodes: readonly INode[] = [];
+    return {
+      trajectory,
+      start,
+      end,
+      straight: true,
+      pieces: [],
+      sample(t: number, state?: IAutoMovieMotionTrajectory.IState): IVehicleRollSample {
+        const clamped: number = Math.min(end, Math.max(start, t));
+        const { distance, progress } = state ?? trajectory.at(clamped);
+        return {
+          piece: 0,
+          distance,
+          progress,
+          terminal: clamped === end,
+          half: (clamped - start) / 2,
+          nodes,
+        };
+      },
+    };
+  }
   const edges: number[] = sampleVehicleRollGrid(knots);
   const start: number = edges[0]!;
   const end: number = edges.at(-1)!;
@@ -45,6 +77,7 @@ export function prepareVehicleRollGrid(
       (index: number): number => pieces[index]!.start,
     );
   return {
+    straight: false,
     trajectory,
     start,
     end,

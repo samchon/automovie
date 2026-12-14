@@ -3,12 +3,14 @@ import {
   IAutoMovieInteractionEvent,
   type IAutoMovieAttachJob,
   type IAutoMovieCoupleObjects,
+  type IAutoMovieMotion,
   type IAutoMovieStagedSet,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineFilmTypes } from "../../film/AutoMovieEngineFilmTypes";
 import { prepareBakedTransformFromClipsAt } from "../beat-snapshot/prepareBakedTransformFromClipsAt";
+import { prepareSamplePose } from "../keyframes/motionSampling";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import type { ICoupleContext } from "./ICoupleContext";
 import type { ICoupling } from "./ICoupling";
@@ -22,21 +24,20 @@ export function coupleObjects(
 ): IAutoMovieCoupleObjects.IResult {
   const out: IAutoMovieViolationCollector =
     new AutoMovieEngineViolationCollector();
-  const claimed: string[] = props.attachments.flatMap(
-    (job: IAutoMovieAttachJob): string[] => childrenOf(job.action),
+  const claimed: Set<string> = new Set(
+    props.attachments.flatMap((job: IAutoMovieAttachJob): string[] =>
+      childrenOf(job.action),
+    ),
   );
   const mounts: IAutoMovieStagedSet.IMount[] = props.mounts.filter(
-    (mount: IAutoMovieStagedSet.IMount): boolean => !claimed.includes(mount.node),
+    (mount: IAutoMovieStagedSet.IMount): boolean => !claimed.has(mount.node),
   );
 
   // The shot's coupling graph: coupled child -> the parents it rides. A
   // claimed child's mount was filtered above, so its edge is absent.
-  const entries: ICoupling[] = [];
-  function entryOf(node: string): ICoupling | undefined {
-    return entries.find((entry: ICoupling): boolean => entry.node === node);
-  }
+  const entries: Map<string, ICoupling> = new Map();
   function addEdge(child: string, parent: string): void {
-    let entry: ICoupling | undefined = entryOf(child);
+    let entry: ICoupling | undefined = entries.get(child);
     if (entry === undefined) {
       entry = {
         node: child,
@@ -47,7 +48,7 @@ export function coupleObjects(
         jobs: undefined,
         mount: undefined,
       };
-      entries.push(entry);
+      entries.set(child, entry);
     }
     if (!entry.parents.includes(parent)) entry.parents.push(parent);
   }
@@ -80,7 +81,7 @@ export function coupleObjects(
     entry.active = stack.length;
     stack.push(entry.node);
     for (const parent of entry.parents) {
-      const next: ICoupling | undefined = entryOf(parent);
+      const next: ICoupling | undefined = entries.get(parent);
       if (next !== undefined) visit(next);
     }
     stack.pop();
@@ -88,12 +89,18 @@ export function coupleObjects(
     entry.visited = true;
     order.push(entry);
   }
-  for (const entry of entries) visit(entry);
+  for (const entry of entries.values()) visit(entry);
 
   const clips: IAutoMovieClip[] = [];
+  const poses: Map<IAutoMovieMotion, ReturnType<typeof prepareSamplePose>> = new Map();
   const context: ICoupleContext = {
     nodes: props.scene.nodes,
     motions: props.motions,
+    preparePose: (motion: IAutoMovieMotion): ReturnType<typeof prepareSamplePose> => {
+      let read: ReturnType<typeof prepareSamplePose> | undefined = poses.get(motion);
+      if (read === undefined) poses.set(motion, (read = prepareSamplePose(motion)));
+      return read;
+    },
     skeleton: props.skeleton,
     jointAxes: props.jointAxes,
     restFrames: props.restFrames,
@@ -103,13 +110,12 @@ export function coupleObjects(
     // all shot, the static path; one with baked follows reads them the way
     // playback does and stands staged wherever none is in effect yet.
     parentPathOf: (parent: string): ParentPath | undefined => {
-      const baked: IAutoMovieClip[] | undefined = entryOf(parent)?.baked;
-      return baked === undefined
-        ? undefined
-        : prepareBakedTransformFromClipsAt(baked, parent);
+      const entry: ICoupling | undefined = entries.get(parent);
+      if (entry?.baked === undefined) return undefined;
+      return (entry.path ??= prepareBakedTransformFromClipsAt(entry.baked, parent));
     },
     keep: (child: string, clip: IAutoMovieClip): void => {
-      const entry: ICoupling = entryOf(child)!;
+      const entry: ICoupling = entries.get(child)!;
       if (entry.baked === undefined) entry.baked = [];
       entry.baked.push(clip);
       clips.push(clip);
@@ -117,11 +123,11 @@ export function coupleObjects(
   };
   for (const job of props.attachments)
     for (const child of childrenOf(job.action)) {
-      const entry: ICoupling = entryOf(child)!;
+      const entry: ICoupling = entries.get(child)!;
       if (entry.jobs === undefined) entry.jobs = [];
       entry.jobs.push(job);
     }
-  for (const mount of mounts) entryOf(mount.node)!.mount = mount;
+  for (const mount of mounts) entries.get(mount.node)!.mount = mount;
 
   const events: IAutoMovieInteractionEvent[] = [];
   for (const entry of order) {

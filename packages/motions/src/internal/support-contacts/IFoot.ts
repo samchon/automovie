@@ -16,4 +16,5 @@ export interface IFoot {
   heelIndex: number;
   hipIndex: number;
   ankleIndex: number;
+  toesIndex: number;
 }

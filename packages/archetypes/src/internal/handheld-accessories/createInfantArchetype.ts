@@ -1,10 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeInfant } from "../../props/AutoMovieArchetypeInfant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { INFANT_BANDS } from "./INFANT_BANDS";
 import { INFANT_UNITS } from "./INFANT_UNITS";
 
@@ -12,14 +14,22 @@ import { INFANT_UNITS } from "./INFANT_UNITS";
 export function createInfantArchetype(
   params: AutoMovieArchetypeInfant.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeInfant.Affordance,
   AutoMovieArchetypeInfant.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeInfant.Dimension> =
-    new AutoMovieArchetypeDrawSession("infant", INFANT_UNITS, seed, params);
+    new AutoMovieArchetypeDrawSession(
+      "infant",
+      INFANT_UNITS,
+      seed,
+      params,
+      errors,
+    );
   const d: Record<AutoMovieArchetypeInfant.Dimension, number> =
     draw.dimensions(INFANT_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeInfant.Affordance,
     AutoMovieArchetypeInfant.Dimension
@@ -101,5 +111,5 @@ export function createInfantArchetype(
     ),
     extent: null,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

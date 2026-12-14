@@ -12,6 +12,8 @@ export interface IWalkStepsPlanResult extends Omit<
   "foot" | "root"
 > {
   opening: IWalkStepsOpening;
+  /** Travel projected onto the body's forward axis, one when following the path. */
+  forward?: (t: number) => number;
   rockers: Record<AutoMovieHumanSide, number[]>;
   walked: readonly number[];
   foot: IWalkStepsPelvisPelvis["foot"];

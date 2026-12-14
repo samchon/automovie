@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineMotionChain,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -12,6 +11,7 @@ import type {
 
 import { STRAIGHT } from "../leggedArticulation-operations/STRAIGHT";
 import { prepareAdvance } from "../leggedArticulation-operations/prepareAdvance";
+import { prepareLeggedTwoBoneDynamic } from "../leggedArticulation-operations/prepareLeggedTwoBoneDynamic";
 import type { ILeggedSwingFoldBound } from "./ILeggedSwingFoldBound";
 
 /**
@@ -20,10 +20,13 @@ import type { ILeggedSwingFoldBound } from "./ILeggedSwingFoldBound";
  * link's world attitude there, `side` the pair's rest bend side in the frame
  * that carries it (`leggedArticulation.side`). Unchanged when that side
  * lies along the line to the foot or no flexion toward the peak closes it.
+ * The bent joint's declared flexion range caps the peak.
  */
 export function prepareLeggedFoldedSwing(
   bound: ILeggedSwingFoldBound,
   chain: readonly IAutoMovieMotionChain.ILink[],
+  advances: readonly ReturnType<typeof prepareAdvance>[] =
+    chain.slice(0, bound.index + 1).map(({ rest }) => prepareAdvance(rest)),
 ): (
   parent: IAutoMovieRigidTransform,
   rotations: readonly IAutoMovieQuaternion[],
@@ -37,11 +40,15 @@ export function prepareLeggedFoldedSwing(
   const upper: number = n - 4;
   const lower: number = n - 3;
   const a: number = AutoMovieEngineVector3.length(chain[lower]!.rest.position);
-  // Each link's world frame from its parent's, by its rest placement.
-  const advances: ReturnType<typeof prepareAdvance>[] = chain.map(
-    (link: IAutoMovieMotionChain.ILink): ReturnType<typeof prepareAdvance> =>
-      prepareAdvance(link.rest),
-  );
+  const twoBone: ReturnType<typeof prepareLeggedTwoBoneDynamic> =
+    prepareLeggedTwoBoneDynamic(
+      chain[upper]!,
+      chain[lower]!,
+      undefined,
+      undefined,
+      advances[upper],
+      advances[lower],
+    );
 
   // The fused segment from the bent joint's parent joint to the foot's
   // joint, in the lower link's frame: u + R(rest) R(axis, theta) v, whose
@@ -93,7 +100,14 @@ export function prepareLeggedFoldedSwing(
     const distance: number = AutoMovieEngineVector3.distance(tip, root);
     const low: number = (distance - a) ** 2;
     const high: number = (distance + a) ** 2;
-    const peak: number = (bound.direction * degrees * Math.PI) / 180;
+    // The joint's declared flexion range caps the fold, as its stop would.
+    const asked: number = bound.direction * degrees;
+    const peak: number =
+      ((bound.range === null
+        ? asked
+        : Math.min(bound.range.max, Math.max(bound.range.min, asked))) *
+        Math.PI) /
+      180;
     let theta: number = peak;
     const reached: number = squared(peak);
     if (reached < low || reached > high) {
@@ -147,19 +161,15 @@ export function prepareLeggedFoldedSwing(
     );
     // A foot joint at the root names no line, so no bend plane either.
     if (distance === 0 || across <= STRAIGHT) return rotations;
-    // The reach's point is the folded foot joint at this read's flexion, so
-    // the reader of this one reach is prepared here, on that point.
-    const pair: IAutoMovieMotionChain.IReachResult =
-      AutoMovieEngineMotionChain.prepareReach({
-        chain: [chain[upper]!, chain[lower]!],
-        point,
-        solver: { type: "twoBone" },
-      })({
-        base: [rotations[upper]!, rotations[lower]!],
-        parent: base,
-        target: tip,
-        pole: AutoMovieEngineVector3.add(root, pole),
-      });
+    // The reach's point is the folded foot joint at this read's flexion;
+    // reuse the pair's prepared two-bone solver with the live folded offset.
+    const pair: IAutoMovieMotionChain.IReachResult = twoBone({
+      base: [rotations[upper]!, rotations[lower]!],
+      parent: base,
+      target: tip,
+      point,
+      pole: AutoMovieEngineVector3.add(root, pole),
+    });
     const folded: IAutoMovieQuaternion[] = [...rotations];
     folded[upper] = pair.rotations[0]!;
     folded[lower] = pair.rotations[1]!;

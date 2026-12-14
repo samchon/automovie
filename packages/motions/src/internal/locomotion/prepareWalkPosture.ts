@@ -55,6 +55,11 @@ export function prepareWalkPosture(
   solve: ReturnType<typeof prepareWalkLocomoteSolve>,
   swings: readonly IWalkLocomoteSwingsSwing[],
   places: IWalkLocomoteSwingPlaces,
+  entryElbows?: {
+    readonly left: number;
+    readonly right: number;
+    readonly progress: (t: number) => number;
+  },
 ): PreparePosture {
   const upright: IAutoMovieMotionHumanStandUpright.IAlignment = body.upright;
   const relaxed: IAutoMovieMotionHumanPosture["joints"] = body.relaxed;
@@ -120,11 +125,7 @@ export function prepareWalkPosture(
           hips,
           leftToes: [reached.left.toes, 0, 0],
           rightToes: [reached.right.toes, 0, 0],
-          chest: [
-            inclined.joints.chest?.[0] ?? 0,
-            0,
-            -WALK_POSTURE_PELVIS * swing,
-          ],
+          chest: [inclined.joints.chest?.[0] ?? 0, 0, -hips[2]],
         };
         if (swinging) {
         // The arms hang their standing clearance out from the body plus the
@@ -133,13 +134,28 @@ export function prepareWalkPosture(
         // up to that angle about its hip. The tilt, the authored abduction and
         // the gait's elbow come in and go with the gait, so a walk leaves and
         // joins the relaxed standing arms.
+          // Open shoulder clearance ahead of elbow flexion and arm swing so
+          // incoming upper-body cuts clear the torso as the run begins while
+          // keeping C2 continuity at both stationary ends (`amount = 0`).
+          const clear: number = 1 - (1 - amount) ** 24;
           const held: number =
-          abduction + (WALK_POSTURE_PELVIS + elbows) * amount;
-          const elbow: number = bent + (gait.arms.elbow - bent) * amount;
+            abduction + (WALK_POSTURE_PELVIS + elbows) * clear;
+          const settledEntry: number =
+            entryElbows === undefined ? 1 : entryElbows.progress(t);
+          const leftBase: number =
+            entryElbows === undefined
+              ? bent
+              : entryElbows.left + (bent - entryElbows.left) * settledEntry;
+          const rightBase: number =
+            entryElbows === undefined
+              ? bent
+              : entryElbows.right + (bent - entryElbows.right) * settledEntry;
+          const leftElbow: number = leftBase + (gait.arms.elbow - leftBase) * amount;
+          const rightElbow: number = rightBase + (gait.arms.elbow - rightBase) * amount;
           joints.leftUpperArm = [-shoulder * swing, held, 0];
           joints.rightUpperArm = [shoulder * swing, held, 0];
-          joints.leftLowerArm = [elbow - swung * swing, 0, 0];
-          joints.rightLowerArm = [elbow + swung * swing, 0, 0];
+          joints.leftLowerArm = [leftElbow - swung * swing, 0, 0];
+          joints.rightLowerArm = [rightElbow + swung * swing, 0, 0];
         } else {
           if (shapesLeft) Object.assign(joints, leftShape);
           if (shapesRight) Object.assign(joints, rightShape);
@@ -149,11 +165,23 @@ export function prepareWalkPosture(
         for (const side of legs) {
           const left: boolean = side === "left";
           const flight: IWalkStepFootFlight | undefined = (
-          left ? feet.left : feet.right
-        ).swing;
+            left ? feet.left : feet.right
+          ).swing;
+          let outward: number = 0;
+          if (flight !== undefined && flight.on > flight.off) {
+            const u: number = Math.min(
+              1,
+              Math.max(0, (t - flight.off) / (flight.on - flight.off)),
+            );
+            // Gently open the swinging knee plane across mid-swing so the
+            // medial thighs clear each other while keeping authored step
+            // width and foot placements unchanged.
+            outward = (left ? 10 : -10) * Math.sin(Math.PI * u) ** 2;
+          }
           const goal: IAutoMovieHumanLimbGoal = (left ? leftLeg : rightLeg)(
             settled,
             left ? reached.left : reached.right,
+            outward,
           );
           const worked: ReturnType<ReturnType<typeof prepareWalkSwingSeams>> =
           flight !== undefined && adjust !== undefined

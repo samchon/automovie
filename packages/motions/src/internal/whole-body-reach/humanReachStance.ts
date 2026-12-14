@@ -1,10 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -41,7 +43,7 @@ export function humanReachStance(
   side: AutoMovieHumanSide,
   rotation: IAutoMovieQuaternion,
   stops: readonly IAutoMovieVector3[],
-): IPickUpPostureStance | null {
+): IAutoMovieResult<IPickUpPostureStance | null, IAutoMovieMotionError, null> {
   const reachesFrom: ReturnType<typeof pickUpPosturePrepareReaches> =
     pickUpPosturePrepareReaches(context, side);
   function reachesAll(posture: IAutoMovieMotionHumanPosture): boolean {
@@ -51,7 +53,7 @@ export function humanReachStance(
       reaches({ point, rotation }),
     );
   }
-  if (reachesAll(context.entry.posture)) return null;
+  if (reachesAll(context.entry.posture)) return { success: true, value: null };
   const shoulder: IAutoMovieVector3 = preparePickUpPostureShoulder(
     context,
     side,
@@ -68,16 +70,21 @@ export function humanReachStance(
   // beyond (`NEARER`); the turn and the step go toward it too.
   const arm: number =
     context.body.measure.upperArm + context.body.measure.forearm;
-  return humanReachStanceChoose(context, side, {
-    lower: farthest,
-    nearer: NEARER.map((ratio: number): number => ratio * arm),
-    entry: {
-      stance: humanReachStanceEntered(context.entry.posture),
-      result: false,
+  const chosen: ReturnType<typeof humanReachStanceChoose<boolean>> = humanReachStanceChoose(
+    context,
+    side,
+    {
+      lower: farthest,
+      nearer: NEARER.map((ratio: number): number => ratio * arm),
+      entry: {
+        stance: humanReachStanceEntered(context.entry.posture),
+        result: false,
+      },
+      probe: (stance: IPickUpPostureStance): boolean =>
+        reachesAll(stance.posture),
+      toward: (): IAutoMovieVector3 => farthest,
+      reaches: (tested: boolean): boolean => tested,
     },
-    probe: (stance: IPickUpPostureStance): boolean =>
-      reachesAll(stance.posture),
-    toward: (): IAutoMovieVector3 => farthest,
-    reaches: (tested: boolean): boolean => tested,
-  }).stance;
+  );
+  return chosen.success ? { ...chosen, value: chosen.value.stance } : chosen;
 }

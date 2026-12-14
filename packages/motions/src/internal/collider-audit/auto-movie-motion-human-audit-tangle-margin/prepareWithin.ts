@@ -72,6 +72,8 @@ import { prepareOwn as autoMovieMotionHumanAuditTangleMarginPrepareOwn } from ".
  * @param m The body's model.
  * @param exempt The declared contacts not to read, or to read only beyond a
  *   depth.
+ * @param include Select fixed pair indices once before preparing their
+ *   geometry. The per-pose gate can further restrict this set.
  * @returns The reader on the body's placed segments, with whether each of
  *   the exempt contacts holds there, and the certifying caller's gate, every
  *   pair within reach read when absent: the readings, each with its pair
@@ -81,6 +83,7 @@ import { prepareOwn as autoMovieMotionHumanAuditTangleMarginPrepareOwn } from ".
 export function prepareWithin(
   m: IAutoMovieMotionHumanAuditTangleModel.IModel,
   exempt: readonly IAutoMovieMotionHumanAuditExemption[],
+  include?: AutoMovieMotionHumanAuditTangleMarginDue,
 ): (
   placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   holds: readonly boolean[],
@@ -104,12 +107,14 @@ export function prepareWithin(
   for (let i: number = 0; i < count; i++)
     for (let j: number = i + 1; j < count; j++) {
       if (m.related[i]![j]!) continue;
+      const index: number = i * count + j;
+      if (include !== undefined && !include(index)) continue;
       const a: IAutoMovieMotionHumanAuditTangleModel.IPart = m.parts[i]!;
       const b: IAutoMovieMotionHumanAuditTangleModel.IPart = m.parts[j]!;
       pairs.push({
         i,
         j,
-        index: i * count + j,
+        index,
         reach: a.radius + b.radius,
         contacts: exempt.flatMap(
           (

@@ -1,10 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeFood } from "../../props/AutoMovieArchetypeFood";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { FOOD_BANDS } from "./FOOD_BANDS";
 import { FOOD_KNUCKLE } from "./FOOD_KNUCKLE";
 import { FOOD_MODELS } from "./FOOD_MODELS";
@@ -21,18 +24,22 @@ import type { IFoodModel } from "./IFoodModel";
 export function createFoodArchetype(
   params: AutoMovieArchetypeFood.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeFood.Affordance,
   AutoMovieArchetypeFood.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeFood.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeFood.Dimension>(
       "food",
       FOOD_UNITS,
       seed,
       params,
+      errors,
     );
   const kind: AutoMovieArchetypeFood.Kind = params.kind;
+  if (!Object.hasOwn(FOOD_BANDS, kind))
+    return refuseArchetypeVariant(draw.archetype, "kind", kind, FOOD_BANDS);
   const drawn: Partial<Record<AutoMovieArchetypeFood.Dimension, number>> =
     draw.dimensions(FOOD_BANDS[kind], FOOD_BANDS);
   // An apple is one of USDA's four portion sizes whole.
@@ -41,6 +48,7 @@ export function createFoodArchetype(
     params.model,
     FOOD_MODELS[kind],
   );
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const d: Partial<Record<AutoMovieArchetypeFood.Dimension, number>> = {
     ...drawn,
     ...model.figures,
@@ -121,7 +129,7 @@ export function createFoodArchetype(
       ),
       extent: null,
     });
-    return builder.build(d.mass!);
+    return { success: true, value: builder.build(d.mass!) };
   }
 
   if (kind === "drumstick") {
@@ -170,7 +178,7 @@ export function createFoodArchetype(
       ),
       extent: null,
     });
-    return builder.build(d.mass!);
+    return { success: true, value: builder.build(d.mass!) };
   }
 
   // An apple: one ball standing on its base, its stalk up.
@@ -209,5 +217,5 @@ export function createFoodArchetype(
     ),
     extent: null,
   });
-  return builder.build(d.mass!);
+  return { success: true, value: builder.build(d.mass!) };
 }

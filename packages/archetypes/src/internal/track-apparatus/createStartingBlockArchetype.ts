@@ -3,6 +3,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieArchetypeError,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -13,6 +14,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeStartingBlock } from "../../sport/AutoMovieArchetypeStartingBlock";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IStartingBlockModel } from "./IStartingBlockModel";
 import type { IStartingBlockPlate } from "./IStartingBlockPlate";
 import { STARTING_BLOCK_BANDS } from "./STARTING_BLOCK_BANDS";
@@ -27,16 +29,18 @@ import { STARTING_BLOCK_UNITS } from "./STARTING_BLOCK_UNITS";
 export function createStartingBlockArchetype(
   params: AutoMovieArchetypeStartingBlock.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeStartingBlock.Affordance,
   AutoMovieArchetypeStartingBlock.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStartingBlock.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeStartingBlock.Dimension>(
       "startingBlock",
       STARTING_BLOCK_UNITS,
       seed,
       params,
+      errors,
     );
   const model: IStartingBlockModel = draw.model(
     "model",
@@ -47,6 +51,7 @@ export function createStartingBlockArchetype(
     ...draw.dimensions(STARTING_BLOCK_BANDS),
     ...model.figures,
   };
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeStartingBlock.Affordance,
     AutoMovieArchetypeStartingBlock.Dimension
@@ -126,5 +131,5 @@ export function createStartingBlockArchetype(
       depth: plate.height,
     });
   }
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

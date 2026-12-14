@@ -13,6 +13,21 @@ describe("executable foot slip", () => {
     { socket: "toe", point: { x: 0, y: 0.01, z: 0.24 } },
   ];
 
+  test("a pivot measures the held ball even if the rotating heel is as low", (): void => {
+    const flat: IAutoMovieMotionHumanFoot.ISocket[] = [
+      { socket: "heel", point: { x: 0, y: 0, z: 0 } },
+      SOLE[1]!,
+      SOLE[2]!,
+    ];
+    assert.equal(FootSlip.contact(flat).socket, "heel");
+    const anchors: FootSlip.Anchors = {};
+    assert.equal(FootSlip.drift(anchors, FootSlip.contact(flat, "ball")), 0);
+    flat[0] = { socket: "heel", point: { x: 0.18, y: 0, z: 0.18 } };
+    assert.equal(FootSlip.drift(anchors, FootSlip.contact(flat, "ball")), 0);
+    flat[1] = { socket: "ball", point: { x: 0.03, y: 0.01, z: 0.18 } };
+    assert.ok(nclose(FootSlip.drift(anchors, FootSlip.contact(flat, "ball")), 0.03));
+  });
+
   /**
    * A capture case's foot-slip verdict: the sole's contact is its lowest socket,
    * and a window's drift is that socket's level distance from where the window

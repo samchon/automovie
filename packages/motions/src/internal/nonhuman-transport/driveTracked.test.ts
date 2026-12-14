@@ -97,7 +97,7 @@ function course(legs: IAutoMovieMotionTrajectory.ILeg[]): IAutoMovieMotionTrajec
 /** The crawler's ride, failing the test on a refusal. */
 function ride(trajectory: IAutoMovieMotionTrajectory.IPlan): IVehicleRide<string> {
   const result = driveTracked({ ...CRAWLER, trajectory }, CRAWLER.vehicle);
-  assert.ok(!("success" in result), "success" in result ? result.reason : "");
+  assert.ok(!("success" in result), "success" in result ? result.errors[0]!.reason : "");
   return result;
 }
 
@@ -130,6 +130,24 @@ describe("driveTracked", () => {
   describe("on a straight", () => {
     const STRAIGHT = course([{ kind: "straight", length: 7 }]);
     const FORWARD_RIDE = ride(STRAIGHT);
+
+    test("reads both reverse belts directly from the supplied progress", () => {
+      const line = course([{ kind: "straight", length: 7, reverse: true }]);
+      let reads: number = 0;
+      const driven = ride({
+        ...line,
+        at(t: number): IAutoMovieMotionTrajectory.IState {
+          ++reads;
+          return line.at(t);
+        },
+      });
+      for (const distance of [6.5, 0.5, 2, 0.5]) {
+        const { travels } = pose(driven, line, line.when(distance));
+        assert.ok(near(travels.leftSpin!, (-360 * distance) / Math.PI));
+        assert.ok(near(travels.rightSpin!, (180 * distance) / Math.PI));
+      }
+      assert.equal(reads, 0);
+    });
 
     test("starts the shoes at their stations and holds the ground shoe as the chassis passes", () => {
       const first = PLACED.pose(pose(FORWARD_RIDE, STRAIGHT, STRAIGHT.knots[0]!)).links;
@@ -176,7 +194,7 @@ describe("driveTracked", () => {
         { ...vehicle, belts: [{ ...vehicle.belts[0]!, shoes: ["body"] }, vehicle.belts[1]!] },
       );
       assert.ok("success" in refused && !refused.success);
-      assert.equal(refused.axis, "vehicle.belts[0].shoes[0]");
+      assert.equal(refused.errors[0]!.path, "$input.vehicle.belts[0].shoes[0]");
     });
   });
 

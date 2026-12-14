@@ -3,7 +3,6 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
   IAutoMovieAxisFrame,
-  IAutoMovieFlexedAbduction,
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
   IAutoMovieJointRotationDomain,
@@ -14,14 +13,15 @@ import type {
 
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import type { AutoMovieEngineMotionJointProjection } from "../../motion/AutoMovieEngineMotionJointProjection";
-import type { IAutoMovieEngineMotionJointProjectionPairReader } from "../../motion/IAutoMovieEngineMotionJointProjectionPairReader";
-import type { IAutoMovieEngineMotionWristChord } from "../../motion/IAutoMovieEngineMotionWristChord";
+import type { AutoMovieEngineMotionJointProjectionPairReader } from "../../motion/AutoMovieEngineMotionJointProjectionPairReader";
+import type { AutoMovieEngineMotionWristChord } from "../../motion/AutoMovieEngineMotionWristChord";
 import { prepareCardinalWristChord } from "../distal-twist/prepareCardinalWristChord";
 import type { IJointClamp } from "../joint-projection/IJointClamp";
 import type { IJointProjectionClamp } from "../joint-projection/IJointProjectionClamp";
 import type { IJointProjectionEvaluation } from "../joint-projection/IJointProjectionEvaluation";
 import type { IJointProjectionScorer } from "../joint-projection/IJointProjectionScorer";
 import type { IJointRotationCoefficientReader } from "../joint-projection/IJointRotationCoefficientReader";
+import { axisSlot } from "../joint-projection/axisSlot";
 import { prepareClampKeepsJointReading } from "../joint-projection/prepareClampKeepsJointReading";
 import { prepareJointProjectionClamp } from "../joint-projection/prepareJointProjectionClamp";
 import { prepareJointProjectionScores } from "../joint-projection/prepareJointProjectionScores";
@@ -33,6 +33,7 @@ import type { IClamp } from "../joint-rom/IClamp";
 import type { IOwnedJointClamp } from "../joint-rom/IOwnedJointClamp";
 import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
 import { clampJointToSkeletonOwnsConstraint } from "../joint-rom/clampJointToSkeletonOwnsConstraint";
+import { prepareFlexedCeiling } from "../joint-rom/prepareFlexedCeiling";
 import { prepareToRigAngle } from "../joint-rom/prepareToRigAngle";
 import { prepareAdmitPreparedJointInto } from "../kinematics/forward-kinematics/prepareAdmitPreparedJointInto";
 import { ORDINARY_QUATERNION_SQUARED_MAX } from "../rotation/ORDINARY_QUATERNION_SQUARED_MAX";
@@ -41,16 +42,15 @@ import {
   prepareBilinearAngleBoxCandidates,
   type IPreparedBilinearAngleBoxCandidates,
 } from "../rotation/bilinearAngleBoxCandidates/index";
+import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { quaternionNormalizationDivisor } from "../rotation/quaternionNormalizationDivisor";
 import type { ICoordinate } from "./ICoordinate";
-
-function axisSlot(axis: AutoMovieClinicalAxis): 0 | 1 | 2 {
-  return axis === "flexion" ? 0 : axis === "abduction" ? 1 : 2;
-}
 
 const MODULE_COMPOSE_SCRATCH: Float64Array = new Float64Array(4);
 const MODULE_LOCAL_SCRATCH: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const MODULE_DOT_SCRATCH: Float64Array = new Float64Array(4);
+// Re-entrancy-guarded overwritten candidate-pair scratch (Proposal 7).
+let modulePairsScratch: number[] | undefined = [];
 
 /**
  * Prepare projection into a joint's clinical rotation domain.
@@ -187,7 +187,7 @@ export function jointProjectionPrepare(
           props.basis,
         )
       : null;
-  const chord: IAutoMovieEngineMotionWristChord | undefined =
+  const chord: AutoMovieEngineMotionWristChord | undefined =
     box &&
     constraint !== null &&
     constraint.twist === null &&
@@ -259,6 +259,38 @@ export function jointProjectionPrepare(
   const secondNeutral: number = secondHasFrame ? secondAxisFrame!.neutral : 0;
   const secondSign: number = secondHasFrame ? secondAxisFrame!.sign : 1;
 
+  // Interior SVD short-circuit metadata for narrow-span 2-DOF joints whose
+  // clamp owns the domain constraint without flexed ceilings (e.g. wrists,
+  // necks, ankles): when the unconstrained SVD maximizer lies strictly inside
+  // the box with distinct singular values, no corner or boundary candidate can
+  // beat or tie it within GAMMA, bypassing full 14-candidate enumeration.
+  const canInteriorSvd: boolean =
+    canFastBox &&
+    hasSecond &&
+    constraint !== null &&
+    clampJointToSkeletonOwnsConstraint(props.clamp, constraint) &&
+    prepareFlexedCeiling(constraint, "abduction") === null &&
+    prepareFlexedCeiling(constraint, "twist") === null &&
+    ranges[0]!.min < ranges[0]!.max &&
+    ranges[1]!.min < ranges[1]!.max &&
+    ranges[0]!.max - ranges[0]!.min < 180 &&
+    ranges[1]!.max - ranges[1]!.min < 180 &&
+    Math.abs(ranges[0]!.min) <= 1024 &&
+    Math.abs(ranges[0]!.max) <= 1024 &&
+    Math.abs(ranges[1]!.min) <= 1024 &&
+    Math.abs(ranges[1]!.max) <= 1024;
+  const svdOwnedClamp: IJointClamp | undefined = canInteriorSvd
+    ? props.clamp
+    : undefined;
+  const svdXMin: number = canInteriorSvd ? ranges[0]!.min : 0;
+  const svdXMax: number = canInteriorSvd ? ranges[0]!.max : 0;
+  const svdYMin: number = canInteriorSvd ? ranges[1]!.min : 0;
+  const svdYMax: number = canInteriorSvd ? ranges[1]!.max : 0;
+  const svdXLow: number = svdXMin + 1e-4;
+  const svdXHigh: number = svdXMax - 1e-4;
+  const svdYLow: number = svdYMin + 1e-4;
+  const svdYHigh: number = svdYMax - 1e-4;
+
   // Cached unpacked native box clamp metadata keyed by liveClamp identity.
   let cachedClamp: IJointClamp | undefined;
   let cachedNative: boolean = false;
@@ -271,12 +303,11 @@ export function jointProjectionPrepare(
   let cachedANull: boolean = true;
   let cachedAMin: number = 0;
   let cachedAMax: number = 0;
-  let cachedHasFlexed: boolean = false;
-  let cachedFlexedFlexion: number = 1;
-  let cachedFlexedDelta: number = 0;
+  let cachedACeiling: ((flexion: number | null) => number) | null = null;
   let cachedTNull: boolean = true;
   let cachedTMin: number = 0;
   let cachedTMax: number = 0;
+  let cachedTCeiling: ((flexion: number | null) => number) | null = null;
 
   function refreshClampCache(liveClamp: IJointClamp): void {
     cachedClamp = liveClamp;
@@ -313,16 +344,14 @@ export function jointProjectionPrepare(
       cachedAMin = aAllowed !== null ? aAllowed.min : 0;
       cachedAMax = aAllowed !== null ? aAllowed.max : 0;
 
-      const flexed: IAutoMovieFlexedAbduction | null | undefined =
-        aAllowed === null ? null : c.abductionFlexed;
-      cachedHasFlexed = flexed !== undefined && flexed !== null;
-      cachedFlexedFlexion = cachedHasFlexed ? flexed!.flexion : 1;
-      cachedFlexedDelta = cachedHasFlexed ? flexed!.max - cachedAMax : 0;
+      // A hip's abduction and external-rotation ceilings rise with its flexion.
+      cachedACeiling = prepareFlexedCeiling(c, "abduction");
 
       const tAllowed: IAutoMovieAngleRange | null = c.twist;
       cachedTNull = tAllowed === null;
       cachedTMin = tAllowed !== null ? tAllowed.min : 0;
       cachedTMax = tAllowed !== null ? tAllowed.max : 0;
+      cachedTCeiling = prepareFlexedCeiling(c, "twist");
       return;
     }
     cachedIsPlainBox = false;
@@ -433,26 +462,19 @@ export function jointProjectionPrepare(
           if (refA !== null) {
             if (cachedANull) refA = 0;
             else {
-              let maxA: number = cachedAMax;
-              if (cachedHasFlexed) {
-                const raised: number = Math.min(
-                  1,
-                  Math.max(0, (refF ?? 0) / cachedFlexedFlexion),
-                );
-                if (raised !== 0)
-                  maxA = cachedAMax + cachedFlexedDelta * raised;
-              }
+              const maxA: number =
+                cachedACeiling === null ? cachedAMax : cachedACeiling(refF);
               refA = refA < cachedAMin ? cachedAMin : refA > maxA ? maxA : refA;
             }
           }
-          if (refT !== null)
-            refT = cachedTNull
-              ? 0
-              : refT < cachedTMin
-                ? cachedTMin
-                : refT > cachedTMax
-                  ? cachedTMax
-                  : refT;
+          if (refT !== null) {
+            if (cachedTNull) refT = 0;
+            else {
+              const maxT: number =
+                cachedTCeiling === null ? cachedTMax : cachedTCeiling(refF);
+              refT = refT < cachedTMin ? cachedTMin : refT > maxT ? maxT : refT;
+            }
+          }
         }
 
         // A reading its clamp leaves as it is lies inside the box already: it
@@ -511,29 +533,102 @@ export function jointProjectionPrepare(
                 ? (r1Raw - secondNeutral) / secondSign
                 : r1Raw;
         }
-        const pairs: number[] | null = candidateBox!.fromScalarsFlat(
-          MODULE_DOT_SCRATCH[0]!,
-          MODULE_DOT_SCRATCH[1]!,
-          MODULE_DOT_SCRATCH[2]!,
-          MODULE_DOT_SCRATCH[3]!,
-          refRig0,
-          refRig1,
-        );
-        if (pairs !== null) {
-          return scoreBox!.scoreScalar!(
-            lx,
-            ly,
-            lz,
-            lw,
-            boneName,
-            refF,
-            refA,
-            refT,
-            pairs,
-            props,
-            liveClamp,
-            requested,
-          );
+        const borrowedPairs: number[] | undefined = modulePairsScratch;
+        modulePairsScratch = undefined;
+        const pairsBuf: number[] = borrowedPairs ?? [];
+        try {
+          const m00: number = MODULE_DOT_SCRATCH[0]!;
+          const m01: number = MODULE_DOT_SCRATCH[1]!;
+          const m10: number = MODULE_DOT_SCRATCH[2]!;
+          const m11: number = MODULE_DOT_SCRATCH[3]!;
+          let pairs: number[] | null = null;
+          if (canInteriorSvd && liveClamp === svdOwnedClamp) {
+            const scale: number = Math.max(
+              Math.abs(m00),
+              Math.abs(m01),
+              Math.abs(m10),
+              Math.abs(m11),
+            );
+            if (scale > 0) {
+              const invScale: number = 1 / scale;
+              const ma: number = m00 * invScale;
+              const mb: number = m01 * invScale;
+              const mc: number = m10 * invScale;
+              const md: number = m11 * invScale;
+              const u1: number = ma + md;
+              const v1: number = mc - mb;
+              const u2: number = ma - md;
+              const v2: number = mc + mb;
+              if (u1 * u1 + v1 * v1 > 1e-8 && u2 * u2 + v2 * v2 > 1e-8) {
+                const rotPhase: number = Math.atan2(v1, u1);
+                const refPhase: number = Math.atan2(v2, u2);
+                const anchorX: number =
+                  refRig0 < svdXMin
+                    ? svdXMin
+                    : refRig0 > svdXMax
+                      ? svdXMax
+                      : refRig0;
+                const anchorY: number =
+                  refRig1 < svdYMin
+                    ? svdYMin
+                    : refRig1 > svdYMax
+                      ? svdYMax
+                      : refRig1;
+                const rawX: number = (rotPhase + refPhase) * RAD2DEG;
+                const rawY: number = (refPhase - rotPhase) * RAD2DEG;
+                const svdX: number =
+                  rawX + 360 * Math.round((anchorX - rawX) / 360);
+                const svdY: number =
+                  rawY + 360 * Math.round((anchorY - rawY) / 360);
+                if (
+                  svdX > svdXLow &&
+                  svdX < svdXHigh &&
+                  svdY > svdYLow &&
+                  svdY < svdYHigh
+                ) {
+                  pairsBuf.length = 2;
+                  pairsBuf[0] = svdX;
+                  pairsBuf[1] = svdY;
+                  pairs = pairsBuf;
+                }
+              }
+            }
+          }
+          if (pairs === null) {
+            pairs = candidateBox!.fromScalarsFlat(
+              m00,
+              m01,
+              m10,
+              m11,
+              refRig0,
+              refRig1,
+              pairsBuf,
+            );
+          }
+          if (pairs !== null) {
+            return scoreBox!.scoreScalar!(
+              lx,
+              ly,
+              lz,
+              lw,
+              boneName,
+              refF,
+              refA,
+              refT,
+              pairs,
+              props,
+              liveClamp,
+              requested,
+              m00,
+              m01,
+              m10,
+              m11,
+              refRig0,
+              refRig1,
+            );
+          }
+        } finally {
+          if (borrowedPairs !== undefined) modulePairsScratch = borrowedPairs;
         }
         const local: IAutoMovieQuaternion = { x: lx, y: ly, z: lz, w: lw };
         const raw: IAutoMovieJointPose = {
@@ -620,23 +715,32 @@ export function jointProjectionPrepare(
               ? (r1Raw - secondNeutral) / secondSign
               : r1Raw;
       }
-      const pairs: number[] | null = candidateBox!.fromScalarsFlat(
-        MODULE_DOT_SCRATCH[0]!,
-        MODULE_DOT_SCRATCH[1]!,
-        MODULE_DOT_SCRATCH[2]!,
-        MODULE_DOT_SCRATCH[3]!,
-        refRig0,
-        refRig1,
-      );
-      if (pairs === null) return sweep!({ local, raw, clamp, requested });
-      return scoreBox!(local, reference, pairs, clamp, requested);
+      const borrowedPairs: number[] | undefined = modulePairsScratch;
+      modulePairsScratch = undefined;
+      const pairsBuf: number[] = borrowedPairs ?? [];
+      try {
+        const pairs: number[] | null = candidateBox!.fromScalarsFlat(
+          MODULE_DOT_SCRATCH[0]!,
+          MODULE_DOT_SCRATCH[1]!,
+          MODULE_DOT_SCRATCH[2]!,
+          MODULE_DOT_SCRATCH[3]!,
+          refRig0,
+          refRig1,
+          pairsBuf,
+        );
+        if (pairs !== null)
+          return scoreBox!(local, reference, pairs, clamp, requested);
+      } finally {
+        if (borrowedPairs !== undefined) modulePairsScratch = borrowedPairs;
+      }
+      return sweep!({ local, raw, clamp, requested });
     };
   }
 
   /**
    * The paired projection, carrying its independently admitted bound.
    */
-  const withQuaternion: IAutoMovieEngineMotionJointProjectionPairReader &
+  const withQuaternion: AutoMovieEngineMotionJointProjectionPairReader &
     AutoMovieEngineMotionJointProjection.IChorded = Object.assign(
     prepareEvaluate(true) as (
       rotation: IAutoMovieQuaternion,

@@ -1,11 +1,13 @@
 import type {
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedProp,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
+import type { IHumanFrameReader } from "../../reference-frames/IHumanFrameReader";
 
 export interface IShareCourse {
   track: IAutoMovieMotionHumanPreparedProp;
   input?: IAutoMovieMotionHumanPreparedInput;
-  at(t: number): IAutoMovieRigidTransform;
+  at(t: number, posture: IAutoMovieMotionHumanPosture): ReturnType<IHumanFrameReader["at"]>;
 }

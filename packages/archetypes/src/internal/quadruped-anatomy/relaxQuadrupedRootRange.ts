@@ -52,7 +52,12 @@ export function relaxQuadrupedRootRange(
     );
     const limb: AutoMovieArchetypeQuadrupedBody.Limb | undefined =
       bound.highest;
-    if (bound.minimum <= bound.maximum || limb === undefined) break;
+    if (bound.minimum <= bound.maximum && bound.maximum !== -Infinity)
+      return {
+        range: { minimum: bound.minimum, maximum: bound.maximum },
+        constraints: current,
+      };
+    if (limb === undefined) break;
     const requested: number = current[limb].fold ?? 0;
     if (requested <= 0) break;
     const swinging: AutoMovieArchetypeQuadrupedBody.Limb = limb;

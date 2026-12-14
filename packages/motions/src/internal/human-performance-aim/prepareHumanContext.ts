@@ -24,14 +24,19 @@ import { HumanPerformancePlacePerformer } from "../human-performance-reading/Hum
 import { HumanPerformancePlaceProp } from "../human-performance-reading/HumanPerformancePlaceProp";
 import { reader as humanPerformanceMeetingReader } from "../human-performance-reading/human-performance-meeting/reader";
 import { skill as humanPerformanceStyleSkill } from "../human-performance-reading/human-performance-style/skill";
+import { HUMAN_PERFORMANCE_PROP_MATERIAL } from "../material-contact/site/HUMAN_PERFORMANCE_PROP_MATERIAL";
+import type { IHumanPerformancePropMaterialReader } from "../material-contact/site/IHumanPerformancePropMaterialReader";
 import { composeHumanSegment } from "../part-composition/composeHumanSegment";
 import { prepareHumanPlaceCue } from "../performance-cues/prepareHumanPlaceCue";
 import { readHumanPerformanceInstant } from "../performance-layers/readHumanPerformanceInstant";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IHumanPlacementDependency } from "../performance-state/IHumanPlacementDependency";
+import { HUMAN_PERFORMANCE_PROP_FLIGHT } from "../prop-flight/HUMAN_PERFORMANCE_PROP_FLIGHT";
+import type { IHumanPerformancePropFlightReader } from "../prop-flight/IHumanPerformancePropFlightReader";
 import { prepareHumanCarrier } from "../reference-frames/prepareHumanCarrier";
 import { series as humanSkillSeries } from "../striking-timing/human-skill/series";
 import { stream as humanSkillStream } from "../striking-timing/human-skill/stream";
+import type { IPropRead } from "./prepare-human-context/IPropRead";
 import type { IProps as IPrepareHumanContextProps } from "./prepare-human-context/IProps";
 import type { IResult as IPrepareHumanContextResult } from "./prepare-human-context/IResult";
 import { beneath } from "./prepare-human-context/beneath";
@@ -41,6 +46,7 @@ import { settleHumanContext } from "./prepare-human-context/settleHumanContext";
 import { waiting } from "./prepare-human-context/waiting";
 import { prepareHumanAimPerformer } from "./prepareHumanAimPerformer";
 import { prepareHumanAimTarget } from "./prepareHumanAimTarget";
+import { prepareTravelPeers } from "./prepareTravelPeers";
 
 /**
  * What one placed intent prepares from: its performer's entry state and the
@@ -53,6 +59,8 @@ export function prepareHumanContext(
   const { intent, person, playing, params, entry, previous, over } = props;
   const dependency: IHumanPlacementDependency | undefined =
     self.placement?.active;
+  let needsSettle: boolean = false;
+  const propReads: Map<string, IPropRead> = new Map();
   if (dependency !== undefined && (over || person.layers.length !== 0))
     dependency.readOpaque = true;
   const origin: number = props.start;
@@ -83,6 +91,12 @@ export function prepareHumanContext(
       )?.[0] ?? otherwise
     );
   }
+  const rawTravelPeers:
+    | ReturnType<typeof prepareTravelPeers>
+    | undefined =
+    "avoid" in params && params.avoid !== undefined
+      ? prepareTravelPeers(self, intent.subject)
+      : undefined;
   const aiming: IAutoMovieMotionHumanPerformanceAim.IOwn =
     prepareHumanAimPerformer(body, prepareOwnBones, intent.subject);
   const within: ReturnType<typeof humanForcePrepareWithin> =
@@ -91,8 +105,150 @@ export function prepareHumanContext(
     offset: number,
   ): NonNullable<IAutoMovieMotionHumanActionContext["forces"]> {
     return (start: number, end: number): readonly IAutoMovieMotionHumanForce[] => {
+      needsSettle = true;
       if (dependency !== undefined) dependency.readForces = true;
       return within(offset + start, offset + end);
+    };
+  }
+  function trackPropReader(
+    subject: string,
+    reader: IHumanPerformancePropMaterialReader & IHumanPerformancePropFlightReader,
+  ): IHumanPerformancePropMaterialReader & IHumanPerformancePropFlightReader {
+    let record: IPropRead | undefined = propReads.get(subject);
+    if (record === undefined) {
+      record = {
+        subject,
+        maxFrameTime: -Infinity,
+        maxStateTime: -Infinity,
+        dynamic: false,
+      };
+      propReads.set(subject, record);
+    }
+    const own: IPropRead = record;
+    const material = reader[HUMAN_PERFORMANCE_PROP_MATERIAL];
+    const flight = reader[HUMAN_PERFORMANCE_PROP_FLIGHT];
+    function wrapSite<
+      Site extends (t: number, ...rest: never[]) => unknown,
+    >(site: Site): Site {
+      return ((t: number, ...rest: never[]): unknown => {
+        if (t > own.maxFrameTime) own.maxFrameTime = t;
+        return site(t, ...rest);
+      }) as Site;
+    }
+    return {
+      ...reader,
+      frame: (t: number) => {
+        if (t > own.maxFrameTime) own.maxFrameTime = t;
+        return reader.frame(t);
+      },
+      ...(reader.snapshot === undefined
+        ? {}
+        : {
+            snapshot: (t: number) => {
+              if (t > own.maxFrameTime) own.maxFrameTime = t;
+              return reader.snapshot!(t);
+            },
+          }),
+      ...(reader.prepareSite === undefined
+        ? {}
+        : {
+            prepareSite: (id: string) => wrapSite(reader.prepareSite!(id)),
+          }),
+      ...(reader.prepareSites === undefined
+        ? {}
+        : {
+            prepareSites: (ids: readonly string[]) => {
+              const readSites = reader.prepareSites!(ids);
+              return (t: number) => {
+                if (t > own.maxFrameTime) own.maxFrameTime = t;
+                return readSites(t);
+              };
+            },
+          }),
+      ...(reader.restsThrough === undefined
+        ? {}
+        : {
+            restsThrough: (...args) => {
+              own.dynamic = true;
+              return reader.restsThrough!(...args);
+            },
+          }),
+      ...(reader.launchAt === undefined
+        ? {}
+        : {
+            launchAt: (t: number) => {
+              if (t > own.maxStateTime) own.maxStateTime = t;
+              return reader.launchAt!(t);
+            },
+          }),
+      ...(reader.flightApproach === undefined
+        ? {}
+        : {
+            flightApproach: (...args) => {
+              own.dynamic = true;
+              return reader.flightApproach!(...args);
+            },
+          }),
+      ...(reader.mountAt === undefined
+        ? {}
+        : {
+            mountAt: (t: number) => {
+              if (t > own.maxStateTime) own.maxStateTime = t;
+              return reader.mountAt!(t);
+            },
+          }),
+      ...(reader.holderAt === undefined
+        ? {}
+        : {
+            holderAt: (t: number) => {
+              if (t > own.maxStateTime) own.maxStateTime = t;
+              return reader.holderAt!(t);
+            },
+          }),
+      ...(reader.gripClosesAt === undefined
+        ? {}
+        : {
+            gripClosesAt: (who: string, t: number) => {
+              if (t > own.maxStateTime) own.maxStateTime = t;
+              return reader.gripClosesAt!(who, t);
+            },
+          }),
+      ...(reader.wearerAt === undefined
+        ? {}
+        : {
+            wearerAt: (t: number) => {
+              if (t > own.maxStateTime) own.maxStateTime = t;
+              return reader.wearerAt!(t);
+            },
+          }),
+      ...(reader.state === undefined
+        ? {}
+        : {
+            state: (t: number) => {
+              if (t > own.maxStateTime) own.maxStateTime = t;
+              return reader.state!(t);
+            },
+          }),
+      ...(material === undefined
+        ? {}
+        : {
+            [HUMAN_PERFORMANCE_PROP_MATERIAL]: {
+              fixed: material.fixed,
+              snapshot: (t: number) => {
+                if (t > own.maxFrameTime) own.maxFrameTime = t;
+                return material.snapshot(t);
+              },
+              prepareSite: (id: string) => wrapSite(material.prepareSite(id)),
+            },
+          }),
+      ...(flight === undefined
+        ? {}
+        : {
+            [HUMAN_PERFORMANCE_PROP_FLIGHT]: () => {
+              own.dynamic = true;
+              return flight();
+            },
+          }),
     };
   }
   function prop(
@@ -103,6 +259,8 @@ export function prepareHumanContext(
       intent.subject,
       carrier === undefined ? undefined : prepareCarrierBones(body, carrier),
       named,
+      entry,
+      prepareOwnBones,
       playing.catching,
     );
   }
@@ -141,6 +299,7 @@ export function prepareHumanContext(
       origin,
       name,
       props.meetings,
+      intent.anchor,
     );
   const rawTiming: ReturnType<typeof humanPerformanceJointReader> =
     humanPerformanceJointReader(self, intent.subject, origin);
@@ -166,18 +325,25 @@ export function prepareHumanContext(
     ...(over && previous !== undefined
       ? { beneath: [beneath(previous, origin)] }
       : {}),
-    time: (at: AutoMovieMotionHumanScheduledInstant): number => {
-      if (dependency !== undefined && typeof at !== "number")
-        dependency.readOpaque = true;
+    time: (at: AutoMovieMotionHumanScheduledInstant) => {
+      if (typeof at !== "number") {
+        needsSettle = true;
+        if (dependency !== undefined) dependency.readOpaque = true;
+      }
       return readHumanPerformanceInstant(self, at, props.entries);
     },
     prepareAim: (
       target: IAutoMovieMotionTarget,
-    ): ((t: number) => IAutoMovieMotionHumanPerformanceAim.IResult) => {
+    ): ReturnType<IAutoMovieMotionHumanActionContext["prepareAim"]> => {
+      if (
+        target.kind === "prop" ||
+        (target.kind === "person" && target.subject !== intent.subject)
+      )
+        needsSettle = true;
       if (dependency !== undefined) dependency.readOpaque = true;
       const read: ReturnType<typeof prepareHumanAimTarget> =
         prepareHumanAimTarget(self, target, aiming, meetings);
-      return (t: number): IAutoMovieMotionHumanPerformanceAim.IResult =>
+      return (t: number): ReturnType<typeof read> =>
         read(t, entry.posture);
     },
     forces: prepareForces(origin),
@@ -200,56 +366,65 @@ export function prepareHumanContext(
       ),
       index: instance,
     }),
-    cue:
-      dependency === undefined
-        ? rawCue
-        : (...args: Parameters<typeof rawCue>): ReturnType<typeof rawCue> => {
-            dependency.readOpaque = true;
-            return rawCue(...args);
-          },
+    cue: (...args: Parameters<typeof rawCue>): ReturnType<typeof rawCue> => {
+      needsSettle = true;
+      if (dependency !== undefined) dependency.readOpaque = true;
+      return rawCue(...args);
+    },
     obstacles: (): readonly IAutoMovieMotionHumanObstacle[] => self.obstacles,
-    performer:
-      dependency === undefined
-        ? rawPerformer
-        : (subject: string): ReturnType<typeof rawPerformer> => {
-            if (subject !== intent.subject)
-              dependency.readPerformers.add(subject);
-            return rawPerformer(subject);
+    ...(rawTravelPeers === undefined
+      ? {}
+      : {
+          prepareTravelPeers: (
+            ...args: Parameters<typeof rawTravelPeers>
+          ): ReturnType<typeof rawTravelPeers> => {
+            const peers = rawTravelPeers(...args);
+            if (peers.length !== 0) needsSettle = true;
+            return peers;
           },
-    prop:
-      dependency === undefined
-        ? rawProp
-        : (...args: Parameters<typeof rawProp>): ReturnType<typeof rawProp> => {
-            dependency.readOpaque = true;
-            return rawProp(...args);
-          },
-    meeting:
-      dependency === undefined
-        ? rawMeeting
-        : (
-            ...args: Parameters<typeof rawMeeting>
-          ): ReturnType<typeof rawMeeting> => {
-            dependency.readOpaque = true;
-            return rawMeeting(...args);
-          },
-    timing:
-      dependency === undefined
-        ? rawTiming
-        : (
-            ...args: Parameters<typeof rawTiming>
-          ): ReturnType<typeof rawTiming> => {
-            dependency.readOpaque = true;
-            return rawTiming(...args);
-          },
-    action:
-      dependency === undefined
-        ? rawAction
-        : (
-            ...args: Parameters<typeof rawAction>
-          ): ReturnType<typeof rawAction> => {
-            dependency.readOpaque = true;
-            return rawAction(...args);
-          },
+        }),
+    performer(this: IAutoMovieMotionHumanActionContext | undefined, subject: string): ReturnType<typeof rawPerformer> {
+      needsSettle = true;
+      if (subject !== intent.subject) dependency?.readPerformers.add(subject);
+      return rawPerformer(subject, this?.notice);
+    },
+    prop: (subject: string): ReturnType<typeof rawProp> => {
+      if (dependency !== undefined) dependency.readOpaque = true;
+      return trackPropReader(
+        subject,
+        rawProp(subject) as IHumanPerformancePropMaterialReader & IHumanPerformancePropFlightReader,
+      );
+    },
+    meeting: (
+      ...args: Parameters<typeof rawMeeting>
+    ): ReturnType<typeof rawMeeting> => {
+      const partner = args[2];
+      const hasPartners: boolean =
+        partner !== undefined && ("subject" in partner || partner.length > 0);
+      const result: ReturnType<typeof rawMeeting> = rawMeeting(...args);
+      if (
+        !hasPartners ||
+        !result.success ||
+        (result.warnings !== undefined && result.warnings.length > 0)
+      )
+        needsSettle = true;
+      if (dependency !== undefined) dependency.readOpaque = true;
+      return result;
+    },
+    timing: (
+      ...args: Parameters<typeof rawTiming>
+    ): ReturnType<typeof rawTiming> => {
+      needsSettle = true;
+      if (dependency !== undefined) dependency.readOpaque = true;
+      return rawTiming(...args);
+    },
+    action: (
+      ...args: Parameters<typeof rawAction>
+    ): ReturnType<typeof rawAction> => {
+      needsSettle = true;
+      if (dependency !== undefined) dependency.readOpaque = true;
+      return rawAction(...args);
+    },
   };
   const cut: IAutoMovieMotionHumanActionContext.ICut | undefined = over
     ? undefined
@@ -272,26 +447,28 @@ export function prepareHumanContext(
     ...(rawDemands === undefined
       ? {}
       : {
-          prepareDemands:
-            dependency === undefined
-              ? rawDemands
-              : (
-                  ...args: Parameters<typeof rawDemands>
-                ): ReturnType<typeof rawDemands> => {
-                  dependency.readOpaque = true;
-                  return rawDemands(...args);
-                },
+          prepareDemands: (
+            ...args: Parameters<typeof rawDemands>
+          ): ReturnType<typeof rawDemands> => {
+            needsSettle = true;
+            if (dependency !== undefined) dependency.readOpaque = true;
+            return rawDemands(...args);
+          },
         }),
     ...(cut === undefined ? {} : { cut }),
-    entity:
-      dependency === undefined
-        ? rawEntity
-        : (id: string): ReturnType<typeof rawEntity> => {
-            dependency.readEntities.add(id);
-            return rawEntity(id);
-          },
+    entity: (id: string): ReturnType<typeof rawEntity> => {
+      needsSettle = true;
+      dependency?.readEntities.add(id);
+      return rawEntity(id);
+    },
   };
-  return { context, rebase, settle };
+  return {
+    context,
+    rebase,
+    settle,
+    settlementDependent: (): boolean => needsSettle,
+    readProps: (): readonly IPropRead[] => [...propReads.values()],
+  };
 
   // A cut can start an action after its time zero. Forces follow that clock.
   function rebase(
@@ -308,7 +485,6 @@ export function prepareHumanContext(
   ): IAutoMovieMotionHumanActionContext {
     const settled: IAutoMovieMotionHumanActionContext = settleHumanContext(
       self,
-      props.meetings,
       placed,
     );
     if (carrier === undefined || prior === undefined) return settled;

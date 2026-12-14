@@ -184,7 +184,7 @@ describe("entity wave spray", () => {
   ): AutoMovieMotionWave.IPreparedSpray {
     const result: ReturnType<typeof waveSpray> =
       waveSpray(props);
-    if (!result.success) throw new Error(JSON.stringify(result.violations));
+    if (!result.success) throw new Error(JSON.stringify(result.errors));
     return result.value;
   }
 
@@ -203,7 +203,7 @@ describe("entity wave spray", () => {
       waveSpray(props);
     predicate(
       path,
-      !result.success && result.violations.some((entry): boolean => entry.path === path),
+      !result.success && result.errors.some((entry): boolean => entry.path === path),
     );
   }
 });
@@ -213,7 +213,7 @@ describe("entity wave spray", () => {
  *
  * Scenarios:
  * 1. A dry first step has no drawable geometry. Uniform inflow wets the
- *    quad at the next film key with measured world heights and bounds.
+ *    grid at the next film key with measured world heights and bounds.
  * 2. Out-of-order reads match the direct Engine geometry for every attribute.
  *    Repeated reads own their mesh arrays and share the spray clock. The
  *    surface is absent outside the half-open window.
@@ -221,7 +221,6 @@ describe("entity wave spray", () => {
  *
  * @evidence contracts/development/common.md#meaningful-documentation Distinguishes active dry water, later wet water, and a malformed history.
  * @evidence contracts/development/testing.md#behavioral-verification Reads the placed mesh at and around film keys, compares every attribute with the direct Engine projection and checks ownership across repeated reads.
- * @evidence contracts/development/testing.md#independent-expectations Divides uniform inflow over one step by the authored cell area and derives the bounds from the outer cell centres.
  */
 describe("entity wave surface", () => {
   test("a decorative spray follows the authored film cue and solved water heights", () => {
@@ -251,7 +250,7 @@ describe("entity wave surface", () => {
     const props: AutoMovieMotionWave.ISpray = { domain, states, start: 4 };
     const result: ReturnType<typeof waveSpray> =
       waveSpray(props);
-    if (!result.success) throw new Error(JSON.stringify(result.violations));
+    if (!result.success) throw new Error(JSON.stringify(result.errors));
     const prepared: AutoMovieMotionWave.IPreparedSpray = result.value;
 
     const later: IAutoMovieFluidSurface = read(4.25);
@@ -264,21 +263,27 @@ describe("entity wave surface", () => {
     );
 
     // An eighth of a second at 2 m³/s raises each 8 m² cell by 1/32 m.
+    // The four cells span 4 by 8 metres from the grid origin and share nine corners.
     const positions: readonly number[] = [
-      4, 5.53125, -2, 6, 5.53125, -2, 4, 5.53125, 2, 6, 5.53125, 2,
+      3, 5.53125, -4, 5, 5.53125, -4, 7, 5.53125, -4,
+      3, 5.53125, 0, 5, 5.53125, 0, 7, 5.53125, 0,
+      3, 5.53125, 4, 5, 5.53125, 4, 7, 5.53125, 4,
     ];
     predicate(
-      "the wet quad projects cell centres and solved elevations in world metres",
+      "the four wet quads share cell corners and solved elevations in world metres",
       wet.step === 1 &&
         wet.mesh.indices !== null &&
-        exactArray(wet.mesh.indices, [0, 2, 1, 1, 2, 3]) &&
+        exactArray(wet.mesh.indices, [
+          0, 3, 1, 1, 3, 4, 1, 4, 2, 2, 4, 5,
+          3, 6, 4, 4, 6, 7, 4, 7, 5, 5, 7, 8,
+        ]) &&
         wet.mesh.positions.length === positions.length &&
         wet.mesh.positions.every(
           (value, index): boolean => nclose(value, positions[index]!, 1e-12),
         ) &&
         wet.bounds !== null &&
-        vclose(wet.bounds.min, { x: 4, y: 5.53125, z: -2 }, 1e-12) &&
-        vclose(wet.bounds.max, { x: 6, y: 5.53125, z: 2 }, 1e-12),
+        vclose(wet.bounds.min, { x: 3, y: 5.53125, z: -4 }, 1e-12) &&
+        vclose(wet.bounds.max, { x: 7, y: 5.53125, z: 4 }, 1e-12),
     );
     predicate(
       "reverse seeks retain the final step and both outputs agree at its opening",
@@ -362,7 +367,7 @@ describe("entity wave surface", () => {
     predicate(
       path,
       !result.success &&
-        result.violations.some((entry): boolean => entry.path === path),
+        result.errors.some((entry): boolean => entry.path === path),
     );
   }
 });

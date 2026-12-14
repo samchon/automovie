@@ -4,16 +4,30 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieGeometry,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { prepareQuadrupedRestFloor } from "../quadruped-footing/prepareQuadrupedRestFloor";
 import { EQUINE_OBSTACLE_STEP } from "./EQUINE_OBSTACLE_STEP";
 import type { IEquineObstacleObstacle } from "./IEquineObstacleObstacle";
 import type { IEquineObstacleSample } from "./IEquineObstacleSample";
+
+const TURN_X: (degrees: number) => IAutoMovieQuaternion =
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+const PROBE_FRAMES: readonly IAutoMovieTransform[] = [
+  AutoMovieEngineQuaternion.identity(),
+  TURN_X(-90),
+  TURN_X(90),
+].map((rotation: IAutoMovieQuaternion): IAutoMovieTransform => ({
+  rotation,
+  translation: { x: 0, y: 0, z: 0 },
+  scale: AutoMovieArchetypeFrame.UNIT,
+}));
 
 /**
  * The extra flight seconds that would lift every displayed part over every
@@ -40,14 +54,26 @@ export function shortfallEquineObstacle(
   sample: (t: number) => IEquineObstacleSample,
 ): number {
   const leg: IAutoMovieTransform = plan.at(plan.when(start)).placement;
+  const inverseRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    leg.rotation,
+  );
   const inverse: IAutoMovieTransform = {
-    rotation: AutoMovieEngineQuaternion.inverse(leg.rotation),
+    rotation: inverseRotation,
     translation: AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(leg.rotation),
+      inverseRotation,
       AutoMovieEngineVector3.scale(leg.translation, -1),
     ),
     scale: AutoMovieArchetypeFrame.UNIT,
   };
+  // Local to this single call: reuse each fixed part's prepared floor reader across time steps.
+  const floorByPart: Map<
+    string,
+    {
+      geometry: IAutoMovieGeometry;
+      cells: AutoMovieArchetypeConvexCell.Table | undefined;
+      read: (transform: IAutoMovieTransform | null) => number;
+    }
+  > = new Map();
   let extra: number = -Infinity;
   for (
     let at: number = takeoff + EQUINE_OBSTACLE_STEP;
@@ -66,27 +92,30 @@ export function shortfallEquineObstacle(
           : current.cells?.get(part.id)?.geometry !== part.geometry
       )
         continue;
-      const floor: (transform: IAutoMovieTransform | null) => number =
-        prepareQuadrupedRestFloor(part, current.cells);
-      const [low, rear, front]: readonly number[] = [
-        AutoMovieEngineQuaternion.identity(),
-        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
-        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
-      ].map((rotation: IAutoMovieQuaternion): number =>
-        floor(
-          AutoMovieArchetypeFrame.compose(
-            {
-              rotation,
-              translation: { x: 0, y: 0, z: 0 },
-              scale: AutoMovieArchetypeFrame.UNIT,
-            },
-            AutoMovieArchetypeFrame.compose(frame, part.transform!),
-          ),
-        ),
+      let entry = floorByPart.get(part.id);
+      if (entry === undefined || entry.geometry !== part.geometry || entry.cells !== current.cells) {
+        entry = {
+          geometry: part.geometry,
+          cells: current.cells,
+          read: prepareQuadrupedRestFloor(part, current.cells),
+        };
+        floorByPart.set(part.id, entry);
+      }
+      const floor: (transform: IAutoMovieTransform | null) => number = entry.read;
+      const placed: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
+        frame,
+        part.transform!,
+      );
+      const low: number = floor(placed);
+      const rear: number = floor(
+        AutoMovieArchetypeFrame.compose(PROBE_FRAMES[1]!, placed),
+      );
+      const front: number = floor(
+        AutoMovieArchetypeFrame.compose(PROBE_FRAMES[2]!, placed),
       );
       for (const obstacle of obstacles) {
-        const short: number = obstacle.top + clearance - low!;
-        if (-front! > obstacle.from - start && rear! < obstacle.to - start)
+        const short: number = obstacle.top + clearance - low;
+        if (-front > obstacle.from - start && rear < obstacle.to - start)
           extra = Math.max(
             extra,
             short / ((AutoMovieEngineGravity.STANDARD / 2) * (at - takeoff)),

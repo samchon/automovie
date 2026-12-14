@@ -7,9 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import type { IPassageSearchObstaclePlacement } from "./IPassageSearchObstaclePlacement";
 import { mitrePassageSearch } from "./mitrePassageSearch";
 
@@ -19,9 +20,9 @@ import { mitrePassageSearch } from "./mitrePassageSearch";
  */
 export function obstaclePassageArchetype(
   participant: AutoMovieArchetypePassage.IParticipant,
-): IAutoMovieCrowdAgent.IObstacle {
+): AutoMovieArchetype.IAdmission<IAutoMovieCrowdAgent.IObstacle> {
   if (participant.footprint.radius !== 0)
-    throw new AutoMovieArchetypeRefusal({
+    return refuseArchetypeOperation({
       kind: "parameter",
       archetype: participant.id,
       axis: "footprint.radius",
@@ -32,29 +33,32 @@ export function obstaclePassageArchetype(
       fix: "give the participant an outline that already holds its rounding",
     });
   return {
-    footprint: mitrePassageSearch(
-      AutoMovieEngineMath.prepareConvexHull2D()(
-        participant.footprint.outline.map(
-          (p: IAutoMovieVector3): IAutoMovieVector3 => ({
-            x: p.x,
-            y: 0,
-            z: p.z,
-          }),
+    success: true,
+    value: {
+      footprint: mitrePassageSearch(
+        AutoMovieEngineMath.prepareConvexHull2D()(
+          participant.footprint.outline.map(
+            (p: IAutoMovieVector3): IAutoMovieVector3 => ({
+              x: p.x,
+              y: 0,
+              z: p.z,
+            }),
+          ),
         ),
+        participant.margin,
       ),
-      participant.margin,
-    ),
-    motion: (seconds: number): IObstaclePlacement => {
-      const state: AutoMovieArchetypeTrajectory.IState =
-        participant.plan.at(seconds);
-      const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        state.placement.rotation,
-        { x: 0, y: 0, z: 1 },
-      );
-      return {
-        position: { ...state.placement.translation },
-        yaw: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI,
-      };
+      motion: (seconds: number): IObstaclePlacement => {
+        const state: AutoMovieArchetypeTrajectory.IState =
+          participant.plan.at(seconds);
+        const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          state.placement.rotation,
+          { x: 0, y: 0, z: 1 },
+        );
+        return {
+          position: { ...state.placement.translation },
+          yaw: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI,
+        };
+      },
     },
   };
 }

@@ -25,16 +25,12 @@ export function prepareEffectors(
   requested: readonly AutoMovieHumanoidBone[],
 ): (pose: IAutoMoviePose) => (IContactPoint | undefined)[] {
   const resolvePose: (pose: IAutoMoviePose) => IAutoMovieResolvedBone[] =
-    prepareResolvePose(skeleton, axes, frames, topology);
-  // The requested bones, by their indices.
-  const wanted: boolean[] = [];
-  for (const bone of requested) wanted[AutoMovieEngineBoneIndex[bone]] = true;
+    prepareResolvePose(skeleton, axes, frames, topology, requested);
   return (pose: IAutoMoviePose): (IContactPoint | undefined)[] => {
     const points: (IContactPoint | undefined)[] = [];
     for (const bone of resolvePose(pose)) {
       const index: number = AutoMovieEngineBoneIndex[bone.bone];
-      if (wanted[index] === true)
-        points[index] = { worldPosition: bone.worldPosition };
+      points[index] = { worldPosition: bone.worldPosition };
     }
     return points;
   };

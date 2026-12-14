@@ -29,6 +29,23 @@ import { assertDeepClose } from "../../test/motions/assertDeepClose";
  * @evidence contracts/development/testing.md#independent-expectations An outgoing control 13 from position 9 must scale its derivative by 1/4 to reach the bound 10.
  */
 describe("prepareHumanArmTrajectoryRateProjection", () => {
+  test("a stationary interval stays still between moving transports", (): void => {
+    const clock: number[] = [0, 1, 2, 3];
+    const positions: number[][] = [[0], [10], [10], [0]];
+    const rates: IHumanArmTrajectoryKnotRates = prepareHumanArmTrajectoryRateProjection({
+      times: clock, n: 4, open: false, free: [[0]], bounds: [[[-90, 90]]],
+      rest: [[0]], back: [[0]],
+    })([positions], {
+      velocities: [[[0], [3], [-3], [0]]],
+      accelerations: [[[0], [-2], [-2], [0]]],
+    });
+    const at: ReturnType<ReturnType<typeof prepareHumanArmKnotPositions>> = prepareHumanArmKnotPositions(clock)(
+      positions, rates.velocities[0]!, rates.accelerations[0]!,
+    );
+    for (const t of [1, 1.25, 1.5, 1.75, 2])
+      assertDeepClose(at(t).coordinates[0], 10, "the hold stays at its knot", Number.EPSILON);
+  });
+
   test("holds knot rates on a bound so the trajectory keeps the ranges between knots", () => {
     const scale: number = HUMAN_ARM_CHART_SCALE;
     const knots: Parameters<typeof prepareHumanArmTrajectoryRateProjection>[0] = {

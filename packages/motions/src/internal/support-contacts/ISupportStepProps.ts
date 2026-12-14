@@ -78,4 +78,10 @@ export interface ISupportStepProps {
    * The move's seconds.
    */
   move: number;
+
+  /**
+   * An earlier solved posture of the arriving stance's named preference,
+   * when this stance re-enters a posture already closed in the same plan.
+   */
+  repeated?: IAutoMovieMotionHumanPosture;
 }

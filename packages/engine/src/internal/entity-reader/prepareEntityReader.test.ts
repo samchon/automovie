@@ -112,4 +112,27 @@ describe("prepareEntityReader", (): void => {
     assert.throws((): unknown => reader.site("missing"), /no site missing/);
     assert.throws((): unknown => reader.segment("lower", 0.5, undefined), /0 children/);
   });
+
+  test("uses plan.root directly for root, fixed links, fixed sites, and fixed segments without calling plan.pose", (): void => {
+    let poseCalls: number = 0;
+    let rootCalls: number = 0;
+    const fastPlan: IAutoMovieMotionEntityPlan<"upper" | "lower"> = {
+      ...plan,
+      pose: (t: number) => {
+        ++poseCalls;
+        return plan.pose(t);
+      },
+      root: (t: number) => {
+        ++rootCalls;
+        return { position: { x: t, y: 0, z: 0 }, rotation: IDENTITY };
+      },
+    };
+    const reader = prepareEntityReader(fastPlan);
+    assert.deepEqual(reader.root(2).position, { x: 2, y: 0, z: 0 });
+    assert.deepEqual(reader.link("lower")(2).position, { x: 2, y: 0, z: 2 });
+    assert.deepEqual(reader.site("grip")(2).position, { x: 2, y: 0.5, z: 2 });
+    assert.deepEqual(reader.segment("upper", 0.5, undefined)(2).position, { x: 2, y: 0, z: 1 });
+    assert.equal(poseCalls, 0);
+    assert.equal(rootCalls, 4);
+  });
 });

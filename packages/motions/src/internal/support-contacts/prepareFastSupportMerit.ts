@@ -1,0 +1,419 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanJacobian,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { HUMAN_BODY_FIT_BAND } from "../body-fit/HUMAN_BODY_FIT_BAND";
+import { HUMAN_BODY_FIT_MM } from "../body-fit/HUMAN_BODY_FIT_MM";
+import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "../body-fit/HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
+import type { HumanFloorBearing } from "../body-fit/HumanFloorBearing";
+import type { IHumanBodyFitMeritEvaluation } from "../body-fit/IHumanBodyFitMeritEvaluation";
+import type { IHumanBodyFitMeritMerit } from "../body-fit/IHumanBodyFitMeritMerit";
+import type { IHumanBodyFitMeritMisses } from "../body-fit/IHumanBodyFitMeritMisses";
+import type { IHumanBodyFitRowsReading } from "../body-fit/IHumanBodyFitRowsReading";
+import type { IHumanFitPairsGap } from "../body-fit/pairs/IHumanFitPairsGap";
+import type { IHumanFitPairsPair } from "../body-fit/pairs/IHumanFitPairsPair";
+import { prepareHumanFitPairGap } from "../body-fit/pairs/prepareHumanFitPairGap";
+import { prepareBodyFloorShapes } from "../body-fit/prepareBodyFloorShapes";
+import { prepareHumanBodyFitLowest } from "../body-fit/prepareHumanBodyFitLowest";
+import { humanFitVariablesWeight } from "../body-fit/variables/humanFitVariablesWeight";
+import { prepareHumanFitVariablesWritten } from "../body-fit/variables/prepareHumanFitVariablesWritten";
+import type { ICandidate } from "../body-kinematics/prepare-human-floor-reading/ICandidate";
+import type { IOfBox } from "../body-kinematics/prepare-human-floor-reading/IOfBox";
+import type { IPad } from "../body-kinematics/prepare-human-floor-reading/IPad";
+import type { ITarget } from "../body-kinematics/prepare-human-floor-reading/ITarget";
+import { prepareHumanFitTargetsMisses } from "../fit-targets/prepareHumanFitTargetsMisses";
+import type { IHumanFloorReadingReading } from "../floor-support/IHumanFloorReadingReading";
+
+/**
+ * Prepare a fast active-segment floor merit for inner reduced-DOF LM steps.
+ *
+ * Reuses immutable per-body rest collider closures (`prepareBodyFloorShapes`)
+ * and evaluates only bearing segments plus segments within 25 cm of the floor
+ * at the seed (~6-10 segments instead of all 35). The caller validates the
+ * converged pose once against the full body-fit merit before admitting it.
+ */
+export function prepareFastSupportMerit(
+  body: IAutoMovieMotionHumanBody,
+  bodyShapes: ReturnType<typeof prepareBodyFloorShapes>,
+  variables: readonly IAutoMovieMotionHumanJacobian.IVariable[],
+  posture: IAutoMovieMotionHumanPosture,
+  targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[],
+  bearing: readonly HumanFloorBearing[],
+  pairs: readonly IHumanFitPairsPair[],
+  key: Float64Array,
+  price: number,
+  positionTolerance: number,
+  angleTolerance: number,
+  seedEvaluation?: IHumanBodyFitMeritEvaluation,
+): IHumanBodyFitMeritMerit {
+  const n: number = variables.length;
+  const BAND: number = Math.min(HUMAN_BODY_FIT_BAND, positionTolerance / 2);
+  const MM: number = HUMAN_BODY_FIT_MM;
+  const write: (x: Float64Array) => IAutoMovieMotionHumanPosture =
+    prepareHumanFitVariablesWritten(variables, posture);
+  const { resolve, posing, segments: allSegments } = bodyShapes;
+
+  const matches: readonly HumanFloorBearing[] = bearing.map(
+    (part: HumanFloorBearing): HumanFloorBearing =>
+      part instanceof RegExp ? new RegExp(part) : part,
+  );
+  const activeBones: Set<AutoMovieHumanoidBone> | undefined =
+    seedEvaluation === undefined ? undefined : new Set<AutoMovieHumanoidBone>();
+  if (activeBones !== undefined && seedEvaluation !== undefined) {
+    let minLow: number = Infinity;
+    for (let s: number = 0; s < seedEvaluation.r.lows.length; ++s)
+      if (seedEvaluation.r.lows[s]! < minLow) minLow = seedEvaluation.r.lows[s]!;
+    const threshold: number = Math.max(
+      0.25,
+      (Number.isFinite(minLow) ? minLow : 0) + 0.3,
+    );
+    for (let s: number = 0; s < seedEvaluation.r.lows.length; ++s)
+      if (seedEvaluation.r.lows[s]! <= threshold)
+        activeBones.add(seedEvaluation.r.owners[s]!);
+    for (const target of targets) activeBones.add(target.bone);
+  }
+
+  const members: number[][] = matches.map((): number[] => []);
+  const owners: AutoMovieHumanoidBone[] = [];
+  const activeSegments: Array<{
+    boneIndex: number;
+    bears: number[];
+    shapes: Array<{
+      index: number;
+      sphere: boolean;
+      transform: (typeof allSegments)[number]["shapes"][number]["transform"];
+      bounds: (typeof allSegments)[number]["shapes"][number]["bounds"];
+      candidates: (typeof allSegments)[number]["shapes"][number]["candidates"];
+    }>;
+  }> = [];
+
+  for (let s: number = 0; s < allSegments.length; ++s) {
+    const seg = allSegments[s]!;
+    const bears: number[] = [];
+    for (let k: number = 0; k < matches.length; ++k) {
+      const match: HumanFloorBearing = matches[k]!;
+      if (!(match instanceof RegExp)) {
+        if (match.includes(seg.bone)) bears.push(k);
+      } else {
+        match.lastIndex = 0;
+        if (match.test(seg.bone)) bears.push(k);
+      }
+    }
+    if (activeBones !== undefined && bears.length === 0 && !activeBones.has(seg.bone))
+      continue;
+    const shapes = seg.shapes.map((sh) => {
+      const index: number = owners.push(seg.bone) - 1;
+      for (const k of bears) members[k]!.push(index);
+      return { index, ...sh };
+    });
+    activeSegments.push({
+      boneIndex: AutoMovieEngineBoneIndex[seg.bone],
+      bears,
+      shapes,
+    });
+  }
+
+  const readTargets: readonly ITarget[] = targets.map(
+    ({ bone, point }): ITarget => ({
+      bone: AutoMovieEngineBoneIndex[bone],
+      point,
+    }),
+  );
+  const readCount: number = readTargets.length;
+  const pads: IPad[] = [];
+  if (members.length !== 0) {
+    for (const [target, { bone, point }] of targets.entries()) {
+      if (point === undefined || (bone !== "leftToes" && bone !== "rightToes"))
+        continue;
+      const socket: IAutoMovieVector3 =
+        bone === "leftToes"
+          ? body.surfaces.sockets.toeLeft.point
+          : body.surfaces.sockets.toeRight.point;
+      if (point.x !== socket.x || point.y !== socket.y || point.z !== socket.z)
+        continue;
+      const shape: number = owners.indexOf(bone);
+      const groups: number[] = members.flatMap(
+        (indices: number[], k: number): number[] =>
+          indices.includes(shape) ? [k] : [],
+      );
+      if (groups.length === 0) continue;
+      const owner: number = owners.push(bone) - 1;
+      for (const k of groups) members[k]!.push(owner);
+      pads.push({ target, owner, groups });
+    }
+  }
+  const ownerCount: number = owners.length;
+  const memberCount: number = members.length;
+  const lowestAt = prepareHumanBodyFitLowest(members);
+  const weights: readonly number[] = variables.map((v): number =>
+    humanFitVariablesWeight(v),
+  );
+  const goals = targets.map((target, k: number) => ({
+    misses: prepareHumanFitTargetsMisses(target, k),
+    required: target.required === true,
+    bounded: target.bound !== undefined,
+    pointCount: target.bound !== undefined ? 1 : (target.axes?.length ?? 3),
+    weight: target.required === true ? 1 : (target.price ?? price) / price,
+    tolerance:
+      target.required === true ? HUMAN_BODY_FIT_REQUIRED_TOLERANCE : positionTolerance,
+    angleTolerance:
+      target.required === true ? HUMAN_BODY_FIT_REQUIRED_TOLERANCE : angleTolerance,
+  }));
+  const gapsAt = pairs.map((pair: IHumanFitPairsPair) =>
+    prepareHumanFitPairGap(pair),
+  );
+
+  const scratchRotated: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const scratchCentre: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  let hullCx: number = 0;
+  let hullCy: number = 0;
+  let hullCz: number = 0;
+  let hullIndex: number = 0;
+  let hullHeights: number[] | undefined;
+  let hullSpots: IAutoMovieVector3[] | undefined;
+  let hullOf: number[] | undefined;
+  function collectHullPoint(point: IAutoMovieVector3): void {
+    point.x = hullCx + point.x;
+    point.y = hullCy + point.y;
+    point.z = hullCz + point.z;
+    hullHeights!.push(point.y);
+    hullSpots!.push(point);
+    hullOf!.push(hullIndex);
+  }
+
+  function floorAt(p: IAutoMovieMotionHumanPosture): IHumanFloorReadingReading {
+    const bones: IAutoMovieResolvedBones = posing(resolve(p).pose);
+    const lows: number[] = new Array<number>(ownerCount).fill(Infinity);
+    const heights: number[] = [];
+    const spots: IAutoMovieVector3[] = [];
+    const of: number[] = [];
+    const parts: number[] = new Array<number>(memberCount).fill(Infinity);
+    hullHeights = heights;
+    hullSpots = spots;
+    hullOf = of;
+    try {
+      for (let s: number = 0; s < activeSegments.length; ++s) {
+        const seg = activeSegments[s]!;
+        const bone = bones[seg.boneIndex]!;
+        const posePos: IAutoMovieVector3 = bone.worldPosition;
+        const poseRot: IAutoMovieQuaternion = bone.worldRotation;
+        const bears: readonly number[] = seg.bears;
+        const bearCount: number = bears.length;
+        const shapes = seg.shapes;
+        for (let j: number = 0; j < shapes.length; ++j) {
+          const { index, sphere, transform, bounds, candidates } = shapes[j]!;
+          AutoMovieEngineQuaternion.rotateVectorInto(
+            poseRot,
+            transform.position,
+            scratchRotated,
+          );
+          const cx: number = posePos.x + scratchRotated.x;
+          const cy: number = posePos.y + scratchRotated.y;
+          const cz: number = posePos.z + scratchRotated.z;
+          let centre: IAutoMovieVector3;
+          if (sphere) {
+            centre = { x: cx, y: cy, z: cz };
+          } else {
+            scratchCentre.x = cx;
+            scratchCentre.y = cy;
+            scratchCentre.z = cz;
+            centre = scratchCentre;
+          }
+          const rotation: IAutoMovieQuaternion =
+            AutoMovieEngineQuaternion.multiply(poseRot, transform.rotation);
+          let box: IOfBox;
+          if (candidates !== undefined) {
+            box = bounds(centre, rotation, undefined);
+            const supports: readonly ICandidate[] = candidates(
+              centre,
+              rotation,
+            );
+            for (let c: number = 0; c < supports.length; ++c) {
+              const cand: ICandidate = supports[c]!;
+              heights.push(cand.point.y - cand.lift);
+              spots.push(cand.point);
+              of.push(index);
+            }
+          } else {
+            hullCx = cx;
+            hullCy = cy;
+            hullCz = cz;
+            hullIndex = index;
+            box = bounds(centre, rotation, collectHullPoint);
+          }
+          const minY: number = box.min.y;
+          lows[index] = minY;
+          for (let b: number = 0; b < bearCount; ++b) {
+            const k: number = bears[b]!;
+            parts[k] = Math.min(parts[k]!, minY);
+          }
+        }
+      }
+    } finally {
+      hullHeights = undefined;
+      hullSpots = undefined;
+      hullOf = undefined;
+    }
+    const points: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(readCount);
+    const turns: IAutoMovieQuaternion[] = new Array<IAutoMovieQuaternion>(
+      readCount,
+    );
+    for (let i: number = 0; i < readCount; ++i) {
+      const target: ITarget = readTargets[i]!;
+      const at: IAutoMovieResolvedBone = bones[target.bone]!;
+      turns[i] = at.worldRotation;
+      if (target.point === undefined) {
+        points[i] = at.worldPosition;
+      } else {
+        const out: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+        AutoMovieEngineQuaternion.rotateVectorInto(
+          at.worldRotation,
+          target.point,
+          out,
+        );
+        out.x += at.worldPosition.x;
+        out.y += at.worldPosition.y;
+        out.z += at.worldPosition.z;
+        points[i] = out;
+      }
+    }
+    for (const { target, owner, groups } of pads) {
+      const pad: IAutoMovieVector3 = points[target]!;
+      spots.push(pad);
+      heights.push(pad.y);
+      of.push(owner);
+      lows[owner] = pad.y;
+      for (const k of groups) parts[k] = Math.min(parts[k]!, pad.y);
+    }
+    return {
+      parts,
+      members,
+      points,
+      turns,
+      lows,
+      owners,
+      heights,
+      spots,
+      of,
+      bones,
+    };
+  }
+
+  function beyond(miss: number): number {
+    return Math.max(0, miss - BAND);
+  }
+  function inside(d: number): boolean {
+    return d <= positionTolerance;
+  }
+  function all(values: readonly number[], test: (d: number) => boolean): boolean {
+    for (let i: number = 0; i < values.length; ++i)
+      if (!test(values[i]!)) return false;
+    return true;
+  }
+
+  return {
+    supportResidual: (x: Float64Array): number[] => {
+      const r: IHumanFloorReadingReading = floorAt(write(x));
+      const residual: number[] = [];
+      for (const goal of goals) residual.push(...goal.misses(r));
+      for (const gap of gapsAt)
+        residual.push(Math.min(0, gap(r.bones).distance));
+      const offset: number = residual.length;
+      for (const h of r.heights) residual.push(Math.min(0, h));
+      for (const i of lowestAt(r)) residual[offset + i] = r.heights[i]!;
+      return residual;
+    },
+    evaluate: (x: Float64Array): IHumanBodyFitMeritEvaluation => {
+      const written: IAutoMovieMotionHumanPosture = write(x);
+      const base: IHumanFloorReadingReading = floorAt(written);
+      const r: IHumanBodyFitRowsReading = {
+        ...base,
+        angles: [],
+        written,
+      };
+      const touching: number[] = lowestAt(r);
+      const gaps: readonly IHumanFitPairsGap[] = gapsAt.map(
+        (gap): IHumanFitPairsGap => gap(r.bones),
+      );
+      const floor: number[] = new Array<number>(r.heights.length);
+      for (let i: number = 0; i < r.heights.length; ++i) floor[i] = -r.heights[i]!;
+      for (let i: number = 0; i < touching.length; ++i) {
+        const c: number = touching[i]!;
+        floor[c] = Math.abs(r.heights[c]!);
+      }
+      const goalMisses: number[][] = goals.map((g) => g.misses(r));
+      const pairMisses: number[] = gaps.map((gap) => -gap.distance);
+      const m: IHumanBodyFitMeritMisses = {
+        floor,
+        balance: [],
+        goals: goalMisses,
+        angles: [],
+        centre: [],
+        pairs: pairMisses,
+      };
+      let pull: number = 0;
+      for (let i: number = 0; i < n; ++i)
+        pull += 0.5 * weights[i]! * (x[i]! - key[i]!) ** 2;
+      let violation: number = 0;
+      let greatest: number = 0;
+      for (let i: number = 0; i < floor.length; ++i) {
+        const t: number = beyond(floor[i]!);
+        violation += t;
+        if (t > greatest) greatest = t;
+      }
+      for (let i: number = 0; i < pairMisses.length; ++i) {
+        const t: number = beyond(pairMisses[i]!);
+        violation += t;
+        if (t > greatest) greatest = t;
+      }
+      for (let k: number = 0; k < goals.length; ++k) {
+        const g = goals[k]!;
+        const gm = goalMisses[k]!;
+        for (let j: number = 0; j < gm.length; ++j) {
+          const d: number = gm[j]!;
+          const t: number =
+            g.weight *
+            (g.bounded && j === 0
+              ? Math.max(0, d)
+              : g.required
+                ? Math.abs(d)
+                : beyond(Math.abs(d)));
+          violation += t;
+          if (t > greatest) greatest = t;
+        }
+      }
+      return {
+        objective: pull,
+        violation: violation * MM,
+        greatest: greatest * MM,
+        r,
+        misses: m,
+        touching,
+        gaps,
+      };
+    },
+    holds: (m: IHumanBodyFitMeritMisses): boolean =>
+      all(m.floor, inside) &&
+      all(m.pairs, inside) &&
+      goals.every(
+        ({ bounded, pointCount, tolerance, angleTolerance: turnTol }, k: number): boolean =>
+          m.goals[k]!.every((d: number, j: number): boolean =>
+            bounded && j === 0
+              ? d <= 0
+              : Math.abs(d) <= (j < pointCount ? tolerance : turnTol),
+          ),
+      ),
+  };
+}

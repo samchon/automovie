@@ -292,8 +292,11 @@ async function build(name: string): Promise<IAutoMovieRenderDrawScene> {
   if (resolved.pose !== "reference")
     return buildPoseMatrix(resolved.person, resolved.pose);
 
-  const figure: AutoMovieHumanCaptureFigure.IOutput =
-    AutoMovieHumanCaptureFigure.build({ name: name });
+  const built: ReturnType<typeof AutoMovieHumanCaptureFigure.build> =
+    AutoMovieHumanCaptureFigure.build({ name });
+  if (!built.success) for (const error of built.errors) console.error(error);
+  for (const warning of built.warnings ?? []) console.warn(warning);
+  const figure: AutoMovieHumanCaptureFigure.IOutput = built.value;
   const scene: THREE.Scene = new THREE.Scene();
   scene.background = new THREE.Color(0xeef1f5);
   scene.add(new THREE.AmbientLight(0xffffff, 0.6));

@@ -1,6 +1,8 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
@@ -46,9 +48,18 @@ export function shearConstructionPortHost(
     ...(host.domain === undefined
       ? {}
       : { domain: [host.domain[0] - low, host.domain[1] - high] }),
-    jet: (u: number, v: number): IAutoMovieSolidSurface.IJet => {
+    jet: (
+      u: number,
+      v: number,
+    ): IAutoMovieResult<
+      IAutoMovieSolidSurface.IJet,
+      IAutoMovieGeometryError,
+      null
+    > => {
       const [c, c1, c2]: [number, number, number] = offset(v);
-      const j: IAutoMovieSolidSurface.IJet = host.jet(u + c, v);
+      const sampled: ReturnType<typeof host.jet> = host.jet(u + c, v);
+      if (!sampled.success) return sampled;
+      const j: IAutoMovieSolidSurface.IJet = sampled.value;
       const vv: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
         [c1 * c1, j.uu],
         [2 * c1, j.uv],
@@ -56,25 +67,37 @@ export function shearConstructionPortHost(
         [c2, j.u],
       ]);
       return {
-        p: j.p,
-        u: j.u,
-        v: AutoMovieEngineSolidVector.combine([
-          [c1, j.u],
-          [1, j.v],
-        ]),
-        uu: j.uu,
-        uv: AutoMovieEngineSolidVector.combine([
-          [c1, j.uu],
-          [1, j.uv],
-        ]),
-        vv,
+        success: true,
+        value: {
+          p: j.p,
+          u: j.u,
+          v: AutoMovieEngineSolidVector.combine([
+            [c1, j.u],
+            [1, j.v],
+          ]),
+          uu: j.uu,
+          uv: AutoMovieEngineSolidVector.combine([
+            [c1, j.uu],
+            [1, j.uv],
+          ]),
+          vv,
+        },
       };
     },
-    point: (u: number, v: number): AutoMovieVector3Tuple => {
+    point: (
+      u: number,
+      v: number,
+    ): IAutoMovieResult<
+      AutoMovieVector3Tuple,
+      IAutoMovieGeometryError,
+      null
+    > => {
       const shifted: number = u + offset(v)[0];
-      return host.point === undefined
-        ? host.jet(shifted, v).p
-        : host.point(shifted, v);
+      if (host.point !== undefined) return host.point(shifted, v);
+      const sampled: ReturnType<typeof host.jet> = host.jet(shifted, v);
+      return sampled.success
+        ? { success: true, value: sampled.value.p }
+        : sampled;
     },
   };
   return {

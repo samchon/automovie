@@ -23,6 +23,7 @@ export function prepareOneFootRocker(
   target: IAutoMovieVector3,
   angles: readonly [number, number, number],
   heel: number,
+  toeClearance: number,
 ): (weight: number) => IOneFootRoll {
   const toes: AutoMovieHumanoidBone = `${side}Toes`;
   // The surface's ball rides the rear foot directly below the toe joint.
@@ -57,12 +58,15 @@ export function prepareOneFootRocker(
       target,
       AutoMovieEngineQuaternion.rotateVector(rotation, ball),
     );
-    // Counter-pitch keeps the toe's angle, but the raised heel also lowers
-    // the toe hinge relative to the planted ball. Restore that height along
-    // the toe tip's own arc. Posture assembly applies the actual joint range.
+    // Perry and Burnfield, Gait Analysis, forefoot rocker. Once the
+    // proximal toe bears, the hinge cannot descend through the floor.
+    // Keep the ball's horizontal anchor and articulate the tip only for
+    // the remaining height change. The support checks the ball's travel.
     const drop: number = hingeHeight - AutoMovieEngineQuaternion.rotateVector(rotation, hinge).y;
+    const lift: number = jointed ? Math.max(0, drop - toeClearance) : 0;
+    ankle.y += lift;
     const bend: number = jointed
-      ? bendSign * (Math.asin(Math.max(-1, Math.min(1, (tipHeight + drop) / tipRadius))) - entryAngle)
+      ? bendSign * (Math.asin(Math.max(-1, Math.min(1, (tipHeight + drop - lift) / tipRadius))) - entryAngle)
       : 0;
     const flexion: number = jointed
       ? angles[0] + pitch + (bend * 180) / Math.PI

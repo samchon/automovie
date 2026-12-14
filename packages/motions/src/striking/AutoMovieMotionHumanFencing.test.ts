@@ -17,9 +17,12 @@ import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanFencing,
   AutoMovieMotionHumanObject,
+  AutoMovieMotionHumanStrike,
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
 /** A point at chest height 1.6 m ahead, within a lunge's reach. */
 const CHEST: IAutoMovieMotionTarget = { kind: "point", frame: "world", at: { x: 0, y: 1.3, z: 1.6 } };
@@ -29,7 +32,7 @@ async function fencer<P extends object>(params: P): Promise<IAutoMovieMotionHuma
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const sword: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "sword",
-    AutoMovieArchetypeSword.create({ kind: "armingSword" }),
+    requireArchetypeFixture(AutoMovieArchetypeSword.create({ kind: "armingSword" })),
     { at: { x: -0.25, y: 0.9, z: 0.2 }, yaw: 0, fixed: false },
   );
   return motionActionContext(body, params, {
@@ -81,7 +84,7 @@ describe("AutoMovieMotionHumanFencing", () => {
   test("the roof guard holds the hand above the shoulder and the fool below", async () => {
     const rise = async (guard: "high" | "low"): Promise<number> => {
       const context = await fencer({ blade: "sword", guard });
-      const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFencing.guard(context);
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFencing.guard(context));
       const set: IAutoMovieResolvedBones = sampler(context, plan)(plan.end);
       return joint(set, "rightHand").y - joint(set, "rightUpperArm").y;
     };
@@ -89,13 +92,12 @@ describe("AutoMovieMotionHumanFencing", () => {
     assert.ok((await rise("low")) < -0.2, "Alber low");
   });
 
-  // Skipped until #4994 fixes the motion it measures.
-  test.skip("a cut winds from its authored side", async () => {
+  test("a cut winds from its authored side", async () => {
     // The wrist's x at its most outward before the decisive instant: the
     // sword side is the right, -X.
     const wound = async (from: "forehand" | "backhand"): Promise<{ wrist: number; shoulder: number }> => {
       const context = await fencer({ blade: "sword", target: CHEST, from });
-      const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFencing.cut(context);
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFencing.cut(context));
       const sample = sampler(context, plan);
       const end: number = decisive(plan);
       const xs: number[] = Array.from({ length: 21 }, (_, i: number) => joint(sample((end * i) / 20), "rightHand").x);
@@ -109,22 +111,114 @@ describe("AutoMovieMotionHumanFencing", () => {
     assert.ok((await wound("backhand")).wrist > 0, "the backhand cut winds across to the midline's other side");
   });
 
-  // Skipped until #4994 fixes the motion it measures.
-  test.skip("a feint ends before the full cut", async () => {
-    const full = AutoMovieMotionHumanFencing.cut(await fencer({ blade: "sword", target: CHEST }));
-    const feint = AutoMovieMotionHumanFencing.cut(await fencer({ blade: "sword", target: CHEST, feint: 0.5 }));
+  test("a feint ends before the full cut", async () => {
+    const full = requireMotionValue(AutoMovieMotionHumanFencing.cut(await fencer({ blade: "sword", target: CHEST })));
+    const feint = requireMotionValue(AutoMovieMotionHumanFencing.cut(await fencer({ blade: "sword", target: CHEST, feint: 0.5 })));
     assert.ok(feint.end < full.end, `the feint ends at ${feint.end}, before ${full.end}`);
   });
 
-  // Skipped until #4994 fixes the motion it measures.
-  test.skip("a thrust carries the sword hand forward", async () => {
+  test("a thrust carries the sword hand forward", async () => {
     const context = await fencer({ blade: "sword", target: CHEST });
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFencing.thrust(context);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFencing.thrust(context));
     const sample = sampler(context, plan);
     const entry: IAutoMovieResolvedBones = sample(0);
     const forearm: number = Math.hypot(
       ...(["x", "y", "z"] as const).map((k) => joint(entry, "rightLowerArm")[k] - joint(entry, "rightHand")[k]),
     );
     assert.ok(joint(sample(decisive(plan)), "rightHand").z - joint(entry, "rightHand").z > forearm, "the hand goes forward more than a forearm");
+  });
+
+  test("chained guard -> parry -> thrust -> guard stays in active guard without attention-pose regression", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const sword: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+      "sword",
+      requireArchetypeFixture(AutoMovieArchetypeSword.create({ kind: "armingSword" })),
+      { at: { x: -0.25, y: 0.9, z: 0.2 }, yaw: 0, fixed: false },
+    );
+    const opening = motionActionContext(body, { blade: "sword", guard: "high" as const, duration: 0.8 }, {
+      props: [sword],
+      holds: { right: sword.subject },
+      carried: { right: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+    });
+    const neutralHandY: number = joint(motionActionContext.prepareDisplay(body)(opening.entry.posture).bones, "rightHand").y;
+    const guardHigh: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFencing.guard(opening));
+    const guardRead = AutoMovieMotionHumanEvaluator.prepareRead(body, guardHigh);
+    const display = motionActionContext.prepareDisplay(body);
+    const guardEndPosture = guardRead(guardHigh.end, [], undefined, opening.entry.posture);
+    const guardEndBones: IAutoMovieResolvedBones = display(guardEndPosture).bones;
+    assert.ok(
+      joint(guardEndBones, "rightHand").y > joint(guardEndBones, "rightUpperArm").y + 0.15,
+      "guard holds its raised posture right to end without dropping to neutral",
+    );
+
+    // Chain guard("high") -> Strike.parry -> Fencing.thrust -> guard("ox")
+    // feeding each action's closing posture and pose into the next beat,
+    // cutting at each beat's decisive `stroke` (matching combat `.until(stroke)`).
+    const stepFrom = <P extends object>(
+      posture: typeof opening.entry.posture,
+      params: P,
+    ): IAutoMovieMotionHumanActionContext<P> =>
+      motionActionContext(body, params, {
+        posture,
+        pose: display(posture).pose,
+        props: [sword],
+        holds: { right: sword.subject },
+        carried: { right: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+      });
+    const strokeTime = (plan: IAutoMovieMotionHumanPrepared): number =>
+      plan.events.find(({ name }) => name === "stroke")?.time ?? plan.end;
+    const minYOver = (
+      plan: IAutoMovieMotionHumanPrepared,
+      entryPosture: typeof opening.entry.posture,
+      until: number,
+    ): { minY: number; exitPosture: typeof opening.entry.posture } => {
+      const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+      let minY: number = Infinity;
+      for (let i: number = 0; i <= 8; i++) {
+        const p = read((until * i) / 8, [], undefined, entryPosture);
+        minY = Math.min(minY, joint(display(p).bones, "rightHand").y);
+      }
+      return { minY, exitPosture: read(until, [], undefined, entryPosture) };
+    };
+
+    const parryCtx = stepFrom(guardEndPosture, { blade: "sword", line: "highOutside" as const });
+    const parryPlan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanStrike.parry(parryCtx));
+    const afterParry = minYOver(parryPlan, guardEndPosture, strokeTime(parryPlan));
+
+    const thrustCtx = stepFrom(afterParry.exitPosture, { blade: "sword", target: CHEST });
+    const thrustPlan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFencing.thrust(thrustCtx));
+    const afterThrust = minYOver(thrustPlan, afterParry.exitPosture, strokeTime(thrustPlan));
+
+    const resetCtx = stepFrom(afterThrust.exitPosture, { blade: "sword", guard: "ox" as const, duration: 0.8 });
+    const resetPlan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFencing.guard(resetCtx));
+    const afterReset = minYOver(resetPlan, afterThrust.exitPosture, resetPlan.end);
+
+    const minHandY: number = Math.min(afterParry.minY, afterThrust.minY, afterReset.minY);
+    assert.ok(
+      minHandY > neutralHandY + 0.15,
+      `chained combat sword hand stayed above neutral attention (${minHandY.toFixed(3)} m vs neutral ${neutralHandY.toFixed(3)} m)`,
+    );
+  });
+
+  test("two-handed thrust recovers along its on-guard line instead of dropping to the lowered carry hold", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const longsword: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+      "longsword",
+      requireArchetypeFixture(AutoMovieArchetypeSword.create({ kind: "longsword" })),
+      { at: { x: -0.25, y: 0.9, z: 0.2 }, yaw: 0, fixed: false },
+    );
+    const context = motionActionContext(body, { blade: "longsword", target: CHEST }, {
+      props: [longsword],
+      holds: { right: longsword.subject },
+      carried: { right: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+    });
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFencing.thrust(context));
+    const sample = sampler(context, plan);
+    const entryY: number = joint(sample(0), "rightHand").y;
+    const endY: number = joint(sample(plan.end), "rightHand").y;
+    assert.ok(
+      endY > entryY + 0.15,
+      `two-handed thrust recovered on guard at ${endY.toFixed(3)} m, above entry hip hold ${entryY.toFixed(3)} m`,
+    );
   });
 });

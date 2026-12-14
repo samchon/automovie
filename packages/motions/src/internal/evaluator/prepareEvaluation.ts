@@ -16,7 +16,7 @@ export function prepareEvaluation(
   motion: IAutoMovieMotionHumanPrepared,
   still: boolean,
   terminal?: number,
-): Sample {
+): Read {
   const steps: readonly IStep[] = prepareSteps(body, motion, still, terminal);
   const coupled: boolean = steps.some(
     (step: IStep): boolean => step.dependencies !== undefined,
@@ -36,9 +36,14 @@ export function prepareEvaluation(
       laid: [],
       closed: [],
     };
-    if (channels !== undefined && coupled) {
-      for (const { lay } of projectedSteps(steps, t, channels))
-        read = lay(read, t, inputs, near);
+    if (typeof inputs === "function" || (channels !== undefined && coupled)) {
+      const selected: readonly IStep[] = channels !== undefined && coupled
+        ? projectedSteps(steps, t, channels)
+        : steps.filter((step: IStep): boolean => step.reads(t, channels));
+      const frames: Inputs = typeof inputs === "function"
+        ? inputs(selected)
+        : inputs;
+      for (const { lay } of selected) read = lay(read, t, frames, near);
     } else {
       for (const { reads, lay } of steps)
         if (reads(t, channels)) read = lay(read, t, inputs, near);
@@ -46,3 +51,12 @@ export function prepareEvaluation(
     return { posture: read.posture, closed: read.closed };
   };
 }
+type Inputs = Parameters<Sample>[1];
+
+type Read = (
+  t: number,
+  inputs: Inputs | ((selected: readonly IStep[]) => Inputs),
+  channels?: Parameters<Sample>[2],
+  beneath?: Parameters<Sample>[3],
+  near?: Parameters<Sample>[4],
+) => IHumanEvaluated;

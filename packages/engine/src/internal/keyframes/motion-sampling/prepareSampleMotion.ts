@@ -11,8 +11,8 @@ import { prepareReadMotion } from "./prepareReadMotion";
 /**
  * Prepare caller-admitted clinical motion by seconds, using clamped or looping
  * clip time and the outgoing segment's easing. Ordered keyframes and valid
- * pose/easing data are validateMotion's premise. End samples shallowly share
- * frame data; interior samples interpolate joints, roots and expressions,
+ * pose/easing data are validateMotion's premise. Samples at keys shallowly share
+ * frame data. Between keys, interpolate joints, roots, compression and expressions,
  * treating unauthored values as neutral. A caller-owned cursor makes
  * frame-ordered reads constant-time.
  */
@@ -23,5 +23,6 @@ export function prepareSampleMotion(
     motion,
     prepareMotionSample(motion),
     prepareInterpolateKeys(motion),
+    "snapshot",
   );
 }

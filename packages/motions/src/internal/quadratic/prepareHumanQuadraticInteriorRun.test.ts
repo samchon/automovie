@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
@@ -96,6 +97,45 @@ function makeStart(
 }
 
 describe("prepareHumanQuadraticInteriorRun", () => {
+  test("prepares the column order once across repeated directions and a change of row pattern", () => {
+    // Project (2, 2, 2) onto x+y <= 1 and x+z <= 1. Both multipliers
+    // are one at (0, 1, 1), where the remaining constraints are slack.
+    const scope: ReturnType<typeof buildScope> = buildScope({
+      n: 3,
+      band: 2,
+      p: [Float64Array.of(1, 0, 0), Float64Array.of(1, 0), Float64Array.of(1)],
+      q: Float64Array.of(-2, -2, -2),
+      rows: [
+        { index: [0, 1], coef: [1, 1], l: -Infinity, u: 1 },
+        { index: [0, 1], coef: [2, -1], l: -2, u: Infinity },
+        { index: [0, 1], coef: [1, 2], l: -3, u: 3, weight: 1 },
+        { index: [0, 1], coef: [-1, 1], l: -Infinity, u: 2 },
+        { index: [0, 1], coef: [-1, 2], l: -Infinity, u: 3 },
+        { index: [0, 1], coef: [2, 1], l: -Infinity, u: 3 },
+        { index: [0, 1], coef: [1, -1], l: -Infinity, u: 3 },
+        { index: [0, 2], coef: [1, 1], l: -Infinity, u: 1 },
+      ],
+    });
+    let reads: number = 0;
+    scope.s.ordered = new Proxy(scope.s.ordered, {
+      get(target: Uint8Array, key: string | symbol): unknown {
+        ++reads;
+        return Reflect.get(target, key);
+      },
+    });
+    const run: ReturnType<typeof prepareHumanQuadraticInteriorRun> =
+      prepareHumanQuadraticInteriorRun(scope);
+    reads = 0;
+    for (const shift of [0, -5]) {
+      const result: ReturnType<typeof run> = run(makeStart(scope, shift, 1));
+      assert.ok(result.converged && result.state !== undefined);
+      // The interior solver's accepted relative residual is 1e-6.
+      for (const [i, expected] of [0, 1, 1].entries())
+        assert.ok(nclose(result.state.x[i]!, expected, 1e-6));
+    }
+    assert.equal(reads, 0, "Newton steps must reuse the prepared row order");
+  });
+
   test("solves coupled fixed, equality, hard, soft and unordered rows and isolates preallocated scratch across repeated and diverged runs", () => {
     // 4-variable banded QP exercising:
     // - row 0: fixed singleton equality x0 = 0.5

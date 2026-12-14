@@ -17,7 +17,7 @@ export type IAutoMovieMotionHumanLogRoll =
 
 /** Companion types of {@link IAutoMovieMotionHumanLogRoll}. */
 export namespace IAutoMovieMotionHumanLogRoll {
-  /** The clock and parts to pass to `AutoMovieMotionHumanAuthoring.prepare`. */
+  /** The clock and parts to pass to `AutoMovieMotionHumanAuthoring.prepareResult`. */
   export interface IPrepared {
     /** `rolling` at the start, `rolled` and `settled` at the end. */
     phases: IAutoMovieMotionHumanPhases<string>;

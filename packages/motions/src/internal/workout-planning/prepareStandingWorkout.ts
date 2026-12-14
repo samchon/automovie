@@ -5,18 +5,20 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPose,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IStandingWorkoutRow } from "./standing-workout/IStandingWorkoutRow";
 import { STANDING_WORKOUT_CUTS } from "./standing-workout/STANDING_WORKOUT_CUTS";
 import { STANDING_WORKOUT_ROWS } from "./standing-workout/STANDING_WORKOUT_ROWS";
@@ -27,12 +29,19 @@ import { varyStandingWorkoutSteps } from "./standing-workout/varyStandingWorkout
 /** Bind the standing repetition and any carried load to the workout clock. */
 export function prepareStandingWorkout(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWorkout.IStanding | AutoMovieMotionHumanWorkout.ILoaded>,
-): IAutoMovieMotionHumanPrepared {
-  AutoMovieMotionHumanEntry.base(context, ["standing"]);
-  AutoMovieMotionHumanEntry.planted(context);
+): ReturnType<typeof prepareHumanSupportedAction> {
+  const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
+    context,
+    ["standing"],
+  );
+  if (!standing.success) return standing;
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
+    context,
+  );
+  if (!planted.success) return planted;
   const { params, entry }: typeof context = context;
   const row: IStandingWorkoutRow = STANDING_WORKOUT_ROWS[params.kind];
-  const { phases, keys }: IAutoMovieMotionHumanPhases.IRepeated<IAutoMovieMotionHumanExerciseKey.IKey> =
+  const repeated: ReturnType<typeof AutoMovieMotionHumanPhases.repeat<IAutoMovieMotionHumanExerciseKey.IKey>> =
     AutoMovieMotionHumanPhases.repeat(context, {
       enter: { name: "enter", length: row.approach },
       ...(row.approach === 0 ? {} : { first: row.first }),
@@ -48,9 +57,11 @@ export function prepareStandingWorkout(
           }),
       manner: params.manner,
     });
-  const load: readonly IAutoMovieMotionHumanPreparedPart[] = params.load !== undefined
+  if (!repeated.success) return repeated;
+  const { phases, keys }: IAutoMovieMotionHumanPhases.IRepeated<IAutoMovieMotionHumanExerciseKey.IKey> = repeated.value;
+  const load: readonly ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry<string>>[] = params.load !== undefined
     ? [
-        AutoMovieMotionHumanCustody.carry(context, {
+        AutoMovieMotionHumanCustody.prepareCarry(context, {
           phases,
           prop: params.load.prop,
           sides: [params.load.hand ?? "right"],
@@ -60,16 +71,17 @@ export function prepareStandingWorkout(
       ]
     : [];
   if (row.feet !== undefined)
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
+    return withContactWarnings(prepareHumanSupportedAction(
+      context,
       phases,
-      base: AutoMovieMotionHumanBase.support(context, {
+      AutoMovieMotionHumanBase.support(context, {
         phases,
         contacts: row.feet.map(
           (side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.ISupportContact<string> =>
             AutoMovieMotionHumanFoot.entryContact(context, side, row.point),
         ),
         keys: keys.map(
-          ({ time, value }): IAutoMovieMotionHumanBase.ISupportKey<string> => ({
+          ({ time, value }: IAutoMovieMotionHumanPhases.IRepeatedKey<IAutoMovieMotionHumanExerciseKey.IKey>): IAutoMovieMotionHumanBase.ISupportKey<string> => ({
             time,
             posture: value,
             stop: true,
@@ -78,10 +90,14 @@ export function prepareStandingWorkout(
         balance: "free",
         ends: "standing",
       }),
-      parts: load,
-      interrupts: STANDING_WORKOUT_CUTS,
-    });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+      (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases,
+        base,
+        parts: load,
+        interrupts: STANDING_WORKOUT_CUTS,
+      }),
+    ), repeated);
+  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
@@ -105,5 +121,5 @@ export function prepareStandingWorkout(
       ...load,
     ],
     interrupts: STANDING_WORKOUT_CUTS,
-  });
+  }), repeated);
 }

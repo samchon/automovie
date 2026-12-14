@@ -4,9 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 
 /** The point an end is at, in a pose. */
 export function locateSpanArchetype(
@@ -14,13 +15,21 @@ export function locateSpanArchetype(
   end: AutoMovieArchetypeSpan.IEnd,
   parts: readonly IAutoMovieModelPart[],
   affordances: readonly IAutoMovieAffordance[],
-): IAutoMovieVector3 {
+  partIndices?: ReadonlyMap<string, number>,
+  affordanceIndices?: ReadonlyMap<string, number>,
+): AutoMovieArchetype.IAdmission<IAutoMovieVector3> {
   if (end.affordance !== undefined) {
-    const found: IAutoMovieAffordance | undefined = affordances.find(
-      (a: IAutoMovieAffordance): boolean => a.id === end.affordance,
-    );
+    const hinted: number | undefined = affordanceIndices?.get(end.affordance);
+    const candidate: IAutoMovieAffordance | undefined =
+      hinted === undefined ? undefined : affordances[hinted];
+    const found: IAutoMovieAffordance | undefined =
+      candidate !== undefined && candidate.id === end.affordance
+        ? candidate
+        : affordances.find(
+            (a: IAutoMovieAffordance): boolean => a.id === end.affordance,
+          );
     if (found === undefined)
-      throw new AutoMovieArchetypeRefusal({
+      return refuseArchetypeOperation({
         kind: "affordance",
         archetype,
         axis: "span",
@@ -32,13 +41,17 @@ export function locateSpanArchetype(
         reason: `a span ends at "${end.affordance}", which the model does not declare`,
         fix: "end the span at an affordance the model declares",
       });
-    return { ...found.frame.translation };
+    return { success: true, value: { ...found.frame.translation } };
   }
-  const part: IAutoMovieModelPart | undefined = parts.find(
-    (p: IAutoMovieModelPart): boolean => p.id === end.part,
-  );
+  const hintedPart: number | undefined = partIndices?.get(end.part);
+  const candidatePart: IAutoMovieModelPart | undefined =
+    hintedPart === undefined ? undefined : parts[hintedPart];
+  const part: IAutoMovieModelPart | undefined =
+    candidatePart !== undefined && candidatePart.id === end.part
+      ? candidatePart
+      : parts.find((p: IAutoMovieModelPart): boolean => p.id === end.part);
   if (part === undefined)
-    throw new AutoMovieArchetypeRefusal({
+    return refuseArchetypeOperation({
       kind: "parameter",
       archetype,
       axis: "span",
@@ -50,8 +63,9 @@ export function locateSpanArchetype(
       reason: `a span ends on the part "${end.part}", which the model does not have`,
       fix: "end the span on a part the model has",
     });
-  return AutoMovieArchetypeFrame.point(
+  const value: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(
     part.transform ?? AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 }),
     end.at,
   );
+  return { success: true, value };
 }

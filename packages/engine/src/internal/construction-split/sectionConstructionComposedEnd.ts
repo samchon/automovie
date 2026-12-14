@@ -2,12 +2,13 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionComposedEnd,
   IAutoMovieConstructionSkinCut,
+  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
-import type { ISectionConstructionComposedEndAtResult } from "./ISectionConstructionComposedEndAtResult";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 
 export function sectionConstructionComposedEnd(
   name: string,
@@ -15,41 +16,47 @@ export function sectionConstructionComposedEnd(
   cut: IAutoMovieConstructionSkinCut.ICut,
   into: 1 | -1,
   samples: number,
-): IAutoMovieResult<IAutoMovieConstructionComposedEnd.ISection> {
+): IAutoMovieResult<IAutoMovieConstructionComposedEnd.ISection, IAutoMovieGeometryError, null> {
   let sum: AutoMovieVector3Tuple = [0, 0, 0];
   for (let k: number = 0; k < samples; ++k) {
     const psi: number = (2 * Math.PI * k) / samples;
-    const along: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
-      surface.jet(cut.at(psi)[0], psi).u,
-    );
+    const root = cut.at(psi);
+    if (!root.success) return root;
+    const sampled = surface.jet(root.value.station, psi);
+    if (!sampled.success) return sampled;
+    const along = AutoMovieEngineSolidVector.unit(sampled.value.u);
     if (along !== null) sum = AutoMovieEngineSolidVector.add(sum, AutoMovieEngineSolidVector.scale(along, into));
   }
   const axis: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
     sum,
   );
   if (axis === null)
-    return {
-      success: false,
-      reason: `the stations of ${name} have no mean direction across its section`,
-    };
+    return refuseGeometry("construction", `the stations of ${name} have no mean direction across its section`);
   const section: IAutoMovieConstructionComposedEnd.ISection = {
     name,
     axis,
-    at: (psi: number): ISectionConstructionComposedEndAtResult => {
-      const [u, slope, bend]: [number, number, number] = cut.at(psi);
-      const j: IAutoMovieSolidSurface.IJet = surface.jet(u, psi);
+    at(psi: number): ReturnType<IAutoMovieConstructionComposedEnd.ISection["at"]> {
+      const root = cut.at(psi);
+      if (!root.success) return root;
+      const { station, first: slope, second: bend } = root.value;
+      const sampled = surface.jet(station, psi);
+      if (!sampled.success) return sampled;
+      const j: IAutoMovieSolidSurface.IJet = sampled.value;
       return {
-        point: [j.p[0], j.p[1], j.p[2]],
-        first: AutoMovieEngineSolidVector.add(
-          AutoMovieEngineSolidVector.scale(j.u, slope),
-          j.v,
-        ),
-        second: AutoMovieEngineSolidVector.combine([
-          [slope * slope, j.uu],
-          [2 * slope, j.uv],
-          [1, j.vv],
-          [bend, j.u],
-        ]),
+        ...sampled,
+        value: {
+          point: j.p,
+          first: AutoMovieEngineSolidVector.add(
+            AutoMovieEngineSolidVector.scale(j.u, slope),
+            j.v,
+          ),
+          second: AutoMovieEngineSolidVector.combine([
+            [slope * slope, j.uu],
+            [2 * slope, j.uv],
+            [1, j.vv],
+            [bend, j.u],
+          ]),
+        },
       };
     },
   };

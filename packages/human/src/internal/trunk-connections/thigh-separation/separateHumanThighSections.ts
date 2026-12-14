@@ -9,6 +9,8 @@ import type {
 
 import { AutoMovieHumanNativeScaleProfile as Profile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
 import { AutoMovieHumanNativeSourceLaw } from "../../../generation/AutoMovieHumanNativeSourceLaw";
+import { humanCalibratedSection } from "../../result/humanCalibratedSection";
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import type { IHumanThighSeparationParams } from "./IHumanThighSeparationParams";
 import { humanSmoothPositiveJet } from "./humanSmoothPositiveJet";
 
@@ -52,7 +54,7 @@ export function separateHumanThighSections(
     throw new Error("thigh separation refinementTolerance must be positive");
 
   const read: IAutoMovieLoftViewFullSource.IReader =
-    AutoMovieEngineLoftViewFullSource.create(left);
+    humanCalibratedValue(AutoMovieEngineLoftViewFullSource.create(left));
   const stations: number[] = left.side.positive.knots
     .map(({ station }: IAutoMovieViewPart.IKnot): number => station)
     .filter((s: number): boolean => s >= read.domain[0] && s <= kneeStation);
@@ -114,7 +116,9 @@ function measureMedialSupport(
 ): number {
   const count: number = params.angularSamples;
   const step: number = (2 * Math.PI) / count;
-  const point: (phase: number) => readonly number[] = source.pointAt(station);
+  const point: (phase: number) => readonly number[] = humanCalibratedSection(
+    source.pointAt(station),
+  );
   function at(phase: number): number {
     return point(phase)[2]!;
   }

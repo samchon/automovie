@@ -13,18 +13,19 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanFace } from "../../everyday/AutoMovieMotionHumanFace";
 import { ROWS as HAND_TO_FACE_ROWS } from "../../internal/held-prop/hand-to-face/ROWS";
 import { HUMAN_TOUCH_FORM_FORMS } from "../../internal/touch-placement/HUMAN_TOUCH_FORM_FORMS";
 import { prepareHumanTouchEffectorAxis } from "../../internal/touch-placement/prepareHumanTouchEffectorAxis";
 import { prepareHumanTouchEffectorPad } from "../../internal/touch-placement/prepareHumanTouchEffectorPad";
 import { prepareHumanTouchEffectorPoint } from "../../internal/touch-placement/prepareHumanTouchEffectorPoint";
-import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 
 /*
  * Capture cases of the hand-to-face tasks on the polygon man, one per task,
@@ -72,8 +73,8 @@ export function* handToFaceCases(
           body,
           AutoMovieMotionHumanChain.subject("a").play({
             name: "handToFace",
-            params: { kind: task },
-            template: () => { throw new Error("Hand-to-face capture requires a prepared hand-to-face template."); },
+            params: { kind: task, hand: "right" },
+            template: AutoMovieMotionHumanFace.handToFace,
           }),
         );
       } catch (error) {
@@ -242,7 +243,7 @@ function perform(
   body: IAutoMovieMotionHumanBody,
   chain: AutoMovieMotionHumanChain,
 ): IAutoMovieMotionHumanPerformance.IView {
-  return new AutoMovieMotionHumanPerformance({
+  return requireCapturePerformance({
     seed: "hand-face",
     performers: [
       {

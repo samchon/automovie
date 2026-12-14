@@ -1,45 +1,43 @@
+import type { IAutoMovieMotionError } from "@automovie/interface";
+
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { prepareSeed } from "../clearance/human-arm-seed/prepareSeed";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
-import type { ISolved as IHumanArmTrajectorySolved } from "../human-arm-trajectory/ISolved";
+import type { IEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 import { windowHumanArmTrajectoryContext } from "../kinematics/windowHumanArmTrajectoryContext";
 import { prepareOptimise } from "../timing/human-arm-optimiser/prepareOptimise";
 import type { IAdmittedHumanArmTrajectory } from "./IAdmittedHumanArmTrajectory";
-import type { prepareHumanArmTrajectorySolved } from "./prepareHumanArmTrajectorySolved";
+import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
 
 /**
- * Repair interior defects on the laid trajectory's own frame grid. The ends of
+ * Repair interior obstructions on the laid trajectory's own stations. The ends of
  * each repair keep their original coordinates and their neighbours beyond
- * them. Every frame of a candidate is admitted again on the original grid,
- * including the joins and the law's pace.
+ * them. Check all joins on the original grid. A clear path can still need
+ * retiming outside the repaired window, so return its full pace reading.
  *
  * Parameter fine: The action's geometry on the trajectory's frame grid.
  * Parameter trajectory: The laid trajectory the model refused, with its
  *   reading.
- * Parameter tracked: The trajectory with its prescribed holds tracked, where
- *   tracking moved any frame; its frames seed the widest attempt.
- * Parameter solvedAt: The plan on that grid, at every frame's coordinates.
- * Returns: The plan; none where a defect sits at an end, the windows cover
- *   half the grid or more, or no margin's repair is admitted.
+ * Parameter pace: Include speeding intervals when the layout is free to change.
+ * Returns: The repaired path when all placement constraints hold.
  */
 export function repairHumanArmTrajectory(
   fine: IHumanArmTrajectoryModelContext,
   trajectory: IAdmittedHumanArmTrajectory,
-  tracked: number[][][] | undefined,
-  solvedAt: ReturnType<typeof prepareHumanArmTrajectorySolved>,
-): IHumanArmTrajectorySolved | undefined {
-  const failed: readonly boolean[] | undefined =
-    trajectory.read.evaluation?.failing;
-  if (failed === undefined || fine.still || failed[0] || failed[fine.n - 1])
-    return undefined;
+  pace: boolean = false,
+): IRepairOutcome {
+  const evaluation: IEvaluation | undefined = trajectory.read.evaluation;
+  if (evaluation === undefined || fine.still || fine.n < 3) return {};
+  const failed: readonly boolean[] =
+    pace ? evaluation.failing : evaluation.obstructed;
+  let quadratic: IAutoMovieMotionError.IQuadraticTermination | undefined;
 
   type IWindow = { from: number; to: number };
-  // Start with two frames around a defect, leaving a movable neighbour
-  // before the fixed join. A distinct tracked branch can start a wider
-  // final attempt with enough room to join the laid trajectory at both ends.
-  const margins: readonly number[] = tracked === undefined ? [2, 4] : [2, 4, 8];
-  for (const margin of margins) {
+  // Leave one movable station beside a defect before the fixed join, then
+  // include its neighbouring intervals if a first repair cannot join.
+  for (const margin of [2, 4]) {
     const windows: IWindow[] = [];
-    for (let k: number = 1; k + 1 < fine.n; ++k) {
+    for (let k: number = 0; k < fine.n; ++k) {
       if (!failed[k]) continue;
       const from: number = Math.max(0, k - margin);
       const to: number = Math.min(fine.n - 1, k + margin);
@@ -48,12 +46,7 @@ export function repairHumanArmTrajectory(
         windows.push({ from, to });
       else previous.to = to;
     }
-    const frames: number = windows.reduce(
-      (count: number, window: IWindow): number =>
-        count + window.to - window.from + 1,
-      0,
-    );
-    if (frames === 0 || 2 * frames >= fine.n) return undefined;
+    if (windows.length === 0) return {};
 
     const x: number[][][] = trajectory.read.x.map(
       (arm: number[][]): number[][] => [...arm],
@@ -64,10 +57,12 @@ export function repairHumanArmTrajectory(
         { length: to - from + 1 },
         (_, i: number): number => from + i,
       );
+      const open: boolean = to === fine.n - 1 && fine.open;
       const window: IHumanArmTrajectoryModelContext | undefined = windowHumanArmTrajectoryContext(
         fine,
         selected,
         false,
+        !open,
       );
       if (window === undefined) {
         complete = false;
@@ -75,7 +70,6 @@ export function repairHumanArmTrajectory(
       }
       const local: IHumanArmTrajectoryModelContext = {
         ...window,
-        open: false,
         rest: x.map((arm: number[][]): number[] => arm[from]!),
         back: x.map((arm: number[][]): number[] => arm[to]!),
         beyond: {
@@ -89,29 +83,54 @@ export function repairHumanArmTrajectory(
               : x.map((arm: number[][]): number[] => arm[to + 1]!),
         },
       };
-      const seed: number[][][] =
-        margin === 8 && tracked !== undefined
-          ? x.map((arm: number[][], a: number): number[][] => [
-              arm[from]!,
-              ...tracked[a]!.slice(from + 1, to),
-              arm[to]!,
-            ])
-          : x.map((arm: number[][]): number[][] => arm.slice(from, to + 1));
-      const answer = prepareOptimise(local)(seed);
+      const seed: number[][][] = x.map((arm: number[][]): number[][] =>
+        arm.slice(from, to + 1),
+      );
+      const free: boolean = !open &&
+        local.sites.every((sites) => !sites.slice(1, -1).some((site) => site !== undefined));
+      const optimise: ReturnType<typeof prepareOptimise> = prepareOptimise(
+        local,
+      );
+      let answer: ReturnType<typeof optimise> = optimise(seed);
+      const originalQuadratic = answer.quadratic;
+      // An obstacle can separate the endpoints' clear configurations into
+      // different local basins. Try the existing OMPL seed only in a free
+      // transport. A hold carries task constraints the sampler cannot change.
+      if (
+        answer.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE &&
+        free
+      ) {
+        const pinned: (number[][] | undefined)[] = new Array(local.n);
+        pinned[local.n - 1] = local.back;
+        answer = optimise(prepareSeed(local, local)(pinned));
+      }
       if (answer.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
+        quadratic ??= originalQuadratic ?? answer.quadratic;
         complete = false;
         break;
       }
       for (let a: number = 0; a < x.length; ++a)
-        for (let k: number = from + 1; k < to; ++k)
+        for (let k: number = from + 1; k < (open ? to + 1 : to); ++k)
           x[a]![k] = answer.x[a]![k - from]!;
     }
-    if (
-      !complete ||
-      trajectory.read.evaluate(x).worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE
-    )
+    // Widening a window that already covers the whole action would
+    // repeat the same solve with the same end conditions and seed.
+    const full: boolean =
+      windows.length === 1 && windows[0]!.from === 0 && windows[0]!.to === fine.n - 1;
+    if (!complete) {
+      if (full) break;
       continue;
-    return solvedAt(x);
+    }
+    const checked: IEvaluation = trajectory.read.evaluate(x);
+    if ((pace ? checked.worst : checked.placement).value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
+      return { reading: { x, evaluation: checked } };
+    if (full) break;
   }
-  return undefined;
+  return quadratic === undefined ? {} : { quadratic };
+}
+
+/** A geometrically feasible path or the solver finding if a trial stopped. */
+interface IRepairOutcome {
+  readonly reading?: IHumanArmTrajectoryReading;
+  readonly quadratic?: IAutoMovieMotionError.IQuadraticTermination;
 }

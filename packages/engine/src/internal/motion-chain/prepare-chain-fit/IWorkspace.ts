@@ -58,12 +58,11 @@ export interface IWorkspace {
 
   /**
    * Actually admit the unchanged complete source/root without demanding an
-   * unused authored effector frame. A genuine immutable rig with its original
-   * own data-method retains all joint/clinical admission with empty FK
-   * demand. Unknown/replaced readers and raw callers keep the full authored
-   * read.
+   * unused authored effector frame. An original immutable rig admits every
+   * joint with empty FK demand. Custom and raw readers return the point
+   * they had to resolve during admission for use by this same target.
    */
-  admitSource(): void;
+  admitSource(): IAutoMovieVector3 | undefined;
 
   /**
    * Fixed source triangle geometry, read at each target's analytic solve,

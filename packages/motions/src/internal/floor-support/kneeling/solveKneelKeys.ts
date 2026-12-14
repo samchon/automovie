@@ -2,12 +2,16 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_POSTURE_KNEE } from "../../body-kinematics/HUMAN_POSTURE_KNEE";
+import { prepareSolveHumanPostureReach } from "../../body-kinematics/prepareSolveHumanPostureReach";
 import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import { humanFootHeading } from "../../foot-support/humanFootHeading";
 import {
@@ -41,7 +45,8 @@ export function solveKneelKeys(
   kind: SolveKind,
   k: AutoMovieHumanSide,
   at?: IAutoMovieVector3,
-): IKneelKeys {
+  filmTime?: number,
+): IAutoMovieResult<IKneelKeys, IAutoMovieMotionError, null> {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const f: AutoMovieHumanSide = k === "left" ? "right" : "left";
   const yaw: number = standing.yaw;
@@ -103,16 +108,21 @@ export function solveKneelKeys(
   );
   const standingHips: Record<AutoMovieHumanSide, IAutoMovieVector3> =
     hipsAt(standing.root, humanFrameTurn(yaw));
-  const hipK: IAutoMovieVector3 = kneelPlace({
-    body,
-    hip: standingHips[k],
-    front: frontAnkle,
-    forward,
-    behind,
-    height: hipY,
-    across: AutoMovieEngineVector3.subtract(rest[f], rest[k]),
-    ...(at === undefined ? {} : { at }),
-  });
+  const placed: ReturnType<typeof kneelPlace> = kneelPlace(
+    {
+      body,
+      hip: standingHips[k],
+      front: frontAnkle,
+      forward,
+      behind,
+      height: hipY,
+      across: AutoMovieEngineVector3.subtract(rest[f], rest[k]),
+      ...(at === undefined ? {} : { at }),
+    },
+    filmTime,
+  );
+  if (!placed.success) return placed;
+  const hipK: IAutoMovieVector3 = placed.value;
   const rootKneel: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     hipK,
     rest[k],
@@ -179,17 +189,25 @@ export function solveKneelKeys(
       });
     }
   }
-  return {
+  // A staggered stance puts the ankles at different distances from the
+  // hips. Use each flat key's ankle and the same knee limit as the planted
+  // posture, so the swinging leg arrives at its own standing height.
+  const limit: number = prepareSolveHumanPostureReach(body)(
+    HUMAN_POSTURE_KNEE,
+  ).limit;
+  function reach(side: AutoMovieHumanSide): number {
+    const ankle: IAutoMovieVector3 = ankleOf(side, foot0[side]);
+    return Math.min(
+      limit,
+      AutoMovieEngineVector3.distance(ankle, standingHips[side]),
+    );
+  }
+  const value: IKneelKeys = {
     keys,
     forward,
     rest,
     pivot: AutoMovieEngineVector3.subtract(kneeK, rest[k]),
-    extension: Math.min(
-      1,
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(frontAnkle, standingHips[f]),
-      ) /
-        (m.thigh + m.shank),
-    ),
+    reach: { left: reach("left"), right: reach("right") },
   };
+  return { success: true, value };
 }

@@ -1,4 +1,5 @@
 import type {
+  IAutoMoviePhysicalHullFaces,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -23,6 +24,12 @@ export interface IHumanShapeFramingFramed {
    * unit normal and the offset along it; absent for any other shape.
    */
   faces?: Float64Array;
+
+  /**
+   * Direct reference to a hull's immutable face list when callers skip
+   * packing into a flat `Float64Array`.
+   */
+  hullFaces?: readonly IAutoMoviePhysicalHullFaces.IFace[];
 
   /**
    * The world point a hull's own frame is centred on.

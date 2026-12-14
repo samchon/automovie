@@ -27,6 +27,6 @@ When the user's order authorizes pushes, push your own commits without waiting o
 
 When workers share a checkout, each keeps its source code and packages only in committed files, and writes no scratch, log or overlay anywhere.
 
-On a shared machine, limit each search to your own paths and exclude dependency folders. Run at most one build or test run at a time.
+On a shared machine, workers may run targeted tests and experiments concurrently. Limit each search to your own paths and exclude dependency folders.
 
 When a change of yours that moves results or cost sat in the tree during another worker's measurement, tell that worker at once.

@@ -17,6 +17,8 @@ import { prepareRoomTerms } from "./prepareRoomTerms";
  * Parameter side: The arm.
  * Parameter others: Another body's placed colliders in the arm's way; none when
  * absent.
+ * Parameter forearmDepth: Maximum depth of a moving forearm's solid
+ * in metres, if the transport needs a clearance reserve.
  * Returns: The reader of the degrees at a pose, whose trunk, legs and other
  * arm are read where it puts them, the arm's joint angles, which replace the
  * pose's, and what each of the two readings may keep, degrees (`IBaseline`),
@@ -28,12 +30,18 @@ export function prepareHumanArmClearanceRoom(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   others: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
+  forearmDepth?: number,
 ): (
   pose: IAutoMoviePose,
   arm: IAutoMovieMotionHumanArmClearance.IArm,
   baseline?: IAutoMovieMotionHumanArmClearance.IBaseline,
 ) => number {
-  const roomTerms: RoomTerms = prepareRoomTerms(body, side, others);
+  const roomTerms: RoomTerms = prepareRoomTerms(
+    body,
+    side,
+    others,
+    forearmDepth,
+  );
   return (
     pose: IAutoMoviePose,
     arm: IAutoMovieMotionHumanArmClearance.IArm,

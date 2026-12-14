@@ -4,11 +4,13 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IBall } from "./IBall";
 import type { IPlaced } from "./IPlaced";
 
@@ -28,14 +30,15 @@ import type { IPlaced } from "./IPlaced";
 export function preparePlaced(
   prop: IAutoMovieMotionHumanPropReader["prop"],
   axis: string,
-): IPlaced {
+  filmTime?: number,
+): IAutoMovieResult<IPlaced, IAutoMovieMotionError, null> {
   const subject: string = prop.subject;
   const affordances: readonly IAutoMovieAffordance[] = prop.affordances ?? [];
   const grip: IAutoMovieAffordance | undefined = affordances.find(
     (a: IAutoMovieAffordance): boolean => a.id === "grip",
   );
   if (grip === undefined || (grip.aperture ?? 0) <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "affordance",
       axis,
       value: subject,
@@ -45,20 +48,23 @@ export function preparePlaced(
       },
       reason: `${subject} declares no ${grip === undefined ? "grip" : "aperture on its grip"} to read a ball's centre and size from`,
       fix: "name a ball whose grip is its centre with its diameter as the aperture, as createBall declares",
-    });
+    }, filmTime);
   const radius: number = grip.aperture! / 2;
   return {
-    grip: grip.frame.translation,
-    radius,
-    read: (frame: IAutoMovieRigidTransform): IBall => ({
-      centre: AutoMovieEngineVector3.add(
-        frame.position,
-        AutoMovieEngineQuaternion.rotateVector(
-          frame.rotation,
-          grip.frame.translation,
-        ),
-      ),
+    success: true,
+    value: {
+      grip: grip.frame.translation,
       radius,
-    }),
+      read: (frame: IAutoMovieRigidTransform): IBall => ({
+        centre: AutoMovieEngineVector3.add(
+          frame.position,
+          AutoMovieEngineQuaternion.rotateVector(
+            frame.rotation,
+            grip.frame.translation,
+          ),
+        ),
+        radius,
+      }),
+    },
   };
 }

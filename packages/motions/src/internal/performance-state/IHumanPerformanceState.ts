@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPerformanceState,
+} from "@automovie/interface";
 
 import type { IHumanPerformanceIndex } from "../action-placement/IHumanPerformanceIndex";
+import type { IHumanPlacementBasis } from "../frame-composition/IHumanPlacementBasis";
 import type { IHumanActionEventPlacement } from "../performance-cues/IHumanActionEventPlacement";
 import type { IHumanPlacementSession } from "./IHumanPlacementSession";
 
@@ -10,6 +14,9 @@ import type { IHumanPlacementSession } from "./IHumanPlacementSession";
  */
 export interface IHumanPerformanceState
   extends IAutoMovieMotionHumanPerformanceState {
+  /** The findings recorded by the preparation that produced this state. */
+  readonly diagnostics?: IAutoMovieMotionError[];
+
   /**
    * Where each performer, prop, anchor and placed action sits, filled once by
    * the stage that declares or places it.
@@ -28,4 +35,7 @@ export interface IHumanPerformanceState
    * resolving; cleared before resolution returns.
    */
   placement?: IHumanPlacementSession;
+
+  /** Independent tracks of active fits, removed as each placement unwinds. */
+  basis?: IHumanPlacementBasis;
 }

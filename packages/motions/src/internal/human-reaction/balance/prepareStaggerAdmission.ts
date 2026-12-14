@@ -274,14 +274,17 @@ export function prepareStaggerAdmission(
           )
             return false;
 
-          // A foot touching down here ends its swing where the swing's own leg
-          // ranges hold it (`walkReach.swing`), or the displayed swing, held
-          // short of it, would snap onto it at the touch-down.
+          // Match prepareStaggerFeet at the incoming endpoint. Swing-only
+          // limits fade out as the stance takes over at a share of one.
           if (schedule[side].touching(t) !== undefined) {
-            const swung: IWalkFootEnd = swing[side](ground, {
-              placement: { ankle: foot.ankle, rotation: foot.rotation },
-              toes: foot.toes,
-            });
+            const swung: IWalkFootEnd = swing[side](
+              ground,
+              {
+                placement: { ankle: foot.ankle, rotation: foot.rotation },
+                toes: foot.toes,
+              },
+              1,
+            );
             if (
               AutoMovieEngineVector3.distance(swung.ankle, foot.ankle) >
               STAGGER_SETTLING_DISTANCE

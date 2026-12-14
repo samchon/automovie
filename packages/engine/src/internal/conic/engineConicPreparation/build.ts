@@ -1,10 +1,12 @@
 import type {
   IAutoMovieConicFieldJet,
   IAutoMovieConicHermite,
+  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieViewConic,
 } from "@automovie/interface";
 
+import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import { curvature } from "../engineConicArcField/curvature";
 import type { Own } from "./Own";
 import { end } from "./end";
@@ -41,7 +43,7 @@ export function build<T>(
     const a: T = extents[q]!;
     const b: T = extents[(q + 1) % 4]!;
     const r: T = shoulders[q]!;
-    const start: IAutoMovieResult<IAutoMovieConicHermite.IPatch<T> | null> =
+    const start: IAutoMovieResult<IAutoMovieConicHermite.IPatch<T> | null, IAutoMovieGeometryError, null> =
       end(
         ops,
         a,
@@ -50,7 +52,7 @@ export function build<T>(
         curvatures[q]!,
         own === null ? curvature(ops, a, b, r) : own.after[q]!,
       );
-    const terminal: IAutoMovieResult<IAutoMovieConicHermite.IPatch<T> | null> =
+    const terminal: IAutoMovieResult<IAutoMovieConicHermite.IPatch<T> | null, IAutoMovieGeometryError, null> =
       end(
         ops,
         b,
@@ -62,12 +64,12 @@ export function build<T>(
     if (!start.success)
       return {
         quarters: [],
-        failure: `quarter ${q}: ${start.reason}`,
+        failure: `quarter ${q}: ${readGeometryFailureReason(start)}`,
       };
     if (!terminal.success)
       return {
         quarters: [],
-        failure: `quarter ${q}: ${terminal.reason}`,
+        failure: `quarter ${q}: ${readGeometryFailureReason(terminal)}`,
       };
 
     // A positive local support can be smaller than one global-angle ulp.

@@ -83,4 +83,17 @@ describe("prepareWalkLegRise", () => {
   test("returns the steepest pitch where even it cannot stand", () => {
     assert.equal(prepareWalkLegRise(1, true)((): number => -Infinity, 0), -75);
   });
+
+  test("keeps a reachable interior arc when both limiting pitches miss", (): void => {
+    // The ankle crosses the reach sphere twice. From a flat start it enters
+    // at -20 degrees, then leaves again at -40 degrees.
+    const pitch: number = prepareWalkLegRise(1, true)(
+      (degrees: number): number =>
+        degrees >= -40 && degrees <= -20 ? 10 : -Infinity,
+      0,
+      undefined,
+      (): number => -20,
+    );
+    assert.equal(pitch, -20);
+  });
 });

@@ -1,10 +1,14 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionInterval,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanFallPart } from "../prepared-tracks/prepareHumanFallPart";
 import type { IPreparedFallAt } from "./IPreparedFallAt";
 import { prepareFallAt } from "./prepareFallAt";
@@ -16,21 +20,37 @@ import { readFallClock } from "./readFallClock";
 export function flightFall<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanFlight.IFall<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
-  const clock: IAutoMovieMotionInterval = readFallClock(
-    props,
-    props.phases.time(props.start),
-  );
-  const { entry, path }: IPreparedFallAt = prepareFallAt(
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
+  const release: IAutoMovieResult<number, IAutoMovieMotionError, null> =
+    readHumanValidation(context, (): number => props.phases.time(props.start));
+  if (!release.success) return release;
+  const start: number = release.value;
+  const clock: ReturnType<typeof readFallClock<Instant>> =
+    readFallClock(context, props, start);
+  if (!clock.success) return withContactWarnings(clock, release);
+  const fall: ReturnType<typeof prepareFallAt> = prepareFallAt(
     context,
     props,
-    clock.start,
+    start,
   );
-  return prepareHumanFallPart(
-    context.body.measure.stature,
+  if (fall.value === null) return withContactWarnings(noHumanMotionValue(fall), release, clock);
+  const { entry, path }: IPreparedFallAt = fall.value;
+  const placed: ReturnType<typeof prepareHumanFallPart<Instant>> = prepareHumanFallPart(
+    context,
     props,
-    clock,
+    fall.success ? clock.value : { start, end: start + path.measure.land },
     entry,
     path,
+  );
+  if (fall.success) return withContactWarnings(placed, release, clock, fall);
+  return withContactWarnings(
+    {
+      ...placed,
+      success: false,
+      errors: [...fall.errors, ...(placed.success ? [] : placed.errors)],
+    },
+    release,
+    clock,
+    fall,
   );
 }

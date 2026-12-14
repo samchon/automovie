@@ -1,12 +1,10 @@
-import { evidence } from "@ttsc/evidence";
 import type { ITtscLintBoundariesElement, ITtscLintConfig } from "@ttsc/lint";
 
 /**
- * Builds the shared correctness and declaration lint rules for workspace source
- * files.
+ * Builds the shared correctness lint rules for workspace source files.
  *
- * Documentation mode checks only the source tree next to the calling project's
- * lint config. Each imported workspace package checks its own source tree.
+ * Source-only mode checks the source tree next to the calling project's lint
+ * config. Each imported workspace package checks its own source tree.
  *
  * `pnpm format` applies the format block through `ttsc format`; checks report
  * no format diagnostics.
@@ -24,7 +22,7 @@ export function createLintConfig(
     { type: "website", pattern: "website/**" },
   ];
   return {
-    ...(options?.documented
+    ...(options?.sourceOnly
       ? {
           files: [
             "src/**/*.ts",
@@ -34,7 +32,6 @@ export function createLintConfig(
           ],
         }
       : {}),
-    plugins: { evidence },
     format: {
       // `ttsc format` rewrites by this block; checks stay non-blocking.
       severity: "off",
@@ -95,11 +92,6 @@ export function createLintConfig(
         },
       ],
 
-      "evidence/singular": "error",
-      "evidence/todo": "error",
-      ...(options?.documented
-        ? { "evidence/documented": "error" as const }
-        : {}),
       ...(options?.deterministicPow
         ? {
             "no-restricted-syntax": [
@@ -130,6 +122,7 @@ export function createLintConfig(
             ],
           }
         : {}),
+
 
       // ESLint core: runtime correctness and low-noise modern JavaScript.
       "default-param-last": "error",
@@ -291,6 +284,6 @@ export function createLintConfig(
 }
 
 interface ICreateLintConfigOptions {
-  documented?: boolean;
+  sourceOnly?: boolean;
   deterministicPow?: boolean;
 }

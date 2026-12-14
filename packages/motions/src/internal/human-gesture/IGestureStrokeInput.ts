@@ -80,7 +80,10 @@ import type { IGestureStrokeBend } from "./IGestureStrokeBend";
  * entered on, which belongs to motions and so extends the dependency-free
  * contract here instead of entering it.
  */
-export interface IGestureStrokeInput extends IAutoMovieMotionHumanGestureStroke.IInput {
+export interface IGestureStrokeInput extends Omit<
+  IAutoMovieMotionHumanGestureStroke.IInput,
+  "region"
+> {
   /**
    * The bend of the trunk the gesture was entered on, read once per plan
    * (`bend`); a straight trunk when absent.

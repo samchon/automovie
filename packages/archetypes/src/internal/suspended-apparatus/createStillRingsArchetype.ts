@@ -2,7 +2,10 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -10,6 +13,7 @@ import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConve
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeStillRings } from "../../gym/AutoMovieArchetypeStillRings";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { STILL_RINGS_BANDS } from "./STILL_RINGS_BANDS";
 import { STILL_RINGS_UNITS } from "./STILL_RINGS_UNITS";
 
@@ -17,19 +21,22 @@ import { STILL_RINGS_UNITS } from "./STILL_RINGS_UNITS";
 export function createStillRingsArchetype(
   params: AutoMovieArchetypeStillRings.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeStillRings.Affordance,
   AutoMovieArchetypeStillRings.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStillRings.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "stillRings",
       STILL_RINGS_UNITS,
       seed,
       params,
+      errors,
     );
   const values: Record<AutoMovieArchetypeStillRings.Dimension, number> =
     draw.dimensions(STILL_RINGS_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeStillRings.Affordance,
     AutoMovieArchetypeStillRings.Dimension
@@ -181,5 +188,5 @@ export function createStillRingsArchetype(
       rides: pivot,
     });
   }
-  return builder.build(values.mass);
+  return { success: true, value: builder.build(values.mass) };
 }

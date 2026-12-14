@@ -8,6 +8,7 @@ import type {
 
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IHumanPersonGripSources } from "./IHumanPersonGripSources";
+import { gripSecond } from "./gripSecond";
 import { readHumanGripSources } from "./readHumanGripSources";
 
 /**
@@ -60,7 +61,7 @@ export function collectHumanGrips(
     for (const source of sources) {
       if (source.type === "wear") {
         const { segment, wear } = source;
-        const from: number = segment.offset + wear.start * segment.motion.end;
+        const from: number = segment.offset + gripSecond(segment.motion, wear.start);
         if (from >= segment.entryTime - 1e-9 && from <= segment.end + 1e-9)
           worn.push({
             subject: wear.wearer ?? performer,
@@ -73,7 +74,7 @@ export function collectHumanGrips(
       }
       if (source.type === "mount") {
         const { segment, mount } = source;
-        const from: number = segment.offset + mount.start * segment.motion.end;
+        const from: number = segment.offset + gripSecond(segment.motion, mount.start);
         if (from >= segment.entryTime - 1e-9 && from <= segment.end + 1e-9)
           worn.push({
             subject: performer,
@@ -111,24 +112,25 @@ export function collectHumanGrips(
       const { segment, index, contact: c, side, materialParticle } = source;
       const from: number = Math.max(
         segment.entryTime,
-        segment.offset + c.start * segment.motion.end,
+        segment.offset + gripSecond(segment.motion, c.start),
       );
       const to: number = Math.min(
         segment.end,
-        segment.offset + c.end * segment.motion.end,
+        segment.offset + gripSecond(segment.motion, c.end),
       );
       if (to < from) continue;
-      const rebound: Grip["rebound"] = continuing.find(
+      const carried: Grip | undefined = continuing.find(
         ({ source, grip }): boolean =>
           source === segment && grip.side === side && grip.start === from,
-      )?.grip.rebound;
+      )?.grip;
       const grip: Grip = {
         subject: performer,
         side,
         start: from,
         end: to,
         ...(materialParticle === undefined ? {} : { materialParticle }),
-        ...(rebound === undefined ? {} : { rebound }),
+        ...(carried?.rebound === undefined ? {} : { rebound: carried.rebound }),
+        ...(carried?.caught === undefined ? {} : { caught: carried.caught }),
       };
       out.push(grip);
       if (c.inHand === undefined) continue;
@@ -204,8 +206,8 @@ function prepareDisplacement(
   contact: IAutoMovieMotionHumanPreparedContact,
   read: NonNullable<IAutoMovieMotionHumanPreparedContact["inHand"]>,
 ): NonNullable<Grip["inHand"]> {
-  const start: number = segment.offset + contact.start * segment.motion.end;
-  const span: number = (contact.end - contact.start) * segment.motion.end;
+  const start: number = segment.offset + gripSecond(segment.motion, contact.start);
+  const span: number = segment.offset + gripSecond(segment.motion, contact.end) - start;
   return (t, grip, readGrip): IAutoMovieRigidTransform =>
     read(
       span > 0 ? Math.min(1, Math.max(0, (t - start) / span)) : 1,

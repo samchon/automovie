@@ -1,8 +1,11 @@
 import type {
   IAutoMovieCompiledShotSource,
   IAutoMovieGeometryActorReader,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { requireModel } from "./requireModel";
 
 /**
@@ -13,7 +16,7 @@ export function findCompiledActor(
   shots: ReadonlyMap<string, IAutoMovieCompiledShotSource>,
   actor: string,
   shotId?: string,
-): IAutoMovieGeometryActorReader.ICompiledActor {
+): IAutoMovieResult<IAutoMovieGeometryActorReader.ICompiledActor, IAutoMovieGeometryError, null> {
   const candidates: IAutoMovieCompiledShotSource[] =
     shotId === undefined
       ? [...shots.values()]
@@ -35,7 +38,7 @@ export function findCompiledActor(
     matches.push(requireModel(compiled, node));
   }
   if (matches.length > 1)
-    throw new Error(
+    return refuseGeometry("measurement",
       `Actor "${actor}" appears in multiple compiled shots (${matches
         .map(
           (match: IAutoMovieGeometryActorReader.ICompiledActor): string =>
@@ -44,9 +47,12 @@ export function findCompiledActor(
         .join(
           ", ",
         )}). Supply the shot id so geometry never depends on file order.`,
+      { path: "$input.shot", value: shotId },
     );
-  if (matches.length === 1) return matches[0]!;
-  throw new Error(
+  if (matches.length === 1) return { success: true, value: matches[0]! };
+  return refuseGeometry(
+    "measurement",
     `Actor "${actor}" does not exist${shotId === undefined ? "" : ` in shot "${shotId}"`} in current compiled scenes. Compile the owning shot or correct the selector.`,
+    { path: "$input.actor", value: actor },
   );
 }

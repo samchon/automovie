@@ -6,7 +6,7 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * Partners meet palm to palm, clasp, pump and release. Planted feet stay in
  * place. Seated partners may lean to reach. A gap beyond both partners'
  * feasible reach is refused. Partner entry poses must be available first, as
- * arranged by `AutoMovieMotionHumanChain.pair`.
+ * arranged by `AutoMovieMotionHumanChain.together`.
  *
  * All outcomes publish `ready` and `relax`. A shake adds `clasp` and
  * `gripClosed` at `ready`, `shakeEnd` when its pumps end, and `release` at
@@ -26,7 +26,12 @@ export namespace IAutoMovieMotionHumanHandshake {
      */
     hand?: AutoMovieHumanSide;
 
-    /** Pump cycles, a whole number of at least 1; 2 when absent. */
+    /**
+     * Pump cycles, a whole number of at least 1; 2 when absent.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
     count?: number;
 
     /**

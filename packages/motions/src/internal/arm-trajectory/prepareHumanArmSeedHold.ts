@@ -1,16 +1,19 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmContactConfigurations } from "../arm-contact/HumanArmContactConfigurations";
 import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
 import { preparePlaceHumanArm } from "../arm-placement/preparePlaceHumanArm";
 import { prepareResolveHumanArmChain } from "../arm-placement/prepareResolveHumanArmChain";
 import { HumanArmWristShell } from "../arm-shape/HumanArmWristShell";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { HUMAN_ARM_SEED_RESTARTS_RESTARTS } from "./HUMAN_ARM_SEED_RESTARTS_RESTARTS";
 import type { IProblem as IHumanArmSeedProblem } from "./clearance/human-arm-seed/IProblem";
 import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
@@ -53,7 +56,7 @@ export function prepareHumanArmSeedHold(
 ): (
   given?: readonly (readonly number[])[],
   proposed?: readonly (readonly number[])[],
-) => number[][] {
+) => IAutoMovieResult<number[][], IAutoMovieMotionError, null> {
   // The waypoint between its neighbours; the last one, where a hold lasts
   // to the end, with itself after it: a still configuration reads neither
   // end's time nor its arm.
@@ -66,57 +69,101 @@ export function prepareHumanArmSeedHold(
     return instant(around, moved);
   }
   const point: IHumanArmTrajectoryModelContext = pointAt();
+  // Restarts and the continuation run only where the site can be met at all:
+  // a site farther from its shoulder than the arm and the contact reach, past
+  // its disc, is refused at once, as no configuration meets it. Check this
+  // before preparing swivel circles, evaluators, or fallback solvers.
+  const envelopes: readonly (IReachEnvelope | undefined)[] = point.sites.map(
+    (
+      sites: readonly (IHumanArmTrajectoryModelSite | undefined)[],
+      a: number,
+    ): IReachEnvelope | undefined => {
+      const site: IHumanArmTrajectoryModelSite | undefined = sites[1];
+      return site === undefined || site.on !== undefined
+        ? undefined
+        : readReachEnvelope(point, a, site);
+    },
+  );
+  const errors: IAutoMovieMotionError[] = [];
+  for (const [a, envelope] of envelopes.entries()) {
+    if (envelope !== undefined && envelope.beyond > HUMAN_ARM_TRAJECTORY_TOLERANCE)
+        errors.push(toHumanMotionError({
+          kind: "reach",
+          axis: "region",
+          value: envelope.required,
+          feasible: { kind: "range", minimum: envelope.minimum, maximum: envelope.maximum, unit: "mm" },
+          reason: `the ${problem.arms[a]!.side} hand's site misses its arm's reachable region by ${envelope.beyond.toFixed(1)} mm at ${context.times[k]!.toFixed(3)} s`,
+          fix: "put the hand on a site its arm reaches",
+        }));
+  }
+  if (errors.length !== 0) return (): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> => ({
+    success: false, value: null, errors,
+  });
   const frame: ReturnType<typeof prepareFrame> = prepareFrame(point);
   const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
-    prepareHumanArmTrajectoryEvaluate(point);
+    prepareHumanArmTrajectoryEvaluate(
+      point,
+      undefined,
+      HUMAN_ARM_TRAJECTORY_TOLERANCE,
+    );
   const following: ReturnType<typeof prepareFollow> = prepareFollow(point);
   const follow: ReturnType<ReturnType<typeof prepareFollow>> = following(false);
   const approach: ReturnType<ReturnType<typeof prepareFollow>> = following(
     true,
   );
-  // Each arm's swivel circle here from the hold before, and at the instant
-  // alone.
-  const continuing: readonly (ContactCircle | undefined)[] = problem.arms.map(
-    (
-      _: IHumanArmSeedProblem["arms"][number],
-      a: number,
-    ): ContactCircle | undefined =>
-      context.sites[a]![k] === undefined
-        ? undefined
-        : prepareHumanArmTrajectoryContactCircle(context, a, k, k - 1),
-  );
-  const components: readonly (ContactCircle | undefined)[] = point.sites.map(
-    (
-      sites: readonly (IHumanArmTrajectoryModelSite | undefined)[],
-      a: number,
-    ): ContactCircle | undefined => {
-      const site: IHumanArmTrajectoryModelSite | undefined = sites[1];
-      return site === undefined || site.on !== undefined
-        ? undefined
-        : prepareHumanArmTrajectoryContactCircle(point, a, 1);
-    },
-  );
-  const guesses: number[][] | undefined = problem.arms.every(
-    (arm: IHumanArmSeedProblem["arms"][number]): boolean =>
-      arm.guess !== undefined,
-  )
-    ? problem.arms.map(
-        (arm: IHumanArmSeedProblem["arms"][number], a: number): number[] =>
-          prepareEncodeHumanArm(context.setups[a]!)(arm.guess!),
-      )
-    : undefined;
   const chosen: readonly (IHumanArmTrajectoryModelSite | undefined)[] =
     point.sites.map(
       (
         sites: readonly (IHumanArmTrajectoryModelSite | undefined)[],
       ): IHumanArmTrajectoryModelSite | undefined => sites[1],
     );
-  const ownStarts: ReturnType<typeof prepareHumanArmSeedStarts> =
-    prepareHumanArmSeedStarts(guesses, context.rest);
-  const restart: ReturnType<typeof prepareHumanArmSeedRestarts> =
-    prepareHumanArmSeedRestarts(point);
-  const continuation: ReturnType<typeof prepareHumanArmSeedContinuation> =
-    prepareHumanArmSeedContinuation(
+  // Defer swivel circles, start generators, continuation, and restarts until
+  // each fallback stage is actually reached.
+  let continuing: readonly (ContactCircle | undefined)[] | undefined;
+  let components: readonly (ContactCircle | undefined)[] | undefined;
+  let ownStarts: ReturnType<typeof prepareHumanArmSeedStarts> | undefined;
+  let restart: ReturnType<typeof prepareHumanArmSeedRestarts> | undefined;
+  let continuation: ReturnType<typeof prepareHumanArmSeedContinuation> | undefined;
+  function getContinuing(): readonly (ContactCircle | undefined)[] {
+    return (continuing ??= problem.arms.map(
+      (
+        _: IHumanArmSeedProblem["arms"][number],
+        a: number,
+      ): ContactCircle | undefined =>
+        context.sites[a]![k] === undefined
+          ? undefined
+          : prepareHumanArmTrajectoryContactCircle(context, a, k, k - 1),
+    ));
+  }
+  function getComponents(): readonly (ContactCircle | undefined)[] {
+    return (components ??= point.sites.map(
+      (
+        sites: readonly (IHumanArmTrajectoryModelSite | undefined)[],
+        a: number,
+      ): ContactCircle | undefined => {
+        const site: IHumanArmTrajectoryModelSite | undefined = sites[1];
+        return site === undefined || site.on !== undefined
+          ? undefined
+          : prepareHumanArmTrajectoryContactCircle(point, a, 1);
+      },
+    ));
+  }
+  function getOwnStarts(): ReturnType<typeof prepareHumanArmSeedStarts> {
+    if (ownStarts !== undefined) return ownStarts;
+    const guesses: number[][] | undefined = problem.arms.every(
+      (arm: IHumanArmSeedProblem["arms"][number]): boolean =>
+        arm.guess !== undefined,
+    )
+      ? problem.arms.map(
+          (arm: IHumanArmSeedProblem["arms"][number], a: number): number[] =>
+            prepareEncodeHumanArm(context.setups[a]!)(arm.guess!),
+        )
+      : undefined;
+    ownStarts = prepareHumanArmSeedStarts(guesses, context.rest);
+    return ownStarts;
+  }
+  function getContinuation(): ReturnType<typeof prepareHumanArmSeedContinuation> {
+    return (continuation ??= prepareHumanArmSeedContinuation(
       point,
       pointAt,
       (c: IHumanArmTrajectoryModelContext) => {
@@ -130,57 +177,25 @@ export function prepareHumanArmSeedHold(
           };
         };
       },
-    );
-  // Restarts and the continuation run only where the site can be met at all:
-  // a site farther from its shoulder than the arm and the contact reach, past
-  // its disc, is refused at once, as no configuration meets it.
-  const beyonds: readonly number[] = point.sites.map(
-    (
-      sites: readonly (IHumanArmTrajectoryModelSite | undefined)[],
-      a: number,
-    ): number => {
-      const site: IHumanArmTrajectoryModelSite | undefined = sites[1];
-      return site === undefined || site.on !== undefined
-        ? -Infinity
-        : beyondReach(point, a, site);
-    },
-  );
-  function refuseReach(): void {
-    beyonds.forEach((beyond: number, a: number): void => {
-      if (beyond > HUMAN_ARM_TRAJECTORY_TOLERANCE)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "reach",
-          axis: "region",
-          value: beyond,
-          feasible: null,
-          reason: `the ${problem.arms[a]!.side} hand's site misses its arm's reachable region by ${beyond.toFixed(1)} mm at ${context.times[k]!.toFixed(3)} s`,
-          fix: "put the hand on a site its arm reaches",
-        });
-    });
+    ));
   }
   return (
     given?: readonly (readonly number[])[],
     proposed?: readonly (readonly number[])[],
-  ): number[][] => {
-    refuseReach();
+  ): IAutoMovieResult<number[][], IAutoMovieMotionError, null> => {
     // A carried pose within the site disc can still leave a staircase of pose
     // jumps as the target moves. Predict this knot from its target displacement
     // before testing the carried or authored poses (Wampler 1986).
     const predicted: number[][] | undefined =
       given === undefined ? undefined : follow(given);
-    const anchored: IHumanArmTrajectoryModelContext =
-      predicted === undefined ? point : { ...point, anchor: predicted };
-    const read: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
-      predicted === undefined
-        ? evaluate
-        : prepareHumanArmTrajectoryEvaluate(anchored);
-    if (given !== undefined) {
-      // A locally valid hold can lie on the other side of an obstacle from its
-      // predecessor. The analytic swivel follows the preceding branch and reads
-      // its approach sweep before considering a different local IK solution.
-      const continued: (number[] | undefined)[] = given.map(
+    // Follow the preceding swivel branch and check its approach sweep.
+    // After a free interval use the caller's reference for the same search
+    // before choosing the midpoint of a disconnected component.
+    function nearest(reference: readonly (readonly number[])[]): number[][] | undefined {
+      const circles: readonly (ContactCircle | undefined)[] = getContinuing();
+      const continued: (number[] | undefined)[] = reference.map(
         (arm: readonly number[], a: number): number[] | undefined => {
-          const circle: ContactCircle | undefined = continuing[a];
+          const circle: ContactCircle | undefined = circles[a];
           return circle === undefined ? [...arm] : circle(arm)[0];
         },
       );
@@ -188,7 +203,22 @@ export function prepareHumanArmSeedHold(
         const joined: number[][] = continued.map((arm): number[] => arm!);
         if (meets(evaluate(frame(joined)))) return joined;
       }
+      return undefined;
     }
+    if (given !== undefined) {
+      const joined: number[][] | undefined = nearest(given);
+      if (joined !== undefined) return { success: true, value: joined };
+    }
+    const anchored: IHumanArmTrajectoryModelContext =
+      predicted === undefined ? point : { ...point, anchor: predicted };
+    const read: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
+      predicted === undefined
+        ? evaluate
+        : prepareHumanArmTrajectoryEvaluate(
+            anchored,
+            undefined,
+            HUMAN_ARM_TRAJECTORY_TOLERANCE,
+          );
     // One deterministic attempt from each seed the caller has, in turn: the
     // configuration it hands, the law's goal arm, the rest. MoveIt's KDL
     // inverse kinematics makes its first attempt from the caller's seed
@@ -199,7 +229,7 @@ export function prepareHumanArmSeedHold(
     // caller's own, so the search stays deterministic. One start alone refused
     // holds another start clears (the karate stance transfer's last hold
     // instant, its hand 13.1 mm off its site from the carried start).
-    const own: number[][][] = ownStarts(predicted);
+    const own: number[][][] = getOwnStarts()(predicted);
     const starts: number[][][] =
       proposed === undefined
         ? own
@@ -214,21 +244,22 @@ export function prepareHumanArmSeedHold(
     let closest: IInstantAt | undefined;
     for (const q of starts) {
       const tried: IAttempt = attempt(q);
-      if (tried.admitted !== undefined) return tried.admitted;
+      if (tried.admitted !== undefined) return { success: true, value: tried.admitted };
       closest = nearer(closest, tried.at!);
     }
     // A local solve can be on the wrong side of an obstacle even where it has
     // the contact. Read the distinct clear swivel components before the
     // dispersed starts. Check each joint configuration for cross-arm clearance.
+    const componentCircles: readonly (ContactCircle | undefined)[] = getComponents();
     for (const reference of starts) {
       const branches: number[][][] = reference.map(
         (q: number[], a: number): number[][] => {
-          const circle: ContactCircle | undefined = components[a];
+          const circle: ContactCircle | undefined = componentCircles[a];
           return circle === undefined ? [q] : circle(q);
         },
       );
       for (const q of HumanArmContactConfigurations(branches))
-        if (meets(evaluate(frame(q)))) return q;
+        if (meets(evaluate(frame(q)))) return { success: true, value: q };
     }
     // If the nearest projection pins a contact against an obstacle, use the
     // elastic TrajOpt step to find a different starting contact within the
@@ -238,7 +269,7 @@ export function prepareHumanArmSeedHold(
       prepareOptimise(anchored);
     for (const q of starts) {
       const exact: IInstantAt = hard(soft(frame(q)).x);
-      if (meets(exact.evaluation)) return middles(exact);
+      if (meets(exact.evaluation)) return { success: true, value: middles(exact) };
       closest = nearer(closest, exact);
     }
     // Give clearance an independent choice of the contact's exact coordinates
@@ -246,7 +277,7 @@ export function prepareHumanArmSeedHold(
     // not rule out the rest of the disc.
     if (chosen.some((site) => (site?.disc ?? 0) > 0)) {
       const exact: IInstantAt = prepareHard(anchored, "region")(closest!.x);
-      if (meets(exact.evaluation)) return middles(exact);
+      if (meets(exact.evaluation)) return { success: true, value: middles(exact) };
       closest = nearer(closest, exact);
     }
     // Test contacts at the ends of the disc's tangent diameters when the
@@ -283,27 +314,35 @@ export function prepareHumanArmSeedHold(
             true,
           )(closest!.x);
           if (meets(exact.evaluation) && meets(evaluate(exact.x)))
-            return middles(exact);
+            return { success: true, value: middles(exact) };
         }
     }
     // A narrow basin can be reached by continuation from the current branch
     // before widening the search to dispersed configurations.
-    const continued: number[][] | undefined = continuation(
+    const continued: number[][] | undefined = getContinuation()(
       given ?? proposed ?? point.rest,
     );
-    if (continued !== undefined) return continued;
+    if (continued !== undefined) return { success: true, value: continued };
+    // Run the deterministic dispersed restart sequence when all local seeds,
+    // swivel components, soft/region solves, and continuation failed. Unreachable
+    // sites were already rejected by the reach envelope above before constructing
+    // any evaluators, while fixed-attitude single-arm holds (such as bicycle
+    // transfer) can still clear tight obstacle corridors from another basin.
+    const sampleRestart: ReturnType<typeof prepareHumanArmSeedRestarts> =
+      (restart ??= prepareHumanArmSeedRestarts(point));
     for (let i: number = 0; i < HUMAN_ARM_SEED_RESTARTS_RESTARTS; ++i) {
-      const tried: IAttempt = attempt(restart(i));
-      if (tried.admitted !== undefined) return tried.admitted;
+      const tried: IAttempt = attempt(sampleRestart(i));
+      if (tried.admitted !== undefined) return { success: true, value: tried.admitted };
       closest = nearer(closest, tried.at!);
     }
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "reach",
       axis: closest!.evaluation.worst.axis,
       value: closest!.evaluation.worst.value,
       feasible: null,
       reason: `no configuration of the ${problem.arms.map((arm: IHumanArmSeedProblem["arms"][number]): string => arm.side).join(" and ")} arm keeps the hand on its site and the arm clear at ${context.times[k]!.toFixed(3)} s, from its seed; the closest: ${closest!.evaluation.worst.what}`,
       fix: "put the hand on a site its arm reaches with the body clear",
+      ...(closest?.quadratic === undefined ? {} : { quadratic: closest.quadratic }),
     });
 
     // One start's configuration, as it stands or solved with its contact held.
@@ -313,6 +352,10 @@ export function prepareHumanArmSeedHold(
         return {
           admitted: candidate.map((arm: number[][]): number[] => arm[1]!),
         };
+      if (given === undefined && q === starts[0]) {
+        const joined: number[][] | undefined = nearest(proposed ?? q);
+        if (joined !== undefined) return { admitted: joined };
+      }
       const at: IInstantAt = hard(candidate);
       return meets(at.evaluation) ? { admitted: middles(at) } : { at };
     }
@@ -408,14 +451,21 @@ function prepareHard(
 }
 
 /**
- * How far past what the arm and the contact reach a site lies, its disc
- * included, millimetres.
+ * The measured shoulder offset and necessary anatomical bounds in millimetres.
  */
-function beyondReach(
+interface IReachEnvelope {
+  required: number;
+  minimum: number;
+  maximum: number;
+  beyond: number;
+}
+
+/** Measure the site's directional reach with its whole contact disc. */
+function readReachEnvelope(
   point: IHumanArmTrajectoryModelContext,
   a: number,
   site: IHumanArmTrajectoryModelSite,
-): number {
+): IReachEnvelope {
   const setup: IAutoMovieMotionHumanArmGeometry.ISetup = point.setups[a]!;
   const shoulder: IAutoMovieVector3 = prepareResolveHumanArmChain(setup)(
     point.frames[a]![1]!,
@@ -443,17 +493,22 @@ function beyondReach(
           ),
         ),
   );
-  const radial: number =
+  const inner: number =
     normal === undefined && AutoMovieEngineVector3.length(site.contact) === 0
-      ? HumanArmWristShell(setup) - required
+      ? HumanArmWristShell(setup)
       : 0;
-  return 1000 * (Math.max(required - reach, radial) - site.disc);
+  return {
+    required: required * 1000,
+    minimum: Math.max(0, inner - site.disc) * 1000,
+    maximum: (reach + site.disc) * 1000,
+    beyond: (Math.max(required - reach, inner - required) - site.disc) * 1000,
+  };
 }
 
 /**
  * The record of `IInstantAt`'s site.
  */
-type IInstantAt = { x: number[][][]; evaluation: IHumanArmTrajectoryModelEvaluation };
+type IInstantAt = Pick<ReturnType<ReturnType<typeof prepareOptimise>>, "x" | "evaluation" | "quadratic">;
 
 /**
  * Predict the next hold pose using the site and the carried pose in this knot's

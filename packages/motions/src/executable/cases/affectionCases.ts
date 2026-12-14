@@ -17,7 +17,6 @@ import { HUMAN_TOUCH_EFFECTORS } from "../../internal/touch-contact/HUMAN_TOUCH_
 import { HUMAN_TOUCH_FORM_FORMS } from "../../internal/touch-placement/HUMAN_TOUCH_FORM_FORMS";
 import { prepareHumanTouchEffectorPad } from "../../internal/touch-placement/prepareHumanTouchEffectorPad";
 import { prepareHumanTouchEffectorPoint } from "../../internal/touch-placement/prepareHumanTouchEffectorPoint";
-import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -26,6 +25,7 @@ import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { affectionCasePerformers } from "./internal/affectionCasePerformers";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 
 /*
  * Capture cases of affectionate and social touch between two polygon men of the
@@ -311,7 +311,7 @@ export function* affectionCases(
           out,
           name,
           (): IAutoMovieMotionHumanPerformance.IView =>
-            new AutoMovieMotionHumanPerformance({
+            requireCapturePerformance({
               seed: "affection",
               performers: affectionCasePerformers(body, true, 0.7),
               composition: new AutoMovieEngineChain({
@@ -390,7 +390,7 @@ function pair(
   b: AutoMovieMotionHumanChain,
   gap: number = facing ? 0.55 : 0.45,
 ): IAutoMovieMotionHumanPerformance.IView {
-  return new AutoMovieMotionHumanPerformance({
+  return requireCapturePerformance({
     seed: "affection",
     performers: affectionCasePerformers(body, facing, gap),
     composition: new AutoMovieEngineChain({

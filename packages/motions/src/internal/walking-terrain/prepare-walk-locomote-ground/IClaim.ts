@@ -1,3 +1,4 @@
+import type { IReachAt } from "./IReachAt";
 import type { IReaching } from "./IReaching";
 
 /**
@@ -8,6 +9,13 @@ export interface IClaim {
    * A running swing's claim at a ratio of it, metres; none for a walk's.
    */
   flight: ((u: number) => number) | undefined;
+
+  /**
+   * A running swing's pre-strike descent claim from body leg reach, metres;
+   * keeps the pelvis low enough for the settling foot to stay stationary
+   * through landing without extra caller claim reads.
+   */
+  landing?: (u: number, current: IReachAt) => number;
 
   /**
    * A walking swing's scheduled descent at a ratio of it and the lowering its

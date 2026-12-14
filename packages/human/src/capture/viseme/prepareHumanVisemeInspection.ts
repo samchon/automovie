@@ -100,7 +100,7 @@ export function prepareHumanVisemeInspection(
         expressionWeights[target.name] =
           viseme !== "sil" && target.name === `viseme_${viseme}` ? 1 : 0;
       const update: IAutoMovieHumanSkinInstanceUpdateResult = probe.patch({ expressionWeights });
-      if (!update.success) throw new Error(update.reason);
+      if (!update.success) throw new Error(update.errors.map((e) => e.reason).join("; "));
       const posed: Float64Array = probe.positions();
       const tongue: Float64Array = probe.partPositions("mouth.tongue");
       const query: ReturnType<typeof lining> = lining(posed);

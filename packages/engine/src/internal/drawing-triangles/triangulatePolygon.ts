@@ -1,7 +1,12 @@
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMoviePlanarPoint,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { AutoMovieEnginePlanarRegion } from "../../geometry/AutoMovieEnginePlanarRegion";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
+import { planarRegionFailure } from "../planar-region/planarRegionFailure";
 import { cornerTriangle } from "./cornerTriangle";
 import { coverAt } from "./coverAt";
 import { inTriangle } from "./inTriangle";
@@ -10,15 +15,19 @@ import { turnAt } from "./turnAt";
 
 export function triangulatePolygon(
   polygon: readonly IAutoMoviePlanarPoint[],
-): Array<[number, number, number]> {
+): IAutoMovieResult<[number, number, number][], IAutoMovieGeometryError, null> {
   if (polygon.length < 3)
-    throw new Error(
+    return refuseGeometry(
+      "mesh",
       `a polygon needs at least 3 corners to triangulate, but had ${polygon.length}`,
+      { path: "$input.polygon", value: polygon },
     );
-  const failure: string | null = AutoMovieEnginePlanarRegion.failure({
-    outer: polygon,
-  });
-  if (failure !== null) throw new Error(failure);
+  const failure = planarRegionFailure({ outer: polygon }, "polygon");
+  if (failure !== null)
+    return {
+      ...failure,
+      errors: failure.errors.map((finding) => ({ ...finding, path: "$input.polygon" })),
+    };
   // Walked counter-clockwise whatever the authored winding, because the turn
   // test reads a positive turn as convex.
   const ring: number[] = polygon.map(
@@ -66,5 +75,5 @@ export function triangulatePolygon(
     }
   }
   triangles.push([ring[0]!, ring[1]!, ring[2]!]);
-  return triangles;
+  return { success: true, value: triangles };
 }

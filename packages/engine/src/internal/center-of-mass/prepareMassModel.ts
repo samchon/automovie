@@ -8,10 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IPosedBody } from "../body-momentum/IPosedBody";
-import { multiply } from "../rotation/quaternion";
+import { copy as copyQuaternion, multiply } from "../rotation/quaternion";
+import { copy as copyVector } from "../vectors/vector3/copy";
 import type { IPreparedMassModel } from "./IPreparedMassModel";
-import { copyQuaternion } from "./copyQuaternion";
-import { copyVector } from "./copyVector";
 import { preparePosedSegmentBone } from "./preparePosedSegmentBone";
 import { prepareResolveCenterOfMassMean } from "./prepareResolveCenterOfMassMean";
 import { prepareResolveCenterOfMassPoint } from "./prepareResolveCenterOfMassPoint";

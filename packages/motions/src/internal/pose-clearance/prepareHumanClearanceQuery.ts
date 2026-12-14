@@ -1,14 +1,16 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanClearance,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IExternalSubject } from "./IExternalSubject";
 import type { IFramedSubjects } from "./IFramedSubjects";
 import type { IHumanClearanceFramedReader } from "./IHumanClearanceFramedReader";
@@ -28,7 +30,7 @@ export function prepareHumanClearanceQuery(
 ): (
   posture: IAutoMovieMotionHumanPosture,
   t: number,
-) => readonly IAutoMovieMotionHumanClearance.IDistance[] {
+) => IAutoMovieResult<readonly IAutoMovieMotionHumanClearance.IDistance[], IAutoMovieMotionError, readonly IAutoMovieMotionHumanClearance.IDistance[] | null> {
   const carriers: readonly AutoMovieHumanoidBone[] =
     context.body.colliders.bones;
   const parts: IMeasuredPart[] = props.parts.map((part) =>
@@ -47,45 +49,59 @@ export function prepareHumanClearanceQuery(
   return (
     posture: IAutoMovieMotionHumanPosture,
     t: number,
-  ): readonly IAutoMovieMotionHumanClearance.IDistance[] => {
+  ): IAutoMovieResult<readonly IAutoMovieMotionHumanClearance.IDistance[], IAutoMovieMotionError, readonly IAutoMovieMotionHumanClearance.IDistance[] | null> => {
     const bones: IAutoMovieResolvedBones = posed(resolve(posture).pose);
     const film: number = context.offset + t;
-    const subjects: IFramedSubjects = readFramedSubjects(framed, film);
-    return parts.flatMap(
-      (
-        measured: IMeasuredPart,
-        p: number,
-      ): IAutoMovieMotionHumanClearance.IDistance[] => {
-        const segments: readonly IMeasuredPlacement[] =
-          measured.segments(bones);
-        if (segments.length === 0)
-          throw new AutoMovieMotionHumanRefusal({
-            kind: "parameter",
-            axis: "parts",
-            value: measured.part,
-            reason: `the ${measured.part} carries no collider on this body, so it has no distance to measure`,
-            fix: "name a bone that carries a collider segment",
-          });
-        return props.subjects.map(
-          (
-            subject: IAutoMovieMotionHumanClearance.ISubject,
-            i: number,
-          ): IAutoMovieMotionHumanClearance.IDistance => {
-            const external: IExternalSubject | undefined =
-              readExternal[p]![i]?.(subjects[i]!);
-            return {
-              part: measured.part,
-              subject,
-              distance: findLeastHumanClearance(
-                segments,
-                external?.framed ?? measured.own[i]!(bones),
-                i,
-                external,
-              ),
-            };
-          },
-        );
-      },
+    const sampled: ReturnType<typeof readFramedSubjects> = readFramedSubjects(
+      framed,
+      film,
     );
+    const subjects: IFramedSubjects = sampled.value;
+    const errors: IAutoMovieMotionError[] = sampled.success
+      ? []
+      : [...sampled.errors];
+    const rows: IAutoMovieMotionHumanClearance.IDistance[] = [];
+    for (const [p, measured] of parts.entries()) {
+      const segments: readonly IMeasuredPlacement[] = measured.segments(bones);
+      if (segments.length === 0) {
+        errors.push(toHumanMotionError({
+          kind: "parameter",
+          axis: "parts",
+          performer: context.subject,
+          value: measured.part,
+          reason: `the ${measured.part} carries no collider on this body, so it has no distance to measure`,
+          fix: "name a bone that carries a collider segment",
+        }, film));
+        continue;
+      }
+      for (const [i, subject] of props.subjects.entries()) {
+        if (subjects[i] === null) continue;
+        const external: IExternalSubject | undefined = readExternal[p]![i]?.(
+          subjects[i]!,
+        );
+        rows.push({
+          part: measured.part,
+          subject,
+          distance: findLeastHumanClearance(
+            segments,
+            external?.framed ?? measured.own[i]!(bones),
+            i,
+            external,
+          ),
+        });
+      }
+    }
+    return errors.length === 0
+      ? {
+          success: true,
+          value: rows,
+          ...(sampled.warnings === undefined ? {} : { warnings: sampled.warnings }),
+        }
+      : {
+          success: false,
+          value: rows.length === 0 ? null : rows,
+          errors,
+          ...(sampled.warnings === undefined ? {} : { warnings: sampled.warnings }),
+        };
   };
 }

@@ -23,6 +23,12 @@ describe("bendPrepareArm", () => {
     assert.ok(vclose(bendPrepareArm(body, "left", shares, 0.05)(standing), { x: 0.2 + 0.045, y: 1.4 - 0.15, z: 0.09 }, 1e-12));
   });
 
+  test("turns the offset around world up unless the carrier also tilts", () => {
+    const hint = bendPrepareArm(body, "right", shares, 0);
+    assert.ok(vclose(hint({ ...standing, yaw: 90 }), { x: 0.09, y: 1.25, z: 0.23 }, 1e-12));
+    assert.ok(vclose(hint({ ...standing, yaw: 90, pitch: 90 }), { x: 1.25, y: -0.09, z: 0.23 }, 1e-12));
+  });
+
   test("carries the hint with the root", () => {
     const moved = bendPrepareArm(body, "left", shares, 0)({ root: { x: 3, y: 0.5, z: -1 }, yaw: 0 });
     assert.ok(vclose(moved, { x: 3.23, y: 1.75, z: -0.91 }, 1e-12));

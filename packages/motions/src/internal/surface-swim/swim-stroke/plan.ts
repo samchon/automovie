@@ -1,17 +1,19 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSwimStroke,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { prepareExerciseKeyBlend } from "../../exercise-keys/prepareExerciseKeyBlend";
 import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";
 import { prepareExerciseKeyPinned } from "../../exercise-keys/prepareExerciseKeyPinned";
+import { prepareScalarProgress } from "../../phase-clock/prepareScalarProgress";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { prepareHumanTrunkRegion } from "../../trunk-pose/prepareHumanTrunkRegion";
 import { BUTTERFLY_CUES } from "../butterfly/BUTTERFLY_CUES";
@@ -66,8 +68,13 @@ import { period as swimStrokePeriod } from "./period";
 export function plan(
   props: IAutoMovieMotionHumanSwimStroke.IPlanProps,
   supineClearance?: number,
-): IAutoMovieMotionHumanActionPlan {
-  const seconds: number = swimStrokePeriod(props.stroke, props.tempo);
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
+  const timed: ReturnType<typeof swimStrokePeriod> = swimStrokePeriod(
+    props.stroke,
+    props.tempo,
+  );
+  if (!timed.success) return timed;
+  const seconds: number = timed.value;
   const key: ReturnType<typeof prepareExerciseKeyFrom> =
     prepareExerciseKeyFrom(props.body);
   const stroke: IAutoMovieMotionHumanSwimStroke.IStroke =
@@ -86,9 +93,7 @@ export function plan(
     const index: number = k % stroke.keys.length;
     const span: number = stroke.keys[index]![1] * props.tempo;
     progress.push(
-      span > 0
-        ? AutoMovieMotionHumanPhases.prepareProgress({ from: 0, to: span })
-        : () => 1,
+      span > 0 ? prepareScalarProgress({ from: 0, to: span }) : () => 1,
     );
     end += span;
     reached.push(end);
@@ -177,9 +182,7 @@ export function plan(
     );
   };
   return {
-    end: duration,
-    events,
-    contacts: [],
-    posture,
+    ...timed,
+    value: { end: duration, events, contacts: [], posture },
   };
 }

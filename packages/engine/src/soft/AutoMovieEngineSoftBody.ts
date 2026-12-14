@@ -1,10 +1,13 @@
 import {
   type IAutoMovieApplySoftBodyFriction,
+  type IAutoMovieConstraintError,
+  type IAutoMovieConstraintValidation,
   type IAutoMovieGatherSoftBodyCorrections,
   type IAutoMovieIndexedSoftCloth,
   type IAutoMovieMeshPiece,
   type IAutoMovieProjectSoftClothSelfContact,
   type IAutoMovieProjectSoftCordSelfContact,
+  type IAutoMovieResult,
   type IAutoMovieSimulateWearableSoftBody,
   type IAutoMovieSoftBodyBoundarySample,
   type IAutoMovieSoftBodyBudget,
@@ -18,8 +21,6 @@ import {
   type IAutoMovieSoftCollider,
   type IAutoMovieSolveSoftBodyCompliantSweep,
   type IAutoMovieValidateSoftBodyDomain,
-  type IAutoMovieValidation,
-  type IAutoMovieValidationFailure,
   type IAutoMovieVector3,
   type IAutoMovieViolationAppendSink,
   type IAutoMovieWearableSoftResult,
@@ -480,7 +481,7 @@ export namespace AutoMovieEngineSoftBody {
    */
   export function validateSoftBodyDomain(
     props: IAutoMovieValidateSoftBodyDomain.IProps,
-  ): IAutoMovieValidation {
+  ): IAutoMovieConstraintValidation {
     return validateSoftBodyDomainInternal(props);
   }
 
@@ -608,9 +609,9 @@ export namespace AutoMovieEngineSoftBody {
    * Prepare the replay of one admitted cloth domain without resolved moving
    * samples, read at an absolute fixed-clock step. Body capsules and a skin are
    * refused. Bound anchors use their static or rest targets. Domain admission
-   * is the caller's responsibility. No
-   * production/viewer consumer currently invokes this public solver, while
-   * portable unit cases exercise its numerical output.
+   * is the caller's responsibility. With fixed inputs and no step observer,
+   * forward reads continue the last successful run. Earlier reads and reads
+   * after a failed advance restart at rest.
    */
   export function prepareSimulateSoftBody(
     domain: ISoftBodyDomainOrCloth,
@@ -729,14 +730,17 @@ export namespace AutoMovieEngineSoftBody {
    */
   export function prepareIndexedSoftClothDomain(
     domain: IAutoMovieIndexedSoftCloth,
-  ): IAutoMovieValidationFailure | {
-    success: true;
+  ): IAutoMovieResult<IIndexedSoftClothDomain, IAutoMovieConstraintError, null> {
+    return prepareIndexedSoftClothDomainInternal(domain);
+  }
+
+  /** A cloth topology admitted for independent boundary integrations. */
+  export interface IIndexedSoftClothDomain {
+    /** Prepare a run starting from the selected rest state. */
     prepareStepWithBoundaries(
       state?: string | null,
       externalCapsules?: readonly string[],
     ): ReturnType<typeof prepareStepSoftBodyWithBoundaries>;
-  } {
-    return prepareIndexedSoftClothDomainInternal(domain);
   }
 
   /**

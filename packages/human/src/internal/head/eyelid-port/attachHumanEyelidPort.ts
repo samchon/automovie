@@ -18,6 +18,7 @@ import type {
 
 import { humanSegmentFrameToLocal } from "../../kinematics/segment-frame/humanSegmentFrameToLocal";
 import { humanSegmentFrameToLocalDirection } from "../../kinematics/segment-frame/humanSegmentFrameToLocalDirection";
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import type { IHumanEyePlacement } from "../eye-construction/IHumanEyePlacement";
 import type { IHumanEyelidPortParams } from "./IHumanEyelidPortParams";
 import { deriveHumanEyelidPocketLoop } from "./deriveHumanEyelidPocketLoop";
@@ -207,7 +208,7 @@ export function attachHumanEyelidPort(
     ];
     function read(station: number, phase: number): AutoMovieVector2Tuple {
       const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
-        wall!.jet(station, phase).p,
+        humanCalibratedValue(wall!.jet(station, phase)).p,
         origin,
       );
       const y: number =
@@ -338,7 +339,9 @@ function project(
   let station: number = seed[0];
   let phase: number = seed[1];
   for (let iteration: number = 0; iteration < 14; ++iteration) {
-    const jet: IAutoMovieSolidSurface.IJet = surface.jet(station, phase);
+    const jet: IAutoMovieSolidSurface.IJet = humanCalibratedValue(
+      surface.jet(station, phase),
+    );
     const [, y, z]: AutoMovieVector3Tuple = humanSegmentFrameToLocal(
       frontal,
       jet.p,

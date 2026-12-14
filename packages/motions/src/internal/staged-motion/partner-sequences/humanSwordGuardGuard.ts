@@ -1,43 +1,54 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanSword,
   IAutoMovieMotionHumanSwordGuard,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { motionManner } from "../../phase-clock/motionManner";
-import { motionMannerTime } from "../../phase-clock/motionMannerTime";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { locateHumanFrameFailure } from "../../reference-frames/locateHumanFrameFailure";
 import { planTracedStrikingBlade } from "../../striking-blade/planTracedStrikingBlade";
+import { STRIKING_ROLL_LIMITS } from "../../striking-held/STRIKING_ROLL_LIMITS";
 import { prepareStrikingHeldHand } from "../../striking-held/prepareStrikingHeldHand";
+import { prepareStrikingReachMiss } from "../../striking-held/prepareStrikingReachMiss";
+import { prepareStrikingRollHand } from "../../striking-held/prepareStrikingRollHand";
 import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
 import { readStrikingRecoveryFactor } from "../../striking-timing/readStrikingRecoveryFactor";
+import type { IStagedBladeLaw } from "../../weapon/IStagedBladeLaw";
 import { HUMAN_SWORD_GUARD_GUARDS } from "./HUMAN_SWORD_GUARD_GUARDS";
 import { humanSwordHeld } from "./humanSwordHeld";
 import { humanSwordSetup } from "./humanSwordSetup";
 import { humanSwordTimingSetting } from "./humanSwordTimingSetting";
-import { motionClockPhrase } from "./motionClockPhrase";
+import { prepareStagedPhrase } from "./prepareStagedPhrase";
 
 /**
  * Take a guard and hold it: the hilt reaches the guard's place after the
  * setting time (`stroke`) and stays to the end.
  */
-export const humanSwordGuardGuard: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSwordGuard.IParams> =
+export const humanSwordGuardGuard: IStagedBladeLaw<IAutoMovieMotionHumanSwordGuard.IParams> =
   {
     name: "swordGuard",
     interrupts: readStrikingHeldInterrupts("stroke"),
     plan: (
       context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwordGuard.IParams>,
-    ): IAutoMovieMotionHumanActionPlan => {
-      const s: IAutoMovieMotionHumanSword.ISetup = humanSwordSetup(context);
+    ): ReturnType<typeof humanSwordSetup> => humanSwordSetup(context, (
+      s: IAutoMovieMotionHumanSword.ISetup,
+    ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> => {
       const set: number = 0.5 * readStrikingRecoveryFactor(context.skill);
-      const duration: number = Math.max(set, context.params.duration ?? 1);
-      AutoMovieMotionHumanRefusal.Bound.least("duration", context.params.duration ?? 1, 0, "s");
+      const length: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+        "duration", context.params.duration ?? 1,
+        { kind: "range", minimum: 0, maximum: null, unit: "s" },
+      );
+      if (!length.success)
+        return locateHumanFrameFailure(length, context.subject, context.offset);
+      const duration: number = Math.max(set, length.value);
       const row: (typeof HUMAN_SWORD_GUARD_GUARDS)[IAutoMovieMotionHumanSwordGuard.Guard] =
         HUMAN_SWORD_GUARD_GUARDS[context.params.guard ?? "middle"];
       const hilt: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -50,19 +61,43 @@ export const humanSwordGuardGuard: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
         forward: 1,
       });
       // The guard's pose with the hilt stood `advance` forward of its row.
-      const framed: ReturnType<typeof prepareStrikingHeldHand> =
+      // Keep the authored edge roll when the grip reaches it within the held
+      // tool bound; otherwise keep the guard's exact blade line and choose the
+      // least-strained roll about that axis that the wrist physically holds.
+      const authored: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
         prepareStrikingHeldHand(
           s.tool,
           s.tool.length,
           s.world(row.point),
           s.world(row.edge),
-        );
+        )(hilt);
+      const miss: ReturnType<typeof prepareStrikingReachMiss> =
+        prepareStrikingReachMiss(context, s.tool, s.tool.length);
+      const basePose: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
+        miss(authored, context.entry.posture) <= STRIKING_ROLL_LIMITS.MISS
+          ? authored
+          : prepareStrikingRollHand(
+              context,
+              s.tool,
+              s.tool.length,
+              s.world(row.point),
+              0,
+            )(hilt, context.entry.posture);
       function posed(
         advance: number,
       ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-        return framed(AutoMovieEngineVector3.addScaled(hilt, forward, advance));
+        return advance === 0
+          ? basePose
+          : {
+              point: AutoMovieEngineVector3.addScaled(
+                basePose.point,
+                forward,
+                advance,
+              ),
+              rotation: basePose.rotation,
+            };
       }
-      const pose: IAutoMovieMotionHumanStrikingHeld.IHandFrame = posed(0);
+      const pose: IAutoMovieMotionHumanStrikingHeld.IHandFrame = basePose;
       // The row places the hilt in arm lengths from the shoulder, which
       // knows nothing of the trunk's girth: on a deep trunk its fist lies in
       // the belly. The hilt keeps its row, and the guard admits it stood
@@ -87,19 +122,18 @@ export const humanSwordGuardGuard: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
       // The arm sets from its entry hold to the guard over its own travel
       // there, the hand's or the elbow's, as one admitted trajectory
       // (`planTracedStrikingBlade`).
-      return planTracedStrikingBlade(
+      const phrase: ReturnType<typeof prepareStagedPhrase> = prepareStagedPhrase(context, {
+        prepare: set,
+        attack: 0,
+        hold: duration - set,
+        retract: 0,
+      });
+      if (!phrase.success) return phrase;
+      const planned: ReturnType<typeof planTracedStrikingBlade> = planTracedStrikingBlade(
         context,
         {
           tool: s.tool,
-          clock: motionMannerTime(
-            motionClockPhrase({
-              prepare: set,
-              attack: 0,
-              hold: duration - set,
-              retract: 0,
-            }),
-            motionManner(context, context.params.manner),
-          ),
+          clock: phrase.value,
           path: (): IAutoMovieMotionHumanStrikingHeld.IHandFrame => pose,
           family: {
             key: `swordGuard:${s.tool.side}`,
@@ -111,7 +145,7 @@ export const humanSwordGuardGuard: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
                 unit: "m",
               },
             ],
-            path: (values: readonly number[]) => {
+            path: (values: readonly number[]): (() => IAutoMovieMotionHumanStrikingHeld.IHandFrame) => {
               const stood: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
                 posed(values[0]!);
               return (): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
@@ -134,5 +168,6 @@ export const humanSwordGuardGuard: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
           context.entry.posture,
         ),
       );
-    },
+      return withContactWarnings(planned, phrase);
+    }),
   };

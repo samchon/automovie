@@ -1,11 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMesh } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieGeometryError,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRacket } from "../../sport/AutoMovieArchetypeRacket";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IRacketMaterial } from "./IRacketMaterial";
 import { RACKET_BANDS } from "./RACKET_BANDS";
 import { RACKET_HEAD_COLORS } from "./RACKET_HEAD_COLORS";
@@ -19,20 +23,23 @@ import { buildTennisRacketHead } from "./buildTennisRacketHead";
 export function createRacketArchetype(
   params: AutoMovieArchetypeRacket.IParams,
   seed?: number,
-): AutoMovieArchetype<
-  AutoMovieArchetypeRacket.Affordance,
-  AutoMovieArchetypeRacket.Dimension
-> {
+): AutoMovieArchetypeRacket.IResult {
+  const errors: IAutoMovieArchetypeError[] = [];
+  const warnings: IAutoMovieGeometryError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRacket.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRacket.Dimension>(
       "racket",
       RACKET_UNITS,
       seed,
       params,
+      errors,
     );
   const kind: AutoMovieArchetypeRacket.Kind = params.kind;
+  if (!Object.hasOwn(RACKET_BANDS, kind))
+    return refuseArchetypeVariant(draw.archetype, "kind", kind, RACKET_BANDS);
   const d: Record<AutoMovieArchetypeRacket.Dimension, number> =
     draw.dimensions(RACKET_BANDS[kind]);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeRacket.Affordance,
     AutoMovieArchetypeRacket.Dimension
@@ -93,18 +100,37 @@ export function createRacketArchetype(
         opacity: 0,
       },
     );
-    const { rim, strings }: { rim: IAutoMovieMesh; strings: IAutoMovieMesh } =
-      buildTennisRacketHead(
-        d.headWidth,
-        d.headLength,
-        thick,
-        d.handleLength - head.y,
-        d.gripDiameter / 2,
-      );
+    const shaped = buildTennisRacketHead(
+      d.headWidth,
+      d.headLength,
+      thick,
+      d.handleLength - head.y,
+      d.gripDiameter / 2,
+    );
+    if (!shaped.success) return shaped;
+    if (shaped.warnings !== undefined) warnings.push(...shaped.warnings);
+    const { rim, strings, support } = shaped.value;
     builder.visualMesh("head-rim", rim, head, { color: "#364451" });
     builder.visualMesh("head-strings", strings, head, {
       color: material.color,
     });
+    if (support !== undefined) {
+      const { from, to, width } = support;
+      builder.affordance({
+        id: "throat",
+        kind: "handle",
+        symmetry: "none",
+        frame: AutoMovieArchetypeFrame.facing(
+          { x: (from.x + to.x) / 2, y: head.y + (from.y + to.y) / 2, z: 0 },
+          { x: 0, y: 0, z: -1 },
+          { x: to.x - from.x, y: to.y - from.y, z: 0 },
+        ),
+        extent: null,
+        grip: "power",
+        aperture: Math.hypot(width, thick),
+        length: Math.hypot(to.x - from.x, to.y - from.y),
+      });
+    }
   } else
     builder.box(
       "head",
@@ -150,5 +176,5 @@ export function createRacketArchetype(
     ),
     extent: null,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass), warnings };
 }

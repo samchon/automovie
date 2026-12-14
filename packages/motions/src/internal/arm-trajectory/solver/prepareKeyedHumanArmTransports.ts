@@ -8,17 +8,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
+import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { ZERO } from "../../reference-frames/ZERO";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
+import { prepareLinks as humanArmTrajectorySweepPrepareLinks } from "../human-arm-trajectory-sweep/prepareLinks";
 import type { IHumanArmSwivelKey } from "../kinematics/IHumanArmSwivelKey";
 import type { IHumanArmSwivelKeyFrame } from "../kinematics/IHumanArmSwivelKeyFrame";
 import { prepareHumanArmSwivelKey } from "../kinematics/prepareHumanArmSwivelKey";
 import { prepareHumanArmTrajectoryContactCircle } from "../prepareHumanArmTrajectoryContactCircle";
 import type { IHumanArmLaidTrajectoryRead } from "./IHumanArmLaidTrajectoryRead";
+import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
 
 /**
  * Fit a refused trajectory's transports again in closed form, keyed. A
@@ -39,7 +43,8 @@ import type { IHumanArmLaidTrajectoryRead } from "./IHumanArmLaidTrajectoryRead"
  * Parameter prescribed: Whether every arm's site at a frame prescribes the
  *   hand's pose.
  * Returns: The reader of a trajectory whose holds were tracked: its reading
- *   with the transports keyed, admitted; none where a key frame has no clear
+ *   with the transports keyed and placement checked. The caller checks
+ *   pace before playback. No reading where a key frame has no clear
  *   swivel, a key would repeat, or the model refuses frames no transport
  *   holds.
  */
@@ -50,7 +55,7 @@ export function prepareKeyedHumanArmTransports(
   laid: readonly (readonly (readonly number[])[])[],
   read: IHumanArmLaidTrajectoryRead,
   verdict: IHumanArmTrajectoryModelEvaluation,
-) => IHumanArmLaidTrajectoryRead | undefined {
+) => IHumanArmTrajectoryReading | undefined {
   // The transports. The first frame is fixed, and so is the last unless the
   // action is open.
   const runs: IRun[] = [];
@@ -77,7 +82,7 @@ export function prepareKeyedHumanArmTransports(
     laid: readonly (readonly (readonly number[])[])[],
     read: IHumanArmLaidTrajectoryRead,
     verdict: IHumanArmTrajectoryModelEvaluation,
-  ): IHumanArmLaidTrajectoryRead | undefined => {
+  ): IHumanArmTrajectoryReading | undefined => {
     if (c.still) return undefined;
     // A transport's last frame, or the fixed frame after it, whose step from
     // the transport the sweep reads.
@@ -87,7 +92,7 @@ export function prepareKeyedHumanArmTransports(
       run: IRun,
     ): number | undefined => {
       for (let g: number = run.from; g <= last(run); ++g)
-        if (evaluation.failing[g]) return g;
+        if (evaluation.placementFailing[g]) return g;
       return undefined;
     };
     const open: IRun[] = runs.filter(
@@ -206,8 +211,8 @@ export function prepareKeyedHumanArmTransports(
         reading,
         laid: changed,
       });
-      if (evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
-        return { ...read, x, evaluation };
+      if (evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
+        return { x, evaluation };
       reading = evaluation;
       before = x.map((arm: number[][]): number[][] => [...arm]);
       // A key at the middle of each transport's first failing run.
@@ -217,49 +222,229 @@ export function prepareKeyedHumanArmTransports(
         const first: number | undefined = failingIn(evaluation, run);
         if (first === undefined) continue;
         let end: number = first;
-        while (end + 1 <= last(run) && evaluation.failing[end + 1]) ++end;
+        while (end + 1 <= last(run) && evaluation.placementFailing[end + 1]) ++end;
         const m: number = Math.min(
           run.to,
           Math.max(run.from, Math.floor((first + end) / 2)),
         );
         const list: IKey[] = keys[r]!;
+        if (list.length >= 16) return undefined;
         if (list.some((key: IKey): boolean => key.at === m)) return undefined;
         const shifts: IShift[] = [];
         const clears: number[][] = [];
         for (let a: number = 0; a < x.length; ++a) {
           const placed: ReturnType<ReturnType<(typeof resolveOf)[number]>> =
             resolveOf[a]!(c.frames[a]![m]!)(x[a]![m]!);
-          const site: IHumanArmTrajectoryModelSite = {
-            point: placed.wrist,
-            contact: ZERO,
-            rotation: placed.hand,
-            disc: 0,
+          const checkOutgoing: boolean =
+            m + 1 < c.n &&
+            (m === run.to ||
+              (evaluation.swept[a]?.[m]?.some(
+                (sw): boolean =>
+                  1000 * (sw.lower - sw.clear) > HUMAN_ARM_TRAJECTORY_TOLERANCE,
+              ) ??
+                false));
+          let outgoingAccept:
+            | ((coordinates: readonly number[]) => boolean)
+            | undefined;
+          if (checkOutgoing) {
+            const placeHere: ReturnType<
+              ReturnType<typeof preparePlaceHumanArm>
+            > = preparePlaceHumanArm(c.setups[a]!)(c.frames[a]![m]!);
+            const nextPlaced: IAutoMovieMotionHumanArmGeometry.IPlaced =
+              evaluation.placed[a]?.[m + 1] ??
+              preparePlaceHumanArm(c.setups[a]!)(c.frames[a]![m + 1]!)(
+                x[a]![m + 1]!,
+              );
+            const outSweep: ReturnType<
+              ReturnType<typeof humanArmTrajectorySweepPrepareLinks>
+            > = humanArmTrajectorySweepPrepareLinks(c, a)(m, [m + 1]);
+            const placedSlice: IAutoMovieMotionHumanArmGeometry.IPlaced[] =
+              new Array(c.n);
+            placedSlice[m + 1] = nextPlaced;
+            outgoingAccept = (coordinates: readonly number[]): boolean => {
+              placedSlice[m] = placeHere(coordinates);
+              const sweptOut = outSweep(placedSlice, {
+                at: m + 1,
+                placed: nextPlaced,
+                path: [{ at: m + 1, placed: nextPlaced }],
+              });
+              for (let sIdx: number = 0; sIdx < sweptOut.length; ++sIdx) {
+                const sw = sweptOut[sIdx]!;
+                if (
+                  1000 * (sw.lower - sw.clear) >
+                  HUMAN_ARM_TRAJECTORY_TOLERANCE
+                )
+                  return false;
+              }
+              return true;
+            };
+          }
+          const clearAt = (point: IAutoMovieVector3): number[] | undefined => {
+            const site: IHumanArmTrajectoryModelSite = {
+              point,
+              contact: ZERO,
+              rotation: placed.hand,
+              disc: 0,
+            };
+            return prepareHumanArmTrajectoryContactCircle(
+              {
+                ...c,
+                sites: c.sites.map(
+                  (
+                    sites: readonly (IHumanArmTrajectoryModelSite | undefined)[],
+                    i: number,
+                  ): (IHumanArmTrajectoryModelSite | undefined)[] =>
+                    i === a
+                      ? sites.map(
+                          (
+                            asked: IHumanArmTrajectoryModelSite | undefined,
+                            g: number,
+                          ): IHumanArmTrajectoryModelSite | undefined =>
+                            g === m ? site : asked,
+                        )
+                      : [...sites],
+                ),
+              },
+              a,
+              m,
+              m - 1,
+              outgoingAccept,
+            )(x[a]![m - 1]!)[0];
           };
-          const clear: number[] | undefined = prepareHumanArmTrajectoryContactCircle(
-            {
-              ...c,
-              sites: c.sites.map(
-                (
-                  sites: readonly (IHumanArmTrajectoryModelSite | undefined)[],
-                  i: number,
-                ): (IHumanArmTrajectoryModelSite | undefined)[] =>
-                  i === a
-                    ? sites.map(
-                        (
-                          asked: IHumanArmTrajectoryModelSite | undefined,
-                          g: number,
-                        ): IHumanArmTrajectoryModelSite | undefined =>
-                          g === m ? site : asked,
-                      )
-                    : [...sites],
-              ),
-            },
-            a,
-            m,
-            m - 1,
-          )(x[a]![m - 1]!)[0];
-          // No swivel clears the hand's place: the transport's admissible set
-          // is empty there, and the optimiser has it.
+          let clear: number[] | undefined = clearAt(placed.wrist);
+          // When the laid wrist itself penetrates a moving obstacle (such as a
+          // rising thigh during a mount), offset it along the penetration
+          // witness normal inside the shoulder reach annulus before handing off
+          // to TrajOpt SQP (MoveIt2 cartesian_interpolator.cpp).
+          if (clear === undefined) {
+            let worstDepthMm: number = 0;
+            let escapeNormal: IAutoMovieVector3 | undefined;
+            const threshold: number =
+              HUMAN_ARM_TRAJECTORY_SKIN + HUMAN_ARM_TRAJECTORY_TOLERANCE;
+            const item = evaluation.pairs[a]?.[m];
+            if (item !== undefined) {
+              for (const embedded of item.embedded) {
+                if (
+                  embedded.rested ||
+                  embedded.short <= threshold ||
+                  embedded.short <= worstDepthMm
+                )
+                  continue;
+                const candidate: IAutoMovieVector3 =
+                  embedded.direction ??
+                  AutoMovieEngineVector3.subtract(placed.wrist, embedded.point);
+                const len: number = AutoMovieEngineVector3.length(candidate);
+                if (len <= 1e-9) continue;
+                worstDepthMm = embedded.short;
+                escapeNormal = AutoMovieEngineVector3.scale(candidate, 1 / len);
+              }
+              const frame = c.frames[a]![m]!;
+              const placedArm = evaluation.placed[a]?.[m];
+              for (const pair of item.deepest) {
+                if (
+                  pair.rested ||
+                  pair.short <= threshold ||
+                  pair.short <= worstDepthMm
+                )
+                  continue;
+                const shape = frame.shapes[pair.shape];
+                if (shape === undefined) continue;
+                const probePoint: IAutoMovieVector3 =
+                  placedArm?.probes[pair.probe]?.[0] ?? placed.wrist;
+                const candidate: IAutoMovieVector3 =
+                  AutoMovieEngineVector3.subtract(probePoint, shape.centre);
+                const len: number = AutoMovieEngineVector3.length(candidate);
+                if (len <= 1e-9) continue;
+                worstDepthMm = pair.short;
+                escapeNormal = AutoMovieEngineVector3.scale(candidate, 1 / len);
+              }
+            }
+            for (const stepIdx of [m - 1, m]) {
+              const sweptList = evaluation.swept[a]?.[stepIdx];
+              if (sweptList === undefined) continue;
+              for (const swept of sweptList) {
+                const shortMm: number = 1000 * (swept.lower - swept.clear);
+                if (
+                  shortMm <= HUMAN_ARM_TRAJECTORY_TOLERANCE ||
+                  shortMm <= worstDepthMm
+                )
+                  continue;
+                const candidate: IAutoMovieVector3 =
+                  swept.near.normal ??
+                  AutoMovieEngineVector3.subtract(placed.wrist, swept.near.point);
+                const len: number = AutoMovieEngineVector3.length(candidate);
+                if (len <= 1e-9) continue;
+                worstDepthMm = shortMm;
+                escapeNormal = AutoMovieEngineVector3.scale(candidate, 1 / len);
+              }
+            }
+            if (escapeNormal !== undefined) {
+              const setup: IAutoMovieMotionHumanArmGeometry.ISetup = c.setups[a]!;
+              const upperLen: number = AutoMovieEngineVector3.length(
+                setup.rest.lower.translation,
+              );
+              const lowerLen: number = AutoMovieEngineVector3.length(
+                setup.rest.hand.translation,
+              );
+              const minReach: number = Math.abs(upperLen - lowerLen) + 0.015;
+              const maxReach: number = upperLen + lowerLen - 0.015;
+              const clampReach = (target: IAutoMovieVector3): IAutoMovieVector3 => {
+                const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+                  target,
+                  placed.shoulder,
+                );
+                const dist: number = AutoMovieEngineVector3.length(offset);
+                if (dist <= 1e-9 || (dist >= minReach && dist <= maxReach))
+                  return target;
+                const clamped: number = Math.min(
+                  maxReach,
+                  Math.max(minReach, dist),
+                );
+                return AutoMovieEngineVector3.addScaled(
+                  placed.shoulder,
+                  offset,
+                  clamped / dist,
+                );
+              };
+              const baseShift: number = worstDepthMm / 1000 + 0.025;
+              const lifted: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+                {
+                  x: escapeNormal.x,
+                  y: escapeNormal.y + 0.5,
+                  z: escapeNormal.z,
+                },
+              );
+              const proposals: readonly IAutoMovieVector3[] = [
+                clampReach(
+                  AutoMovieEngineVector3.addScaled(
+                    placed.wrist,
+                    escapeNormal,
+                    baseShift,
+                  ),
+                ),
+                clampReach(
+                  AutoMovieEngineVector3.addScaled(
+                    placed.wrist,
+                    lifted,
+                    baseShift + 0.035,
+                  ),
+                ),
+                clampReach(
+                  AutoMovieEngineVector3.addScaled(
+                    placed.wrist,
+                    escapeNormal,
+                    baseShift + 0.06,
+                  ),
+                ),
+              ];
+              for (const proposal of proposals) {
+                clear = clearAt(proposal);
+                if (clear !== undefined) break;
+              }
+            }
+          }
+          // No swivel or geometric escape clears the hand's place: the
+          // transport's admissible set is empty there, and the optimiser has it.
           if (clear === undefined) return undefined;
           const moved: IShift | undefined = shift(a, m, base[a]![m]!, clear);
           if (moved === undefined) return undefined;

@@ -13,14 +13,12 @@ export namespace AutoMovieArchetypeCostumeCuirass {
    * @param params The scene id and optional measurements and model choice of
    *   this costume.
    * @param seed Resolves omitted settings.
-   * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
-   *   profile cannot use.
+   * @returns The fitted model or all input findings for the selected profile.
    */
   export function create(
     params: AutoMovieArchetypeCostumeCuirass.IParams | undefined = undefined,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeCostumeCuirass.Affordance,
     AutoMovieArchetypeCostumeCuirass.Dimension
   > {

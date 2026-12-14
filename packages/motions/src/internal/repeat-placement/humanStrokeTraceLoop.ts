@@ -1,7 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanRepeatTrace,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -14,13 +16,16 @@ import { humanTracePathLayout } from "../trace-timing/humanTracePathLayout";
 export function humanStrokeTraceLoop(
   context: IAutoMovieMotionHumanActionContext,
   stroke: IAutoMovieMotionHumanRepeatTrace,
-): IAutoMovieVector3[] {
-  const laid: IAutoMovieVector3[] = humanTracePathLayout(
+): IAutoMovieResult<IAutoMovieVector3[], IAutoMovieMotionError, null> {
+  const layout: ReturnType<typeof humanTracePathLayout> = humanTracePathLayout(
     context,
     stroke.path,
     stroke.frame,
   );
-  return AutoMovieEngineVector3.distance(laid.at(-1)!, laid[0]!) === 0
+  if (!layout.success) return layout;
+  const laid: IAutoMovieVector3[] = layout.value;
+  const closed: IAutoMovieVector3[] = AutoMovieEngineVector3.distance(laid.at(-1)!, laid[0]!) === 0
     ? laid
     : [...laid, { ...laid[0]! }];
+  return { ...layout, value: closed };
 }

@@ -1,9 +1,11 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCrossAnkleOverKnee,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
@@ -13,7 +15,8 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanReach,
 } from "../../authoring/index";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { ANKLE_CROSS_ACCEPTS } from "./ANKLE_CROSS_ACCEPTS";
 import { ANKLE_CROSS_CUTS } from "./ANKLE_CROSS_CUTS";
 
@@ -22,49 +25,63 @@ import { ANKLE_CROSS_CUTS } from "./ANKLE_CROSS_CUTS";
  */
 export function seatedTransitionsCrossAnkleOverKnee(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrossAnkleOverKnee>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.foot(
     context,
     context.params.side,
   );
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
-    "seconds",
-    context.params.hold ?? 1,
-    0,
-    "s",
-  );
+  const hold = admitHumanNumericRange("seconds", context.params.hold ?? 1, {
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    unit: "s",
+  });
+  if (!hold.success) return hold;
   const travel: IAutoMovieMotionHumanPhases.Length = {
     type: "action-tempo",
     seconds: 0.85,
   };
+  const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<
+    "start" | "lift" | "ankleContact" | "ankleRelease" | "footDown" | "end"
+  >, IAutoMovieMotionError, null> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
+      phases: [
+        { name: "lift", length: travel, fixed: true, event: false },
+        { name: "ankleContact", length: hold.value, fixed: true, event: false },
+        { name: "ankleRelease", length: travel, fixed: true, event: false },
+        { name: "footDown", length: 0, event: false },
+      ],
+    });
+  if (!clock.success) return withContactWarnings(clock, hold);
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "lift" | "ankleContact" | "ankleRelease" | "footDown" | "end"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [
-      { name: "lift", length: travel, fixed: true, event: false },
-      { name: "ankleContact", length: hold, fixed: true, event: false },
-      { name: "ankleRelease", length: travel, fixed: true, event: false },
-      { name: "footDown", length: 0, event: false },
-    ],
-  });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanReach.leg(context, {
-        phases,
-        type: "ankleCross",
-        side,
-        target: { type: "segment", link: `${other}UpperLeg`, share: 1 },
-        contact: "ankleContact",
-        release: "ankleRelease",
-        back: "footDown",
-      }),
-    ],
-    family: "crossAnkleOverKnee",
-    decisive: "ankleContact",
-    accepts: ANKLE_CROSS_ACCEPTS,
-    interrupts: ANKLE_CROSS_CUTS,
-  });
+  > = clock.value;
+  const crossed: ReturnType<typeof AutoMovieMotionHumanReach.leg> = AutoMovieMotionHumanReach.leg(
+    context,
+    {
+      phases,
+      type: "ankleCross",
+      side,
+      target: { type: "segment", link: `${other}UpperLeg`, share: 1 },
+      contact: "ankleContact",
+      release: "ankleRelease",
+      back: "footDown",
+    },
+  );
+  if (!crossed.success) return withContactWarnings(crossed, hold, clock);
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [crossed.value],
+      family: "crossAnkleOverKnee",
+      decisive: "ankleContact",
+      accepts: ANKLE_CROSS_ACCEPTS,
+      interrupts: ANKLE_CROSS_CUTS,
+    }),
+    hold,
+    clock,
+    crossed,
+  );
 }

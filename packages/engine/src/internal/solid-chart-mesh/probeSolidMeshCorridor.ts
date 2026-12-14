@@ -1,5 +1,6 @@
 import type {
   AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
 } from "@automovie/interface";
@@ -18,7 +19,7 @@ export function probeSolidMeshCorridor(
   edges: readonly IAutoMovieSolidMeshConstraints.ISegment[],
   edge: IAutoMovieSolidMeshConstraints.ISegment,
   period: number | undefined,
-): IAutoMovieResult<Readonly<AutoMovieVector2Tuple> | null> {
+): IAutoMovieResult<Readonly<AutoMovieVector2Tuple> | null, IAutoMovieGeometryError, null> {
   const first: Readonly<AutoMovieVector2Tuple> = vertices.get(edge.a)!;
   const stored: Readonly<AutoMovieVector2Tuple> = vertices.get(edge.b)!;
   const end: Readonly<AutoMovieVector2Tuple> = [
@@ -75,7 +76,7 @@ export function probeSolidMeshCorridor(
       middle[1] + (dx / length) * step,
     ];
     if (orientSolidChart(first, end, probe) > 0) {
-      const witness: IAutoMovieResult<boolean> = witnessSolidChartTriangle(
+      const witness: IAutoMovieResult<boolean, IAutoMovieGeometryError, null> = witnessSolidChartTriangle(
         vertices,
         edges,
         edge,

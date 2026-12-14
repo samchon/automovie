@@ -50,11 +50,33 @@ describe("prepareJacobian", () => {
     assert.deepEqual(seen[0], [1, 0.5]);
   });
 
-  test("gives a zero column for a variable the projection pins", () => {
+  test("a pinned axis and a one-sided axis need only one displaced reading", (): void => {
+    const seen: number[][] = [];
+    const at: number[] = [1, 0];
+    function coordinate(i: number, value: number): number {
+      return i === 0 ? 1 : Math.max(0, value);
+    }
+    const read: ReturnType<typeof prepareJacobian> = prepareJacobian(
+      2, (x: readonly number[]): number[] => [1, Math.max(0, x[1]!)], 0.125,
+    );
+    close(read((x: readonly number[]): number[] => {
+      seen.push([...x]);
+      return residual(x);
+    }, at, undefined, residual(at), coordinate), [[0, -1], [0, 2]]);
+    assert.deepEqual(seen, [[1, 0.125]]);
+  });
+
+  test("gives a zero column for a variable the projection pins without probing it", () => {
+    let probes: number = 0;
     const pinned = (x: readonly number[]): number[] => [1, x[1]!];
-    close(prepareJacobian(2, pinned, 0.1)(residual, [1, 0.5]), [
+    const counted = (x: readonly number[]): number[] => {
+      ++probes;
+      return residual(x);
+    };
+    close(prepareJacobian(2, pinned, 0.1)(counted, [1, 0.5]), [
       [0, -1],
       [0, 2],
     ]);
+    assert.equal(probes, 2);
   });
 });

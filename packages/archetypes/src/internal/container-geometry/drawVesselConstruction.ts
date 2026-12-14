@@ -1,10 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeVessel } from "../../props/AutoMovieArchetypeVessel";
 import { ARCHETYPE_SHAPES_SIDES } from "../path-clearance/ARCHETYPE_SHAPES_SIDES";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IVesselConstructionDrawModel } from "./IVesselConstructionDrawModel";
 import type { IVesselConstructionDrawResult } from "./IVesselConstructionDrawResult";
 import { VESSEL_BANDS } from "./VESSEL_BANDS";
@@ -23,13 +27,17 @@ export function drawVesselConstruction<Id extends AutoMovieArchetypeVessel.Affor
   kind: AutoMovieArchetypeVessel.Kind,
   params: Omit<AutoMovieArchetypeVessel.IParams, "kind">,
   seed?: number,
-): IVesselConstructionDrawResult<Id> {
+): AutoMovieArchetype.IAdmission<IVesselConstructionDrawResult<Id>> {
+  if (!Object.hasOwn(VESSEL_BANDS, kind))
+    return refuseArchetypeVariant("vessel", "kind", kind, VESSEL_BANDS);
+  const errors: IAutoMovieArchetypeError[] = [];
   const session: AutoMovieArchetypeDrawSession<AutoMovieArchetypeVessel.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeVessel.Dimension>(
       "vessel",
       VESSEL_UNITS,
       seed,
       params,
+      errors,
     );
   const drawn: Partial<Record<AutoMovieArchetypeVessel.Dimension, number>> =
     session.dimensions(VESSEL_BANDS[kind]);
@@ -48,6 +56,7 @@ export function drawVesselConstruction<Id extends AutoMovieArchetypeVessel.Affor
     height: read.height!,
     mass: read.mass!,
   };
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: VesselConstructionBuilder<Id | VesselConstructionDrawContact> = new AutoMovieArchetypeBuilder({
     material:
       kind === "bowl"
@@ -149,5 +158,5 @@ export function drawVesselConstruction<Id extends AutoMovieArchetypeVessel.Affor
     width: supportedSpan,
     depth: supportedSpan,
   });
-  return { builder, d };
+  return { success: true, value: { builder, d } };
 }

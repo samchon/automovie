@@ -22,7 +22,7 @@ Check the commissioned [hint channels](../motion/control-channels.md), [direct r
 
 #### Decoded frame review
 
-Decode the exact candidate under the [capture timing rules](../visual-debugging/capture.md#times). Follow every visible actor in presentation order on frames or labeled sheets. Open full-size frames for unclear details.
+Decode the exact candidate under [visual debugging](../visual-debugging/SKILL.md) and the [capture timing rules](../visual-debugging/capture.md#times). Follow every visible actor, including secondary and background cast, in presentation order on chronological sheets and consecutive strips. Open full-size frames for unclear details.
 
 Record frame indices, times, observations and every defect in each window, including slight unnatural motion or reactions. Acceptance requires these findings and separate continuous 1× viewing.
 
@@ -31,6 +31,8 @@ Record frame indices, times, observations and every defect in each window, inclu
 Compare source and delivery across scenes and joins. For an AutoMovie render, use the check command's diagnostics and captures. Label sheets in film time.
 
 Open cited studies after first viewing. Check the exported beats, actors, props and contacts in the [delivery camera](../motion/cameras-and-lights.md). For pace findings, time cue to outcome in source and delivery.
+
+After recording the first viewing, compare a suspected pace or attention defect with the [acting rhythm findings](../production/checks.md#acting-rhythm-checks). Use a [slow-motion draft](../video/rendering/preview.md#preview-the-cut) to locate the movement causing the defect and record its time in the delivered cut.
 
 Compare each release unit and the assembled running time with the commission. Trace a shortfall to the performed action, recorded speech or edit. Locate any promised event missing from the cut.
 
@@ -87,7 +89,7 @@ Record each user request against that candidate, with its review mark when one e
 
 <!-- @reference `readPublishedReview` in `packages/cli/src/internal/review/reviewPublishedFile.ts` and the `automovie review` command help. -->
 
-Send the repair owner the exact passage, time or frame, failed criterion and observed loss.
+Send the repair owner the exact passage, time or frame, failed criterion and observed loss. For a staged retake, rerun the affected [production checks](../production/checks.md) and inspect the passage and its joins with a [draft preview](../video/rendering/preview.md#preview-the-cut) before rendering the revised cut.
 
 With a [verified render report](../production/media-records.md#render-reports) beside the video, confirm the report names that video. Mark it with `automovie review --file <video> --at <seconds> --note <text>`. Preserve the marked artifact and reopen with `automovie review --mark <review.json>`. Rebind only to a known time in the current file.
 

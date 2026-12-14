@@ -1,7 +1,8 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -13,6 +14,7 @@ import {
 import type {
   AutoMovieMotionHumanHousehold,
 } from "../../daily/AutoMovieMotionHumanHousehold";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { HOUSEHOLD_END_CUT } from "./HOUSEHOLD_END_CUT";
 
 /**
@@ -22,38 +24,48 @@ import { HOUSEHOLD_END_CUT } from "./HOUSEHOLD_END_CUT";
  */
 export function prepareHumanLaundryLoad(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanHousehold.ILoadLaundry>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const {
     bundle, side, baseSite, receiving, approachSeconds, dwellSeconds,
     retractSeconds,
   }: AutoMovieMotionHumanHousehold.ILoadLaundry = context.params;
+  const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<
+    "start" | "approach" | "loaded" | "released" | "end"
+  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        { name: "approach", length: approachSeconds, fixed: true, event: false },
+        { name: "loaded", length: dwellSeconds, fixed: true },
+        { name: "released", length: retractSeconds, fixed: true },
+      ],
+    },
+  );
+  if (!timing.success) return timing;
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "approach" | "loaded" | "released" | "end"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [
-      { name: "approach", length: approachSeconds, fixed: true, event: false },
-      { name: "loaded", length: dwellSeconds, fixed: true },
-      { name: "released", length: retractSeconds, fixed: true },
-    ],
-  });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanCustody.place(context, {
-        phases,
-        prop: bundle,
-        side,
-        via: baseSite,
-        target: { type: "rest", on: receiving },
-        freedom: { type: "fixed" },
-        start: "start",
-        time: "loaded",
-        holdEnd: "released",
-        end: "end",
-      }),
-    ],
-    decisive: "loaded",
-    interrupts: HOUSEHOLD_END_CUT,
-  });
+  > = timing.value;
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanCustody.place(context, {
+          phases,
+          prop: bundle,
+          side,
+          via: baseSite,
+          target: { type: "rest", on: receiving },
+          freedom: { type: "fixed" },
+          start: "start",
+          time: "loaded",
+          holdEnd: "released",
+          end: "end",
+        }),
+      ],
+      decisive: "loaded",
+      interrupts: HOUSEHOLD_END_CUT,
+    }),
+    timing,
+  );
 }

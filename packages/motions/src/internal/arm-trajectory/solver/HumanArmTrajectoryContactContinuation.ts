@@ -154,11 +154,20 @@ export function HumanArmTrajectoryContactContinuation(
           : [[...x[a]![terminal]!]];
       const circle: ReturnType<typeof prepareHumanArmTrajectoryContactCircle> =
         prepareHumanArmTrajectoryContactCircle(c, a, terminal);
-      for (const reference of [
+      const references: number[][] = [];
+      for (const candidateRef of [
         x[a]![boundary]!,
         x[a]![terminal]!,
         c.rest[a]!,
       ]) {
+        if (
+          !references.some((seen: number[]): boolean =>
+            seen.every((v: number, d: number): boolean => v === candidateRef[d]),
+          )
+        )
+          references.push(candidateRef);
+      }
+      for (const reference of references) {
         for (const q of circle(reference))
           if (
             !choices.some((known: number[]): boolean =>
@@ -166,6 +175,11 @@ export function HumanArmTrajectoryContactContinuation(
             )
           )
             choices.push(q);
+        // `circle(reference)` sweeps all 360° of the site's fixed-hand circle
+        // across both flexion branches; once clear components are found from
+        // the boundary reference, additional references only re-sweep the same
+        // circle at shifted phase centers.
+        if (choices.length !== 0) break;
       }
       if (choices.length === 0) return undefined;
       members.push(choices);
@@ -177,15 +191,23 @@ export function HumanArmTrajectoryContactContinuation(
     // The span on its own clock, run from the terminal whichever way it goes.
     const origin: number = c.times[terminal]!;
     const along: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
-      prepareHumanArmTrajectoryEvaluate({
-        ...subcontext(frames, false),
-        times: frames.map(
-          (k: number): number => direction * (c.times[k]! - origin),
-        ),
-        speed: (t: number): number => c.speed(origin + direction * t),
-      });
+      prepareHumanArmTrajectoryEvaluate(
+        {
+          ...subcontext(frames, false),
+          times: frames.map(
+            (k: number): number => direction * (c.times[k]! - origin),
+          ),
+          speed: (t: number): number => c.speed(origin + direction * t),
+        },
+        undefined,
+        HUMAN_ARM_TRAJECTORY_TOLERANCE,
+      );
     const ending: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
-      prepareHumanArmTrajectoryEvaluate(point);
+      prepareHumanArmTrajectoryEvaluate(
+        point,
+        undefined,
+        HUMAN_ARM_TRAJECTORY_TOLERANCE,
+      );
     const curveTo: ReturnType<typeof prepareEndpointCurve> =
       prepareEndpointCurve(c, x, frames);
     const intervals: IInterval[] = Array.from(
@@ -255,7 +277,11 @@ export function HumanArmTrajectoryContactContinuation(
           // Every branch that reaches this step reads the same geometry and
           // clock with its own coordinates.
           const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
-            (interval.evaluate ??= prepareHumanArmTrajectoryEvaluate(interval.local));
+            (interval.evaluate ??= prepareHumanArmTrajectoryEvaluate(
+              interval.local,
+              undefined,
+              HUMAN_ARM_TRAJECTORY_TOLERANCE,
+            ));
           const fastest: ReturnType<typeof prepareFastest> =
             (interval.fastest ??= prepareFastest(c, interval.from, interval.k));
           const last: number[][] = path.map(

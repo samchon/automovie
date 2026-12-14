@@ -12,7 +12,7 @@ Add a `model` choice to a family's producer when it fits, before adding a produc
 
 Draw free dimensions from the seed, so identical parameters and seeds serialize identically. Use metres, kilograms and degrees with `+Y` up, and put a floor-standing origin on the floor. Document affordance frames and grips. Refuse out-of-range overrides with `AutoMovieArchetypeRefusal`. [3D modeling](../../.agents/skills/3d-modeling/SKILL.md) · [Evidence](../../.agents/skills/contracts/SKILL.md)
 
-Stage ride and articulation builders so only live inputs remain at sample time. [Pose by time](../../.agents/skills/motion/laws/law-design.md#pose-by-time) · [Time](../../.agents/skills/motion/laws/time.md)
+Stage ride and articulation builders so only live inputs remain at sample time. Hoist immutable rest geometry and affordance lookups into preparation rather than initializing them lazily during sampling, canonicalize signed zero on rest frames, and return typed misses instead of throwing exceptions inside geometric searches. [Pose by time](../../.agents/skills/motion/laws/law-design.md#pose-by-time) · [Time](../../.agents/skills/motion/laws/time.md)
 
 Add a new producer's stable ID to [ArchetypeRegistry](../../gallery/src/archetypes/ArchetypeRegistry.ts) and run `pnpm --filter @automovie/website generate:archetype-family-exports`.
 

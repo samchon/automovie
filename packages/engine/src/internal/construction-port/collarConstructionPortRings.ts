@@ -1,11 +1,13 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortCurve,
+  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 
 /**
  * The chart points and places of a port's collar rings on its host
@@ -65,28 +67,37 @@ export function collarConstructionPortRings(
   curve: IAutoMovieConstructionPortCurve.ICurve,
   widths: readonly number[],
   crease?: Readonly<AutoMovieVector3Tuple>,
-): IAutoMovieResult<{
-  charts: [number, number][][];
-  points: AutoMovieVector3Tuple[][];
-  rims: AutoMovieVector3Tuple[];
-}> {
+): IAutoMovieResult<
+  {
+    charts: [number, number][][];
+    points: AutoMovieVector3Tuple[][];
+    rims: AutoMovieVector3Tuple[];
+  },
+  IAutoMovieGeometryError,
+  null
+> {
   const V: typeof AutoMovieEngineSolidVector = AutoMovieEngineSolidVector;
   const n: number = curve.addresses.length;
   const outer: number = widths.at(-1)!;
   const charts: [number, number][][] = widths.map((): [number, number][] => []);
   if (crease !== undefined && n % 2 !== 0)
-    return {
-      success: false,
-      reason: `a creased collar pairs its ${n} columns across the slit, so it needs an even count`,
-    };
+    return refuseGeometry(
+      "construction",
+      `a creased collar pairs its ${n} columns across the slit, so it needs an even count`,
+    );
   // The slit's two ends, where its sides turn into each other.
-  const ends: AutoMovieVector3Tuple[] = [Math.PI / 2, (3 * Math.PI) / 2].map(
-    (c: number): AutoMovieVector3Tuple => host.jet(...curve.at(c).point).p,
-  );
+  const ends: AutoMovieVector3Tuple[] = [];
+  for (const c of [Math.PI / 2, (3 * Math.PI) / 2]) {
+    const sampled: ReturnType<typeof host.jet> = host.jet(...curve.at(c).point);
+    if (!sampled.success) return sampled;
+    ends.push(sampled.value.p);
+  }
   const columns: IColumn[] = [];
   for (let k: number = 0; k < n; ++k) {
     const [s, p]: [number, number] = curve.addresses[k]!;
-    const jet: IAutoMovieSolidSurface.IJet = host.jet(s, p);
+    const jetResult: ReturnType<typeof host.jet> = host.jet(s, p);
+    if (!jetResult.success) return jetResult;
+    const jet: IAutoMovieSolidSurface.IJet = jetResult.value;
     const [ts, tp]: [number, number] = curve.at((2 * Math.PI * k) / n).first;
     const [is, ip]: [number, number] = curve.inward[k]!;
     const away: 1 | -1 = tp * is - ts * ip > 0 ? -1 : 1;
@@ -110,10 +121,10 @@ export function collarConstructionPortRings(
     const g: number = V.dot(jet.v, jet.v);
     const det: number = e * g - f * f;
     if (square === null || !(det > 0))
-      return {
-        success: false,
-        reason: `collar column ${k}: the host's tangent plane or the curve's tangent is degenerate`,
-      };
+      return refuseGeometry(
+        "construction",
+        `collar column ${k}: the host's tangent plane or the curve's tangent is degenerate`,
+      );
     const bu: number = V.dot(square, jet.u);
     const bv: number = V.dot(square, jet.v);
     const du: number = (g * bu - f * bv) / det;
@@ -133,7 +144,12 @@ export function collarConstructionPortRings(
       t += w - (r === 0 ? 0 : widths[r - 1]! * share);
       let solved: boolean = false;
       for (let i: number = 0; i < 32 && !solved; ++i) {
-        const at: IAutoMovieSolidSurface.IJet = host.jet(s + t * du, p + t * dv);
+        const atResult: ReturnType<typeof host.jet> = host.jet(
+          s + t * du,
+          p + t * dv,
+        );
+        if (!atResult.success) return atResult;
+        const at: IAutoMovieSolidSurface.IJet = atResult.value;
         const chord: AutoMovieVector3Tuple = V.sub(at.p, jet.p);
         const length: number = V.norm(chord);
         const rate: number =
@@ -150,56 +166,72 @@ export function collarConstructionPortRings(
         solved = Math.abs(change) <= 1e-9 * w;
       }
       if (!solved || !(t > 0))
-        return {
-          success: false,
-          reason: `collar column ${k}: no point on the host stands ${w} mm out square to the curve`,
-        };
+        return refuseGeometry(
+          "construction",
+          `collar column ${k}: no point on the host stands ${w} mm out square to the curve`,
+        );
       charts[r]!.push([s + t * du, p + t * dv]);
     }
     columns.push({ s, p, du, dv, rim: jet.p, tangent, last: t, share });
   }
-  if (crease === undefined)
+  if (crease === undefined) {
+    const ringPoints: AutoMovieVector3Tuple[][] = [];
+    for (const ring of charts) {
+      const row: AutoMovieVector3Tuple[] = [];
+      for (const [s, p] of ring) {
+        const sampled: ReturnType<typeof host.jet> = host.jet(s, p);
+        if (!sampled.success) return sampled;
+        const at: AutoMovieVector3Tuple = sampled.value.p;
+        row.push([at[0], at[1], at[2]]);
+      }
+      ringPoints.push(row);
+    }
     return {
       success: true,
       value: {
         charts,
-        points: charts.map((ring: [number, number][]): AutoMovieVector3Tuple[] =>
-          ring.map(([s, p]: [number, number]): AutoMovieVector3Tuple => {
-            const at: AutoMovieVector3Tuple = host.jet(s, p).p;
-            return [at[0], at[1], at[2]];
-          }),
-        ),
+        points: ringPoints,
         rims: columns.map((c: IColumn): AutoMovieVector3Tuple => [c.rim[0], c.rim[1], c.rim[2]]),
       },
     };
+  }
 
   // Where each column's host turns convex along its chart line: the first sign change of its normal curvature there, outward
   // positive where the host bends toward its outside, by a scan of the line and bisection to a billionth of its reach.
-  const turns: ITurn[] = columns.map((c: IColumn): ITurn => {
-    function line(t: number): IAutoMovieSolidSurface.IJet {
+  const turns: ITurn[] = [];
+  for (const c of columns) {
+    function line(t: number): ReturnType<typeof host.jet> {
       return host.jet(c.s + t * c.du, c.p + t * c.dv);
     }
-    function bend(t: number): number {
-      const j: IAutoMovieSolidSurface.IJet = line(t);
-      return (
-        host.orientation *
-        V.dot(
-          V.cross(j.u, j.v),
-          V.combine([
-            [c.du * c.du, j.uu],
-            [2 * c.du * c.dv, j.uv],
-            [c.dv * c.dv, j.vv],
-          ]),
-        )
-      );
+    function bend(t: number): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
+      const sampled: ReturnType<typeof host.jet> = line(t);
+      if (!sampled.success) return sampled;
+      const j: IAutoMovieSolidSurface.IJet = sampled.value;
+      return {
+        success: true,
+        value:
+          host.orientation *
+          V.dot(
+            V.cross(j.u, j.v),
+            V.combine([
+              [c.du * c.du, j.uu],
+              [2 * c.du * c.dv, j.uv],
+              [c.dv * c.dv, j.vv],
+            ]),
+          ),
+      };
     }
     let low: number = 0;
     let high: number = c.last;
-    if (bend(0) > 0) {
+    const b0 = bend(0);
+    if (!b0.success) return b0;
+    if (b0.value > 0) {
       let found: boolean = false;
       for (let i: number = 1; i <= SCAN && !found; ++i) {
         const t: number = (c.last * i) / SCAN;
-        if (bend(t) <= 0) {
+        const bt = bend(t);
+        if (!bt.success) return bt;
+        if (bt.value <= 0) {
           [low, high] = [(c.last * (i - 1)) / SCAN, t];
           found = true;
         }
@@ -207,17 +239,21 @@ export function collarConstructionPortRings(
       if (found)
         while (high - low > 1e-9 * c.last) {
           const middle: number = (low + high) / 2;
-          if (bend(middle) > 0) low = middle;
+          const bm = bend(middle);
+          if (!bm.success) return bm;
+          if (bm.value > 0) low = middle;
           else high = middle;
         }
     } else high = 0;
-    const j: IAutoMovieSolidSurface.IJet = line(high);
-    return {
+    const jResult: ReturnType<typeof host.jet> = line(high);
+    if (!jResult.success) return jResult;
+    const j: IAutoMovieSolidSurface.IJet = jResult.value;
+    turns.push({
       at: j.p,
       along: V.unit(V.combine([[c.du, j.u], [c.dv, j.v]]))!,
       t: high,
-    };
-  });
+    });
+  }
 
   const points: AutoMovieVector3Tuple[][] = widths.map((): AutoMovieVector3Tuple[] => []);
   const rims: AutoMovieVector3Tuple[] = [];
@@ -255,10 +291,10 @@ export function collarConstructionPortRings(
     });
     const meet: AutoMovieVector3Tuple | null = V.solve3(matrix[0]!, matrix[1]!, matrix[2]!, right);
     if (meet === null)
-      return {
-        success: false,
-        reason: `collar column ${k}: the slit's two sides have no apex`,
-      };
+      return refuseGeometry(
+        "construction",
+        `collar column ${k}: the slit's two sides have no apex`,
+      );
     // The apex on this side, the rims' own offset apart, no farther from where the host turns convex than twice the collar's
     // reach: lines nearly parallel and not held by the rims' middle would set it far behind the slit.
     const turn: ITurn = turns[k]!;
@@ -288,7 +324,12 @@ export function collarConstructionPortRings(
     }
     for (let i: number = straight > 0 ? 0 : 1; i <= HOST; ++i) {
       const t: number = turn.t + ((c.last - turn.t) * i) / HOST;
-      profile.push(host.jet(c.s + t * c.du, c.p + t * c.dv).p);
+      const sampled: ReturnType<typeof host.jet> = host.jet(
+        c.s + t * c.du,
+        c.p + t * c.dv,
+      );
+      if (!sampled.success) return sampled;
+      profile.push(sampled.value.p);
     }
     const lengths: number[] = [0];
     for (let i: number = 1; i < profile.length; ++i)

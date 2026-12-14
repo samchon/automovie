@@ -7,14 +7,15 @@ import {
   type AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+import assert from "node:assert/strict";
 
 /**
  * Assert what every installed-SDK take must show, through the performance's
  * public reads only, and print its real-time ratio.
  *
- * - Every subject's pose read at 30 fps forward equals the pose read at the
- *   same second in reverse order and in a shuffled order, compared as exact
- *   JSON: a read depends on its second alone.
+ * - Compare each subject's pose as exact JSON in forward, reverse and shuffled
+ *   order. Include the 30 Hz grid, the last pose, action boundaries and events
+ *   within each played interval.
  * - The shipped verdict report (`AutoMovieMotionHumanVerdicts.read`) over the
  *   whole take at 24 Hz is clean.
  * - The console line states the preparation milliseconds, the forward pass's
@@ -30,8 +31,23 @@ export function sdkAssertTake(
   take: AutoMovieMotionHumanPerformance,
   prepared: number,
 ): void {
-  const seconds: number[] = [];
-  for (let i: number = 0; i / 30 <= take.end; ++i) seconds.push(i / 30);
+  assert.deepEqual(take.errors, [], label);
+  assert.ok(take.end > 0 && take.performers.length > 0, label);
+  const times: Set<number> = new Set([take.end]);
+  for (let i: number = 0; i / 30 < take.end; ++i) times.add(i / 30);
+  // Schedule events retain the full plan even when a cut ends the action early.
+  for (const entry of take.schedule.entries) {
+    const start: number = Math.max(0, entry.start);
+    const end: number = Math.min(take.end, entry.end);
+    if (start > end) continue;
+    times.add(start);
+    times.add(end);
+    for (const { time } of entry.events ?? [])
+      if (start <= time && time <= end) times.add(time);
+  }
+  const seconds: number[] = [...times].sort(
+    (a: number, b: number): number => a - b,
+  );
   const subjects = take.performers.map(({ subject }) => ({
     subject,
     poseAt: take.pose(subject),
@@ -57,6 +73,12 @@ export function sdkAssertTake(
   }
   const mixed: Map<string, string> = read(shuffled);
   const frames: number = seconds.length * subjects.length;
+  assert.equal(forward.size, frames, label);
+  for (const { subject } of subjects)
+    assert.ok(
+      forward.has(`${subject}@${take.end}`),
+      `${label}: missing final pose for ${subject} at ${take.end} s`,
+    );
   console.log(
     `${label}: prepare ${prepared.toFixed(0)} ms, ${frames} samples ${sampled.toFixed(0)} ms (${((sampled / frames) * 1000).toFixed(0)} us each), take ${take.end.toFixed(2)} s, real-time ratio ${((prepared + sampled) / 1000 / take.end).toFixed(3)}`,
   );

@@ -3,16 +3,18 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMoviePhysicalMaterial,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
   IAutoMoviePhysicalSimulationInput,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPerformanceProp } from "../human-performance-reading/prepareHumanPerformanceProp";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IBox as IPlaceHumanSimulationCollidersBox } from "./place-human-simulation-colliders/IBox";
 import type { IClock as IPlaceHumanSimulationCollidersClock } from "./place-human-simulation-colliders/IClock";
@@ -55,12 +57,13 @@ export function placeHumanSimulationColliders(
   clock: IPlaceHumanSimulationCollidersClock,
   reach: IPlaceHumanSimulationCollidersBox,
   material: IAutoMoviePhysicalMaterial,
-): IPlaceHumanSimulationCollidersResult {
+): IAutoMovieResult<IPlaceHumanSimulationCollidersResult, IAutoMovieMotionError, null> {
   let box: IPlaceHumanSimulationCollidersBox = {
     minimum: { ...reach.minimum },
     maximum: { ...reach.maximum },
   };
   const bodies: IAutoMoviePhysicalSimulationInput.IBody[] = [];
+  const errors: IAutoMovieMotionError[] = [];
   const times: readonly number[] = Array.from(
     { length: clock.count + 1 },
     (_: unknown, step: number): number => clock.start + step / clock.rate,
@@ -119,17 +122,21 @@ export function placeHumanSimulationColliders(
       prism,
     );
     if (!swept.some(meets)) continue;
-    if (obstacle.apertures !== undefined && obstacle.apertures.length > 0)
-      throw new AutoMovieMotionHumanRefusal({
+    if (obstacle.apertures !== undefined && obstacle.apertures.length > 0) {
+      errors.push(toHumanMotionError({
         kind: "parameter",
         axis: "window",
         value: obstacle.subject,
         feasible: null,
         reason: `the obstacle ${obstacle.subject} has openings within the window's reach, and one convex solid would close them`,
         fix: "simulate a window whose bodies stay clear of the obstacle, or describe its solid parts as obstacles without openings",
-      });
+      }));
+      continue;
+    }
     box = swept.reduce(grown, box);
     bodies.push(solid(`obstacle:${obstacle.subject}`, frames, prism, material));
   }
-  return { bodies, box };
+  return errors.length === 0
+    ? { success: true, value: { bodies, box } }
+    : { success: false, value: null, errors };
 }

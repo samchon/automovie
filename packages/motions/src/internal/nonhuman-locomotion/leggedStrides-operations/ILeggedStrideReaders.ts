@@ -1,10 +1,10 @@
 import type {
   IAutoMovieMotionCycle,
   IAutoMovieMotionLegged,
-  IAutoMovieMotionLeggedFailure,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
 
+import type { ILeggedRefusal } from "../ILeggedRefusal";
 import type { ILeggedTableSlot } from "../leggedTable-operations/ILeggedTableSlot";
 
 /** A gait's stride clock, departure and footfall row for each lead. */
@@ -21,5 +21,5 @@ export interface ILeggedStrideReaders {
   admit: (
     state: IAutoMovieMotionTrajectory.IState,
     cue: number,
-  ) => IAutoMovieMotionLeggedFailure | null;
+  ) => ILeggedRefusal | null;
 }

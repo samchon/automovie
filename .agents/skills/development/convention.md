@@ -54,13 +54,17 @@ Branch at runtime only to:
 
 Each algorithm has one owner, so search for it before writing a helper.
 
-Port each numerical, geometric, physical or motion algorithm whole, including its precomputed tables, from its paper or from MIT, BSD, Apache-2.0, zlib or ISC source. Research an optimization in open-source implementations of the same primitive down to their solver and core architecture. Invent no solver or heuristic. Adopt a more correct, standard or general algorithm even when it runs no faster. Copy no source under any other license, and keep the upstream citation and required attribution beside the port.
+Port each numerical, geometric, physical or motion algorithm from its paper or from MIT, BSD, Apache-2.0, zlib or ISC source, including required precomputed tables. Research an optimization in open-source implementations of the same primitive down to their solver and core architecture. Replace custom solver code with a convention-compliant port of a permissive open-source reference when that reference covers the primitive's domain within `AutoMovieEngineFilmTolerance`. Prefer closed-form geometry over iterative solves, and adapt open-source solver scope, stopping precision and iteration budgets to `AutoMovieEngineFilmTolerance` rather than porting industrial robotics solvers wholesale. Use open-source numerical approximations, preparation-stage precomputed matrices and lookup tables, linear or quadratic programming and smooth interpolation whenever they preserve visual and physical quality within `AutoMovieEngineFilmTolerance`. Invent no solver or heuristic. Copy no source under any other license, and keep the upstream citation and required attribution beside the port.
 
 ## Public SDK
 
 Model a new SDK operation on an open-source API when one solves the same problem. Where none exists, design the smallest typed surface for the domain.
 
-Export every SDK operation and its types from its package's entry point. Land the interface before the implementation, so callers can compose against it first. Tag each part not yet implemented with `@todo` in its JSDoc; lint's `evidence/todo` rule then fails the build until it is implemented.
+Export every SDK operation and its types from its package's entry point. Land the interface before the implementation, so callers can compose against it first.
+
+Use `IAutoMovieResult<T, ErrorT>` for an operation that returns a value and recoverable findings. Both outcomes share `T` by default. Use `IAutoMovieResult<T, ErrorT, FallbackT>` when failure actually returns a different value type. The failure branch always carries its value in `value`. Retain usable partial values and use `null` when failure produces no value. Put failure reasons in `errors`. Use the result type directly and keep payload types that belong to a single operation in its namespace.
+
+Put shared SDK result and error declarations in `packages/interface/src/errors/`. Keep `IAutoMovieError` as the union of concrete error types and export shared error metadata as standalone types. Return recoverable findings as data. Reserve thrown exceptions for unrecoverable structural failures.
 
 ## Comments
 
@@ -68,8 +72,8 @@ Write JSDoc under the [writing rules](../prompting/documentation.md).
 
 Open with one short line. After a blank line, detail only what the name, type and signature leave unsaid.
 
-Private declarations take the same form and need no Evidence.
+Private declarations take the same form.
 
 ## Tooling
 
-Use only the editor, git, search tools, TypeScript and repository scripts for repository work. Write no Python or other non-TypeScript script, even for a bulk edit.
+Use only the editor, git, search tools, TypeScript and repository scripts for repository work. Write no Python or other non-TypeScript script, even for a bulk edit. Ephemeral in-memory Node or TypeScript diagnostics may be run for profiling and CI artifact comparison without writing files to disk.

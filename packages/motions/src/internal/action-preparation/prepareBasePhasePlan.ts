@@ -1,6 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IBasePhaseKey } from "../phase-clock/IBasePhaseKey";
@@ -14,6 +17,15 @@ export function prepareBasePhasePlan(
   keys: readonly IBasePhaseKey[],
   end: number,
   events: readonly IAutoMovieMotionEvent[],
-): IAutoMovieMotionHumanPreparedPart {
-  return prepareHumanPlan(retimeBasePhasePlan(plan, keys, end, events));
+  context: Pick<IAutoMovieMotionHumanActionContext, "subject" | "offset">,
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+  const retimed: ReturnType<typeof retimeBasePhasePlan> = retimeBasePhasePlan(
+    plan,
+    keys,
+    end,
+    events,
+    context,
+  );
+  if (!retimed.success) return retimed;
+  return { ...retimed, value: prepareHumanPlan(retimed.value) };
 }

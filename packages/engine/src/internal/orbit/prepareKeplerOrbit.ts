@@ -1,16 +1,16 @@
 import type {
   IAutoMovieMotionFrameSample,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionTrajectory,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionOrbit } from "../../motion/AutoMovieEngineMotionOrbit";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { powBinary64 } from "../binary64/binary64Operations";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import type { IOrbitalPerifocal } from "./IOrbitalPerifocal";
@@ -26,8 +26,8 @@ import { prepareTrueOrbitalAnomaly } from "./prepareTrueOrbitalAnomaly";
 export function prepareKeplerOrbit(
   orbit: AutoMovieEngineMotionOrbit.IOrbit,
 ):
-  | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionOrbit.IOrbitPlan>
-  | IAutoMovieEngineRefusal<AutoMovieEngineMotionOrbit.RefusalKind> {
+  | IAutoMovieResult.ISuccess<AutoMovieEngineMotionOrbit.IOrbitPlan, never>
+  | IKernelRefusal<AutoMovieEngineMotionOrbit.RefusalKind> {
   const shape: AutoMovieEngineMotionOrbit.IElements = orbit.elements;
   const mu: number = orbit.mu;
   const epoch: number = orbit.epoch;

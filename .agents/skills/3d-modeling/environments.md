@@ -1,6 +1,6 @@
 # Environments
 
-Build a place, such as a furnished room, a terrain or an outdoor set, from the archetypes environment builders, such as `AutoMovieArchetypeEnvironment` and `AutoMovieArchetypeEnvironmentFurnishing`. Their JSDoc owns their inputs and relations.
+Build a furnished room, terrain or outdoor set with `AutoMovieArchetypeEnvironment` or `AutoMovieArchetypeEnvironmentFurnishing` from `@automovie/archetypes/environments`. Their JSDoc owns their inputs and relations.
 
 ## Choosing the source
 
@@ -62,13 +62,13 @@ To keep furnishing out of a swing, give the room a `keepClear` area over it.
 
 ## Refusals
 
-A furnished room that cannot be laid out refuses with an `AutoMovieArchetypeRefusal` whose `axis` names the failing field. Apply the value it gives:
+When `AutoMovieArchetypeEnvironment.create` returns `success: false`, inspect each entry in `errors`. For a room layout error with `domain: "archetype"`, read the failing field from `IAutoMovieArchetypeError.axis` and follow `fix`. Use `feasible` when it gives a range or alternatives.
 
 | Refused | Value |
 | --- | --- |
 | A piece in another piece or a `keepClear` area | `fix`: nearest clear origin |
-| A piece outside the room | `feasible`, `fix`: origins inside |
-| A count the room cannot hold | `feasible.maximum`: the count that fits |
+| A piece outside the room | Use the origin range or turn the piece if it cannot fit at this heading |
+| A count the room cannot hold | Use `feasible.maximum` for a range. If no group fits, enlarge the room or free space |
 | A role the room does not furnish | `feasible`: the furnished roles |
 | A `keepClear` area outside the room | `fix`: the room's bounds |
 

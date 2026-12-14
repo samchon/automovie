@@ -1,5 +1,6 @@
 import type { IAutoMovieMotionFixture } from "@automovie/interface";
 
+import type { IFixtureFinding } from "./IFixtureFinding";
 import { admitFixtureRange } from "./admitFixtureRange";
 
 /*
@@ -12,9 +13,9 @@ import { admitFixtureRange } from "./admitFixtureRange";
  */
 export function admitFixtureRating<Link extends string>(
   props: IAutoMovieMotionFixture.IConveyorProps<Link>,
-): IAutoMovieMotionFixture.IFailure | null {
+): IFixtureFinding | null {
   const steepest: number = props.kind === "escalator" ? 35 : 12;
-  const incline: IAutoMovieMotionFixture.IFailure | null = admitFixtureRange(
+  const incline: IFixtureFinding | null = admitFixtureRange(
     "incline",
     props.incline,
     0,

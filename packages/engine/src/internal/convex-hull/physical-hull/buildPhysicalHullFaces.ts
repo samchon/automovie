@@ -3,7 +3,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { distance } from "../../vectors/vector3/distance";
 import type { IPhysicalHullPlaneFace } from "./IPhysicalHullPlaneFace";
 import type { IPhysicalHullPlaneResult } from "./IPhysicalHullPlaneResult";
 import { physicalHullPlanes } from "./physicalHullPlanes";
@@ -33,15 +32,25 @@ import { summarizePhysicalHullFaces } from "./summarizePhysicalHullFaces";
  */
 export function buildPhysicalHullFaces(
   points: readonly IAutoMovieVector3[],
+  includeTables: boolean = true,
 ): IAutoMoviePhysicalHullFaces.IHull {
   const count: number = points.length;
-  let extent: number = 0;
-  for (let i: number = 0; i < count; i++)
-    for (let j: number = i + 1; j < count; j++)
-      extent = Math.max(
-        extent,
-        distance(points[i]!, points[j]!),
-      );
+  let maxSquared: number = 0;
+  for (let i: number = 0; i < count; i++) {
+    const pi: IAutoMovieVector3 = points[i]!;
+    const ix: number = pi.x;
+    const iy: number = pi.y;
+    const iz: number = pi.z;
+    for (let j: number = i + 1; j < count; j++) {
+      const pj: IAutoMovieVector3 = points[j]!;
+      const dx: number = pj.x - ix;
+      const dy: number = pj.y - iy;
+      const dz: number = pj.z - iz;
+      const sq: number = dx * dx + dy * dy + dz * dz;
+      if (sq > maxSquared) maxSquared = sq;
+    }
+  }
+  const extent: number = Math.sqrt(maxSquared);
   const tolerance: number = 1e-9 * extent;
 
   const planes: IPhysicalHullPlaneResult = physicalHullPlanes(
@@ -64,5 +73,11 @@ export function buildPhysicalHullFaces(
       };
     },
   );
-  return summarizePhysicalHullFaces(points, faces, used, tolerance);
+  return summarizePhysicalHullFaces(
+    points,
+    faces,
+    used,
+    tolerance,
+    includeTables,
+  );
 }

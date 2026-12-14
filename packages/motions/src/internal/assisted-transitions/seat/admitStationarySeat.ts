@@ -1,38 +1,45 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Check that world-space seat and foot plants survive retiming. */
 export function admitStationarySeat(
   context: IAutoMovieMotionHumanActionContext,
   end: number,
-): void {
+): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const checked: Set<string> = new Set();
   for (const { part, support } of context.entry.supports) {
     if (part !== "seat" && part !== "leftFoot" && part !== "rightFoot")
       continue;
-    if (support.kind === "prop") check(support.subject);
-    if (support.kind === "person") refuse(support.subject);
-  }
-  function check(subject: string): void {
-    if (checked.has(subject)) return;
-    checked.add(subject);
-    const reader: IAutoMovieMotionHumanPropReader = context.prop(subject);
+    if (support.kind === "person") return refuse(support.subject);
+    if (support.kind !== "prop" || checked.has(support.subject)) continue;
+    checked.add(support.subject);
+    const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+      context,
+      support.subject,
+    );
+    if (!bound.success) return bound;
+    const reader: IAutoMovieMotionHumanPropReader = bound.value;
     const rests: boolean =
-      reader.restsThrough?.(context.offset + end) ??
+      reader.restsThrough?.(context.offset + end, context.offset) ??
       (reader.prop.motion === undefined &&
         reader.prop.point === undefined &&
         reader.prop.poseAt === undefined &&
         reader.prop.mounted === undefined &&
         reader.prop.worn === undefined &&
         reader.prop.held === undefined);
-    if (!rests) refuse(subject);
+    if (!rests) return refuse(support.subject);
   }
-  function refuse(subject: string): never {
-    throw new AutoMovieMotionHumanRefusal({
+  return { success: true, value: end };
+
+  function refuse(subject: string): ReturnType<typeof refuseHumanMotion> {
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "seat",
       value: subject,

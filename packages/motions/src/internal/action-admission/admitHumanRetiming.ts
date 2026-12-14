@@ -1,10 +1,12 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanForceSustainedInput,
   IAutoMovieMotionHumanPreparedHold,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IHumanRetiming } from "./IHumanRetiming";
 
 /**
@@ -15,7 +17,8 @@ import type { IHumanRetiming } from "./IHumanRetiming";
 export function admitHumanRetiming(
   part: IAutoMovieMotionHumanPreparedPart,
   { offset, scale }: IHumanRetiming,
-): void {
+): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
+  const errors: IAutoMovieMotionError[] = [];
   if (
     scale !== 1 &&
     (part.launches.length !== 0 ||
@@ -24,14 +27,14 @@ export function admitHumanRetiming(
           hold.caught !== undefined,
       ))
   )
-    throw new AutoMovieMotionHumanRefusal({
+    errors.push(toHumanMotionError({
       kind: "rule",
       axis: "scale",
       value: scale,
       feasible: { kind: "range", minimum: 1, maximum: 1, unit: "" },
       reason: "a part that launches or catches a prop cannot be scaled in time, since its flight falls under gravity",
       fix: "prepare it at its own pace and only move it",
-    });
+    }));
   if (
     (offset !== 0 || scale !== 1) &&
     part.forces.some(
@@ -40,12 +43,15 @@ export function admitHumanRetiming(
         ("type" in force.force && force.force.type === "rule"),
     )
   )
-    throw new AutoMovieMotionHumanRefusal({
+    errors.push(toHumanMotionError({
       kind: "rule",
       axis: "offset",
       value: offset,
       feasible: { kind: "range", minimum: 0, maximum: 0, unit: "s" },
       reason: "a force read by a function of seconds cannot be retimed",
       fix: "prepare it at its place",
-    });
+    }));
+  return errors.length === 0
+    ? { success: true, value: undefined }
+    : { success: false, value: null, errors };
 }

@@ -120,7 +120,9 @@ describe("humanMouthParts", (): void => {
       let top: number = -Infinity;
       let half: number = 0;
       for (let j: number = 0; j < 256; ++j) {
-        const p: AutoMovieVector3Tuple = surface.jet(first + share * length, (2 * Math.PI * j) / 256).p;
+        const sampled = surface.jet(first + share * length, (2 * Math.PI * j) / 256);
+        assert.ok(sampled.success);
+        const p: AutoMovieVector3Tuple = sampled.value.p;
         top = Math.max(top, p[1]);
         half = Math.max(half, Math.abs(p[2]));
       }

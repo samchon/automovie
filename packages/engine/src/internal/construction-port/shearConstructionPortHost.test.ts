@@ -17,14 +17,22 @@ describe("shearConstructionPortHost", () => {
     orientation: 1,
     period: 2 * Math.PI,
     domain: [0, 200],
-    jet: (u: number, v: number): IAutoMovieSolidSurface.IJet => ({
-      p: at(u, v),
-      u: [0, -1, 0],
-      v: [-R * Math.sin(v), 0, R * Math.cos(v)],
-      uu: [0, 0, 0],
-      uv: [0, 0, 0],
-      vv: [-R * Math.cos(v), 0, -R * Math.sin(v)],
+    jet: (u: number, v: number) => ({
+      success: true as const,
+      value: {
+        p: at(u, v),
+        u: [0, -1, 0] as AutoMovieVector3Tuple,
+        v: [-R * Math.sin(v), 0, R * Math.cos(v)] as AutoMovieVector3Tuple,
+        uu: [0, 0, 0] as AutoMovieVector3Tuple,
+        uv: [0, 0, 0] as AutoMovieVector3Tuple,
+        vv: [-R * Math.cos(v), 0, -R * Math.sin(v)] as AutoMovieVector3Tuple,
+      },
     }),
+  };
+  const readJet = (surface: IAutoMovieSolidSurface, u: number, v: number): IAutoMovieSolidSurface.IJet => {
+    const res = surface.jet(u, v);
+    assert.ok(res.success);
+    return res.value;
   };
   const loop: IAutoMovieConstructionPortLoop = {
     centre: { station: 0.1, phase: 0.2 },
@@ -37,8 +45,8 @@ describe("shearConstructionPortHost", () => {
     const shear = shearConstructionPortHost(cylinder, loop, 1);
     for (const v of [0.2, 0.35, 0.5, -0.1, 0.2 + 2 * Math.PI]) {
       const [u] = shear.toHost([100, v]);
-      const p = shear.surface.jet(100, v).p;
-      const q = cylinder.jet(u, v).p;
+      const p = readJet(shear.surface, 100, v).p;
+      const q = readJet(cylinder, u, v).p;
       p.forEach((x, i) => assert.ok(Math.abs(x - q[i]!) < 1e-12, `${v}: ${p} vs ${q}`));
       const back = shear.fromHost(u, v);
       assert.ok(Math.abs(back[0] - 100) < 1e-12 && back[1] === v);
@@ -54,15 +62,15 @@ describe("shearConstructionPortHost", () => {
     const h: number = 1e-4;
     for (const v of [0.06, 0.27, 0.44]) {
       const u: number = 100;
-      const j = shear.surface.jet(u, v);
-      const P = (a: number, b: number) => shear.surface.jet(a, b).p;
+      const j = readJet(shear.surface, u, v);
+      const P = (a: number, b: number) => readJet(shear.surface, a, b).p;
       const d = (f: (s: number) => AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
         const a = f(h), b = f(-h);
         return [0, 1, 2].map((i) => (a[i]! - b[i]!) / (2 * h)) as AutoMovieVector3Tuple;
       };
       const pv = d((s) => P(u, v + s));
-      const pvv = d((s) => shear.surface.jet(u, v + s).v);
-      const puv = d((s) => shear.surface.jet(u + s, v).v);
+      const pvv = d((s) => readJet(shear.surface, u, v + s).v);
+      const puv = d((s) => readJet(shear.surface, u + s, v).v);
       for (const [name, a, b, tol] of [
         ["v", j.v, pv, 1e-5],
         ["vv", j.vv, pvv, 1e-4],

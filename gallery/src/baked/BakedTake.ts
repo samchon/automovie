@@ -8,7 +8,8 @@ import type { ITake } from "../takes/structures/ITake";
  * The bytes begin with `AMT1` for 16-bit values or `AMT2` for 32-bit values,
  * followed by the length of a UTF-8 JSON header as a little-endian 32-bit
  * integer, the header, padding to an even offset, and the track's values. The
- * header is the take without its values. The values run as in `SceneTrack`,
+ * header is the take without its packed rigid values. Each dynamic surface
+ * stores its fixed topology once. The values run as in `SceneTrack`,
  * except that each value after the first frame is stored as its difference from
  * the same value one frame before, wrapped to the stored width. A pose changes
  * little between frames, so the differences are small and the gzip the build
@@ -29,7 +30,8 @@ export namespace BakedTake {
    * @returns Its bytes, uncompressed.
    */
   export function encode(take: ITake): Uint8Array {
-    const { values, ...track }: ITake["track"] = take.track;
+    // Figure links refer to the same bones already in the take header.
+    const { values, figures: _figures, ...track }: ITake["track"] = take.track;
     const header: Uint8Array = new TextEncoder().encode(
       JSON.stringify({ ...take, track }),
     );
@@ -70,9 +72,7 @@ export namespace BakedTake {
       bytes.byteLength,
     );
     const length: number = view.getUint32(4, true);
-    const header: Omit<ITake, "track"> & {
-      track: Omit<ITake["track"], "values">;
-    } = JSON.parse(new TextDecoder().decode(bytes.subarray(8, 8 + length)));
+    const header: Omit<ITake, "track"> & IHeaderTrack = JSON.parse(new TextDecoder().decode(bytes.subarray(8, 8 + length)));
     const start: number = align(8 + length);
     const count: number = (bytes.byteLength - start) / stride;
     const values: SceneTrack.Values =
@@ -84,11 +84,15 @@ export namespace BakedTake {
       const delta: number = get(start + i * stride, true);
       values[i] = i >= width ? values[i - width]! + delta : delta;
     }
-    return { ...header, track: { ...header.track, values } };
+    return { ...header, track: { ...header.track, values, figures: header.figures } };
   }
 
   /** The offset after the header's even padding. */
   function align(offset: number): number {
     return offset + (offset % 2);
+  }
+
+  interface IHeaderTrack {
+    track: Omit<ITake["track"], "values">;
   }
 }

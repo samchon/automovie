@@ -7,7 +7,7 @@ import { torsoArmourCells } from "./torsoArmourCells";
 export function createCostumeMailArchetype(
   params: AutoMovieArchetypeCostumeMail.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeCostumeMail.Affordance,
   AutoMovieArchetypeCostumeMail.Dimension
 > {

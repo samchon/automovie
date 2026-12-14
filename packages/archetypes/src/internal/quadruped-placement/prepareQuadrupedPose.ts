@@ -7,7 +7,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieArticulatedRig,
   IAutoMovieArticulatedRigReader,
-  IAutoMovieConstraintViolation,
+  IAutoMovieConstraintError,
   IAutoMovieModelPart,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -18,12 +18,16 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import { prepareResolveArchetypeSpanParts } from "../articulated-placement/prepareResolveArchetypeSpanParts";
+import { stateSpanArchetype } from "../articulated-placement/stateSpanArchetype";
+import { skinnedArchetypePart } from "../model-assembly/skinnedArchetypePart";
 import type { IQuadrupedBarrelBar } from "../quadruped-anatomy/IQuadrupedBarrelBar";
 import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
 import { findQuadrupedBarrel } from "../quadruped-anatomy/findQuadrupedBarrel";
 import { prepareOfQuadrupedSkeletonArchetype } from "../quadruped-anatomy/prepareOfQuadrupedSkeletonArchetype";
+import { prepareQuadrupedRigOrder } from "../quadruped-anatomy/prepareQuadrupedRigOrder";
 import type { QuadrupedRestFloorPartFloor } from "../quadruped-footing/QuadrupedRestFloorPartFloor";
 import { preparePoseQuadrupedRestFloor } from "../quadruped-footing/preparePoseQuadrupedRestFloor";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import type { IPrepareQuadrupedPoseBinding } from "./IPrepareQuadrupedPoseBinding";
 import type { IPrepareQuadrupedPosePosition } from "./IPrepareQuadrupedPosePosition";
 import type { IPrepareQuadrupedPosePrepared } from "./IPrepareQuadrupedPosePrepared";
@@ -68,10 +72,10 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
     });
   if (!validation.success)
     throw new RangeError(
-      `Quadruped pose requires an admitted model: ${validation.violations
+      `Quadruped pose requires an admitted model: ${validation.errors
         .slice(0, 3)
         .map(
-          (violation: IAutoMovieConstraintViolation): string =>
+          (violation: IAutoMovieConstraintError): string =>
             `${violation.path} ${violation.expected}`,
         )
         .join("; ")}`,
@@ -81,7 +85,9 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
   const reader: IAutoMovieArticulatedRigReader<AutoMovieArchetypeQuadrupedBody.Bone> =
     AutoMovieEngineKinematics.prepareArticulatedRig(rig);
   const whole: IAutoMovieArticulatedRigReader.IDemand = reader.demand();
-  const neutral: readonly (IAutoMovieTransform | undefined)[] = whole.read();
+  // The reader lists its links in its own order; the neutral frames are at the skeleton's places.
+  const neutral: readonly (IAutoMovieTransform | undefined)[] =
+    prepareQuadrupedRigOrder(reader.bones).skeleton(whole.read());
   const partCarriers: readonly (
     | AutoMovieArchetypeQuadrupedBody.Bone
     | undefined
@@ -107,7 +113,7 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
           (each: AutoMovieArchetypeQuadrupedBody.Bone): boolean =>
             each === part.id,
         ) ?? partCarriers[place];
-      if (bone === undefined)
+      if (bone === undefined && !skinnedArchetypePart(part))
         throw new RangeError(`Missing quadruped carrier for ${part.id}`);
       return { part, bone };
     },
@@ -122,16 +128,30 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
     ),
   );
   const spans: readonly AutoMovieArchetypeSpan.ISpan[] = source.spans;
-  const lay: ReturnType<typeof prepareResolveArchetypeSpanParts> | undefined =
+  const lay =
     spans.length === 0
       ? undefined
-      : prepareResolveArchetypeSpanParts(source.archetype, spans, source.parts);
+      : readArchetypeOperation(
+          prepareResolveArchetypeSpanParts(
+            source.archetype,
+            spans,
+            source.parts,
+          ),
+        );
   const selected: readonly IPrepareQuadrupedPoseBinding[] =
     spans.length === 0
       ? bindings.filter(
           (binding: IPrepareQuadrupedPoseBinding): boolean => !limbParts.has(binding.part.id),
         )
       : bindings;
+  const spanPartIndices: Map<string, number> = new Map();
+  const spanAffordanceIndices: Map<string, number> = new Map();
+  if (spans.length !== 0) {
+    for (let i: number = 0; i < selected.length; ++i)
+      spanPartIndices.set(selected[i]!.part.id, i);
+    for (let i: number = 0; i < source.affordances.length; ++i)
+      spanAffordanceIndices.set(source.affordances[i]!.id, i);
+  }
   const body: readonly number[] = selected.flatMap(
     (binding: IPrepareQuadrupedPoseBinding, index: number): number[] =>
       limbParts.has(binding.part.id) ? [] : [index],
@@ -140,6 +160,30 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
     source,
     body.map((index: number): IAutoMovieModelPart => selected[index]!.part),
   );
+  const spanIds: ReadonlySet<string> = new Set(
+    spans.map((span: AutoMovieArchetypeSpan.ISpan): string => span.id),
+  );
+  const uprightOrigin: IAutoMovieTransform = AutoMovieArchetypeFrame.upright({
+    x: 0,
+    y: 0,
+    z: 0,
+  });
+  const bodyMeta: readonly {
+    readonly binding: IPrepareQuadrupedPoseBinding;
+    readonly slot: number | undefined;
+    readonly isSpan: boolean;
+    readonly neutralFloor: number;
+  }[] = body.map((place: number, index: number) => {
+    const binding: IPrepareQuadrupedPoseBinding = selected[place]!;
+    return {
+      binding,
+      slot: binding.bone === undefined
+        ? undefined
+        : QUADRUPED_SKELETON_INDEX[binding.bone],
+      isSpan: spanIds.has(binding.part.id),
+      neutralFloor: bodyFloors[index]!(binding.part, binding.part.transform),
+    };
+  });
   const lengths: number[] = [];
   for (const bone of reader.bones) {
     const barrel: IQuadrupedBarrelBar | undefined = findQuadrupedBarrel(
@@ -156,7 +200,8 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
     if (
       part?.geometry.type !== "primitive" ||
       (part.geometry.shape.type !== "cylinder" &&
-        part.geometry.shape.type !== "capsule")
+        part.geometry.shape.type !== "capsule" &&
+        part.geometry.shape.type !== "box")
     )
       throw new RangeError(
         `Quadruped ${bone} is not actual rigid bar geometry`,
@@ -166,8 +211,8 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
   const sourceScale: number = Math.max(
     1,
     ...lengths,
-    ...neutral.map((frame: IAutoMovieTransform | undefined): number =>
-      AutoMovieEngineVector3.length(frame!.translation),
+    ...neutral.flatMap((frame: IAutoMovieTransform | undefined): number[] =>
+      frame === undefined ? [] : [AutoMovieEngineVector3.length(frame.translation)],
     ),
   );
   for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
@@ -192,7 +237,7 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
   }
   const lower: QuadrupedPosePlanLowering = QuadrupedPoseAngles(rig, reader);
   if (ride === undefined) return { read, bodyFloor, sample };
-  return { read, bodyFloor, sample, position };
+  return { read, bodyFloor, sample, position, rig };
 
   /**
    * Preview current parent frames with the same source and axial lowering as
@@ -214,43 +259,133 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
   ): number {
     const deltas: readonly (AutoMovieArchetypeFrame.IMotion | undefined)[] =
       betweenQuadrupedRigDelta(neutral, frames);
+    if (lay === undefined) {
+      let lowest: number = Infinity;
+      for (let index: number = 0; index < bodyMeta.length; ++index) {
+        const meta = bodyMeta[index]!;
+        let value: number;
+        if (meta.slot === undefined) {
+          value = meta.neutralFloor;
+        } else {
+          const oldF: IAutoMovieTransform = neutral[meta.slot]!;
+          const nowF: IAutoMovieTransform = frames[meta.slot]!;
+          if (
+            oldF.rotation.x === nowF.rotation.x &&
+            oldF.rotation.y === nowF.rotation.y &&
+            oldF.rotation.z === nowF.rotation.z &&
+            oldF.rotation.w === nowF.rotation.w
+          ) {
+            value = meta.neutralFloor + (nowF.translation.y - oldF.translation.y);
+          } else {
+            const moved: IAutoMovieTransform = moveQuadrupedRigDelta(
+              meta.binding.part.transform ?? uprightOrigin,
+              meta.binding.bone,
+              deltas,
+              meta.binding.part.id,
+            );
+            value = bodyFloors[index]!(meta.binding.part, moved);
+          }
+        }
+        if (value < lowest) lowest = value;
+      }
+      if (lowest === Infinity)
+        throw new RangeError(
+          "Quadruped body floor requires actual non-limb solids",
+        );
+      return lowest;
+    }
     let current: IAutoMovieModelPart[] = selected.map(
-      (binding: IPrepareQuadrupedPoseBinding): IAutoMovieModelPart => ({
-        ...binding.part,
-        transform: moveQuadrupedRigDelta(
-          binding.part.transform ??
-            AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 }),
-          binding.bone,
-          deltas,
-          binding.part.id,
-        ),
-      }),
+      (binding: IPrepareQuadrupedPoseBinding): IAutoMovieModelPart => {
+        if (binding.bone === undefined) return binding.part;
+        const slot: number = QUADRUPED_SKELETON_INDEX[binding.bone];
+        const delta: AutoMovieArchetypeFrame.IMotion | undefined = deltas[slot];
+        if (
+          delta !== undefined &&
+          binding.part.transform !== null &&
+          delta.rotation.x === 0 &&
+          delta.rotation.y === 0 &&
+          delta.rotation.z === 0 &&
+          delta.rotation.w === 1 &&
+          delta.translation.x === 0 &&
+          delta.translation.y === 0 &&
+          delta.translation.z === 0
+        )
+          return binding.part;
+        return {
+          ...binding.part,
+          transform: moveQuadrupedRigDelta(
+            binding.part.transform ?? uprightOrigin,
+            binding.bone,
+            deltas,
+            binding.part.id,
+          ),
+        };
+      },
     );
-    if (lay !== undefined) {
-      const affordances: IAutoMovieAffordance[] = source.affordances.map(
-        (contact: IAutoMovieAffordance, place: number): IAutoMovieAffordance => ({
+    const affordances: IAutoMovieAffordance[] = source.affordances.map(
+      (contact: IAutoMovieAffordance, place: number): IAutoMovieAffordance => {
+        const bone: AutoMovieArchetypeQuadrupedBody.Bone = contactCarriers[place]!;
+        const delta: AutoMovieArchetypeFrame.IMotion | undefined =
+          deltas[QUADRUPED_SKELETON_INDEX[bone]];
+        if (
+          delta !== undefined &&
+          delta.rotation.x === 0 &&
+          delta.rotation.y === 0 &&
+          delta.rotation.z === 0 &&
+          delta.rotation.w === 1 &&
+          delta.translation.x === 0 &&
+          delta.translation.y === 0 &&
+          delta.translation.z === 0
+        )
+          return contact;
+        return {
           ...contact,
           frame: moveQuadrupedRigDelta(
             contact.frame,
-            contactCarriers[place]!,
+            bone,
             deltas,
             contact.id,
           ),
-        }),
-      );
-      current = lay(
-        current,
-        (
-          span: AutoMovieArchetypeSpan.ISpan,
-          parts: readonly IAutoMovieModelPart[],
-        ): AutoMovieArchetypeSpan.IState =>
-          AutoMovieArchetypeSpan.state(source.archetype, span, parts, affordances),
-      ).parts;
-    }
+        };
+      },
+    );
+    current = readArchetypeOperation(lay(
+      current,
+      (
+        span: AutoMovieArchetypeSpan.ISpan,
+        parts: readonly IAutoMovieModelPart[],
+      ) => stateSpanArchetype(
+        source.archetype,
+        span,
+        parts,
+        affordances,
+        spanPartIndices,
+        spanAffordanceIndices,
+      ),
+    )).parts;
     let lowest: number = Infinity;
-    for (const [index, place] of body.entries()) {
-      const part: IAutoMovieModelPart = current[place]!;
-      lowest = Math.min(lowest, bodyFloors[index]!(part, part.transform));
+    for (let index: number = 0; index < body.length; ++index) {
+      const meta = bodyMeta[index]!;
+      let value: number;
+      if (!meta.isSpan && meta.slot !== undefined) {
+        const oldF: IAutoMovieTransform = neutral[meta.slot]!;
+        const nowF: IAutoMovieTransform = frames[meta.slot]!;
+        if (
+          oldF.rotation.x === nowF.rotation.x &&
+          oldF.rotation.y === nowF.rotation.y &&
+          oldF.rotation.z === nowF.rotation.z &&
+          oldF.rotation.w === nowF.rotation.w
+        ) {
+          value = meta.neutralFloor + (nowF.translation.y - oldF.translation.y);
+        } else {
+          const part: IAutoMovieModelPart = current[body[index]!]!;
+          value = bodyFloors[index]!(part, part.transform);
+        }
+      } else {
+        const part: IAutoMovieModelPart = current[body[index]!]!;
+        value = bodyFloors[index]!(part, part.transform);
+      }
+      if (value < lowest) lowest = value;
     }
     if (lowest === Infinity)
       throw new RangeError(
@@ -284,19 +419,21 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
     axial?: QuadrupedPosePlanGoals,
   ): IPrepareQuadrupedPosePosition<Id, Dimension> {
     const state: IQuadrupedPosePlanState = lower(root, limbs, axial);
-    const scale: number = Math.max(
-      sourceScale,
-      ...state.frames.map(
-        (frame: IAutoMovieTransform | undefined): number =>
-          AutoMovieEngineVector3.length(frame!.translation),
-      ),
-      ...AutoMovieArchetypeQuadrupedBody.LIMBS.flatMap(
-        (limb: AutoMovieArchetypeQuadrupedBody.Limb): number[] =>
-          limbs[limb].map((point: IAutoMovieVector3): number =>
-            AutoMovieEngineVector3.length(point),
-          ),
-      ),
-    );
+    let scale: number = sourceScale;
+    for (let i: number = 0; i < state.frames.length; ++i) {
+      const frame: IAutoMovieTransform | undefined = state.frames[i];
+      if (frame !== undefined) {
+        const len: number = AutoMovieEngineVector3.length(frame.translation);
+        if (len > scale) scale = len;
+      }
+    }
+    for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
+      const points: readonly IAutoMovieVector3[] = limbs[limb];
+      for (let i: number = 0; i < points.length; ++i) {
+        const len: number = AutoMovieEngineVector3.length(points[i]!);
+        if (len > scale) scale = len;
+      }
+    }
 
     // Fixed graph depth and rigid/circle arithmetic accumulate binary64 error.
     // This is the existing rest observation's coordinate-scaled budget; a

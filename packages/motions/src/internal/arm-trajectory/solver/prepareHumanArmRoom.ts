@@ -17,6 +17,7 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
+import { prepareHumanArmObstacleShapes } from "../kinematics/prepareHumanArmObstacleShapes";
 import { prepareHumanArmOvershoot } from "../kinematics/prepareHumanArmOvershoot";
 import type { IPrepareHumanArmRoomRead } from "./IPrepareHumanArmRoomRead";
 
@@ -87,6 +88,8 @@ export function prepareHumanArmRoom(
     side === "left" ? "right" : "left",
   ];
   const obstacles = prepareHumanArmObstacles(body, other);
+  const obstacleShapes: ReturnType<typeof prepareHumanArmObstacleShapes> =
+    prepareHumanArmObstacleShapes(body, side);
   const fixedObstacles: boolean = readHumanArmObstacleBones(other).every(
     (bone: AutoMovieHumanoidBone): boolean => !moved.includes(bone),
   );
@@ -130,7 +133,7 @@ export function prepareHumanArmRoom(
     const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
       read?.placed ?? placement(base);
     const overshoot: ReturnType<typeof prepareHumanArmOvershoot> =
-      prepareHumanArmOvershoot(body, side, others, false);
+      prepareHumanArmOvershoot(body, side, others, false, [], obstacleShapes);
     const slots: readonly number[] = placed.flatMap(
       (segment: IAutoMovieMotionHumanColliders.IPlaced, index: number): number[] =>
         moved.includes(segment.bone) ? [index] : [],
@@ -160,7 +163,9 @@ export function prepareHumanArmRoom(
 
     // When the pose carries none of the arm's joints, every candidate leaves
     // the pose unchanged and needs neither an overlay reader nor copies.
-    if (carriedBones.length === 0) return (): number => measure(base, placed);
+    let baseMeasure: number | undefined;
+    const measureBase = (): number => (baseMeasure ??= measure(base, placed));
+    if (carriedBones.length === 0) return measureBase;
 
     const fixed: ReturnType<
       IAutoMovieMotionHumanBody["poseResolution"]["preparePose"]
@@ -207,8 +212,7 @@ export function prepareHumanArmRoom(
         lower: lowerAngles,
         hand: handAngles,
       };
-      if (compareBase === true && matched(snapshot))
-        return measure(base, placed);
+      if (compareBase === true && matched(snapshot)) return measureBase();
       const tuples: readonly (readonly [number, number, number])[] = [
         upperAngles,
         lowerAngles,

@@ -1,11 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeDrinkware } from "../../props/AutoMovieArchetypeDrinkware";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { DRINKWARE_BANDS } from "./DRINKWARE_BANDS";
 import { DRINKWARE_BREAKING } from "./DRINKWARE_BREAKING";
 import { DRINKWARE_CAPACITY } from "./DRINKWARE_CAPACITY";
@@ -19,21 +22,23 @@ import type { IDrinkwareModel } from "./IDrinkwareModel";
 export function createDrinkwareArchetype(
   params: AutoMovieArchetypeDrinkware.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeDrinkware.Affordance,
   AutoMovieArchetypeDrinkware.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDrinkware.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeDrinkware.Dimension>(
       "drinkware",
       DRINKWARE_UNITS,
       seed,
       params,
+      errors,
     );
   const kind: AutoMovieArchetypeDrinkware.Kind = params.kind;
   const fill: number = params.fill ?? 0;
-  if (fill < 0 || fill > 1)
-    throw new AutoMovieArchetypeRefusal({
+  if (!Number.isFinite(fill) || fill < 0 || fill > 1)
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "drinkware",
       axis: "fill",
@@ -41,7 +46,22 @@ export function createDrinkwareArchetype(
       feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },
       reason: `a vessel is from empty to full, not ${fill}`,
       fix: "give a fill from 0 to 1",
-    });
+    }));
+  if (!Object.hasOwn(DRINKWARE_BANDS, kind)) {
+    const variant = refuseArchetypeVariant(
+      draw.archetype,
+      "kind",
+      kind,
+      DRINKWARE_BANDS,
+    );
+    return {
+      ...variant,
+      errors: [
+        ...variant.errors,
+        ...refusedArchetypeConstruction(errors).errors,
+      ],
+    };
+  }
   const drawn: Partial<
     Record<AutoMovieArchetypeDrinkware.Dimension, number>
   > = draw.dimensions(DRINKWARE_BANDS[kind], DRINKWARE_BANDS);
@@ -52,6 +72,7 @@ export function createDrinkwareArchetype(
       params.model,
       DRINKWARE_MODELS[kind],
     );
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const d: Partial<Record<AutoMovieArchetypeDrinkware.Dimension, number>> = {
     ...drawn,
     ...model.figures,
@@ -236,8 +257,11 @@ export function createDrinkwareArchetype(
     builder.fracture([
       { id: "shards", parts: ["body"], affordances: ["body"] },
     ]);
-  return builder.build(
-    d.mass! + fill * DRINKWARE_CAPACITY[kind],
-    breaking === undefined ? undefined : { outcome: { fracture: breaking } },
-  );
+  return {
+    success: true,
+    value: builder.build(
+      d.mass! + fill * DRINKWARE_CAPACITY[kind],
+      breaking === undefined ? undefined : { outcome: { fracture: breaking } },
+    ),
+  };
 }

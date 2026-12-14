@@ -2,10 +2,10 @@ import type {
   AutoMovieWetGrade,
   IAutoMovieBuiltBoundary,
   IAutoMovieBuiltSpace,
+  IAutoMovieConstraintValidation,
   IAutoMovieServiceNode,
   IAutoMovieServiceSystem,
   IAutoMovieValidateWetZones,
-  IAutoMovieValidation,
   IAutoMovieViolationCollector,
   IAutoMovieWetZone,
 } from "@automovie/interface";
@@ -22,7 +22,7 @@ import { wastePortsOf } from "./wastePortsOf";
 /** Collect drainage and enclosure findings for each declared wet zone. */
 export function validateWetZones(
   props: IAutoMovieValidateWetZones.IProps,
-): IAutoMovieValidation {
+): IAutoMovieConstraintValidation {
   const { network, environment }: typeof props = props;
   const out: IAutoMovieViolationCollector =
     new AutoMovieEngineViolationCollector();

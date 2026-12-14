@@ -1,10 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBeerTap } from "../../architecture/AutoMovieArchetypeBeerTap";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { BEER_TAP_BANDS } from "./BEER_TAP_BANDS";
 import { BEER_TAP_ESTIMATES as ESTIMATES } from "./BEER_TAP_ESTIMATES";
 import { BEER_TAP_FAUCET as FAUCET } from "./BEER_TAP_FAUCET";
@@ -29,24 +31,27 @@ import { BEER_TAP_UNITS } from "./BEER_TAP_UNITS";
  * @param seed The seed that draws every dimension left free inside its band;
  *   absent, each takes the middle of its band.
  * @returns The tower.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+ * @throws {IAutoMovieArchetypeError} For a fixed dimension outside its band.
  */
 export function createBeerTap(
   params: AutoMovieArchetypeBeerTap.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeBeerTap.Affordance,
   AutoMovieArchetypeBeerTap.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBeerTap.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBeerTap.Dimension>(
       "beerTap",
       BEER_TAP_UNITS,
       seed,
       params,
+      errors,
     );
   const d: Record<AutoMovieArchetypeBeerTap.Dimension, number> =
     draw.dimensions(BEER_TAP_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeBeerTap.Affordance,
     AutoMovieArchetypeBeerTap.Dimension
@@ -144,5 +149,5 @@ export function createBeerTap(
       grip: "power",
     });
   }
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

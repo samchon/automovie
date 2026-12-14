@@ -94,7 +94,7 @@ export function prepareCloseHumanGrip(
             rest.worldPosition,
             AutoMovieEngineQuaternion.rotateVector(
               rest.worldRotation,
-              humanHandPrepareOffset(body, side, "palm", "flat")().point,
+              humanHandPrepareOffset(body, side, "palm", "relaxed")().point,
             ),
           ),
           Math.max(

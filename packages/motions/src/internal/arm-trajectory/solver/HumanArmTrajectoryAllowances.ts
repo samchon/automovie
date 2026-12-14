@@ -20,6 +20,7 @@ import type { IHumanArmTrajectoryContextProblem } from "../kinematics/IHumanArmT
 import type { IHumanArmTrajectoryWaypoint } from "../kinematics/IHumanArmTrajectoryWaypoint";
 import type { IHumanArmTrajectoryAllowancesReaders } from "./IHumanArmTrajectoryAllowancesReaders";
 import type { IHumanArmTrajectoryAllowancesScope } from "./IHumanArmTrajectoryAllowancesScope";
+import { humanArmContactSkin } from "./humanArmContactSkin";
 
 /**
  * The pair readers of an arms' trajectory context
@@ -53,7 +54,6 @@ export function HumanArmTrajectoryAllowances(
   );
   const skin: number = HUMAN_ARM_TRAJECTORY_DEPTH;
   const allSkin: readonly number[] = [skin, skin, skin];
-  const forearmRests: readonly number[] = [skin, 0, skin];
 
   // Whether each arm declares a rest of a segment on a bone (`IRest`).
   const rests: readonly ReturnType<typeof prepareRests>[] = problem.arms.map(
@@ -97,17 +97,8 @@ export function HumanArmTrajectoryAllowances(
   ): boolean =>
     sites[a]![k] !== undefined && rests[a]!(segmentIndex(own), bone);
 
-  // A declared rest is a resting contact: no deeper than where the
-  // segments meet (the audit's reference depth of the pair), and drawn to
-  // it by the objective; any other pair may lie `DEPTH` deeper, the skin
-  // the audit allows. The segments the goal lays the hand on (the frame's
-  // resting parts) are read by the hand as any other pair, since the
-  // audit reads them so, and by its forearm at contact depth, read both
-  // ways: a hand closed on a partner's wrist or on a weapon the partner
-  // holds lays its forearm over the gripped hand, as a two-handed pistol
-  // grab's redirecting forearm lies over the gun hand. An own collider's
-  // corner keeps the tangle audit's reference depth in that segment; an
-  // external collider has no own-body reference.
+  // Each collider keeps its neutral pair depth. Only the extra skin
+  // compression changes on a rest, in both probe directions.
   function give(still: boolean): number {
     return still ? 0 : HUMAN_ARM_TRAJECTORY_DEPTH;
   }
@@ -129,7 +120,8 @@ export function HumanArmTrajectoryAllowances(
       const frame: IAutoMovieMotionHumanArmGeometry.IFrame = pointFrames[a]!;
       if (
         k > 0 &&
-        sameSurfaceOwners(points[k - 1]!.frames[a]!.surface, frame.surface)
+        (points[k - 1]!.frames[a] === frame ||
+          sameSurfaceOwners(points[k - 1]!.frames[a]!.surface, frame.surface))
       ) {
         row[a] = probeSegments[k - 1]![a]!;
         continue;
@@ -171,7 +163,8 @@ export function HumanArmTrajectoryAllowances(
       if (
         !anyRests &&
         k > 0 &&
-        sameAllowedLayout(points[k - 1]!.frames[a]!, frame)
+        (points[k - 1]!.frames[a] === frame ||
+          sameAllowedLayout(points[k - 1]!.frames[a]!, frame))
       ) {
         row[a] = allowedTable[k - 1]![a]!;
         continue;
@@ -186,15 +179,17 @@ export function HumanArmTrajectoryAllowances(
       const readDeclared: boolean = anyRests && sites[a]![k] !== undefined;
       for (let shape: number = 0; shape < shapes; ++shape) {
         const s: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[shape]!;
-        const lower: boolean = restsOn(frame, s.part);
-        const kept: readonly number[] = readDeclared
-          ? [
-              give(declared(a, k, 0, s.bone)),
-              give(declared(a, k, 1, s.bone) || lower),
-              give(declared(a, k, 2, s.bone)),
-            ]
-          : lower
-            ? forearmRests
+        const kept: readonly number[] =
+          readDeclared || frame.resting.length !== 0
+            ? SEGMENTS.map(
+                (own: HumanArmTrajectoryModelSegment, segment: number): number =>
+                  humanArmContactSkin(
+                    frame,
+                    own,
+                    s.part,
+                    declared(a, k, segment, s.bone),
+                  ),
+              )
             : allSkin;
         const body: boolean = s.part >= 0 && s.part < modelPartsLength;
         // External corners have no reference depth: without a rest,
@@ -270,12 +265,14 @@ export function HumanArmTrajectoryAllowances(
       if (
         !anyRests &&
         k > 0 &&
-        sameBetweenLayout(
-          points[k - 1]!.frames[a]!.surface,
-          frame.surface,
-          points[k - 1]!.colliders[1 - a] ?? [],
-          theirs,
-        )
+        ((points[k - 1]!.frames[a] === frame &&
+          points[k - 1]!.colliders[1 - a] === point.colliders[1 - a]) ||
+          sameBetweenLayout(
+            points[k - 1]!.frames[a]!.surface,
+            frame.surface,
+            points[k - 1]!.colliders[1 - a] ?? [],
+            theirs,
+          ))
       ) {
         row[a] = betweenTable[k - 1]![a]!;
         continue;
@@ -355,7 +352,12 @@ export function HumanArmTrajectoryAllowances(
       strides[k] = corners;
       // Without authored rests, these depths use the neutral model and
       // the ordered corner/collider owners. The posed points may move.
-      if (!anyRests && k > 0 && sameInsideLayout(armFrames[k - 1]!, frame)) {
+      if (
+        !anyRests &&
+        k > 0 &&
+        (armFrames[k - 1] === frame ||
+          sameInsideLayout(armFrames[k - 1]!, frame))
+      ) {
         tables[k] = tables[k - 1]!;
         continue;
       }
@@ -371,15 +373,14 @@ export function HumanArmTrajectoryAllowances(
         undefined,
       ];
       for (let s: number = 0; s < 3; ++s) {
-        if (anyRests || (s === 1 && frame.resting.length !== 0)) {
+        if (anyRests || frame.resting.length !== 0) {
           const own: HumanArmTrajectoryModelSegment = SEGMENTS[s]!;
           const rowSkins: number[] = new Array<number>(corners);
           for (let i: number = 0; i < corners; ++i) {
             const bodyEntry: IAutoMovieMotionHumanArmGeometry.IFrame["body"][number] =
               frame.body[i]!;
-            rowSkins[i] = give(
-              lying(a, k, own, bodyEntry.bone) ||
-                (s === 1 && restsOn(frame, bodyEntry.part)),
+            rowSkins[i] = humanArmContactSkin(
+              frame, own, bodyEntry.part, lying(a, k, own, bodyEntry.bone),
             );
           }
           skins[s] = rowSkins;
@@ -435,8 +436,8 @@ export function HumanArmTrajectoryAllowances(
   // the other forearm) is the same pair contact, kept by the ratio as the
   // arms close into it and part from it; on the hold it rests no deeper
   // than where the segments meet at the goal's own solution (the ratio's
-  // whole depth, `IRest`), where a shared grasp's segments close on the
-  // object between them unbounded.
+  // whole depth, `IRest`). The film's existing soft depth bounds each fitted
+  // overlap. A grasp without a fitted witness adds no depth.
   const grasping: boolean =
     problem.arms.length === 2 &&
     problem.arms.every((arm: Arm): boolean => (arm.grasp ?? []).length !== 0);
@@ -515,11 +516,14 @@ export function HumanArmTrajectoryAllowances(
         ): (Float64Array | undefined)[] => {
           const theirs: IAutoMovieMotionHumanArmGeometry.IShape[] =
             prepareHumanArmColliderReaders(frames[1 - a]![k]!)(held[1 - a]!);
+          const distances: readonly AutoMovieEnginePhysics.SegmentDistance[] = theirs.map(
+            ({ shape, pose }) => AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(pose),
+          );
           return meeting[a]!.map((meets: boolean, own: number): Float64Array | undefined =>
             meets
               ? Float64Array.from(
-                  theirs,
-                  (s: IAutoMovieMotionHumanArmGeometry.IShape): number => {
+                  distances,
+                  (distance: AutoMovieEnginePhysics.SegmentDistance): number => {
                     let deepest: number = 0;
                     ownArm.probes.forEach(
                       (
@@ -532,8 +536,7 @@ export function HumanArmTrajectoryAllowances(
                         )
                           deepest = Math.max(
                             deepest,
-                            r -
-                              AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(s.shape)(s.pose)(p, p),
+                            r - distance(p, p),
                           );
                       },
                     );
@@ -556,15 +559,11 @@ export function HumanArmTrajectoryAllowances(
     const s: number = segmentIndex(own);
     const o: number = segmentIndex(other);
     const shared: boolean = grasping && grasps[a]![s]! && grasps[1 - a]![o]!;
-    if (!shared && !crossed[a]![s]![o]!) return undefined;
-    const depth: Float64Array | undefined = depths[k]![a]?.[s];
-    // On the hold a declared rest meets at the goal's own depth; without a
-    // goal solution to read it from, it stays unbounded as a grasp's.
-    if (holding[k]!)
-      return shared || depth === undefined ? Infinity : depth[shape]!;
-    const ratio: number = ratios[k]!;
-    if (ratio <= 0) return 0;
-    return depth === undefined ? 0 : ratio * depth[shape]!;
+    const restsHere: boolean = crossed[a]![s]![o]!;
+    if (!shared && !restsHere) return undefined;
+    if (holding[k]! && !restsHere) return 0;
+    const depth: number = Math.min(skin, depths[k]![a]?.[s]?.[shape] ?? 0);
+    return holding[k]! ? depth : ratios[k]! * depth;
   };
 
   return { rested, allowed, between, lying, inside, grasped };
@@ -588,16 +587,6 @@ function prepareRests(
     (own === 0 ? upper : own === 1 ? lower : hand)!.some(
       (rest: IHumanArmTrajectoryModelRest): boolean => rest.on === bone,
     );
-}
-
-/**
- * Whether a frame's hand rests on a part.
- */
-function restsOn(
-  frame: IAutoMovieMotionHumanArmGeometry.IFrame,
-  part: number,
-): boolean {
-  return frame.resting.some((resting: number): boolean => resting === part);
 }
 
 /** Whether two frames share the same arm-segment owners for every surface probe. */
@@ -683,7 +672,7 @@ function sameInsideLayout(
         body.part !== previous.part ||
         body.corner !== previous.corner ||
         (!sameResting &&
-          restsOn(frame, body.part) !== restsOn(prior, previous.part))
+          frame.resting.includes(body.part) !== prior.resting.includes(previous.part))
       )
         return false;
     }

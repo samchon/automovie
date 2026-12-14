@@ -1,9 +1,11 @@
 import type {
   IAutoMovieConicFieldJet,
+  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieViewChain,
 } from "@automovie/interface";
 
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { AD } from "../engineConicFieldJet/AD";
 import type { IJetsPiece } from "./IJetsPiece";
 import { crossJet } from "./crossJet";
@@ -21,9 +23,9 @@ import { read } from "./read";
  */
 export function jets(
   input: IAutoMovieViewChain.IFieldInput,
-): IAutoMovieResult<(phi: number) => IAutoMovieViewChain.IReading | null> {
+): IAutoMovieResult<(phi: number) => IAutoMovieViewChain.IReading | null, IAutoMovieGeometryError, null> {
   const section: IAutoMovieViewChain.ISection = of(primal(input));
-  if (section.fault !== null) return { success: false, reason: section.fault };
+  if (section.fault !== null) return refuseGeometry("surface", section.fault);
   const K: number = input.points.length;
 
   // Station-only jets of every arc: its ends, its control point and its weight.

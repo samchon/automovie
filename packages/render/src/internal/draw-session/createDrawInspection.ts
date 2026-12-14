@@ -18,15 +18,23 @@ export function createDrawInspection(): {
       clear();
       let next: IStoredDrawInspection | undefined;
       return {
-        observe: (subject, seconds, mode, raster, byShot, placed, beforeRestore) =>
-          observePlacedInspection(subject, seconds, mode, raster, byShot, {
-            previous,
-            placed,
-            beforeRestore,
-            remember: (packet: IStoredDrawInspection): void => {
-              next = packet;
+        observe: (subject, seconds, mode, raster, byShot, placed, beforeRestore, witnessWindow) =>
+          observePlacedInspection(
+            subject,
+            seconds,
+            mode,
+            raster,
+            byShot,
+            {
+              previous,
+              placed,
+              beforeRestore,
+              remember: (packet: IStoredDrawInspection): void => {
+                next = packet;
+              },
             },
-          }),
+            witnessWindow,
+          ),
         complete: (): void => {
           last = next;
         },

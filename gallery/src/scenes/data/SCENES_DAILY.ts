@@ -1,10 +1,11 @@
-import type { IAutoMovieMotionTarget } from "@automovie/interface";
+import type { IAutoMovieMotionTarget, IAutoMovieVector3 } from "@automovie/interface";
 import type {
   AutoMovieMotionHumanReaction,
   AutoMovieMotionHumanSeatedTransitions,
 } from "@automovie/motions";
 
 import type { IScene } from "../structures/IScene";
+import { HUSH } from "./HUSH";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, at, object, person, scene, seat, to, worn }: typeof SceneBuild =
@@ -12,6 +13,10 @@ const { act, at, object, person, scene, seat, to, worn }: typeof SceneBuild =
 
 /** A dining table's top above the floor, metres: the middle of its band. */
 const DINING_TOP: number = 0.736;
+
+/** Each diner returns the mug to its place on the right of the setting. */
+const ANA_MUG: IAutoMovieVector3 = { x: -0.45, y: DINING_TOP, z: 1.62 };
+const BEN_MUG: IAutoMovieVector3 = { x: 0.45, y: DINING_TOP, z: 1.38 };
 
 /** A desk's top above the floor, metres: the middle of its band. */
 const DESK_TOP: number = 0.74;
@@ -25,22 +30,6 @@ const RISE: AutoMovieMotionHumanSeatedTransitions.IRise = {
   seatOff: 0.9,
   standing: 1.7,
   seconds: 2,
-};
-
-/**
- * A shift of 0.1 m along the seat on the shift law's published clock
- * (IAutoMovieMotionHumanShift): the slide lasts `0.6 + |d|` seconds from
- * `seatOff` to `seatContact`, then the default 0.5 s seated hold. The law
- * publishes no preparation before the buttocks unweight, so the 0.16 s lead
- * is the gallery's own provisional and unsourced choice, the same one its
- * waiting-room example takes, until #4977 has the template take a published
- * lead or admit none.
- */
-const SHIFT: AutoMovieMotionHumanSeatedTransitions.IShift = {
-  by: 0.1,
-  seatOff: 0.16,
-  seatContact: 0.86,
-  seconds: 1.36,
 };
 
 /**
@@ -167,19 +156,17 @@ export const SCENES_DAILY: readonly IScene[] = [
       setting: "everyday",
       roles: { ana: "friend", ben: "friend", cal: "latecomer" },
       needs: [],
-      // checkPhone has no public template until #4912.
-      refusedUntil: 4912,
       featured: 5,
     },
     "cafe",
     [
       person("ana", "f1", -0.66, 1.5, 90, [
         act("everydaySit", { seat: seat("chairA"), hold: 1 }),
-        act("pickUp", { prop: "mugA", handle: "handle" }),
-        act("handToFace", { contact: { type: "drink", prop: "mugA" } }),
+        act("pickUp", { prop: "mugA", handle: "handle", use: SceneBuild.DRINK_USE }),
+        act("handToFace", { kind: "drink", prop: "mugA", strokeSeconds: 1.71, hold: 0 }),
         act("putDown", {
           prop: "mugA",
-          to: { x: -0.45, y: DINING_TOP, z: 1.62 },
+          to: ANA_MUG,
         }),
         act("gesture", { kind: "nod" }),
         act("handOnHeart"),
@@ -187,25 +174,26 @@ export const SCENES_DAILY: readonly IScene[] = [
       person("ben", "m1", 0.66, 1.5, 270, [
         act("everydaySit", { seat: seat("chairB"), hold: 1 }),
         act("checkPhone", { hold: 2 }),
-        act("pickUp", { prop: "mugB", handle: "handle" }),
-        act("handToFace", { contact: { type: "drink", prop: "mugB" } }),
+        act("pickUp", { prop: "mugB", handle: "handle", use: SceneBuild.DRINK_USE }),
+        act("handToFace", { kind: "drink", prop: "mugB", strokeSeconds: 1.71, hold: 0 }),
         act("putDown", {
           prop: "mugB",
-          to: { x: 0.45, y: DINING_TOP, z: 1.38 },
+          to: BEN_MUG,
         }),
       ]),
       person("cal", "m2", 3, -1, 0, [
         act("stroll", { to: to(0.6, 2.6), via: [to(2.2, 2.6)] }),
         act("rest", { left: "claspedFront", right: "claspedFront" }),
-        act("comeHere"),
+        act("gestureBeckon"),
       ]),
     ],
     [
       object("table", "createTable", "dining", 0, 1.5),
       object("chairA", "createSeat", "dining", -0.9, 1.5, 90),
       object("chairB", "createSeat", "dining", 0.9, 1.5, 270),
-      object("mugA", "createDrinkware", "mug", -0.45, 1.5, 180, DINING_TOP),
-      object("mugB", "createDrinkware", "mug", 0.45, 1.5, 0, DINING_TOP),
+      // The +Z lip faces the diner and the +X handle opens to the right.
+      object("mugA", "createDrinkware", "mug", ANA_MUG.x, ANA_MUG.z, 270, ANA_MUG.y),
+      object("mugB", "createDrinkware", "mug", BEN_MUG.x, BEN_MUG.z, 90, BEN_MUG.y),
     ],
   ),
   scene(
@@ -240,8 +228,8 @@ export const SCENES_DAILY: readonly IScene[] = [
       person("eli", "m2", 1, 0.15, 0, [
         act("everydaySit", { seat: seat("chairE"), hold: 0.5 }),
         act("checkWatch"),
-        act("shift", SHIFT),
-        act("handToFace", { contact: { type: "phone" } }),
+        act("shift", { by: 0.1 }),
+        act("handToFace", { kind: "phone", strokeSeconds: 0, hold: 3 }),
         act("rise", RISE),
         act("approach", {
           target: { kind: "prop", subject: "switch", point: "press" },
@@ -286,8 +274,6 @@ export const SCENES_DAILY: readonly IScene[] = [
       setting: "everyday",
       roles: { fay: "early riser" },
       needs: [],
-      // The overhead side stretch has no public template until #4920.
-      refusedUntil: 4920,
     },
     "morning",
     [
@@ -315,8 +301,6 @@ export const SCENES_DAILY: readonly IScene[] = [
       setting: "everyday",
       roles: { gus: "smoker", hal: "colleague" },
       needs: [],
-      // smoke and lightCigarette have no public template until #4913.
-      refusedUntil: 4913,
     },
     "smoke",
     [
@@ -353,6 +337,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("rest", { left: "crossed", right: "crossed", hold: 1.1 }),
         act("gesture", { kind: "nod" }),
         act("thinking", { hold: 1.1 }),
+        act("stand", { hold: 0.75 }),
         act("gesture", { kind: "shrug" }),
         act("checkWatch"),
       ]),
@@ -379,26 +364,33 @@ export const SCENES_DAILY: readonly IScene[] = [
       setting: "everyday",
       roles: { ivy: "photographer", jay: "tourist", kit: "tourist" },
       needs: [],
-      // photograph, selfie and checkPhone have no public template until #4912.
-      refusedUntil: 4912,
     },
     "tourists",
     [
       person("ivy", "f2", -1, 0, 0, [
         act("stroll", { to: to(-1, 2) }),
-        act("gesture", { kind: "wave", count: 6 }),
+        act("fanSelf"),
         act("pickUp", {
           prop: "camera",
           handle: "grip",
           use: { tip: "screen", line: "across", at: { region: "noseBridge" } },
         }),
-        act("photograph", { prop: "camera" }),
-        act("comeHere", { hand: "left" }),
+        act("photograph", {
+          prop: "camera",
+          target: {
+            type: "world",
+            transform: {
+              position: { x: -1, y: 1.6, z: 6 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          },
+        }),
+        act("gestureBeckon", { hand: "left" }),
       ]),
       person("jay", "m1", 0, -0.5, 0, [
         act("stroll", { to: to(0, 1.6) }),
         act("selfie"),
-        act("gesture", { kind: "wave", count: 6 }),
+        act("fanSelf"),
       ]),
       person("kit", "f1", 1, 0, 0, [
         act("stroll", { to: to(1, 2.2) }),
@@ -428,11 +420,11 @@ export const SCENES_DAILY: readonly IScene[] = [
     [
       person("lea", "f1", -1, 0, 45, [
         act("sitCrossLegged"),
-        act("handToFace", { contact: { type: "drink" } }),
+        act("handToFace", { kind: "drink", strokeSeconds: 1.71, hold: 0 }),
       ]),
       person("max", "m1", 1, 0, 315, [
         act("sitOnFloor"),
-        act("handToFace", { contact: { type: "drink" } }),
+        act("handToFace", { kind: "drink", strokeSeconds: 1.71, hold: 0 }),
       ]),
       person("nia", "f2", 0, 1.4, 180, [
         act("kneelSit"),
@@ -455,14 +447,13 @@ export const SCENES_DAILY: readonly IScene[] = [
         sue: "passer-by",
       },
       needs: [],
-      // checkPhone has no public template until #4912.
-      refusedUntil: 4912,
     },
     "fright",
     [
       person("pat", "m2", -1.5, 0, 0, [
         act("walk", { to: to(-1.5, 1.5) }),
-        act("stand", { hold: 1.5 }),
+        // The others finish checking the phone and watch before reacting.
+        act("stand", { hold: 3.5 }),
         act("flinch", { intensity: 1 }, { anchor: "fr-bang" }),
         act("crouch", { depth: "full", hold: 1 }),
         act("look", { target: at("ray", "face"), cue: "seen" }),
@@ -656,13 +647,11 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("victorySign"),
       ]),
       person("yui", "m2", 0.4, 1.1, 200, [
-        act("comeHere"),
-        act("halt"),
-        act("handToFace", {
-          contact: { type: "touch", region: "mouth" },
-        }),
+        act("gestureBeckon"),
+        act("gestureStopPalm"),
+        act("handToFace", HUSH),
         act("fingerSnap"),
-        act("handsUp"),
+        act("gestureCheer"),
       ]),
     ],
   ),

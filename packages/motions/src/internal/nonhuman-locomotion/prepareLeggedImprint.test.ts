@@ -12,10 +12,12 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieMotionGround, IAutoMovieVector3 } from "@automovie/interface";
 
+import { AutoMovieMotionLegged } from "../../legged/AutoMovieMotionLegged";
 import { prepareLeggedImprint } from "./prepareLeggedImprint";
 import { move } from "./legged-motion/move";
+import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
 
-const horse = AutoMovieArchetypeHorse.create({}, 1);
+const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({}, 1));
 const entity = AutoMovieArchetypeQuadrupedEntity.of(horse);
 const reader = AutoMovieEngineEntity.prepare(entity);
 const ground: IAutoMovieMotionGround = { height: (): number => 0 };
@@ -32,7 +34,7 @@ const result = move({
   body: { withers: horse.dimensions.withersHeight!, hip: 0.98, mass: 500 },
   entity,
   ground,
-  trajectory: trajectory.plan,
+  trajectory: trajectory.value,
 });
 assert.ok(result.success);
 /** The movement admitted above. */
@@ -90,6 +92,54 @@ function counted(): { movement: Moved; counts: { entity: number; poses: number[]
 }
 
 describe("prepareLeggedImprint", () => {
+  test("a foot already swinging at a flying start bears no load", (): void => {
+    // The virtual preceding stride represents an airborne foot by an empty
+    // interval. It has no ground contact to validate at the first frame.
+    const stance: number = footfalls.stances.findIndex(
+      ({ start, end }): boolean => start === plan.start && end === start,
+    );
+    assert.ok(stance >= 0);
+    const { movement, counts }: ReturnType<typeof counted> = counted();
+    const result: ReturnType<typeof AutoMovieMotionLegged.imprint> =
+      AutoMovieMotionLegged.imprint({
+        movement,
+        ground,
+        material: MATERIAL,
+        contacts: [{ stance, load: 120, outline: patch(stance) }],
+      });
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.deepEqual(result.errors.map(({ path }) => path), ["$input.contacts[0].stance"]);
+    assert.equal(counts.entity, 0);
+    assert.equal(counts.poses.length, 0);
+  });
+
+  test("reports independent contact errors without posing an invalid stance", (): void => {
+    const stance: number = interior[0]!;
+    const { movement, counts }: ReturnType<typeof counted> = counted();
+    const result: ReturnType<typeof AutoMovieMotionLegged.imprint> =
+      AutoMovieMotionLegged.imprint({
+        movement,
+        ground: { height: (): number => 0.1 },
+        material: MATERIAL,
+        contacts: [
+          { stance: footfalls.stances.length, load: -1, outline: patch(stance) },
+          { stance, load: 120, outline: patch(stance, 1) },
+        ],
+      });
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.deepEqual(result.errors.map(({ path }) => path), [
+      "$input.contacts[0].stance",
+      "$input.contacts[0].load",
+      "$input.contacts[1].ground",
+      "$input.contacts[1].outline",
+    ]);
+    assert.equal(counts.entity, 1);
+    assert.equal(counts.poses.length, 1);
+    assert.ok(Math.abs(counts.poses[0]! - footfalls.stances[stance]!.start) <= 1e-12);
+  });
+
   test("presses a loaded patch at its stance's touchdown with the pressure's depth", () => {
     const stance: number = interior[0]!;
     const result = prepareLeggedImprint({
@@ -165,8 +215,9 @@ describe("prepareLeggedImprint", () => {
         })),
       });
       assert.ok(!result.success);
-      assert.equal(result.axis, axis);
-      assert.equal(result.type, "contact");
+      assert.deepEqual(result.errors.map((error) => [error.domain, error.path]), [
+        ["constraint", `$input.${axis}`],
+      ]);
     }
   });
 });

@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -7,6 +8,8 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetypeHandgun";
 import { HANDGUN_BANDS } from "../firearm-geometry/HANDGUN_BANDS";
 import { HANDGUN_MODELS } from "../firearm-geometry/HANDGUN_MODELS";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { HANDGUN_ACTIONS_ESTIMATES } from "./HANDGUN_ACTIONS_ESTIMATES";
 import { HANDGUN_AMMUNITION } from "./HANDGUN_AMMUNITION";
 import { HANDGUN_NAMES } from "./HANDGUN_NAMES";
@@ -27,19 +30,23 @@ import { triggerHandgunActions } from "./triggerHandgunActions";
 export function createHandgunArchetype(
   params: AutoMovieArchetypeHandgun.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeHandgun.Affordance,
   AutoMovieArchetypeHandgun.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandgun.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandgun.Dimension>(
       "handgun",
       HANDGUN_UNITS,
       seed,
       params,
+      errors,
     );
   const frame: AutoMovieArchetypeHandgun.Frame = params.frame;
   // One of the frame's two read pistols whole, and a GLOCK's sights, which set its sight radius.
+  if (!Object.hasOwn(HANDGUN_BANDS, frame))
+    return refuseArchetypeVariant(draw.archetype, "frame", frame, HANDGUN_BANDS);
   const model: AutoMovieArchetypeDrawSession.IModel<
     AutoMovieArchetypeHandgun.Model,
     AutoMovieArchetypeHandgun.Dimension
@@ -55,6 +62,7 @@ export function createHandgunArchetype(
     model.name === undefined ? undefined : HANDGUN_SIGHTS[model.name],
   );
   draw.dimensions(HANDGUN_BANDS[frame], HANDGUN_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   // A revolver's or a flintlock pistol's sight line, where no maker gives its radius: a revolver's from the top strap's groove to the muzzle, a flintlock's along its barrel, which carries no sights.
   if (frame === "revolver" && draw.values.sightRadius === undefined)
     draw.derive("sightRadius", radiusHandgunActions(draw.values));
@@ -77,7 +85,7 @@ export function createHandgunArchetype(
   if (frame === "revolver" || frame === "flintlock") {
     if (frame === "revolver") revolverHandgunActions(builder, d);
     else flintlockHandgunActions(builder, d);
-    return builder.build(d.mass! + loaded);
+    return { success: true, value: builder.build(d.mass! + loaded) };
   }
   const slide: number = 0.028;
   const top: number = d.height!;
@@ -151,5 +159,5 @@ export function createHandgunArchetype(
     ),
     extent: null,
   });
-  return builder.build(d.mass! + loaded);
+  return { success: true, value: builder.build(d.mass! + loaded) };
 }

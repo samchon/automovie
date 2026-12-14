@@ -27,7 +27,7 @@ export function tabulateAirborneShapeKnots(
   const times: number[] = [grid.start];
   const knots: IPosedBody[] = [read(grid.start, 0)];
   const spacing: number = (grid.end - grid.start) / grid.intervals;
-  const refine: boolean = grid.intervals >= 4;
+  const refine: boolean = grid.intervals >= 4 && grid.turn !== Infinity;
   const pending: IAirborneShapeKnot[] = [];
   for (let k: number = 1; k <= grid.intervals; ++k) {
     const end: number =
@@ -36,13 +36,20 @@ export function tabulateAirborneShapeKnots(
       throw new Error(
         "A tabulated shape history needs distinct uniform knot times",
       );
-    pending.push({ time: end, pose: read(end, k) });
+    const pose: IPosedBody = read(end, k);
+    if (!refine) {
+      times.push(end);
+      knots.push(pose);
+      continue;
+    }
+    pending.push({ time: end, pose });
     while (pending.length !== 0) {
       const right: IAirborneShapeKnot = pending.pop()!;
       const left: number = times[times.length - 1]!;
-      const angle: number = refine
-        ? maximumAirborneShapeTurn(knots[knots.length - 1]!, right.pose)
-        : 0;
+      const angle: number = maximumAirborneShapeTurn(
+        knots[knots.length - 1]!,
+        right.pose,
+      );
       if (angle <= grid.turn) {
         times.push(right.time);
         knots.push(right.pose);

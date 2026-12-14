@@ -1,10 +1,13 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAssistedTransfer,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSeated,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -15,11 +18,12 @@ import {
 import {
   AutoMovieMotionHumanObject,
 } from "../../../perform/AutoMovieMotionHumanObject";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { FORWARD } from "../../reference-frames/FORWARD";
+import { readHumanFrameProp } from "../../reference-frames/readHumanFrameProp";
 import type { ISeat } from "./ISeat";
 import { at } from "./at";
-import { offset } from "./offset";
-import { refuse } from "./refuse";
 
 /**
  * Resolve a named seat on the staged prop: a level, bounded seat below 0.4 of
@@ -30,11 +34,16 @@ import { refuse } from "./refuse";
 export function seated(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAssistedTransfer.IRoleParams>,
   end: "from" | "to",
-): ISeat {
+): IAutoMovieResult<ISeat, IAutoMovieMotionError, null> {
   const ref: IAutoMovieMotionHumanAssistedTransfer.ISeatReference =
     context.params[end];
+  const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
+    context,
+    ref.prop,
+  );
+  if (reader === undefined) return refuse(ref.prop, "the named seat carrier is absent");
   const affordances: IAutoMovieAffordance[] = [
-    ...(context.prop(ref.prop).prop.affordances ?? []),
+    ...(reader.prop.affordances ?? []),
   ];
   const found: IAutoMovieAffordance | undefined = affordances.find(
     (a: IAutoMovieAffordance): boolean =>
@@ -45,16 +54,18 @@ export function seated(
     found.depth === undefined ||
     found.width === undefined
   )
-    refuse(end, ref.point, "the staged affordance has no bounded seat");
+    return refuse(ref.point, "the staged affordance has no bounded seat");
   const site: IAutoMovieMotionFrameTargetSite = {
     type: "site",
     entity: ref.prop,
     site: ref.point,
   };
-  const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
+  const opening: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(
     context,
     { target: site },
   )(0);
+  if (!opening.success) return opening;
+  const frame: IAutoMovieRigidTransform = opening.value;
   const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     frame.rotation,
     { x: 0, y: 1, z: 0 },
@@ -64,40 +75,66 @@ export function seated(
     frame.position.y <= 0 ||
     frame.position.y >= context.body.measure.stature * 0.4
   )
-    refuse(
-      end,
+    return withContactWarnings(refuse(
       ref.point,
       "the seat is not level and within the admitted grounded transfer height",
-    );
+    ), opening);
   const along: number = ref.along ?? 0;
-  if (Math.abs(along) >= found!.width! / 2)
-    refuse(end, along, "the requested seated station lies beyond the edge");
-  const placed: IAutoMovieRigidTransform = context
-    .prop(ref.prop)
-    .frame(context.offset);
-  const record: IAutoMovieMotionHumanSeated.ISeat =
-    AutoMovieMotionHumanObject.prepareSeat(
-      { affordances },
-      ref.point,
-    )(placed);
-  const edge: IAutoMovieVector3 = at(
-    context,
-    offset(site, { x: along, y: 0, z: 0 }),
+  if (Math.abs(along) >= found.width / 2)
+    return withContactWarnings(refuse(along, "the requested seated station lies beyond the edge"), opening);
+  const prepared: ReturnType<typeof AutoMovieMotionHumanObject.prepareSeat> = AutoMovieMotionHumanObject.prepareSeat(
+    { affordances },
+    ref.point,
+  );
+  if (!prepared.success)
+    return withContactWarnings({
+      ...prepared,
+      errors: prepared.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+        ...error,
+        location: { ...error.location, filmTime: context.offset, point: frame.position, subject: ref.prop },
+      })),
+    }, opening);
+  const record: IAutoMovieMotionHumanSeated.ISeat = prepared.value(
+    reader.frame(context.offset),
+  );
+  const edge: IAutoMovieVector3 = at(frame, { x: along, y: 0, z: 0 });
+  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    frame.rotation,
+    FORWARD,
   );
   const heading: number =
-    (Math.atan2(
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, FORWARD).x,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, FORWARD).z,
-    ) *
+    (Math.atan2(forward.x, forward.z) *
       180) /
     Math.PI;
-  return {
-    site,
-    frame,
-    along,
-    station: Math.min(found!.depth! / 2, context.body.measure.stature * 0.1),
-    turn: ((heading - context.entry.posture.yaw + 540) % 360) - 180,
-    edge,
-    seat: { ...record, at: edge },
-  };
+  return withContactWarnings(
+    {
+      success: true,
+      value: {
+        site,
+        frame,
+        along,
+        station: Math.min(found.depth / 2, context.body.measure.stature * 0.1),
+        turn: ((heading - context.entry.posture.yaw + 540) % 360) - 180,
+        edge,
+        seat: { ...record, at: edge },
+      },
+    },
+    opening,
+    prepared,
+  );
+
+  function refuse(value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+    return {
+      success: false,
+      value: null,
+      errors: [toHumanMotionError({
+        kind: "affordance",
+        performer: context.subject,
+        axis: end,
+        value,
+        reason,
+        fix: "name a level, bounded seat and stage the transfer at its front edge",
+      }, context.offset)],
+    };
+  }
 }

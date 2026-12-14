@@ -1,11 +1,12 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCarryHang,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -13,7 +14,8 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Loads carried at the sides with the arms hanging, performed over a walk
@@ -29,7 +31,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * straight, so the goal takes the arm's whole length, and a hanging load
  * swings a little about where it hangs: anywhere within half a hand of it, as
  * `carry`'s one-handed hold allows. The props stay in the hands
- * (`AutoMovieMotionHumanCustody.carry`): the law grips them through its whole
+ * (`AutoMovieMotionHumanCustody.prepareCarry`): the law grips them through its whole
  * length and leaves them held after.
  *
  * Events: `settled` once the loads hang, `SETTLE` seconds in, or halfway
@@ -37,27 +39,40 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  */
 export function carryHang(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarryHang.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanCarryHang.IParams = context.params;
   const duration: number = p.duration ?? SECONDS;
-  AutoMovieMotionHumanRefusal.Bound.above("duration", duration, 0, "s");
+  const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "duration",
+    duration,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      open: "minimum",
+      unit: "s",
+    },
+  );
+  if (!admitted.success) return admitted;
   // The loads settle over `SETTLE`, or half a shorter carry, and hang the rest.
   const settle: number = Math.min(SETTLE, duration / 2);
-  const phases: IAutoMovieMotionHumanPhases<CarryInstant> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<CarryInstant>, IAutoMovieMotionError, null> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         { name: "settle", length: settle, fixed: true, event: false },
         { name: "settled", length: duration - settle, fixed: true },
       ],
     });
+  if (!clock.success) return withContactWarnings(clock, admitted);
+  const phases: IAutoMovieMotionHumanPhases<CarryInstant> = clock.value;
   const sides: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
     (side: AutoMovieHumanSide): boolean => p[side] !== undefined,
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: sides.flatMap(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart[] => [
+      (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPartOutcome[] => [
         AutoMovieMotionHumanReach.arm(context, {
           phases,
           side,
@@ -86,7 +101,7 @@ export function carryHang(
           // the root and the trunk.
           recourse: [],
         }),
-        AutoMovieMotionHumanCustody.carry(context, {
+        AutoMovieMotionHumanCustody.prepareCarry(context, {
           phases,
           prop: p[side]!,
           sides: [side],
@@ -98,7 +113,7 @@ export function carryHang(
     interrupts: INTERRUPTS,
     overlay: true,
     decisive: "settled",
-  });
+  }), admitted, clock);
 }
 
 /** The arms may be taken over at any time. */

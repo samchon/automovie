@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * An interval with a pin.
@@ -14,6 +17,21 @@ export interface IPinned {
   ) => IAutoMovieMotionHumanPosture;
 
   /**
+   * Direct O(1) posture assembly for a stationary-material interval given a
+   * precompiled world root position (zero FK and zero collider minima).
+   */
+  sample?: (
+    s: number,
+    root: IAutoMovieVector3,
+  ) => IAutoMovieMotionHumanPosture;
+
+  /**
+   * Known endpoint root positions `[start, end]` for non-elevated stationary
+   * intervals, avoiding redundant endpoint `placed(0)` / `placed(1)` reads.
+   */
+  endpoints?: readonly [readonly number[], readonly number[]];
+
+  /**
    * Whether a moving material carries one of its contacts.
    */
   material: boolean;
@@ -21,5 +39,5 @@ export interface IPinned {
   /**
    * The exact lift at a ratio of the interval; none without a held leg.
    */
-  lift: ((ratio: number) => number) | undefined;
+  lift: ((ratio: number, preplaced?: IAutoMovieMotionHumanPosture) => number) | undefined;
 }

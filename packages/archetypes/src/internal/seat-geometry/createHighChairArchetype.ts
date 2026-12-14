@@ -1,10 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeHighChair } from "../../furniture/AutoMovieArchetypeHighChair";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { HIGH_CHAIR_BANDS } from "./HIGH_CHAIR_BANDS";
 import { HIGH_CHAIR_UNITS } from "./HIGH_CHAIR_UNITS";
 
@@ -12,19 +14,22 @@ import { HIGH_CHAIR_UNITS } from "./HIGH_CHAIR_UNITS";
 export function createHighChairArchetype(
   params: AutoMovieArchetypeHighChair.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeHighChair.Affordance,
   AutoMovieArchetypeHighChair.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHighChair.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHighChair.Dimension>(
       "highChair",
       HIGH_CHAIR_UNITS,
       seed,
       params,
+      errors,
     );
   const d: Record<AutoMovieArchetypeHighChair.Dimension, number> =
     draw.dimensions(HIGH_CHAIR_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeHighChair.Affordance,
     AutoMovieArchetypeHighChair.Dimension
@@ -97,7 +102,7 @@ export function createHighChairArchetype(
     width: d.seatWidth,
     depth: d.seatDepth,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }
 
 interface ICreateHalf {

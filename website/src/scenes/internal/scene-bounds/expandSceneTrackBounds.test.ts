@@ -28,6 +28,33 @@ const TRACK: SceneTrack.ITrack = {
 };
 
 describe("expandSceneTrackBounds", () => {
+  test("includes a reflected hand that leaves the box of both recorded keys", (): void => {
+    // Both joints turn 180° about z. At half time the hand is 0.5 m above
+    // the origin, although both recorded poses lie entirely on the x axis.
+    const track: SceneTrack.ITrack = {
+      fps: 1, frames: 2, orders: [["hand", "upper", "lower"]],
+      figures: [{ bones: [
+        { bone: "upper", parent: null },
+        { bone: "lower", parent: "upper" },
+        { bone: "hand", parent: "lower" },
+      ] }],
+      values: Int16Array.from([
+        500, 0, 0, 0, 0, 0, 32767,
+        0, 0, 0, 0, 0, 0, 32767,
+        300, 0, 0, 0, 0, 0, 32767,
+        -500, 0, 0, 0, 0, 32767, 0,
+        0, 0, 0, 0, 0, 32767, 0,
+        -300, 0, 0, 0, 0, 32767, 0,
+      ]),
+    };
+    const box: THREE.Box3 = new THREE.Box3();
+    expandSceneTrackBounds(box, track.values, SceneTrack.prepare(track), 1, new THREE.Matrix4().makeScale(1, -1, 1));
+    assert.ok(box.containsPoint(new THREE.Vector3(0, -0.5, 0)));
+    // A single chord bound for a half turn adds over a decimetre here.
+    // A framed extremum may have at most half a packed unit of excess.
+    assert.ok(box.min.y >= -0.5 - 0.5 / SceneTrack.POSITION_SCALE);
+  });
+
   test("bounds reflected bones, prop frames and parts turned by their frame", () => {
     const box: THREE.Box3 = new THREE.Box3();
     // A mirror across x = 0, as a reflection matrix may be.

@@ -1,5 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanFootBreadth,
   IAutoMovieHumanFootConnection,
@@ -19,6 +20,7 @@ import type {
 
 import { humanSiteDefinitionPublish } from "../../calibration/site-definition/humanSiteDefinitionPublish";
 import { humanFootToeSourcesCreate } from "../../digit/foot-toe-sources/humanFootToeSourcesCreate";
+import { humanResultReason } from "../../result/humanResultReason";
 import { humanFootArchDorsum } from "../foot-arch/humanFootArchDorsum";
 import { humanFootBreadthMeasure } from "../foot-breadth/humanFootBreadthMeasure";
 import { humanFootConnectionAnkle } from "../foot-connection/humanFootConnectionAnkle";
@@ -103,7 +105,7 @@ export function humanFootInterimPrepare(
     measures,
     scale,
   );
-  const measured: IAutoMovieResult<IAutoMovieHumanFootBreadth.ISupport> =
+  const measured: IAutoMovieResult<IAutoMovieHumanFootBreadth.ISupport, IAutoMovieGeometryError, null> =
     humanFootBreadthMeasure(
       unit,
       humanFootToeSourcesCreate(unit, unitDefinition).map(
@@ -115,7 +117,7 @@ export function humanFootInterimPrepare(
     );
   if (!measured.success)
     throw new Error(
-      `The ${name} metatarsal source cannot own public breadth: ${measured.reason}`,
+      `The ${name} metatarsal source cannot own public breadth: ${humanResultReason(measured)}`,
     );
   const raw: IAutoMovieHumanFootBreadth.ISupport = measured.value;
   const transverse: number = d.breadth / raw.breadth;

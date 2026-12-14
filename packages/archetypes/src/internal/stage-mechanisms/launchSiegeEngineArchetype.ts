@@ -3,6 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeSiegeEngine } from "../../weapons/AutoMovieArchetypeSiegeEngine";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 
 /**
  * The stone's launch at the arm's release travel, turning at a rate: the
@@ -14,8 +15,7 @@ export function launchSiegeEngineArchetype(
   rate: number,
 ): AutoMovieArchetypeSiegeEngine.ILaunch {
   const release: number = engine.dimensions.release!;
-  const pouch: IAutoMovieVector3 = engine
-    .articulate({ arm: release })
+  const pouch: IAutoMovieVector3 = requireStockArchetype(engine.articulate({ arm: release }))
     .affordance("pouch").frame.translation;
   // The long end at travel a stands at (0, L sin a, L cos a) from the axle, so its velocity is the rate times (0, L cos a, -L sin a).
   const angle: number = release * AutoMovieArchetypeUnits.DEGREE;

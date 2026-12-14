@@ -93,13 +93,15 @@ export function prepareFitChainBend(
   const plant: ReturnType<
     typeof AutoMovieEngineMotionPlanting.prepareSolvePreparedChainPlant
   > = AutoMovieEngineMotionPlanting.prepareSolvePreparedChainPlant(
-    {
-      prepared,
-      jointAxes: source.jointAxes,
-      restFrames: source.restFrames,
-    },
+    { prepared, jointAxes: source.jointAxes, restFrames: source.restFrames },
     workspace.rig,
   );
+  // An unconstrained mid joint has no hinge candidate. Every such solve
+  // ranks the authored point, so let its frame read admit the source too.
+  const admit: () => IAutoMovieVector3 | undefined =
+    prepared.lowerDomain.constraint?.abduction === null
+      ? workspace.admitSource
+      : workspace.authored;
   const hingedFit: (
     props: IAutoMovieFitChainToTargetProps,
   ) => IPrepareFitHingedChainBendFitHingedChainBendResult | null = prepareFitHingedChainBend(
@@ -144,27 +146,9 @@ export function prepareFitChainBend(
     const reach: AutoMovieEngineKinematicsChains.ITwoBonePreparedTarget | null =
       articulation.target(target);
     if (reach === null) return { pose: props.pose, seed: null };
-    const solve = (
-      bendNormal?: IAutoMovieVector3,
-    ): IAutoMovieSolvedChainPlant | null => plant(reach, bendNormal);
-    const rank: (solved: IAutoMovieSolvedChainPlant) => IPlantFittedCandidate =
-      prepareRank(target);
-    // The hinged candidate a clamp kept off its target, ranked among the
-    // others; when it is the answer, the fit is that candidate and carries its
-    // seed (`IAutoMovieSeededChainFit.seed`), as an admitted one does.
-    let clamped: IPlantFittedCandidate | undefined;
-    let clampedSeed: IAutoMovieSeededChainFit["seed"] = null;
-    const finish = (candidate: IPlantCandidate): IAutoMovieSeededChainFit => ({
-      pose: plantPose(props, workspace, candidate),
-      seed: candidate === clamped ? clampedSeed : null,
-    });
-    const authored: IAutoMovieVector3 = workspace.authored();
-    let best: IPlantCandidate = {
-      kind: "source",
-      residual: AutoMovieEngineVector3.distance(authored, target),
-      continuity: (): number => authoredContinuity,
-    };
-
+    // Admission still precedes any candidate. A prepared source need not
+    // materialize its effector just to discard it on an accepted hinge.
+    const admitted: IAutoMovieVector3 | undefined = admit();
     // A hinged mid joint (an elbow or a knee, whose abduction is immobile) can
     // bend only about its own flexion axis, while the free-swing candidates
     // turn it about the bend-plane normal and leave an abduction the ROM clamp
@@ -184,8 +168,29 @@ export function prepareFitChainBend(
     const hinged: IPrepareFitHingedChainBendFitHingedChainBendResult | null = hingedFit(
       props,
     );
+    if (hinged !== null && hinged.fitted !== null) return hinged.fitted;
+    const solve = (
+      bendNormal?: IAutoMovieVector3,
+    ): IAutoMovieSolvedChainPlant | null => plant(reach, bendNormal);
+    const rank: (solved: IAutoMovieSolvedChainPlant) => IPlantFittedCandidate =
+      prepareRank(target);
+    // The hinged candidate a clamp kept off its target, ranked among the
+    // others; when it is the answer, the fit is that candidate and carries its
+    // seed (`IAutoMovieSeededChainFit.seed`), as an admitted one does.
+    let clamped: IPlantFittedCandidate | undefined;
+    let clampedSeed: IAutoMovieSeededChainFit["seed"] = null;
+    const finish = (candidate: IPlantCandidate): IAutoMovieSeededChainFit => ({
+      pose: plantPose(props, workspace, candidate),
+      seed: candidate === clamped ? clampedSeed : null,
+    });
+    const authored: IAutoMovieVector3 = admitted ?? workspace.authored();
+    let best: IPlantCandidate = {
+      kind: "source",
+      residual: AutoMovieEngineVector3.distance(authored, target),
+      continuity: (): number => authoredContinuity,
+    };
+
     if (hinged !== null) {
-      if (hinged.fitted !== null) return hinged.fitted;
       clamped = rank(hinged.candidate);
       clampedSeed = hinged.candidate.seed ?? null;
       best = betterPlant(best, clamped);

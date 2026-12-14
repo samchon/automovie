@@ -1,13 +1,55 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanDanceFootKey } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanDanceFootKey,
+  IAutoMovieMotionHumanFoot,
+} from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { DANCE_FOOTWORK_BRUSH } from "./DANCE_FOOTWORK_BRUSH";
 import { danceFootworkFoot } from "./danceFootworkFoot";
 
 describe("danceFootworkFoot", () => {
+  test("samples a slide without reading its arrival from the source again", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const place: IAutoMovieMotionHumanFoot.IPlacement = {
+      ankle: { x: 0.1, y: 0.08, z: 0 },
+      rotation: AutoMovieEngineQuaternion.identity(),
+    };
+    let reads: number = 0;
+    function slide(arrival: number): ReturnType<typeof danceFootworkFoot> {
+      return danceFootworkFoot(body, "left", [
+        { time: 0, leave: 0.5, place, bears: true, clearance: 0 },
+        {
+          get time(): number {
+            reads++;
+            return arrival;
+          },
+          leave: 2,
+          place: { ...place, ankle: { ...place.ankle, z: 0.3 } },
+          bears: true,
+          clearance: 0,
+        },
+      ], 2, { kind: "ground" });
+    }
+    const first: ReturnType<typeof danceFootworkFoot> = slide(1);
+    const second: ReturnType<typeof danceFootworkFoot> = slide(1.5);
+    assert.ok(reads > 0);
+    reads = 0;
+    for (const t of [1, 0.75, 1.5, 0.5, 0.75]) {
+      const early: number = first.placed(t).ankle.z;
+      const late: number = second.placed(t).ankle.z;
+      if (t === 1) {
+        assert.equal(early, 0.3);
+        assert.ok(Math.abs(late - 0.15) < 1e-9);
+      } else if (t === 0.75) assert.ok(early > late);
+      else assert.equal(early, late);
+    }
+    assert.equal(reads, 0);
+  });
+
   test("classifies plant, pivot, brush strike and zero-clearance floor slide contacts and interpolates key placements", async () => {
     const body = await humanFixtureBody("m-average");
     const identity = AutoMovieEngineQuaternion.identity();

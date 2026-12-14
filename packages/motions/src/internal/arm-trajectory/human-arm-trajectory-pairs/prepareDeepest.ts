@@ -4,8 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import {
-  prepareFixedArmCollisionSolid,
-  prepareHumanArmShapeGap,
   type IPlacedHumanArmColliders,
 } from "../../arm-shape/HumanArmShapes";
 import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
@@ -68,6 +66,7 @@ export function prepareDeepest(
   c: IHumanArmTrajectoryModelContext,
   a: number,
   cut: number = Infinity,
+  only?: readonly number[],
 ): (
   k: number,
 ) => (
@@ -81,24 +80,112 @@ export function prepareDeepest(
   const upper: number = readHumanArmExcessBucket(a, "upper");
   const lower: number = readHumanArmExcessBucket(a, "lower");
   const hand: number = readHumanArmExcessBucket(a, "hand");
-  const certifyByOffset: Map<
+  const certifyTable: Map<
     number,
     ReturnType<typeof prepareHumanLinkCertificateCertify>
   > = new Map();
-  function certifierOf(
-    offset: number,
-  ): ReturnType<typeof prepareHumanLinkCertificateCertify> {
-    let certifier:
-      | ReturnType<typeof prepareHumanLinkCertificateCertify>
-      | undefined = certifyByOffset.get(offset);
-    if (certifier === undefined) {
-      certifier = prepareHumanLinkCertificateCertify(offset);
-      certifyByOffset.set(offset, certifier);
+  if (certifies) {
+    certifyTable.set(0, prepareHumanLinkCertificateCertify(0));
+    const tangleParts = c.setups[a]!.body.tangle.parts;
+    for (let p: number = 0; p < tangleParts.length; ++p) {
+      const offset: number = tangleParts[p]!.offset;
+      if (!certifyTable.has(offset))
+        certifyTable.set(offset, prepareHumanLinkCertificateCertify(offset));
     }
-    return certifier;
   }
+  const certifierLookup: ReadonlyMap<
+    number,
+    ReturnType<typeof prepareHumanLinkCertificateCertify>
+  > = certifyTable;
   const exactAt: (k: number) => (index: number) => boolean =
     humanArmTrajectoryOverlapPrepareExact(c, a);
+  interface IFrameNear {
+    readonly reachable: readonly number[];
+    readonly near: readonly INear[];
+    readonly nearCx: Float64Array;
+    readonly nearCy: Float64Array;
+    readonly nearCz: Float64Array;
+    readonly nearR: Float64Array;
+  }
+  // Precompute deduplicated link readers and near-shape tables once per unique
+  // frame inside `prepareDeepest` for the requested waypoints; local dedup maps
+  // are discarded before return.
+  const linksByFrame: Map<
+    IAutoMovieMotionHumanArmGeometry.IFrame,
+    ReturnType<typeof prepareHumanArmTrajectoryLinks>
+  > = new Map();
+  const nearByFrame: Map<
+    IAutoMovieMotionHumanArmGeometry.IFrame,
+    IFrameNear
+  > = new Map();
+  const waypointCount: number = c.frames[a]!.length;
+  const indices: readonly number[] =
+    only ??
+    Array.from({ length: waypointCount }, (_: unknown, i: number): number => i);
+  const linksByWaypoint: (
+    | ReturnType<typeof prepareHumanArmTrajectoryLinks>
+    | undefined
+  )[] = new Array(waypointCount);
+  const nearByWaypoint: (IFrameNear | undefined)[] = new Array(waypointCount);
+  for (let idx: number = 0; idx < indices.length; ++idx) {
+    const k: number = indices[idx]!;
+    const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
+    let reader = linksByFrame.get(frame);
+    if (reader === undefined) {
+      reader =
+        c.linksOf?.(a, frame) ?? prepareHumanArmTrajectoryLinks(c, a, k);
+      linksByFrame.set(frame, reader);
+    }
+    linksByWaypoint[k] = reader;
+    const reachableList: readonly number[] = c.reachable[a]![k]!;
+    const cached: IFrameNear | undefined = nearByFrame.get(frame);
+    if (cached !== undefined && cached.reachable === reachableList) {
+      nearByWaypoint[k] = cached;
+      continue;
+    }
+    const exact: (index: number) => boolean = exactAt(k);
+    // External segments are read as solids by prepareEmbedded, including a
+    // target the arm holds.
+    const builtNear: readonly INear[] = reachableList.flatMap(
+      (shape: number): INear[] => {
+        if (exact(shape)) return [];
+        const s: IAutoMovieMotionHumanArmGeometry.IShape =
+          frame.shapes[shape]!;
+        return [
+          {
+            index: shape,
+            shape: s,
+            bounds: certifies ? humanArmTrajectoryShapeBox(s) : undefined,
+            solid: certifies ? c.fixedSolid(s) : undefined,
+            query: c.gap(s),
+          },
+        ];
+      },
+    );
+    const count: number = builtNear.length;
+    const cx: Float64Array = new Float64Array(count);
+    const cy: Float64Array = new Float64Array(count);
+    const cz: Float64Array = new Float64Array(count);
+    const rad: Float64Array = new Float64Array(count);
+    for (let nIdx: number = 0; nIdx < count; ++nIdx) {
+      const s: IAutoMovieMotionHumanArmGeometry.IShape =
+        builtNear[nIdx]!.shape;
+      cx[nIdx] = s.centre.x;
+      cy[nIdx] = s.centre.y;
+      cz[nIdx] = s.centre.z;
+      rad[nIdx] = s.radius;
+    }
+    const built: IFrameNear = {
+      reachable: reachableList,
+      near: builtNear,
+      nearCx: cx,
+      nearCy: cy,
+      nearCz: cz,
+      nearR: rad,
+    };
+    nearByFrame.set(frame, built);
+    nearByWaypoint[k] = built;
+  }
   return (
     k: number,
   ): ((
@@ -108,47 +195,11 @@ export function prepareDeepest(
     colliders?: IPlacedHumanArmColliders,
   ) => IHumanArmTrajectoryPairsPair[]) => {
     const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
-    const links: (
-      placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
-      colliders?: IPlacedHumanArmColliders,
-    ) => IHumanArmTrajectoryLinksLink[] = prepareHumanArmTrajectoryLinks(
-      c,
-      a,
-      k,
-    );
-    const exact: (index: number) => boolean = exactAt(k);
-    // A segment no human body carries is read exactly as a solid
-    // (`HumanArmTrajectoryOverlap.prepareEmbedded`), unless the hand rests on
-    // it, whose contact its probes read.
-    const near: readonly INear[] = c.reachable[a]![k]!.flatMap(
-      (shape: number): INear[] => {
-        if (exact(shape)) return [];
-        const s: IAutoMovieMotionHumanArmGeometry.IShape =
-          frame.shapes[shape]!;
-        return [
-          {
-            index: shape,
-            shape: s,
-            box: prepareHumanArmShapeBoxDistance(s),
-            bounds: certifies ? humanArmTrajectoryShapeBox(s) : undefined,
-            solid: certifies ? prepareFixedArmCollisionSolid(frame, shape) : undefined,
-            query: prepareHumanArmShapeGap(frame, shape),
-          },
-        ];
-      },
-    );
+    const links: ReturnType<typeof prepareHumanArmTrajectoryLinks> =
+      linksByWaypoint[k]!;
+    const { near, nearCx, nearCy, nearCz, nearR }: IFrameNear =
+      nearByWaypoint[k]!;
     const nearCount: number = near.length;
-    const nearCx: Float64Array = new Float64Array(nearCount);
-    const nearCy: Float64Array = new Float64Array(nearCount);
-    const nearCz: Float64Array = new Float64Array(nearCount);
-    const nearR: Float64Array = new Float64Array(nearCount);
-    for (let nIdx: number = 0; nIdx < nearCount; ++nIdx) {
-      const s: IAutoMovieMotionHumanArmGeometry.IShape = near[nIdx]!.shape;
-      nearCx[nIdx] = s.centre.x;
-      nearCy[nIdx] = s.centre.y;
-      nearCz[nIdx] = s.centre.z;
-      nearR[nIdx] = s.radius;
-    }
     const maxZeroFloor: number = Math.max(0, floor);
     const negCut: number = -cut;
     return (
@@ -180,9 +231,8 @@ export function prepareDeepest(
         const firstProbe: number = linkProbes[0]!;
         const certifier:
           | ReturnType<typeof prepareHumanLinkCertificateCertify>
-          | undefined =
-          certifies && link.solids.length !== 0
-            ? certifierOf(link.offset)
+          | undefined = certifies
+            ? certifierLookup.get(link.offset)
             : undefined;
         let probeBox: HumanArmTrajectoryBox | undefined;
         for (let nIdx: number = 0; nIdx < nearCount; ++nIdx) {
@@ -206,20 +256,37 @@ export function prepareDeepest(
           const rested: boolean = c.rested(a, k, firstProbe, s.bone);
 
           // The link pair's certificate: every allowance is no more than zero,
-          // so a bound past the cut leaves every probe of the pair beyond it.
+          // so a sphere or box bound past the cut leaves every probe beyond it.
           const bounds: HumanArmTrajectoryBox | undefined = item.bounds;
           if (bounds !== undefined && !rested) {
+            if (apart > floor) {
+              const short: number = -1000 * apart;
+              out.push({
+                probe: firstProbe,
+                shape,
+                short,
+                rested: false,
+              });
+              note(excess, bucket, short);
+              if (stop?.(short)) return out;
+              continue;
+            }
             const gap: number = humanArmTrajectoryBoxGap(
               (probeBox ??= humanArmTrajectoryProbeBox(placed, linkProbes)),
               bounds,
             );
             const solid: INear["solid"] = item.solid;
-            const least: number =
-              gap > maxZeroFloor
-                ? gap
-                : solid === undefined || certifier === undefined
+            let least: number;
+            if (gap > maxZeroFloor) least = gap;
+            else if (solid === undefined || certifier === undefined)
+              least = -Infinity;
+            else {
+              const solids = link.solids;
+              least =
+                solids.length === 0
                   ? -Infinity
-                  : certifier(link.solids, solid(), floor);
+                  : certifier(solids, solid(), floor);
+            }
             if (least > floor) {
               const short: number = -1000 * least;
               out.push({
@@ -234,7 +301,7 @@ export function prepareDeepest(
             }
           }
           // The pair's deepest probe so far, the last of `out` once there is one.
-          const box: (p: IAutoMovieVector3) => number = item.box;
+          let box: ((p: IAutoMovieVector3) => number) | undefined = item.box;
           const query: INear["query"] = item.query;
           let known: IHumanArmTrajectoryPairsPair | undefined;
           for (let pIdx: number = 0; pIdx < linkProbeCount; ++pIdx) {
@@ -246,18 +313,27 @@ export function prepareDeepest(
             const allowance: number = c.allowed(a, k, probe, shape);
 
             // Two closed-form lower bounds on the probe's distance to the
-            // shape, the tighter kept: the shape's bounding sphere and the
-            // hull's box. A probe they show no deeper than the pair's deepest
-            // so far is not read exactly: it could not replace it (branch and
-            // bound).
+            // shape, the tighter kept: the shape's bounding sphere first, then
+            // the hull's box only if the sphere alone did not prune the probe.
+            const sphereDist: number =
+              distance3(p.x - scx, p.y - scy, p.z - scz) - sr;
+            const sphereBound: number = 1000 * (allowance - (sphereDist - r));
+            if (known !== undefined && sphereBound <= known.short) continue;
+            if (sphereBound < negCut && !rested) {
+              note(excess, bucket, sphereBound);
+              if (known === undefined) {
+                known = { probe, shape, short: sphereBound, rested: false };
+                out.push(known);
+                if (stop?.(sphereBound)) return out;
+              }
+              continue;
+            }
+            if (box === undefined) {
+              box = prepareHumanArmShapeBoxDistance(s);
+              item.box = box;
+            }
             const bound: number =
-              1000 *
-              (allowance -
-                (Math.max(
-                  distance3(p.x - scx, p.y - scy, p.z - scz) - sr,
-                  box(p),
-                ) -
-                  r));
+              1000 * (allowance - (Math.max(sphereDist, box(p)) - r));
             if (known !== undefined && bound <= known.short) continue;
             if (bound < negCut && !rested) {
               note(excess, bucket, bound);

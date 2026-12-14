@@ -1,6 +1,7 @@
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltSpace,
+  IAutoMovieConstraintValidation,
   IAutoMovieDeriveDrawing,
   IAutoMovieDrawing,
   IAutoMovieDrawingAnnotation,
@@ -14,7 +15,6 @@ import type {
   IAutoMovieDrawingOpeningMark,
   IAutoMovieDrawingRegion,
   IAutoMovieDrawingView,
-  IAutoMovieValidation,
 } from "@automovie/interface";
 
 import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
@@ -49,12 +49,12 @@ export function deriveDrawing(
     view,
   }: { environment: IAutoMovieBuiltEnvironment; view: IAutoMovieDrawingView } =
     props;
-  const validated: IAutoMovieValidation = validateBuiltEnvironment({
+  const validated: IAutoMovieConstraintValidation = validateBuiltEnvironment({
     environment,
   });
   if (validated.success === false) {
-    const first: (typeof validated.violations)[number] =
-      validated.violations[0]!;
+    const first: (typeof validated.errors)[number] =
+      validated.errors[0]!;
     throw new Error(
       `built environment "${environment.id}" is invalid at ${first.path}: ${first.expected}`,
     );

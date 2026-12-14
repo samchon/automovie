@@ -5,6 +5,7 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionClock,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -14,9 +15,13 @@ import type {
   IAutoMovieMotionHumanPerturb,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolveBalanceOutcome,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanArmAnglesAngles } from "../../../../arm-placement/prepareHumanArmAnglesAngles";
+import { writeHumanArms } from "../../../../arm-targeting/writeHumanArms";
+import { noHumanMotionValue } from "../../../../human-refusal-diagnostics/noHumanMotionValue";
 import {
   composeMotionHumanAction,
 } from "../../../../phase-clock/composeMotionHumanAction";
@@ -49,7 +54,7 @@ export function absorb(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPerturb.IParams>,
   outcome: IAutoMovieResolveBalanceOutcome.IOutcome,
   push: IAutoMovieVector3,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const w0: number =
@@ -76,15 +81,23 @@ export function absorb(
   > = readStrikingEntryFeet(context.entry);
   const legsAt: ReturnType<typeof prepareStrikingLegGoals> =
     prepareStrikingLegGoals(body, feet);
-  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-    base: humanBaseStill(duration, {
+  // Preserve both displayed arm angles from the entered pose so an absorbed
+  // disturbance keeps an active guard or held weapon instead of dropping arms
+  // to neutral when entry arm goals are stripped.
+  const heldBase: IAutoMovieMotionHumanPosture = writeHumanArms(
+    {
       root: entry.root,
       yaw: entry.yaw,
       pitch: entry.pitch,
       roll: entry.roll,
       joints: entry.joints,
       limbs: {},
-    }),
+    },
+    prepareHumanArmAnglesAngles("left")(context.entry.pose),
+    prepareHumanArmAnglesAngles("right")(context.entry.pose),
+  );
+  const composed = composeMotionHumanAction({
+    base: humanBaseStill(duration, heldBase),
     clock,
     primitives: [
       humanTrunkPoseSway({
@@ -114,6 +127,8 @@ export function absorb(
       },
     ],
   });
+  const plan = composed.value;
+  if (plan === null) return noHumanMotionValue(composed);
 
   // Both feet stay planted through the absorb.
   function plant(part: AbsorbPlantPart): IAutoMovieMotionHumanContactWindow {
@@ -127,7 +142,12 @@ export function absorb(
   }
   return {
     ...composed,
-    contacts: [plant("leftFoot"), plant("rightFoot")],
-    physicalWindow: speed === 0 ? null : { start: 0, end: duration },
+    value: {
+      ...plan,
+      contacts: plan.end === 0 ? [] : [plant("leftFoot"), plant("rightFoot")],
+      physicalWindow: speed === 0 || plan.end === 0
+        ? null
+        : { start: 0, end: plan.end },
+    },
   };
 }

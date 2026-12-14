@@ -1,3 +1,5 @@
+import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMoviePlacedContactCheckedGripResult } from "./IAutoMoviePlacedContactCheckedGripResult";
@@ -63,9 +65,9 @@ export namespace IAutoMoviePlacedContact {
   }
 
   /** Measured contact values and findings or coverage for unavailable evidence. */
-  export type IResult =
-    | IAutoMoviePlacedContactCheckedSupportResult
-    | IAutoMoviePlacedContactCheckedGripResult
-    | IAutoMoviePlacedContactInvalidResult
-    | IAutoMoviePlacedContactUnsupportedResult;
+  export type IResult = IAutoMovieResult<
+    IAutoMoviePlacedContactCheckedSupportResult | IAutoMoviePlacedContactCheckedGripResult,
+    IAutoMovieConstraintError,
+    IAutoMoviePlacedContactInvalidResult | IAutoMoviePlacedContactUnsupportedResult
+  >;
 }

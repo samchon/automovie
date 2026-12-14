@@ -1,6 +1,7 @@
 import { AutoMovieEngineMotionBallistic } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { ZERO } from "../reference-frames/ZERO";
 import { feetFirstImmersionUnreachable } from "./feetFirstImmersionUnreachable";
 import { prepareHumanFlightFeetFirstWaterEntry } from "./prepareHumanFlightFeetFirstWaterEntry";
@@ -24,26 +25,36 @@ export function prepareFeetFirstImmersionPath(
     },
     Infinity,
   )(ZERO, { x: 0, y: velocity.y, z: 0 });
-  if (duration === null) throw feetFirstImmersionUnreachable(drop);
+  if (duration === null) return feetFirstImmersionUnreachable(drop);
   const time: number = release + duration;
-  if (time <= release) throw feetFirstImmersionUnreachable(time);
+  if (time <= release) return feetFirstImmersionUnreachable(time);
   const leg: ReturnType<typeof AutoMovieEngineMotionBallistic.prepareFlight> =
     AutoMovieEngineMotionBallistic.prepareFlight({
       projectile: { origin, velocity, gravity },
       radius: 0,
       scope: { start: release, end: time },
     });
-  if (!leg.success) throw feetFirstImmersionUnreachable(leg.value);
+  if (!leg.success) return {
+    success: false,
+    value: null,
+    errors: leg.errors.map((source) => toHumanMotionError({
+      kind: "reach", axis: "water", value: source.value,
+      reason: source.reason, fix: source.fix, source,
+    })),
+  };
   const at: AutoMovieEngineMotionBallistic.IFlightLeg["at"] = leg.value.at;
   const hit: AutoMovieEngineMotionBallistic.IFlightLegState = at(
     time - release,
   );
-  if (hit.velocity.y >= 0) throw feetFirstImmersionUnreachable(hit.velocity.y);
+  if (hit.velocity.y >= 0) return feetFirstImmersionUnreachable(hit.velocity.y);
   return {
-    time,
-    hips: hit.position,
-    velocity: hit.velocity,
-    hipsAt: (t: number): IAutoMovieVector3 =>
-      t === time ? hit.position : at(t - release).position,
+    success: true,
+    value: {
+      time,
+      hips: hit.position,
+      velocity: hit.velocity,
+      hipsAt: (t: number): IAutoMovieVector3 =>
+        t === time ? hit.position : at(t - release).position,
+    },
   };
 }

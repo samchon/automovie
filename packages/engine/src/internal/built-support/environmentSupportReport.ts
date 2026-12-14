@@ -34,19 +34,22 @@ import { buildingFindings } from "./buildingFindings";
 import { precedes } from "./precedes";
 import { prepareGap } from "./prepareGap";
 import { prepareUndersideGap } from "./prepareUndersideGap";
+import { supportToleranceFinding } from "./supportToleranceFinding";
 
 export function environmentSupportReport(
   props: IAutoMovieEnvironmentSupportReport.IProps,
-): IAutoMovieSetPieceSupport[] {
+): IAutoMovieEnvironmentSupportReport.IResult {
   const tolerance: number = props.tolerance ?? AutoMovieEngineSupportTolerance;
   if (tolerance < 0)
-    throw new RangeError(
-      `environment support tolerance must be non-negative, but was ${String(tolerance)}`,
-    );
-  const built: IAutoMovieSetPieceSupport[] = buildingFindings(
-    props.buildings ?? [],
-    tolerance,
-  );
+    return {
+      success: false,
+      value: null,
+      errors: [{
+        ...supportToleranceFinding("$input.tolerance", tolerance),
+        reason: `environment support tolerance must be non-negative, but was ${String(tolerance)}`,
+      }],
+    };
+  const built = buildingFindings(props.buildings ?? [], tolerance);
   const walkable: readonly string[] = props.space?.walkable ?? [];
   const surfaces: IEnvironmentSupportReportFace[] = (
     props.space?.surfaces ?? []
@@ -57,10 +60,10 @@ export function environmentSupportReport(
     .map(
       (surface: IAutoMovieSurface): IEnvironmentSupportReportFace => ({
         id: surface.id,
-        readGap: prepareGap(AutoMovieEngineProp.preparePropSupportGap, {
+        readGap: prepareGap(() => AutoMovieEngineProp.preparePropSupportGap({
           polygon: AutoMovieEngineSpace.surfaceFootprint(surface),
           height: surface,
-        }),
+        })),
       }),
     );
 
@@ -106,7 +109,7 @@ export function environmentSupportReport(
   // prop its declaration; neither is judged against hosts.
   const settled: (IAutoMovieSetPieceSupport | undefined)[] = props.set.map(
     (piece: IAutoMovieStageSetPiece): IAutoMovieSetPieceSupport | undefined =>
-      built.find(
+      built.value.find(
         (finding: IAutoMovieSetPieceSupport): boolean =>
           finding.node === piece.node,
       ) ??
@@ -135,13 +138,13 @@ export function environmentSupportReport(
       const faces = modelRestFaces(piece.parts, piece.matrix, tolerance);
       piece.faces = {
         upward: faces.upward.map((face) =>
-          prepareGap(AutoMovieEngineProp.preparePropSupportGap, face),
+          prepareGap(() => AutoMovieEngineProp.preparePropSupportGap(face)),
         ),
-        downward: faces.downward.map((face) => prepareGap(prepareUndersideGap, face)),
+        downward: faces.downward.map((face) => prepareGap(() => prepareUndersideGap(face))),
       };
     }
 
-  return props.set.map(
+  const value = props.set.map(
     (piece: IAutoMovieStageSetPiece, index: number): IAutoMovieSetPieceSupport => {
       const node: string = piece.node;
       const verdict: IAutoMovieSetPieceSupport | undefined = settled[index];
@@ -231,4 +234,5 @@ export function environmentSupportReport(
       };
     },
   );
+  return { ...built, value };
 }

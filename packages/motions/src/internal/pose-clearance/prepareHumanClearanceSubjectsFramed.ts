@@ -41,15 +41,24 @@ export function prepareHumanClearanceSubjectsFramed(
     IAutoMovieMotionHumanClearanceOwn
   >,
 ): IHumanClearanceFramedReader {
-  const lay: () => IHumanClearanceSubjectReader =
+  const lay: IHumanClearanceSubjectReader =
     prepareHumanClearanceSubjectsLay(context, subject);
   return {
-    profile: () => lay().profile,
-    read: (t: number): readonly IHumanClearanceFramed[] => {
-      const laid: IHumanClearanceSubjectsLaid = lay().read(t);
-      return laid.external.length === 0
-        ? laid.clear
-        : [...laid.clear, ...laid.external];
+    profile: (): IHumanClearanceSubjectReader["profile"] => lay.profile,
+    read: (t: number): ReturnType<IHumanClearanceFramedReader["read"]> => {
+      const result: ReturnType<typeof lay.read> = lay.read(t);
+      return result.success
+        ? { ...result, value: framed(result.value) }
+        : {
+            ...result,
+            value: result.value === null ? null : framed(result.value),
+          };
     },
   };
+
+  function framed(laid: IHumanClearanceSubjectsLaid): readonly IHumanClearanceFramed[] {
+    return laid.external.length === 0
+      ? laid.clear
+      : [...laid.clear, ...laid.external];
+  }
 }

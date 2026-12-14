@@ -1,7 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { EPSILON } from "./operate-long-insert-trajectory/EPSILON";
 import type { Hand as OperateLongInsertTrajectoryHand } from "./operate-long-insert-trajectory/Hand";
 import type { IProps as IOperateLongInsertTrajectoryProps } from "./operate-long-insert-trajectory/IProps";
@@ -47,7 +51,8 @@ import { clampToward } from "./operate-long-insert-trajectory/clampToward";
  */
 export function operateLongInsertTrajectory(
   props: IOperateLongInsertTrajectoryProps,
-): IOperateLongInsertTrajectoryResult {
+  filmTime?: number,
+): IAutoMovieResult<IOperateLongInsertTrajectoryResult, IAutoMovieMotionError, null> {
   const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(props.normal);
   const along: IAutoMovieVector3 = props.step;
   function at(distance: number): IAutoMovieVector3 {
@@ -101,23 +106,26 @@ export function operateLongInsertTrajectory(
     const b: IOperateLongInsertTrajectoryRange = stances("B", uB);
     return { lo: Math.max(a.lo, b.lo), hi: Math.min(a.hi, b.hi) };
   }
-  function refuse(reason: string, fix: string): never {
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: "kind",
-      value: props.depth,
-      feasible: {
-        kind: "range",
-        minimum: 0,
-        maximum: Math.max(0, props.shaft.hi - props.clear - props.gap),
-        unit: "m",
+  function refuse(reason: string, fix: string): ReturnType<typeof refuseHumanMotion> {
+    return refuseHumanMotion(
+      {
+        kind: "reach",
+        axis: "kind",
+        value: props.depth,
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: Math.max(0, props.shaft.hi - props.clear - props.gap),
+          unit: "m",
+        },
+        reason,
+        fix,
       },
-      reason,
-      fix,
-    });
+      filmTime,
+    );
   }
   if (props.depth > props.shaft.hi - props.clear - props.gap)
-    refuse(
+    return refuse(
       `the staff's grip runs ${props.shaft.hi.toFixed(3)} m behind its working point, so with a hand's clearance and a second hand behind it no more than ${(props.shaft.hi - props.clear - props.gap).toFixed(3)} m goes in, short of ${props.depth.toFixed(3)} m`,
       "use a longer staff, or insert less deep",
     );
@@ -134,12 +142,12 @@ export function operateLongInsertTrajectory(
   }
   const first: number | undefined = stanceFor(l, behind, 0);
   if (first === undefined)
-    refuse(
+    return refuse(
       `no stance along the bore puts the staff's grip ${l.toFixed(3)} m out of the mouth and a second hand behind it within both arms`,
       "take the staff nearer its working point, or stand nearer the bore's line",
     );
   const presented: IOperateLongInsertTrajectoryState = {
-    x: first!,
+    x: first,
     uA: l,
     uB: behind,
     slide: 0,
@@ -176,7 +184,7 @@ export function operateLongInsertTrajectory(
   // Drive in.
   for (let k: number = 0; depth(state) < props.depth - EPSILON; ++k) {
     if (k >= MOST)
-      refuse(
+      return refuse(
         `the staff makes no headway down the bore after ${MOST} strokes, regrips and steps`,
         "stand nearer the bore's line",
       );
@@ -217,17 +225,17 @@ export function operateLongInsertTrajectory(
       false,
     );
     if (stepped === undefined)
-      refuse(
+      return refuse(
         `at ${depth(state).toFixed(3)} m down the bore no stance keeps both hands on the staff and brings the carrying hand nearer the mouth`,
         "stand nearer the bore's line",
       );
-    state = stepped!;
+    state = stepped;
   }
 
   // Draw out.
   for (let k: number = 0; props.withdraw && depth(state) > EPSILON; ++k) {
     if (k >= MOST)
-      refuse(
+      return refuse(
         `the staff makes no headway out of the bore after ${MOST} strokes, regrips and steps`,
         "stand nearer the bore's line",
       );
@@ -272,11 +280,11 @@ export function operateLongInsertTrajectory(
       true,
     );
     if (stepped === undefined)
-      refuse(
+      return refuse(
         `at ${depth(state).toFixed(3)} m down the bore no stance keeps both hands on the staff and lets them draw it farther out`,
         "stand nearer the bore's line",
       );
-    state = stepped!;
+    state = stepped;
   }
 
   // Home: A back to the place it entered with, B clear behind it. Each hand
@@ -289,7 +297,7 @@ export function operateLongInsertTrajectory(
     const goalB: number = Math.max(state.uB, home + props.gap);
     for (let k: number = 0; Math.abs(state.uA - home) > EPSILON; ++k) {
       if (k >= MOST)
-        refuse(
+        return refuse(
           `the carrying hand makes no headway back to the place it took the staff by after ${MOST} slides and steps`,
           "stand nearer the bore's line",
         );
@@ -316,12 +324,12 @@ export function operateLongInsertTrajectory(
         Math.max(held.lo, Math.min(reached.hi, Math.max(reached.lo, state.x))),
       );
       if (held.lo > held.hi || Math.abs(x - state.x) <= EPSILON)
-        refuse(
+        return refuse(
           "no stance lets the carrying hand return to the place it took the staff by",
           "stand nearer the bore's line",
         );
       state = push("step", state, { ...state, x });
     }
   }
-  return { presented, segments };
+  return { success: true, value: { presented, segments } };
 }

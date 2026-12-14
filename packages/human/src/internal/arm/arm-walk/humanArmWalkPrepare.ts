@@ -1,5 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieHumanArmBones,
   IAutoMovieHumanArmBreadth,
   IAutoMovieHumanArmFrame,
@@ -14,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanSiteControlsPrepare } from "../../calibration/site-controls/humanSiteControlsPrepare";
+import { humanResultReason } from "../../result/humanResultReason";
 import { humanArmBreadthFit } from "../arm-breadth/humanArmBreadthFit";
 import { humanArmFrameCreate } from "../arm-frame/humanArmFrameCreate";
 import { humanArmHandControlsCreate } from "../arm-hand-controls/humanArmHandControlsCreate";
@@ -57,7 +59,7 @@ export function humanArmWalkPrepare(
   connection?: IAutoMovieHumanArmWalk.IShared,
 ): IAutoMovieHumanArmWalk.IPrepared {
   // A shared frame is one its owner already created successfully.
-  const arranged: IAutoMovieResult<IAutoMovieHumanArmFrame.IOutput> =
+  const arranged: IAutoMovieResult<IAutoMovieHumanArmFrame.IOutput, IAutoMovieGeometryError, null> =
     connection !== undefined
       ? { success: true, value: connection.frame }
       : humanArmFrameCreate({
@@ -85,7 +87,7 @@ export function humanArmWalkPrepare(
       ],
     };
   }
-  if (!arranged.success) return fail(arranged.reason);
+  if (!arranged.success) return fail(humanResultReason(arranged));
   const arrangement: IAutoMovieHumanArmFrame.IOutput = arranged.value;
   const source: IAutoMovieHumanWalkPart.ISource = arrangement.source;
   const run: number = arrangement.run;
@@ -148,7 +150,7 @@ export function humanArmWalkPrepare(
     return fail(
       "The selected deltoid measuring domain enters the elbow turn",
     );
-  const normalized: IAutoMovieResult<IAutoMovieHumanArmBreadth.IResult> =
+  const normalized: IAutoMovieResult<IAutoMovieHumanArmBreadth.IResult, IAutoMovieGeometryError, null> =
     humanArmBreadthFit(
       connected,
       name.endsWith("left") ? "left" : "right",
@@ -157,6 +159,6 @@ export function humanArmWalkPrepare(
       measuring.lateral,
     );
   return !normalized.success
-    ? fail(normalized.reason)
+    ? fail(humanResultReason(normalized))
     : prepareInput(normalized.value.input);
 }

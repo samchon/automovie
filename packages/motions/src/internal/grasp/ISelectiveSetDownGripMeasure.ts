@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBox,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -13,17 +15,17 @@ export interface ISelectiveSetDownGripMeasure {
     shape: IAutoMoviePhysicalShapeBox,
     frame: IAutoMovieRigidTransform,
     axis?: IAutoMovieVector3,
-  ): boolean;
+  ): IAutoMovieResult<boolean, IAutoMovieGeometryError, null>;
   pinchGaps(
     shape: IAutoMoviePhysicalShapeBox,
     frame: IAutoMovieRigidTransform,
     axis: IAutoMovieVector3,
-  ): string;
+  ): IAutoMovieResult<string, IAutoMovieGeometryError, null>;
   retained(
     shape: IAutoMoviePhysicalShapeBox,
     frame: IAutoMovieRigidTransform,
     axis?: IAutoMovieVector3,
-  ): boolean;
+  ): IAutoMovieResult<boolean, IAutoMovieGeometryError, null>;
   clear(
     shape: IAutoMoviePhysicalShape,
     frame: IAutoMovieRigidTransform,

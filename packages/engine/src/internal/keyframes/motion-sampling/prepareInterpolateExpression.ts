@@ -1,4 +1,5 @@
 import type {
+  AutoMovieExpressionPreset,
   IAutoMovieBlendshapeChannel,
   IAutoMovieExpression,
 } from "@automovie/interface";
@@ -25,14 +26,16 @@ export function prepareInterpolateExpression(
   const ea: IAutoMovieExpression = a ?? neutralExpression(b!.preset);
   const eb: IAutoMovieExpression = b ?? neutralExpression(a!.preset);
   // Same preset → blend smoothly; differing presets → switch at the midpoint.
-  if (ea.preset !== eb.preset)
+  const preset: AutoMovieExpressionPreset = ea.preset;
+  if (preset !== eb.preset)
     return (u: number): IAutoMovieExpression => (u < 0.5 ? ea : eb);
-  const rise: number = eb.intensity - ea.intensity;
+  const start: number = ea.intensity;
+  const rise: number = eb.intensity - start;
   const blendshapes: (u: number) => IAutoMovieBlendshapeChannel[] | null =
     prepareBlendChannels(ea, eb);
   return (u: number): IAutoMovieExpression => ({
-    preset: ea.preset,
-    intensity: ea.intensity + rise * u,
+    preset,
+    intensity: start + rise * u,
     blendshapes: blendshapes(u),
   });
 }

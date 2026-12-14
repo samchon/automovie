@@ -1,13 +1,10 @@
-import type {
-  IAutoMovieMotionPreparationSuccess,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { IAutoMovieEngineMotionChainWave } from "../../motion/IAutoMovieEngineMotionChainWave";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { prepareAnchoredPeristalticWave } from "../chain-wave/prepareAnchoredPeristalticWave";
 import { preparePeristalticWave } from "../chain-wave/preparePeristalticWave";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import type { IWaveClock } from "./IWaveClock";
 import { prepareRestWave } from "./prepareRestWave";
@@ -21,10 +18,11 @@ import { prepareWaveClock } from "./prepareWaveClock";
 export function chainWave(
   wave: IAutoMovieEngineMotionChainWave,
 ):
-  | IAutoMovieMotionPreparationSuccess<
-      IAutoMovieEngineMotionChainWave.IPrepared
+  | IAutoMovieResult.ISuccess<
+      IAutoMovieEngineMotionChainWave.IPrepared,
+      never
     >
-  | IAutoMovieEngineRefusal<IAutoMovieEngineMotionChainWave.RefusalKind> {
+  | IKernelRefusal<IAutoMovieEngineMotionChainWave.RefusalKind> {
   if (wave.links.length === 0)
     return refuseKernel("links", "links", 0, "Give at least one link.");
   const distances: number[] = [0];

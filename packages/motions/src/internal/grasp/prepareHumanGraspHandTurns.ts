@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHand,
 } from "@automovie/interface";
 
@@ -20,12 +21,18 @@ import { prepareHumanGraspReachAround } from "./prepareHumanGraspReachAround";
 export function prepareHumanGraspHandTurns(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  authored: IHumanGraspFrame,
+  authored: IAutoMovieMotionHumanGrasp.ITarget,
 ): (turn: number, tilt: number) => IAutoMovieMotionHumanHand.IWrist {
   const hand: (
     target: IHumanGraspFrame,
     tilt?: number,
-  ) => IAutoMovieMotionHumanHand.IWrist = prepareHumanGraspHand(body, side);
+  ) => IAutoMovieMotionHumanHand.IWrist = prepareHumanGraspHand(
+    body,
+    side,
+    authored.colliders.length === 1 && authored.colliders[0]!.shape.kind === "sphere"
+      ? "flat"
+      : "relaxed",
+  );
   const around: (turn: number) => IHumanGraspFrame =
     prepareHumanGraspReachAround(authored);
   return (turn: number, tilt: number): IAutoMovieMotionHumanHand.IWrist =>

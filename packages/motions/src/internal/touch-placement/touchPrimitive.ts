@@ -1,17 +1,21 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanTouchForm,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { trajectoryArmGoalKnotted } from "../arm-targeting/trajectoryArmGoalKnotted";
 import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
 import { humanHandForm } from "../hand-kinematics/humanHandForm";
 import { HUMAN_TOUCH_FORM_FORMS } from "./HUMAN_TOUCH_FORM_FORMS";
 import { TOUCH_TIP } from "./TOUCH_TIP";
 import { prepareHumanDrinkingArmCarried } from "./drinking/prepareHumanDrinkingArmCarried";
 import { humanTouchContactsWindows } from "./humanTouchContactsWindows";
+import { prepareHumanTouchEffectorLocal } from "./prepareHumanTouchEffectorLocal";
 import { prepareTouchGoal } from "./prepareTouchGoal";
 
 /**
@@ -25,27 +29,35 @@ import { prepareTouchGoal } from "./prepareTouchGoal";
  * along its tangent by the clock's windowed wave of `n` cycles. A held vessel
  * keeps its attitude on the way (`humanDrinkingArmCarried`).
  * Parameter props: The touch.
+ * Parameter knots: Local event times of the motion beneath the hand.
  * Returns: The arm's and the hand's primitives, the arm's alone when the
  * fingers are kept; the arm carries the contact window from `ready` to
  * `relax` when a support is given and the hand, not a held tool, is what
  * touches it, and one `lie` window over the same span for each of its
  * segments declared resting (`ITouch.rests`).
- * When the count is not a positive whole number.
+ * The count is the positive whole number admitted by the action.
  */
 export function touchPrimitive(
   props: IAutoMovieMotionHumanTouch.ITouch,
-): IAutoMovieMotionHumanPrimitive[] {
+  knots: readonly number[] = [],
+): IAutoMovieResult<IAutoMovieMotionHumanPrimitive[], IAutoMovieMotionError, null> {
   const { body, clock, side } = props;
+  const local: ReturnType<ReturnType<typeof prepareHumanTouchEffectorLocal>> =
+    prepareHumanTouchEffectorLocal(body, side)(props.effector);
+  if (!local.success) return { ...local, value: null };
   const form: IAutoMovieMotionHumanTouchForm.IForm =
     HUMAN_TOUCH_FORM_FORMS[props.kind];
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const weight = clock.envelope(["start", "ready"], ["relax", "end"]);
-  const goal = prepareTouchGoal(props);
+  const goal: ReturnType<typeof prepareTouchGoal> = prepareTouchGoal(
+    props,
+    local.value,
+  );
   const perceived =
     props.perceived === undefined
       ? undefined
-      : prepareTouchGoal({ ...props, ...props.perceived }).goal;
+      : prepareTouchGoal({ ...props, ...props.perceived }, local.value).goal;
   const arm: IAutoMovieMotionHumanPrimitive = humanArmCarryCarried({
     body,
     side,
@@ -63,12 +75,12 @@ export function touchPrimitive(
         }),
     // The whole touch planned as one trajectory: the reach from `start`,
     // the hold from `ready` to `relax` and the return by `end`.
-    span: {
+    span: trajectoryArmGoalKnotted({
       start: clock.time("start"),
       ready: clock.time("ready"),
       relax: clock.time("relax"),
       end: clock.time("end"),
-    },
+    }, knots),
     ...(props.together === undefined ? {} : { together: props.together }),
     ...(props.rests === undefined ? {} : { rests: props.rests }),
     ...(props.skinDistance === undefined
@@ -99,7 +111,7 @@ export function touchPrimitive(
       tool && props.contact?.kind === "person" ? undefined : props.contact,
       props.rests ?? [],
     );
-  return [
+  const value: IAutoMovieMotionHumanPrimitive[] = [
     {
       ...arm,
       ...(contacts.length === 0 ? {} : { contacts }),
@@ -117,4 +129,5 @@ export function touchPrimitive(
           ),
         ]),
   ];
+  return { ...local, value };
 }

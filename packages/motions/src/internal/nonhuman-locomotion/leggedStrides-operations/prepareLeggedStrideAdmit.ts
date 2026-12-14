@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieMotionLegged,
-  IAutoMovieMotionLeggedFailure,
+  IAutoMovieErrorRange,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
 
+import type { ILeggedRefusal } from "../ILeggedRefusal";
 import type { ILeggedTableReading } from "../leggedTable-operations/ILeggedTableReading";
 import { readLeggedTableRange } from "../leggedTable-operations/readLeggedTableRange";
 
@@ -19,11 +19,8 @@ export function prepareLeggedStrideAdmit<Gait extends string, Effector extends s
 ): (
   state: IAutoMovieMotionTrajectory.IState,
   cue: number,
-) => IAutoMovieMotionLeggedFailure | null {
-  const range: IAutoMovieMotionLegged.IRange = readLeggedTableRange(
-    reading,
-    gait,
-  );
+) => ILeggedRefusal | null {
+  const range: IAutoMovieErrorRange = readLeggedTableRange(reading, gait);
   // The slowest ordered gait and the backward gait keep their stride length
   // at a slow speed.
   const slow: boolean =
@@ -31,7 +28,7 @@ export function prepareLeggedStrideAdmit<Gait extends string, Effector extends s
   return (
     state: IAutoMovieMotionTrajectory.IState,
     cue: number,
-  ): IAutoMovieMotionLeggedFailure | null => {
+  ): ILeggedRefusal | null => {
     const above: boolean = state.speed > range.maximum! * (1 + 1e-9);
     const below: boolean =
       state.speed < range.minimum! && state.acceleration === 0 && !slow;

@@ -7,6 +7,7 @@ import type { IHumanQuadraticInteriorSessionPoint } from "./IHumanQuadraticInter
 import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
 import { factorHumanQuadraticBand } from "./factorHumanQuadraticBand";
 import { prepareHumanQuadraticCurvature } from "./prepareHumanQuadraticCurvature";
+import { prepareHumanQuadraticInteriorRows } from "./prepareHumanQuadraticInteriorRows";
 import { prepareHumanQuadraticInteriorSessionSave } from "./prepareHumanQuadraticInteriorSessionSave";
 import { prepareHumanQuadraticInteriorSessionUnscaled } from "./prepareHumanQuadraticInteriorSessionUnscaled";
 import { prepareHumanQuadraticSubstitute } from "./prepareHumanQuadraticSubstitute";
@@ -42,9 +43,6 @@ export function prepareHumanQuadraticInteriorRun(
     vals,
     weight,
     q,
-    singleton,
-    ordered,
-    factorOrder,
   }: IHumanQuadraticBandScaled = s;
   const ends: number = live.length;
   const system: ReturnType<typeof prepareHumanQuadraticSystem> =
@@ -120,61 +118,8 @@ export function prepareHumanQuadraticInteriorRun(
     }
   }
 
-  function addRow(k: Float64Array[], r: number, w: number): void {
-    const single: number = singleton[r]!;
-    if (single >= 0) {
-      const coefficient: number = vals[single]!;
-      const column: number = cols[single]!;
-      const row: Float64Array = k[column]!;
-      row[0] = row[0]! + w * coefficient * coefficient;
-      return;
-    }
-    const begin: number = rowStart[r]!;
-    const end: number = rowStart[r + 1]!;
-    if (ordered[r] === 1) {
-      let first: number = begin;
-      for (let a: number = begin; a < end; ++a) {
-        const i: number = cols[a]!;
-        const row: Float64Array = k[i]!;
-        const weighted: number = w * vals[a]!;
-        while (cols[first]! < i) ++first;
-        for (let b: number = first; b < end; ++b) {
-          const offset: number = cols[b]! - i;
-          row[offset] = row[offset]! + weighted * vals[b]!;
-        }
-      }
-      return;
-    }
-    if (factorOrder !== undefined) {
-      const entries: Int32Array = factorOrder.entries;
-      const orderStart: number = factorOrder.start[r] ?? 0;
-      let first: number = begin;
-      for (let a: number = begin; a < end; ++a) {
-        const position: number = entries[orderStart + a - begin]!;
-        const i: number = cols[position]!;
-        const row: Float64Array = k[i]!;
-        const weighted: number = w * vals[position]!;
-        while (cols[entries[orderStart + first - begin]!]! < i) ++first;
-        for (let b: number = first; b < end; ++b) {
-          const other: number = entries[orderStart + b - begin]!;
-          const offset: number = cols[other]! - i;
-          row[offset] = row[offset]! + weighted * vals[other]!;
-        }
-      }
-      return;
-    }
-    for (let a: number = begin; a < end; ++a) {
-      const i: number = cols[a]!;
-      const row: Float64Array = k[i]!;
-      const weighted: number = w * vals[a]!;
-      for (let b: number = begin; b < end; ++b) {
-        const j: number = cols[b]!;
-        if (j < i) continue;
-        const offset: number = j - i;
-        row[offset] = row[offset]! + weighted * vals[b]!;
-      }
-    }
-  }
+  const addRows: ReturnType<typeof prepareHumanQuadraticInteriorRows> =
+    prepareHumanQuadraticInteriorRows(s, liveRows);
 
   function solveDirection(
     substitute: ReturnType<typeof prepareHumanQuadraticSubstitute>,
@@ -404,11 +349,7 @@ export function prepareHumanQuadraticInteriorRun(
       // forward rows before either predictor or corrector reads them.
       matrices = system(matrices);
       const kRows: Float64Array[] = matrices.system;
-      for (let rIdx: number = 0; rIdx < liveRowCount; ++rIdx) {
-        const r: number = liveRows[rIdx]!;
-        const both: number = stiff[2 * r]! + stiff[2 * r + 1]!;
-        if (both > 0) addRow(kRows, r, both);
-      }
+      addRows(kRows, stiff);
       // A fixed variable's row and column are the identity's: the factor
       // keeps them so, and the step leaves the variable where it is held.
       for (let f: number = 0; f < fixedCount; ++f) {

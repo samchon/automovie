@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IWardrobeFootClock } from "./IWardrobeFootClock";
 import type { IWardrobeFootKeyPose } from "./IWardrobeFootKeyPose";
@@ -12,5 +16,5 @@ export interface IWardrobeFootPreparation {
   /** The attained pull line's horizontal turn from the shoe, degrees. */
   heelYaw?: number;
   /** Certify the motion, then supply its playback preparation on demand. */
-  certify(): () => IAutoMovieMotionHumanActionPlan;
+  certify(): IAutoMovieResult<() => IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null>;
 }

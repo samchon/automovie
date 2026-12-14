@@ -1,9 +1,12 @@
-import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanArmGeometry,
+} from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import { prepareCrossing } from "../human-arm-trajectory-overlap/prepareCrossing";
 import { prepareEmbedded } from "../human-arm-trajectory-overlap/prepareEmbedded";
@@ -27,7 +30,7 @@ import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
 export function readHumanArmRestInside(
   c: IHumanArmTrajectoryModelContext,
   problem: IHumanArmTrajectoryProblem,
-): AutoMovieMotionHumanRefusal | undefined {
+): IAutoMovieMotionError | undefined {
   const at: string = c.times[0]!.toFixed(3);
   const namePair: ReturnType<typeof prepareNameArmTrajectoryPair> =
     prepareNameArmTrajectoryPair(c);
@@ -39,8 +42,8 @@ export function readHumanArmRestInside(
     a: number,
     short: number,
     what: string,
-  ): AutoMovieMotionHumanRefusal {
-    return new AutoMovieMotionHumanRefusal({
+  ): IAutoMovieMotionError {
+    return toHumanMotionError({
       kind: "reach",
       axis: "region",
       value: short,

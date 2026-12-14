@@ -15,6 +15,7 @@ import type {
 
 import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
 import { humanNativeScaleCentreApply } from "../../calibration/native-scale-centre/humanNativeScaleCentreApply";
+import { humanResultReason } from "../../result/humanResultReason";
 import { readHumanNativeSourceEnds } from "../native-source-authority/readHumanNativeSourceEnds";
 import type { IHumanNativeSourceLawJet3 } from "./IHumanNativeSourceLawJet3";
 import type { IHumanNativeSourceLawKnotPlace } from "./IHumanNativeSourceLawKnotPlace";
@@ -131,7 +132,7 @@ export function humanNativeSourceLawVarying(
       );
     const preparedResult: IAutoMovieViewOutline.IResult =
       AutoMovieEngineViewOutline.create(source, ends);
-    if (!preparedResult.success) throw new Error(preparedResult.detail);
+    if (!preparedResult.success) throw new Error(humanResultReason(preparedResult));
     const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
     const span: number = prepared.spline.xs.at(-1)! - prepared.spline.xs[0]!;
     const [from, to]: readonly [number, number] = prepared.domain;

@@ -61,14 +61,15 @@ export function prepareWalkLocomoteSolve(
         const ranged: Ranged =
           swing.side === "left" ? leftRanged : rightRanged;
         const read: ISwing["read"] = context.reached(swing.side, swing);
-        // A running swing holds its reach from the stance it leaves: a constant
-        // of the step.
+        // A foot already airborne at the cut needs its reach from entry,
+        // just as a runner does from toe-off. Fading in the limit from a
+        // fictitious plant can take the hip past extension and snap it back.
         return {
           swing,
           ranged,
           read,
           excess:
-            gait.swing > 1
+            gait.swing > 1 || swing.off === 0
               ? leaving(ranged, settle(swing.off), read(0))
               : undefined,
         };
@@ -117,6 +118,9 @@ export function prepareWalkLocomoteSolve(
         // under the turning body, where those ranges and the stance's rockers
         // disagree: it fades both, so it lands on the stance it reaches.
         fades:
+          // A runner transfers from a folded flight leg to the landing
+          // rocker. Let the stance own the endpoint before its sole bears.
+          gait.swing > 1 ||
           steps.inPlace === true ||
           steps.stances.some(
             (stance: IAutoMovieMotionHumanWalkSteps.IStance): boolean =>

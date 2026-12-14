@@ -1,10 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRunnerSled } from "../../sport/AutoMovieArchetypeRunnerSled";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { RUNNER_SLED_BAR } from "./RUNNER_SLED_BAR";
 import { RUNNER_SLED_DECK } from "./RUNNER_SLED_DECK";
 import { RUNNER_SLED_INSET } from "./RUNNER_SLED_INSET";
@@ -23,17 +25,21 @@ import { RUNNER_SLED_UNITS } from "./RUNNER_SLED_UNITS";
 export function createRunnerSledArchetype(
   params: AutoMovieArchetypeRunnerSled.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeRunnerSled.Affordance, AutoMovieArchetypeRunnerSled.Dimension> {
+): AutoMovieArchetype.IConstruction<AutoMovieArchetypeRunnerSled.Affordance, AutoMovieArchetypeRunnerSled.Dimension> {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRunnerSled.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRunnerSled.Dimension>(
       "runnerSled",
       RUNNER_SLED_UNITS,
       seed,
+      {},
+      errors,
     );
   const model: AutoMovieArchetypeDrawSession.IModelEntry<
     AutoMovieArchetypeRunnerSled.Model,
     Readonly<Record<AutoMovieArchetypeRunnerSled.Dimension, number>>
   > = draw.model("model", params.model, RUNNER_SLED_MODELS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const length: number = model.figures.length;
   const width: number = model.figures.width;
   const height: number = model.figures.height;
@@ -136,5 +142,5 @@ export function createRunnerSledArchetype(
       ),
       extent: null,
     });
-  return builder.build(model.figures.mass);
+  return { success: true, value: builder.build(model.figures.mass) };
 }

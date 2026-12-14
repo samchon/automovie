@@ -4,8 +4,6 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanTongueRest,
-  IAutoMovieResult,
-  IAutoMovieViewAxis,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -72,7 +70,7 @@ export function humanTongue(
       ),
     };
   }
-  const axis: IAutoMovieResult<IAutoMovieViewAxis.IAxis> =
+  const axis =
     AutoMovieEngineViewParallelAxis.create(
       {
         x: outline((_: IHumanTongueSection, station: number): number =>
@@ -84,7 +82,8 @@ export function humanTongue(
       [0, 0, 1],
       [0, 1, 0],
     );
-  if (!axis.success) throw new Error(`tongue axis: ${axis.reason}`);
+  if (!axis.success)
+    throw new Error(`tongue axis: ${axis.errors.map((e) => e.reason).join("; ")}`);
   const count: number = Math.max(2, Math.ceil(length / step));
   // Preserve the measured changes of slope along the free underside
   // and where its shoulder fills out towards the tip.

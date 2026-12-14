@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanBodyLane } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieHumanBodyLane,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { humanBodyLaneCreate } from "../internal/body-anatomy/body-lane/humanBodyLaneCreate";
 import { humanBodyLaneDefine } from "../internal/body-anatomy/body-lane/humanBodyLaneDefine";
@@ -42,7 +46,7 @@ export namespace AutoMovieHumanBodyLane {
    */
   export function create(
     input: IAutoMovieHumanBodyLane.IInput,
-  ): IAutoMovieHumanBodyLane.IOutput {
+  ): IAutoMovieResult<IAutoMovieHumanBodyLane.IOutput, IAutoMovieGeometryError, null> {
     return humanBodyLaneCreate(input);
   }
 
@@ -77,7 +81,7 @@ export namespace AutoMovieHumanBodyLane {
    */
   export function define(
     input: IAutoMovieHumanBodyLane.IInput,
-  ): IAutoMovieHumanBodyLane.IDefinition {
+  ): IAutoMovieResult<IAutoMovieHumanBodyLane.IDefinition, IAutoMovieGeometryError, null> {
     return humanBodyLaneDefine(input);
   }
 }

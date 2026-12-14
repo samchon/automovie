@@ -14,12 +14,19 @@ import { facesServiceCabinet } from "./facesServiceCabinet";
 export function createPayStationArchetype(
   params: AutoMovieArchetypePayStation.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypePayStation.Affordance,
   AutoMovieArchetypePayStation.Dimension
 > {
-  const cabinet: IServiceCabinetCabinet<AutoMovieArchetypePayStation.Affordance> =
-    beginServiceCabinet("payStation", "pay station", "#2b5797", params, seed);
+  const admitted = beginServiceCabinet<AutoMovieArchetypePayStation.Affordance>(
+    "payStation",
+    "pay station",
+    "#2b5797",
+    params,
+    seed,
+  );
+  if (!admitted.success) return admitted;
+  const cabinet = admitted.value;
   const {
     builder,
     width,
@@ -40,5 +47,5 @@ export function createPayStationArchetype(
     { color: "#2b5797" },
   );
   facesServiceCabinet(cabinet);
-  return cabinet.builder.build(cabinet.mass);
+  return { success: true, value: cabinet.builder.build(cabinet.mass) };
 }

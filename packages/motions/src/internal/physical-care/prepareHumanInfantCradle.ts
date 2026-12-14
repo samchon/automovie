@@ -1,69 +1,100 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanCut,
-  AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanPhases,
 } from "../../authoring";
-import { AutoMovieMotionHumanRefusal } from "../../law";
 import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
+import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
+import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Plan the infant's cradle and its entry custody. */
 export function prepareHumanInfantCradle(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTasks.IHoldInfant>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { prop, hand, approachSeconds, holdSeconds, sway }: AutoMovieMotionHumanTasks.IHoldInfant =
     context.params;
-  const crook: AutoMovieHumanSide = AutoMovieMotionHumanEntry.held(context, {
-    prop,
-    side: hand,
-    axis: "prop",
-  });
-  AutoMovieMotionHumanEntry.free(context, {
-    side: crook === "left" ? "right" : "left",
-    axis: "hand",
-  });
-  AutoMovieMotionHumanRefusal.Bound.above(
+  const grasp: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(
+    context,
+    {
+      prop,
+      side: hand,
+      axis: "prop",
+    },
+  );
+  if (!grasp.success) return grasp;
+  const crook: AutoMovieHumanSide = grasp.value;
+  const support: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(
+    context,
+    {
+      side: crook === "left" ? "right" : "left",
+      axis: "hand",
+    },
+  );
+  if (!support.success) return support;
+  const approach: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "approachSeconds",
     approachSeconds,
-    0,
-    "s",
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+      open: "minimum",
+    },
   );
+  if (!approach.success) return approach;
+  const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<
+    "start" | "approach" | "held" | "relax" | "end"
+  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
+      phases: [
+        { name: "approach", length: approach.value, fixed: true, event: false },
+        { name: "held", length: holdSeconds, fixed: true, event: false },
+        { name: "relax", length: 0, fixed: true },
+      ],
+    },
+  );
+  if (!timing.success) return withContactWarnings(timing, grasp, support, approach);
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "approach" | "held" | "relax" | "end"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [
-      { name: "approach", length: approachSeconds, fixed: true, event: false },
-      { name: "held", length: holdSeconds, fixed: true, event: false },
-      { name: "relax", length: 0, fixed: true },
-    ],
-  });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanCustody.cradle(context, {
-        phases,
-        time: "held",
-        prop,
-        crook,
-        sway,
-      }),
-    ],
-    decisive: "held",
-    family: "holdInfant",
-    interrupts: AutoMovieMotionHumanCut.table({
-      rows: [
-        { target: "any", window: { start: "relax", end: 1 }, keep: ["grip"] },
+  > = timing.value;
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanCustody.cradle(context, {
+          phases,
+          time: "held",
+          prop,
+          crook,
+          sway,
+        }),
       ],
+      decisive: "held",
+      family: "holdInfant",
+      interrupts: defineHumanCuts({
+        rows: [
+          { target: "any", window: { start: "relax", end: 1 }, keep: ["grip"] },
+        ],
+      }),
     }),
-  });
+    grasp,
+    support,
+    approach,
+    timing,
+  );
 }

@@ -79,6 +79,10 @@ export function prepareHumanArmFollowFollower(
   trajectory: IAutoMovieMotionHumanArmTrajectory.Trajectory,
   before: IAutoMovieMotionHumanPrimitive.Reader,
 ): (t: number) => IAutoMovieMotionHumanArmClearance.IArm {
+  // Without a separate perception both goals are the same read of one
+  // pose. Their difference and the initial correction are identically zero.
+  const perceived: typeof carry.perceived = carry.perceived;
+  if (perceived === undefined || perceived === carry.goal) return trajectory;
   const setup: IAutoMovieMotionHumanArmGeometry.ISetup =
     prepareHumanArmSetup(body, carry.side);
   const { start, end }: IAutoMovieMotionHumanArmPlanned.ISpan = span;
@@ -109,18 +113,25 @@ export function prepareHumanArmFollowFollower(
       planned: undefined,
     },
   ];
+  let previous: IFrame = frames[0]!;
   for (let j: number = 1; start + j * STEP <= end; ++j) {
-    const made: IFrame = frame(start + j * STEP, frames[j - 1]!);
-    frames.push(made);
+    const made: IFrame = frame(start + j * STEP, previous);
+    // Keep only the final zero knot before the first correction. Its
+    // original time anchors interpolation without shifting the sample clock.
+    if (frames.length === 1 && still(made.correction)) frames[0] = made;
+    else frames.push(made);
     if (made.settled) break;
+    previous = made;
   }
+  if (frames.length === 1) return trajectory;
+  const onset: number = frames[0]!.time;
   const last: number = frames.length - 1;
   const { time, settled, correction }: IFrame = frames[last]!;
   const held: readonly number[] = settled ? ZERO : correction;
   return (t: number): IAutoMovieMotionHumanArmClearance.IArm => {
-    if (t <= start) return trajectory(t);
+    if (t <= onset) return trajectory(t);
     const corrected: readonly number[] =
-      t >= time ? held : interpolated(frames, last, start, t);
+      t >= time ? held : interpolated(frames, last, onset, t);
     return still(corrected)
       ? trajectory(t)
       : decode(add(encode(trajectory(t)), corrected));
@@ -137,7 +148,7 @@ function interpolated(
   t: number,
 ): number[] {
   const j: number = Math.min(last - 1, Math.floor((t - start) / STEP));
-  const u: number = (t - (start + j * STEP)) / STEP;
+  const u: number = (t - frames[j]!.time) / STEP;
   const next: readonly number[] = frames[j + 1]!.correction;
   return frames[j]!.correction.map(
     (v: number, i: number): number => v + (next[i]! - v) * u,
@@ -162,7 +173,6 @@ function prepareFrame(
     prepareHumanArmTrajectoryContext(body, [carry.side]);
   const moved: ReturnType<typeof prepareHumanArmObservationMoved> =
     prepareHumanArmObservationMoved(body, carry);
-  const travel: ReturnType<typeof prepareTravel> = prepareTravel(setup);
   const place: ReturnType<typeof preparePlaceHumanArm> = preparePlaceHumanArm(
     setup,
     false,
@@ -179,44 +189,43 @@ function prepareFrame(
   // The plan's own pace: its fastest probe's travel over a frame of the
   // span, read once, on the base of the first frame that steps; the
   // correction keeps within it.
-  function paceOver(frame: IAutoMovieMotionHumanArmGeometry.IFrame): number {
+  function paceOver(
+    at: ReturnType<ReturnType<typeof preparePlaceHumanArm>>,
+  ): number {
     let most: number = 0;
-    let last: number[] = planned(start);
+    let lastPlaced: IAutoMovieMotionHumanArmGeometry.IPlaced = at(
+      planned(start),
+    );
     for (let t: number = start + STEP; t < end + STEP / 2; t += STEP) {
-      const next: number[] = planned(Math.min(t, end));
-      most = Math.max(most, travel(frame, last, next));
-      last = next;
+      const nextPlaced: IAutoMovieMotionHumanArmGeometry.IPlaced = at(
+        planned(Math.min(t, end)),
+      );
+      most = Math.max(most, probeTravel(lastPlaced, nextPlaced));
+      lastPlaced = nextPlaced;
     }
     return most;
   }
   return (t: number, previousFrame: IFrame): IFrame => {
     const previous: readonly number[] = previousFrame.correction;
 
-    // A correction still at zero stays there wherever the step is zero by
-    // construction, so the frame is settled without reading anything.
-    // On the hold of a carry with no perceived goal the two goals `moved`
-    // compares are one callback read twice with the same arguments on the
-    // same pose, so their sites' difference is exactly zero. After the hold
-    // the step is the correction's own negation, zero, which the travel
-    // bound cannot scale and the depth test cannot refuse.
-    if (still(previous) && (t >= relax || carry.perceived === undefined))
+    // After release the correction decays to zero and stays there.
+    if (t >= relax && still(previous))
       return {
         ...previousFrame,
         time: t,
         correction: ZERO,
-        settled: t >= relax,
+        settled: true,
         planned: undefined,
       };
     const posture: IAutoMovieMotionHumanPosture = before(t, undefined, project);
-    const here: number[] = planned(t);
-    const there: readonly number[] =
-      previousFrame.planned ?? planned(previousFrame.time);
     const read: IHumanArmObservationMoved | undefined =
       t < relax ? moved(posture, t, project) : undefined;
     if (
       read !== undefined &&
       still(previous) &&
-      AutoMovieEngineVector3.length(read.error) === 0
+      read.error.x === 0 &&
+      read.error.y === 0 &&
+      read.error.z === 0
     )
       return {
         ...previousFrame,
@@ -224,8 +233,11 @@ function prepareFrame(
         correction: ZERO,
         settled: false,
         aimed: { x: 0, y: 0, z: 0 },
-        planned: here,
+        planned: undefined,
       };
+    const here: number[] = planned(t);
+    const there: readonly number[] =
+      previousFrame.planned ?? planned(previousFrame.time);
     const context: IHumanArmTrajectoryModelContext = contextOf({
       body,
       times: [t],
@@ -238,6 +250,8 @@ function prepareFrame(
       place(frame);
     const invalid = prepareHumanArmTrajectoryInvalid(context)(0).hold;
     const current: number[] = add(here, previous);
+    const placedCurrent: IAutoMovieMotionHumanArmGeometry.IPlaced =
+      placed(current);
     // The goal's fastest travel over a frame so far, and the motion it asks
     // of the correction at this one.
     let tracked: number = previousFrame.tracked;
@@ -248,7 +262,7 @@ function prepareFrame(
     if (read === undefined) step = previous.map((v: number): number => -v);
     else {
       const made: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        contact(placed(current), read.contact),
+        contact(placedCurrent, read.contact),
         contact(placed(here), read.contact),
       );
       // On the reach the goal's motion counts by the ratio of the reach made,
@@ -273,7 +287,7 @@ function prepareFrame(
         );
       aimed = target;
     }
-    const pace: number = previousFrame.pace ?? paceOver(frame);
+    const pace: number = previousFrame.pace ?? paceOver(placed);
     // The correction moves no faster in a frame than the person it follows
     // moved in their fastest frame so far, so it keeps the person's pace as
     // a hand's online correction toward a moving target does (Brenner and
@@ -285,9 +299,13 @@ function prepareFrame(
     // lines 87-93), so a lag is closed over frames, not in one.
     const room: number = Math.max(
       0,
-      Math.max(pace, tracked) - travel(frame, add(there, previous), current),
+      Math.max(pace, tracked) -
+        probeTravel(placed(add(there, previous)), placedCurrent),
     );
-    const extra: number = travel(frame, current, add(current, step));
+    const extra: number = probeTravel(
+      placedCurrent,
+      placed(add(current, step)),
+    );
     if (extra > room)
       step = step.map((v: number): number => (v * room) / extra);
 
@@ -334,38 +352,21 @@ function prepareFrame(
 }
 
 /**
- * The fastest probe's travel between two configurations on one frame.
+ * The fastest probe's travel between two already placed arm configurations.
  */
-function prepareTravel(
-  setup: IAutoMovieMotionHumanArmGeometry.ISetup,
-): (
-  frame: IAutoMovieMotionHumanArmGeometry.IFrame,
-  a: readonly number[],
-  b: readonly number[],
-) => number {
-  const place: ReturnType<typeof preparePlaceHumanArm> = preparePlaceHumanArm(
-    setup,
-    false,
-  );
-  return (
-    frame: IAutoMovieMotionHumanArmGeometry.IFrame,
-    a: readonly number[],
-    b: readonly number[],
-  ): number => {
-    const at: ReturnType<ReturnType<typeof preparePlaceHumanArm>> =
-      place(frame);
-    const p: IAutoMovieMotionHumanArmGeometry.IPlaced = at(a);
-    const q: IAutoMovieMotionHumanArmGeometry.IPlaced = at(b);
-    let most: number = 0;
-    for (const i of PROBES)
-      most = Math.max(
-        most,
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(p.probes[i]![0], q.probes[i]![0]),
-        ),
-      );
-    return most;
-  };
+function probeTravel(
+  p: IAutoMovieMotionHumanArmGeometry.IPlaced,
+  q: IAutoMovieMotionHumanArmGeometry.IPlaced,
+): number {
+  let most: number = 0;
+  for (const i of PROBES)
+    most = Math.max(
+      most,
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(p.probes[i]![0], q.probes[i]![0]),
+      ),
+    );
+  return most;
 }
 
 /**

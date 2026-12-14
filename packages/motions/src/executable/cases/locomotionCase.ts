@@ -20,11 +20,11 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
 import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
-import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FootSlip } from "./FootSlip";
 import { locomotionCaseInstants } from "./internal/locomotionCaseInstants";
+import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 
 /*
  * One walk or run capture case of `locomotionCases`: one body walks or runs to
@@ -57,7 +57,7 @@ export function locomotionCase(
     chain = chain === undefined ? one : chain.with(one);
   });
   const performance: IAutoMovieMotionHumanPerformance.IView =
-    new AutoMovieMotionHumanPerformance({
+    requireCapturePerformance({
       seed: "walk",
       performers: bodies.map((body: IAutoMovieMotionHumanBody, i: number) => ({
         subject: `w${i}`,

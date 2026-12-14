@@ -4,9 +4,11 @@ import {
   test,
 } from "vitest";
 import type {
+  AutoMovieMotionHumanActionKey,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCrouch,
   IAutoMovieMotionHumanPerformer,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStyle,
   IAutoMovieProficiency,
   IAutoMovieVector3,
@@ -37,7 +39,59 @@ const BRISK: IAutoMovieMotionHumanStyle = {
   variation: 0.4,
 };
 
-describe("AutoMovieMotionHumanStyle.reaches", () => {
+describe("AutoMovieMotionHumanStyle.reaches", (): void => {
+  // Group actions by the controls their public parameter contracts expose.
+  // Test the same preferences before and after the author fixes those controls.
+  const full: readonly AutoMovieMotionHumanActionKey[] = [
+    "walk", "run", "jump", "approach", "kick", "guard", "flinch",
+    "stagger", "knockdown", "perturb", "knee", "closeStrike", "footStrike",
+    "sit", "rise", "stepOver", "touch", "handToFace", "crouch", "kneel",
+    "climbStairs", "operate", "lieDown", "getUp", "crawl", "climbLadder",
+    "clinch", "kickBall", "useTool", "wipe", "dress", "carry", "kiss",
+    "selfAction", "exercise", "stretch", "dance", "athletics", "gymnastics",
+    "martialArt", "ballSport", "baseball", "racket", "swim", "header",
+    "lieOnSurface", "logRoll", "turnOver", "genuflect", "workout",
+    "monkeyTraverse", "chestPass",
+  ];
+  test.each(full)("respects free and fixed controls on %s", (family: AutoMovieMotionHumanActionKey): void => {
+    const style: IAutoMovieMotionHumanStyle = { ...BRISK, armSwing: 1 };
+    const swing: boolean = family === "walk" || family === "run";
+    assert.deepEqual(AutoMovieMotionHumanStyle.reaches(family, {}, style), [
+      swing
+        ? { type: "applied", preference: "armSwing" }
+        : { type: "inactive", preference: "armSwing", reason: "unsupported" },
+      { type: "applied", preference: "effort" },
+      { type: "applied", preference: "intensity" },
+      { type: "applied", preference: "pace" },
+      { type: "applied", preference: "variation" },
+    ]);
+    assert.deepEqual(AutoMovieMotionHumanStyle.reaches(family, {
+      ...(swing ? { armSwing: 0 } : {}),
+      manner: { effort: { weight: 0 }, intensity: 0, pace: 1, variation: 0 },
+    }, style), [
+      { type: "inactive", preference: "armSwing", reason: swing ? "explicit" : "unsupported" },
+      { type: "inactive", preference: "effort", reason: "explicit" },
+      { type: "inactive", preference: "intensity", reason: "explicit" },
+      { type: "inactive", preference: "pace", reason: "explicit" },
+      { type: "inactive", preference: "variation", reason: "explicit" },
+    ]);
+  });
+
+  test.each(["punch", "headTilt", "step", "defend"])(
+    "respects the narrower manner on %s",
+    (family: string): void => {
+      const paced: boolean = family === "step" || family === "defend";
+      assert.deepEqual(AutoMovieMotionHumanStyle.reaches(family, {}, BRISK), [
+        { type: "inactive", preference: "effort", reason: "unsupported" },
+        { type: "inactive", preference: "intensity", reason: "unsupported" },
+        paced
+          ? { type: "applied", preference: "pace" }
+          : { type: "inactive", preference: "pace", reason: "unsupported" },
+        { type: "applied", preference: "variation" },
+      ]);
+    },
+  );
+
   test("fills each manner member an action admits and leaves unset", () => {
     assert.deepEqual(AutoMovieMotionHumanStyle.reaches("sit", {}, BRISK), [
       { type: "applied", preference: "effort" },
@@ -152,17 +206,21 @@ describe("perform style", () => {
    *
    * Scenarios:
    *
-   * 1. The report names the applied, explicit and unsupported preferences.
+   * 1. The report names the applied and explicit preferences: an explicit gait
+   *    swing keeps the style's out, and the style's Effort reaches the walk's
+   *    `manner`, which admits Effort.
    * 2. Two equal-skill actors on the same rig walk the same route with different
    *    arm-swing styles: the wrist's fore-aft travel differs, the duration and
    *    the end root do not. An explicit `armSwing` supersedes the style.
-   * 3. The same two actors' waves differ in wrist travel with the same duration.
-   * 4. An unset style and a gesture-only style leave the walk unchanged. Under
-   *    another take seed the two arm-swing styles keep their difference.
+   * 3. Two actors of different Effort styles wave. Wrist travel differs both
+   *    during the stroke and over the full action, with the same duration.
+   * 4. An unset or empty style leaves the walk unchanged, and an Effort-only
+   *    style changes it through its `manner`. Under another take seed the two
+   *    arm-swing styles keep their difference.
    * 5. A `stand` skill override changes only the stand, so a performer whose
    *    override names another family stands exactly as without it.
    */
-  test("A performer's persistent style and family skill act through the families that honour them and nowhere else", async () => {
+  test("A performer's persistent style and family skill act through the families that honour them and nowhere else", async (): Promise<void> => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const trained: IAutoMovieProficiency = { type: "level", level: "trained" };
     const loose: IAutoMovieMotionHumanStyle = {
@@ -177,8 +235,8 @@ describe("perform style", () => {
     // 1. The report.
     assert.deepStrictEqual(AutoMovieMotionHumanStyle.reaches("walk", { armSwing: 0 }, loose), [
         { type: "inactive", preference: "armSwing", reason: "explicit" },
-        { type: "inactive", preference: "effort", reason: "unsupported" },
-      ], "an explicit gait swing and a gesture effort on a walk do not apply");
+        { type: "applied", preference: "effort" },
+      ], "an explicit gait swing does not apply, and the effort reaches the walk's manner");
     assert.deepStrictEqual(AutoMovieMotionHumanStyle.reaches(
         "gesture",
         { kind: "wave", effort: { time: 0.5 } },
@@ -210,17 +268,21 @@ describe("perform style", () => {
         composition: chain.node,
       });
     }
-    // The wrist's travel along an axis over the whole take.
+    // Wrist excursion relative to the root, including both interval ends.
     function travel(
       take: AutoMovieMotionHumanPerformance,
       axis: "x" | "z",
+      start: number = 0,
+      finish: number = take.end,
     ): number {
-      const bones = take.bones("actor");
-      const pose = take.pose("actor");
+      const bones: ReturnType<AutoMovieMotionHumanPerformance["bones"]> =
+        take.bones("actor");
+      const pose: ReturnType<AutoMovieMotionHumanPerformance["pose"]> =
+        take.pose("actor");
       let low: number = Infinity;
       let high: number = -Infinity;
       for (let k: number = 0; k <= 60; ++k) {
-        const at: number = (take.end * k) / 60;
+        const at: number = start + ((finish - start) * k) / 60;
         const wrist: IAutoMovieVector3 =
           bones(at)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
         const local: number = wrist[axis] - pose(at).root!.translation[axis];
@@ -261,11 +323,13 @@ describe("perform style", () => {
         to: { x: 0, y: 0, z: 3 },
       },
     });
+    const swings: IAutoMovieMotionHumanStyle = { armSwing: loose.armSwing! };
+    const holds: IAutoMovieMotionHumanStyle = { armSwing: bound.armSwing! };
     const swinging: AutoMovieMotionHumanPerformance = play(
-      performer(loose),
+      performer(swings),
       walk,
     );
-    const held: AutoMovieMotionHumanPerformance = play(performer(bound), walk);
+    const held: AutoMovieMotionHumanPerformance = play(performer(holds), walk);
     function end(take: AutoMovieMotionHumanPerformance): IAutoMovieVector3 {
       return take.pose("actor")(take.end).root!.translation;
     }
@@ -281,12 +345,12 @@ describe("perform style", () => {
       },
     });
     assert.ok(same(
-        play(performer(loose), explicit),
+        play(performer(swings), explicit),
         play(performer(undefined), explicit),
-      ), "an explicit armSwing supersedes the style");
+      ), "an explicit armSwing supersedes the style's");
 
     // 3. Wave.
-    const wave = AutoMovieMotionHumanChain.subject("actor").play({
+    const wave: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject("actor").play({
       name: "gesture",
       template: AutoMovieMotionHumanEveryday.gesture,
       params: {
@@ -295,18 +359,36 @@ describe("perform style", () => {
     });
     const free: AutoMovieMotionHumanPerformance = play(performer(loose), wave);
     const tight: AutoMovieMotionHumanPerformance = play(performer(bound), wave);
-    assert.ok(travel(free, "x") > travel(tight, "x") + 0.005 &&
-        nclose(free.end, tight.end, 1e-12), "the effort style changes the wave's travel at the same duration");
+    // The transport can reach farther sideways than the oscillation itself.
+    // Apply the same 5 mm distinction to the wave between its declared cues.
+    function stroke(take: AutoMovieMotionHumanPerformance): number {
+      const motion: IAutoMovieMotionHumanPrepared = take.segments("actor")[0]!.motion;
+      function cue(name: string): number {
+        return motion.events.find(
+          (event: IAutoMovieMotionHumanPrepared["events"][number]): boolean =>
+            event.name === name,
+        )!.time;
+      }
+      return travel(take, "x", cue("strokeStart"), cue("strokeEnd"));
+    }
+    const freeStroke: number = stroke(free);
+    const tightStroke: number = stroke(tight);
+    const freeTravel: number = travel(free, "x");
+    const tightTravel: number = travel(tight, "x");
+    assert.ok(freeStroke > tightStroke + 0.005 &&
+        freeTravel > tightTravel + 0.005 &&
+        nclose(free.end, tight.end, 1e-12),
+      `wave stroke ${freeStroke} vs ${tightStroke} m, whole ${freeTravel} vs ${tightTravel} m, duration ${free.end} vs ${tight.end} s`);
 
     // 4. Inactive and absent styles.
     const plain: AutoMovieMotionHumanPerformance = play(
       performer(undefined),
       walk,
     );
-    assert.ok(same(plain, play(performer({}), walk)) &&
-        same(plain, play(performer({ effort: { flow: 1 } }), walk)), "an unset style and a gesture-only style leave the walk unchanged");
-    assert.ok(travel(play(performer(loose), walk, "other"), "z") >
-        travel(play(performer(bound), walk, "other"), "z") + 0.05, "the same style under another seed keeps its preference");
+    assert.ok(same(plain, play(performer({}), walk)), "an unset or empty style leaves the walk unchanged");
+    assert.ok(!same(plain, play(performer({ effort: { flow: 1, weight: 1 } }), walk)), "an Effort-only style changes the walk through its manner");
+    assert.ok(travel(play(performer(swings), walk, "other"), "z") >
+        travel(play(performer(holds), walk, "other"), "z") + 0.05, "the same style under another seed keeps its preference");
 
     // 5. Family skill.
     const standing = AutoMovieMotionHumanChain.subject("actor").play({

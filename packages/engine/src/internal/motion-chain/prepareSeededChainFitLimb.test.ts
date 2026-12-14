@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -21,6 +22,7 @@ import { prepareSkeletonPoseResolution } from "../kinematics/forward-kinematics/
 import { plantingPrepareChainConstants } from "../motion-planting/plantingPrepareChainConstants";
 import { plantingPreparePlaceChainPlant } from "../motion-planting/plantingPreparePlaceChainPlant";
 import type { ILimbOptions } from "./prepare-chain-fit/ILimbOptions";
+import { prepareChainBoneDemand } from "./prepareChainBoneDemand";
 import { prepareChainFitWorkspace } from "./prepareChainFitWorkspace";
 import { prepareSeededChainFitLimb } from "./prepareSeededChainFitLimb";
 import { prepareSolveChainFit } from "./prepareSolveChainFit";
@@ -82,6 +84,63 @@ describe("prepareSeededChainFitLimb", () => {
     const workspace = limb(pose, { authored });
     workspace.chain.authored();
     assert.deepEqual(rig.counts(), { skeleton: 0, axes: 0, demands: 0, maps: 0 });
+  });
+
+  test("keeps raw frame demand narrow while admitting all joint records", () => {
+    const rig: IRig = prepareRig();
+    const request: ReturnType<IRig["limb"]> = rig.limb(ARM);
+    const read: ReturnType<typeof prepareChainBoneDemand> =
+      prepareChainBoneDemand(request, undefined, [ARM.lower]);
+    const source: IAutoMoviePose = posed(CASES[1]![0]);
+    const result: IAutoMovieResolvedBones = read(source);
+    const expected: IAutoMovieResolvedBones = rig.resolution.resolveMap(source);
+    const lower: number = INDEX[ARM.lower]!;
+    assert.equal(result[INDEX[ARM.upper]!], undefined);
+    assert.equal(result[INDEX[ARM.effector]!], undefined);
+    // One picometre covers the two links and their metre-scale placement.
+    for (const axis of ["x", "y", "z"] as const)
+      assert.ok(nclose(result[lower]!.worldPosition[axis],
+        expected[lower]!.worldPosition[axis], 1e-12));
+    const extra: IAutoMovieJointPose = {
+      bone: ARM.effector,
+      get flexion(): number { throw new Error("unread effector joint"); },
+      twist: null,
+      abduction: null,
+    };
+    assert.throws(() => read({ ...source, joints: [...source.joints, extra] }),
+      /unread effector joint/);
+  });
+
+  test("admits an immutable source without demanding its effector frame", () => {
+    const rig: IRig = prepareRig();
+    const limb: ReturnType<typeof prepareSeededChainFitLimb> =
+      prepareSeededChainFitLimb(rig.limb(ARM), rig.resolution);
+    const source: IAutoMoviePose = posed(CASES[2]![0]);
+    const chain: ReturnType<typeof limb>["chain"] = limb(source, CASES[2]![1]).chain;
+    const expected: IAutoMovieVector3 =
+      rig.resolution.resolveMap(source)[INDEX[ARM.effector]!]!.worldPosition;
+    rig.reset();
+    assert.equal(chain.admitSource(), undefined);
+    assert.equal(rig.counts().maps, 0);
+
+    // A custom reader still admits the source and hands its point directly
+    // to the fallback. Keep its own record order and read it exactly once.
+    let calls: number = 0;
+    const bound: ReturnType<typeof prepareChainFitWorkspace> = prepareChainFitWorkspace(
+      rig.request(ARM, source, {}),
+      (): IAutoMovieResolvedBones => {
+        ++calls;
+        return rig.resolution.resolveMap(source);
+      },
+      rig.resolution,
+    );
+    assert.equal(calls, 0);
+    const point: IAutoMovieVector3 | undefined = bound.chain.admitSource();
+    assert.ok(point);
+    // One picometre covers the metre-scale shoulder and two arm links.
+    for (const axis of ["x", "y", "z"] as const)
+      assert.ok(nclose(point[axis], expected[axis], 1e-12));
+    assert.equal(calls, 1);
   });
 
   test("equals the one-shot workspace of each request to the bit", () => {

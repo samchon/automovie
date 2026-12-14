@@ -1,13 +1,16 @@
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanFrame,
 } from "../../../../../authoring/AutoMovieMotionHumanFrame";
+import { readHumanPropBinding } from "../../../../human-performance-reading/readHumanPropBinding";
 import { refusal as ropeLineRefusal } from "../../../../rope/rope-line/refusal";
 
 /**
@@ -17,19 +20,25 @@ export function surfaceCentre(
   context: IAutoMovieMotionHumanActionContext,
   subject: string,
   id: string,
-): IAutoMovieVector3 {
-  const reader: IAutoMovieMotionHumanPropReader = context.prop(subject);
+): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+  const placed: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    subject,
+  );
+  if (!placed.success) return placed;
+  const reader: IAutoMovieMotionHumanPropReader = placed.value;
   const surface: IAutoMovieAffordance | undefined =
     reader.prop.affordances?.find(
       (item: IAutoMovieAffordance): boolean => item.id === id,
     );
   if (surface === undefined || reader.prop.motion !== undefined)
-    throw ropeLineRefusal(
+    return ropeLineRefusal(
       "surface",
       id,
       `${subject} has no fixed surface ${id}`,
+      context.offset,
     );
-  return AutoMovieMotionHumanFrame.prepareAt(context, {
+  const frame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, {
     target: {
       type: "offset",
       of: { type: "root", entity: subject },
@@ -38,5 +47,6 @@ export function surfaceCentre(
         rotation: surface.frame.rotation,
       },
     },
-  })(0).position;
+  })(0);
+  return frame.success ? { ...frame, value: frame.value.position } : frame;
 }

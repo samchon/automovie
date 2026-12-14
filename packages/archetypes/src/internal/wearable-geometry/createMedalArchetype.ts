@@ -1,10 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeMedal } from "../../props/AutoMovieArchetypeMedal";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { MEDAL_BANDS } from "./MEDAL_BANDS";
 import { MEDAL_UNITS } from "./MEDAL_UNITS";
 
@@ -12,19 +14,22 @@ import { MEDAL_UNITS } from "./MEDAL_UNITS";
 export function createMedalArchetype(
   params: AutoMovieArchetypeMedal.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeMedal.Affordance,
   AutoMovieArchetypeMedal.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMedal.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMedal.Dimension>(
       "medal",
       MEDAL_UNITS,
       seed,
       params,
+      errors,
     );
   const d: Record<AutoMovieArchetypeMedal.Dimension, number> =
     draw.dimensions(MEDAL_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeMedal.Affordance,
     AutoMovieArchetypeMedal.Dimension
@@ -72,5 +77,5 @@ export function createMedalArchetype(
     ),
     extent: null,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

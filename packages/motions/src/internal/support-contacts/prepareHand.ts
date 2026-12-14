@@ -27,6 +27,7 @@ export function prepareHand(
     body,
     side.hand === "leftHand" ? "left" : "right",
     c.kind === "grip" && !clasp ? "grip" : "palm",
+    c.kind === "bear" && c.target !== "on" && c.target?.kind === "prop" ? "flat" : "relaxed",
   )();
   const bears: boolean = normals && c.kind === "bear";
   return ({ point, floor, axes }) => ({

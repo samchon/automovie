@@ -1,5 +1,7 @@
 import type { IQuadrupedPelvisHip } from "./IQuadrupedPelvisHip";
+import { QUADRUPED_PELVIS_RANGE } from "./QUADRUPED_PELVIS_RANGE";
 import { QUADRUPED_PELVIS_STEPS } from "./QUADRUPED_PELVIS_STEPS";
+import { leastQuadrupedScapula } from "./leastQuadrupedScapula";
 import { lowestQuadrupedPelvis } from "./lowestQuadrupedPelvis";
 import { searchQuadrupedPelvis } from "./searchQuadrupedPelvis";
 
@@ -20,6 +22,21 @@ export function turnQuadrupedPelvis(
   margin: number,
 ): number {
   if (lowestQuadrupedPelvis(hips, 0, margin, false) >= height) return 0;
+  // The nearest turn allowed by one hip is also the nearest shared
+  // turn if every other hip reaches there. Check the exact common cap
+  // before accepting the cosine-law crossing, including at tangencies.
+  for (const { joint, goal, reach } of hips) {
+    const turn: number = leastQuadrupedScapula(
+      joint,
+      goal,
+      { ...reach, maximum: reach.maximum - margin },
+      height,
+      0,
+      QUADRUPED_PELVIS_RANGE,
+    );
+    if (turn !== 0 && lowestQuadrupedPelvis(hips, turn, margin, false) >= height)
+      return turn;
+  }
   const best: number = searchQuadrupedPelvis(hips, margin);
   if (lowestQuadrupedPelvis(hips, best, margin, false) < height) return best;
   let near: number = 0;

@@ -5,4 +5,3 @@ export { preparePlateau } from "./envelopes/preparePlateau";
 export { preparePulse } from "./envelopes/preparePulse";
 export { prepareRamp } from "./envelopes/prepareRamp";
 export { prepareSmooth } from "./envelopes/prepareSmooth";
-export { prepareSmoother } from "./envelopes/prepareSmoother";

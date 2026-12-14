@@ -13,6 +13,7 @@ import type {
 
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanConicLoftCreate } from "../../conic/conic-loft/humanConicLoftCreate";
+import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import { humanF1PlacementFrame } from "../f1-placement/humanF1PlacementFrame";
 import { HUMAN_F1_BREAST_CHEST_MM } from "./HUMAN_F1_BREAST_CHEST_MM";
 import { HUMAN_F1_LAYER_MM } from "./HUMAN_F1_LAYER_MM";
@@ -67,9 +68,8 @@ export function humanF1LegacyMammary(
   ];
   const chest: (clock: number) => number =
     AutoMovieEngineNaturalSpline.periodic(HUMAN_F1_BREAST_CHEST_MM);
-  const railAt: (t: number) => number[] = AutoMovieEngineLoftPoint.sampler(
-    chain,
-    rail,
+  const railAt: (t: number) => number[] = humanCalibratedSection(
+    AutoMovieEngineLoftPoint.sampler(chain, rail),
   );
   const ring: number[][] = Array.from(
     { length: 4 * HUMAN_F1_SHOULDER_COLUMNS },

@@ -1,7 +1,9 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import type { CreateScenicContainerAffordance } from "./CreateScenicContainerAffordance";
 import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
 import type { ICreateScenicContainerParams } from "./ICreateScenicContainerParams";
+import { SCENIC_CONTAINER_BANDS } from "./SCENIC_CONTAINER_BANDS";
 import { createMoldedCrateArchetype } from "./createMoldedCrateArchetype";
 import { createPlankCofferArchetype } from "./createPlankCofferArchetype";
 import { createScenicBasketArchetype } from "./createScenicBasketArchetype";
@@ -20,19 +22,21 @@ import { scenicPodScenicContainerConstruction } from "./scenicPodScenicContainer
  * @param seed Draws the omitted settings. Omit it for the original seedless
  *   defaults.
  * @returns The original generated model and its local contacts.
- * @throws {AutoMovieArchetypeRefusal} If the selector or any author setting is
+ * @throws {IAutoMovieArchetypeError} If the selector or any author setting is
  *   outside its admitted range.
  */
 export function createScenicContainer(
   params: ICreateScenicContainerParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   CreateScenicContainerAffordance,
   CreateScenicContainerDimension
 > {
   // Saved inputs are a wider record. The selected producer checks them with its own draw.
   // The saved input spans every variant, so each variant narrows its own kind
   // and model against the lists it makes before it draws.
+  if (!Object.hasOwn(SCENIC_CONTAINER_BANDS, params.kind))
+    return refuseArchetypeVariant("scenicContainer", "kind", params.kind, SCENIC_CONTAINER_BANDS);
   switch (params.kind) {
     case "cargoPod":
       return scenicPodScenicContainerConstruction(params, seed);

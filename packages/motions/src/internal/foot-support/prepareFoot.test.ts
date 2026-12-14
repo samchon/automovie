@@ -45,4 +45,28 @@ describe("prepareFoot", async () => {
     assert.equal(planted.roll, humanFootRoll(rotation));
     assert.equal(planted.toes, 5);
   });
+
+  test("retains the held socket on a level sole but follows a real rocker", () => {
+    const foot: ReturnType<typeof prepareFoot> = prepareFoot(body, "left");
+    const heel: IAutoMovieMotionHumanFoot.ISocket = {
+      socket: "heel",
+      point: { x: 0, y: 0, z: 0 },
+    };
+    const toe: IAutoMovieMotionHumanFoot.ISocket = {
+      socket: "toe",
+      point: { x: 0, y: Number.EPSILON / 2, z: 0.25 },
+    };
+    const held: typeof entry = {
+      ...entry,
+      supports: [{ part: "leftFoot", kind: "plant", socket: "toe", support: { kind: "ground" } }],
+    };
+    const flat: ReturnType<typeof foot.planted> = foot.planted(held, [heel, toe], 0);
+    assert.ok(flat.type === "planted" && flat.pivot === toe);
+    const raised: IAutoMovieMotionHumanFoot.ISocket = {
+      ...toe,
+      point: { ...toe.point, y: 0.001 },
+    };
+    const rolled: ReturnType<typeof foot.planted> = foot.planted(held, [heel, raised], 0);
+    assert.ok(rolled.type === "planted" && rolled.pivot === heel);
+  });
 });

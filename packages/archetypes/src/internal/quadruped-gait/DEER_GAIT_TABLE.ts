@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { EQUINE_GAIT_FOLLOW } from "../equine-animation-data/EQUINE_GAIT_FOLLOW";
 import { EQUINE_GAIT_TABLE } from "../equine-animation-data/EQUINE_GAIT_TABLE";
 import { DEER_COHORTS_DEFAULT } from "../quadruped-anatomy/DEER_COHORTS_DEFAULT";
@@ -8,6 +8,7 @@ import { DEER_WALK_FORE_PHASE } from "./DEER_WALK_FORE_PHASE";
 import { DEER_WALK_HIND_DUTY } from "./DEER_WALK_HIND_DUTY";
 import { DEER_WALK_OPPOSITE_FORE_PHASE } from "./DEER_WALK_OPPOSITE_FORE_PHASE";
 import { DEER_WALK_STRIDE } from "./DEER_WALK_STRIDE";
+import { QUADRUPED_GAIT_LIMBS } from "./QUADRUPED_GAIT_LIMBS";
 
 /*
  * An observed sika walking clock, with explicit construction-only pose data.
@@ -42,7 +43,7 @@ import { DEER_WALK_STRIDE } from "./DEER_WALK_STRIDE";
  * spread.
  */
 export const DEER_GAIT_TABLE: AutoMovieArchetypeQuadrupedGait.ITable = {
-  limbs: AutoMovieArchetypeQuadrupedGait.LIMBS,
+  limbs: QUADRUPED_GAIT_LIMBS,
   order: ["walk"],
   gaits: {
     walk: {

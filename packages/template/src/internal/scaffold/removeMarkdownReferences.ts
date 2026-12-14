@@ -1,74 +1,40 @@
-/*
+/**
  * Remove one-line authored `@reference` comments outside Markdown fences,
  * without changing fenced Markdown samples.
+ *
+ * Follow CommonMark 0.31.2 §§2.1 and 4.5 for line endings and code fences.
+ * Keep each original line ending. A note between blank lines keeps the first
+ * blank line, including its spaces and tabs.
  */
 export function removeMarkdownReferences(markdown: string): string {
-  const protectedLines: string[] = [];
-  let fence: IFence | null = null;
-  let protectedMarkdown: string = "";
-  for (const line of markdown.split(/(?<=\n)/u)) {
-    const content: string = lineContent(line);
+  const kept: string[] = [];
+  const blank: RegExp = /^[ \t]*$/u;
+  let fence: string | null = null;
+  let previousBlank: boolean = false;
+  let dropBlank: boolean = false;
+  for (const line of markdown.split(/(?<=\n)|(?<=\r)(?!\n)/u)) {
+    const content: string = line.replace(/(?:\r\n?|\n)$/u, "");
+    const marker: RegExpExecArray | null =
+      /^ {0,3}(`{3,}|~{3,})([^\r\n]*)$/u.exec(content);
     if (fence !== null) {
-      if (REFERENCE_LINE.test(content)) {
-        protectedMarkdown += referenceToken(protectedLines.length);
-        protectedLines.push(line);
-      } else protectedMarkdown += line;
-      if (closesFence(content, fence)) fence = null;
+      if (
+        marker !== null &&
+        marker[1]!.startsWith(fence) &&
+        blank.test(marker[2]!)
+      )
+        fence = null;
+      kept.push(line);
       continue;
     }
-    const opened: IFence | null = opensFence(content);
-    if (opened !== null) {
-      fence = opened;
-      protectedMarkdown += line;
-    } else protectedMarkdown += line;
+    if (/^<!-- @reference (?:(?!-->)[^\r\n])+ -->[ \t]*$/u.test(content)) {
+      dropBlank = previousBlank;
+      continue;
+    }
+    previousBlank = blank.test(content);
+    if (!(dropBlank && previousBlank)) kept.push(line);
+    dropBlank = false;
+    if (marker !== null && (marker[1]![0] === "~" || !marker[2]!.includes("`")))
+      fence = marker[1]!;
   }
-  const stripped: string = protectedMarkdown.replace(
-    /(?<=^|\n)(\r?\n)?<!-- @reference (?:(?!-->)[^\r\n])+ -->[ \t]*(?:\r?\n|$)(\r?\n)?/gu,
-    (_: string, before?: string, after?: string): string =>
-      before ?? after ?? "",
-  );
-  let restored: string = stripped;
-  protectedLines.forEach((line: string, index: number): void => {
-    restored = restored.replace(referenceToken(index), line);
-  });
-  return restored;
-}
-
-interface IFence {
-  character: "`" | "~";
-  length: number;
-}
-
-const REFERENCE_LINE: RegExp =
-  /^<!-- @reference (?:(?!-->)[^\r\n])+ -->[ \t]*$/u;
-
-function opensFence(line: string): IFence | null {
-  const match: RegExpExecArray | null =
-    /^ {0,3}(`{3,}|~{3,})(.*)$/u.exec(line);
-  if (match === null) return null;
-  const run: string = match[1]!;
-  const character: "`" | "~" = run[0] as "`" | "~";
-  if (character === "`" && match[2]!.includes("`")) return null;
-  return { character, length: run.length };
-}
-
-function closesFence(line: string, fence: IFence): boolean {
-  const match: RegExpExecArray | null =
-    /^ {0,3}(`+|~+)[ \t]*$/u.exec(line);
-  return (
-    match !== null &&
-    match[1]![0] === fence.character &&
-    match[1]!.length >= fence.length
-  );
-}
-
-/*
- * A placeholder no Markdown line contains, numbered by its protected line.
- */
-function referenceToken(index: number): string {
-  return `\u0000REFERENCE_${index}\u0000`;
-}
-
-function lineContent(line: string): string {
-  return line.replace(/(?:\r\n|\r|\n)$/u, "");
+  return kept.join("");
 }

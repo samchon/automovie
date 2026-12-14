@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -14,6 +16,11 @@ export type IOperateHandResult = {
     t?: number,
   ) => IAutoMovieMotionHumanArmTarget.ITarget;
   wrist: (
+    posture: IAutoMovieMotionHumanPosture,
+    ratio: number,
+    t?: number,
+  ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
+  wristAt: (
     posture: IAutoMovieMotionHumanPosture,
     ratio: number,
     t?: number,

@@ -26,6 +26,7 @@ import { readGestureTouchPadding } from "./readGestureTouchPadding";
  * @param body The body whose profile defines the fingertip.
  * @param side The hand.
  * @param cycles Stroke cycles.
+ * @param asked The face region named by the action.
  * @returns For the instant's inputs and the stroke share in [0, 1], the goal.
  */
 export function prepareGestureTouch(
@@ -33,27 +34,27 @@ export function prepareGestureTouch(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   cycles: number,
+  asked: IAutoMovieMotionHumanGestureStroke.FaceRegion,
 ): (
   input: IGestureStrokeInput,
   u: number,
 ) => IAutoMovieMotionHumanGestureStroke.IHand {
   // The fingertip's landmark-to-skin padding, metres.
   const pad: number = readGestureTouchPadding(body, side);
-  const rubbing: ReturnType<typeof prepareOscillation> =
-    prepareOscillation(cycles);
-  const rising: ReturnType<typeof gestureSignalPrepareRise> =
-    gestureSignalPrepareRise();
+  const region: AutoMovieHumanoidRegion = regionOf(kind, side, asked);
+  const read: ReturnType<typeof prepareHumanTrunkRegion> =
+    prepareHumanTrunkRegion({ body, region });
+  const rubbing: ReturnType<typeof prepareOscillation> | undefined =
+    kind === "scratchHead" ? prepareOscillation(cycles) : undefined;
+  const rising: ReturnType<typeof gestureSignalPrepareRise> | undefined =
+    kind === "pushGlasses" ? gestureSignalPrepareRise() : undefined;
   const rotation: ReturnType<typeof prepareRotation> =
     prepareRotation(side);
   return (
     input: IGestureStrokeInput,
     u: number,
   ): IAutoMovieMotionHumanGestureStroke.IHand => {
-    const region: AutoMovieHumanoidRegion = regionOf(kind, side, input.region);
-    const surface: IHumanTrunkSurface = prepareHumanTrunkRegion({
-      body,
-      region,
-    })(input.base);
+    const surface: IHumanTrunkSurface = read(input.base);
     const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(
         { x: 0, y: 1, z: 0 },
@@ -61,9 +62,9 @@ export function prepareGestureTouch(
       ),
     );
     const slide: number =
-      kind === "pushGlasses"
+      rising !== undefined
         ? 0.012 * rising(u)
-        : kind === "scratchHead"
+        : rubbing !== undefined
           ? 0.015 * rubbing(u)
           : 0;
     return {

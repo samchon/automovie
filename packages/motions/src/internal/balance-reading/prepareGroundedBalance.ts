@@ -1,13 +1,16 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { Balance } from "../body-kinematics/prepare-human-trunk-balance/Balance";
 import { prepareHumanTrunkBalance } from "../body-kinematics/prepareHumanTrunkBalance";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import type { SupportOffset as HumanPhysicsSupportOffset } from "../law/human-physics/SupportOffset";
@@ -24,10 +27,12 @@ export function prepareGroundedBalance(
   body: IAutoMovieMotionHumanBody,
   window: IAutoMovieMotionHumanBalance.Window,
   bearing?: (t: number) => readonly AutoMovieHumanSide[],
-): IAutoMovieMotionHumanPrimitive["write"] {
-  const trunk: ReturnType<typeof prepareHumanTrunkBalance> | undefined =
+  weightAt: (t: number) => number = prepareWeightAt(window),
+): IAutoMovieResult<IAutoMovieMotionHumanPrimitive["write"], IAutoMovieMotionError, null> {
+  const prepared: ReturnType<typeof prepareHumanTrunkBalance> | undefined =
     window?.by === "trunk" ? prepareHumanTrunkBalance(body) : undefined;
-  const weightAt: (t: number) => number = prepareWeightAt(window);
+  if (prepared?.success === false) return prepared;
+  const trunk: Balance | undefined = prepared?.value;
   const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
     AutoMovieEngineMath.prepareConvexHull2D();
   const supportOffset: ReturnType<typeof prepareSupportOffset> =
@@ -37,7 +42,7 @@ export function prepareGroundedBalance(
   const place: (
     posture: IAutoMovieMotionHumanPosture,
   ) => IHumanBalanceReadingPlaced = prepareHumanBalanceReadingPlacement(body);
-  return (posture, t, _before, projection): IAutoMovieMotionHumanPosture => {
+  const value: IAutoMovieMotionHumanPrimitive["write"] = (posture, t, _before, projection): IAutoMovieMotionHumanPosture => {
     const weight: number = weightAt(t);
     if (weight === 0 || window === null) return posture;
     const sides: readonly AutoMovieHumanSide[] | undefined = bearing?.(t);
@@ -87,4 +92,5 @@ export function prepareGroundedBalance(
           ),
         };
   };
+  return { ...prepared, success: true, value };
 }

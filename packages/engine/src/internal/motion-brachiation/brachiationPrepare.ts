@@ -1,14 +1,14 @@
 import type {
   IAutoMovieMotionFrameSample,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionTrajectory,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import type { AutoMovieEngineMotionBrachiation } from "../../motion/AutoMovieEngineMotionBrachiation";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import type { ICoursePhase } from "./ICoursePhase";
@@ -27,8 +27,8 @@ import { prepareSwing } from "./prepareSwing";
 export function brachiationPrepare(
   props: AutoMovieEngineMotionBrachiation.IProps,
 ):
-  | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionBrachiation.IPlan>
-  | IAutoMovieEngineRefusal<AutoMovieEngineMotionBrachiation.RefusalKind> {
+  | IAutoMovieResult.ISuccess<AutoMovieEngineMotionBrachiation.IPlan, never>
+  | IKernelRefusal<AutoMovieEngineMotionBrachiation.RefusalKind> {
   const { holds, arm, angle, mode }: AutoMovieEngineMotionBrachiation.IProps = props;
   if (holds.length < 2)
     return refuseKernel(

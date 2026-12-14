@@ -1,8 +1,9 @@
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { ISolved as IHumanArmTrajectorySolved } from "../human-arm-trajectory/ISolved";
 import { prepareBoundedHumanArmKnotRates } from "../timing/prepareBoundedHumanArmKnotRates";
 import type { IAdmittedHumanArmTrajectory } from "./IAdmittedHumanArmTrajectory";
-import type { IHumanArmLaidTrajectoryRead } from "./IHumanArmLaidTrajectoryRead";
+import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
 import { prepareHumanArmPrescribed } from "./prepareHumanArmPrescribed";
 import { prepareHumanArmTrajectorySolved } from "./prepareHumanArmTrajectorySolved";
 import { prepareKeyedHumanArmTransports } from "./prepareKeyedHumanArmTransports";
@@ -40,13 +41,13 @@ export function keyHumanArmTrajectory(
       trajectories: tracked.trajectories,
       state: { times: [...c.times], x: tracked.read.x, penalty: 0 },
     };
-  const keyed: IHumanArmLaidTrajectoryRead | undefined =
+  const keyed: IHumanArmTrajectoryReading | undefined =
     prepareKeyedHumanArmTransports(c, prescribed)(
       laid.read.x,
       tracked.read,
       tracked.read.evaluation!,
     );
-  return keyed === undefined
+  return keyed === undefined || keyed.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE
     ? undefined
     : prepareHumanArmTrajectorySolved(c, bounded)(keyed.x);
 }

@@ -78,19 +78,8 @@ export function prepareChainFitAt(
     return { ...props.pose, joints: [...retainedJoints, upper, lower] };
   }
 
-  let orientReader:
-    | ReturnType<typeof prepareOrientChainEffector>
-    | undefined;
-  const orient: ReturnType<typeof prepareOrientChainEffector> = (
-    fitted,
-    near,
-    capture,
-  ): IAutoMoviePose =>
-    (orientReader ??= prepareOrientChainEffector(
-      props,
-      prepared ?? undefined,
-      rig,
-    ))(fitted, near, capture);
+  const orient: ReturnType<typeof prepareOrientChainEffector> =
+    prepareOrientChainEffector(props, prepared ?? undefined, rig);
 
   return {
     props,
@@ -102,9 +91,10 @@ export function prepareChainFitAt(
     retainedJoints,
     admitSource:
       fixed?.admitSource ??
-      ((): void => {
-        if (stage.admits === undefined || !stage.admits(props.pose)) authored();
-      }),
+      ((): IAutoMovieVector3 | undefined =>
+        readAuthored === undefined && stage.admits?.(props.pose)
+          ? undefined
+          : authored()),
     articulation:
       fixed !== undefined
         ? fixed.articulation

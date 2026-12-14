@@ -1,9 +1,11 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
@@ -18,21 +20,24 @@ import { joinHumanParts } from "../part-composition/joinHumanParts";
 export function poseExercise<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanPose.IExercise<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   const { phases, support, load }: IAutoMovieMotionHumanPose.IExercise<Instant> = props;
-  const carry: IAutoMovieMotionHumanPreparedPart | undefined =
+  const carry: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry<Instant | "start" | "end">> | undefined =
     load === undefined
       ? undefined
-      : AutoMovieMotionHumanCustody.carry<Instant | "start" | "end">(context, {
-          phases,
-          prop: load.prop,
-          sides: [load.hand ?? "right"],
-          start: "start",
-          end: "end",
-        });
+      : AutoMovieMotionHumanCustody.prepareCarry<Instant | "start" | "end">(
+          context,
+          {
+            phases,
+            prop: load.prop,
+            sides: [load.hand ?? "right"],
+            start: "start",
+            end: "end",
+          },
+        );
   // Source: AutoMovie f49a2d2e0, exercise/workout/WorkoutLoad.ts (one hand).
   const fingers: IAutoMovieMotionHumanPosture["joints"] | undefined =
-    carry?.holds[0]?.fingers;
+    carry?.value?.holds[0]?.fingers;
   const shapes: readonly IAutoMovieMotionHumanBase.ISupportKey<Instant>[] =
     fingers === undefined
       ? props.keys
@@ -45,7 +50,7 @@ export function poseExercise<Instant extends string>(
             },
           }),
         );
-  const posed: IAutoMovieMotionHumanPreparedPart =
+  const posed: ReturnType<typeof poseExercise<Instant>> =
     support === undefined
       ? AutoMovieMotionHumanPose.keys(context, {
           phases,
@@ -56,5 +61,21 @@ export function poseExercise<Instant extends string>(
           phases,
           keys: shapes,
         });
-  return carry === undefined ? posed : joinHumanParts([posed, carry]);
+  if (carry === undefined) return posed;
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(carry.warnings ?? []),
+    ...(posed.warnings ?? []),
+  ];
+  const notices: Pick<ReturnType<typeof poseExercise<Instant>>, "warnings"> =
+    warnings.length === 0 ? {} : { warnings };
+  if (!posed.success)
+    return {
+      ...posed,
+      errors: carry.success ? posed.errors : [...carry.errors, ...posed.errors],
+      ...notices,
+    };
+  const value: IAutoMovieMotionHumanPreparedPart = carry.value === null
+    ? posed.value
+    : joinHumanParts([posed.value, carry.value]);
+  return { ...carry, value, ...notices };
 }

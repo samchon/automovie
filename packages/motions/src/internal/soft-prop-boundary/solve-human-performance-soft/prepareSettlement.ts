@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanPerformanceCuffHandoff } from "../../human-performance-reading/prepareHumanPerformanceCuffHandoff";
+import type { ICuffHandoff } from "../../human-performance-reading/prepare-human-performance-cuff-handoff/ICuffHandoff";
 import { uniqueHumanPerformanceSoftHands as hands } from "../../human-performance-reading/uniqueHumanPerformanceSoftHands";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { readHumanSoftHeldAnchors } from "../../soft-prop-display/readHumanSoftHeldAnchors";
@@ -33,15 +33,17 @@ export function prepareSettlement(
   authored: ReadonlySet<number>,
   bones: HumanSoftBoundaryBoneReader,
   dt: number,
-  spans: ReturnType<typeof prepareHumanSoftBoundarySeed>["spans"],
+  spans: NonNullable<ReturnType<typeof prepareHumanSoftBoundarySeed>["value"]>["spans"],
   windows: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
-  handoff: ReturnType<typeof prepareHumanPerformanceCuffHandoff> | undefined,
+  handoff: ICuffHandoff | undefined,
 ): ISoftSettlement {
   const prepareBoundary: ReturnType<typeof prepareHumanPerformanceSoftBoundary> =
     prepareHumanPerformanceSoftBoundary(state, seed, bones, dt, spans, handoff);
   const grips: ReturnType<typeof prepareHumanSoftGripOwners> =
     prepareHumanSoftGripOwners(windows);
   const gripped: Set<number> = new Set();
+  let held: readonly IAutoMovieMotionHumanPerformanceSoft.IHandAnchor[] =
+    readHumanSoftHeldAnchors(seed);
   const possible: readonly IAutoMovieMotionHumanPerformanceSoft.IHand[] = hands([
     ...windows.map(
       ({ subject, side }): IAutoMovieMotionHumanPerformanceSoft.IHand => ({
@@ -49,7 +51,7 @@ export function prepareSettlement(
         side,
       }),
     ),
-    ...readHumanSoftHeldAnchors(seed),
+    ...held,
   ]);
   const handSlots: Record<AutoMovieHumanSide, Map<string, number>> = {
     left: new Map(),
@@ -58,8 +60,6 @@ export function prepareSettlement(
   for (const [index, { person, side }] of possible.entries())
     handSlots[side].set(person, index);
   let domain: IAutoMovieMotionHumanProp.ISoftDomain = seed;
-  let held: readonly IAutoMovieMotionHumanPerformanceSoft.IHandAnchor[] =
-    readHumanSoftHeldAnchors(domain);
   // The declared anchors bind once per declaration epoch: at preparation and
   // again only when a grip replaces an authored pin (MuJoCo keeps the model
   // apart from its saved integration state, engine_support.c mj_getState).
@@ -81,7 +81,6 @@ export function prepareSettlement(
   }
 
   function advance(target: number, keepPrevious: boolean): void {
-    if (target < steps.length - 1) restart();
     if (target < steps.length) return;
     const boundary: ReturnType<typeof prepareBoundary> = bound;
     if (initial === undefined) {
@@ -107,7 +106,12 @@ export function prepareSettlement(
         const row: (IAutoMovieVector3 | undefined)[] = new Array<
           IAutoMovieVector3 | undefined
         >(possible.length).fill(undefined);
-        for (const { particle, person, side } of [...active, ...held]) {
+        // Read the two bearing sets in order without copying the anchors
+        // into a new array at every integration step.
+        for (let i: number = 0; i < active.length + held.length; ++i) {
+          const { particle, person, side }: IHumanSoftGripAnchor | IAutoMovieMotionHumanPerformanceSoft.IHandAnchor = i < active.length
+            ? active[i]!
+            : held[i - active.length]!;
           if (handoff !== undefined && index >= handoff.step && handoff.targets.has(particle))
             continue;
           const force: IAutoMovieVector3 | undefined = borne[particle];
@@ -155,15 +159,18 @@ export function prepareSettlement(
         restart();
         return;
       }
+      if (steps.length === 0) return;
       const time: number = (steps.length - 1) * dt;
-      if (grip.start <= time && time < grip.end) {
-        if (run === undefined) restart();
-        else {
-          // Rounding can put a close at an already observed step. Re-solve
+      if (grip.start <= time) {
+        const prevTime: number = (steps.length - 2) * dt;
+        if (run !== undefined && grip.start > prevTime && time < grip.end) {
+          // Rounding can put a close at the just-observed step. Re-solve only
           // that step with the new owner before the next observation.
           run.rewind();
           steps.pop();
           loads.pop();
+        } else {
+          restart();
         }
       }
     },
@@ -176,6 +183,10 @@ export function prepareSettlement(
       const indices: number[] = bearing.map(
         ({ person, side }): number => handSlots[side].get(person)!,
       );
+      // Accepted hands normally retain the declared slot order. Only a
+      // rejected grip or replaced pin can require compacting the history.
+      if (indices.length === possible.length && indices.every((slot: number, i: number): boolean => slot === i))
+        return { hands: bearing, steps, loads };
       for (let k: number = 1; k < loads.length; ++k) {
         const before: (IAutoMovieVector3 | undefined)[] = loads[k]!;
         loads[k] = indices.map(

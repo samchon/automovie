@@ -14,16 +14,26 @@ export function prepareReadHumanSupports(
   segment:
     | Pick<IAutoMovieMotionHumanSegment, "offset" | "motion">
     | undefined,
+  height: number = 0,
 ): (t: number) => IAutoMovieMotionHumanEntryState.ISupport[] {
   if (segment === undefined)
     return (): IAutoMovieMotionHumanEntryState.ISupport[] => [
-      { part: "leftFoot", kind: "plant", support: { kind: "ground" } },
-      { part: "rightFoot", kind: "plant", support: { kind: "ground" } },
+      { part: "leftFoot", kind: "plant", support: { kind: "ground", ...(height === 0 ? {} : { height }) } },
+      { part: "rightFoot", kind: "plant", support: { kind: "ground", ...(height === 0 ? {} : { height }) } },
     ];
   const { offset }: Pick<IAutoMovieMotionHumanSegment, "offset"> = segment;
-  const { end: total } = segment.motion;
+  const { end: total, events }: IAutoMovieMotionHumanSegment["motion"] =
+    segment.motion;
   const takeoff: number | undefined =
     segment.motion.ends?.kind === "airborne" ? offset + total : undefined;
+  const clock: Map<number, number> = new Map();
+  for (const { time } of events) clock.set(time / total, offset + time);
+  // A named cut and the contact at its event share the same film second,
+  // even when converting that contact's share back to seconds rounds away
+  // from the event. Unnamed boundaries keep their authored shares.
+  function at(share: number): number {
+    return clock.get(share) ?? offset + share * total;
+  }
   const windows: readonly IWindow[] = segment.motion.contacts
     .filter(
       ({ kind }: IAutoMovieMotionHumanPreparedContact): boolean =>
@@ -35,19 +45,19 @@ export function prepareReadHumanSupports(
         end,
         ...contact
       }: IAutoMovieMotionHumanPreparedContact): IWindow => ({
-        start,
+        start: at(start),
         // A terminal support stays open unless the action ends airborne.
-        end: end >= 1 ? Infinity : end,
+        end: end >= 1 ? Infinity : at(end),
         contact,
       }),
     );
   return (t: number): IAutoMovieMotionHumanEntryState.ISupport[] => {
     if (takeoff !== undefined && t >= takeoff) return [];
-    const ratio: number = Math.min(1, Math.max(0, (t - offset) / total));
+    const time: number = Math.max(offset, t);
     return windows
       .filter(
         (window: IWindow): boolean =>
-          window.start <= ratio && ratio < window.end,
+          window.start <= time && time < window.end,
       )
       .map(
         ({

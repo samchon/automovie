@@ -1,4 +1,4 @@
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
+import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanLegCrotchFillet,
@@ -21,7 +21,7 @@ export function humanLegCrotchRootStart(
 ): IAutoMovieHumanLimbRootStrip.IJet[] {
   const loop: IAutoMovieHumanLegCrotchFillet.ILoop = root.ring;
 
-  const smoother = AutoMovieEngineEnvelope.prepareSmoother();
+  const smoother: (u: number) => number = AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
   return loop.points.map(
     (
       p: AutoMovieVector3Tuple,

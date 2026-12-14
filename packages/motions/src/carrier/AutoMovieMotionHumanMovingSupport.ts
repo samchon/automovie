@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 
@@ -32,7 +31,11 @@ export namespace AutoMovieMotionHumanMovingSupport {
     /** Seconds from lead landing to trailing landing. */
     transfer: number;
 
-    /** Positive seconds on the destination before the action ends. */
+    /**
+     * Positive seconds on the destination before the action ends.
+     *
+     * @exclusiveMinimum 0
+     */
     settle: number;
   }
 
@@ -43,43 +46,46 @@ export namespace AutoMovieMotionHumanMovingSupport {
    * enter planted. The leading foot lands at `lead`, then the other lands
    * at the decisive `boarded`. The feet keep their destination plants
    * over `settle`. On one shared carrier, a cut to a standing ride opens
-   * after the transfer if both hands are free.
+   * after the transfer.
    *
    * @param context The entered stance, destinations and phase lengths.
-   * @returns The moving-support steps, live plants and optional rail grips.
-   * @throws {AutoMovieMotionHumanRefusal} For disordered landing times, a
+   * @returns The moving-support steps, live plants and optional rail grips,
+   *   or findings for disordered landing times, a
    *   nonpositive settle, unsupported entry, unreachable landing or rail grip.
    * @mechanics delegated
    */
   export function supportTransfer(
     context: IAutoMovieMotionHumanActionContext<ITransfer>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof movingSupportSupportTransfer> {
     return movingSupportSupportTransfer(context);
   }
 
   /**
    * Ride a moving deck while standing on both feet.
    *
-   * Enter with both soles already flat on the same deck and both hands free.
-   * The stand keeps the feet in the deck's frame and settles the pelvis over them.
-   * Stage a single rigid deck with its surface level at entry.
+   * Enter with both soles already flat on the same deck and neither hand
+   * bearing on a support; carried props in hand stay held and upper-body
+   * channels (`leftArm`, `rightArm`, `leftHand`, `rightHand`, `head`,
+   * `trunkTurn`) are yielded to overlays. The stand keeps the feet in the
+   * deck's frame and settles the pelvis over them. Stage a single rigid deck
+   * with its surface level at entry.
    *
    * `riding` marks entry on the carrier. `rideEnd` marks the authored end,
    * where a continuation under `rideMovingSupport` keeps the stance plant.
    * Skill and seed affect the shared standing sway and leave the cues fixed.
    *
    * @param context The standing occurrence and the carrier's scene subject.
-   * @returns The timed stance, both carrier plants and the continuation cut.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on `base` or `carrier` for
+   * @returns The timed stance, both carrier plants, upper-body yields and the
+   *   continuation cut, or `base` findings on `base` or `carrier` for
    *   an entry without both feet planted on the named prop. `parameter` on
    *   `duration` at zero or below, or on `sway` below zero. `affordance` on
-   *   `hands` when a hand enters holding or bearing on something.
+   *   `hands` when a hand enters bearing on a support.
    * @see AutoMovieMotionHumanBase.stand
    * @mechanics delegated
    */
   export function ride(
     context: IAutoMovieMotionHumanActionContext<IRide>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof movingSupportRide> {
     return movingSupportRide(context);
   }
 }

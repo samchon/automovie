@@ -1,6 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieAxisDirection,
+  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieViewAxis,
   IAutoMovieViewJointedPath,
@@ -8,6 +9,7 @@ import type {
 
 import { AutoMovieEngineAxisDirection } from "../../../geometry/AutoMovieEngineAxisDirection";
 import { AutoMovieEngineViewJointedPath } from "../../../geometry/AutoMovieEngineViewJointedPath";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 
 /**
  * Jointed axis: straight segments turning at each interior centre.
@@ -18,21 +20,18 @@ export function jointed(
   centres: readonly AutoMovieVector3Tuple[],
   halves: readonly number[],
   up: AutoMovieVector3Tuple,
-): IAutoMovieResult<IAutoMovieViewAxis.IAxis> {
-  const path: IAutoMovieResult<IAutoMovieViewJointedPath.IPath> =
+): IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError, null> {
+  const path: IAutoMovieResult<IAutoMovieViewJointedPath.IPath, IAutoMovieGeometryError, null> =
     AutoMovieEngineViewJointedPath.prepare(centres, halves);
   if (!path.success) return path;
   const { directions, turns }: IAutoMovieViewJointedPath.IPath = path.value;
   const upNorm: number = Math.hypot(...up);
   if (upNorm <= 0)
-    return { success: false, reason: "up is not a nonzero direction" };
+    return refuseGeometry("surface", "up is not a nonzero direction");
   const projected: IAutoMovieAxisDirection.IProjection =
     AutoMovieEngineAxisDirection.project(up, directions[0]!, upNorm);
   if (projected.normalNorm <= 1e-9 * projected.targetNorm)
-    return {
-      success: false,
-      reason: `up relative normal projection ${projected.normalNorm / projected.targetNorm} must exceed 1e-9 for direction conditioning`,
-    };
+    return refuseGeometry("surface", `up relative normal projection ${projected.normalNorm / projected.targetNorm} must exceed 1e-9 for direction conditioning`);
   const first: AutoMovieVector3Tuple = AutoMovieEngineAxisDirection.unit(
     projected.vector,
     projected.normalNorm,

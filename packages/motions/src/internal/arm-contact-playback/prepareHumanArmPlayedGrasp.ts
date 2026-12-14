@@ -9,6 +9,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
+import type { IHumanArmPlannedAtResult } from "../arm-pose-planning/IHumanArmPlannedAtResult";
 import { prepareFitHumanDigits } from "../body-kinematics/prepareFitHumanDigits";
 import { readHumanDigitBones } from "../hand-kinematics/readHumanDigitBones";
 import { HUMAN_ARM_PLAYED_FINGERS } from "./HUMAN_ARM_PLAYED_FINGERS";
@@ -36,6 +37,7 @@ import { prepareHumanArmPlayedDigits } from "./prepareHumanArmPlayedDigits";
  * A hand's finger state at one instant of the plan, in joint space.
  * Parameter body: The body.
  * Parameter side: The hand.
+ * Parameter fixed: A stationary base without the planned arms.
  * Returns: The reader of the hand's digit joints, clinical degrees, by bone, at
  * the instant's base pose, the planned arms left out, the instant's posture so
  * far, whose digit goals for this hand the state fits, and the arm at its
@@ -44,6 +46,7 @@ import { prepareHumanArmPlayedDigits } from "./prepareHumanArmPlayedDigits";
 export function prepareHumanArmPlayedGrasp(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
+  fixed?: Pick<IHumanArmPlannedAtResult, "posture" | "pose">,
 ): (
   pose: IAutoMoviePose,
   posture: IAutoMovieMotionHumanPosture,
@@ -52,6 +55,10 @@ export function prepareHumanArmPlayedGrasp(
   const own: ReturnType<typeof prepareHumanArmPlayedDigits> =
     prepareHumanArmPlayedDigits(side);
   const fingers: ReturnType<typeof prepareFingers> = prepareFingers(side);
+  if (fixed !== undefined && own(fixed.posture.digits) === undefined) {
+    const state: IAutoMovieMotionHumanPosture["joints"] = fingers(fixed.pose);
+    return (): IAutoMovieMotionHumanPosture["joints"] => state;
+  }
   const armed: ReturnType<typeof prepareArmed> = prepareArmed(side);
   const fit: ReturnType<typeof prepareFitHumanDigits> =
     prepareFitHumanDigits(body);

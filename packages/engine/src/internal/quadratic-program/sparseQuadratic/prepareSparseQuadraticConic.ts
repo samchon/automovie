@@ -54,10 +54,12 @@ export function prepareSparseQuadraticConic(
   const cIndex: readonly number[] = constraints.index;
   const columns: Int32Array = new Int32Array(n + 1);
   let total: number = 0;
+  let kept: number = 0;
   for (let column: number = 0; column < n; column++) {
     const end: number = cStart[column + 1]!;
     for (let at: number = cStart[column]!; at < end; at++) {
       const row: number = cIndex[at]!;
+      if (active[row] !== 0) kept++;
       if (upperRows[row] !== -1) total++;
       if (lowerRows[row] !== -1) total++;
     }
@@ -65,6 +67,11 @@ export function prepareSparseQuadraticConic(
   }
   const rows: Int32Array = new Int32Array(total);
   const sources: Int32Array = new Int32Array(total);
+  // Clarabel.rs b6aa042, default/presolver.rs::reduce_A_b selects the
+  // rows with finite sides. Keep each source slot once, even for a box.
+  const retained: Int32Array | undefined =
+    kept === cIndex.length ? undefined : new Int32Array(kept);
+  let slot: number = 0;
   let cursor: number = 0;
   for (let column: number = 0; column < n; column++) {
     const end: number = cStart[column + 1]!;
@@ -72,6 +79,7 @@ export function prepareSparseQuadraticConic(
       const row: number = cIndex[at]!;
       const upper: number = upperRows[row]!;
       const lower: number = lowerRows[row]!;
+      if (retained !== undefined && active[row] !== 0) retained[slot++] = at;
       if (upper !== -1) {
         rows[cursor] = upper;
         sources[cursor++] = at;
@@ -105,6 +113,7 @@ export function prepareSparseQuadraticConic(
     active,
     data,
     sources,
+    retained,
     factor: prepareKktFactor(data),
   };
 }

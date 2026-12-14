@@ -1,6 +1,6 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRope,
 } from "@automovie/interface";
 
@@ -8,9 +8,10 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { ropeSwing } from "../human-reaction/fall/stunt-fall-pose/ropeSwing";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { upright as ropeSupportUpright } from "../rope/rope-support/upright";
-import { planHumanAction } from "./planHumanAction";
 import { prepareHumanPlan } from "./prepareHumanPlan";
+import { readHumanActionPlan } from "./readHumanActionPlan";
 
 /**
  * Prepare a rope crossing by its kind: a climb or a descent of an upright rope, a
@@ -22,27 +23,50 @@ import { prepareHumanPlan } from "./prepareHumanPlan";
  */
 export function planRope(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRope.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanRope.IParams = context.params;
   switch (p.kind) {
     case "climb":
     case "descend":
       return ropeSupportUpright(context, p);
-    case "traverse":
-      return AutoMovieMotionHumanAuthoring.prepare(context, {
-        ...AutoMovieMotionHumanBase.prepareRopeTraverse(context, p),
+    case "traverse": {
+      const course = AutoMovieMotionHumanBase.prepareRopeTraverse(context, p);
+      const placed = course.value;
+      if (placed === null) return noHumanMotionValue(course);
+      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases: placed.phases,
+        base: { ...course, value: placed.base },
         yields: [],
         parts: [],
       });
+    }
     case "swing": {
-      const plan = ropeSwing(context, p);
-      const phases = AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [{ name: "swing", length: plan.end, fixed: true, event: false }],
-      });
-      return AutoMovieMotionHumanAuthoring.prepare(context, {
+      const planned: ReturnType<typeof ropeSwing> = ropeSwing(context, p);
+      if (!planned.success) return planned;
+      const plan: typeof planned.value = planned.value;
+      const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"swing">> = AutoMovieMotionHumanPhases.sequenceResult(
+        context,
+        {
+          phases: [
+            { name: "swing", length: plan.end, fixed: true, event: false },
+          ],
+        },
+      );
+      if (!clock.success) return { ...clock, warnings: [...(planned.warnings ?? []), ...(clock.warnings ?? [])] };
+      const placed: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(
+        plan,
+        context,
+      );
+      const warnings: readonly IAutoMovieMotionError[] = [
+        ...(planned.warnings ?? []),
+        ...(clock.warnings ?? []),
+        ...(placed.warnings ?? []),
+      ];
+      if (placed.value === null) return { ...noHumanMotionValue(placed), warnings };
+      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
         yields: plan.yields ?? [],
-        phases,
-        base: prepareHumanPlan(planHumanAction(plan, context)),
+        phases: clock.value,
+        base: { ...placed, value: prepareHumanPlan(placed.value), warnings },
         parts: [],
       });
     }

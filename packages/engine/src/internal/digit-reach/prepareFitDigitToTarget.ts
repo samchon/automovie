@@ -13,12 +13,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareResolveHumanoidSurfacePointNormal } from "../humanoid-surfaces/prepareResolveHumanoidSurfacePointNormal";
+import { prepareResolveHumanoidSurfaceNormal } from "../humanoid-surfaces/prepareResolveHumanoidSurfaceNormal";
+import { prepareResolveHumanoidSurfacePoint } from "../humanoid-surfaces/prepareResolveHumanoidSurfacePoint";
 import type { IClamp } from "../joint-rom/IClamp";
 import { ROM_TOLERANCE } from "../joint-rom/ROM_TOLERANCE";
 import { prepareConstraintClamp } from "../joint-rom/prepareConstraintClamp";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
-import type { IDigitTaskDescentReading } from "../kinematics/digit-fit/IDigitTaskDescentReading";
 import type { IDigitTaskDescentResult } from "../kinematics/digit-fit/IDigitTaskDescentResult";
 import { prepareDescendDigitTasks } from "../kinematics/digit-fit/prepareDescendDigitTasks";
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
@@ -92,7 +92,8 @@ export function prepareFitDigitToTarget(
         claimed[index] !== true &&
         (constraint?.swingDeg ?? null) === null &&
         (constraint?.swingTwist ?? null) === null &&
-        (constraint?.abductionFlexed ?? null) === null;
+        (constraint?.abductionFlexed ?? null) === null &&
+        (constraint?.twistFlexed ?? null) === null;
       claimed[index] = true;
       const from: number = variables.length;
       for (const axis of DIGIT_AXES)
@@ -176,10 +177,10 @@ export function prepareFitDigitToTarget(
             : (v.link === 2 ? 1 : v.link === 1 ? -coupling : 0) *
               couplingScale,
         );
-  const placeEffector: ReturnType<
-    typeof prepareResolveHumanoidSurfacePointNormal
-  > =
-    prepareResolveHumanoidSurfacePointNormal(effector);
+  const pointOf: ReturnType<typeof prepareResolveHumanoidSurfacePoint> =
+    prepareResolveHumanoidSurfacePoint(effector);
+  const normalOf: ReturnType<typeof prepareResolveHumanoidSurfaceNormal> =
+    prepareResolveHumanoidSurfaceNormal(effector);
 
   const varCount: number = variables.length;
   const linkCount: number = links.length;
@@ -251,18 +252,16 @@ export function prepareFitDigitToTarget(
     const distal: number = list[2]!.flexion ?? 0;
     return (distal - coupling! * middle) * couplingScale;
   }
+  function projectCoordinate(i: number, value: number): number {
+    if (rangeHasBound[i] === 0) return value;
+    const min: number = rangeMin[i]!;
+    const max: number = rangeMax[i]!;
+    return value < min ? min : value > max ? max : value;
+  }
   function project(x: readonly number[]): number[] {
     if (axesOf === undefined) return values(joints(x));
     const out: number[] = new Array<number>(varCount);
-    for (let i: number = 0; i < varCount; ++i) {
-      const value: number = x[i]!;
-      if (rangeHasBound[i] === 0) out[i] = value;
-      else {
-        const min: number = rangeMin[i]!;
-        const max: number = rangeMax[i]!;
-        out[i] = value < min ? min : value > max ? max : value;
-      }
-    }
+    for (let i: number = 0; i < varCount; ++i) out[i] = projectCoordinate(i, x[i]!);
     return out;
   }
 
@@ -350,12 +349,16 @@ export function prepareFitDigitToTarget(
         ? indexResolvedBones(raw!({ ...posed, joints: [...others, ...list] }))
         : baseline.resolveMap(list);
     }
-    function place(frames: IAutoMovieResolvedBones): IDigitFrame {
+    function boneOf(frames: IAutoMovieResolvedBones): IAutoMovieResolvedBone {
       const resolved: IAutoMovieResolvedBone | undefined =
         frames[effectorIndex];
       if (resolved === undefined)
         throw new Error(`A digit fit cannot resolve ${effector.bone}`);
-      return placeEffector(resolved);
+      return resolved;
+    }
+    function place(frames: IAutoMovieResolvedBones): IDigitFrame {
+      const bone: IAutoMovieResolvedBone = boneOf(frames);
+      return { point: pointOf(bone), normal: normalOf(bone) };
     }
 
     // The primary residual, metres: where the effector is less the target.
@@ -384,9 +387,9 @@ export function prepareFitDigitToTarget(
       return normalRows(subtract(direction, targetNormal!));
     }
     function tasks(
-      frame: IDigitFrame,
+      frame: Pick<IDigitFrame, "point"> & Partial<Pick<IDigitFrame, "normal">>,
       list: readonly IAutoMovieJointPose[],
-    ): IDigitTaskDescentReading {
+    ): IAutoMovieFitDigitDescent.IReading {
       const off: IAutoMovieVector3 = subtract(frame.point, target);
       const along: number =
         face === undefined ? 0 : dot(off, face);
@@ -395,22 +398,26 @@ export function prepareFitDigitToTarget(
         const within: IAutoMovieVector3 = addScaled(off, face, -along);
         secondary.push(within.x, within.y, within.z);
       } else if (targetNormal !== undefined)
-        secondary.push(...facingResidual(frame.normal));
+        secondary.push(...facingResidual(frame.normal!));
       if (coupling !== null) secondary.push(couplingResidual(list));
       return {
         primary:
           face === undefined
             ? [off.x, off.y, off.z]
-            : [along, ...facingResidual(frame.normal)],
+            : [along, ...facingResidual(frame.normal!)],
         secondary,
       };
     }
-    function read(x: readonly number[]): IDigitTaskDescentReading {
+    function read(x: readonly number[]): IAutoMovieFitDigitDescent.IReading {
       const list: IAutoMovieJointPose[] =
         axesOf !== undefined ? fillScratchJoints(x) : joints(x);
       const frames: IAutoMovieResolvedBones = resolve(list);
-      const frame: IDigitFrame = place(frames);
-      const reading: IDigitTaskDescentReading = tasks(frame, list);
+      // A point-only descent consumes the normal just once, on output.
+      const frame: Pick<IDigitFrame, "point"> & Partial<Pick<IDigitFrame, "normal">> =
+        targetNormal === undefined
+          ? { point: pointOf(boneOf(frames)) }
+          : place(frames);
+      const reading: IAutoMovieFitDigitDescent.IReading = tasks(frame, list);
       if (axesOf !== undefined && pointColumns !== undefined)
         reading.jacobian = (): number[][] =>
           jacobian(axesOf, list, frames, frame);
@@ -420,7 +427,7 @@ export function prepareFitDigitToTarget(
       readAxes: readonly IDigitAxisReader[],
       list: readonly IAutoMovieJointPose[],
       frames: IAutoMovieResolvedBones,
-      frame: IDigitFrame,
+      frame: Pick<IDigitFrame, "point"> & Partial<Pick<IDigitFrame, "normal">>,
     ): number[][] {
       const colCount: number = readAxes.length;
       const axes: IJacobianVariable[] = new Array<IJacobianVariable>(colCount);
@@ -428,7 +435,7 @@ export function prepareFitDigitToTarget(
         axes[i] = readAxes[i]!(list, frames);
       const points: IAutoMovieVector3[] = pointColumns!(axes, frame.point);
       const directions: IAutoMovieVector3[] | undefined =
-        normalScale === 0 ? undefined : directionColumns!(axes, frame.normal);
+        normalScale === 0 ? undefined : directionColumns!(axes, frame.normal!);
       const baseRows: number =
         targetNormal === undefined ? 3 : face !== undefined ? 7 : 6;
       const totalRows: number =
@@ -511,6 +518,7 @@ export function prepareFitDigitToTarget(
         read,
         tolerance,
         secondaryAfterPrimary: face !== undefined,
+        ...(axesOf === undefined ? {} : { projectCoordinate }),
       });
     }
 
@@ -548,7 +556,7 @@ export function prepareFitDigitToTarget(
       function consider(candidate: number[]): void {
         const list: IAutoMovieJointPose[] = joints(candidate);
         const frame: IDigitFrame = place(resolve(list));
-        const reading: IDigitTaskDescentReading = tasks(frame, list);
+        const reading: IAutoMovieFitDigitDescent.IReading = tasks(frame, list);
         const primary: number = Math.hypot(...reading.primary);
         const other: number = Math.hypot(...reading.secondary);
         const improves: boolean =

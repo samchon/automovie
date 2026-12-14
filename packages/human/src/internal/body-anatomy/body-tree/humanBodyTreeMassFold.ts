@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanBodyTree,
   IAutoMovieHumanMassSource,
   IAutoMovieHumanNamedSource,
@@ -7,6 +8,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { humanMassDiagnostics } from "../mass-part/humanMassDiagnostics";
 import { humanMassSourceSeed } from "../mass-source/humanMassSourceSeed";
 
 /**
@@ -40,15 +42,19 @@ export function humanBodyTreeMassFold(
       detail =
         "The actual mass original or its consumed parent connection is unavailable";
     else {
-      const seed: IAutoMovieResult<IAutoMovieHumanMassSource.ISeed> =
+      const seed: IAutoMovieResult<IAutoMovieHumanMassSource.ISeed, IAutoMovieGeometryError, null> =
         humanMassSourceSeed(source.part, source.massConnection);
-      if (seed.success)
-        return {
-          ...fold,
-          hostFace: seed.value.owner,
-          sourceSeed: seed.value,
-        };
-      detail = seed.reason;
+      diagnostics.push(...humanMassDiagnostics(
+        `fold.${fold.partFace}`,
+        "parent source seed",
+        seed,
+      ));
+      if (!seed.success) return null;
+      return {
+        ...fold,
+        hostFace: seed.value.owner,
+        sourceSeed: seed.value,
+      };
     }
   } catch (error: unknown) {
     detail = error instanceof Error ? error.message : String(error);

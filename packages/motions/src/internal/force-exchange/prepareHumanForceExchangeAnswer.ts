@@ -5,19 +5,21 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSustainedForce,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { prepareHumanTrunkPoseAbout } from "../trunk-pose/prepareHumanTrunkPoseAbout";
 import type { IHumanForceExchangeAnswer } from "./IHumanForceExchangeAnswer";
 import type { IHumanForceExchangeStance } from "./IHumanForceExchangeStance";
@@ -40,7 +42,7 @@ export function prepareHumanForceExchangeAnswer(
   context: IAutoMovieMotionHumanActionContext,
   start: number,
   stated?: IAutoMovieMotionHumanForce.Outcome,
-): IHumanForceExchangeAnswer {
+): IAutoMovieResult<IHumanForceExchangeAnswer, IAutoMovieMotionError, null> {
   const body: IAutoMovieMotionHumanBody = context.body;
 
   // The pull: the sustained forces open at the start, or the first to open
@@ -72,14 +74,14 @@ export function prepareHumanForceExchangeAnswer(
   );
   const force: number = Math.hypot(sum.x, sum.z);
   if (open.length === 0 || force <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "outcome",
       value: stated ?? null,
       feasible: null,
       reason: `an answer to a pull needs a sustained force on ${context.subject}, and none acts from ${start.toFixed(3)} s on`,
       fix: "give the pull as a sustained force on the performer (`AutoMovieMotionHumanForce.pull` on the partner's act, or the scene's forces)",
-    });
+    }], start);
   const direction: IAutoMovieVector3 = {
     x: sum.x / force,
     y: 0,
@@ -213,7 +215,7 @@ export function prepareHumanForceExchangeAnswer(
     stated ?? (resists ? "resist" : "drawn");
   if (outcome === "resist") {
     if (!resists)
-      throw new AutoMovieMotionHumanRefusal({
+      return humanValidationFailure(context, [{
         kind: "parameter",
         axis: "outcome",
         value: outcome,
@@ -225,7 +227,7 @@ export function prepareHumanForceExchangeAnswer(
         },
         reason: `a pull of ${force.toFixed(0)} N at ${grip.toFixed(2)} m moves the centre of pressure ${shift.toFixed(3)} m, past the base ${behind.toFixed(3)} m behind`,
         fix: "pull with less force, or let the body be drawn",
-      });
+      }], start);
     const lean: (
       posture: IAutoMovieMotionHumanPosture,
       offset: number,
@@ -234,21 +236,24 @@ export function prepareHumanForceExchangeAnswer(
       typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
     > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return {
-      outcome,
-      onset: opened,
-      braced: opened + 1 / w,
-      broken: Number.POSITIVE_INFINITY,
-      force,
-      direction,
-      grip,
-      span,
-      stance,
-      speed: 0,
-      move: (posture, t) =>
-        lean(
-          posture,
-          shift * share(Math.min(1, Math.max(0, (t - opened) * w))),
-        ),
+      success: true,
+      value: {
+        outcome,
+        onset: opened,
+        braced: opened + 1 / w,
+        broken: Number.POSITIVE_INFINITY,
+        force,
+        direction,
+        grip,
+        span,
+        stance,
+        speed: 0,
+        move: (posture, t) =>
+          lean(
+            posture,
+            shift * share(Math.min(1, Math.max(0, (t - opened) * w))),
+          ),
+      },
     };
   }
 
@@ -256,7 +261,7 @@ export function prepareHumanForceExchangeAnswer(
   const ahead: number = edge(direction);
   const broken: number = Math.log1p((ahead * mass * w * w) / force) / w;
   if (!(broken <= span))
-    throw new AutoMovieMotionHumanRefusal({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "outcome",
       value: outcome,
@@ -271,7 +276,7 @@ export function prepareHumanForceExchangeAnswer(
       },
       reason: `a pull of ${force.toFixed(0)} N for ${span.toFixed(3)} s breaks the base only after ${broken.toFixed(3)} s`,
       fix: "pull harder or for longer, or let the body resist",
-    });
+    }], start);
   const drawn: ReturnType<typeof prepareHumanForceExchangeDrawn> =
     prepareHumanForceExchangeDrawn({ mass, frequency: w, force });
   // The farthest state: the pull's at the break, where the read stops.
@@ -284,17 +289,20 @@ export function prepareHumanForceExchangeAnswer(
     last.offset !== 0,
   );
   return {
-    outcome,
-    onset: opened,
-    braced: opened + 1 / w,
-    broken: opened + broken,
-    force,
-    direction,
-    grip,
-    span,
-    stance,
-    speed: last.speed,
-    move: (posture, t) =>
-      draw(posture, drawn(Math.min(broken, t - opened)).offset),
+    success: true,
+    value: {
+      outcome,
+      onset: opened,
+      braced: opened + 1 / w,
+      broken: opened + broken,
+      force,
+      direction,
+      grip,
+      span,
+      stance,
+      speed: last.speed,
+      move: (posture, t) =>
+        draw(posture, drawn(Math.min(broken, t - opened)).offset),
+    },
   };
 }

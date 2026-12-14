@@ -4,6 +4,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -31,6 +32,7 @@ import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
  * Parameter body: The unchanged body that owns the anatomical sockets.
  * Parameter socket: The sole socket each floor foot holds through its window; the
  * lower of its heel and ball at the key before when absent.
+ * Parameter demand: Chains actually held across one or more intervals.
  * Returns: By the solved departure and arrival postures and the hands and feet
  * present at both keys with their resolved contact targets, the world key frames
  * and the rotation pivot in the end-bone frame.
@@ -38,35 +40,30 @@ import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 export function prepareSupportHeldFrames(
   body: IAutoMovieMotionHumanBody,
   socket?: PrepareSupportHeldFramesSocket,
+  demand?: ReadonlySet<AutoMovieHumanLimb>,
 ): (
   a: IAutoMovieMotionHumanPosture,
   b: IAutoMovieMotionHumanPosture,
   limbs: readonly IPrepareSupportHeldFramesHeld[],
 ) => IPrepareSupportHeldFramesHeldFrames[] {
+  if (demand?.size === 0) return (): IPrepareSupportHeldFramesHeldFrames[] => [];
   const form: SupportContactForm = prepareSupportContactForm(body, false);
   // A held foot's heel and ball sockets, which ride the foot bone itself.
-  const leftHeel: SurfacePoint =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
-      body.surfaces.sockets.heelLeft,
-    );
-  const leftBall: SurfacePoint =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
-      body.surfaces.sockets.ballLeft,
-    );
-  const rightHeel: SurfacePoint =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
-      body.surfaces.sockets.heelRight,
-    );
-  const rightBall: SurfacePoint =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
-      body.surfaces.sockets.ballRight,
-    );
-  const seed = {
-    leftArm: prepareSupportLimbSeed(body, "leftArm"),
-    rightArm: prepareSupportLimbSeed(body, "rightArm"),
-    leftLeg: prepareSupportLimbSeed(body, "leftLeg"),
-    rightLeg: prepareSupportLimbSeed(body, "rightLeg"),
-  };
+  const seed: Partial<Record<AutoMovieHumanLimb, ReturnType<typeof prepareSupportLimbSeed>>> = {};
+  const feet: Partial<Record<AutoMovieHumanLimb, { heel: SurfacePoint; ball: SurfacePoint }>> = {};
+  for (const limb of demand ?? (["leftArm", "rightArm", "leftLeg", "rightLeg"] as const)) {
+    seed[limb] = prepareSupportLimbSeed(body, limb);
+    if (limb !== "leftLeg" && limb !== "rightLeg") continue;
+    const left: boolean = limb === "leftLeg";
+    feet[limb] = {
+      heel: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+        left ? body.surfaces.sockets.heelLeft : body.surfaces.sockets.heelRight,
+      ),
+      ball: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+        left ? body.surfaces.sockets.ballLeft : body.surfaces.sockets.ballRight,
+      ),
+    };
+  }
   return (a, b, limbs) => {
     if (limbs.length === 0) return [];
     const holds: readonly IHold[] = limbs.map(
@@ -112,7 +109,7 @@ export function prepareSupportHeldFrames(
             { ...after[limb.middleAt]!.worldPosition },
           ],
           reference: [limb.reference(a), limb.reference(b)],
-          seed: seed[limb.limb](departed, arrived),
+          seed: seed[limb.limb]!(departed, arrived),
         };
         if (target === undefined && !limb.foot) return held0;
 
@@ -121,9 +118,6 @@ export function prepareSupportHeldFrames(
         let pivot: IAutoMovieVector3;
         if (target !== undefined) pivot = target.world(before);
         else {
-          const left: boolean = limb.limb === "leftLeg";
-          const heel: IAutoMovieVector3 = (left ? leftHeel : rightHeel)(a0);
-          const ball: IAutoMovieVector3 = (left ? leftBall : rightBall)(a0);
           // The socket the foot holds through its whole window, so every
           // interval of the window turns it about the same point.
           const named: ReturnType<PrepareSupportHeldFramesSocket> = socket?.(
@@ -131,12 +125,15 @@ export function prepareSupportHeldFrames(
           );
           pivot =
             named === "heel"
-              ? heel
+              ? feet[limb.limb]!.heel(a0)
               : named === "ball"
-                ? ball
-                : heel.y <= ball.y
-                  ? heel
-                  : ball;
+                ? feet[limb.limb]!.ball(a0)
+                : lowerSocket();
+          function lowerSocket(): IAutoMovieVector3 {
+            const heel: IAutoMovieVector3 = feet[limb.limb]!.heel(a0);
+            const ball: IAutoMovieVector3 = feet[limb.limb]!.ball(a0);
+            return heel.y <= ball.y ? heel : ball;
+          }
         }
         const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.inverse(a0.worldRotation),

@@ -72,6 +72,7 @@ const rootStars = new Set(
     return specifier?.startsWith("./") ? [specifier.slice(2)] : [];
   }),
 );
+const validatingFactories = new Map();
 
 function exportedNames(entryPath, visiting = new Set()) {
   const normalized = path.resolve(entryPath);
@@ -136,10 +137,38 @@ function exportedNames(entryPath, visiting = new Set()) {
           ts.isEnumDeclaration(statement) ||
           ts.isModuleDeclaration(statement)) &&
         statement.name !== undefined
-      ) append(statement.name.text);
+      ) {
+        append(statement.name.text);
+        if (ts.isModuleDeclaration(statement)) recordValidatingFactories(source, statement);
+      }
     }
   }
   return names;
+}
+
+function recordValidatingFactories(source, owner) {
+  if (owner.body === undefined || !ts.isModuleBlock(owner.body)) return;
+  // A namespace can name its construction result before or after the factory.
+  const aliases = new Map();
+  for (const declaration of owner.body.statements)
+    if (ts.isTypeAliasDeclaration(declaration) && ts.isTypeReferenceNode(declaration.type))
+      aliases.set(declaration.name.text, declaration.type.typeName.getText(source));
+  for (const declaration of owner.body.statements) {
+    if (!ts.isFunctionDeclaration(declaration) || declaration.name === undefined ||
+        !declaration.name.text.startsWith("create") ||
+        !declaration.modifiers?.some((item) => item.kind === ts.SyntaxKind.ExportKeyword) ||
+        declaration.type === undefined || !ts.isTypeReferenceNode(declaration.type)) continue;
+    let result = declaration.type.typeName.getText(source);
+    for (let depth = 0; aliases.has(result); depth++) {
+      if (depth === aliases.size)
+        throw new Error(`Circular result alias in ${owner.name.text}.${declaration.name.text}`);
+      result = aliases.get(result);
+    }
+    if (result !== "AutoMovieArchetype.IConstruction" && result !== "AutoMovieArchetype.IAdmission" && result !== "IAutoMovieResult") continue;
+    const methods = validatingFactories.get(owner.name.text) ?? new Set();
+    methods.add(declaration.name.text);
+    validatingFactories.set(owner.name.text, methods);
+  }
 }
 
 const families = [];
@@ -153,6 +182,7 @@ for (const [route, target] of Object.entries(publishedExports)) {
 }
 if (families.length === 0)
   throw new Error("No published archetype family entrypoints intersect root topic exports.");
+const familyExports = new Set(families.flatMap(([, names]) => names));
 
 // The output is written in its formatted shape: an identifier key stays bare
 // as `quoteProps: "as-needed"` prints it, and every array breaks one name per
@@ -167,6 +197,15 @@ const body = [
   ...families.flatMap(([group, names]) => [
     `  ${IDENTIFIER.test(group) ? group : JSON.stringify(group)}: [`,
     ...names.map((name) => `    ${JSON.stringify(name)},`),
+    "  ],",
+  ]),
+  "} as const;",
+  "",
+  "/** Public construction methods with a typed result. */",
+  "export const ARCHETYPE_VALIDATING_FACTORIES = {",
+  ...[...validatingFactories.keys()].filter((owner) => familyExports.has(owner)).sort().flatMap((owner) => [
+    `  ${owner}: [`,
+    ...[...validatingFactories.get(owner)].sort().map((method) => `    ${JSON.stringify(method)},`),
     "  ],",
   ]),
   "} as const;",

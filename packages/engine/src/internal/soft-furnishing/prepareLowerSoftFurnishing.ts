@@ -1,12 +1,12 @@
 import type {
   AutoMovieSoftAnalysisStatus,
+  IAutoMovieConstraintValidation,
   IAutoMovieLowerSoftFurnishing,
   IAutoMovieSoftAnalysis,
   IAutoMovieSoftBodyState,
   IAutoMovieSoftBodySurface,
   IAutoMovieSoftFurnishingFrame,
   IAutoMovieSoftNamedState,
-  IAutoMovieValidation,
 } from "@automovie/interface";
 
 import { prepareSimulateSoftBody } from "../soft-body-solver/prepareSimulateSoftBody";
@@ -62,7 +62,9 @@ export function prepareLowerSoftFurnishing(
     return stateless(
       `soft furnishing "${furnishing.id}" draws soft body "${furnishing.domain}", not the supplied "${domain.id}"`,
     );
-  const validation: IAutoMovieValidation = validateSoftBodyDomain({ domain });
+  const validation: IAutoMovieConstraintValidation = validateSoftBodyDomain({
+    domain,
+  });
   if (validation.success === false)
     return stateless(
       `soft body "${domain.id}" did not validate, so no state was computed`,

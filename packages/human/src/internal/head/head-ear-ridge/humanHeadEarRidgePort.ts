@@ -11,6 +11,9 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { humanCalibratedSection } from "../../result/humanCalibratedSection";
+import { humanResultReason } from "../../result/humanResultReason";
+
 /**
  * Publish one complete regular fork from the identical authored ridge.
  *
@@ -37,18 +40,18 @@ export function humanHeadEarRidgePort(
     throw new Error(`Ear ridge ${owner.name} has no original port ${site}`);
   const admitted: IAutoMovieLoftViewSource.IResult | null =
     AutoMovieEngineLoftViewSource.create(owner);
-  if (admitted === null || admitted.source === null)
+  if (admitted === null || !admitted.success)
     throw new Error(
       `Ear ridge ${owner.name} has no admitted original port field`,
     );
   const inputsResult = AutoMovieEngineLoftViewRead.values(
-    admitted.source,
+    admitted.value,
     knot.station,
   );
   if (!inputsResult.success)
-    throw new Error(`Ear port ${site}: ${inputsResult.reason}`);
+    throw new Error(`Ear port ${site}: ${humanResultReason(inputsResult)}`);
   const inputs = inputsResult.value;
-  const jets = AutoMovieEngineLoftViewRead.jets(admitted.source, knot.station);
+  const jets = AutoMovieEngineLoftViewRead.jets(admitted.value, knot.station);
   const coordinate: IAutoMovieViewOutline.IReading[] = owner.coordinates.map(
     (
       outline: IAutoMovieViewOutline.IOutline,
@@ -65,10 +68,10 @@ export function humanHeadEarRidgePort(
     site,
     owner,
     station: knot.station,
-    source: admitted.source,
+    source: admitted.value,
     inputs,
     jets: !jets.success ? null : jets.value,
-    jetFailure: !jets.success ? jets.reason : null,
+    jetFailure: !jets.success ? humanResultReason(jets) : null,
     frame: owner.axis.at(knot.station),
     originJet: [
       coordinate.map(
@@ -80,6 +83,6 @@ export function humanHeadEarRidgePort(
           reading.stationJet![1],
       ) as [number, number, number],
     ],
-    phase: AutoMovieEngineLoftSectionNative.phase(inputs),
+    phase: humanCalibratedSection(AutoMovieEngineLoftSectionNative.phase(inputs)),
   };
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
+import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
@@ -74,6 +74,14 @@ export function synthesizeHumanAuricleSuperiorTilt(
       `auricle superior tilt requires a valid base loft surface: ${loft.diagnostics.map((d: { detail: string }): string => d.detail).join("; ")}`,
     );
   }
+  function samplePoint(s: number, phi: number): readonly [number, number, number] {
+    const sampled = surface!.jet(s, phi);
+    if (!sampled.success)
+      throw new Error(
+        `auricle superior tilt failed to sample base loft at (${s}, ${phi}): ${sampled.errors.map((e) => e.reason).join("; ")}`,
+      );
+    return sampled.value.p;
+  }
 
   // Sample root lateral depth at `rootStationMm` and vertical bounds over the
   // free pinna window `[entryStartStationMm, exitStartStationMm]`.
@@ -83,12 +91,12 @@ export function synthesizeHumanAuricleSuperiorTilt(
   let maxY: number = -Infinity;
   for (let c: number = 0; c < period; ++c) {
     const phi: number = -Math.PI + ((c - 1) / period) * 2 * Math.PI;
-    lateralRoot[c] = lateralOf(surface.jet(sStart, phi).p);
+    lateralRoot[c] = lateralOf(samplePoint(sStart, phi));
     for (let k: number = 0; k <= scanSteps; ++k) {
       const s: number =
         tilt.entryStartStationMm +
         (k / scanSteps) * (tilt.exitStartStationMm - tilt.entryStartStationMm);
-      const y: number = surface.jet(s, phi).p[1];
+      const y: number = samplePoint(s, phi)[1];
       if (y < minY) minY = y;
       if (y > maxY) maxY = y;
     }
@@ -115,7 +123,7 @@ export function synthesizeHumanAuricleSuperiorTilt(
       const s: number =
         tilt.entryStartStationMm +
         (k / scanSteps) * (tilt.exitStartStationMm - tilt.entryStartStationMm);
-      const p: readonly [number, number, number] = surface.jet(s, phi).p;
+      const p: readonly [number, number, number] = samplePoint(s, phi);
       const lat: number = lateralOf(p);
       if (Math.abs(p[1] - yTragus) <= tragusHalfBand && p[0] > tragusX) {
         tragusX = p[0];
@@ -136,7 +144,7 @@ export function synthesizeHumanAuricleSuperiorTilt(
   }
 
   const smoother: (t: number) => number =
-    AutoMovieEngineEnvelope.prepareSmoother();
+    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
   const entrySpan: number = tilt.entryEndStationMm - tilt.entryStartStationMm;
   const exitSpan: number = tilt.exitEndStationMm - tilt.exitStartStationMm;
 
@@ -151,7 +159,7 @@ export function synthesizeHumanAuricleSuperiorTilt(
 
     for (let c: number = 0; c < period; ++c) {
       const phi: number = -Math.PI + ((c - 1) / period) * 2 * Math.PI;
-      const p: readonly [number, number, number] = surface.jet(s, phi).p;
+      const p: readonly [number, number, number] = samplePoint(s, phi);
       const uy: number = Math.max(
         0,
         Math.min(1, (p[1] - yTragus) / superiorSpan),

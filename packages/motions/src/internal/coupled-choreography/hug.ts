@@ -9,8 +9,8 @@ import type { HumanMutualPairRole } from "./HumanMutualPairRole";
  * A criss-cross hug between closely staged, facing partners with their heads
  * offset. Each right arm reaches around the partner's shoulder to the upper
  * back and each left arm around the waist to the lower back. Each performer's
- * hands share a hold and return to their entry poses. Use with
- * `AutoMovieMotionHumanChain.mutual` and the `one` and `other` chains. The touch law fits the
+ * hands share a hold and return to their entry poses. Pass each role's playing and
+ * chain to `AutoMovieMotionHumanChain.together`. The touch law fits the
  * arms to the staged bodies and may refuse an unreachable or obstructed reach.
  *
  * Dueren et al. (2021, Fig. 2) studied the criss-cross arm placement and used

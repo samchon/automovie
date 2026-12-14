@@ -21,9 +21,12 @@ export interface IProps {
   lowered(t: number): IAutoMovieMotionHumanPosture;
 
   /**
-   * The displayed pose the sit is entered with, whose arms hang.
+   * The displayed pose the sit is entered with.
    */
   entry: IAutoMoviePose;
+
+  /** Whether the shoulder girdle leaves an active pose during lowering. */
+  releasing: boolean;
 
   /**
    * Whether a hand has an armrest.

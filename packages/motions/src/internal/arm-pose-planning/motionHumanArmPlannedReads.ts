@@ -17,13 +17,14 @@ import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAng
 import { prepareAimHumanArms } from "../arm-targeting/prepareAimHumanArms";
 import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import type { IHumanArmPlanConstants } from "./IHumanArmPlanConstants";
 import type { IHumanArmPlannedAtResult } from "./IHumanArmPlannedAtResult";
 import type { IHumanArmPlannedInstant } from "./IHumanArmPlannedInstant";
 import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";
 import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";
 import type { IHumanArmPlannedReadsArm } from "./IHumanArmPlannedReadsArm";
 import type { IHumanArmPlannedReadsScope } from "./IHumanArmPlannedReadsScope";
-import { prepareFitHumanLimb } from "./prepareFitHumanLimb";
+import { prepareProjectHumanLimb } from "./prepareProjectHumanLimb";
 
 /**
  * The readings of an arms' plan (`AutoMovieMotionHumanArmPlanned.planned`),
@@ -73,32 +74,62 @@ export function motionHumanArmPlannedReads(
   // the plan perceives it, each read once however often the plan and its
   // refinement ask (each arm's goals by aimHumanArms, with the posture).
   const read: IHumanArmPlannedReadEntry[] = scope.known ?? [];
+  const indexed: Map<number, IHumanArmPlannedReadEntry> =
+    prepared.index ?? new Map(read.map((entry) => [entry.time, entry]));
+  const fixed: Pick<IHumanArmPlannedAtResult, "posture" | "pose"> | undefined =
+    prepared.prefix === undefined
+      ? undefined
+      : {
+          posture: prepared.prefix,
+          pose: read[0]?.pose ?? resolve(without(prepared.prefix)).pose,
+        };
+  // Within one planning call, stationary bases from callers that do not pass
+  // `prepared.prefix` (gestures, wardrobe, footwear, blade, operations) return
+  // numerically identical stripped postures across knots. Reuse the resolved pose
+  // by exact value equality (discarded on return, law-design.md).
+  let lastStripped: IAutoMovieMotionHumanPosture | undefined;
+  let lastPose: IAutoMoviePose | undefined;
   const instants: IHumanArmPlannedInstant[] = [];
+  const byTime: Map<number, IHumanArmPlannedInstant> = new Map();
   function instant(t: number): IHumanArmPlannedInstant {
-    const known: IHumanArmPlannedInstant | undefined = instants.find(
-      ({ time }: IHumanArmPlannedInstant): boolean => time === t,
-    );
+    const known: IHumanArmPlannedInstant | undefined = byTime.get(t);
     if (known !== undefined) return known;
     const made: IHumanArmPlannedInstant = { time: t, fits: [] };
     instants.push(made);
+    byTime.set(t, made);
     return made;
   }
   // Refinement and family trials can request bases in any order. The prefix
   // posture owns its branch at the requested time. The hold then continues
   // its own fitted arms in chronological order.
   function at(t: number): IHumanArmPlannedAtResult {
-    let found: IHumanArmPlannedReadEntry | undefined = read.find(
-      ({ time }: IHumanArmPlannedReadEntry): boolean => time === t,
-    );
+    let found: IHumanArmPlannedReadEntry | undefined = indexed.get(t);
     if (found === undefined) {
-      const posture: IAutoMovieMotionHumanPosture = before(t, projection);
+      const posture: IAutoMovieMotionHumanPosture = fixed?.posture ?? before(t, projection);
+      let pose: IAutoMoviePose;
+      if (fixed !== undefined) pose = fixed.pose;
+      else {
+        const stripped: IAutoMovieMotionHumanPosture = without(posture);
+        if (
+          lastStripped !== undefined &&
+          lastPose !== undefined &&
+          samePosture(lastStripped, stripped)
+        )
+          pose = lastPose;
+        else {
+          pose = resolve(stripped).pose;
+          lastStripped = stripped;
+          lastPose = pose;
+        }
+      }
       found = {
         time: t,
         posture,
-        pose: resolve(without(posture)).pose,
+        pose,
         goals: aims(posture, t, projection),
       };
       read.push(found);
+      indexed.set(t, found);
     }
     return found;
   }
@@ -168,7 +199,7 @@ export function motionHumanArmPlannedReads(
       );
     const both: readonly AutoMovieHumanSide[] = ["left", "right"];
     const other: readonly AutoMovieHumanSide[] = [left ? "right" : "left"];
-    const fitLimb: ReturnType<typeof prepareFitHumanLimb> =
+    const fitLimb: ReturnType<typeof prepareProjectHumanLimb> =
       fits[a]!;
     function fit(t: number): IAutoMoviePose {
       const p: IAutoMovieMotionHumanPosture = at(t).posture;
@@ -200,7 +231,7 @@ export function motionHumanArmPlannedReads(
       back: c.back ?? c.rest,
       alone: prepareWithout([c.side]),
       longest: prepareHumanArmObservationLongest(body, c.side),
-      grasp: prepareHumanArmPlayedGrasp(body, c.side),
+      grasp: prepareHumanArmPlayedGrasp(body, c.side, fixed),
       fingered: prepareFingeredHumanArmClearance(c.side),
       fingers: fingers ?? {},
       // Whether an arm is on its reach from the rest it enters with at a
@@ -214,27 +245,27 @@ export function motionHumanArmPlannedReads(
               t >= span.start - 1e-9 && !held(t) && t < own.ready,
       // Travel and the initial guess share only completed fits of the same
       // cached endpoint inputs.
-      fitted: (t: number): IAutoMovieMotionHumanArmAngles.IAngles => {
-        const sampled: IHumanArmPlannedInstant = instant(t);
+      fitted: (t: number, pose?: IAutoMoviePose): IAutoMovieMotionHumanArmAngles.IAngles => {
+        const sampled: IHumanArmPlannedInstant = instant(prepared.steady ? span.ready : t);
         const known: IAutoMovieMotionHumanArmAngles.IAngles | undefined =
           sampled.fits[a];
         if (known !== undefined) return known;
-        const found: IAutoMovieMotionHumanArmAngles.IAngles = angles(fit(t));
+        const found: IAutoMovieMotionHumanArmAngles.IAngles = angles(pose ?? fit(t));
         sampled.fits[a] = found;
         return found;
       },
     };
   }
-  function travel(sign: -1 | 1): (t: number) => number {
+  function travel(sign: -1 | 1): ReturnType<IHumanArmPlannedReads["travel"]> {
     const only: boolean = carries.length === 1;
     const ends: readonly IAutoMovieMotionHumanArmAngles.IAngles[] = arms.map(
       (arm: IArm): IAutoMovieMotionHumanArmAngles.IAngles =>
         sign === 1 ? arm.rest : arm.back,
     );
-    return (t: number): number => {
+    return (t: number, pose?: IAutoMoviePose): number => {
       const p: IAutoMovieMotionHumanPosture = at(t).posture;
       return arms.reduce((longest: number, arm: IArm, a: number): number => {
-        const fit: IAutoMovieMotionHumanArmAngles.IAngles = arm.fitted(t);
+        const fit: IAutoMovieMotionHumanArmAngles.IAngles = arm.fitted(t, pose);
         // The longest probe arc of the blend, read on the base without this
         // arm: the planner's own where it plans one arm, solved here for two.
         const base: IAutoMoviePose = only
@@ -251,11 +282,31 @@ export function motionHumanArmPlannedReads(
   // built: the hand is read by it there and shown with it
   // (`AutoMovieMotionHumanArmPlayed`), shaped from the entry pose's own
   // fingers over the reach.
+  // Constant goal and prefix leave only the contact allowance and the
+  // entry finger blend to vary. Deduplicate structurally equal bases across
+  // all knots within this planning call (discarded on return, law-design.md)
+  // so stationary 1-arm and 2-arm plans (gestures, wardrobe, footwear, blade,
+  // kept reaches) reuse obstacle frames instead of rebuilding them per knot.
+  const repeated: (IHumanArmPlannedInstant | undefined)[] | undefined =
+    prepared.steady ? [] : undefined;
+  const cachedBases: ICachedBase[] = [];
   function base(t: number): IHumanArmTrajectoryProblem["bases"][number] {
     const sampled: IHumanArmPlannedInstant = instant(t);
     let found: IHumanArmTrajectoryProblem["bases"][number] | undefined =
       sampled.base;
     if (found === undefined) {
+      if (repeated !== undefined && arms.every((arm: IArm): boolean => !arm.reaching(t))) {
+        let slot: number = 0;
+        for (let a: number = 0; a < arms.length; ++a)
+          if (arms[a]!.held(t)) slot |= 1 << a;
+        const prior: IHumanArmPlannedInstant | undefined = repeated[slot];
+        if (prior !== undefined) {
+          sampled.fingers = prior.fingers!;
+          sampled.base = prior.base!;
+          return sampled.base;
+        }
+        repeated[slot] = sampled;
+      }
       const goals: IAutoMovieHumanLimbGoal[] = arms.map(
         (arm: IArm): IAutoMovieHumanLimbGoal => arm.goal(t),
       );
@@ -283,6 +334,27 @@ export function motionHumanArmPlannedReads(
               )(arm.weight(t))
             : shaped[a]!,
       );
+      const poseAt: IAutoMoviePose = at(t).pose;
+      let heldMask: number = 0;
+      let reachingMask: number = 0;
+      for (let a: number = 0; a < arms.length; ++a) {
+        if (arms[a]!.held(t)) heldMask |= 1 << a;
+        if (arms[a]!.reaching(t)) reachingMask |= 1 << a;
+      }
+      const matched: ICachedBase | undefined = cachedBases.find(
+        (entry: ICachedBase): boolean =>
+          entry.pose === poseAt &&
+          entry.heldMask === heldMask &&
+          entry.reachingMask === reachingMask &&
+          sameJointTables(entry.states, states) &&
+          (reachingMask === 0 || sameJointTables(entry.shaped, shaped)) &&
+          sameBaseGoals(entry.goals, goals, heldMask),
+      );
+      if (matched !== undefined) {
+        sampled.fingers = states;
+        sampled.base = matched.base;
+        return matched.base;
+      }
       // On the hold the hand lies on what its goal lays it on: those
       // segments are its contact there, and obstacles on the way. What no
       // human body carries (a prop, an animal) is kept clear of too.
@@ -290,7 +362,7 @@ export function motionHumanArmPlannedReads(
         arms.reduce(
           (pose: IAutoMoviePose, arm: IArm, a: number): IAutoMoviePose =>
             arm.fingered(pose, states[a]!),
-          at(t).pose,
+          poseAt,
         ),
         arms.map((arm: IArm, a: number): IMotionHumanArmBaseArm => ({
           goal: goals[a]!,
@@ -300,11 +372,11 @@ export function motionHumanArmPlannedReads(
       // The speed bound reads the fingertip of the hand the action shapes, not
       // the fingers' change of shape the blend shows: no arm joint makes that
       // change, so the arm is not slowed for it (`IBase.tip`).
-      if (arms.some((arm: IArm): boolean => arm.reaching(t))) {
+      if (reachingMask !== 0) {
         const tip: IAutoMoviePose = arms.reduce(
           (pose: IAutoMoviePose, arm: IArm, a: number): IAutoMoviePose =>
             arm.fingered(pose, shaped[a]!),
-          at(t).pose,
+          poseAt,
         );
         const own: IHumanArmTrajectoryProblem["bases"][number] = found;
         found = {
@@ -324,6 +396,15 @@ export function motionHumanArmPlannedReads(
               }),
         };
       }
+      cachedBases.push({
+        pose: poseAt,
+        heldMask,
+        reachingMask,
+        states,
+        shaped,
+        goals,
+        base: found,
+      });
       sampled.fingers = states;
       sampled.base = found;
     }
@@ -356,9 +437,11 @@ export function motionHumanArmPlannedReads(
 /**
  * Rig-only readers shared by the written goals and every family trial.
  */
-interface IPreparedArmReads {
+interface IPreparedArmReads extends IHumanArmPlanConstants {
+  /** Shared prefix and authored goals. Trial-specific fits remain separate. */
+  index?: Map<number, IHumanArmPlannedReadEntry>;
   resolve: ReturnType<typeof prepareResolveHumanPosture>;
-  fits: readonly ReturnType<typeof prepareFitHumanLimb>[];
+  fits: readonly ReturnType<typeof prepareProjectHumanLimb>[];
 }
 
 /**
@@ -423,7 +506,7 @@ interface IArm {
   /**
    * Its own fit of its goal.
    */
-  fitted: (t: number) => IAutoMovieMotionHumanArmAngles.IAngles;
+  fitted: (t: number, pose?: IAutoMoviePose) => IAutoMovieMotionHumanArmAngles.IAngles;
 }
 
 /**
@@ -445,4 +528,165 @@ function prepareWithout(
     const { rightArm, ...limbs } = kept;
     return { ...p, limbs };
   };
+}
+
+/** One resolved arm-planning base reused across structurally identical knots. */
+interface ICachedBase {
+  readonly pose: IAutoMoviePose;
+  readonly heldMask: number;
+  readonly reachingMask: number;
+  readonly states: readonly IAutoMovieMotionHumanPosture["joints"][];
+  readonly shaped: readonly IAutoMovieMotionHumanPosture["joints"][];
+  readonly goals: readonly IAutoMovieHumanLimbGoal[];
+  readonly base: IHumanArmTrajectoryProblem["bases"][number];
+}
+
+/** Exact structural equality on stripped postures without planned arms. */
+function samePosture(
+  a: IAutoMovieMotionHumanPosture,
+  b: IAutoMovieMotionHumanPosture,
+): boolean {
+  if (a === b) return true;
+  if (
+    !Object.is(a.root.x, b.root.x) ||
+    !Object.is(a.root.y, b.root.y) ||
+    !Object.is(a.root.z, b.root.z) ||
+    !Object.is(a.yaw, b.yaw) ||
+    !Object.is(a.pitch, b.pitch) ||
+    !Object.is(a.roll, b.roll) ||
+    !Object.is(a.compression, b.compression) ||
+    a.digits !== b.digits ||
+    a.rotation !== b.rotation
+  )
+    return false;
+  if (!sameJointTable(a.joints, b.joints)) return false;
+  const aLimbs: IAutoMovieMotionHumanPosture["limbs"] = a.limbs;
+  const bLimbs: IAutoMovieMotionHumanPosture["limbs"] = b.limbs;
+  if (aLimbs === bLimbs) return true;
+  return (
+    sameLimbGoal(aLimbs.leftLeg, bLimbs.leftLeg) &&
+    sameLimbGoal(aLimbs.rightLeg, bLimbs.rightLeg) &&
+    sameLimbGoal(aLimbs.leftArm, bLimbs.leftArm) &&
+    sameLimbGoal(aLimbs.rightArm, bLimbs.rightArm)
+  );
+}
+
+/** Exact equality of two posture joint tables. */
+function sameJointTable(
+  a: IAutoMovieMotionHumanPosture["joints"],
+  b: IAutoMovieMotionHumanPosture["joints"],
+): boolean {
+  if (a === b) return true;
+  const aKeys: string[] = Object.keys(a);
+  const bKeys: string[] = Object.keys(b);
+  if (aKeys.length !== bKeys.length) return false;
+  for (let i: number = 0; i < aKeys.length; ++i) {
+    const key: keyof IAutoMovieMotionHumanPosture["joints"] =
+      aKeys[i]! as keyof IAutoMovieMotionHumanPosture["joints"];
+    const av: readonly [number, number, number] | undefined = a[key];
+    const bv: readonly [number, number, number] | undefined = b[key];
+    if (av === bv) continue;
+    if (
+      av === undefined ||
+      bv === undefined ||
+      !Object.is(av[0], bv[0]) ||
+      !Object.is(av[1], bv[1]) ||
+      !Object.is(av[2], bv[2])
+    )
+      return false;
+  }
+  return true;
+}
+
+/** Exact equality of two arrays of joint tables. */
+function sameJointTables(
+  a: readonly IAutoMovieMotionHumanPosture["joints"][],
+  b: readonly IAutoMovieMotionHumanPosture["joints"][],
+): boolean {
+  if (a.length !== b.length) return false;
+  for (let i: number = 0; i < a.length; ++i)
+    if (!sameJointTable(a[i]!, b[i]!)) return false;
+  return true;
+}
+
+/** Exact equality of two limb goals on non-planned limbs. */
+function sameLimbGoal(
+  a: IAutoMovieHumanLimbGoal | undefined,
+  b: IAutoMovieHumanLimbGoal | undefined,
+): boolean {
+  if (a === b) return true;
+  if (a === undefined || b === undefined) return false;
+  if (
+    !Object.is(a.point.x, b.point.x) ||
+    !Object.is(a.point.y, b.point.y) ||
+    !Object.is(a.point.z, b.point.z) ||
+    !Object.is(a.bend.x, b.bend.x) ||
+    !Object.is(a.bend.y, b.bend.y) ||
+    !Object.is(a.bend.z, b.bend.z) ||
+    a.on !== b.on ||
+    a.planted !== b.planted ||
+    a.elbow !== b.elbow ||
+    a.seed !== b.seed ||
+    a.reference !== b.reference ||
+    a.freedom !== b.freedom ||
+    a.family !== b.family ||
+    a.clear !== b.clear ||
+    a.clearExternal !== b.clearExternal ||
+    a.rests !== b.rests ||
+    a.restsOwn !== b.restsOwn
+  )
+    return false;
+  if (a.rotation !== b.rotation) {
+    if (
+      a.rotation === undefined ||
+      b.rotation === undefined ||
+      !Object.is(a.rotation.x, b.rotation.x) ||
+      !Object.is(a.rotation.y, b.rotation.y) ||
+      !Object.is(a.rotation.z, b.rotation.z) ||
+      !Object.is(a.rotation.w, b.rotation.w)
+    )
+      return false;
+  }
+  if (a.contact !== b.contact) {
+    if (
+      a.contact === undefined ||
+      b.contact === undefined ||
+      !Object.is(a.contact.x, b.contact.x) ||
+      !Object.is(a.contact.y, b.contact.y) ||
+      !Object.is(a.contact.z, b.contact.z)
+    )
+      return false;
+  }
+  return true;
+}
+
+/**
+ * Whether two goal arrays produce identical `motionHumanArmBase` obstacle and
+ * rest views. Only `clear`, `clearExternal`, `rests`, and `restsOwn` enter
+ * `motionHumanArmBase`.
+ */
+function sameBaseGoals(
+  a: readonly IAutoMovieHumanLimbGoal[],
+  b: readonly IAutoMovieHumanLimbGoal[],
+  heldMask: number,
+): boolean {
+  if (a.length !== b.length) return false;
+  for (let i: number = 0; i < a.length; ++i) {
+    const ga: IAutoMovieHumanLimbGoal = a[i]!;
+    const gb: IAutoMovieHumanLimbGoal = b[i]!;
+    if (ga === gb) continue;
+    if (
+      ga.clear !== gb.clear ||
+      ga.clearExternal !== gb.clearExternal ||
+      ga.rests !== gb.rests ||
+      ga.restsOwn !== gb.restsOwn
+    )
+      return false;
+    if (
+      (heldMask & (1 << i)) !== 0 &&
+      (ga.on !== gb.on || ga.touch !== gb.touch)
+    )
+      return false;
+  }
+  return true;
 }

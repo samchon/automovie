@@ -1,21 +1,25 @@
-import {
+import type {
   AutoMovieHumanoidBone,
-  type IAutoMoviePose,
-  type IAutoMovieVector3,
+  IAutoMovieBone,
+  IAutoMovieJointPose,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { preparePoseResolution } from "../kinematics/forward-kinematics/preparePoseResolution";
+import { lastChainJoints } from "../motion-chain/lastChainJoints";
 import { prepareChainFitWorkspace } from "../motion-chain/prepareChainFitWorkspace";
+import { prepareSeededChainFitLimb } from "../motion-chain/prepareSeededChainFitLimb";
 import { prepareSolveChainFit } from "../motion-chain/prepareSolveChainFit";
 import type { IContactEffector } from "./IContactEffector";
-import type { IContactPoint } from "./IContactPoint";
 import type { ICorrectFrameFixed } from "./ICorrectFrameFixed";
 import type { ICorrectFrameMoment } from "./ICorrectFrameMoment";
 import type { ICorrectedFrame } from "./ICorrectedFrame";
 import type { IEffectorResidual } from "./IEffectorResidual";
 import type { IFramePin } from "./IFramePin";
 import { NOOP_EPSILON } from "./NOOP_EPSILON";
-import { prepareEffectors } from "./prepareEffectors";
 
 /**
  * Prepare the correction of keyframes on one rig.
@@ -27,40 +31,58 @@ export function prepareCorrectFrame(
   fixed: ICorrectFrameFixed,
 ): (moment: ICorrectFrameMoment) => ICorrectedFrame {
   const { effectors, skeleton, topology, jointAxes, restFrames } = fixed;
-  const resolve: (pose: IAutoMoviePose) => (IContactPoint | undefined)[] =
-    prepareEffectors(
+  // The same FK reads the displaced pins and supplies the parent frames
+  // from which the prepared chains place their roots.
+  const requested: Set<AutoMovieHumanoidBone> = new Set();
+  const limbs: ReturnType<typeof prepareSeededChainFitLimb>[] = effectors.map(
+    ({ chain, effector }: IContactEffector): ReturnType<typeof prepareSeededChainFitLimb> => {
+      requested.add(effector);
+      const parent: AutoMovieHumanoidBone | null | undefined = skeleton.bones.find(
+        (bone: IAutoMovieBone): boolean => bone.bone === chain.upper,
+      )?.parent;
+      if (parent !== undefined && parent !== null) requested.add(parent);
+      return prepareSeededChainFitLimb({
+        skeleton, topology, jointAxes, restFrames, chain,
+      });
+    },
+  );
+  const resolve: (pose: IAutoMoviePose) => IAutoMovieResolvedBones =
+    preparePoseResolution(
       skeleton,
-      topology,
       jointAxes,
       restFrames,
-      effectors.map(
-        ({ effector }: IContactEffector): AutoMovieHumanoidBone => effector,
-      ),
+      topology,
+      [...requested],
+      true,
     );
   return (moment: ICorrectFrameMoment): ICorrectedFrame => {
     const { keyframe, pins } = moment;
     if (pins.length === 0) return { keyframe, residuals: [] };
 
     let pose: IAutoMoviePose = keyframe.pose;
-    let resolved: (IContactPoint | undefined)[] = resolve(pose);
+    let resolved: IAutoMovieResolvedBones = resolve(pose);
     for (const { place, target } of pins) {
       const { bone, chain }: IContactEffector = effectors[place]!;
       const current: IAutoMovieVector3 = resolved[bone]!.worldPosition;
       if (AutoMovieEngineVector3.distance(current, target) <= NOOP_EPSILON)
         continue;
+      const { referencePose } = moment;
+      const reference: ReturnType<typeof lastChainJoints> | undefined = referencePose === undefined
+        ? undefined
+        : lastChainJoints(referencePose, chain);
+      // The raw fit uses the first clinical record but the last articulation.
+      // Only pass the two-record reference when it represents both readings.
+      const raw: boolean = referencePose !== undefined && reference !== undefined && (
+        referencePose.joints.find((joint: IAutoMovieJointPose): boolean => joint.bone === chain.upper) !== reference.upper ||
+        referencePose.joints.find((joint: IAutoMovieJointPose): boolean => joint.bone === chain.lower) !== reference.lower
+      );
       const fitted: IAutoMoviePose = prepareSolveChainFit(
-        prepareChainFitWorkspace(
-          {
-            skeleton,
-            pose,
-            chain,
-            topology,
-            jointAxes,
-            restFrames,
-            referencePose: moment.referencePose,
-          },
-          undefined,
-        ),
+        raw
+          ? prepareChainFitWorkspace(
+              { skeleton, pose, chain, topology, jointAxes, restFrames, referencePose },
+              () => resolved,
+            )
+          : limbs[place]!(pose, { authored: resolved, reference }),
       )(target).pose;
       if (fitted === pose) continue;
       pose = fitted;

@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanFloorRestHeight } from "../floor-support/prepareHumanFloorRestHeight";
@@ -15,11 +17,15 @@ import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 export function posePrepareRest(
   context: IAutoMovieMotionHumanActionContext,
   props: Omit<IAutoMovieMotionHumanPose.IRest, "posture">,
-): (posture: IAutoMovieMotionHumanPosture) => number {
+): IAutoMovieResult<(posture: IAutoMovieMotionHumanPosture) => number, IAutoMovieMotionError, null> {
+  const support: ReturnType<ReturnType<ReturnType<typeof prepareHumanFrame>>["at"]> =
+    prepareHumanFrame(context, props.support)().at(0);
+  if (!support.success) return support;
   const height: ReturnType<typeof prepareHumanFloorRestHeight> =
     prepareHumanFloorRestHeight(context.body);
-  const floor: number = prepareHumanFrame(context, props.support)().at(0)
-    .position.y;
-  return (posture: IAutoMovieMotionHumanPosture): number =>
-    height(posture) + floor;
+  const floor: number = support.value.position.y;
+  return {
+    ...support,
+    value: (posture: IAutoMovieMotionHumanPosture): number => height(posture) + floor,
+  };
 }

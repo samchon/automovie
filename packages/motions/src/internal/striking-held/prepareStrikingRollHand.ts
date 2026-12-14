@@ -9,9 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import {
   prepareStrikingHandStrain,
 } from "../striking-blade/prepareStrikingHandStrain";
@@ -105,7 +103,7 @@ export function prepareStrikingRollHand(
             shoulder(typeof posture === "function" ? posture(posed) : posture),
         );
       } catch (error) {
-        if (error instanceof AutoMovieMotionHumanRefusal) return Infinity;
+        if (isHumanMotionAbort(error)) return Infinity;
         throw error;
       }
     }

@@ -1,11 +1,11 @@
 import type {
-  IAutoMovieMotionPreparationSuccess,
   IAutoMoviePhysicalShape,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionBound } from "../../geometry/AutoMovieEngineMotionBound";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { prepareRoundImpact } from "../motion-bounds/prepareRoundImpact";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 
 /**
  * Bind two colliders' fixed geometry for continuous time of impact, refusing
@@ -15,9 +15,9 @@ export function prepareTimeOfImpact(
   a: IAutoMoviePhysicalShape,
   b: IAutoMoviePhysicalShape,
 ):
-  | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionBound.IImpactBinding>
-  | IAutoMovieEngineRefusal<"pair"> {
-  function refuse(axis: string, value: number): IAutoMovieEngineRefusal<"pair"> {
+  | IAutoMovieResult.ISuccess<AutoMovieEngineMotionBound.IImpactBinding, never>
+  | IKernelRefusal<"pair"> {
+  function refuse(axis: string, value: number): IKernelRefusal<"pair"> {
     return {
       success: false,
       type: "pair",

@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareProjectPhysicalJointRotation } from "../internal/physical-joint-targets/prepareProjectPhysicalJointRotation";
 import type { XpbdJointPlace } from "../internal/xpbd-joint/XpbdJointPlace";
 import { prepareReadXpbdJointDirections } from "../internal/xpbd-joint/prepareReadXpbdJointDirections";
 import { prepareReadXpbdJointRelation } from "../internal/xpbd-joint/prepareReadXpbdJointRelation";
@@ -14,7 +15,6 @@ import { prepareXpbdJointChart } from "../internal/xpbd-joint/prepareXpbdJointCh
 import { prepareXpbdJointMotorCap } from "../internal/xpbd-joint/prepareXpbdJointMotorCap";
 import { prepareXpbdJointPlace } from "../internal/xpbd-joint/prepareXpbdJointPlace";
 import { prepareXpbdJointTwistLimit } from "../internal/xpbd-joint/prepareXpbdJointTwistLimit";
-import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 
 /**
@@ -77,7 +77,7 @@ export class AutoMovieEngineXpbdJoint {
     this.child = child;
     this.joint = joint;
     this.chart = prepareXpbdJointChart(joint);
-    this.project = AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation(joint);
+    this.project = prepareProjectPhysicalJointRotation(joint);
     this.limit = prepareXpbdJointTwistLimit(joint.swingTwist);
     this.place = prepareXpbdJointPlace(this);
     this.relation = prepareReadXpbdJointRelation(this);

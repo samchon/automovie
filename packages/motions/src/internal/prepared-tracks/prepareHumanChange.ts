@@ -1,13 +1,11 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
 import { prepareHumanLegChange } from "../action-preparation/prepareHumanLegChange";
-import { prepareHumanRootChange } from "../action-preparation/prepareHumanRootChange";
 import type { IHumanChangeKey } from "./IHumanChangeKey";
-import { prepareHumanJointChange } from "./prepareHumanJointChange";
+import { prepareHumanTrunkChange } from "./prepareHumanTrunkChange";
 
 /*
  * Additive layers store the difference from a reference, as in ozz-animation
@@ -24,27 +22,14 @@ export function prepareHumanChange(
   keys: readonly IHumanChangeKey[],
   start: number,
   end: number,
+  trunk: readonly IAutoMovieMotionHumanPreparedTrack[] = prepareHumanTrunkChange(
+    keys,
+    start,
+    end,
+  ),
 ): IAutoMovieMotionHumanPreparedTrack[] {
   return [
-    ...prepareHumanRootChange(keys, start, end),
-    // Each joint once, at the first key that changes it.
-    ...keys.flatMap(
-      (
-        { changed }: IHumanChangeKey,
-        k: number,
-      ): IAutoMovieMotionHumanPreparedTrack[] =>
-        (Object.keys(changed.joints) as AutoMovieHumanoidBone[]).flatMap(
-          (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedTrack[] =>
-            keys
-              .slice(0, k)
-              .some(
-                (before: IHumanChangeKey): boolean =>
-                  bone in before.changed.joints,
-              )
-              ? []
-              : prepareHumanJointChange(keys, bone, start, end),
-        ),
-    ),
+    ...trunk,
     ...prepareHumanLegChange(context, keys, "left", start, end),
     ...prepareHumanLegChange(context, keys, "right", start, end),
   ];

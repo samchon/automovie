@@ -16,6 +16,7 @@ export * from "./AutoMovieEngineKinematics";
 export * from "./AutoMovieEngineKinematicsChains";
 export * from "./AutoMovieEngineKinematicsJointRotation";
 export type * from "./AutoMovieEngineKinematicsTypes";
+export * from "./AutoMovieEnginePlanarSupport";
 export * from "./AutoMovieEngineRigidCarrierSample";
 export * from "./AutoMovieEngineSkeletonPose";
 export * from "./AutoMovieEngineSwingTwistBasis";

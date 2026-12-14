@@ -2,10 +2,10 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieCapsuleProxy,
+  IAutoMovieConstraintValidation,
   IAutoMovieResolvedBone,
   IAutoMovieSkeletonTopology,
   IAutoMovieValidateGroundContact,
-  IAutoMovieValidation,
   IAutoMovieVector3,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
@@ -29,7 +29,7 @@ import type { IGroundPenetration } from "./IGroundPenetration";
  */
 export function validateGroundContact(
   props: IAutoMovieValidateGroundContact.IProps,
-): IAutoMovieValidation {
+): IAutoMovieConstraintValidation {
   const collector: IAutoMovieViolationCollector =
     new AutoMovieEngineViolationCollector();
   const suppressed: boolean = props.physicsIntent !== undefined;

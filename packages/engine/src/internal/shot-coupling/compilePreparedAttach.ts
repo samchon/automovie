@@ -18,5 +18,5 @@ export function compilePreparedAttach(
       input.jointAxes,
       input.restFrames,
     );
-  return compileAttach(input);
+  return compileAttach(input, context.preparePose);
 }

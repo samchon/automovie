@@ -1,3 +1,4 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { IEquineScramblePath } from "./IEquineScramblePath";
 
 /**
@@ -19,9 +20,9 @@ export interface IEquineScrambleBound {
   /**
    * The path the hoof swings along.
    */
-  swing: () => IEquineScramblePath;
+  swing: () => AutoMovieArchetype.IAdmission<IEquineScramblePath>;
   /**
    * The foothold the hoof stands on.
    */
-  standing: () => IEquineScramblePath;
+  standing: () => AutoMovieArchetype.IAdmission<IEquineScramblePath>;
 }

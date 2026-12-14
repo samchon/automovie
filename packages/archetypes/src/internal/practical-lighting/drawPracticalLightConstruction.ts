@@ -1,6 +1,11 @@
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IPracticalLightConstructionDrawn } from "./IPracticalLightConstructionDrawn";
 import { LIGHT_BANDS } from "./LIGHT_BANDS";
 import { LIGHT_UNITS } from "./LIGHT_UNITS";
@@ -14,16 +19,21 @@ export function drawPracticalLightConstruction<Id extends AutoMovieArchetypeLigh
   kind: AutoMovieArchetypeLight.Kind,
   params: Omit<AutoMovieArchetypeLight.IParams, "kind">,
   seed?: number,
-): IPracticalLightConstructionDrawn<Id> {
+): AutoMovieArchetype.IAdmission<IPracticalLightConstructionDrawn<Id>> {
+  if (!Object.hasOwn(LIGHT_BANDS, kind))
+    return refuseArchetypeVariant("light", "kind", kind, LIGHT_BANDS);
+  const errors: IAutoMovieArchetypeError[] = [];
   const session: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLight.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLight.Dimension>(
       "light",
       LIGHT_UNITS,
       seed,
       params,
+      errors,
     );
   const d: Partial<Record<AutoMovieArchetypeLight.Dimension, number>> =
     session.dimensions(LIGHT_BANDS[kind], LIGHT_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: PracticalLightConstructionBuilder<Id> = new AutoMovieArchetypeBuilder({
     material: kind === "candle" ? "wax" : "composite",
     acoustic:
@@ -32,5 +42,5 @@ export function drawPracticalLightConstruction<Id extends AutoMovieArchetypeLigh
     name: PRACTICAL_LIGHT_CONSTRUCTION_NAMES[kind],
     draw: session,
   });
-  return { builder, d };
+  return { success: true, value: { builder, d } };
 }

@@ -1,13 +1,14 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCarriage } from "../../vehicles/AutoMovieArchetypeCarriage";
+import type { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { buildCartCarriage } from "./buildCartCarriage";
 import { buildCartConstruction } from "./buildCartConstruction";
 
 /** Enclosed passenger carriage. */
 export function createCarriageArchetype(
-  params: AutoMovieArchetypeCarriage.IParams = {},
+  params: Omit<AutoMovieArchetypeCart.IParams, "kind"> = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeCarriage.Affordance,
   AutoMovieArchetypeCarriage.Dimension
 > {

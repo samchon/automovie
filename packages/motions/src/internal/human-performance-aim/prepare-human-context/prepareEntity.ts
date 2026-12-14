@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { prepareHumanFrameScope } from "../../reference-frames/prepareHumanFrameScope";
 
@@ -29,7 +29,7 @@ export function prepareEntity(
       )?.reader;
     if (planned === undefined) return scope.reader(id);
     if (playing.reads !== undefined && !playing.reads.includes(id))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "participant",
         axis: "reads",
         value: id,

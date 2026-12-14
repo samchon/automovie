@@ -9,14 +9,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BALANCE_RANGE } from "../balance-authoring/HUMAN_BALANCE_RANGE";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
 import { HUMAN_REACH_LEAN_LIMIT } from "../reach-range/HUMAN_REACH_LEAN_LIMIT";
 import { prepareHumanTrunkPoseTip } from "../trunk-pose/prepareHumanTrunkPoseTip";
 import type { ILeanIntoProps } from "./ILeanIntoProps";
 import type { IPitchReach } from "./IPitchReach";
+import type { IPreparedStrokeLean } from "./IPreparedStrokeLean";
 import type { IPreparedUpright } from "./IPreparedUpright";
 import { magnitude } from "./magnitude";
 import { prepareHumanBalanceOffset } from "./prepareHumanBalanceOffset";
@@ -49,7 +51,7 @@ import { samePoint } from "./samePoint";
  */
 export function prepareHumanLeanInto(
   props: ILeanIntoProps,
-): (standing: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanLeanInto.ILean {
+): (standing: IAutoMovieMotionHumanPosture) => IPreparedStrokeLean {
   // The step of the scan for the first pitch that reaches, degrees
   // (provisional: the measured distances change by a few millimetres per
   // five degrees near their least, so a reach is not stepped over).
@@ -93,7 +95,7 @@ export function prepareHumanLeanInto(
   }
   return (
     standing: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanLeanInto.ILean => {
+  ): IPreparedStrokeLean => {
     // The hips' shift at each step of the pitch, solved on the standing
     // posture tipped there: the centre held where the unleaned body with its
     // arm placed has it, so a pitch of 0 shifts nothing. Only when balance
@@ -101,21 +103,27 @@ export function prepareHumanLeanInto(
     // Every knot the pitch can reach, 0 to the limit, solved here.
     const held: number | undefined =
       offset === undefined ? undefined : offset(weighed(standing));
-    const steps: readonly number[] = Array.from(
-      { length: Math.ceil(limit / KNOT) + 1 },
-      (_: unknown, index: number): number =>
-        index === 0 || held === undefined || shifted === undefined
-          ? 0
-          : shifted(
-              (shift: number): IAutoMovieMotionHumanPosture =>
-                weighed(tipped(standing, Math.min(limit, index * KNOT), shift)),
-              HUMAN_BALANCE_RANGE,
-              held,
-            ),
-    );
+    const steps: readonly number[] | undefined =
+      held === undefined || shifted === undefined
+        ? undefined
+        : Array.from(
+            { length: Math.ceil(limit / KNOT) + 1 },
+            (_: unknown, index: number): number =>
+              index === 0
+                ? 0
+                : shifted(
+                    (shift: number): IAutoMovieMotionHumanPosture =>
+                      weighed(
+                        tipped(standing, Math.min(limit, index * KNOT), shift),
+                      ),
+                    HUMAN_BALANCE_RANGE,
+                    held,
+                  ),
+          );
     // Between two steps the shift is carried in proportion, so it follows
     // the pitch continuously.
     function back(pitch: number): number {
+      if (steps === undefined) return 0;
       const knot: number = Math.min(limit, Math.max(0, pitch)) / KNOT;
       const below: number = Math.floor(knot);
       const u: number = knot - below;
@@ -127,12 +135,24 @@ export function prepareHumanLeanInto(
       posture: IAutoMovieMotionHumanPosture,
       pitch: number,
     ): IAutoMovieMotionHumanPosture => tipped(posture, pitch, back(pitch));
-    const pitch = (
+    function pitch(
       posture: IAutoMovieMotionHumanPosture,
       ratio: number,
       t?: number,
-    ): number => {
-      const wrist: IAutoMovieVector3 = props.wrist(posture, ratio, t);
+    ): ReturnType<IAutoMovieMotionHumanLeanInto.ILean["pitch"]> {
+      const wrist: ReturnType<typeof props.wrist> = props.wrist(
+        posture,
+        ratio,
+        t,
+      );
+      if (!wrist.success) return wrist;
+      return withContactWarnings(solve(posture, wrist.value, t), wrist);
+    }
+    function solve(
+      posture: IAutoMovieMotionHumanPosture,
+      wrist: IAutoMovieVector3,
+      t?: number,
+    ): ReturnType<IAutoMovieMotionHumanLeanInto.ILean["pitch"]> {
       function beyond(degrees: number): number {
         const reach: IAutoMovieMotionHumanReach.ICheck = check(
           tip(posture, degrees),
@@ -141,7 +161,7 @@ export function prepareHumanLeanInto(
         return reach.distance - share * reach.length;
       }
       const upright: number = beyond(0);
-      if (upright <= 0) return 0;
+      if (upright <= 0) return { success: true, value: 0 };
 
       // The distance does not always fall with the lean: a wrist above the
       // shoulder comes nearer for the first degrees and moves away after,
@@ -166,28 +186,36 @@ export function prepareHumanLeanInto(
         low = degrees;
       }
       if (high === undefined)
-        throw new AutoMovieMotionHumanRefusal({
+        return refuseHumanMotion({
           kind: "reach",
+          ...(props.subject === undefined ? {} : { performer: props.subject }),
           axis: "target",
           value: nearest.beyond,
           feasible: { kind: "range", minimum: null, maximum: 0, unit: "m" },
           reason: refuse(nearest.beyond, nearest.pitch),
           fix: "come nearer first (approach the target), or aim at a region within the arm's reach",
-        });
+        }, t === undefined || props.offset === undefined ? undefined : props.offset + t, wrist);
       // The least reaching pitch, the upper end of the engine's bisection.
-      return AutoMovieEngineMath.bracketedBisection(
-        (degrees: number): boolean => beyond(degrees) > 0,
-        low,
-        high,
-        0.01,
-      );
-    };
+      return {
+        success: true,
+        value: AutoMovieEngineMath.bracketedBisection(
+          (degrees: number): boolean => beyond(degrees) > 0,
+          low,
+          high,
+          0.01,
+        ),
+      };
+    }
     function placed(
       leaned: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanPosture {
       return { ...leaned, root: lower(leaned).root };
     }
+    const upright: IPreparedUpright | undefined = props.linearWrist === undefined
+      ? undefined
+      : prepareUprightStroke(props.linearWrist);
     return {
+      uprightStroke: upright !== undefined,
       pitch,
       tip,
       primitive: (
@@ -201,10 +229,6 @@ export function prepareHumanLeanInto(
           "strokeStart",
           "strokeEnd",
         );
-        const upright: ReturnType<typeof prepareUprightStroke> =
-          props.linearWrist === undefined
-            ? undefined
-            : prepareUprightStroke(props.linearWrist);
         return {
           channels: ["root", "trunk"],
           start: 0,
@@ -222,12 +246,17 @@ export function prepareHumanLeanInto(
             // An inactive lean still admits the original stroke endpoint.
             // An active lean follows the hand at the displayed second, even
             // while the eased progress is held at either endpoint.
-            return placed(
-              tip(
-                posture,
-                weight * pitch(posture, ratio, weight === 0 ? undefined : t),
-              ),
+            const admitted: ReturnType<typeof solve> = solve(
+              posture,
+              props.wristAt(posture, ratio, weight === 0 ? undefined : t),
+              t,
             );
+            for (const warning of admitted.warnings ?? []) props.notice(warning);
+            if (!admitted.success) {
+              for (const finding of admitted.errors) props.notice(finding);
+              return posture;
+            }
+            return placed(tip(posture, weight * admitted.value));
           },
         };
       },
@@ -238,8 +267,8 @@ export function prepareHumanLeanInto(
     ): IPreparedUpright | undefined {
       if (standing.rotation !== undefined) return undefined;
       const unleaned: IAutoMovieMotionHumanPosture = tip(standing, 0);
-      const first: IAutoMovieVector3 = props.wrist(standing, 0);
-      const last: IAutoMovieVector3 = props.wrist(standing, 1);
+      const first: IAutoMovieVector3 = props.wristAt(standing, 0);
+      const last: IAutoMovieVector3 = props.wristAt(standing, 1);
       const reach: IAutoMovieMotionHumanReach.ICheck = check(unleaned, first);
       const farthest: number = Math.max(
         reach.distance,

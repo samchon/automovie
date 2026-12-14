@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionHumanTabletop } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanTabletop,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { humanTabletopPick } from "./humanTabletopPick";
 import { humanTabletopPut } from "./humanTabletopPut";
 
@@ -15,9 +19,9 @@ import { humanTabletopPut } from "./humanTabletopPut";
 export function humanTabletopLay(
   chain: AutoMovieMotionHumanChain,
   params: IAutoMovieMotionHumanTabletop.ILay,
-): AutoMovieMotionHumanChain {
+): IAutoMovieResult<AutoMovieMotionHumanChain, IAutoMovieMotionError, AutoMovieMotionHumanChain> {
   if (params.cards.length !== params.places.length)
-    throw new AutoMovieMotionHumanRefusal({
+    return { ...refuseHumanMotion({
       kind: "parameter",
       axis: "places",
       value: params.places.length,
@@ -29,10 +33,10 @@ export function humanTabletopLay(
       },
       reason: "each laid card needs exactly one place",
       fix: "give one place per card",
-    });
+    }), value: chain };
   const hand: IAutoMovieMotionHumanTabletop.ILay["hand"] =
     params.hand ?? "right";
-  return params.cards.reduce(
+  const value: AutoMovieMotionHumanChain = params.cards.reduce(
     (
       next: AutoMovieMotionHumanChain,
       card: string,
@@ -46,4 +50,5 @@ export function humanTabletopLay(
       }),
     chain,
   );
+  return { success: true, value };
 }

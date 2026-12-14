@@ -55,7 +55,7 @@ export function humanCanonicalSolidsBuild(
     points: IAutoMovieVector3[],
   ): IAutoMoviePhysicalHullFaces.IHull | undefined {
     const hull: IAutoMoviePhysicalHullFaces.IHull =
-      AutoMovieEnginePhysicalHullFaces.build(points);
+      AutoMovieEnginePhysicalHullFaces.build(points, false);
     if (hull.buried > hull.tolerance || hull.faces.length === 0)
       return undefined;
     const faces: readonly IAutoMoviePhysicalHullFaces.IFace[] = hull.faces;
@@ -100,6 +100,7 @@ export function humanCanonicalSolidsBuild(
     if (HUMAN_CANONICAL_SOLIDS_DIGIT.test(module.bone)) continue;
     const carrier: AutoMovieHumanoidBone = joints.get(module.bone)!.carrier;
     const layers: IAutoMovieVector3[][] = [
+      ...(module.basePole === undefined ? [] : [[reflect(module.basePole)]]),
       ...module.rings.map(
         (
           ring: IAutoMovieResolveHumanoidRingModules.IRing,
@@ -127,10 +128,10 @@ export function humanCanonicalSolidsBuild(
       start = end;
     }
     runs.forEach(({ points, hull }: IHumanCanonicalSolidsRun, index: number): void => {
+      const built: IAutoMoviePhysicalHullFaces.IHull =
+        hull ?? AutoMovieEnginePhysicalHullFaces.build(points, false);
       const solid: ReturnType<typeof AutoMovieEnginePhysics.hullFacesMass> =
-        AutoMovieEnginePhysics.hullFacesMass(
-          hull ?? AutoMovieEnginePhysicalHullFaces.build(points),
-        );
+        AutoMovieEnginePhysics.hullFacesMass(built);
       solids.push({
         id: runs.length === 1 ? module.bone : `${module.bone}.${index}`,
         carrier,

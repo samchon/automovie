@@ -12,13 +12,15 @@ import { square } from "./square";
 /**
  * A palm laid on the front of another upper arm, fingers round its outside,
  * `ALONG` of the way from its shoulder to its elbow moved toward the elbow by
- * a shift, within the upper arm.
+ * a shift, within the upper arm. The palm socket stands back by the depth
+ * of its supporting skin, in metres.
  */
 export function preparePlace(
   arm: IArm,
   other: IArm,
   shoulder: IAutoMovieVector3,
   shift: number,
+  pad: number = 0,
 ): (elbow: IAutoMovieVector3) => IPlace {
   const align: ReturnType<typeof prepareAlignHumanHandSurface> =
     prepareAlignHumanHandSurface(arm.palm);
@@ -39,7 +41,7 @@ export function preparePlace(
       point: AutoMovieEngineVector3.addScaled(
         AutoMovieEngineVector3.addScaled(shoulder, axis, along),
         front,
-        other.radius,
+        other.radius + pad,
       ),
       frame: basis(front, fingers),
       // The hand turned as the reaching command lays it on the frame

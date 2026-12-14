@@ -10,14 +10,17 @@ import type {
   AutoMovieHumanDigit,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieGeometryError,
   IAutoMovieHumanDigitGoal,
   IAutoMovieJointPose,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMoviePhysicalShapeBox,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -73,13 +76,15 @@ export function opposedPads(
   side: AutoMovieHumanSide,
   selected: IAutoMoviePhysicalShapeBox,
   flat: IAutoMoviePose,
-): IPinch | undefined {
+): IAutoMovieResult<IPinch | undefined, IAutoMovieGeometryError | IAutoMovieMotionError, null> {
   const kit: IKit = prepareKit(body, side, selected);
-  const seed: IAutoMovieMotionHumanHand.IPinched = prepareSolveHumanPinch(
+  const admitted: ReturnType<ReturnType<typeof prepareSolveHumanPinch>> = prepareSolveHumanPinch(
     body,
     side,
   )({ type: "width", width: kit.width });
-  const first: IPinch | undefined = fitOpposed(
+  if (!admitted.success) return admitted;
+  const seed: IAutoMovieMotionHumanHand.IPinched = admitted.value;
+  const first: ReturnType<typeof fitOpposed> = fitOpposed(
     kit,
     body,
     side,
@@ -87,7 +92,11 @@ export function opposedPads(
     flat,
     seed,
   );
-  if (first !== undefined) return first;
+  const warnings: (IAutoMovieGeometryError | IAutoMovieMotionError)[] = [
+    ...(admitted.warnings ?? []),
+    ...(first.warnings ?? []),
+  ];
+  if (!first.success || first.value !== undefined) return { ...first, warnings };
 
   // A tightly folded index can occlude the faces its distal pad reaches.
   // Anchor the index at another legal bend and fit the thumb opposite it.
@@ -103,7 +112,7 @@ export function opposedPads(
       Math.hypot(b[0] - base, b[1] - middle),
   );
   for (const bend of bends) {
-    const fit: IPinch | undefined = fitOpposed(
+    const fit: ReturnType<typeof fitOpposed> = fitOpposed(
       kit,
       body,
       side,
@@ -112,9 +121,15 @@ export function opposedPads(
       seed,
       bend,
     );
-    if (fit !== undefined) return fit;
+    warnings.push(...(fit.warnings ?? []));
+    if (!fit.success || fit.value !== undefined)
+      return warnings.length === 0 ? fit : { ...fit, warnings };
   }
-  return undefined;
+  return {
+    success: true,
+    value: undefined,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 
   function samples(bone: AutoMovieHumanoidBone): number[] {
     const joint = body.skeleton.bones.find((record) => record.bone === bone);
@@ -155,6 +170,7 @@ interface IKit {
     parts: readonly IHumanColliderPlacementPlaced[],
   ) => ISelectiveSetDownGripMeasure;
   placeBones: ReturnType<typeof preparePoseBones>;
+  placeTips: ReturnType<typeof preparePoseBones>;
   placement: ReturnType<typeof prepareHumanColliderPlacement>;
   fitDigits: ReturnType<typeof prepareFitHumanDigits>;
   facing: IAutoMovieVector3;
@@ -168,16 +184,21 @@ function prepareKit(
   const gripBones: ReturnType<typeof prepareHumanGripBones> =
     prepareHumanGripBones(side);
   const indexBones: readonly AutoMovieHumanoidBone[] = gripBones("Index");
+  const pads: readonly AutoMovieHumanoidBone[] = gripPads(side);
   return {
     width: 2 * selected.halfExtents.x,
     indexBones,
     pinchBones: [...gripBones("Thumb"), ...indexBones],
-    pads: gripPads(side),
-    measured: prepareMeasured(side),
+    pads,
+    measured: prepareMeasured(side, {
+      shape: selected,
+      segments: body.colliders.segments,
+    }),
+    placeTips: preparePoseBones(body, [`${side}Hand`, ...pads]),
     placeBones: preparePoseBones(body),
     placement: prepareHumanColliderPlacement(body),
     fitDigits: prepareFitHumanDigits(body),
-    facing: humanHandPrepareOffset(body, side, "palm", "flat")().forward,
+    facing: humanHandPrepareOffset(body, side, "palm", "relaxed")().forward,
   };
 }
 
@@ -189,7 +210,7 @@ function fitOpposed(
   flat: IAutoMoviePose,
   seed: IAutoMovieMotionHumanHand.IPinched,
   bend?: readonly [number, number],
-): IPinch | undefined {
+): IAutoMovieResult<IPinch | undefined, IAutoMovieGeometryError, null> {
   const {
     width,
     indexBones,
@@ -197,6 +218,7 @@ function fitOpposed(
     pads,
     measured,
     placeBones,
+    placeTips,
     placement,
     fitDigits,
     facing: palmFacing,
@@ -216,7 +238,7 @@ function fitOpposed(
     ...flat,
     joints: merged(flat.joints, digits),
   };
-  const startBones = placeBones(start);
+  const startBones: IAutoMovieResolvedBones = placeTips(start);
   const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
     startBones[AutoMovieEngineBoneIndex[`${side}Hand`]]!,
   );
@@ -272,7 +294,7 @@ function fitOpposed(
       ...(bend === undefined ? { [`${side}Index`]: on(indexNormal) } : {}),
     } satisfies Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>>);
     const capsuleOf: ReturnType<typeof prepareCapsule> = prepareCapsule(
-      placement(placeBones(pose)),
+      placement(placeTips(pose)),
     );
     const a: ICapsule = capsuleOf(`${side}ThumbDistal`);
     const b: ICapsule = capsuleOf(`${side}IndexDistal`);
@@ -310,22 +332,26 @@ function fitOpposed(
   const goal: number = width + SELECTIVE_SET_DOWN_CONTACT;
   const closedOpening: number = -width / 2;
   const peakOpening: number = (readPrehensionAperture(width) - width) / 2;
-  if (
-    gapOf(reached(closedOpening)) >= goal ||
-    gapOf(reached(peakOpening)) < goal
-  )
-    return undefined;
-  const pinched: IReached = reached(
-    AutoMovieEngineMath.bracketedBisection(
-      (opening: number): boolean => gapOf(reached(opening)) < goal,
-      closedOpening,
-      peakOpening,
-      SELECTIVE_SET_DOWN_CONTACT / 2,
-    ),
+  if (gapOf(reached(closedOpening)) >= goal)
+    return { success: true, value: undefined };
+  // Keep the fit at the upper endpoint as the bracket closes. Only the
+  // two pads define its width. The final fit still checks the whole body.
+  let pinched: IReached = reached(peakOpening);
+  if (gapOf(pinched) < goal) return { success: true, value: undefined };
+  AutoMovieEngineMath.bracketedBisection(
+    (opening: number): boolean => {
+      const trial: IReached = reached(opening);
+      if (gapOf(trial) < goal) return true;
+      pinched = trial;
+      return false;
+    },
+    closedOpening,
+    peakOpening,
+    SELECTIVE_SET_DOWN_CONTACT / 2,
   );
   const apart: number = gapOf(pinched);
   if (apart < width || apart > width + 2 * SELECTIVE_SET_DOWN_CONTACT)
-    return undefined;
+    return { success: true, value: undefined };
 
   // The box's faces on the two tangent planes, equally inside the tolerance,
   // centred between the two capsules, its depth axis along the palm's
@@ -404,16 +430,6 @@ function fitOpposed(
   function touching(slide: number): boolean {
     return !measure.clear(selected, placed(slide));
   }
-  let cleared: number = 0;
-  if (touching(0)) {
-    if (touching(reach)) return undefined;
-    cleared = AutoMovieEngineMath.bracketedBisection(
-      touching,
-      0,
-      reach,
-      SELECTIVE_SET_DOWN_CONTACT / 2,
-    );
-  }
   // The pinched item rests on a support under one of its faces until it is
   // lifted: the face the fingertips point at, of the four around the pinch's
   // axis (the one whose outward normal lies most along `distal`), so a spin
@@ -469,12 +485,31 @@ function fitOpposed(
       AutoMovieEngineVector3.dot(origin, resting.normal) -
       resting.extent) /
     AutoMovieEngineVector3.dot(distal, resting.normal);
+  // A support beyond the finite face rules the pinch out before sliding.
+  if (supported > reach) return { success: true, value: undefined };
+  let cleared: number = 0;
+  if (touching(0)) {
+    if (touching(reach)) return { success: true, value: undefined };
+    cleared = AutoMovieEngineMath.bracketedBisection(
+      touching,
+      0,
+      reach,
+      SELECTIVE_SET_DOWN_CONTACT / 2,
+    );
+  }
   const slide: number = Math.max(cleared, supported);
-  if (slide > reach || touching(slide)) return undefined;
+  if (slide > cleared && touching(slide)) return { success: true, value: undefined };
   const frame: IAutoMovieRigidTransform = placed(slide);
-  return measure.selected(selected, frame)
-    ? { pose: pinched.pose, frame }
-    : undefined;
+  const contact: ReturnType<ISelectiveSetDownGripMeasure["selected"]> = measure.selected(
+    selected,
+    frame,
+  );
+  return contact.success
+    ? {
+        ...contact,
+        value: contact.value ? { pose: pinched.pose, frame } : undefined,
+      }
+    : contact;
 }
 
 /** One opening of the pinch: its pose, the tangent planes and the capsules. */
