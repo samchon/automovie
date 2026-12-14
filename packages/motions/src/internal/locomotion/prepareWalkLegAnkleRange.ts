@@ -21,6 +21,7 @@ import { prepareWalkLegLean } from "./prepareWalkLegLean";
  */
 export function prepareWalkLegAnkleRange(
   body: IAutoMovieMotionHumanBody,
+  smooth: boolean = false,
 ): (
   heading: number,
 ) => (
@@ -47,6 +48,7 @@ export function prepareWalkLegAnkleRange(
         Object.is(direction.heading, heading)
           ? prepared
           : leanOf(direction.heading),
+        smooth,
       );
     };
   };

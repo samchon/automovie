@@ -15,7 +15,9 @@ import { PUSH as STEP_OVER_PUSH } from "../body-kinematics/step-over/PUSH";
 import { TOE_UP as STEP_OVER_TOE_UP } from "../body-kinematics/step-over/TOE_UP";
 import { TRAIL as STEP_OVER_TRAIL } from "../body-kinematics/step-over/TRAIL";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { prepareHumanFootPivot } from "../foot-support/prepareHumanFootPivot";
 import { prepareHumanFootRotation } from "../foot-support/prepareHumanFootRotation";
 import type { IPlan as IStepOverPathPlan } from "../foot-support/step-over-path/IPlan";
@@ -104,21 +106,34 @@ export function stepOverPathSwing(
   );
   const flexedBall: ReturnType<typeof prepareHumanFootOffset> =
     prepareHumanFootOffset(body, trail, "ball");
+  const levelBall: IAutoMovieVector3 = flexedBall(0);
   const turnTrail: ReturnType<typeof prepareHumanFootRotation> = pitched[trail];
   const landingRocker: IStepOverPathPlan["landingRocker"] = (
     ankle,
     pitch,
-    rotation = turnTrail(pitch),
-  ): IAutoMovieMotionHumanFoot.IPlacement => ({
-    ankle: AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.add(ankle, flatBall),
-      AutoMovieEngineQuaternion.rotateVector(
-        rotation,
-        flexedBall(Math.max(0, -pitch)),
-      ),
-    ),
     rotation,
-  });
+  ): IAutoMovieMotionHumanFoot.IPlacement => {
+    const resolved = rotation ?? turnTrail(pitch);
+    // Rock about the ball at `resolved`'s own heading so a turning trail foot
+    // joins `ankle` continuously as its pitch crosses zero.
+    const baseBall: IAutoMovieVector3 =
+      rotation === undefined
+        ? flatBall
+        : AutoMovieEngineQuaternion.rotateVector(
+            HumanFootRotation(humanFootHeading(rotation), 0),
+            levelBall,
+          );
+    return {
+      ankle: AutoMovieEngineVector3.subtract(
+        AutoMovieEngineVector3.add(ankle, baseBall),
+        AutoMovieEngineQuaternion.rotateVector(
+          resolved,
+          flexedBall(Math.max(0, -pitch)),
+        ),
+      ),
+      rotation: resolved,
+    };
+  };
   function prepareSurface(side: AutoMovieHumanSide): (z: number) => number {
     const height: number = top[side];
     return (z: number): number =>

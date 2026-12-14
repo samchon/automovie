@@ -37,6 +37,8 @@ export function plantHumanShuffleFoot(
     )
     .filter(
       (contact: IAutoMovieMotionHumanPreparedContact, k: number): boolean =>
-        contact.end > contact.start && !(k === 0 && side === shuffle.airborne),
+        (contact.end > contact.start ||
+          (k === starts.length - 1 && contact.end >= 1 && contact.start >= 1)) &&
+        !(k === 0 && side === shuffle.airborne),
     );
 }

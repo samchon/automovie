@@ -90,6 +90,8 @@ export const humanSwordParryParry: IStagedBladeLaw<IAutoMovieMotionHumanSwordPar
           HUMAN_SWORD_PARRY_LEAN,
         )(meeting.at, context.entry.posture);
       function received(meeting: IHumanSwordParryMeet): IParryFound {
+        let best: IParryFound | undefined;
+        let bestMiss: number = Infinity;
         for (const share of HUMAN_SWORD_THIRDS) {
           const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame = receive(
             meeting,
@@ -109,13 +111,25 @@ export const humanSwordParryParry: IStagedBladeLaw<IAutoMovieMotionHumanSwordPar
               ),
             ) <=
             HUMAN_SWORD_REACH * s.arm
-          )
-            return { share, frame };
+          ) {
+            const miss: number = prepareStrikingReachMiss(
+              context,
+              s.tool,
+              (1 - share) * s.tool.length,
+            )(frame, context.entry.posture);
+            if (miss <= STRIKING_ROLL_LIMITS.MISS) return { share, frame };
+            if (miss < bestMiss) {
+              bestMiss = miss;
+              best = { share, frame };
+            }
+          }
         }
-        return {
-          share: HUMAN_SWORD_LANDS.parry,
-          frame: receive(meeting, HUMAN_SWORD_LANDS.parry),
-        };
+        return (
+          best ?? {
+            share: HUMAN_SWORD_LANDS.parry,
+            frame: receive(meeting, HUMAN_SWORD_LANDS.parry),
+          }
+        );
       }
 
       // It meets the attacking blade on its weak, and slides the meeting
@@ -148,6 +162,50 @@ export const humanSwordParryParry: IStagedBladeLaw<IAutoMovieMotionHumanSwordPar
           chosen = found;
         }
         if (least <= STRIKING_ROLL_LIMITS.MISS) break;
+      }
+      if (
+        context.params.against === undefined &&
+        least > STRIKING_ROLL_LIMITS.MISS
+      ) {
+        // When a drilled parry's entry grip (e.g. drawn hammer/reverse-axis
+        // grip) cannot point strictly vertically within wrist ROM, pitch the
+        // parrying line forward toward the opponent (classic Tierce/Sixte).
+        const pitchedPoint: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+          s.world({
+            out: 0,
+            up: m!.point.y >= 0 ? 0.7 : -0.7,
+            forward: 0.7,
+          }),
+        );
+        const hiltBase: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          m!.at,
+          AutoMovieEngineVector3.scale(
+            m!.point,
+            HUMAN_SWORD_LANDS.parry * s.tool.length,
+          ),
+        );
+        const pitchedMeet: IHumanSwordParryMeet = {
+          ...m!,
+          at: AutoMovieEngineVector3.add(
+            hiltBase,
+            AutoMovieEngineVector3.scale(
+              pitchedPoint,
+              HUMAN_SWORD_LANDS.parry * s.tool.length,
+            ),
+          ),
+          point: pitchedPoint,
+        };
+        const found: IParryFound = received(pitchedMeet);
+        const missed: number = prepareStrikingReachMiss(
+          context,
+          s.tool,
+          (1 - found.share) * s.tool.length,
+        )(found.frame, context.entry.posture);
+        if (missed < least - HUMAN_FREEDOM_CHOICE_EXACT) {
+          least = missed;
+          m = pitchedMeet;
+          chosen = found;
+        }
       }
       const share: number = chosen!.share;
       const back: number = (1 - share) * s.tool.length;

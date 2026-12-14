@@ -166,20 +166,31 @@ export function prepareHumanGuardStep(
       ...step,
       value: { phases, base, parts: [step.value!, defaults] },
     }, clock);
-  const held: ReturnType<typeof prepareHumanGuardHold> = prepareHumanGuardHold(
-    AutoMovieMotionHumanAuthoring.over(context, [step.value]),
-    {
-      phases,
-      start: "start",
-      end: "end",
-      lead,
-      ...(p.guard === undefined ? {} : { style: p.guard }),
-    },
+  // Only raise unheld hands into the fighting guard; a hand already carrying a
+  // prop (e.g. a tennis racket or blade) stays free of guard claims.
+  const freeSides: readonly AutoMovieHumanSide[] = (["left", "right"] as const).filter(
+    (side: AutoMovieHumanSide): boolean => context.entry.holds[side] === undefined,
   );
+  const held: ReturnType<typeof prepareHumanGuardHold> | undefined =
+    freeSides.length === 0
+      ? undefined
+      : prepareHumanGuardHold(
+          AutoMovieMotionHumanAuthoring.over(context, [step.value]),
+          {
+            phases,
+            start: "start",
+            end: "end",
+            lead,
+            sides: freeSides,
+            ...(p.guard === undefined ? {} : { style: p.guard }),
+          },
+        );
   const value: IAutoMovieMotionHumanAuthoring.IPrepare = {
     phases,
     base,
-    parts: [step.value, ...(held.success ? [held.value] : []), defaults],
+    parts: [step.value, ...(held?.success ? [held.value] : []), defaults],
   };
-  return withContactWarnings({ ...held, value }, clock, step);
+  return held === undefined
+    ? withContactWarnings({ success: true, value }, clock, step)
+    : withContactWarnings({ ...held, value }, clock, step);
 }

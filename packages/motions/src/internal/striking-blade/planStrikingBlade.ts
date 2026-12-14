@@ -215,13 +215,10 @@ export function planStrikingBlade(
     t: number,
     weight: number,
     read?: () => IAutoMovieResolvedBones,
-    values?: readonly number[],
+    overridePath?: typeof onPath,
     path: typeof onPath = onPath,
   ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-    const pathOf: typeof onPath =
-      values !== undefined && family !== undefined
-        ? member(values)
-        : (chosen ?? path);
+    const pathOf: typeof onPath = overridePath ?? chosen ?? path;
     if (along === true && weight < 1 && t > relaxAt)
       return pathOf(posture, t, read, recovered * weight);
     const at: IAutoMovieMotionHumanStrikingHeld.IHandFrame = pathOf(
@@ -371,6 +368,22 @@ export function planStrikingBlade(
     referenceArm: () => IBladeAnchor,
     path?: typeof onPath,
   ): IAutoMovieMotionHumanActionPlan["posture"] {
+    let lastFamilyValues: readonly number[] | undefined;
+    let lastFamilyMember: typeof onPath | undefined;
+    function readFamilyMember(values: readonly number[]): typeof onPath {
+      if (
+        lastFamilyValues !== undefined &&
+        lastFamilyMember !== undefined &&
+        lastFamilyValues.length === values.length &&
+        lastFamilyValues.every(
+          (entry: number, index: number): boolean => entry === values[index],
+        )
+      )
+        return lastFamilyMember;
+      lastFamilyValues = [...values];
+      lastFamilyMember = member(lastFamilyValues);
+      return lastFamilyMember;
+    }
     return (
       asked: number,
       projection?: IAutoMovieMotionHumanPosture.Projection,
@@ -422,12 +435,21 @@ export function planStrikingBlade(
                     key: family.key,
                     axes: family.axes,
                     choose: (values: readonly number[]): void => {
-                      chosen = member([...values]);
+                      chosen = readFamilyMember(values);
                     },
                     at: (
                       values: readonly number[],
                     ): IAutoMovieHumanLimbGoal =>
-                      goalAt(frame(posture, t, weight, read, values, path)),
+                      goalAt(
+                        frame(
+                          posture,
+                          t,
+                          weight,
+                          read,
+                          readFamilyMember(values),
+                          path,
+                        ),
+                      ),
                   },
                 },
           ),
@@ -439,14 +461,13 @@ export function planStrikingBlade(
     };
   }
   const keptAnchor: IBladeAnchor | undefined = anchorKept();
-  const initialAnchor: IBladeAnchor | undefined =
+  let baseAnchor: IBladeAnchor | undefined =
     keptAnchor ?? (measure ? anchor(base) : undefined);
+  const readBaseAnchor: () => IBladeAnchor = (): IBladeAnchor =>
+    (baseAnchor ??= anchor(base));
   const value: IAutoMovieMotionHumanActionPlan = {
     ...metadata,
-    posture: preparePosture(
-      base,
-      (): IBladeAnchor => initialAnchor ?? anchor(base),
-    ),
+    posture: preparePosture(base, readBaseAnchor),
     prepare: (): ReturnType<typeof mapPreparedHumanPlan> =>
       mapPreparedHumanPlan(base, preparePlaced),
   };
@@ -454,7 +475,7 @@ export function planStrikingBlade(
 
   function preparePlaced(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
     const prepared: IBladeAnchor =
-      keptAnchor ?? (source === base ? initialAnchor : undefined) ?? anchor(source);
+      keptAnchor ?? (source === base ? readBaseAnchor() : anchor(source));
     const path: typeof onPath =
       prepareFollow === undefined
         ? onPath

@@ -182,13 +182,24 @@ export function HumanSwordCutAt(
         HUMAN_SWORD_CONE,
       )(AutoMovieEngineQuaternion.rotateVector(chosen.rotation, s.tool.axis));
       // The chamber: the upper arm along the line of attack and the forearm
-      // square to it, raised toward where the cut comes from. Vertical lines
-      // (`out === 0`) clear the hip/thigh on the sword-hand side at both ends
-      // so the blade and fingers pass cleanly beside the trunk.
+      // square to it, raised toward where the cut comes from. Untargeted
+      // vertical lines (`out === 0`, no partner target) clear the hip/thigh on
+      // the sword-hand side at both ends without pulling parried partner cuts
+      // sideways out of the defender's parry reach.
       const verticalOutward: IAutoMovieVector3 =
-        out === 0
+        out === 0 && context.params.target === undefined
           ? s.world(
               { out: 0.7 * context.body.measure.forearm, up: 0, forward: 0 },
+              a.yaw,
+            )
+          : { x: 0, y: 0, z: 0 };
+      // Low cross-body cuts (`belowBackhand`) start below the opposite hip;
+      // carry the chamber slightly forward of the trunk so the forearm and
+      // scabbard-drawn blade clear the pelvis cleanly.
+      const lowCrossClear: IAutoMovieVector3 =
+        up < 0 && out < 0
+          ? s.world(
+              { out: 0, up: 0, forward: 0.35 * context.body.measure.forearm },
               a.yaw,
             )
           : { x: 0, y: 0, z: 0 };
@@ -199,7 +210,7 @@ export function HumanSwordCutAt(
             AutoMovieEngineVector3.scale(a.line, context.body.measure.upperArm),
             AutoMovieEngineVector3.scale(origin, context.body.measure.forearm),
           ),
-          verticalOutward,
+          AutoMovieEngineVector3.add(verticalOutward, lowCrossClear),
         ),
       );
       const followThrough: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -429,14 +440,14 @@ export function HumanSwordCutAt(
       } {
         const swing: (degrees: number) => IAutoMovieQuaternion =
           AutoMovieEngineQuaternion.prepareAxisAngle(about);
-        const vertical: boolean = out === 0;
+        const vertical: boolean = out === 0 && context.params.target === undefined;
         const measureMiss: (
           frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
           posture: IAutoMovieMotionHumanPosture,
         ) => number =
           admitted !== undefined
             ? plainMiss
-            : vertical
+            : vertical || (up < 0 && out < 0)
               ? prepareAnchorMiss(landed)
               : plainMiss;
         const backRotation: IAutoMovieQuaternion =
@@ -561,6 +572,8 @@ export function HumanSwordCutAt(
         );
         if (!followed.success) return withContactWarnings(followed, timed);
         const follow: IHumanSwordFollowFollower = followed.value;
+        const leanSpin: (degrees: number) => IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.prepareAxisAngle(along);
         const planned: ReturnType<typeof planTracedStrikingBlade> = planTracedStrikingBlade(
           context,
           {
@@ -590,8 +603,21 @@ export function HumanSwordCutAt(
                         symmetric: true as const,
                       },
                     ],
-                    path: (values: readonly number[]) =>
-                      buildPath(turned(landed, values[0]!), undefined, built).path,
+                    path: (values: readonly number[]) => {
+                      const angle: number = values[0]!;
+                      if (angle === 0) return path;
+                      const spin: IAutoMovieQuaternion = leanSpin(angle);
+                      return buildPath(turned(landed, angle), undefined, {
+                        backRotation: AutoMovieEngineQuaternion.multiply(
+                          spin,
+                          built.backRotation,
+                        ),
+                        followRotation: AutoMovieEngineQuaternion.multiply(
+                          spin,
+                          built.followRotation,
+                        ),
+                      }).path;
+                    },
                   },
                 }
               : {}),

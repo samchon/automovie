@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
@@ -59,6 +63,7 @@ import {
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareHumanReachMeasuredTarget } from "../reach-placement/prepareHumanReachMeasuredTarget";
 import { STRIKING_DISCIPLINE } from "./STRIKING_DISCIPLINE";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
 import { STRIKING_STANCE } from "./STRIKING_STANCE";
@@ -196,8 +201,7 @@ export function prepareHumanStrikePunch(
         })
       : undefined;
   if (advance?.success === false) return withContactWarnings(advance, scattered, resolved, duration, clock);
-  const travel: IAutoMovieVector3 = advance?.value ?? { x: 0, y: 0, z: 0 };
-  const steps: boolean = travel.x !== 0 || travel.z !== 0;
+  let travel: IAutoMovieVector3 = advance?.value ?? { x: 0, y: 0, z: 0 };
   const airborne: boolean =
     !context.entry.feet.left.planted || !context.entry.feet.right.planted;
   const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
@@ -206,78 +210,172 @@ export function prepareHumanStrikePunch(
       phases,
     },
   );
-  const body: readonly IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [
-    ...(steps
-      ? [
-          AutoMovieMotionHumanStep.shuffle(context, {
-            phases,
-            travel,
-            first: stance.lead,
-            start: "start",
-            end: "impact",
-            follow: { type: "drag", start: "drive", end: "return" },
-          }),
-        ]
-      : airborne
+  function buildBody(
+    stepTravel: IAutoMovieVector3,
+  ): readonly IAutoMovieMotionHumanAuthoring.IPartOutcome[] {
+    const steps: boolean = stepTravel.x !== 0 || stepTravel.z !== 0;
+    return [
+      ...(steps
         ? [
             AutoMovieMotionHumanStep.shuffle(context, {
               phases,
-              travel,
+              travel: stepTravel,
+              first: stance.lead,
               start: "start",
-              end: "drive",
+              end: "impact",
+              follow: { type: "drag", start: "drive", end: "return" },
+            }),
+          ]
+        : airborne
+          ? [
+              AutoMovieMotionHumanStep.shuffle(context, {
+                phases,
+                travel: stepTravel,
+                start: "start",
+                end: "drive",
+              }),
+            ]
+          : []),
+      ...(hand === "rear" || p.technique === "hook"
+        ? [
+            AutoMovieMotionHumanTrunk.turn(context, {
+              phases,
+              by: {
+                type: "yaw",
+                degrees: AutoMovieMotionHumanGuard.yaw(PUNCH_TURN[hand], stance.rear),
+              },
+              start: "start",
+              end: "end",
+              // The rise is the window's rest before the fall, so the ramps meet
+              // at the impact and fill the window exactly.
+              rise:
+                AutoMovieMotionHumanPhases.span(phases, "start", "end") -
+                AutoMovieMotionHumanPhases.span(phases, "impact", "end"),
+              fall: AutoMovieMotionHumanPhases.span(phases, "impact", "end"),
             }),
           ]
         : []),
-    ...(hand === "rear" || p.technique === "hook"
-      ? [
-          AutoMovieMotionHumanTrunk.turn(context, {
-            phases,
-            by: {
-              type: "yaw",
-              degrees: AutoMovieMotionHumanGuard.yaw(PUNCH_TURN[hand], stance.rear),
-            },
-            start: "start",
-            end: "end",
-            // The rise is the window's rest before the fall, so the ramps meet
-            // at the impact and fill the window exactly.
-            rise:
-              AutoMovieMotionHumanPhases.span(phases, "start", "end") -
-              AutoMovieMotionHumanPhases.span(phases, "impact", "end"),
-            fall: AutoMovieMotionHumanPhases.span(phases, "impact", "end"),
-          }),
-        ]
-      : []),
-    ...(hand === "rear" && !steps && !airborne
-      ? [
-          AutoMovieMotionHumanFoot.pivot(context, {
-            phases,
-            side: stance.rear,
-            point: "ball",
-            yaw: -STRIKING_STANCE.rearToe,
-            start: "start",
-            end: "impact",
-          }),
-          AutoMovieMotionHumanFoot.pivot(context, {
-            phases,
-            side: stance.rear,
-            point: "ball",
-            yaw: STRIKING_STANCE.rearToe,
-            start: "impact",
-            end: "end",
-          }),
-        ]
-      : []),
-  ];
-  const preparedBody: IAutoMovieMotionHumanPreparedPart[] = [base];
-  for (const part of body) {
-    if (!("success" in part)) preparedBody.push(part);
-    else if (part.success) preparedBody.push(part.value);
-    else return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: body }), scattered, resolved, duration, clock, advance);
+      ...(hand === "rear" && !steps && !airborne
+        ? [
+            AutoMovieMotionHumanFoot.pivot(context, {
+              phases,
+              side: stance.rear,
+              point: "ball",
+              yaw: -STRIKING_STANCE.rearToe,
+              start: "start",
+              end: "impact",
+            }),
+            AutoMovieMotionHumanFoot.pivot(context, {
+              phases,
+              side: stance.rear,
+              point: "ball",
+              yaw: STRIKING_STANCE.rearToe,
+              start: "impact",
+              end: "end",
+            }),
+          ]
+        : []),
+    ];
   }
-  const over: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
-    context,
-    preparedBody,
+  function prepareBodyContext(
+    stepTravel: IAutoMovieVector3,
+  ):
+    | {
+        ok: true;
+        body: readonly IAutoMovieMotionHumanAuthoring.IPartOutcome[];
+        over: IAutoMovieMotionHumanActionContext;
+      }
+    | {
+        ok: false;
+        body: readonly IAutoMovieMotionHumanAuthoring.IPartOutcome[];
+      } {
+    const built: readonly IAutoMovieMotionHumanAuthoring.IPartOutcome[] =
+      buildBody(stepTravel);
+    const preparedParts: IAutoMovieMotionHumanPreparedPart[] = [base];
+    for (const part of built) {
+      if (!("success" in part)) preparedParts.push(part);
+      else if (part.success) preparedParts.push(part.value);
+      else return { ok: false, body: built };
+    }
+    return {
+      ok: true,
+      body: built,
+      over: AutoMovieMotionHumanAuthoring.over(context, preparedParts),
+    };
+  }
+  let bodyState: ReturnType<typeof prepareBodyContext> = prepareBodyContext(
+    travel,
   );
+  if (!bodyState.ok)
+    return withContactWarnings(
+      AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases,
+        base,
+        parts: bodyState.body,
+      }),
+      scattered,
+      resolved,
+      duration,
+      clock,
+      advance,
+    );
+  // When a shuffle step or trunk turn lowers or shifts the shoulder at impact
+  // leaving the target slightly beyond arm length, close the remaining
+  // horizontal shortfall once within the guard's advance cap.
+  if (p.feint === undefined && p.at.kind !== "none") {
+    const impactTime: number = phases.time("impact");
+    const check = prepareHumanReachMeasuredTarget(bodyState.over, {
+      limb: `${side}Arm`,
+      side,
+      effector,
+      align: "contact",
+    })(target)(impactTime);
+    const segments: number =
+      context.body.measure.upperArm + context.body.measure.forearm;
+    if (
+      check.success &&
+      check.value.measured.distance >
+        segments + AutoMovieEngineFilmTolerance.REFINEMENT
+    ) {
+      const longest: number = Math.max(
+        stance.length,
+        2.4 * context.body.measure.shoulderHalfWidth,
+      );
+      const currentLength: number = AutoMovieEngineVector3.length(travel);
+      const room: number = longest - currentLength;
+      if (room > 1e-4) {
+        const shortfall: number = check.value.measured.distance - segments + 0.015;
+        const dir: IAutoMovieVector3 =
+          currentLength > 1e-6
+            ? AutoMovieEngineVector3.scale(travel, 1 / currentLength)
+            : AutoMovieEngineVector3.normalize(
+                AutoMovieEngineVector3.horizontal(
+                  AutoMovieEngineVector3.subtract(
+                    check.value.frame.position,
+                    context.entry.posture.root,
+                  ),
+                ),
+              );
+        const extra: number = Math.min(room, shortfall);
+        if (AutoMovieEngineVector3.length(dir) > 0 && extra > 0) {
+          const updated: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+            travel,
+            dir,
+            extra,
+          );
+          const retried: ReturnType<typeof prepareBodyContext> =
+            prepareBodyContext(updated);
+          if (retried.ok) {
+            travel = updated;
+            bodyState = retried;
+          }
+        }
+      }
+    }
+  }
+  const body: readonly IAutoMovieMotionHumanAuthoring.IPartOutcome[] =
+    bodyState.body;
+  const over: IAutoMovieMotionHumanActionContext = bodyState.over;
   const publish = (context as IAutoMovieMotionHumanActionContext & IHumanPlacementBasisContext)[HUMAN_PLACEMENT_BASIS];
   // A simultaneous partner aiming at this body can read the settled entry,
   // shift and trunk while the arm fits to the partner's moving target.

@@ -40,7 +40,7 @@ export function prepareSwingAnkleAt(
   const place: (foot: IAutoMovieMotionHumanFoot.IPlacement, rotation: IAutoMovieQuaternion) => IAutoMovieMotionHumanFoot.IPlacement =
     anchor === "sole" ? prepareSolePlacement() : prepareForefootPlacement();
   const limit: ReturnType<ReturnType<typeof prepareWalkLegAnkleRange>> =
-    prepareWalkLegAnkleRange(body)(humanFootHeading(entry));
+    prepareWalkLegAnkleRange(body, true)(humanFootHeading(entry));
   const share: (u: number) => number = AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
   return (
     foot: IAutoMovieMotionHumanFoot.IPlacement,

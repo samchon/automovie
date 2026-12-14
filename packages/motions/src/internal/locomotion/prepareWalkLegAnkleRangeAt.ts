@@ -28,17 +28,16 @@ export function prepareWalkLegAnkleRangeAt(
   rotation: IAutoMovieQuaternion,
   direction: IHumanFootHeadingPitch,
   lean: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number,
+  smooth: boolean = false,
 ): IAutoMovieQuaternion {
   const shank: number = lean(hip, ankle);
   const pitch: number = direction.pitch;
-  const plantarSafe: number = -SMOOTH_LESSER_PITCH(
-    shank + WALK_LEG_PLANTAR - WALK_LEG_ANKLE,
-    -pitch,
-  );
-  const clamped: number = SMOOTH_LESSER_PITCH(
-    -shank + AutoMovieEngineAnkleDorsiflexion.unloaded - WALK_LEG_ANKLE,
-    plantarSafe,
-  );
+  const dorsal: number =
+    -shank + AutoMovieEngineAnkleDorsiflexion.unloaded - WALK_LEG_ANKLE;
+  const plantar: number = -shank - WALK_LEG_PLANTAR + WALK_LEG_ANKLE;
+  const clamped: number = smooth
+    ? SMOOTH_LESSER_PITCH(dorsal, -SMOOTH_LESSER_PITCH(-plantar, -pitch))
+    : Math.min(dorsal, Math.max(plantar, pitch));
   return clamped === pitch
     ? rotation
     : HumanFootRotation(direction.heading, clamped);
