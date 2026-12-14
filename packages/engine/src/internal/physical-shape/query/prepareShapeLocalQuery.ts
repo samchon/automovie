@@ -44,22 +44,29 @@ export function prepareShapeLocalQuery(
   // The segment search, its probes and the final contact share one hull.
   const hull: IAutoMoviePhysicalHullFaces.IHull | undefined =
     shape.kind === "hull" ? readPhysicalShapeHull(shape) : undefined;
-  const hullSegment:
+  let hullSegment:
     | ((a: IAutoMovieVector3, b: IAutoMovieVector3) => number)
-    | undefined =
-    hull === undefined ? undefined : prepareSolveHullSegment(hull);
+    | undefined;
+  let hullSegmentBuilt: boolean = hull === undefined;
   const localShape: IAutoMoviePhysicalShape =
     shape.kind === "box"
       ? { ...shape, halfExtents: { ...shape.halfExtents } }
       : shape;
   const solid: ISolid = prepareSolid(localShape, hull);
-  const boxMinimum: ReturnType<typeof prepareBoxMinimum> | undefined =
-    localShape.kind === "box"
-      ? prepareBoxMinimum(localShape.halfExtents, solid.distance)
-      : undefined;
+  const boxHalf: IAutoMovieVector3 | undefined =
+    localShape.kind === "box" ? localShape.halfExtents : undefined;
+  let boxMinimum: ReturnType<typeof prepareBoxMinimum> | undefined;
+  let boxMinimumBuilt: boolean = localShape.kind !== "box";
   return ({ centre, rotation }) => {
     const inverse: IAutoMovieQuaternion =
       inverseQuaternion(rotation);
+    const ix: number = inverse.x;
+    const iy: number = inverse.y;
+    const iz: number = inverse.z;
+    const iw: number = inverse.w;
+    const cx: number = centre.x;
+    const cy: number = centre.y;
+    const cz: number = centre.z;
     const ends: readonly [IAutoMovieVector3, IAutoMovieVector3] | undefined =
       roundEnds?.(centre, rotation);
 
@@ -89,13 +96,23 @@ export function prepareShapeLocalQuery(
       }
       const widened: PhysicalShapeQueryWidening = widening ?? zeroWidening;
       let parameter: number = 0;
-      if (!point && boxMinimum !== undefined && widening === undefined) {
-        const minimum: number | undefined = boxMinimum(la, lb, along);
-        if (minimum !== undefined)
-          return { parameter: minimum, point: along(minimum), widened: 0 };
+      if (!point && widening === undefined) {
+        if (!boxMinimumBuilt) {
+          boxMinimum = prepareBoxMinimum(boxHalf!, solid.distance);
+          boxMinimumBuilt = true;
+        }
+        if (boxMinimum !== undefined) {
+          const minimum: number | undefined = boxMinimum(la, lb, along);
+          if (minimum !== undefined)
+            return { parameter: minimum, point: along(minimum), widened: 0 };
+        }
       }
-      if (!point && hullSegment !== undefined && widening === undefined) {
-        parameter = hullSegment(la, lb);
+      if (!point && hull !== undefined && widening === undefined) {
+        if (!hullSegmentBuilt) {
+          hullSegment = prepareSolveHullSegment(hull);
+          hullSegmentBuilt = true;
+        }
+        parameter = hullSegment!(la, lb);
       } else if (!point) {
         // The search consumes only a scalar; point and normal construction
         // belongs to the final contact reading.
@@ -127,15 +144,87 @@ export function prepareShapeLocalQuery(
     return {
       roundEnds: ends,
       distance: (a, b, taper) => {
-        if (taper === undefined && ends !== undefined)
-          return (
-            AutoMovieEngineMath.closestPointsBetweenSegments(
-              a,
-              b,
-              ends[0],
-              ends[1],
-            ).distance - radius!
-          );
+        if (taper === undefined) {
+          const isPoint: boolean =
+            a === b || (a.x === b.x && a.y === b.y && a.z === b.z);
+          if (ends !== undefined) {
+            if (isPoint) {
+              const e0: IAutoMovieVector3 = ends[0];
+              const e1: IAutoMovieVector3 = ends[1];
+              const sx: number = e1.x - e0.x;
+              const sy: number = e1.y - e0.y;
+              const sz: number = e1.z - e0.z;
+              const lenSq: number = sx * sx + sy * sy + sz * sz;
+              const px: number = a.x - e0.x;
+              const py: number = a.y - e0.y;
+              const pz: number = a.z - e0.z;
+              let ux: number = px;
+              let uy: number = py;
+              let uz: number = pz;
+              if (lenSq > 0) {
+                const t: number = Math.min(
+                  1,
+                  Math.max(0, (px * sx + py * sy + pz * sz) / lenSq),
+                );
+                ux = px - sx * t;
+                uy = py - sy * t;
+                uz = pz - sz * t;
+              }
+              const dSq: number = ux * ux + uy * uy + uz * uz;
+              const d: number =
+                dSq > 1e-290 && dSq < 1e290
+                  ? Math.sqrt(dSq)
+                  : Math.hypot(ux, uy, uz);
+              return d - radius!;
+            }
+            return (
+              AutoMovieEngineMath.closestPointsBetweenSegments(
+                a,
+                b,
+                ends[0],
+                ends[1],
+              ).distance - radius!
+            );
+          }
+          if (isPoint) {
+            // Transform point `a` directly into shape-local frame with zero
+            // intermediate allocations.
+            const vx: number = a.x - cx;
+            const vy: number = a.y - cy;
+            const vz: number = a.z - cz;
+            const tx: number = 2 * (iy * vz - iz * vy);
+            const ty: number = 2 * (iz * vx - ix * vz);
+            const tz: number = 2 * (ix * vy - iy * vx);
+            const lx: number = vx + iw * tx + (iy * tz - iz * ty);
+            const ly: number = vy + iw * ty + (iz * tx - ix * tz);
+            const lz: number = vz + iw * tz + (ix * ty - iy * tx);
+            if (boxHalf !== undefined) {
+              const qx: number = Math.abs(lx) - boxHalf.x;
+              const qy: number = Math.abs(ly) - boxHalf.y;
+              const qz: number = Math.abs(lz) - boxHalf.z;
+              const outside: number = readExteriorShapeDistance(qx, qy, qz);
+              return outside <= 1e-12
+                ? qx >= qy && qx >= qz
+                  ? qx
+                  : qy >= qz
+                    ? qy
+                    : qz
+                : outside;
+            }
+            const borrowed: IAutoMovieVector3 | undefined = sharedLocalPoint;
+            sharedLocalPoint = undefined;
+            const localPoint: IAutoMovieVector3 =
+              borrowed ?? { x: 0, y: 0, z: 0 };
+            try {
+              localPoint.x = lx;
+              localPoint.y = ly;
+              localPoint.z = lz;
+              return solid.distance(localPoint);
+            } finally {
+              if (borrowed !== undefined) sharedLocalPoint = borrowed;
+            }
+          }
+        }
         const widening =
           taper === undefined ? undefined : preparePhysicalShapeQueryWidening(taper);
         const at: ILocated = locate(a, b, widening);
@@ -236,8 +325,12 @@ function prepareSolid(
             buried: source.buried,
             tolerance: source.tolerance,
           };
+    let localReader: ((p: IAutoMovieVector3) => ILocal) | undefined;
     return {
-      local: prepareReadPhysicalHullFacesPoint(prepared, true),
+      local: (p: IAutoMovieVector3): ILocal => {
+        localReader ??= prepareReadPhysicalHullFacesPoint(prepared, true);
+        return localReader(p);
+      },
       distance: prepareReadPhysicalHullFacesPoint(prepared, false),
     };
   }
@@ -519,6 +612,9 @@ interface IQueryLow {
   at: number;
   value: number;
 }
+
+// Re-entrancy-guarded overwritten leaf scratch for point-only distance reads.
+let sharedLocalPoint: IAutoMovieVector3 | undefined = { x: 0, y: 0, z: 0 };
 
 function zeroWidening(): number {
   return 0;

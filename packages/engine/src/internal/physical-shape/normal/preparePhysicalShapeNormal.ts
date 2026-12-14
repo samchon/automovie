@@ -1,11 +1,12 @@
 import type {
+  IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
+import { buildPhysicalHullFaces } from "../../convex-hull/physical-hull/buildPhysicalHullFaces";
 import { inverse as inverseQuaternion } from "../../rotation/quaternion/inverse";
 import { multiply as multiplyQuaternion } from "../../rotation/quaternion/multiply";
 import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
@@ -26,6 +27,7 @@ import { subtract as subtractVector3 } from "../../vectors/vector3/subtract";
  */
 export function preparePhysicalShapeNormal(
   shape: IAutoMoviePhysicalShape,
+  preparedHull?: IAutoMoviePhysicalHullFaces.IHull,
 ): (
   frame: IAutoMovieRigidTransform,
 ) => (
@@ -69,7 +71,8 @@ export function preparePhysicalShapeNormal(
   }
   const planes: readonly IPlane[] =
     shape.kind === "hull"
-      ? readPhysicalShapeHull(shape).faces
+      ? (preparedHull ?? shape.hull ?? buildPhysicalHullFaces(shape.points, false))
+          .faces
       : BOX.map(
           (
             plane: IBoxPlane,

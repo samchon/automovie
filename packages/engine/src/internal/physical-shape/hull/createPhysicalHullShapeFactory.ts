@@ -29,16 +29,41 @@ export function createPhysicalHullShapeFactory(): AutoMovieEnginePhysicalHull.IS
       points: IAutoMovieVector3[],
       hull?: IAutoMoviePhysicalHullFaces.IHull,
     ): IAutoMoviePhysicalShape {
-      const built: IAutoMoviePhysicalHullFaces.IHull =
-        hull ?? buildPhysicalHullFaces(points);
       const record: IAutoMoviePhysicalShape = {
         id,
         material,
         transform: { position, rotation },
         kind: "hull",
         points,
-        hull: built,
+        ...(hull === undefined ? {} : { hull }),
       };
+      // Build derived hull faces lazily on first read of this shape instance
+      // so callers that only read geometry/bounds or discard `hull` skip it.
+      if (hull === undefined) {
+        Object.defineProperty(record, "hull", {
+          enumerable: true,
+          configurable: true,
+          get(): IAutoMoviePhysicalHullFaces.IHull {
+            const built: IAutoMoviePhysicalHullFaces.IHull =
+              buildPhysicalHullFaces(points);
+            Object.defineProperty(record, "hull", {
+              value: built,
+              enumerable: true,
+              writable: true,
+              configurable: true,
+            });
+            return built;
+          },
+          set(value: IAutoMoviePhysicalHullFaces.IHull | undefined): void {
+            Object.defineProperty(record, "hull", {
+              value,
+              enumerable: true,
+              writable: true,
+              configurable: true,
+            });
+          },
+        });
+      }
       Object.defineProperty(record, PHYSICAL_HULL_SOURCE_POINTS, {
         value: points,
       });

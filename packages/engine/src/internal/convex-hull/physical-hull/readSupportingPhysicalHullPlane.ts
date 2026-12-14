@@ -36,7 +36,11 @@ export function readSupportingPhysicalHullPlane(
   const rx: number = ay * bz - az * by;
   const ry: number = az * bx - ax * bz;
   const rz: number = ax * by - ay * bx;
-  const area: number = Math.hypot(rx, ry, rz);
+  const areaSq: number = rx * rx + ry * ry + rz * rz;
+  const area: number =
+    areaSq > 1e-290 && areaSq < 1e290
+      ? Math.sqrt(areaSq)
+      : Math.hypot(rx, ry, rz);
 
   // Collinear or coincident triples span no plane.
   if (area <= minimumArea) return null;
