@@ -237,14 +237,7 @@ export function kinematicsPrepareFitHingedRotationError(
       const dy: number = aw * wy - ax * wz + ay * ww + az * wx;
       const dz: number = aw * wz + ax * wy - ay * wx + az * ww;
       const dw: number = aw * ww - ax * wx - ay * wy - az * wz;
-      const dSq: number = dx * dx + dy * dy + dz * dz;
-      const dNorm: number =
-        dSq > 1e-300 && dSq < 1e300
-          ? Math.sqrt(dSq)
-          : dSq === 0
-            ? 0
-            : Math.hypot(dx, dy, dz);
-      angleRad = 2 * Math.atan2(dNorm, Math.abs(dw));
+      angleRad = 2 * Math.atan2(Math.hypot(dx, dy, dz), Math.abs(dw));
     } else {
       angleRad = AutoMovieEngineQuaternion.angleAfterNormalize(
         { x: shx, y: shy, z: shz, w: shw },

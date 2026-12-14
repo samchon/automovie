@@ -593,7 +593,7 @@ export function jointProjectionPrepare(
                 let directBest: number = -1;
                 let directR0: number = 0;
                 let directR1: number = 0;
-                const margin: number = 1e-7 * scale;
+                const margin: number = 1e-7;
                 if (
                   svdX > svdXLow &&
                   svdX < svdXHigh &&
@@ -606,7 +606,6 @@ export function jointProjectionPrepare(
                   pairs = pairsBuf;
                   directBest =
                     0.5 *
-                    scale *
                     (Math.sqrt(u1 * u1 + v1 * v1) +
                       Math.sqrt(u2 * u2 + v2 * v2));
                   directR0 = svdX;
@@ -615,18 +614,18 @@ export function jointProjectionPrepare(
                   u1 * u1 + v1 * v1 > 1e-2 &&
                   u2 * u2 + v2 * v2 > 1e-2
                 ) {
-                  // Boundary-clamped non-singular 2-DOF box: screen the 4
-                  // corners and 4 edge upper bounds analytically, calling
-                  // atan2 only on edges whose maximum can tie or beat the
-                  // best corner, and emit only finalists within margin.
-                  const a0: number = m00 * svdX0Cos + m10 * svdX0Sin;
-                  const b0: number = m01 * svdX0Cos + m11 * svdX0Sin;
-                  const a1: number = m00 * svdX1Cos + m10 * svdX1Sin;
-                  const b1: number = m01 * svdX1Cos + m11 * svdX1Sin;
-                  const c0: number = m00 * svdY0Cos + m01 * svdY0Sin;
-                  const d0: number = m10 * svdY0Cos + m11 * svdY0Sin;
-                  const c1: number = m00 * svdY1Cos + m01 * svdY1Sin;
-                  const d1: number = m10 * svdY1Cos + m11 * svdY1Sin;
+                  // Boundary-clamped non-singular 2-DOF box: use the exact same
+                  // invScale-normalized entries (ma, mb, mc, md) as
+                  // `prepareBilinearBox` for bit-exact edge atan2 parity,
+                  // calling atan2 only on edges able to beat/tie the best corner.
+                  const a0: number = ma * svdX0Cos + mc * svdX0Sin;
+                  const b0: number = mb * svdX0Cos + md * svdX0Sin;
+                  const a1: number = ma * svdX1Cos + mc * svdX1Sin;
+                  const b1: number = mb * svdX1Cos + md * svdX1Sin;
+                  const c0: number = ma * svdY0Cos + mb * svdY0Sin;
+                  const d0: number = mc * svdY0Cos + md * svdY0Sin;
+                  const c1: number = ma * svdY1Cos + mb * svdY1Sin;
+                  const d1: number = mc * svdY1Cos + md * svdY1Sin;
 
                   const s00: number = Math.abs(a0 * svdY0Cos + b0 * svdY0Sin);
                   const s01: number = Math.abs(a0 * svdY1Cos + b0 * svdY1Sin);
@@ -638,7 +637,6 @@ export function jointProjectionPrepare(
                     svdY >= svdYMin &&
                     svdY <= svdYMax
                       ? 0.5 *
-                        scale *
                         (Math.sqrt(u1 * u1 + v1 * v1) +
                           Math.sqrt(u2 * u2 + v2 * v2))
                       : -1;
@@ -755,8 +753,8 @@ export function jointProjectionPrepare(
                     rs1 = Math.sin(h1);
                   }
                   const refScore: number = Math.abs(
-                    rc0 * (m00 * rc1 + m01 * rs1) +
-                      rs0 * (m10 * rc1 + m11 * rs1),
+                    rc0 * (ma * rc1 + mb * rs1) +
+                      rs0 * (mc * rc1 + md * rs1),
                   );
                   if (refScore < directBest - margin) {
                     let cf: number | null = refF;
