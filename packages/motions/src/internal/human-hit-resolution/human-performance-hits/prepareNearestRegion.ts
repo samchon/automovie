@@ -27,9 +27,7 @@ export function prepareNearestRegion(
   const points: readonly ReturnType<
     typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
   >[] = frames.map(([, frame]) =>
-    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
-      frame,
-    ),
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame),
   );
   return (
     bones: IAutoMovieResolvedBones,

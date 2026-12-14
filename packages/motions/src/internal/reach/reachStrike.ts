@@ -382,9 +382,7 @@ export function reachStrike<Instant extends string>(
     );
     const turn: number = posture.yaw - entryYaw;
     const delta: IAutoMovieQuaternion =
-      turn === 0
-        ? { x: 0, y: 0, z: 0, w: 1 }
-        : yawAxis((turn * Math.PI) / 180);
+      turn === 0 ? { x: 0, y: 0, z: 0, w: 1 } : yawAxis((turn * Math.PI) / 180);
     const move = (p: IAutoMovieVector3): IAutoMovieVector3 =>
       AutoMovieCoreVector3.add(
         now.worldPosition,

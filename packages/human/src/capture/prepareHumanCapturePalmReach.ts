@@ -112,14 +112,19 @@ export function prepareHumanCapturePalmReach(
     );
   const clamp: IAutoMovieClampPose.IJoints =
     AutoMovieCoreKinematics.prepareClampJointToSkeleton(
-      prepared.skeleton, prepared.jointAxes,
+      prepared.skeleton,
+      prepared.jointAxes,
     );
   const chain: AutoMovieHumanoidBone[] = [
-    "rightShoulder", "rightUpperArm", "rightLowerArm", "rightHand",
+    "rightShoulder",
+    "rightUpperArm",
+    "rightLowerArm",
+    "rightHand",
   ];
   function joints(x: readonly number[]): IAutoMovieJointPose[] {
-    return chain.map((name: AutoMovieHumanoidBone, i: number): IAutoMovieJointPose =>
-      captureJointPose(name, x[3 * i]!, x[3 * i + 1]!, x[3 * i + 2]!),
+    return chain.map(
+      (name: AutoMovieHumanoidBone, i: number): IAutoMovieJointPose =>
+        captureJointPose(name, x[3 * i]!, x[3 * i + 1]!, x[3 * i + 2]!),
     );
   }
   function angles(joint: IAutoMovieJointPose): number[] {
@@ -133,14 +138,21 @@ export function prepareHumanCapturePalmReach(
     const normal: THREE.Vector3 = face
       ? new THREE.Vector3(0, 0, 1)
       : new THREE.Vector3(1, 0, 0);
-    const target: THREE.Vector3 = humanCaptureSkinIntersection(prepared, landmark, normal, region);
+    const target: THREE.Vector3 = humanCaptureSkinIntersection(
+      prepared,
+      landmark,
+      normal,
+      region,
+    );
     const direction: THREE.Vector3 = face
       ? new THREE.Vector3(0, 1, 0)
       : new THREE.Vector3(0, 0, -1);
     const rotation: THREE.Quaternion = new THREE.Quaternion().setFromRotationMatrix(
       basis(direction, normal.negate()).multiply(inverse),
     );
-    const goal: THREE.Vector3 = target.clone().sub(palm.clone().applyQuaternion(rotation));
+    const goal: THREE.Vector3 = target.clone().sub(
+      palm.clone().applyQuaternion(rotation),
+    );
     const bend: THREE.Vector3 = shoulder.clone().addScaledVector(
       face ? new THREE.Vector3(0, -1, 0) : new THREE.Vector3(1, 0, 0),
       length,
@@ -156,15 +168,18 @@ export function prepareHumanCapturePalmReach(
       bend,
       effectorRotation: orientation,
     })(goal);
-    const goals: THREE.Vector3[] = markers.map((point: THREE.Vector3): THREE.Vector3 =>
-      point.clone().applyQuaternion(orientation).add(goal),
+    const goals: THREE.Vector3[] = markers.map(
+      (point: THREE.Vector3): THREE.Vector3 =>
+        point.clone().applyQuaternion(orientation).add(goal),
     );
-    const start: number[] = chain.flatMap((name: AutoMovieHumanoidBone): number[] => {
-      const joint: IAutoMovieJointPose | undefined = seed.joints.find(
-        (record: IAutoMovieJointPose): boolean => record.bone === name,
-      );
-      return joint === undefined ? [0, 0, 0] : angles(joint);
-    });
+    const start: number[] = chain.flatMap(
+      (name: AutoMovieHumanoidBone): number[] => {
+        const joint: IAutoMovieJointPose | undefined = seed.joints.find(
+          (record: IAutoMovieJointPose): boolean => record.bone === name,
+        );
+        return joint === undefined ? [0, 0, 0] : angles(joint);
+      },
+    );
     const descend: ReturnType<typeof AutoMovieCoreKinematics.prepareFitDigitDescent> =
       AutoMovieCoreKinematics.prepareFitDigitDescent(start.length, {
         step: AutoMovieCoreRomTolerance,

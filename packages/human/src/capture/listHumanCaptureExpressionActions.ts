@@ -61,13 +61,21 @@ export function listHumanCaptureExpressionActions(
       { channel: `eye${field}Right`, weight: 1 },
     ]);
   const emotions: readonly AutoMovieExpressionPreset[] = [
-    "happy", "angry", "sad", "relaxed", "surprised",
+    "happy",
+    "angry",
+    "sad",
+    "relaxed",
+    "surprised",
   ];
   function channels(preset: AutoMovieExpressionPreset): IAutoMovieBlendshapeChannel[] {
     const overrides: IAutoMovieBlendshapeChannel[] = [];
-    for (const [name, weight] of AutoMovieCoreKinematics.expressionChannelWeights({
-      preset, intensity: 1, blendshapes: null,
-    })) {
+    for (const [name, weight] of AutoMovieCoreKinematics.expressionChannelWeights(
+      {
+        preset,
+        intensity: 1,
+        blendshapes: null,
+      },
+    )) {
       const channel: AutoMovieArkitChannel = name as AutoMovieArkitChannel;
       if (AutoMovieCoreArkitChannels.has(channel))
         overrides.push({ channel, weight });

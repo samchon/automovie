@@ -193,10 +193,7 @@ export function createStairsArchetype(
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.scale(
-          AutoMovieCoreVector3.add(low, high),
-          0.5,
-        ),
+        AutoMovieCoreVector3.scale(AutoMovieCoreVector3.add(low, high), 0.5),
         AutoMovieCoreVector3.create(0, tread, -riser),
         AutoMovieCoreVector3.create(0, riser, tread),
       ),

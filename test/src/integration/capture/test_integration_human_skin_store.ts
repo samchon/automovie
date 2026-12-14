@@ -5,7 +5,13 @@ import { randomBytes } from "node:crypto";
 import { readFile, rm, truncate } from "node:fs/promises";
 import { createRequire } from "node:module";
 import * as path from "node:path";
-import { chromium, type Browser, type Page, type Request, type Route } from "playwright";
+import {
+  chromium,
+  type Browser,
+  type Page,
+  type Request,
+  type Route,
+} from "playwright";
 
 import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
 
@@ -22,7 +28,15 @@ export async function test_integration_human_skin_store(): Promise<void> {
   const load: NodeJS.Require = createRequire(path.join(root, "package.json"));
   const vite: { createServer(config: object): Promise<unknown> } = load("vite");
   const key: string = randomBytes(32).toString("hex");
-  const file: string = path.join(root, "node_modules", ".cache", "automovie", "human-skin", "v1", key);
+  const file: string = path.join(
+    root,
+    "node_modules",
+    ".cache",
+    "automovie",
+    "human-skin",
+    "v1",
+    key,
+  );
   const page: AutoMovieCliInspectTypes.ServedPage = await AutoMovieCliInspect.servePage({
     root,
     module: "src/executable/subjects.ts",
@@ -45,14 +59,20 @@ export async function test_integration_human_skin_store(): Promise<void> {
     const put: RequestInit = { method: "PUT", headers, body: bytes };
     assert.equal((await fetch(url, put)).status, 204);
     assert.deepEqual(new Uint8Array(await readFile(file)), bytes);
-    assert.equal((await fetch(url.replace("/v1/", "/v2/"), { headers })).status, 204);
+    assert.equal(
+      (await fetch(url.replace("/v1/", "/v2/"), { headers })).status,
+      204,
+    );
     assert.equal((await fetch(url, {
       ...put,
       headers: { ...headers, Origin: "https://example.org" },
       body: new Uint8Array(128),
     })).status, 403);
     assert.equal((await fetch(url + ".invalid", put)).status, 403);
-    assert.equal((await fetch(url, { ...put, body: new Uint8Array(39) })).status, 413);
+    assert.equal(
+      (await fetch(url, { ...put, body: new Uint8Array(39) })).status,
+      413,
+    );
     const hit: Response = await fetch(url, { headers });
     assert.equal(hit.status, 200);
     assert.deepEqual(new Uint8Array(await hit.arrayBuffer()), bytes);
@@ -68,7 +88,9 @@ export async function test_integration_human_skin_store(): Promise<void> {
     assert.equal(recovered.status, 200);
     assert.deepEqual(new Uint8Array(await recovered.arrayBuffer()), bytes);
     const script: string = (await build({
-      entryPoints: [path.resolve(__dirname, "../../internal/skin/loadHumanSkinTube.ts")],
+      entryPoints: [
+        path.resolve(__dirname, "../../internal/skin/loadHumanSkinTube.ts"),
+      ],
       platform: "browser",
       format: "iife",
       globalName: "Tube",
@@ -81,22 +103,33 @@ export async function test_integration_human_skin_store(): Promise<void> {
     try {
       const tab: Page = await browser.newPage();
       // Give the fixture the host's origin without loading the Inspector UI.
-      await tab.route(page.url, (route: Route): Promise<void> =>
-        route.fulfill({ contentType: "text/html", body: "<html></html>" }), { times: 1 });
+      await tab.route(
+        page.url,
+        (route: Route): Promise<void> =>
+          route.fulfill({ contentType: "text/html", body: "<html></html>" }),
+        { times: 1 },
+      );
       await tab.goto(page.url);
       await tab.addScriptTag({ content: script });
       const uploads: number[] = [];
       tab.on("request", (request: Request): void => {
         if (request.method() !== "PUT") return;
-        const match: RegExpExecArray | null = /^\/__automovie\/human-skin\/(v\d+)\/([0-9a-f]{64})$/u.exec(new URL(request.url()).pathname);
+        const match: RegExpExecArray | null = /^\/__automovie\/human-skin\/(v\d+)\/([0-9a-f]{64})$/u.exec(
+          new URL(request.url()).pathname,
+        );
         if (match === null) return;
         stored = path.join(root, "node_modules", ".cache", "automovie", "human-skin", match[1]!, match[2]!);
         uploads.push(request.postDataBuffer()?.byteLength ?? 0);
       });
       const loadTube: string = `Tube.loadHumanSkinTube("${key}")`;
-      const [coordinates, stages]: [number, number] = await tab.evaluate<[number, number]>(loadTube);
+      const [coordinates, stages]: [number, number] = await tab.evaluate<[number, number]>(
+        loadTube,
+      );
       assert.ok(coordinates > 0 && stages > 0);
-      assert.deepEqual(await tab.evaluate<[number, number]>(loadTube), [coordinates, 0]);
+      assert.deepEqual(await tab.evaluate<[number, number]>(loadTube), [
+        coordinates,
+        0,
+      ]);
       // The Inspector must not copy the archive into Playwright's messages.
       // One PUT, with the payload available only on the host, covers both reads.
       assert.deepEqual(uploads, [0]);

@@ -163,10 +163,7 @@ export function synthesizeHumanAuricleSuperiorTilt(
     for (let c: number = 0; c < period; ++c) {
       const phi: number = -Math.PI + ((c - 1) / period) * 2 * Math.PI;
       const p: readonly [number, number, number] = samplePoint(s, phi);
-      const uy: number = Math.max(
-        0,
-        Math.min(1, (p[1] - yBase) / tuckSpan),
-      );
+      const uy: number = Math.max(0, Math.min(1, (p[1] - yBase) / tuckSpan));
       const protrusion: number = lateralOf(p) - lateralRoot[c]!;
       if (!(uy > 0 && protrusion > 0)) continue;
       // Stationary-apex profile `sin((pi/2) * uy)` has zero slope at `uy = 1`,

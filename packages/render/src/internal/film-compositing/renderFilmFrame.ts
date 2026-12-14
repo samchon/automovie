@@ -48,10 +48,7 @@ export function renderFilmFrame<Layer extends { weight: number }>(
   if (pass !== "beauty") {
     const selected: ReturnType<
       typeof AutoMovieCoreProduction.productionRenderLayersForPass<Layer>
-    > = AutoMovieCoreProduction.productionRenderLayersForPass(
-      { layers },
-      pass,
-    );
+    > = AutoMovieCoreProduction.productionRenderLayersForPass({ layers }, pass);
     draw(selected[0]!);
   } else if (composition.kind === "direct") draw(composition.layer);
   else if (composition.kind === "fade")

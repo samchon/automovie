@@ -6,9 +6,9 @@ import type {
   IAutoMovieConstructionBandProfile64,
   IAutoMovieConstructionNode,
   IAutoMovieConstructionPort,
-  IAutoMovieConstructionPortLoop,
   IAutoMovieConstructionPortCurve,
   IAutoMovieConstructionPortField,
+  IAutoMovieConstructionPortLoop,
   IAutoMovieConstructionSplitBand,
   IAutoMovieConstructionState,
   IAutoMovieGeometryError,
@@ -31,8 +31,8 @@ import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIE
 import { prepareConstructionWarnings } from "../solid-construction/prepareConstructionWarnings";
 import { restoreConstructionState } from "../solid-construction/restoreConstructionState";
 import { snapConstructionState } from "../solid-construction/snapConstructionState";
-import type { IShearConstructionPortHost } from "./IShearConstructionPortHost";
 import { solidRibbonFromJet } from "../solid-join/solidRibbonOf";
+import type { IShearConstructionPortHost } from "./IShearConstructionPortHost";
 import { carriedConstructionPortBand } from "./carriedConstructionPortBand";
 import { collarConstructionPortRings } from "./collarConstructionPortRings";
 import { constantConstructionPortField } from "./constantConstructionPortField";
@@ -346,10 +346,7 @@ export function constructionPortRealize(
 
     // Shared vertices: the port curve on the host, the rail on the part.
     const mesh: IAutoMovieSolidMesh.IMesh = body.mesh;
-    const hostOwner: number = AutoMovieCoreSolidMeshWrite.owner(
-      mesh,
-      original,
-    );
+    const hostOwner: number = AutoMovieCoreSolidMeshWrite.owner(mesh, original);
     const hostChart: [number, number][] = chart.map(toHost);
     const hole: number[] = hostChart.map(
       (c: [number, number], k: number): number =>

@@ -41,8 +41,7 @@ export function prepareExerciseKeyMean(
   ): IAutoMovieVector3 => {
     const placed: IAutoMovieResolvedBones = resolved ?? trunk(posture);
     let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (const read of reads)
-      sum = AutoMovieCoreVector3.add(sum, read(placed));
+    for (const read of reads) sum = AutoMovieCoreVector3.add(sum, read(placed));
     return AutoMovieCoreVector3.scale(sum, each);
   };
 }

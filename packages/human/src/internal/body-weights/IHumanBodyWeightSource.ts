@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidBone, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
 /**
  * HM08's CC0 body surface in Human coordinates and sparse weight rows.

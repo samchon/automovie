@@ -20,16 +20,16 @@ import * as THREE from "three";
 import { AutoMovieHumanCaptureFigure } from "../capture/AutoMovieHumanCaptureFigure";
 import { AutoMovieHumanCaptureSubject } from "../capture/AutoMovieHumanCaptureSubject";
 import { AutoMovieHumanCaptureSubjects } from "../capture/AutoMovieHumanCaptureSubjects";
+import { HUMAN_CAPTURE_CLOSEUPS } from "../capture/HUMAN_CAPTURE_CLOSEUPS";
+import { HUMAN_CAPTURE_POSE_MATRIX } from "../capture/HUMAN_CAPTURE_POSE_MATRIX";
+import type { IHumanCaptureCloseupEntry } from "../capture/IHumanCaptureCloseupEntry";
+import type { IHumanCapturePieceReport } from "../capture/IHumanCapturePieceReport";
 import { buildHumanCaptureActionMatrix } from "../capture/buildHumanCaptureActionMatrix";
 import { buildHumanCaptureBodyMatrix } from "../capture/buildHumanCaptureBodyMatrix";
 import { buildHumanCaptureContactMatrix } from "../capture/buildHumanCaptureContactMatrix";
 import { buildHumanCaptureVisemeMatrix } from "../capture/buildHumanCaptureVisemeMatrix";
-import { HUMAN_CAPTURE_CLOSEUPS } from "../capture/HUMAN_CAPTURE_CLOSEUPS";
-import { HUMAN_CAPTURE_POSE_MATRIX } from "../capture/HUMAN_CAPTURE_POSE_MATRIX";
 import { humanCaptureSkinOptions } from "../capture/humanCaptureSkinOptions";
 import { humanCaptureSphereDistance } from "../capture/humanCaptureSphereDistance";
-import type { IHumanCaptureCloseupEntry } from "../capture/IHumanCaptureCloseupEntry";
-import type { IHumanCapturePieceReport } from "../capture/IHumanCapturePieceReport";
 import { loadHumanCaptureSkin } from "../capture/loadHumanCaptureSkin";
 import { poseFromCaptureMatrix } from "../capture/poseFromCaptureMatrix";
 import { AutoMovieHumanF1 } from "../generation/AutoMovieHumanF1";
@@ -234,7 +234,10 @@ async function buildPoseMatrix(
         return buildHumanCaptureActionMatrix({ ...input, mouth }, pose, centre, size);
       const neutralDistance: number = humanCaptureSphereDistance(size / 2);
       return pose === "viseme-matrix"
-        ? buildHumanCaptureVisemeMatrix({ ...input, mouth }, { centre, distance: neutralDistance })
+        ? buildHumanCaptureVisemeMatrix(
+            { ...input, mouth },
+            { centre, distance: neutralDistance },
+          )
         : buildHumanCaptureContactMatrix({ ...input, centre, neutralDistance });
     } catch (error) {
       dispose();

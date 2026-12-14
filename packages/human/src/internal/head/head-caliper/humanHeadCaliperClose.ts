@@ -87,10 +87,7 @@ export function humanHeadCaliperClose(
   if (!frontResult.success)
     throw new Error(`Cranial glabella source: ${humanResultReason(frontResult)}`);
   const front: IAutoMovieViewOutline.IOutline = frontResult.value;
-  const targetValueResult = AutoMovieCoreViewOutlineRead.value(
-    front,
-    glabella,
-  );
+  const targetValueResult = AutoMovieCoreViewOutlineRead.value(front, glabella);
   if (!targetValueResult.success)
     throw new Error(`Cranial glabella source: ${humanResultReason(targetValueResult)}`);
   const targetValue = targetValueResult.value;

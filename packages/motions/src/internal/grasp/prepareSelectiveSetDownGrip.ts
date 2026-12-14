@@ -312,9 +312,7 @@ export function prepareSelectiveSetDownGrip(
     );
     if (withPalm === undefined) return { success: true, value: undefined };
     const box: IAutoMovieRigidTransform =
-      AutoMovieCoreRigidTransform.prepareCompose(withPalm)(
-        retained.transform,
-      );
+      AutoMovieCoreRigidTransform.prepareCompose(withPalm)(retained.transform);
     const out: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       box.rotation,
       X,

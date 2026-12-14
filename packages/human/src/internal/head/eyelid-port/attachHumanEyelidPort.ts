@@ -105,7 +105,9 @@ export function attachHumanEyelidPort(
     samplesPerArch,
   );
   const tarsal: ((z: number) => number) | undefined =
-    params.marginShelf === undefined ? undefined : prepareHumanTarsalFraction(hostPoly);
+    params.marginShelf === undefined
+      ? undefined
+      : prepareHumanTarsalFraction(hostPoly);
   const pocketPoly: AutoMovieVector2Tuple[] =
     params.pocketArches !== undefined
       ? sampleHumanEyelidArches(params.pocketArches, samplesPerArch)

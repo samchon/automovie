@@ -216,9 +216,7 @@ export namespace everydayVerdicts {
       performance.bones(subject);
     const place: ReturnType<
       typeof AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace
-    > = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
-      model,
-    );
+    > = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
     const extrapolate: ReturnType<
       typeof AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate
     > = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate(

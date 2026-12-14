@@ -51,8 +51,7 @@ export function placePersistentProxyGeometry(
 
   proxy.stock = stock;
   if (!proxy.stock) return setUnbounded(proxy, "custom-appearance");
-  if (drawsMorphTargets(mesh))
-    return setUnbounded(proxy, "morph-targets");
+  if (drawsMorphTargets(mesh)) return setUnbounded(proxy, "morph-targets");
   const skin: PosedSkinnedMesh | undefined = isAutoMovieSkinnedMesh(mesh)
     ? mesh
     : undefined;

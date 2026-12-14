@@ -88,7 +88,9 @@ export function roundSplitBandForks(
           width,
           dw,
           ddw,
-          blend.map((b, k) => (b[5]! / 2 + 2 * b[4]! + 4 * b[3]!) / powBinary64(2, k)),
+          blend.map(
+            (b, k) => (b[5]! / 2 + 2 * b[4]! + 4 * b[3]!) / powBinary64(2, k),
+          ),
           positive,
         ),
       );

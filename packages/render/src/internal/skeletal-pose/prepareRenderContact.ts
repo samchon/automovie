@@ -101,8 +101,7 @@ export function prepareRenderContact(
         local.push(index);
         full.push(i);
       }
-      if (local.length !== 0)
-        slots.push([weights, local, full]);
+      if (local.length !== 0) slots.push([weights, local, full]);
     }
     let previous: Int32Array = new Int32Array(0);
     let shaded: Int32Array | undefined;
@@ -199,10 +198,7 @@ export function prepareRenderContact(
         | undefined = attribute.updateRanges[0];
       if (range === undefined) attribute.addUpdateRange(3 * local, 3);
       else {
-        const end: number = Math.max(
-          range.start + range.count,
-          3 * local + 3,
-        );
+        const end: number = Math.max(range.start + range.count, 3 * local + 3);
         range.start = Math.min(range.start, 3 * local);
         range.count = end - range.start;
       }

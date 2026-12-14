@@ -1,8 +1,8 @@
 import {
   AutoMovieCorePhysics,
-  type AutoMovieCorePhysicsGjkTypes,
-  AutoMovieCoreSolidVector as Vector,
   AutoMovieCoreViewSection,
+  AutoMovieCoreSolidVector as Vector,
+  type AutoMovieCorePhysicsGjkTypes,
 } from "@automovie/core";
 import type {
   IAutoMovieHumanToothPlacement,
@@ -34,7 +34,9 @@ export function humanBiteClearance(
     (tooth: IAutoMovieHumanToothPlacement): boolean => tooth.neck[2] > 0,
   );
   function row(jaw: "upper" | "lower"): AutoMovieCorePhysicsGjkTypes.ISolid[] {
-    return right.filter((tooth: IAutoMovieHumanToothPlacement): boolean => tooth.jaw === jaw).map(hull);
+    return right.filter((tooth: IAutoMovieHumanToothPlacement): boolean => tooth.jaw === jaw).map(
+      hull,
+    );
   }
   const upper: AutoMovieCorePhysicsGjkTypes.ISolid[] = row("upper");
   const lower: AutoMovieCorePhysicsGjkTypes.ISolid[] = row("lower");
@@ -42,11 +44,11 @@ export function humanBiteClearance(
   for (const a of upper)
     for (const b of lower) {
       function clear(slide: number): boolean {
-        return distance(a, {
+      return distance(a, {
           points: b.points.map(({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => ({ x, y: y - slide, z })),
           radius: b.radius,
         }).lower > 0;
-      }
+    }
       if (clear(drop)) continue;
       // The Minkowski difference is convex. On the vertical ray from an
       // occupied point it ends once, no later than separated height ranges.
@@ -70,12 +72,18 @@ function hull(tooth: IAutoMovieHumanToothPlacement): AutoMovieCorePhysicsGjkType
   const points: IAutoMovieVector3[] = [];
   function append(height: number, u: number, v: number): void {
     const [x, y, z] = Vector.combine([
-      [1, tooth.neck], [height, crown.axis], [u, crown.u], [v, crown.v],
+      [1, tooth.neck],
+      [height, crown.axis],
+      [u, crown.u],
+      [v, crown.v],
     ]);
     points.push({ x: x / 1000, y: y / 1000, z: z / 1000 });
   }
   append(tooth.crown.height, 0, 0);
-  for (const [height, half, labial, lingual] of humanToothCrownRows(crown, tooth.crown.height)) {
+  for (const [height, half, labial, lingual] of humanToothCrownRows(
+    crown,
+    tooth.crown.height,
+  )) {
     const section: IAutoMovieViewSection.ISection = AutoMovieCoreViewSection.bare(
       { extents: [half, labial, half, lingual] },
       [w, w, w, w],

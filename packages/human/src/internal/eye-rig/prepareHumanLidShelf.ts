@@ -52,7 +52,9 @@ export function prepareHumanLidShelf(
     return index;
   }
   for (const row of columns.values()) {
-    row.sort((a: number, b: number): number => coordinates[3 * b + 1]! - coordinates[3 * a + 1]!);
+    row.sort(
+      (a: number, b: number): number => coordinates[3 * b + 1]! - coordinates[3 * a + 1]!,
+    );
     const start: number = nearest(row[0]!, opening.keys());
     const end: number = nearest(row[row.length - 1]!, host);
     const arc: number[] = [start, ...row, end];

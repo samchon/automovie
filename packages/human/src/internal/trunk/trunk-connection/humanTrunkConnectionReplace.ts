@@ -42,10 +42,7 @@ export function humanTrunkConnectionReplace(
     throw new Error("Connection needs a regular source-coordinate transfer");
   const knots: IAutoMovieViewPart.IKnot[] = prepared.knots.map(
     (knot: IAutoMovieViewPart.IKnot): IAutoMovieViewPart.IKnot => {
-      const oldResult = AutoMovieCoreViewOutlineRead.at(
-        prepared,
-        knot.station,
-      );
+      const oldResult = AutoMovieCoreViewOutlineRead.at(prepared, knot.station);
       if (!oldResult.success) throw new Error(humanResultReason(oldResult));
       const old = oldResult.value;
       const own: boolean = knot.station === at;

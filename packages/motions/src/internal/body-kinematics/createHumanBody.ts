@@ -42,35 +42,6 @@ import { prepareHumanBodyChains } from "./prepareHumanBodyChains";
 import { standRelaxedSolve } from "./standRelaxedSolve";
 import { standUprightAlign } from "./standUprightAlign";
 
-function defineLazyProperty<T extends object, K extends keyof T>(
-  target: T,
-  key: K,
-  compute: () => T[K],
-): void {
-  Object.defineProperty(target, key, {
-    enumerable: true,
-    configurable: true,
-    get(): T[K] {
-      const value: T[K] = compute();
-      Object.defineProperty(target, key, {
-        value,
-        enumerable: true,
-        writable: true,
-        configurable: true,
-      });
-      return value;
-    },
-    set(value: T[K]): void {
-      Object.defineProperty(target, key, {
-        value,
-        enumerable: true,
-        writable: true,
-        configurable: true,
-      });
-    },
-  });
-}
-
 /** Prepare the body's rig and solve the properties the motion laws share. */
 export function createHumanBody(
   skeleton: IAutoMovieSkeleton,
@@ -217,8 +188,11 @@ export function createHumanBody(
     AutoMovieHumanSide,
     IAutoMovieResolvedJointAngles | null
   > = {} as Record<AutoMovieHumanSide, IAutoMovieResolvedJointAngles | null>;
-  defineLazyProperty(hanging, "left", (): IAutoMovieResolvedJointAngles | null =>
-    AutoMovieMotionHumanBend.hanging(unhung, "left"),
+  defineLazyProperty(
+    hanging,
+    "left",
+    (): IAutoMovieResolvedJointAngles | null =>
+      AutoMovieMotionHumanBend.hanging(unhung, "left"),
   );
   defineLazyProperty(
     hanging,
@@ -253,4 +227,33 @@ export function createHumanBody(
     ...hung,
     value: body,
   };
+}
+
+function defineLazyProperty<T extends object, K extends keyof T>(
+  target: T,
+  key: K,
+  compute: () => T[K],
+): void {
+  Object.defineProperty(target, key, {
+    enumerable: true,
+    configurable: true,
+    get(): T[K] {
+      const value: T[K] = compute();
+      Object.defineProperty(target, key, {
+        value,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+      return value;
+    },
+    set(value: T[K]): void {
+      Object.defineProperty(target, key, {
+        value,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    },
+  });
 }

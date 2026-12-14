@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -54,10 +51,7 @@ export function braceKayak(
     id,
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.add(
-        at,
-        AutoMovieCoreVector3.scale(normal, 0.012),
-      ),
+      AutoMovieCoreVector3.add(at, AutoMovieCoreVector3.scale(normal, 0.012)),
       normal,
       toes,
     ),

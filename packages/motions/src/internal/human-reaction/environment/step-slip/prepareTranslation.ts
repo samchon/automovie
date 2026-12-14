@@ -45,10 +45,7 @@ export function prepareTranslation(
         root,
         duration,
         ZERO,
-        AutoMovieCoreVector3.subtract(
-          slide.value(duration),
-          foothold.position,
-        ),
+        AutoMovieCoreVector3.subtract(slide.value(duration), foothold.position),
       ),
     };
   }

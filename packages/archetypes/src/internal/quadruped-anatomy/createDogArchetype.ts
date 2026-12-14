@@ -82,7 +82,13 @@ export function createDogArchetype(
   const collar: ReturnType<typeof prepareQuadrupedLeadPlan> | undefined =
     params.collar === undefined
       ? undefined
-      : prepareQuadrupedLeadPlan(rig, params.collar, "dog", neck, DOG_LEAD_HAND_HEIGHT);
+      : prepareQuadrupedLeadPlan(
+          rig,
+          params.collar,
+          "dog",
+          neck,
+          DOG_LEAD_HAND_HEIGHT,
+        );
   if (collar?.success === false)
     return { ...refusedArchetypeConstruction(collar.errors), warnings: collar.warnings };
   const data: AutoMovieArchetype<

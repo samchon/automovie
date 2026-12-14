@@ -93,10 +93,7 @@ export function measureHumanAuditPlantedTravel(
             ? (fixed ?? contact.point)
             : AutoMovieCoreQuaternion.rotateVector(
                 AutoMovieCoreQuaternion.inverse(carrier.rotation),
-                AutoMovieCoreVector3.subtract(
-                  contact.point,
-                  carrier.position,
-                ),
+                AutoMovieCoreVector3.subtract(contact.point, carrier.position),
               );
         let anchor: IAutoMovieVector3;
         switch (contact.key) {
@@ -122,10 +119,7 @@ export function measureHumanAuditPlantedTravel(
             ? anchor
             : AutoMovieCoreVector3.add(
                 carrier.position,
-                AutoMovieCoreQuaternion.rotateVector(
-                  carrier.rotation,
-                  anchor,
-                ),
+                AutoMovieCoreQuaternion.rotateVector(carrier.rotation, anchor),
               );
         const measured: IAutoMovieVector3 = fixed ?? contact.point;
         value = Math.hypot(measured.x - stood.x, measured.z - stood.z);

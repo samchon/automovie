@@ -587,9 +587,15 @@ function prepareTriangleSurface(
           nodeBounds[bo + 3] = maxX;
           nodeBounds[bo + 4] = maxY;
           nodeBounds[bo + 5] = maxZ;
-          const avgPx: number = areaSum > 0 ? apx / areaSum : 0.5 * (minX + maxX);
-          const avgPy: number = areaSum > 0 ? apy / areaSum : 0.5 * (minY + maxY);
-          const avgPz: number = areaSum > 0 ? apz / areaSum : 0.5 * (minZ + maxZ);
+          const avgPx: number = areaSum > 0
+            ? apx / areaSum
+            : 0.5 * (minX + maxX);
+          const avgPy: number = areaSum > 0
+            ? apy / areaSum
+            : 0.5 * (minY + maxY);
+          const avgPz: number = areaSum > 0
+            ? apz / areaSum
+            : 0.5 * (minZ + maxZ);
           let nxx: number = 0;
           let nyy: number = 0;
           let nzz: number = 0;
@@ -718,11 +724,26 @@ function prepareTriangleSurface(
           const lb: number = 6 * li;
           const rb: number = 6 * ri;
           const minX: number = Math.min(nodeBounds[lb]!, nodeBounds[rb]!);
-          const minY: number = Math.min(nodeBounds[lb + 1]!, nodeBounds[rb + 1]!);
-          const minZ: number = Math.min(nodeBounds[lb + 2]!, nodeBounds[rb + 2]!);
-          const maxX: number = Math.max(nodeBounds[lb + 3]!, nodeBounds[rb + 3]!);
-          const maxY: number = Math.max(nodeBounds[lb + 4]!, nodeBounds[rb + 4]!);
-          const maxZ: number = Math.max(nodeBounds[lb + 5]!, nodeBounds[rb + 5]!);
+          const minY: number = Math.min(
+            nodeBounds[lb + 1]!,
+            nodeBounds[rb + 1]!,
+          );
+          const minZ: number = Math.min(
+            nodeBounds[lb + 2]!,
+            nodeBounds[rb + 2]!,
+          );
+          const maxX: number = Math.max(
+            nodeBounds[lb + 3]!,
+            nodeBounds[rb + 3]!,
+          );
+          const maxY: number = Math.max(
+            nodeBounds[lb + 4]!,
+            nodeBounds[rb + 4]!,
+          );
+          const maxZ: number = Math.max(
+            nodeBounds[lb + 5]!,
+            nodeBounds[rb + 5]!,
+          );
           nodeBounds[bo] = minX;
           nodeBounds[bo + 1] = minY;
           nodeBounds[bo + 2] = minZ;

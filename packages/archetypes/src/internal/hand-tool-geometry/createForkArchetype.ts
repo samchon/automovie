@@ -41,11 +41,7 @@ export function createForkArchetype(
       HAND_TOOL_DRAW_TINES.length,
       0.002,
     ),
-    AutoMovieCoreVector3.create(
-      0,
-      handle + HAND_TOOL_DRAW_TINES.length / 2,
-      0,
-    ),
+    AutoMovieCoreVector3.create(0, handle + HAND_TOOL_DRAW_TINES.length / 2, 0),
     { color: "#b9bcc0", surface: "steel" },
   );
   builder.affordance({

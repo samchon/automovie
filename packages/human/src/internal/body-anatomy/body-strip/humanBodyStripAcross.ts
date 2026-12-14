@@ -88,11 +88,7 @@ export function humanBodyStripAcross(
       1 / (2 * HumanBodyStripH),
     ),
     AutoMovieCoreSolidVector.scale(
-      AutoMovieCoreSolidVector.sum(
-        p,
-        AutoMovieCoreSolidVector.scale(c, -2),
-        m,
-      ),
+      AutoMovieCoreSolidVector.sum(p, AutoMovieCoreSolidVector.scale(c, -2), m),
       1 / (HumanBodyStripH * HumanBodyStripH),
     ),
   );

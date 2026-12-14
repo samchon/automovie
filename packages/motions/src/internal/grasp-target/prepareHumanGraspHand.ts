@@ -360,10 +360,7 @@ function banded(
   const edge: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(b, a);
   const length: number = AutoMovieCoreVector3.length(edge);
   if (length <= 0) return undefined;
-  const along: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
-    edge,
-    1 / length,
-  );
+  const along: IAutoMovieVector3 = AutoMovieCoreVector3.scale(edge, 1 / length);
   const ua: number = AutoMovieCoreVector3.dot(u, along);
   const aa: number = AutoMovieCoreVector3.dot(a, along);
   // Perpendicular offset w t - c from the segment's line, within reach.

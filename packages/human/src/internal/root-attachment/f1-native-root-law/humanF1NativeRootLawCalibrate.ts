@@ -23,16 +23,11 @@ export function humanF1NativeRootLawCalibrate(
       "complete original root clock/rail required: " + input.name,
     );
   const parentReader: IAutoMovieLoftViewFullSource.IReader =
-    humanCalibratedValue(
-      AutoMovieCoreLoftViewFullSource.create(input.parent),
-    );
+    humanCalibratedValue(AutoMovieCoreLoftViewFullSource.create(input.parent));
   const childReader: IAutoMovieLoftViewFullSource.IReader =
     humanCalibratedValue(AutoMovieCoreLoftViewFullSource.create(input.child));
   const charts: [number, number][] =
-    AutoMovieCoreConstructionPortCurve.chart(
-      input.loop,
-      input.count,
-    ).addresses;
+    AutoMovieCoreConstructionPortCurve.chart(input.loop, input.count).addresses;
   const parent: AutoMovieVector3Tuple[] = charts.map(
     ([s, t]: [number, number]): AutoMovieVector3Tuple =>
       humanCalibratedValue(parentReader.point(s, t)),

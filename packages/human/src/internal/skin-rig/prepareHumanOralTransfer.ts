@@ -38,9 +38,15 @@ export function prepareHumanOralTransfer(input: IHumanOralTransferInput): IHuman
   for (let v: number = 0; v < lining.length; ++v) {
     const i: number = 3 * v;
     const y: number = positions[i + 1]!;
-    const outside: number = lining[v] ? 0 : Math.max(
-      hinge - positions[i]!, low - y, y - high, Math.abs(positions[i + 2]!) - width, 0,
-    );
+    const outside: number = lining[v]
+      ? 0
+      : Math.max(
+          hinge - positions[i]!,
+          low - y,
+          y - high,
+          Math.abs(positions[i + 2]!) - width,
+          0,
+        );
     if (outside >= reach) continue;
     row[v] = nodes.length;
     nodes.push(v);
@@ -63,7 +69,11 @@ export function prepareHumanOralTransfer(input: IHumanOralTransferInput): IHuman
     const v: number = positions[3 * c + 1]! - positions[3 * a + 1]!;
     const w: number = positions[3 * c + 2]! - positions[3 * a + 2]!;
     // Six times the barycentric area. The common factor cancels.
-    const mass: number = Math.hypot(y * w - z * v, z * u - x * w, x * v - y * u);
+    const mass: number = Math.hypot(
+      y * w - z * v,
+      z * u - x * w,
+      x * v - y * u,
+    );
     area[i]! += mass;
     area[j]! += mass;
     area[k]! += mass;
@@ -143,10 +153,10 @@ export function prepareHumanOralTransfer(input: IHumanOralTransferInput): IHuman
   }
   const filteredShares: Float64Array = new Float64Array(size);
   const normalizer: Float64Array = Float64Array.from(
-    density, (d: number): number => d > 0 ? 0.5 / d : 0,
+    density,
+    (d: number): number => d > 0 ? 0.5 / d : 0,
   );
-  for (let j: number = 0; j < shares.length; ++j)
-    shares[j]! *= normalizer[j]!;
+  for (let j: number = 0; j < shares.length; ++j) shares[j]! *= normalizer[j]!;
   for (let i: number = 0; i < size; ++i) {
     if (blend[i] === 0) continue;
     let share: number = 0;

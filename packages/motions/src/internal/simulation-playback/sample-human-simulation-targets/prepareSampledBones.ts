@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreText,
-} from "@automovie/core";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreText } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPerformance,

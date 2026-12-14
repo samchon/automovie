@@ -57,7 +57,13 @@ export function prepareHumanMandibularClearance(
   if (!faces.length) return null;
   const nearest: ReturnType<typeof AutoMovieCoreGeometry.createSignedMeshQuery> =
     AutoMovieCoreGeometry.createSignedMeshQuery(
-      { positions: vertices, indices: faces, normals: null, uvs: null, skin: null },
+      {
+        positions: vertices,
+        indices: faces,
+        normals: null,
+        uvs: null,
+        skin: null,
+      },
       { boundary: "open" },
     );
   interface IDepth {
@@ -75,7 +81,9 @@ export function prepareHumanMandibularClearance(
     const i: number = 3 * v;
     const y: number = positions[i + 1]!;
     if (y >= line) return;
-    const rigid: readonly number[] = place === undefined || jawWeights[v] === 1 ? carried : moved;
+    const rigid: readonly number[] = place === undefined || jawWeights[v] === 1
+      ? carried
+      : moved;
     if (rigid === moved) place!(point, moved);
     const dx: number = carried[0]! - rigid[0]! + soft[i]!;
     const dy: number = carried[1]! - rigid[1]! + soft[i + 1]!;

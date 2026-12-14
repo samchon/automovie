@@ -1930,10 +1930,7 @@ export namespace AutoMovieCoreMath {
     mesh: IAutoMovieTetrahedralizedMesh,
     n: number,
   ): number[][] {
-    return AutoMovieCoreMathDelaunay.delaunayNeighboursImplementation(
-      mesh,
-      n,
-    );
+    return AutoMovieCoreMathDelaunay.delaunayNeighboursImplementation(mesh, n);
   }
 
   /** Qhull's default joggle in machine epsilons of the largest coordinate. */

@@ -54,7 +54,9 @@ export function prepareResolveExpressionJoints(
   const add: (pose: IAutoMoviePose, weights: readonly number[]) => IAutoMoviePose =
     prepareAddJointMotions(skeleton, motions);
   const owned: Set<AutoMovieSkinJoint> = new Set(
-    visemeBindings.map((b: IAutoMovieVisemeJoint): AutoMovieSkinJoint => b.joint),
+    visemeBindings.map(
+      (b: IAutoMovieVisemeJoint): AutoMovieSkinJoint => b.joint,
+    ),
   );
   const weights: number[] = new Array<number>(motions.length).fill(0);
 
@@ -79,6 +81,8 @@ export function prepareResolveExpressionJoints(
           ? 0
           : Math.max(0, Math.min(1, visemes![visemeBindings[i]!.viseme] ?? 0));
     const pose: IAutoMoviePose = add(sample.pose, weights);
-    return pose === sample.pose ? sample : { pose, expression: sample.expression };
+    return pose === sample.pose
+      ? sample
+      : { pose, expression: sample.expression };
   };
 }

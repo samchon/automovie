@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
@@ -26,10 +23,7 @@ export function shapeFrame(
       ),
     ),
     inverse: AutoMovieCoreQuaternion.inverse(
-      AutoMovieCoreQuaternion.multiply(
-        pose.rotation,
-        shape.transform.rotation,
-      ),
+      AutoMovieCoreQuaternion.multiply(pose.rotation, shape.transform.rotation),
     ),
   };
 }

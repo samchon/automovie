@@ -127,22 +127,16 @@ export function planLadderAccess(
     model.rotation,
     surface.frame.rotation,
   );
-  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-    turn,
-    {
-      x: 0,
-      y: 1,
-      z: 0,
-    },
-  );
-  const across: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-    turn,
-    {
-      x: 1,
-      y: 0,
-      z: 0,
-    },
-  );
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(turn, {
+    x: 0,
+    y: 1,
+    z: 0,
+  });
+  const across: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(turn, {
+    x: 1,
+    y: 0,
+    z: 0,
+  });
   const into: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(turn, {
     x: 0,
     y: 0,

@@ -15,10 +15,7 @@ export function preparePhysicalIcpPlannerCompute(
       ? preparePhysicalIcpPlannerSingle(plan)
       : preparePhysicalIcpPlannerTransfer(plan);
   return (t: number, soles: AutoMovieCorePhysicalIcpPlanner.ISoles): AutoMovieCorePhysicalIcpPlanner.IOutput => {
-    const output: AutoMovieCorePhysicalIcpPlannerTools.IState = read(
-      t,
-      soles,
-    );
+    const output: AutoMovieCorePhysicalIcpPlannerTools.IState = read(t, soles);
     const remaining: number = duration - t;
 
     // The rate's linear decay once done (l.287-306).

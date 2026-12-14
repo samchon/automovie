@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieVector3,
@@ -39,10 +36,7 @@ export function prepareHeeled(
   );
   const about: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
     AutoMovieCoreQuaternion.prepareAxisAngle(k);
-  const r: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-    foot.ankle,
-    ball,
-  );
+  const r: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(foot.ankle, ball);
   const along: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     k,
     AutoMovieCoreVector3.dot(r, k),

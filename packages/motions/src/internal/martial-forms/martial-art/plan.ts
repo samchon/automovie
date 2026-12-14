@@ -536,10 +536,7 @@ export function plan(
         transform: handEffectorFrame(
           aim,
           AutoMovieCoreVector3.scale(up, -1),
-          AutoMovieCoreVector3.subtract(
-            aim,
-            frame.point({ x: 0, y: 0, z: 0 }),
-          ),
+          AutoMovieCoreVector3.subtract(aim, frame.point({ x: 0, y: 0, z: 0 })),
         ),
         extended: true,
       };

@@ -88,7 +88,9 @@ export function witnessSolidChartTriangle(
     const shifts: number[] = solidChartImages(centre, middle, period);
     for (const lift of shifts) {
       const cy: number = c0[1] + lift * (period ?? 0);
-      const dy: number = lift === 0 ? end : storedD[1] + (lift + boundary.turn) * (period ?? 0);
+      const dy: number = lift === 0
+        ? end
+        : storedD[1] + (lift + boundary.turn) * (period ?? 0);
       if ((cy < minimum && dy < minimum) || (cy > maximum && dy > maximum)) continue;
       const c: Readonly<AutoMovieVector2Tuple> = [c0[0], cy];
       const d: Readonly<AutoMovieVector2Tuple> = [storedD[0], dy];

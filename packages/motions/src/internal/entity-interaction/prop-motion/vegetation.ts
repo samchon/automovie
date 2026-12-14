@@ -13,7 +13,5 @@ export function vegetation(
 ): ReturnType<typeof AutoMovieCoreWind.sway> {
   const wind: ReturnType<typeof AutoMovieCoreWind.prepare> =
     AutoMovieCoreWind.prepare(props.wind);
-  return wind.success
-    ? AutoMovieCoreWind.sway(props.branch, wind.value)
-    : wind;
+  return wind.success ? AutoMovieCoreWind.sway(props.branch, wind.value) : wind;
 }

@@ -4,7 +4,10 @@
  * Run `node src/executable/convertHumanBodyWeights.ts` from packages/human.
  * Input bytes stay in memory and all three pins must match before writing.
  */
-import type { AutoMovieHumanoidBone, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 
@@ -38,9 +41,18 @@ async function read(path: string, sha: string): Promise<string> {
 
 async function main(): Promise<void> {
   const [obj, rigText, weightsText] = await Promise.all([
-    read("3dobjs/base.obj", "8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c"),
-    read("rigs/standard/rig.default.json", "8b949de35c2dd70dbb5094e57a8586c3b9a9f650775a293212581a8f67be6797"),
-    read("rigs/standard/weights.default.json", "154b866774a8c2b055a8e86419f22a87b76c60440fdcb70bcb78345f00924e89"),
+    read(
+      "3dobjs/base.obj",
+      "8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c",
+    ),
+    read(
+      "rigs/standard/rig.default.json",
+      "8b949de35c2dd70dbb5094e57a8586c3b9a9f650775a293212581a8f67be6797",
+    ),
+    read(
+      "rigs/standard/weights.default.json",
+      "154b866774a8c2b055a8e86419f22a87b76c60440fdcb70bcb78345f00924e89",
+    ),
   ]);
   const rig: Record<string, IRigJoint> = JSON.parse(rigText);
   const source: IWeights = JSON.parse(weightsText);
@@ -117,7 +129,10 @@ async function main(): Promise<void> {
     mark(`${side}UpperLeg`, "upperleg01"+suffix);
     mark(`${side}LowerLeg`, "lowerleg01"+suffix);
     mark(`${side}Foot`, "foot"+suffix);
-    mark(`${side}Toes`, ...[1,2,3,4,5].map((i: number): string => `toe${i}-1${suffix}`));
+    mark(
+      `${side}Toes`,
+      ...[1,2,3,4,5].map((i: number): string => `toe${i}-1${suffix}`),
+    );
     names.set("shoulder01"+suffix, `${side}Shoulder`);
     names.set("breast"+suffix, "upperChest");
     names.set("pelvis"+suffix, "hips");
@@ -126,7 +141,9 @@ async function main(): Promise<void> {
     names.set("upperleg02"+suffix, `${side}UpperLeg`);
     names.set("lowerleg02"+suffix, `${side}LowerLeg`);
     for (const [i, finger] of ["Thumb", "Index", "Middle", "Ring", "Little"].entries()) {
-      const segments: string[] = i === 0 ? ["Metacarpal", "Proximal", "Distal"] : ["Proximal", "Intermediate", "Distal"];
+      const segments: string[] = i === 0
+        ? ["Metacarpal", "Proximal", "Distal"]
+        : ["Proximal", "Intermediate", "Distal"];
       for (const [j, segment] of segments.entries())
         mark(`${side}${finger}${segment}` as AutoMovieHumanoidBone, `finger${i+1}-${j+1}${suffix}`);
     }
@@ -137,7 +154,10 @@ async function main(): Promise<void> {
     }
   }
   const palette: AutoMovieHumanoidBone[] = [...new Set(names.values())];
-  const rows: Map<number, number>[] = Array.from({length: count}, (): Map<number, number> => new Map());
+  const rows: Map<number, number>[] = Array.from(
+    { length: count },
+    (): Map<number, number> => new Map(),
+  );
   for (const [name, entries] of Object.entries(source.weights)) {
     // Facial controls belong to the independently registered face.
     const slot: number = palette.indexOf(names.get(name) ?? "head");
@@ -159,8 +179,11 @@ async function main(): Promise<void> {
     starts.push(slots.length);
   }
   const data: IHumanBodyWeightSource = {
-    landmarks, palette,
-    positions: Buffer.from(new Float32Array(positions.slice(0, 3 * count)).buffer).toString("base64"),
+    landmarks,
+    palette,
+    positions: Buffer.from(new Float32Array(positions.slice(0, 3 * count)).buffer).toString(
+      "base64",
+    ),
     indices: Buffer.from(new Uint16Array(indices).buffer).toString("base64"),
     starts: Buffer.from(new Uint32Array(starts).buffer).toString("base64"),
     slots: Buffer.from(slots).toString("base64"),
@@ -178,7 +201,9 @@ async function main(): Promise<void> {
     "",
   ].join("\n");
   writeFileSync("src/internal/body-weights/HUMAN_BODY_WEIGHTS_HM08.ts", module);
-  console.log(`${count} vertices, ${indices.length/3} triangles, ${weights.length} weights, ${Buffer.byteLength(module)} module bytes`);
+  console.log(
+    `${count} vertices, ${indices.length/3} triangles, ${weights.length} weights, ${Buffer.byteLength(module)} module bytes`,
+  );
 }
 
 void main();

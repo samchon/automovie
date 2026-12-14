@@ -72,7 +72,8 @@ export function integrate(
             hi,
           );
         const height: number = gauss(
-          (t: number): number => powBinary64(Math.max(0, q0 - square(t) / radius2), power),
+          (t: number): number =>
+            powBinary64(Math.max(0, q0 - square(t) / radius2), power),
           lo,
           hi,
         );

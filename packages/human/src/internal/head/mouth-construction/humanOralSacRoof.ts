@@ -223,8 +223,7 @@ export function humanOralSacRoof(props: {
   );
   // A pole's section is a point; its foot repeats its neighbour's.
   for (let i: number = 0; i < rows.length; ++i)
-    if (rows[i]![0] === 0)
-      rows[i]![4] = (i === 0 ? rows[1] : rows[i - 1])![4];
+    if (rows[i]![0] === 0) rows[i]![4] = (i === 0 ? rows[1] : rows[i - 1])![4];
 
   function outline(
     name: string,

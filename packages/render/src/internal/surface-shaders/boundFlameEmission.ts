@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreFlame,
-  AutoMovieCoreRenderNode,
-} from "@automovie/core";
+import { AutoMovieCoreFlame, AutoMovieCoreRenderNode } from "@automovie/core";
 import type {
   IAutoMovieClip,
   IAutoMovieFlameCue,

@@ -67,10 +67,7 @@ export function solidFootOf(
         E * delta[0] ** 2 + 2 * F * delta[0] * delta[1] + G * delta[1] ** 2,
       ),
     );
-    const bound: number = Math.max(
-      AutoMovieCoreSolidVector.norm(r),
-      tolerance,
-    );
+    const bound: number = Math.max(AutoMovieCoreSolidVector.norm(r), tolerance);
     let k: number = length > bound && length > 0 ? bound / length : 1;
     let trial: number = 0;
     while (

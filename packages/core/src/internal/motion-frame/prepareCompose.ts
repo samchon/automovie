@@ -25,9 +25,6 @@ export function prepareCompose(
     });
   return (base: IAutoMovieRigidTransform): IAutoMovieRigidTransform => ({
     position: AutoMovieCoreVector3.add(base.position, offset.position),
-    rotation: AutoMovieCoreQuaternion.multiply(
-      base.rotation,
-      offset.rotation,
-    ),
+    rotation: AutoMovieCoreQuaternion.multiply(base.rotation, offset.rotation),
   });
 }

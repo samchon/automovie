@@ -25,10 +25,7 @@ export function onSpan(
     u,
     along,
   );
-  const off: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-    toward,
-    centre,
-  );
+  const off: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(toward, centre);
   const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     off,
     AutoMovieCoreVector3.scale(u, AutoMovieCoreVector3.dot(off, u)),

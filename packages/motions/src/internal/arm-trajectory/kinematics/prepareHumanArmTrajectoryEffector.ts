@@ -152,10 +152,7 @@ export function prepareHumanArmTrajectoryEffector(
       from.frame.parent.rotation,
       FORWARD,
     );
-    const pole: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-      DOWN,
-      ahead,
-    );
+    const pole: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(DOWN, ahead);
     function shoulderPath(): ReturnType<typeof prepareShoulderRadialPath> {
       const origin: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         start.wrist,

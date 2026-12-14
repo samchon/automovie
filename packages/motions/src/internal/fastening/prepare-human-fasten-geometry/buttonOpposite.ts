@@ -55,10 +55,7 @@ export function buttonOpposite(
     AutoMovieCoreVector3.add(centre, initial),
   );
   const end: IAutoMovieVector3 = local(
-    AutoMovieCoreVector3.add(
-      AutoMovieCoreVector3.add(centre, initial),
-      delta,
-    ),
+    AutoMovieCoreVector3.add(AutoMovieCoreVector3.add(centre, initial), delta),
   );
   const front: IAutoMovieVector3 = direction === "close" ? end : start;
   const back: IAutoMovieVector3 = direction === "close" ? start : end;

@@ -519,10 +519,7 @@ export namespace StrikingVerdicts {
       if (asked === undefined) continue;
       samples++;
       const d: number = AutoMovieCoreVector3.length(
-        AutoMovieCoreVector3.subtract(
-          bonesOf(t)[ankle]!.worldPosition,
-          asked,
-        ),
+        AutoMovieCoreVector3.subtract(bonesOf(t)[ankle]!.worldPosition, asked),
       );
       if (d > worst) {
         worst = d;

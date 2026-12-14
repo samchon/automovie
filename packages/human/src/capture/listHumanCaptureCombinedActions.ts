@@ -21,7 +21,9 @@ import type { IHumanCapturePhrase } from "./viseme/IHumanCapturePhrase";
 export function listHumanCaptureCombinedActions(
   prepared: IAutoMovieHumanPreparedSkin,
   phrase: IHumanCapturePhrase,
-  chest: readonly IAutoMovieJointPose[] = prepareHumanCapturePalmReach(prepared)("chest"),
+  chest: readonly IAutoMovieJointPose[] = prepareHumanCapturePalmReach(prepared)(
+    "chest",
+  ),
 ): IHumanCaptureAction[] {
   const { skeleton }: IAutoMovieHumanPreparedSkin = prepared;
   const limit: ReturnType<typeof prepareHumanCaptureLimit> =
@@ -64,9 +66,13 @@ export function listHumanCaptureCombinedActions(
   ];
   const speech: IAutoMovieHumanVisemeWeights[] = Array.from(
     { length: phrase.frames },
-    (_: unknown, frame: number): IAutoMovieHumanVisemeWeights => phrase.at(frame),
+    (_: unknown, frame: number): IAutoMovieHumanVisemeWeights =>
+      phrase.at(frame),
   );
-  const across: IHumanCapturePoseEntry = { name: "arm-across-chest", joints: chest };
+  const across: IHumanCapturePoseEntry = {
+    name: "arm-across-chest",
+    joints: chest,
+  };
   for (const entry of [across, poses.overhead]) {
     const sample: IHumanCaptureAction["sample"] = {
       pose: pose(entry),

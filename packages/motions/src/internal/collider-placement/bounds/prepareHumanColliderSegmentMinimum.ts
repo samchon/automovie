@@ -1,7 +1,4 @@
-import {
-  AutoMovieCorePhysics,
-  AutoMovieCoreQuaternion,
-} from "@automovie/core";
+import { AutoMovieCorePhysics, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieRigidTransform,

@@ -85,7 +85,11 @@ export function fillHumanMouthLining(input: {
       free[node] = 0;
     }
   const field: IHumanHarmonicField | null = prepareHumanHarmonicField(
-    positions, indices, coincident, free, fixed,
+    positions,
+    indices,
+    coincident,
+    free,
+    fixed,
   );
   const crease: Map<number, number> = new Map();
   if (fixed.size)
@@ -153,7 +157,9 @@ export function fillHumanMouthLining(input: {
       const w: number = fields[k]![i]!;
       if (w > 0) top.push([joint, w]);
     });
-    top.sort((a: [number, number], b: [number, number]): number => b[1] - a[1] || a[0] - b[0]);
+    top.sort(
+      (a: [number, number], b: [number, number]): number => b[1] - a[1] || a[0] - b[0],
+    );
     let sum: number = 0;
     for (let k: number = 0; k < stride && k < top.length; ++k) sum += top[k]![1];
     if (!(sum > 0)) continue;

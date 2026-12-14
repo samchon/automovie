@@ -160,7 +160,10 @@ export function prepareSupportInterval(
           bone.worldPosition,
           AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, t),
         );
-        const rotation = AutoMovieCoreQuaternion.multiply(bone.worldRotation, sr);
+        const rotation = AutoMovieCoreQuaternion.multiply(
+          bone.worldRotation,
+          sr,
+        );
         const y: number = shape.bounds(centre, rotation).min.y;
         if (y < minY) minY = y;
       }

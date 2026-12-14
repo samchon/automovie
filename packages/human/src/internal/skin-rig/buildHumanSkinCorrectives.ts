@@ -102,7 +102,9 @@ export function buildHumanSkinCorrectives(
     const minLat: number = 0.42 * Math.abs(ua[2]);
     const maxDrop: number = 0.56 * humerusLen;
     const taperStart: number = 0.36 * humerusLen;
-    const stride: number = vertCount > 0 ? skin.boneIndices.length / vertCount : 4;
+    const stride: number = vertCount > 0
+      ? skin.boneIndices.length / vertCount
+      : 4;
     rules.push({
       name: `${side}_shoulder_overhead_axilla_corrective`,
       bumps: [],

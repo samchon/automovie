@@ -143,9 +143,7 @@ export function fitSeatedAnkleCross(
     movingReader.shapes,
   );
   const chairBanks = chair?.shapes.map((shape) => ({
-    bounds: AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(
-      chair.frame,
-    ),
+    bounds: AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(chair.frame),
     distance: movingReader.shapes.map((moving) =>
       AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, moving),
     ),
@@ -176,9 +174,7 @@ export function fitSeatedAnkleCross(
   if (outlineHeight <= 0)
     return refuse(`the ${foot} collider has no positive depth below the ankle (${outlineHeight} m)`);
 
-  const check = AutoMovieCoreKinematics.prepareClampPose(
-    body.skeleton,
-  ).joints;
+  const check = AutoMovieCoreKinematics.prepareClampPose(body.skeleton).joints;
   function admits(leg: ISeatedAnkleCrossLegPose): boolean {
     return [leg.hip, leg.knee].every((joint) => {
       const accepted = check(joint);

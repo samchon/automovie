@@ -120,10 +120,7 @@ export function crawlDown(props: ICrawlDownProps): ICrawlDescentInput {
     ReturnType<typeof prepareCrawlFootRoll>
   > = { left: prepareRoll("left"), right: prepareRoll("right") };
   function short(side: AutoMovieHumanSide): IAutoMovieVector3 {
-    return AutoMovieCoreVector3.subtract(
-      tucked[side].at,
-      rollers[side](1).mtp,
-    );
+    return AutoMovieCoreVector3.subtract(tucked[side].at, rollers[side](1).mtp);
   }
   const shorts = { left: short("left"), right: short("right") };
   // Each foot's contact on its toes' joint, the same at every moment.

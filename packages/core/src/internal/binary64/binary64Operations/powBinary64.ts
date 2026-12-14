@@ -52,23 +52,6 @@ const IVLN2_H: number = 1.44269502162933349609e0; // 0x3FF71547, 0x60000000 =24b
 const IVLN2_L: number = 1.92596299112661746887e-8; // 0x3E54AE0B, 0xF85DDF44 =1/ln2 tail
 const NEG_1075_HI: number = 0xc090cc00 | 0;
 
-function getHighWord(x: number): number {
-  WORD_VIEW.setFloat64(0, x);
-  return WORD_VIEW.getInt32(0);
-}
-
-function setHighWord(x: number, hi: number): number {
-  WORD_VIEW.setFloat64(0, x);
-  WORD_VIEW.setInt32(0, hi);
-  return WORD_VIEW.getFloat64(0);
-}
-
-function setLowWord(x: number, lo: number): number {
-  WORD_VIEW.setFloat64(0, x);
-  WORD_VIEW.setUint32(4, lo);
-  return WORD_VIEW.getFloat64(0);
-}
-
 /**
  * Evaluate `x` raised to the power `y` identically on every IEEE 754 binary64
  * host.
@@ -302,4 +285,21 @@ export function powBinary64(x: number, y: number): number {
     z = setHighWord(z, (zh + (n << 20)) | 0);
   }
   return s * z;
+}
+
+function getHighWord(x: number): number {
+  WORD_VIEW.setFloat64(0, x);
+  return WORD_VIEW.getInt32(0);
+}
+
+function setHighWord(x: number, hi: number): number {
+  WORD_VIEW.setFloat64(0, x);
+  WORD_VIEW.setInt32(0, hi);
+  return WORD_VIEW.getFloat64(0);
+}
+
+function setLowWord(x: number, lo: number): number {
+  WORD_VIEW.setFloat64(0, x);
+  WORD_VIEW.setUint32(4, lo);
+  return WORD_VIEW.getFloat64(0);
 }

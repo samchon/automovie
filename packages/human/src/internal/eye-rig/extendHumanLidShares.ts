@@ -48,7 +48,10 @@ export function extendHumanLidShares(
     // A canthus can be fixed with zero helper weight. Its incident
     // strip still owns the entire motion, including its host copy.
     if (rig.influence.has(anchor)) continue;
-    const t: number = Math.min(1, (rig.upper[anchor]! + rig.lower[anchor]!) / SHARE_FADE);
+    const t: number = Math.min(
+      1,
+      (rig.upper[anchor]! + rig.lower[anchor]!) / SHARE_FADE,
+    );
     rig.influence.set(anchor, t * t * (3 - 2 * t));
   }
   for (const side of rig.sides)
@@ -61,7 +64,11 @@ export function extendHumanLidShares(
     }
   if (!face.length) return;
   const field: IHumanHarmonicField | null = prepareHumanHarmonicField(
-    positions, indices, coincident, free, fixed,
+    positions,
+    indices,
+    coincident,
+    free,
+    fixed,
   );
   if (field === null) return;
   const { nodes, unknown, boundary, solve }: IHumanHarmonicField = field;

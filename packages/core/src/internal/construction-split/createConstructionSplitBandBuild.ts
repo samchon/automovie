@@ -88,9 +88,7 @@ export function createConstructionSplitBandBuild(
         ? null
         : AutoMovieCoreSolidVector.scale(
             seam.curve.normal,
-            Math.sign(
-              AutoMovieCoreSolidVector.dot(seam.curve.normal, toward),
-            ),
+            Math.sign(AutoMovieCoreSolidVector.dot(seam.curve.normal, toward)),
           )
       : along === null
         ? null

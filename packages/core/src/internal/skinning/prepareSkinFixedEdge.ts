@@ -42,8 +42,7 @@ export function prepareSkinFixedEdge(
       for (;;) {
         const lambda: number = (low + high) / 2;
         if (lambda === low || lambda === high) break;
-        if (ap / (a + lambda) ** 2 + bq / (b + lambda) ** 2 > 1)
-          low = lambda;
+        if (ap / (a + lambda) ** 2 + bq / (b + lambda) ** 2 > 1) low = lambda;
         else high = lambda;
       }
       axial = high / (a + high);

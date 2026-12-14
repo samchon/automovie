@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreMatrix3,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreMatrix3, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IRecoveryInverseCameraChart } from "./IRecoveryInverseCameraChart";

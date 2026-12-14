@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmCarry,
@@ -180,10 +177,7 @@ export function prepareTouchGoal(
         const along: IAutoMovieVector3 =
           degrees === 0
             ? tangent
-            : AutoMovieCoreQuaternion.rotateVector(
-                turning!(degrees),
-                tangent,
-              );
+            : AutoMovieCoreQuaternion.rotateVector(turning!(degrees), tangent);
         const laid: IAutoMovieHumanLimbGoal = effectorGoal(
           point,
           ...lie(

@@ -147,7 +147,9 @@ export function humanSwordAim(
   );
   const wristSlack: number = (35 * Math.PI) / 180;
   const effectiveAngle: number = Math.max(0, gripAngle - wristSlack);
-  const straightReach: number = Math.sqrt(Math.max(0, arm * arm - aside * aside));
+  const straightReach: number = Math.sqrt(
+    Math.max(0, arm * arm - aside * aside),
+  );
   const far: number =
     effectiveAngle <= 1e-6 || along <= 0
       ? along + straightReach

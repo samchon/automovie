@@ -1,5 +1,8 @@
 import { AutoMovieCoreSha256DigestPattern } from "@automovie/core";
-import type { IAutoMovieHumanPreparedSkin, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  IAutoMovieHumanPreparedSkin,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
 
 import type { IHumanSkinTensor } from "./IHumanSkinTensor";
 import type { IHumanStoredSkin } from "./IHumanStoredSkin";

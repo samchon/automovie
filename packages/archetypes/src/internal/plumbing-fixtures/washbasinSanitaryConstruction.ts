@@ -57,16 +57,8 @@ export function washbasinSanitaryConstruction(builder: SanitaryConstructionBuild
   builder.rod(
     "tap-spout",
     TAP_SPOUT / 2,
-    AutoMovieCoreVector3.create(
-      0,
-      outlet + TAP_SPOUT / 2,
-      deck,
-    ),
-    AutoMovieCoreVector3.create(
-      0,
-      outlet + TAP_SPOUT / 2,
-      deck + d.tapReach!,
-    ),
+    AutoMovieCoreVector3.create(0, outlet + TAP_SPOUT / 2, deck),
+    AutoMovieCoreVector3.create(0, outlet + TAP_SPOUT / 2, deck + d.tapReach!),
     { color: SANITARY_CONSTRUCTION_CHROME },
   );
   builder.box(

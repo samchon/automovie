@@ -103,10 +103,7 @@ export function held(
       ? coupling.key.position
       : AutoMovieCoreQuaternion.rotateVector(
           inverse,
-          AutoMovieCoreVector3.subtract(
-            coupling.key.position,
-            frame.position,
-          ),
+          AutoMovieCoreVector3.subtract(coupling.key.position, frame.position),
         );
   const shapes: IAutoMovieMotionHumanColliders.IPlaced[] =
     placement(mine).map(

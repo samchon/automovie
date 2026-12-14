@@ -43,10 +43,16 @@ export function prepareHumanBodyWeightQuery(
   }
   const spline: IHumanThinPlateSpline = prepareHumanThinPlateSpline(from, to);
   function bytes(encoded: string): Uint8Array<ArrayBuffer> {
-    return Uint8Array.from(atob(encoded), (c: string): number => c.charCodeAt(0));
+    return Uint8Array.from(atob(encoded), (c: string): number =>
+      c.charCodeAt(0),
+    );
   }
-  const original: Float32Array = new Float32Array(bytes(source.positions).buffer);
-  const indices: number[] = Array.from(new Uint16Array(bytes(source.indices).buffer));
+  const original: Float32Array = new Float32Array(
+    bytes(source.positions).buffer,
+  );
+  const indices: number[] = Array.from(
+    new Uint16Array(bytes(source.indices).buffer),
+  );
   const starts: Uint32Array = new Uint32Array(bytes(source.starts).buffer);
   const slots: Uint8Array = bytes(source.slots);
   const weights: Float32Array = new Float32Array(bytes(source.weights).buffer);

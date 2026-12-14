@@ -1,4 +1,7 @@
-import type { IAutoMovieJointPose, IAutoMovieSkeleton } from "@automovie/interface";
+import type {
+  IAutoMovieJointPose,
+  IAutoMovieSkeleton,
+} from "@automovie/interface";
 
 import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
 import { listHumanCaptureBodyCombinations } from "./listHumanCaptureBodyCombinations";

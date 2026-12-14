@@ -123,7 +123,6 @@ export function createLintConfig(
           }
         : {}),
 
-
       // ESLint core: runtime correctness and low-noise modern JavaScript.
       "default-param-last": "error",
       eqeqeq: "error",

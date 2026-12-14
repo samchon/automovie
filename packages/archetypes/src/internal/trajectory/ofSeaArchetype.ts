@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreGravity,
-  AutoMovieCoreRandom,
-} from "@automovie/core";
+import { AutoMovieCoreGravity, AutoMovieCoreRandom } from "@automovie/core";
 import type { IAutoMovieRandom } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";

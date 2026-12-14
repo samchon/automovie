@@ -29,11 +29,7 @@ export function constructionBoundaryRows(
           value: row?.length,
         });
     }
-    const source = AutoMovieCoreLoftSectionSource.validate(
-      chain,
-      index,
-      index,
-    );
+    const source = AutoMovieCoreLoftSectionSource.validate(chain, index, index);
     if (!source.success) return source;
   }
   if (!AutoMovieCoreLoftSection.regular(chain))

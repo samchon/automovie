@@ -57,10 +57,7 @@ export function readHumanFrameWall(
     face.frame.rotation,
     UP,
   );
-  const horizontal: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
-    UP,
-    normal,
-  );
+  const horizontal: IAutoMovieVector3 = AutoMovieCoreVector3.cross(UP, normal);
   const horizontalLength: number = AutoMovieCoreVector3.length(horizontal);
   if (horizontalLength < HUMAN_FRAME_WALL_REFINEMENT_SINE)
     return withContactWarnings(

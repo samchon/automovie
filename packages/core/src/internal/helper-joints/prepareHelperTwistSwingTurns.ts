@@ -8,9 +8,9 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import { indexResolvedBones } from "../kinematics/indexResolvedBones";
 import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
 import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
-import { indexResolvedBones } from "../kinematics/indexResolvedBones";
 import { prepareSplitSwingTwist } from "../rotation/prepareSplitSwingTwist";
 import { inverse, multiply, normalize } from "../rotation/quaternion";
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";

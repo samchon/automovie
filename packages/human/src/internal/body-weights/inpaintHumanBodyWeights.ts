@@ -140,10 +140,23 @@ export function inpaintHumanBodyWeights(
   const empty: Float64Array = new Float64Array(0);
   const factor: IAutoMovieCreateQuadraticFactor.IResult =
     AutoMovieCoreMath.createQuadraticFactor({
-      n, m: 0, equalities: 0, p: diagonal, edges, q: new Float64Array(n),
-      columns: new Int32Array(n + 1), rows: new Int32Array(0), values: empty,
-      b: empty, originalRows: new Int32Array(0), signs: empty,
-      d: new Float64Array(n).fill(1), e: empty, c: 1, normq: 0, normb: 0,
+      n,
+      m: 0,
+      equalities: 0,
+      p: diagonal,
+      edges,
+      q: new Float64Array(n),
+      columns: new Int32Array(n + 1),
+      rows: new Int32Array(0),
+      values: empty,
+      b: empty,
+      originalRows: new Int32Array(0),
+      signs: empty,
+      d: new Float64Array(n).fill(1),
+      e: empty,
+      c: 1,
+      normq: 0,
+      normb: 0,
     });
   const solve: ReturnType<typeof factor.update> = factor.update(empty);
   if (solve === null) throw new Error("Cannot factor the missing body weight rows.");
@@ -171,7 +184,11 @@ export function inpaintHumanBodyWeights(
       continue;
     }
     projectHumanSkinWeights(row, largest);
-    const binding: IAutoMovieHumanSkinWeightBinding = truncateAndNormalizeWeights(row, "hips", swapSkinJointSide);
+    const binding: IAutoMovieHumanSkinWeightBinding = truncateAndNormalizeWeights(
+      row,
+      "hips",
+      swapSkinJointSide,
+    );
     for (let k: number = 0; k < 4; ++k) {
       boneIndices[4 * v+k] = paletteIndex.get(binding.joints[k]!)!;
       weights[4 * v+k] = binding.weights[k]!;

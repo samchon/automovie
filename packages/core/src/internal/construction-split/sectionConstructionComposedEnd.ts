@@ -27,9 +27,7 @@ export function sectionConstructionComposedEnd(
     const along = AutoMovieCoreSolidVector.unit(sampled.value.u);
     if (along !== null) sum = AutoMovieCoreSolidVector.add(sum, AutoMovieCoreSolidVector.scale(along, into));
   }
-  const axis: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-    sum,
-  );
+  const axis: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(sum);
   if (axis === null)
     return refuseGeometry("construction", `the stations of ${name} have no mean direction across its section`);
   const section: IAutoMovieConstructionComposedEnd.ISection = {

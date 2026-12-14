@@ -61,7 +61,12 @@ export function prepareSkinNormalSupport(
     for (let i: number = 0; i < needed.length; ++i)
       if (needed[i] && !state[i]) extra.push(i);
     if (extra.length) read(Int32Array.from(extra), matrices, needed);
-    accumulateSkinNormals(faces, triangles.subarray(0, count), positions, normals);
+    accumulateSkinNormals(
+      faces,
+      triangles.subarray(0, count),
+      positions,
+      normals,
+    );
     return Int32Array.from(affected);
   };
 }

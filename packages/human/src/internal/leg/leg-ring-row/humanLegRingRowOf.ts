@@ -80,7 +80,10 @@ function quadratic(
   y: readonly number[],
 ): [number, number, number] {
   const s: number[] = [0, 1, 2, 3, 4].map((k: number): number =>
-    x.reduce((sum: number, v: number): number => sum + AutoMovieCoreMath.pow(v, k), 0),
+    x.reduce(
+      (sum: number, v: number): number => sum + AutoMovieCoreMath.pow(v, k),
+      0,
+    ),
   );
   const t: number[] = [0, 1, 2].map((k: number): number =>
     x.reduce(

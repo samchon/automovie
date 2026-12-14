@@ -52,9 +52,7 @@ export function seatedAnkleCrossVerdicts(
   const pose = performance.pose(subject);
   const bones = performance.bones(subject);
   const chairAt = performance.prop(chair.subject);
-  const clamp = AutoMovieCoreKinematics.prepareClampPose(
-    body.skeleton,
-  ).joints;
+  const clamp = AutoMovieCoreKinematics.prepareClampPose(body.skeleton).joints;
   const contact = segment.offset + segment.motion.events.find(({ name }) => name === "ankleContact")!.time;
   const release = segment.offset + segment.motion.events.find(({ name }) => name === "ankleRelease")!.time;
   const times = new Set([

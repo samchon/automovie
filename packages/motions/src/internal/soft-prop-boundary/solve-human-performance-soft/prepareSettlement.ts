@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreSoftBody,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreSoftBody, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPerformanceSoft,

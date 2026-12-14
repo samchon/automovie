@@ -171,8 +171,7 @@ export function build(
   // The nearest ancestor of a bone that carries a collider: the joint its
   // collider meets, skipping bones (a clavicle) that have none.
   const placedAt: IAutoMovieMotionHumanAuditTangleModel.IPart[] = [];
-  for (const part of parts)
-    placedAt[AutoMovieCoreBoneIndex[part.bone]] = part;
+  for (const part of parts) placedAt[AutoMovieCoreBoneIndex[part.bone]] = part;
   function above(bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone | null {
     let up: AutoMovieHumanoidBone | null =
       parent[AutoMovieCoreBoneIndex[bone]] ?? null;

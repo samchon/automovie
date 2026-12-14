@@ -24,7 +24,10 @@ export function prepareMarkley(ecc: number): (mean: number) => number {
     const d: number = least + alpha * ecc;
     const q: number = 2 * alpha * d * minus - m ** 2;
     const r: number = 3 * alpha * d * (d - 1 + ecc) * m + powBinary64(m, 3);
-    const w: number = powBinary64(Math.abs(r) + Math.sqrt(powBinary64(q, 3) + r ** 2), 2 / 3);
+    const w: number = powBinary64(
+      Math.abs(r) + Math.sqrt(powBinary64(q, 3) + r ** 2),
+      2 / 3,
+    );
     const e: number = ((2 * r * w) / (w ** 2 + w * q + q ** 2) + m) / d;
     const f0: number = e - ecc * Math.sin(e) - m;
     const f1: number = 1 - ecc * Math.cos(e);

@@ -171,10 +171,7 @@ export function buildHumanSegmentFrames(
     humanSegmentFrameFromXY(
       AutoMovieCoreSolidVector.add(
         joints.breastRoot,
-        AutoMovieCoreSolidVector.scale(
-          breastNormal,
-          params.breastOriginDepthMm,
-        ),
+        AutoMovieCoreSolidVector.scale(breastNormal, params.breastOriginDepthMm),
       ),
       breastNormal,
       thorax.axes[1],

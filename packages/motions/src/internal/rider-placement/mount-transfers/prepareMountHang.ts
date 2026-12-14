@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreMath,
-} from "@automovie/core";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreMath } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,

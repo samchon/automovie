@@ -14,12 +14,10 @@ export function custodySiteExtent(
   site: IAutoMovieTransform,
   side: "below" | "above",
 ): number {
-  const inSite: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.inverse(
-    {
-      position: site.translation,
-      rotation: site.rotation,
-    },
-  );
+  const inSite: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.inverse({
+    position: site.translation,
+    rotation: site.rotation,
+  });
   let extent: number = 0;
   for (const shape of model.shapes ?? []) {
     const bounds = AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(

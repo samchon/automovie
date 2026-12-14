@@ -62,19 +62,13 @@ export function prepareCustodyRollOffset(
   }
   const index: IAutoMovieVector3 = point("indexPad");
   const little: IAutoMovieVector3 = point("littlePad");
-  const shift: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-    little,
-    index,
-  );
+  const shift: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(little, index);
   const distance: number = AutoMovieCoreVector3.length(shift);
   const normal: IAutoMovieVector3 =
     humanHandPrepareOffset(context.body, side, "palm")().normal;
   const centre: IAutoMovieVector3 =
     AutoMovieCoreRigidTransform.preparePoint(frame)(site.frame.translation);
-  const spoke: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-    centre,
-    index,
-  );
+  const spoke: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(centre, index);
   const spin: IAutoMovieVector3 = AutoMovieCoreVector3.cross(normal, spoke);
   const travel: number = AutoMovieCoreVector3.dot(spin, shift);
   const tolerance: number = AutoMovieCoreFilmTolerance.SITE;

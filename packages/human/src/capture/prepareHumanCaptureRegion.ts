@@ -8,9 +8,6 @@ import type { IHumanCaptureFraming } from "./IHumanCaptureFraming";
 import { humanCaptureSphereDistance } from "./humanCaptureSphereDistance";
 import { requireHumanCaptureJoint } from "./requireHumanCaptureJoint";
 
-type Focus = IHumanCaptureBodyRegion | NonNullable<IHumanCaptureContactPose["closeup"]>;
-type Bones = ReadonlyMap<AutoMovieHumanoidBone, THREE.Object3D>;
-
 /**
  * Frame a joint or a terminal chain in its posed location. A close-up
  * centred on a wrist or ankle alone can lose the ends of the digits.
@@ -54,3 +51,6 @@ export function prepareHumanCaptureRegion(): (
     return framing;
   };
 }
+type Focus = IHumanCaptureBodyRegion | NonNullable<IHumanCaptureContactPose["closeup"]>;
+
+type Bones = ReadonlyMap<AutoMovieHumanoidBone, THREE.Object3D>;

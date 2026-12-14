@@ -61,7 +61,9 @@ export function prepareHelperDriverWeights(
     const axis: IAutoMovieVector3 =
       typeof driver.distance === "string" ? basis.twist : driver.distance.axis;
     const component: "swing" | "twist" =
-      typeof driver.distance === "string" ? driver.distance : driver.distance.type;
+      typeof driver.distance === "string"
+        ? driver.distance
+        : driver.distance.type;
     if (component === "swing") {
       const split: ReturnType<typeof prepareSplitSwingTwist> =
         prepareSplitSwingTwist(axis);

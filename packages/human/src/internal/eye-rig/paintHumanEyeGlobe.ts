@@ -25,9 +25,15 @@ export function paintHumanEyeGlobe(positions: readonly number[]): number[] {
     const rho: number = Math.hypot(positions[v + 1]!, positions[v + 2]!);
     const front: boolean = positions[v]! > 0;
     // Weights of the pupil, the iris, the limbal ring and the sclera.
-    const inIris: number = front ? 1 - smoothstep(iris - edge, iris + edge, rho) : 0;
-    const inPupil: number = front ? 1 - smoothstep(pupil - edge, pupil + edge, rho) : 0;
-    const ring: number = front ? smoothstep(iris - limbus, iris, rho) * inIris : 0;
+    const inIris: number = front
+      ? 1 - smoothstep(iris - edge, iris + edge, rho)
+      : 0;
+    const inPupil: number = front
+      ? 1 - smoothstep(pupil - edge, pupil + edge, rho)
+      : 0;
+    const ring: number = front
+      ? smoothstep(iris - limbus, iris, rho) * inIris
+      : 0;
     for (let k: number = 0; k < 3; ++k) {
       const coloured: number =
         PUPIL_COLOUR[k]! * inPupil +

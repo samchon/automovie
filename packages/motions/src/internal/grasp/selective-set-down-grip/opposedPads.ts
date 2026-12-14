@@ -304,10 +304,7 @@ function fitOpposed(
     );
     // The one direction square to both capsule axes; parallel axes leave the
     // line between the capsules, square to them.
-    let normal: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
-      a.axis,
-      b.axis,
-    );
+    let normal: IAutoMovieVector3 = AutoMovieCoreVector3.cross(a.axis, b.axis);
     if (AutoMovieCoreVector3.length(normal) < PARALLEL)
       normal = AutoMovieCoreVector3.addScaled(
         between,

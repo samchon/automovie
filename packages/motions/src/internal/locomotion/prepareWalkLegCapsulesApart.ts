@@ -15,10 +15,7 @@ export function prepareWalkLegCapsulesApart(
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,
 ): (otherFrom: IAutoMovieVector3, otherTo: IAutoMovieVector3) => number {
-  const direction: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-    to,
-    from,
-  );
+  const direction: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(to, from);
   const squared: number = AutoMovieCoreVector3.dot(direction, direction);
   return (otherFrom: IAutoMovieVector3, otherTo: IAutoMovieVector3): number =>
     apartFrom(from, direction, squared, otherFrom, otherTo);

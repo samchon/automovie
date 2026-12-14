@@ -62,10 +62,7 @@ export function prepareBraceHandTargets(
   const readSternum: IHumanPoseBones = preparePoseBones(body, sternumBones);
   const leftOffsets: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
     left: AutoMovieCoreVector3.scale(left, m.shoulderHalfWidth * SPREAD),
-    right: AutoMovieCoreVector3.scale(
-      left,
-      -1 * m.shoulderHalfWidth * SPREAD,
-    ),
+    right: AutoMovieCoreVector3.scale(left, -1 * m.shoulderHalfWidth * SPREAD),
   };
   const aheadOffset: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     AutoMovieCoreVector3.scale(toward, reach),
@@ -81,9 +78,7 @@ export function prepareBraceHandTargets(
   const place: ReturnType<
     typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
   > =
-    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
-      region,
-    );
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(region);
   const hangs: Record<
     AutoMovieHumanSide,
     ReturnType<typeof AutoMovieMotionHumanBend.prepareHang>

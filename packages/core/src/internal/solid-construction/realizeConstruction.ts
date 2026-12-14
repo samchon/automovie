@@ -577,10 +577,7 @@ export function realizeConstruction(
         return report(node.name, "trim", readGeometryFailureReason(sampled), sampled.errors);
       points.push(sampled.value.p);
     }
-    const owner: number = AutoMovieCoreSolidMeshWrite.owner(
-      body.mesh,
-      surface,
-    );
+    const owner: number = AutoMovieCoreSolidMeshWrite.owner(body.mesh, surface);
     const vertices: number[] = points.map(
       (point: AutoMovieVector3Tuple, m: number): number =>
         AutoMovieCoreSolidMeshWrite.vertex(

@@ -39,10 +39,7 @@ export function mountCastObstruction(
   const gjk: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeGjk> =
     AutoMovieCorePhysics.preparePhysicalShapeGjk(precision);
   function placed(distance: number): AutoMovieCorePhysicsGjkTypes.ISolid {
-    const delta: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
-      axis,
-      distance,
-    );
+    const delta: IAutoMovieVector3 = AutoMovieCoreVector3.scale(axis, distance);
     return {
       points: moving.points.map((point: IAutoMovieVector3): IAutoMovieVector3 =>
         AutoMovieCoreVector3.add(point, delta),

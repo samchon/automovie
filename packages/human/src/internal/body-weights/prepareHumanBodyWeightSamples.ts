@@ -1,4 +1,7 @@
-import type { AutoMovieSkinJoint, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieSkinJoint,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
 /**
  * Interpolate registered body samples with Wendland's (1995) compact C2
@@ -48,7 +51,9 @@ export function prepareHumanBodyWeightSamples(
         split = d;
       }
     }
-    vertices.sort((a: number, b: number): number => positions[3 * a + split]! - positions[3 * b + split]!);
+    vertices.sort(
+      (a: number, b: number): number => positions[3 * a + split]! - positions[3 * b + split]!,
+    );
     const middle: number = vertices.length >>> 1;
     const vertex: number = vertices[middle]!;
     axis[vertex] = split;
@@ -56,7 +61,9 @@ export function prepareHumanBodyWeightSamples(
     children[2 * vertex + 1] = build(vertices.slice(middle + 1));
     return vertex;
   }
-  const root: number = build(Array.from({ length: count }, (_, i: number): number => i));
+  const root: number = build(
+    Array.from({ length: count }, (_, i: number): number => i),
+  );
   const limit: number = Math.min(32, count - 1);
   const ids: Int32Array = new Int32Array(limit + 1);
   const distances: Float64Array = new Float64Array(limit + 1);

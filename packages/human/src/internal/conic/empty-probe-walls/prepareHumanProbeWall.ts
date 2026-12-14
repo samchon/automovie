@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreGeometry,
-  AutoMovieCoreViewChain,
-} from "@automovie/core";
+import { AutoMovieCoreGeometry, AutoMovieCoreViewChain } from "@automovie/core";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanConicSection,

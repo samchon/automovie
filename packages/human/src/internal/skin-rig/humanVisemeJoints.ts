@@ -28,7 +28,9 @@ export function humanVisemeJoints(
 ): IAutoMovieVisemeJoint[] {
   const joints: IAutoMovieVisemeJoint[] = [];
   for (const jaw of jaws) {
-    const viseme: AutoMovieViseme = jaw.channel.slice("viseme_".length) as AutoMovieViseme;
+    const viseme: AutoMovieViseme = jaw.channel.slice(
+      "viseme_".length,
+    ) as AutoMovieViseme;
     joints.push({
       viseme,
       joint: "jaw",

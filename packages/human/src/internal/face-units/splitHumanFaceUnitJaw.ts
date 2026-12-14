@@ -53,7 +53,9 @@ export function splitHumanFaceUnitJaw(
     }
 
   const index: Map<AutoMovieSkinJoint, number> = new Map(
-    palette.map((j: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [j, i]),
+    palette.map(
+      (j: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [j, i],
+    ),
   );
   const split: Map<number, number> = new Map();
   binding.vertices.forEach((v: number, n: number): void => {

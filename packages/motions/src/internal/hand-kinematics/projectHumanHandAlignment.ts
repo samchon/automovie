@@ -16,10 +16,7 @@ function projected(
   const n: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(frame.normal);
   const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     frame.forward,
-    AutoMovieCoreVector3.scale(
-      n,
-      AutoMovieCoreVector3.dot(frame.forward, n),
-    ),
+    AutoMovieCoreVector3.scale(n, AutoMovieCoreVector3.dot(frame.forward, n)),
   );
   if (AutoMovieCoreVector3.length(across) < 1e-9) return undefined;
   const f: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(across);

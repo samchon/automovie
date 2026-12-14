@@ -2,9 +2,9 @@ import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
 
 import { humanEyelidPortBand } from "../head/eyelid-port/humanEyelidPortBand";
 import { smoothstep5 } from "../skin-rig/smoothstep5";
-import { carryHumanFaceUnits } from "./carryHumanFaceUnits";
-import type { IHumanFaceUnitsBinding } from "./IHumanFaceUnitsBinding";
 import type { IHumanFaceUnitTargetInput } from "./IHumanFaceUnitTargetInput";
+import type { IHumanFaceUnitsBinding } from "./IHumanFaceUnitsBinding";
+import { carryHumanFaceUnits } from "./carryHumanFaceUnits";
 
 /**
  * Carry MakeHuman's 52 `faceunits01` and 15 `visemes02` targets from HM08 onto
@@ -42,21 +42,26 @@ export function prepareHumanFaceUnitTargets(
     // joins the host and pocket with two vanishing derivatives.
     if (spans.size)
       for (const v of vertices) {
-        const range: [number, number] | undefined = spans.get(coordinates[3 * v]!);
+        const range: [number, number] | undefined = spans.get(
+          coordinates[3 * v]!,
+        );
         if (range === undefined || influence?.has(v)) continue;
         const station: number = coordinates[3 * v + 1]!;
         range[0] = Math.min(range[0], station);
         range[1] = Math.max(range[1], station);
       }
-    const mobility: Float64Array = Float64Array.from(vertices, (v: number): number => {
-      const owner: number = coordinates[3 * v]!;
-      if (pocket.has(owner)) return 0;
-      const bound: number | undefined = influence?.get(v);
-      if (bound !== undefined) return 1 - bound;
-      const range: [number, number] | undefined = spans.get(owner);
-      if (range === undefined) return 1;
-      return 1 - smoothstep5(coordinates[3 * v + 1]! / (range[0] + range[1]));
-    });
+    const mobility: Float64Array = Float64Array.from(
+      vertices,
+      (v: number): number => {
+        const owner: number = coordinates[3 * v]!;
+        if (pocket.has(owner)) return 0;
+        const bound: number | undefined = influence?.get(v);
+        if (bound !== undefined) return 1 - bound;
+        const range: [number, number] | undefined = spans.get(owner);
+        if (range === undefined) return 1;
+        return 1 - smoothstep5(coordinates[3 * v + 1]! / (range[0] + range[1]));
+      },
+    );
     binding = { ...binding, mobility };
   }
   return carryHumanFaceUnits(

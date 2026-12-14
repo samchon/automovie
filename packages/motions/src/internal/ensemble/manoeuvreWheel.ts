@@ -71,9 +71,7 @@ export function manoeuvreWheel(
     manoeuvre.time,
   );
   const target: number = line.frame(manoeuvre.time).heading;
-  const sweep: number = AutoMovieCoreMath.wrapDegrees(
-    target - origin.heading,
-  );
+  const sweep: number = AutoMovieCoreMath.wrapDegrees(target - origin.heading);
 
   // `to` must be `from` turned about the pivot.
   const turned: ReturnType<typeof prepareWheelTurn> = prepareWheelTurn(

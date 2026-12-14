@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPosture,
@@ -96,10 +93,7 @@ export function prepareHumanCarriedLeanTipped(
       ...turned,
       root: AutoMovieCoreVector3.subtract(
         pivot,
-        AutoMovieCoreQuaternion.rotateVector(
-          humanPostureHeading(turned),
-          own,
-        ),
+        AutoMovieCoreQuaternion.rotateVector(humanPostureHeading(turned), own),
       ),
     };
   };

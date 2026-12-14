@@ -84,10 +84,7 @@ export function planBuildingWallJoints(
       let stop: number = 0;
       for (const other of list) {
         if (other === end) continue;
-        const cosine: number = AutoMovieCoreVector3.dot(
-          end.along,
-          other.along,
-        );
+        const cosine: number = AutoMovieCoreVector3.dot(end.along, other.along);
         const sine: number = Math.sqrt(Math.max(0, 1 - cosine * cosine));
         if (sine === 0) continue;
         stop = Math.max(stop, half * Math.max((1 + cosine) / sine, sine));

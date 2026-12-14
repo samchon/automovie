@@ -280,11 +280,7 @@ export function prepareSupportStep(
       const sine: number = Math.sin(pitch);
       return heelTarget(
         foot,
-        AutoMovieCoreVector3.addScaled(
-          toe,
-          facing,
-          rise * sine - run * cosine,
-        ),
+        AutoMovieCoreVector3.addScaled(toe, facing, rise * sine - run * cosine),
         run * sine + rise * cosine,
       );
     }

@@ -45,9 +45,7 @@ export function restoreHumanSkin(
     (part: IAutoMovieHumanPreparedSkinMouthPart): boolean => part.name === "mouth.tongue",
   )?.mesh;
   const strain: ReturnType<typeof lazyProjection> | undefined =
-    tongue?.skin?.strain === undefined
-      ? undefined
-      : lazyProjection(tongue);
+    tongue?.skin?.strain === undefined ? undefined : lazyProjection(tongue);
   const prepared: IAutoMovieHumanPreparedSkin = {
     ...data,
     coordinate(vertex: number): IAutoMovieHumanMaterialCoordinate {

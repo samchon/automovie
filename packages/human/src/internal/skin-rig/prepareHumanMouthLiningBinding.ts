@@ -79,8 +79,14 @@ export function prepareHumanMouthLiningBinding(
       mouth.cant * Math.max(0, humanMouthVestibuleWall(mouth, z) - point[0]);
     const rise: number = point[1] - plane;
     return rise >= 0
-      ? { share: 0, bound: rise >= fornixUp || inside(upper, point[0], z) || attached(point[0], point[1], z, true) }
-      : { share: 1, bound: -rise >= fornixDown || inside(lower, point[0], z) || attached(point[0], point[1], z, false) };
+      ? {
+          share: 0,
+          bound: rise >= fornixUp || inside(upper, point[0], z) || attached(point[0], point[1], z, true),
+        }
+      : {
+          share: 1,
+          bound: -rise >= fornixDown || inside(lower, point[0], z) || attached(point[0], point[1], z, false),
+        };
   };
 }
 

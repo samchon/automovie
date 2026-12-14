@@ -136,10 +136,7 @@ export function prepareAirborneShapeHistory(
       fixed ?? boundaryAt(centre, a, b, momentum);
     return AutoMovieCoreVector3.add(
       boundary.central,
-      AutoMovieCoreVector3.scale(
-        boundary.change,
-        (2 * (t - centre)) / (b - a),
-      ),
+      AutoMovieCoreVector3.scale(boundary.change, (2 * (t - centre)) / (b - a)),
     );
   }
 

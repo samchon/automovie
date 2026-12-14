@@ -4,14 +4,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { buildHumanContactBuckets } from "./buildHumanContactBuckets";
-import { closestHumanTrianglePoint } from "./closestHumanTrianglePoint";
 import type { IHumanContactBucket } from "./IHumanContactBucket";
 import type { IHumanContactFace } from "./IHumanContactFace";
 import type { IHumanSelfContactDepth } from "./IHumanSelfContactDepth";
 import type { IHumanSelfContactDepthQuery } from "./IHumanSelfContactDepthQuery";
 import type { IHumanSelfContactPocket } from "./IHumanSelfContactPocket";
 import type { IHumanSelfContactTopology } from "./IHumanSelfContactTopology";
+import { buildHumanContactBuckets } from "./buildHumanContactBuckets";
+import { closestHumanTrianglePoint } from "./closestHumanTrianglePoint";
 
 /**
  * Prepare the depth reading of self-contact: how deep the deepest vertex of
@@ -122,7 +122,9 @@ export function prepareHumanSelfContactDepth(
       const region: number = triangleRegions[t]!;
       const edge: boolean = (mask & (mask - 1)) === 0;
       const corner: number = 3 * t + Math.log2(edge ? mask : 7 ^ mask);
-      const a: number = edge ? neighbour(corner, 1) : representatives[indices[corner]!]!;
+      const a: number = edge
+        ? neighbour(corner, 1)
+        : representatives[indices[corner]!]!;
       const b: number = edge ? neighbour(corner, 2) : -1;
       const key: string = `${region}/${Math.min(a, b)}/${Math.max(a, b)}`;
       const cached: IAutoMovieVector3 | null | undefined = cache?.get(key);
@@ -176,7 +178,11 @@ export function prepareHumanSelfContactDepth(
         const from: number = neighbour(corner, 1);
         const incident: IHumanContactFace = face(other);
         if (link.has(from) || incident.twiceArea === 0) return false;
-        addNormal(sum, incident, angleAt(positions, corner, incident.twiceArea));
+        addNormal(
+          sum,
+          incident,
+          angleAt(positions, corner, incident.twiceArea),
+        );
         link.set(from, neighbour(corner, 2));
       }
       const start: number = neighbour(cornerOfHit, 1);
@@ -286,10 +292,14 @@ export function prepareHumanSelfContactDepth(
     function visit(node: IAutoMovieMeshQueryHierarchy<IHumanContactBucket>): void {
       if (node.type === "branch") {
         const left: number = AutoMovieCoreGeometry.boundMeshQueryPoint(
-          node.left, point, best2,
+          node.left,
+          point,
+          best2,
         );
         const right: number = AutoMovieCoreGeometry.boundMeshQueryPoint(
-          node.right, point, best2,
+          node.right,
+          point,
+          best2,
         );
         if (left <= right) {
           if (left <= best2) visit(node.left);

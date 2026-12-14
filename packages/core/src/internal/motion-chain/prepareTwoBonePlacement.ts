@@ -117,11 +117,7 @@ export function prepareTwoBonePlacement(
         : softened <= minimum
           ? Math.PI
           : Math.acos(
-              AutoMovieCoreMath.clamp(
-                (softened * softened - k) / span,
-                -1,
-                1,
-              ),
+              AutoMovieCoreMath.clamp((softened * softened - k) / span, -1, 1),
             );
     const bend: IAutoMovieQuaternion = turnHinge(
       ((phase - angleFromExtension) * 180) / Math.PI,
@@ -154,9 +150,7 @@ export function prepareTwoBonePlacement(
         );
         const aimed: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
           aim,
-          AutoMovieCoreVector3.length(normal) > ROUNDING
-            ? normal
-            : hingeInRoot,
+          AutoMovieCoreVector3.length(normal) > ROUNDING ? normal : hingeInRoot,
         );
         swivel +=
           (Math.atan2(

@@ -92,10 +92,7 @@ export function rigQuadrupedBodyArchetype(
   if (!(buttock.z < rear.z)) throw new RangeError("The point of buttock must lie behind the trunk join");
   const shortCroup: boolean = rear.z - buttock.z < barrel.halfDepth;
   const quarters: IAutoMovieVector3 = shortCroup
-    ? AutoMovieCoreVector3.scale(
-        AutoMovieCoreVector3.add(rear, buttock),
-        0.5,
-      )
+    ? AutoMovieCoreVector3.scale(AutoMovieCoreVector3.add(rear, buttock), 0.5)
     : { x: 0, y: buttock.y, z: buttock.z + barrel.halfDepth };
   const quartersCapDepth: number | undefined = shortCroup
     ? AutoMovieCoreVector3.distance(quarters, buttock)

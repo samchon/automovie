@@ -60,10 +60,10 @@ export function createRecoveryCameraChart(
   const tolerance: number =
     256 * Number.EPSILON * Math.max(1, view.width, view.height);
   for (const point of coordinates) {
-    const ray: [number, number, number] = AutoMovieCoreMatrix3.apply(
-      inverse,
-      [...point, 1],
-    );
+    const ray: [number, number, number] = AutoMovieCoreMatrix3.apply(inverse, [
+      ...point,
+      1,
+    ]);
     const back: [number, number, number] = AutoMovieCoreMatrix3.apply(
       matrix,
       ray,

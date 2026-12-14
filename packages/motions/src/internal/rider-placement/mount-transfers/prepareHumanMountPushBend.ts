@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieQuaternion,
@@ -57,10 +54,7 @@ export function prepareHumanMountPushBend(
     function flat(v: IAutoMovieVector3): IAutoMovieVector3 {
       return AutoMovieCoreVector3.subtract(
         v,
-        AutoMovieCoreVector3.scale(
-          hinge,
-          AutoMovieCoreVector3.dot(hinge, v),
-        ),
+        AutoMovieCoreVector3.scale(hinge, AutoMovieCoreVector3.dot(hinge, v)),
       );
     }
     const lean: IAutoMovieVector3 = flat(

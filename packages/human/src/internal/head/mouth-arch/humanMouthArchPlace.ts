@@ -58,12 +58,14 @@ export function humanMouthArchPlace(
     contacts.push(humanMouthArchWalk(upper, length, inset));
   }
   // Each chord's mesiodistal direction `[lateral, depth]`, from the midline.
-  const alongs: [number, number][] = crowns.map((_: unknown, i: number): [number, number] => {
-    const dl: number = contacts[i + 1]!.lateral - contacts[i]!.lateral;
-    const dd: number = contacts[i + 1]!.depth - contacts[i]!.depth;
-    const chord: number = Math.hypot(dl, dd);
-    return [dl / chord, dd / chord];
-  });
+  const alongs: [number, number][] = crowns.map(
+    (_: unknown, i: number): [number, number] => {
+      const dl: number = contacts[i + 1]!.lateral - contacts[i]!.lateral;
+      const dd: number = contacts[i + 1]!.depth - contacts[i]!.depth;
+      const chord: number = Math.hypot(dl, dd);
+      return [dl / chord, dd / chord];
+    },
+  );
   const out: IAutoMovieHumanToothPlacement[] = [];
   for (const side of [1, -1] as const) {
     crowns.forEach((tooth: IAutoMovieHumanMouthPrior.ITooth, i: number): void => {

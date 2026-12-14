@@ -555,7 +555,15 @@ function certifyExactCoords(
       startBy = probeB[1]!;
       startBz = probeB[2]!;
       const startUpper: number = addScalarUpper(
-        normUpperPair(startAx, startAy, startAz, startBx, startBy, startBz, arithmetic),
+        normUpperPair(
+          startAx,
+          startAy,
+          startAz,
+          startBx,
+          startBy,
+          startBz,
+          arithmetic,
+        ),
         -radiusLo,
       );
       if (Number.isFinite(startUpper) && startUpper < upper) upper = startUpper;
@@ -574,7 +582,15 @@ function certifyExactCoords(
       startBy = bCoords[1]!;
       startBz = bCoords[2]!;
       const startUpper: number = addScalarUpper(
-        normUpperPair(startAx, startAy, startAz, startBx, startBy, startBz, arithmetic),
+        normUpperPair(
+          startAx,
+          startAy,
+          startAz,
+          startBx,
+          startBy,
+          startBz,
+          arithmetic,
+        ),
         -radiusLo,
       );
       if (Number.isFinite(startUpper) && startUpper < upper) upper = startUpper;

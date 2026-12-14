@@ -68,8 +68,9 @@ export function prepareSkinEvaluation(
       for (let i: number = base; i < base + stride; ++i)
         weights[i] = weights[i]! / sum;
   }
-  const palette: Float64Array[] = dual ? [] :
-    skin.joints.map((): Float64Array => new Float64Array(12));
+  const palette: Float64Array[] = dual
+    ? []
+    : skin.joints.map((): Float64Array => new Float64Array(12));
   const ready: Uint8Array = new Uint8Array(palette.length);
   const rotation: Float64Array = new Float64Array(9);
   const scale: Float64Array = new Float64Array(dual ? 9 : 0);
@@ -119,8 +120,7 @@ export function prepareSkinEvaluation(
       if (matrices !== undefined) {
         const base: number = slots?.[vertex] ?? 9 * at;
         if (base >= 0 && base < matrices.length)
-          for (let k: number = 0; k < 9; ++k)
-            matrices[base + k] = map[k]!;
+          for (let k: number = 0; k < 9; ++k) matrices[base + k] = map[k]!;
       }
       if (!point || out === undefined || positions === undefined) continue;
       const offset: number = 3 * vertex;
@@ -213,7 +213,8 @@ export function prepareSkinEvaluation(
       const q: IAutoMovieQuaternion = joint.rotation;
       const aligned: number =
         q.x * pivot.x + q.y * pivot.y + q.z * pivot.z + q.w * pivot.w < 0
-          ? -weight : weight;
+          ? -weight
+          : weight;
       rx += aligned * q.x;
       ry += aligned * q.y;
       rz += aligned * q.z;

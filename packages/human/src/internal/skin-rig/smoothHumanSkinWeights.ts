@@ -1,5 +1,5 @@
-import { orderHumanSkinUpdates } from "./orderHumanSkinUpdates";
 import type { ISmoothHumanSkinWeightsInput } from "./ISmoothHumanSkinWeightsInput";
+import { orderHumanSkinUpdates } from "./orderHumanSkinUpdates";
 
 /**
  * Geodesic mesh-graph harmonic (Laplacian) skin-weight smoothing.
@@ -294,8 +294,17 @@ export function smoothHumanSkinWeights(
     curW[dst + 3] = weights[src + 3]!;
   }
   // Reuse the exhausted CSR write cursors as the breadth-first queue.
-  const prefix: Int32Array | undefined = retained === undefined ? undefined
-    : orderHumanSkinUpdates(activeCount, iterations, offsets, uniqueEnd, adj, retained, cursor);
+  const prefix: Int32Array | undefined = retained === undefined
+    ? undefined
+    : orderHumanSkinUpdates(
+        activeCount,
+        iterations,
+        offsets,
+        uniqueEnd,
+        adj,
+        retained,
+        cursor,
+      );
   if (prefix?.[iterations] === 0) return;
 
   // Copy fixed boundary nodes (activeCount..subCount-1) into nxt buffers once.

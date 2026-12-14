@@ -11,17 +11,17 @@ import {
   type IAutoMovieRenderDrawScene,
 } from "@automovie/render";
 
-import { HUMAN_CAPTURE_VISEMES } from "./viseme/HUMAN_CAPTURE_VISEMES";
-import type { IHumanVisemeScene } from "./viseme/IHumanVisemeScene";
-import type { IHumanVisemeFrame } from "./viseme/IHumanVisemeFrame";
 import { HUMAN_CAPTURE_BODY_VIEWS } from "./HUMAN_CAPTURE_BODY_VIEWS";
 import { HUMAN_CAPTURE_EXPRESSION_VIEWS } from "./HUMAN_CAPTURE_EXPRESSION_VIEWS";
-import type { IHumanCaptureBodyView } from "./IHumanCaptureBodyView";
-import type { IHumanCaptureFraming } from "./IHumanCaptureFraming";
 import type { IHumanCaptureAction } from "./IHumanCaptureAction";
 import type { IHumanCaptureActionScene } from "./IHumanCaptureActionScene";
-import { prepareHumanCaptureSamples } from "./prepareHumanCaptureSamples";
+import type { IHumanCaptureBodyView } from "./IHumanCaptureBodyView";
+import type { IHumanCaptureFraming } from "./IHumanCaptureFraming";
 import { humanMouthFraming } from "./humanMouthFraming";
+import { prepareHumanCaptureSamples } from "./prepareHumanCaptureSamples";
+import { HUMAN_CAPTURE_VISEMES } from "./viseme/HUMAN_CAPTURE_VISEMES";
+import type { IHumanVisemeFrame } from "./viseme/IHumanVisemeFrame";
+import type { IHumanVisemeScene } from "./viseme/IHumanVisemeScene";
 import { prepareHumanCapturePhrase } from "./viseme/prepareHumanCapturePhrase";
 import { prepareHumanVisemeInspection } from "./viseme/prepareHumanVisemeInspection";
 
@@ -47,7 +47,9 @@ export function buildHumanCaptureVisemeMatrix(
     ...HUMAN_CAPTURE_BODY_VIEWS.filter((view: IHumanCaptureBodyView): boolean => view.name === "front" || view.name === "front-right"),
     ...HUMAN_CAPTURE_EXPRESSION_VIEWS.filter((view: IHumanCaptureBodyView): boolean => view.name === "right" || view.name === "below"),
   ];
-  const phrase: ReturnType<typeof prepareHumanCapturePhrase> = prepareHumanCapturePhrase(person);
+  const phrase: ReturnType<typeof prepareHumanCapturePhrase> = prepareHumanCapturePhrase(
+    person,
+  );
   const limit: number = prepared.skeleton.bones.find(
     (bone: IAutoMovieBone): boolean => bone.bone === "jaw",
   )!.constraint!.flexion!.max;
@@ -59,7 +61,11 @@ export function buildHumanCaptureVisemeMatrix(
   const actions: IHumanCaptureAction[] = [];
   const frames: IHumanVisemeFrame[] = [];
   for (const viseme of HUMAN_CAPTURE_VISEMES) {
-    const action: IHumanCaptureAction = { name: viseme, sample: neutral, visemes: { [viseme]: 1 } };
+    const action: IHumanCaptureAction = {
+      name: viseme,
+      sample: neutral,
+      visemes: { [viseme]: 1 },
+    };
     actions.push(action);
     for (const view of views)
       frames.push({
@@ -70,7 +76,9 @@ export function buildHumanCaptureVisemeMatrix(
   const line: IHumanCaptureAction[] = [];
   for (let frame: number = 0; frame < phrase.frames; ++frame) {
     const action: IHumanCaptureAction = {
-      name: `phrase ${frame}`, sample: neutral, visemes: phrase.at(frame),
+      name: `phrase ${frame}`,
+      sample: neutral,
+      visemes: phrase.at(frame),
     };
     line.push(action);
     frames.push({ action, view: views[0]!, framing, label: action.name });
@@ -115,9 +123,12 @@ export function buildHumanCaptureVisemeMatrix(
     fps: phrase.fps,
     width: input.raster,
     height: input.raster,
-    instants: frames.map(({ label }: IHumanVisemeFrame, frame: number): IAutoMovieCaptureInstant => ({
-      seconds: frame / phrase.fps, label,
-    })),
+    instants: frames.map(
+      ({ label }: IHumanVisemeFrame, frame: number): IAutoMovieCaptureInstant => ({
+        seconds: frame / phrase.fps,
+        label,
+      }),
+    ),
     marks: (): readonly IAutoMovieMark[] => [],
     inspectPlaced: (sample: IAutoMovieRenderDrawScene.IPlacedSample): IAutoMovieInspectionDiagnostics => {
       const viseme: AutoMovieViseme | undefined = frames[shown]!.inspect;
@@ -130,9 +141,14 @@ export function buildHumanCaptureVisemeMatrix(
         scope: `${person}@viseme-matrix`,
         time: sample.time,
         findings,
-        coverage: findings.map(({ check, key }: IAutoMovieInspectionDiagnostics.IFinding): IAutoMovieInspectionDiagnostics.ICoverage => ({
-          check, key, required: true, success: true,
-        })),
+        coverage: findings.map(
+          ({ check, key }: IAutoMovieInspectionDiagnostics.IFinding): IAutoMovieInspectionDiagnostics.ICoverage => ({
+            check,
+            key,
+            required: true,
+            success: true,
+          }),
+        ),
       };
     },
     seek: async (seconds: number): Promise<void> => {
@@ -140,14 +156,22 @@ export function buildHumanCaptureVisemeMatrix(
       const { action, view, framing: { centre, distance } }: IHumanVisemeFrame = frames[shown]!;
       if (placed !== action) {
         const sample: IAutoMovieMotionSample = samples.get(action)!;
-        AutoMovieRenderSceneMotion.applyExpression(instance.model, sample.expression, action.visemes);
+        AutoMovieRenderSceneMotion.applyExpression(
+          instance.model,
+          sample.expression,
+          action.visemes,
+        );
         instance.applyPose(sample.pose);
         root.updateMatrixWorld(true);
         placed = action;
       }
       const [x, y, z]: IHumanCaptureBodyView["direction"] = view.direction;
       camera.up.set(...view.up);
-      camera.position.set(centre.x + distance * x, centre.y + distance * y, centre.z + distance * z);
+      camera.position.set(
+        centre.x + distance * x,
+        centre.y + distance * y,
+        centre.z + distance * z,
+      );
       camera.lookAt(centre);
       camera.updateMatrixWorld(true);
     },

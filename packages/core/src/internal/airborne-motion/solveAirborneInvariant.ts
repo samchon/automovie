@@ -55,9 +55,7 @@ export function solveAirborneInvariant(
   const factor: IPreparedPhysicalInertiaFactor | undefined =
     constantAirborneFactor(props.history, t0, t1);
   if (factor === undefined) return undefined;
-  const q0: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
-    props.q0,
-  );
+  const q0: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(props.q0);
   const back: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(q0);
   const carried: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     back,

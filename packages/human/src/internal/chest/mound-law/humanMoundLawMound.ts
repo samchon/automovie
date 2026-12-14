@@ -22,7 +22,10 @@ import { humanMoundLawVolume } from "./humanMoundLawVolume";
  * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
  */
 export function humanMoundLawMound(target: number, prior: AutoMovieHumanMoundLaw.IMound, bounds: Partial<AutoMovieHumanMoundLaw.IRadii> = {}): AutoMovieHumanMoundLaw.IMound {
-  const ratio: number = AutoMovieCoreMath.pow(target / humanMoundLawVolume(prior), HUMAN_MOUND_LAW_BASE_EXPONENT);
+  const ratio: number = AutoMovieCoreMath.pow(
+    target / humanMoundLawVolume(prior),
+    HUMAN_MOUND_LAW_BASE_EXPONENT,
+  );
   function bounded(name: keyof AutoMovieHumanMoundLaw.IRadii): number {
     const bound: number | undefined = bounds[name];
     if (bound !== undefined && bound <= 0) throw new Error("mound law: the " + name + " bound must be positive");

@@ -1,5 +1,6 @@
-import type { AutoMovieCoreImplicitSkinning } from "../../skinning/AutoMovieCoreImplicitSkinning";
 import type { IAutoMovieResolvedBone } from "@automovie/interface";
+
+import type { AutoMovieCoreImplicitSkinning } from "../../skinning/AutoMovieCoreImplicitSkinning";
 import type { IImplicitProjector } from "./IImplicitProjector";
 import { prepareImplicitRegions } from "./prepareImplicitRegions";
 

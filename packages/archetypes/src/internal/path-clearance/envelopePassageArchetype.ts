@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreFraming,
-  AutoMovieCoreQuaternion,
-} from "@automovie/core";
+import { AutoMovieCoreFraming, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieComputeModelRestExtent,
   IAutoMovieQuaternion,

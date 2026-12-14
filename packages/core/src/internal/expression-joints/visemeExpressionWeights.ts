@@ -44,7 +44,9 @@ export function visemeExpressionWeights(
       );
   if (share === 0) return out;
   const owned: Set<AutoMovieSkinJoint> = new Set(
-    visemeBindings.map((b: IAutoMovieVisemeJoint): AutoMovieSkinJoint => b.joint),
+    visemeBindings.map(
+      (b: IAutoMovieVisemeJoint): AutoMovieSkinJoint => b.joint,
+    ),
   );
   for (const binding of bindings)
     if (owned.has(binding.joint))

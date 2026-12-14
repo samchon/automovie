@@ -56,10 +56,7 @@ export function createConstructionSplitSeam(
     AutoMovieCoreSolidVector.dot(square, input.normal) < 0
       ? AutoMovieCoreSolidVector.scale(square, -1)
       : square;
-  const normal: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
-    e1,
-    e2,
-  );
+  const normal: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(e1, e2);
 
   // Knots in the plane's coordinates: (along e1 from A, along e2), mm. The
   // spline below is parameterized by chord length between knots, so a knot

@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreLipSync,
-  AutoMovieCoreSound,
-} from "@automovie/core";
+import { AutoMovieCoreLipSync, AutoMovieCoreSound } from "@automovie/core";
 import type {
   IAutoMovieDialogueLipSync,
   IAutoMovieDialogueMouthTrack,

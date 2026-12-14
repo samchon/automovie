@@ -6,8 +6,8 @@ import type {
   IAutoMovieMeshSelfCrossingOptions,
 } from "@automovie/interface";
 
-import { triangleDistance2 } from "../mesh-separation/triangleDistance2";
 import { refitRayHierarchyBoxes } from "../mesh-ray-query/refitRayHierarchyBoxes";
+import { triangleDistance2 } from "../mesh-separation/triangleDistance2";
 import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartition/resolveMeshPhysicalVertices";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
@@ -72,10 +72,17 @@ export function prepareMeshSelfContact(
       throw new Error("Mesh self contact needs a nonnegative margin.");
     const margin2: number = margin * margin;
     const bounds: Float64Array = new Float64Array(2 * indices.length);
-    const box: Float64Array = refitRayHierarchyBoxes(tree, positions, indices, bounds);
+    const box: Float64Array = refitRayHierarchyBoxes(
+      tree,
+      positions,
+      indices,
+      bounds,
+    );
     // A contact margin admits disjoint boxes. Those pairs can only face
     // each other, so read the two winding normals before loading corners.
-    const normals: Float64Array = new Float64Array(margin > 0 ? indices.length : 0);
+    const normals: Float64Array = new Float64Array(
+      margin > 0 ? indices.length : 0,
+    );
     for (let i: number = 0; i < normals.length; i += 3) {
       const a: number = 3 * indices[i]!;
       const b: number = 3 * indices[i + 1]!;
@@ -93,8 +100,16 @@ export function prepareMeshSelfContact(
       normals[i + 1] = uz * vx - ux * vz;
       normals[i + 2] = ux * vy - uy * vx;
     }
-    const here: number[][] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-    const there: number[][] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    const here: number[][] = [
+      [0, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0],
+    ];
+    const there: number[][] = [
+      [0, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0],
+    ];
     const flatHere: Float64Array = new Float64Array(9);
     const flatThere: Float64Array = new Float64Array(9);
     const crossings: IAutoMovieMeshCrossing[] = [];

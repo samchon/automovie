@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ILeg as IPrepareShankTiltLeg } from "./prepare-shank-tilt/ILeg";
@@ -36,10 +33,7 @@ export function prepareShankTilt(
     ankle: IAutoMovieVector3,
     facing: IAutoMovieVector3,
   ): number => {
-    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-      ankle,
-      hip,
-    );
+    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(ankle, hip);
     const forward: number = AutoMovieCoreVector3.dot(offset, facing);
     const down: number = offset.y;
     const span: number = Math.min(

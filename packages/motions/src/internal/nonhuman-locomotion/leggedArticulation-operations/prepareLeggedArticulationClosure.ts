@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionChain,
   IAutoMovieQuaternion,
@@ -51,9 +48,7 @@ export function prepareLeggedArticulationClosure(
   const upper: number = AutoMovieCoreVector3.length(
     chain[first + 1]!.rest.position,
   );
-  const lower: number = AutoMovieCoreVector3.length(
-    chain[bent]!.rest.position,
-  );
+  const lower: number = AutoMovieCoreVector3.length(chain[bent]!.rest.position);
   const near: number = Math.abs(upper - lower);
   const far: number = upper + lower;
   // Solve the geometry before projecting it. The projection's identity
@@ -327,10 +322,7 @@ export function prepareLeggedArticulationClosure(
     carry: IAutoMovieQuaternion,
     rotation: IAutoMovieQuaternion,
   ): IAutoMovieQuaternion {
-    return relative(
-      AutoMovieCoreQuaternion.multiply(carry, restTip),
-      rotation,
-    );
+    return relative(AutoMovieCoreQuaternion.multiply(carry, restTip), rotation);
   }
 
   function relative(

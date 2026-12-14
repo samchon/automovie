@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -37,10 +34,7 @@ export function prepareBetween(
       hand,
       line,
     );
-    const cross: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
-      centre,
-      toward,
-    );
+    const cross: IAutoMovieVector3 = AutoMovieCoreVector3.cross(centre, toward);
     const sine: number = AutoMovieCoreVector3.length(cross);
     const angle: number =
       (Math.atan2(sine, AutoMovieCoreVector3.dot(centre, toward)) * 180) /

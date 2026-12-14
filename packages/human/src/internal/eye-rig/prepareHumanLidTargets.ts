@@ -1,4 +1,7 @@
-import { AutoMovieCoreKinematics, AutoMovieCoreSkinning } from "@automovie/core";
+import {
+  AutoMovieCoreKinematics,
+  AutoMovieCoreSkinning,
+} from "@automovie/core";
 import type {
   AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
@@ -74,11 +77,16 @@ export function prepareHumanLidTargets(
   const vertexCount: number = positions.length / 3;
   const helpers: readonly IAutoMovieHelperBone[] = rig.helpers;
   const add: ReturnType<typeof AutoMovieCoreKinematics.prepareAddJointMotions> =
-    AutoMovieCoreKinematics.prepareAddJointMotions(input.skeleton, rig.expressionJoints);
+    AutoMovieCoreKinematics.prepareAddJointMotions(
+      input.skeleton,
+      rig.expressionJoints,
+    );
   const locals: ReturnType<typeof AutoMovieCoreSkinning.prepareHelperLocals> =
     AutoMovieCoreSkinning.prepareHelperLocals(helpers);
   const slotOf: Map<AutoMovieSkinJoint, number> = new Map(
-    input.palette.map((j: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [j, i]),
+    input.palette.map(
+      (j: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [j, i],
+    ),
   );
   const targets: IAutoMovieMeshMorphTarget[] = [];
   const shift: Float64Array = new Float64Array(3 * vertexCount);
@@ -193,7 +201,8 @@ export function prepareHumanLidTargets(
       }
       const posedLocals: ReturnType<typeof locals> = locals(placed);
       const motions: IHumanRigidMotion[] = [upperIndex, lowerIndex].map(
-        (i: number): IHumanRigidMotion => motionOf(input.head, eyeRest, posedLocals[i]!),
+        (i: number): IHumanRigidMotion =>
+          motionOf(input.head, eyeRest, posedLocals[i]!),
       );
       const blends: Map<number, ReturnType<typeof blendHumanSkinMotions>> = new Map();
       // The shape's normal fan can read unshifted neighbours. The only
@@ -215,7 +224,9 @@ export function prepareHumanLidTargets(
       // contributes to every fan with a directly displaced corner.
       const direct: Map<number, IHumanLidShift> = new Map();
       for (const channel of channels) {
-        const target: IAutoMovieMeshMorphTarget | undefined = expressions.get(channel);
+        const target: IAutoMovieMeshMorphTarget | undefined = expressions.get(
+          channel,
+        );
         if (target !== undefined) accumulate(direct, target, level);
       }
 
@@ -235,7 +246,11 @@ export function prepareHumanLidTargets(
       for (const v of candidates) {
         for (let a: number = 0; a < 3; ++a) rest[a] = positions[3 * v + a]!;
         blendAt(v).apply(rest, posed);
-        const point: AutoMovieVector3Tuple = [posed[0]! - cx, posed[1]! - cy, posed[2]! - cz];
+        const point: AutoMovieVector3Tuple = [
+          posed[0]! - cx,
+          posed[1]! - cy,
+          posed[2]! - cz,
+        ];
         const [gap, c, radial]: [number, number, boolean] = near.get(v) ?? [Infinity, 0, false];
         if (radial) {
           const r: number = Math.hypot(...point);
@@ -247,13 +262,19 @@ export function prepareHumanLidTargets(
           for (let a: number = 0; a < 3; ++a) point[a]! += faceScale * delta[a]!;
         const [upper, lower] = shares.get(v) ?? [0, 0];
         samples.set(v, {
-          point, upper, lower, gap, conform: c,
+          point,
+          upper,
+          lower,
+          gap,
+          conform: c,
           posed: [posed[0]!, posed[1]!, posed[2]!],
         });
       }
       surface?.project(
-        samples, radius,
-        closed ? 1 : closing / side.contact, (upperAngle + lowerAngle) * Math.PI / 360,
+        samples,
+        radius,
+        closed ? 1 : closing / side.contact,
+        (upperAngle + lowerAngle) * Math.PI / 360,
         direct,
       );
 
@@ -263,7 +284,9 @@ export function prepareHumanLidTargets(
         const [x, y, z] = sample.point;
         const [px, py, pz] = sample.posed;
         blendAt(v).solve([cx + x - px, cy + y - py, cz + z - pz], back);
-        const raised: AutoMovieVector3Tuple | undefined = prior.get(v)?.position;
+        const raised: AutoMovieVector3Tuple | undefined = prior.get(
+          v,
+        )?.position;
         if (raised !== undefined)
           for (let a: number = 0; a < 3; ++a) back[a]! -= raised[a]!;
         // Only vertices inside `surface.vertices` had `direct` incorporated by
@@ -307,7 +330,6 @@ export function prepareHumanLidTargets(
       read.push(AutoMovieCoreSkinning.prepareMorphTargetWeights([target]));
     }
 
-
     // The lid channels, the cheek's raise among them, keep the face beyond
     // the lids and extend harmonically across the orbital skin patch (zero on
     // the lid shelf, C¹ smooth at the outer rim) so cheekSquint and blink never
@@ -329,7 +351,10 @@ export function prepareHumanLidTargets(
         moved.push(v);
       }
       if (moved.length !== 0) {
-        const target: IAutoMovieMeshMorphTarget = { name, ...input.shape(shift, moved) };
+        const target: IAutoMovieMeshMorphTarget = {
+          name,
+          ...input.shape(shift, moved),
+        };
         expressions.set(name, target);
         targets.push(target);
       }
@@ -343,12 +368,14 @@ export function prepareHumanLidTargets(
       scale: number,
       joints: IAutoMovieJointPose[] = [],
     ): IAutoMoviePose {
-      return input.follow(add(
-        { skeleton: input.skeleton.id, root: null, joints },
-        rig.expressionJoints.map((row: IAutoMovieExpressionJoint): number =>
-          channels.includes(row.channel) ? scale : 0,
+      return input.follow(
+        add(
+          { skeleton: input.skeleton.id, root: null, joints },
+          rig.expressionJoints.map((row: IAutoMovieExpressionJoint): number =>
+            channels.includes(row.channel) ? scale : 0,
+          ),
         ),
-      ));
+      );
     }
     const blink: string = `eyeBlink${suffix}`;
     const squint: string = `eyeSquint${suffix}`;
@@ -360,20 +387,31 @@ export function prepareHumanLidTargets(
       [`eyeWide${suffix}`, side.upper, EYE_KEYS, 0],
       [squint, side.lower, EYE_KEYS, blinkLower],
     ] as const) {
-      const poses: IAutoMoviePose[] = levels.map((level: number): IAutoMoviePose =>
-        level === 1 && channel === blink
-          ? blinkPose
-          : level === 1 && channel === squint
-            ? squintPose
-            : poseAt([channel], level),
+      const poses: IAutoMoviePose[] = levels.map(
+        (level: number): IAutoMoviePose =>
+          level === 1 && channel === blink
+            ? blinkPose
+            : level === 1 && channel === squint
+              ? squintPose
+              : poseAt([channel], level),
       );
-      const angles: number[] = poses.map((pose: IAutoMoviePose): number => angle(pose, bone));
+      const angles: number[] = poses.map((pose: IAutoMoviePose): number =>
+        angle(pose, bone),
+      );
       poses.forEach((pose: IAutoMoviePose, n: number): void => {
-        store(`${bone}_${angles[n]! > 0 ? "plus" : "minus"}_${n + 1}`, pose, {
-          bone,
-          axis: "flexion",
-          curve: hat(angles, n, start),
-        }, null, 0, [channel], levels[n]!);
+        store(
+          `${bone}_${angles[n]! > 0 ? "plus" : "minus"}_${n + 1}`,
+          pose,
+          {
+            bone,
+            axis: "flexion",
+            curve: hat(angles, n, start),
+          },
+          null,
+          0,
+          [channel],
+          levels[n]!,
+        );
       });
     }
 
@@ -381,10 +419,15 @@ export function prepareHumanLidTargets(
     // correctives from the same placed pose as playback.
     const left: boolean = side.eye === "leftEye";
     const down: IAutoMovieJointPose = {
-      bone: side.eye, flexion: HUMAN_EYE_TURN.down, abduction: null, twist: 0,
+      bone: side.eye,
+      flexion: HUMAN_EYE_TURN.down,
+      abduction: null,
+      twist: 0,
     };
     const downPose: IAutoMoviePose = poseAt([], 0, [down]);
-    const downField: Map<number, AutoMovieVector3Tuple> = carried(`eyeLookDown${suffix}`);
+    const downField: Map<number, AutoMovieVector3Tuple> = carried(
+      `eyeLookDown${suffix}`,
+    );
     for (const [axis, full, name] of [
       ["flexion", HUMAN_EYE_TURN.down, "Down"],
       ["flexion", -HUMAN_EYE_TURN.up, "Up"],
@@ -397,10 +440,14 @@ export function prepareHumanLidTargets(
       angles.forEach((turn: number, n: number): void => {
         const placed: IAutoMoviePose = name === "Down" && turn === full
           ? downPose
-          : poseAt([], 0, [{
-              bone: side.eye, flexion: axis === "flexion" ? turn : 0,
-              abduction: null, twist: axis === "twist" ? turn : 0,
-            }]);
+          : poseAt([], 0, [
+              {
+                bone: side.eye,
+                flexion: axis === "flexion" ? turn : 0,
+                abduction: null,
+                twist: axis === "twist" ? turn : 0,
+              },
+            ]);
         store(
           `${side.eye}_${axis}_${full > 0 ? "plus" : "minus"}_${n + 1}`,
           placed,
@@ -419,12 +466,20 @@ export function prepareHumanLidTargets(
       `${side.eye}_downBlink`,
       downBlink,
       {
-        bone: side.eye, axis: "flexion", curve: hat([HUMAN_EYE_TURN.down], 0),
-        factors: [{
-          bone: side.upper,
-          axis: "flexion",
-          curve: hat([angle(downBlink, side.upper)], 0, angle(downPose, side.upper)),
-        }],
+        bone: side.eye,
+        axis: "flexion",
+        curve: hat([HUMAN_EYE_TURN.down], 0),
+        factors: [
+          {
+            bone: side.upper,
+            axis: "flexion",
+            curve: hat(
+              [angle(downBlink, side.upper)],
+              0,
+              angle(downPose, side.upper),
+            ),
+          },
+        ],
       },
       downField,
       1,
@@ -453,7 +508,6 @@ function angle(pose: IAutoMoviePose, bone: AutoMovieSkinJoint): number {
   return 0;
 }
 
-
 /** A key's driver: zero at its neighbours, one at it, the last key holding. */
 function hat(angles: readonly number[], n: number, start: number = 0): IAutoMovieDrivenCurve {
   const before: number = n === 0 ? start : angles[n - 1]!;
@@ -468,7 +522,6 @@ function hat(angles: readonly number[], n: number, start: number = 0): IAutoMovi
   return { points };
 }
 
-
 /** A helper's world motion from its rest local frame to a posed one under a still head. */
 function motionOf(
   head: IAutoMovieResolvedBone,
@@ -477,14 +530,22 @@ function motionOf(
 ): IHumanRigidMotion {
   function place(local: IAutoMovieTransform): AutoMovieVector3Tuple {
     const offset: AutoMovieVector3Tuple = [0, 0, 0];
-    rotate(head.worldRotation, [local.translation.x, local.translation.y, local.translation.z], offset);
+    rotate(
+      head.worldRotation,
+      [local.translation.x, local.translation.y, local.translation.z],
+      offset,
+    );
     return [
       head.worldPosition.x + offset[0],
       head.worldPosition.y + offset[1],
       head.worldPosition.z + offset[2],
     ];
   }
-  const from: AutoMovieVector3Tuple = [rest.worldPosition.x, rest.worldPosition.y, rest.worldPosition.z];
+  const from: AutoMovieVector3Tuple = [
+    rest.worldPosition.x,
+    rest.worldPosition.y,
+    rest.worldPosition.z,
+  ];
   const to: AutoMovieVector3Tuple = place(posed);
   const turn: IAutoMovieQuaternion = multiply(
     multiply(head.worldRotation, posed.rotation),
@@ -494,11 +555,7 @@ function motionOf(
   rotate(turn, from, turned);
   return {
     rotation: [turn.x, turn.y, turn.z, turn.w],
-    translation: [
-      to[0] - turned[0]!,
-      to[1] - turned[1]!,
-      to[2] - turned[2]!,
-    ],
+    translation: [to[0] - turned[0]!, to[1] - turned[1]!, to[2] - turned[2]!],
   };
 }
 

@@ -27,12 +27,16 @@ export function prepareSkinReadback(
     ([part, mesh]: [string, PosedSkinnedMesh]): ISkinReadbackPiece =>
       createSkinReadbackPiece(part, mesh, side),
   );
-  const target: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(side, side, {
-    type: THREE.FloatType,
-    minFilter: THREE.NearestFilter,
-    magFilter: THREE.NearestFilter,
-    depthBuffer: false,
-  });
+  const target: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(
+    side,
+    side,
+    {
+      type: THREE.FloatType,
+      minFilter: THREE.NearestFilter,
+      magFilter: THREE.NearestFilter,
+      depthBuffer: false,
+    },
+  );
   const pixels: Float32Array = new Float32Array(side * side * 4);
   const camera: THREE.Camera = new THREE.Camera();
   const clear: THREE.Color = new THREE.Color();

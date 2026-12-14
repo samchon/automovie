@@ -62,8 +62,7 @@ function indexMaterialTriangles(
   // Keep one incident corner per referenced vertex. The stable sort
   // breaks ties between identical material coordinates by vertex index.
   let count: number = 0;
-  for (const corner of incident)
-    if (corner !== -1) incident[count++] = corner;
+  for (const corner of incident) if (corner !== -1) incident[count++] = corner;
   const corners: Int32Array = incident.subarray(0, count);
   function compare(corner: number, owner: number, station: number, phase: number): number {
     const at: number = 3 * indices[corner]!;
@@ -71,10 +70,18 @@ function indexMaterialTriangles(
   }
   corners.sort((a: number, b: number): number => {
     const at: number = 3 * indices[b]!;
-    return compare(a, coordinates[at]!, coordinates[at + 1]!, coordinates[at + 2]!);
+    return compare(
+      a,
+      coordinates[at]!,
+      coordinates[at + 1]!,
+      coordinates[at + 2]!,
+    );
   });
   const ownerIndex: Map<string, number> = new Map(
-    mesh.owners.map((name: string, index: number): [string, number] => [name, index]),
+    mesh.owners.map((name: string, index: number): [string, number] => [
+      name,
+      index,
+    ]),
   );
   const weights: [number, number, number] = [0, 0, 0];
   return (coord: IAutoMovieHumanMaterialCoordinate): IAutoMovieHumanSkinPoint => {
@@ -95,7 +102,10 @@ function indexMaterialTriangles(
       const i: number = k - (k % 3);
       const unit: [number, number, number] = [0, 0, 0];
       unit[k - i] = 1;
-      return { vertices: [indices[i]!, indices[i + 1]!, indices[i + 2]!], weights: unit };
+      return {
+        vertices: [indices[i]!, indices[i + 1]!, indices[i + 2]!],
+        weights: unit,
+      };
     }
     let best: IAutoMovieHumanSkinPoint | null = null;
     let nearest: number = Infinity;

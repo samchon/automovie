@@ -31,12 +31,7 @@ export function humanTrunkSolveQuintic(
     b.value,
   ];
   function read(order: 0 | 1 | 2): number {
-    const w: number[] = AutoMovieCoreStationHermite.weights(
-      u,
-      H,
-      order,
-      true,
-    );
+    const w: number[] = AutoMovieCoreStationHermite.weights(u, H, order, true);
 
     return w.reduce(
       (s: number, weight: number, k: number): number => s + weight * ends[k]!,

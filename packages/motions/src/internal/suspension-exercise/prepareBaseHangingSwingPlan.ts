@@ -243,10 +243,7 @@ export function prepareBaseHangingSwingPlan(
     );
     return AutoMovieCoreVector3.subtract(
       offset,
-      AutoMovieCoreVector3.scale(
-        axis,
-        AutoMovieCoreVector3.dot(axis, offset),
-      ),
+      AutoMovieCoreVector3.scale(axis, AutoMovieCoreVector3.dot(axis, offset)),
     );
   }
   function refuseHolds(

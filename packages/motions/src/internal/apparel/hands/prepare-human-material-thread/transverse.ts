@@ -7,10 +7,7 @@ export function transverse(
   centre: IAutoMovieVector3,
   normal: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-    point,
-    centre,
-  );
+  const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(point, centre);
   return AutoMovieCoreVector3.addScaled(
     delta,
     normal,

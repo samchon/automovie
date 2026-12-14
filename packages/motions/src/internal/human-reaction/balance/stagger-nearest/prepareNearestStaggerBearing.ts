@@ -31,9 +31,7 @@ export function prepareNearestStaggerBearing(
       prepareEdge(a, fixed[(i + 1) % fixed.length]!),
   );
   const contains: ((point: IAutoMovieVector3) => boolean) | undefined =
-    fixed.length >= 3
-      ? AutoMovieCoreMath.preparePointInHull(fixed)
-      : undefined;
+    fixed.length >= 3 ? AutoMovieCoreMath.preparePointInHull(fixed) : undefined;
   return (point: IAutoMovieVector3): IAutoMovieVector3 => {
     if (contains?.(point) === true) return point;
     let best: IAutoMovieVector3 = fixed[0]!;

@@ -27,8 +27,7 @@ export function attachMorphRegionMesh(
   );
   region.visible = part.visible;
   region.userData.automovieMorphRegion = true;
-  if (driven.length !== 0)
-    region.userData.automovieMorphTargetDrivers = driven;
+  if (driven.length !== 0) region.userData.automovieMorphTargetDrivers = driven;
   part.add(region);
   region.updateMatrixWorld(true);
   region.bind(part.skeleton, part.bindMatrix);

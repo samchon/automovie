@@ -49,7 +49,8 @@ export function prepareHumanLidSurface(
   const face: Map<number, AutoMovieVector3Tuple> = new Map();
   const skin: Uint8Array = new Uint8Array(coincident.length);
   const strip: Set<string> = new Set([
-    humanEyelidPortBand("eye.pocket"), humanEyelidPortBand("eye.pocket.mirror"),
+    humanEyelidPortBand("eye.pocket"),
+    humanEyelidPortBand("eye.pocket.mirror"),
   ]);
   side.vertices.forEach((v: number, i: number): void => {
     const owner: string = owners[coordinates[3 * v]!]!;
@@ -112,7 +113,11 @@ export function prepareHumanLidSurface(
   const shared: Set<number> = new Set(matched.keys());
   for (const [v] of splits) shared.add(v);
   const field: IHumanHarmonicField | null = prepareHumanHarmonicField(
-    positions, inner, coincident, free, fixed,
+    positions,
+    inner,
+    coincident,
+    free,
+    fixed,
   );
   if (field !== null)
     for (const key of ["spread", "turn"] as const) {
@@ -127,7 +132,11 @@ export function prepareHumanLidSurface(
       }
     }
   const cheek: IHumanHarmonicField | null = prepareHumanHarmonicField(
-    positions, exterior, coincident, skin, fixed,
+    positions,
+    exterior,
+    coincident,
+    skin,
+    fixed,
   );
   for (const v of face.keys())
     if (cheek === null || cheek.unknown[coincident[v]!]! < 0) face.delete(v);
@@ -138,7 +147,10 @@ export function prepareHumanLidSurface(
     prepareHumanLidChords(points, inner, opening, side.radius);
   const first: IHumanLidPoint = points.get(margins[0][0]!)!;
   const last: IHumanLidPoint = points.get(margins[0].at(-1)!)!;
-  const turn: ReturnType<typeof prepareHumanLidTurn> = prepareHumanLidTurn(first, last);
+  const turn: ReturnType<typeof prepareHumanLidTurn> = prepareHumanLidTurn(
+    first,
+    last,
+  );
   // PBRT 4e §6.8. Estimate the interval from the two affine row
   // products and one inverse linear product in the skin round trip.
   const nu: number = (4 + 3 + 4) * Number.EPSILON / 2;
@@ -191,5 +203,9 @@ export function prepareHumanLidSurface(
   ): Map<number, AutoMovieVector3Tuple> {
     return outer?.extend(carried) ?? new Map();
   }
-  return { vertices: new Set([...points.keys(), ...face.keys()]), project, extend };
+  return {
+    vertices: new Set([...points.keys(), ...face.keys()]),
+    project,
+    extend,
+  };
 }

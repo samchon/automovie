@@ -49,14 +49,11 @@ export function prepareEdgeRescueScene(
     world.rotation,
     edge.frame.rotation,
   );
-  const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-    turn,
-    {
-      x: 1,
-      y: 0,
-      z: 0,
-    },
-  );
+  const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(turn, {
+    x: 1,
+    y: 0,
+    z: 0,
+  });
   const out: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(turn, {
     x: 0,
     y: 0,

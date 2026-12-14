@@ -14,13 +14,13 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { HUMAN_MOUTH_CLOSED } from "../../internal/head/mouth/HUMAN_MOUTH_CLOSED";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../../internal/head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
+import { HUMAN_MOUTH_CLOSED } from "../../internal/head/mouth/HUMAN_MOUTH_CLOSED";
 import { HUMAN_VISEME_TONGUE_CONTACTS } from "../../internal/skin-rig/HUMAN_VISEME_TONGUE_CONTACTS";
 import type { IHumanVisemeTongueContact } from "../../internal/skin-rig/IHumanVisemeTongueContact";
 import { humanVisemeTongueLandmarks } from "../../internal/skin-rig/humanVisemeTongueLandmarks";
-import { readHumanMouthRimSides } from "../../internal/skin-rig/readHumanMouthRimSides";
 import { prepareHumanMouthLiningQuery } from "../../internal/skin-rig/prepareHumanMouthLiningQuery";
+import { readHumanMouthRimSides } from "../../internal/skin-rig/readHumanMouthRimSides";
 import type { IHumanVisemeInspection } from "./IHumanVisemeInspection";
 
 /**
@@ -36,7 +36,9 @@ import type { IHumanVisemeInspection } from "./IHumanVisemeInspection";
 export function prepareHumanVisemeInspection(
   prepared: IAutoMovieHumanPreparedSkin,
   mouth: IAutoMovieHumanOralAnatomy,
-  lining: ReturnType<typeof prepareHumanMouthLiningQuery> = prepareHumanMouthLiningQuery(prepared),
+  lining: ReturnType<typeof prepareHumanMouthLiningQuery> = prepareHumanMouthLiningQuery(
+    prepared,
+  ),
 ): IHumanVisemeInspection {
   const body: IAutoMovieMesh = prepared.bodyMesh;
   const triangles: number[] = body.indices!;
@@ -56,7 +58,10 @@ export function prepareHumanVisemeInspection(
 
   // Each commissure closes both sides even when the incident band triangles
   // assign it a side. Include the shared endpoints in both polylines.
-  for (const [from, to] of [[upper, lower], [lower, upper]] as const) {
+  for (const [from, to] of [
+    [upper, lower],
+    [lower, upper],
+  ] as const) {
     if (body.positions[3 * from[0]! + 2]! < body.positions[3 * to[0]! + 2]!)
       to.unshift(from[0]!);
     if (body.positions[3 * from.at(-1)! + 2]! > body.positions[3 * to.at(-1)! + 2]!)
@@ -68,10 +73,15 @@ export function prepareHumanVisemeInspection(
   )!.mesh;
   const landmarks: ReturnType<typeof humanVisemeTongueLandmarks> =
     humanVisemeTongueLandmarks(mouth.tongue, mouth);
-  const nearest: ReturnType<typeof AutoMovieCoreGeometry.createSignedMeshQuery> = AutoMovieCoreGeometry.createSignedMeshQuery(mesh);
+  const nearest: ReturnType<typeof AutoMovieCoreGeometry.createSignedMeshQuery> = AutoMovieCoreGeometry.createSignedMeshQuery(
+    mesh,
+  );
   function track(point: AutoMovieVector3Tuple): (posed: Float64Array) => THREE.Vector3 {
     const hit: IAutoMovieSignedMeshQueryHit = nearest(point);
-    const corners: number[] = mesh.indices!.slice(3 * hit.triangle, 3 * hit.triangle + 3);
+    const corners: number[] = mesh.indices!.slice(
+      3 * hit.triangle,
+      3 * hit.triangle + 3,
+    );
     const rest: THREE.Vector3[] = corners.map((v: number): THREE.Vector3 =>
       new THREE.Vector3().fromArray(mesh.positions, 3 * v),
     );
@@ -82,15 +92,23 @@ export function prepareHumanVisemeInspection(
     return (posed: Float64Array): THREE.Vector3 => {
       const result: THREE.Vector3 = new THREE.Vector3();
       corners.forEach((v: number, i: number): void => {
-        result.addScaledVector(new THREE.Vector3().fromArray(posed, 3 * v), weights[i]!);
+        result.addScaledVector(
+          new THREE.Vector3().fromArray(posed, 3 * v),
+          weights[i]!,
+        );
       });
       return result;
     };
   }
-  const tip: (posed: Float64Array) => THREE.Vector3 = track(landmarks.points.tip);
-  const dorsum: (posed: Float64Array) => THREE.Vector3 = track(landmarks.points.dorsum);
+  const tip: (posed: Float64Array) => THREE.Vector3 = track(
+    landmarks.points.tip,
+  );
+  const dorsum: (posed: Float64Array) => THREE.Vector3 = track(
+    landmarks.points.dorsum,
+  );
   const targets: IAutoMovieMeshMorphTarget[] = (body.targets ?? []).filter(
-    (target: IAutoMovieMeshMorphTarget): boolean => target.name.startsWith("viseme_"),
+    (target: IAutoMovieMeshMorphTarget): boolean =>
+      target.name.startsWith("viseme_"),
   );
   const probe: IAutoMovieHumanSkinInstance = prepared.instantiate();
   return {

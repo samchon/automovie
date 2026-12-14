@@ -40,10 +40,7 @@ export function humanHandWebCrestOf(
     AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.sub(B, A)) / 2;
   return {
     point: AutoMovieCoreSolidVector.add(
-      AutoMovieCoreSolidVector.scale(
-        AutoMovieCoreSolidVector.add(A, B),
-        0.5,
-      ),
+      AutoMovieCoreSolidVector.scale(AutoMovieCoreSolidVector.add(A, B), 0.5),
       AutoMovieCoreSolidVector.scale(ea, rho),
     ),
     margin: rho + CREST_CLEARANCE,

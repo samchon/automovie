@@ -72,6 +72,8 @@ export function createSkinReadbackPiece(
     part,
     mesh,
     points,
-    positions: new Float32Array(3 * mesh.geometry.getAttribute("position").count),
+    positions: new Float32Array(
+      3 * mesh.geometry.getAttribute("position").count,
+    ),
   };
 }

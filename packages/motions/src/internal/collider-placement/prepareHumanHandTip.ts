@@ -74,9 +74,7 @@ export function prepareHumanHandTip(
   const place: ReturnType<
     typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
   > =
-    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
-      region,
-    );
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(region);
   const padOf: ReturnType<typeof prepareHumanHandTipPad> | undefined = surface.endsWith(
     "Pad",
   )

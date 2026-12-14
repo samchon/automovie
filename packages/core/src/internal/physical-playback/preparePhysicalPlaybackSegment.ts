@@ -43,10 +43,7 @@ function prepareLinear(
   b: IAutoMoviePhysicalSegmentState,
 ): (u: number) => IAutoMoviePhysicalSegmentState {
   const position = AutoMovieCoreVector3.prepareLerp(a.position, b.position);
-  const rotation = AutoMovieCoreQuaternion.prepareSlerp(
-    a.rotation,
-    b.rotation,
-  );
+  const rotation = AutoMovieCoreQuaternion.prepareSlerp(a.rotation, b.rotation);
   const velocity = AutoMovieCoreVector3.prepareLerp(a.velocity, b.velocity);
   const angularVelocity = AutoMovieCoreVector3.prepareLerp(
     a.angularVelocity,

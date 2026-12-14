@@ -34,11 +34,14 @@ export function prepareImplicitGrid(
     for (let j: number = 0; j < size; ++j)
       for (let i: number = 0; i < size; ++i) {
         const distance: number = evaluateHermiteField(
-          field, x0 + i / sx, y0 + j / sy, z0 + k / sz, normal,
+          field,
+          x0 + i / sx,
+          y0 + j / sy,
+          z0 + k / sz,
+          normal,
         );
         grid[at++] = compactField(distance, field.radius, slope);
-        for (let d: number = 0; d < 3; ++d)
-          grid[at++] = normal[d]! * slope[0]!;
+        for (let d: number = 0; d < 3; ++d) grid[at++] = normal[d]! * slope[0]!;
       }
 
   return (x: number, y: number, z: number, gradient?: Float64Array): number => {

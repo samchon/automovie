@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -13,10 +10,7 @@ export function applyRigidContactMotionRigidContactFrames(
 ): IAutoMovieTransform {
   return {
     translation: AutoMovieCoreVector3.add(
-      AutoMovieCoreQuaternion.rotateVector(
-        motion.rotation,
-        frame.translation,
-      ),
+      AutoMovieCoreQuaternion.rotateVector(motion.rotation, frame.translation),
       motion.translation,
     ),
     rotation: AutoMovieCoreQuaternion.normalize(

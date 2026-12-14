@@ -86,8 +86,7 @@ export function prepareHumanMaterialContactPair(
     (_, at: number) => ({ at, shapes: otherShapes[at]! }),
   );
   return (a, b, ownNormal, otherNormal, tolerance) => {
-    if (AutoMovieCoreVector3.dot(ownNormal, otherNormal) >= 0)
-      return undefined;
+    if (AutoMovieCoreVector3.dot(ownNormal, otherNormal) >= 0) return undefined;
     const ownBone: IAutoMovieResolvedBone | undefined = a[ownIndex];
     const otherBone: IAutoMovieResolvedBone | undefined = b[otherIndex];
     if (ownBone === undefined || otherBone === undefined) return undefined;
@@ -113,17 +112,9 @@ export function prepareHumanMaterialContactPair(
               y.pose,
             );
             const onOther: IAutoMovieVector3 =
-              AutoMovieCorePhysics.physicalShapeGjkWitness(
-                ax,
-                by,
-                1e-8,
-              ).point;
+              AutoMovieCorePhysics.physicalShapeGjkWitness(ax, by, 1e-8).point;
             const onOwn: IAutoMovieVector3 =
-              AutoMovieCorePhysics.physicalShapeGjkWitness(
-                by,
-                ax,
-                1e-8,
-              ).point;
+              AutoMovieCorePhysics.physicalShapeGjkWitness(by, ax, 1e-8).point;
             // The simplex's overlap witness can lie inside either solid.
             // Recover the actual exterior before publishing either frame.
             const receiving: IAutoMoviePhysicalShapeNearest.IResult =

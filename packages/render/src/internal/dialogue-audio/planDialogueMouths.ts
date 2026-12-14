@@ -37,11 +37,7 @@ export function planDialogueMouths(
     if (bound.length !== 1) continue;
 
     const jaw: number[] = Array.from(
-      AutoMovieCoreSound.dialogueFrameLevels(
-        clock,
-        entry.line,
-        entry.samples,
-      ),
+      AutoMovieCoreSound.dialogueFrameLevels(clock, entry.line, entry.samples),
       AutoMovieCoreSound.dialogueEnvelopeJaw,
     );
     const chunks: readonly IAutoMovieProductionPhonemeChunk[] =

@@ -75,10 +75,7 @@ export function edgeRescueFaller(
     bones[AutoMovieCoreBoneIndex.leftToes]!.worldPosition.y,
     bones[AutoMovieCoreBoneIndex.rightToes]!.worldPosition.y,
   );
-  const clear: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
-    scene.out,
-    CLEAR,
-  );
+  const clear: IAutoMovieVector3 = AutoMovieCoreVector3.scale(scene.out, CLEAR);
   const hung: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     AutoMovieCoreVector3.subtract(scene.lip, hands),
     clear,

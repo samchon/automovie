@@ -47,9 +47,7 @@ export function prepareSelfAim(
   const place: ReturnType<
     typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
   > =
-    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
-      region,
-    );
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(region);
   const bones: ReturnType<typeof own.prepareBones> = own.prepareBones([
     region.bone,
   ]);

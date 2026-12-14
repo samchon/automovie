@@ -76,10 +76,7 @@ export function traceWristAim(
     const next: IAutoMovieVector3 = AutoMovieCoreVector3.add(point, update);
     const advanced: ReturnType<typeof aim> = observe(next);
     if (!advanced.success) return advanced;
-    const miss: number = AutoMovieCoreVector3.distance(
-      advanced.value,
-      target,
-    );
+    const miss: number = AutoMovieCoreVector3.distance(advanced.value, target);
     if (miss >= gap) break;
     point = next;
     reading = advanced.value;

@@ -24,10 +24,7 @@ export function palmRecess(
 ): number {
   const palm: IAutoMovieMotionHumanHand.IFrame =
     prepareOffset(body, side, "palm", "flat")();
-  const inward: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
-    palm.normal,
-    -1,
-  );
+  const inward: IAutoMovieVector3 = AutoMovieCoreVector3.scale(palm.normal, -1);
   let recess: number | undefined;
   for (const segment of body.colliders.segments) {
     if (segment.bone !== `${side}Hand`) continue;

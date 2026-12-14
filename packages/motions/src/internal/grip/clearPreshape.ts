@@ -195,10 +195,7 @@ export function clearPreshape(
       time: t,
       hand: {
         point,
-        rotation: AutoMovieCoreQuaternion.multiply(
-          base.rotation,
-          rotation(t),
-        ),
+        rotation: AutoMovieCoreQuaternion.multiply(base.rotation, rotation(t)),
       },
       part,
       against: part.length === 0 ? undefined : clearing(part),

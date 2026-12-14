@@ -138,10 +138,7 @@ export function createSwordArchetype(
       {
         color: "#c9ccd1",
         share: ((1 - heavy) * weights[k]!) / total,
-        rotation: AutoMovieCoreMath.rotationBetween(
-          { x: 0, y: 1, z: 0 },
-          span,
-        ),
+        rotation: AutoMovieCoreMath.rotationBetween({ x: 0, y: 1, z: 0 }, span),
       },
     );
   }

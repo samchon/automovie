@@ -2,6 +2,7 @@ import type {
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
+
 import type { IMorphRegion } from "./IMorphRegion";
 
 /**
@@ -170,7 +171,13 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
         pieceTargets.push(target);
         sources.push(t);
       }
-    const region: IMorphRegion = gatherPiece(mesh, normals, kept, pieceIndices, pieceTargets);
+    const region: IMorphRegion = gatherPiece(
+      mesh,
+      normals,
+      kept,
+      pieceIndices,
+      pieceTargets,
+    );
     if (sources.length > 0 && sources.length < targets.length)
       region.sourceTargets = sources;
     pieces.push(region);

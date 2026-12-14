@@ -68,10 +68,7 @@ export function reachEquineHeadReach(
     AutoMovieCoreVector3.scale(forward, a * Math.cos(elevation)),
     { x: 0, y: a * Math.sin(elevation), z: 0 },
   );
-  const towards: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-    local,
-    poll,
-  );
+  const towards: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(local, poll);
   return {
     success: true,
     value: {

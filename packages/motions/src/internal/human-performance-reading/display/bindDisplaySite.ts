@@ -43,10 +43,7 @@ export function bindDisplaySite(demand: IPropDemand, id: string): number {
     const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
       site === undefined
         ? frame.rotation
-        : AutoMovieCoreQuaternion.multiply(
-            frame.rotation,
-            site.frame.rotation,
-          ),
+        : AutoMovieCoreQuaternion.multiply(frame.rotation, site.frame.rotation),
     );
     return {
       frame: { position, rotation },

@@ -12,10 +12,7 @@ export function neighboursSiegeClearance(
   const result: Set<number> = new Set(angles);
   for (const angle of angles)
     for (const upper of [false, true]) {
-      const neighbour: number = AutoMovieCoreMath.adjacentFloat64(
-        angle,
-        upper,
-      );
+      const neighbour: number = AutoMovieCoreMath.adjacentFloat64(angle, upper);
       if (neighbour >= first && neighbour <= last) result.add(neighbour);
     }
   return [...result];

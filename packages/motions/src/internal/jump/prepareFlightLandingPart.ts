@@ -96,10 +96,7 @@ export function prepareFlightLandingPart(
     ...posture.root,
     y: posture.root.y - sink,
   };
-  const rise: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-    standing,
-    down,
-  );
+  const rise: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(standing, down);
   const left: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
     body,
     "left",
@@ -124,7 +121,9 @@ export function prepareFlightLandingPart(
     const h: IAutoMovieVector3 = hip[side];
     const a: IAutoMovieVector3 = feet[side].ankle;
     const horizSq: number = (h.x - a.x) ** 2 + (h.z - a.z) ** 2;
-    const maxDy: number = Math.sqrt(Math.max(0, maxLegReach * maxLegReach - horizSq));
+    const maxDy: number = Math.sqrt(
+      Math.max(0, maxLegReach * maxLegReach - horizSq),
+    );
     const need: number = h.y - a.y - maxDy;
     if (need > requiredDrop) requiredDrop = need;
   }
@@ -158,10 +157,7 @@ export function prepareFlightLandingPart(
     const touch: IFlightLanding["feet"]["left"]["touch"] = feet[side].touch;
     if (touch === undefined) return undefined;
     const turn: ReturnType<typeof AutoMovieCoreQuaternion.prepareSlerp> =
-      AutoMovieCoreQuaternion.prepareSlerp(
-        touch.rotation,
-        feet[side].rotation,
-      );
+      AutoMovieCoreQuaternion.prepareSlerp(touch.rotation, feet[side].rotation);
     const goal: ReturnType<typeof prepareHumanLegReader> = prepareHumanLegReader(
       body,
       side,

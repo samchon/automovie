@@ -53,11 +53,7 @@ export function createCrutchArchetype(
     CRUTCH_SHAPE.baseHeight,
     0,
   );
-  const junction: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-    0,
-    height,
-    0,
-  );
+  const junction: IAutoMovieVector3 = AutoMovieCoreVector3.create(0, height, 0);
   const cuffHeight: number = height + 9 * AutoMovieArchetypeUnits.INCH;
   const attachment: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,

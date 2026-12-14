@@ -100,7 +100,9 @@ export function humanTongueSections(
   function lift(x: number): number {
     return rise * smoothstep5((x - tongue.molars) / blade);
   }
-  const centres: number[] = law.centre.map((level: number): number => level * height);
+  const centres: number[] = law.centre.map(
+    (level: number): number => level * height,
+  );
   // Enforce a non-increasing anterior width scale across arch-bounded sections
   // so clamping behind the premolars cannot leave the anterior blade wider in
   // law-ratio than the section behind it (preventing scalloped lateral shoulders).

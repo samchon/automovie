@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
@@ -407,13 +404,11 @@ export function prepareKeyedHumanArmTransports(
                 );
               };
               const baseShift: number = worstDepthMm / 1000 + 0.025;
-              const lifted: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-                {
-                  x: escapeNormal.x,
-                  y: escapeNormal.y + 0.5,
-                  z: escapeNormal.z,
-                },
-              );
+              const lifted: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
+                x: escapeNormal.x,
+                y: escapeNormal.y + 0.5,
+                z: escapeNormal.z,
+              });
               const proposals: readonly IAutoMovieVector3[] = [
                 clampReach(
                   AutoMovieCoreVector3.addScaled(

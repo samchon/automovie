@@ -36,8 +36,7 @@ export function prepareWardrobeFootFront(
     body.colliders.segments.filter(({ bone }) =>
       parts.some((part) => part === bone),
     ),
-    ({ shapes }) =>
-      shapes.map(AutoMovieCorePhysics.preparePhysicalShapeBounds),
+    ({ shapes }) => shapes.map(AutoMovieCorePhysics.preparePhysicalShapeBounds),
   );
   return (posture, forward) => {
     const relative = AutoMovieCoreRigidTransform.prepareRelative({

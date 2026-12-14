@@ -45,10 +45,13 @@ export function projectSkinInclination(
   const square: number = slope * slope;
   const t: number = slope === 0 || rho <= slope * low
     ? minimum
-    : Math.max(minimum, Math.min(
-        (low + slope * rho) / (1 + square),
-        (low + high + slope * rho) / (2 + square),
-      ));
+    : Math.max(
+        minimum,
+        Math.min(
+          (low + slope * rho) / (1 + square),
+          (low + high + slope * rho) / (2 + square),
+        ),
+      );
   const first: number = Math.min(0, low - t);
   const second: number = Math.min(0, high - t);
   const excess: number = Math.max(0, rho - slope * t);

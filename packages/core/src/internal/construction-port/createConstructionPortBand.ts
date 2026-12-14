@@ -53,11 +53,10 @@ export function createConstructionPortBand(
   const offsets: IAutoMovieConstructionPortField.IField[] | null =
     recess === undefined
       ? null
-      : [0, 1, 2].map(
-          (i: number): IAutoMovieConstructionPortField.IField =>
-            periodicConstructionPortField(
-              recess.map((e: AutoMovieVector3Tuple): number => e[i]!),
-            ),
+      : [0, 1, 2].map((i: number): IAutoMovieConstructionPortField.IField =>
+          periodicConstructionPortField(
+            recess.map((e: AutoMovieVector3Tuple): number => e[i]!),
+          ),
         );
 
   // Each column's cross speeds, the column strip's own ribbons: factor times the column's chord over each side's speed along its direction.

@@ -85,9 +85,7 @@ export function prepareCrossingClearance(
       shapes: fixture.prop.shapes.map(
         (shape: IAutoMoviePhysicalShape): IFixtureShape => ({
           shape,
-          bounds: AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(
-            pose,
-          ),
+          bounds: AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(pose),
         }),
       ),
     });

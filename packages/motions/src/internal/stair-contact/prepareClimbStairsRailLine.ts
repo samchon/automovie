@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieQuaternion,
@@ -32,19 +29,13 @@ export function prepareClimbStairsRailLine(
   );
   const center: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     model.position,
-    AutoMovieCoreQuaternion.rotateVector(
-      model.rotation,
-      bar.frame.translation,
-    ),
+    AutoMovieCoreQuaternion.rotateVector(model.rotation, bar.frame.translation),
   );
-  const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-    turn,
-    {
-      x: 1,
-      y: 0,
-      z: 0,
-    },
-  );
+  const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(turn, {
+    x: 1,
+    y: 0,
+    z: 0,
+  });
   const level: number = along.x * along.x + along.z * along.z;
   if (level < CLIMB_STAIRS_RAIL_LINE_LEVEL) return null;
   const end: number = Math.max(0, bar.length / 2 - (bar.aperture ?? 0) / 2);

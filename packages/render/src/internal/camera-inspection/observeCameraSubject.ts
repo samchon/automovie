@@ -21,13 +21,11 @@ export function observeCameraSubject(
 ): IAutoMovieCameraInspection.IResult {
   const { camera, scene, target, maxOcclusionRatio, pixels } = props;
   function unavailable(): IAutoMovieCameraInspection.IResult {
-    return AutoMovieCoreProductionValidation.classifyAutoMovieCameraInspection(
-      {
-        framing: "unavailable",
-        maxOcclusionRatio,
-        pixels,
-      },
-    );
+    return AutoMovieCoreProductionValidation.classifyAutoMovieCameraInspection({
+      framing: "unavailable",
+      maxOcclusionRatio,
+      pixels,
+    });
   }
   if (target === undefined || !isDisplayed(scene, target)) return unavailable();
 

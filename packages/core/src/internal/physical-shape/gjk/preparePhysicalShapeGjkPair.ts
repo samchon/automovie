@@ -130,7 +130,9 @@ function prepareRotation(
     Math.abs(q.w),
   );
   const divisor: IGjkInterval = toGjkExactInterval(
-    largest < powBinary64(2, -450) || largest > powBinary64(2, 450) ? largest : 1,
+    largest < powBinary64(2, -450) || largest > powBinary64(2, 450)
+      ? largest
+      : 1,
   );
   const [x, y, z, w] = components.map((value) =>
     arithmetic.divide(toGjkExactInterval(value), divisor),

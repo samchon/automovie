@@ -42,10 +42,7 @@ export function prepareBend(
     target: IAutoMovieVector3,
     bendDirection?: IAutoMovieVector3,
   ): readonly IAutoMovieQuaternion[] | null => {
-    const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-      target,
-      root,
-    );
+    const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(target, root);
     const side: IAutoMovieVector3 = bendDirection ??
       AutoMovieCoreQuaternion.rotateVector(parent.rotation, bend);
     const squared: number = AutoMovieCoreVector3.dot(line, line);

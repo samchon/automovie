@@ -1,6 +1,6 @@
-import { captureJointPose } from "./captureJointPose";
 import { HUMAN_CAPTURE_GIRDLE_ELEVATION } from "./HUMAN_CAPTURE_GIRDLE_ELEVATION";
 import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
+import { captureJointPose } from "./captureJointPose";
 import type { prepareHumanCaptureLimit } from "./prepareHumanCaptureLimit";
 
 /**

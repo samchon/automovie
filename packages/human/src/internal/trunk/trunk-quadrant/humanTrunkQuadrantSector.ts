@@ -39,12 +39,7 @@ export function humanTrunkQuadrantSector(
   // The station rule's quintic weights over a unit interval, ordered
   // [f_a, f'_a, f''_a, f''_b, f'_b, f_b].
   function value(order: 0 | 1 | 2): number[] {
-    const w: number[] = AutoMovieCoreStationHermite.weights(
-      u,
-      1,
-      order,
-      true,
-    );
+    const w: number[] = AutoMovieCoreStationHermite.weights(u, 1, order, true);
 
     return [0, 1].map(
       (k: number): number =>

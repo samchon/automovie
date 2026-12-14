@@ -43,15 +43,9 @@ export function kneePlacement(
     const from: IAutoMovieVector3 = bones[limb.startAt]!.worldPosition;
     const mid: IAutoMovieVector3 = bones[limb.middleAt]!.worldPosition;
     const end: IAutoMovieVector3 = bones[limb.endAt]!.worldPosition;
-    const fixed: IAutoMovieVector3 = AutoMovieCoreVector3.add(
-      end,
-      correction,
-    );
+    const fixed: IAutoMovieVector3 = AutoMovieCoreVector3.add(end, correction);
     const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-      AutoMovieCoreVector3.add(
-        knee,
-        AutoMovieCoreVector3.subtract(from, hip),
-      ),
+      AutoMovieCoreVector3.add(knee, AutoMovieCoreVector3.subtract(from, hip)),
       fixed,
     );
     const distance: number = AutoMovieCoreVector3.length(delta);

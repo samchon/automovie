@@ -9,130 +9,6 @@ import type { IHumanToothCrownSections } from "./IHumanToothCrownSections";
 import { humanToothCrownSections } from "./humanToothCrownSections";
 
 /**
- * Normalized lateral reach `x / half` of a conic quarter at normalized
- * vertical offset `eta` in `[0, 1]` with rational shoulder share `rho`.
- */
-function conicQuarterWidthAt(eta: number, rho: number): number {
-  if (eta <= 0) return 1;
-  if (eta >= 1) return 0;
-  const w: number = rho / (1 - rho);
-  const rem: number = 1 - eta;
-  const u: number = (w * rem + Math.sqrt((w * rem) ** 2 + eta * rem)) / eta;
-  const top: number = u * u + 2 * w * u;
-  return top / (top + 1);
-}
-
-/**
- * Closed-form intersection of one conic quarter of a held crown section with
- * the sagittal plane `x = targetX`.
- *
- * A conic quarter with rational weight `w = rho / (1 - rho)` traces
- * `(N_u(t), N_v(t)) / D(t)` for `t in [0, 1]`, where `N_u, N_v, D` are
- * quadratic in `t`. The plane condition `c_x + a N_u(t)/D(t) + b N_v(t)/D(t) = targetX`
- * reduces to one quadratic `A t^2 + B t + C = 0`, giving every exact `(y, z)`
- * crossing without axis-aligned bounding-box phantom corners on rotated incisors.
- */
-function quarterCrossingsAtX(
-  c: AutoMovieVector3Tuple,
-  u: AutoMovieVector3Tuple,
-  v: AutoMovieVector3Tuple,
-  half: number,
-  labial: number,
-  lingual: number,
-  w: number,
-  targetX: number,
-  out: [number, number][],
-): void {
-  const dx: number = targetX - c[0];
-  const quarters: readonly [number, number][] = [
-    [half, labial],
-    [-half, labial],
-    [-half, -lingual],
-    [half, -lingual],
-  ];
-  for (const [eu, ev] of quarters) {
-    const alpha: number = eu * u[0];
-    const beta: number = ev * v[0];
-    const A: number = (alpha + beta) * (1 - 2 * w) - dx * (2 - 2 * w);
-    const B: number = alpha * (2 * w - 2) + beta * (2 * w) - dx * (2 * w - 2);
-    const C: number = alpha - dx;
-    const roots: number[] = [];
-    if (Math.abs(A) < 1e-12) {
-      if (Math.abs(B) > 1e-12) roots.push(-C / B);
-    } else {
-      const disc: number = B * B - 4 * A * C;
-      if (disc >= -1e-12) {
-        const s: number = Math.sqrt(Math.max(0, disc));
-        roots.push((-B - s) / (2 * A), (-B + s) / (2 * A));
-      }
-    }
-    for (const t of roots) {
-      if (t < -1e-9 || t > 1 + 1e-9) continue;
-      const tc: number = Math.max(0, Math.min(1, t));
-      const sc: number = 1 - tc;
-      const d: number = sc * sc + 2 * w * sc * tc + tc * tc;
-      const fu: number = (sc * sc + 2 * w * sc * tc) / d;
-      const fv: number = (2 * w * sc * tc + tc * tc) / d;
-      out.push([
-        c[1] + eu * fu * u[1] + ev * fv * v[1],
-        c[2] + eu * fu * u[2] + ev * fv * v[2],
-      ]);
-    }
-  }
-}
-
-/** Evaluate 16 evenly-spaced boundary points of a held conic row (4 per quarter). */
-function sampleRowRing(
-  c: AutoMovieVector3Tuple,
-  u: AutoMovieVector3Tuple,
-  v: AutoMovieVector3Tuple,
-  half: number,
-  labial: number,
-  lingual: number,
-  w: number,
-): AutoMovieVector3Tuple[] {
-  const quarters: readonly [number, number][] = [
-    [half, labial],
-    [-half, labial],
-    [-half, -lingual],
-    [half, -lingual],
-  ];
-  const pts: AutoMovieVector3Tuple[] = [];
-  for (const [eu, ev] of quarters) {
-    for (let k: number = 0; k < 4; ++k) {
-      const t: number = k / 4;
-      const s: number = 1 - t;
-      const d: number = s * s + 2 * w * s * t + t * t;
-      const fu: number = (s * s + 2 * w * s * t) / d;
-      const fv: number = (2 * w * s * t + t * t) / d;
-      pts.push([
-        c[0] + eu * fu * u[0] + ev * fv * v[0],
-        c[1] + eu * fu * u[1] + ev * fv * v[1],
-        c[2] + eu * fu * u[2] + ev * fv * v[2],
-      ]);
-    }
-  }
-  return pts;
-}
-
-/** Prepared crown data for exact sagittal slice queries. */
-interface IPreparedCrown {
-  u: AutoMovieVector3Tuple;
-  v: AutoMovieVector3Tuple;
-  w: number;
-  xMin: number;
-  xMax: number;
-  rows: {
-    c: AutoMovieVector3Tuple;
-    half: number;
-    labial: number;
-    lingual: number;
-    ring: AutoMovieVector3Tuple[];
-  }[];
-  tip: AutoMovieVector3Tuple;
-}
-
-/**
  * Closed-form lingual support bound for each tongue section against all
  * overlapping crowns on the +Z side.
  *
@@ -281,4 +157,128 @@ export function humanMouthCrownLingualBounds(
     }
     return bound;
   });
+}
+
+/**
+ * Normalized lateral reach `x / half` of a conic quarter at normalized
+ * vertical offset `eta` in `[0, 1]` with rational shoulder share `rho`.
+ */
+function conicQuarterWidthAt(eta: number, rho: number): number {
+  if (eta <= 0) return 1;
+  if (eta >= 1) return 0;
+  const w: number = rho / (1 - rho);
+  const rem: number = 1 - eta;
+  const u: number = (w * rem + Math.sqrt((w * rem) ** 2 + eta * rem)) / eta;
+  const top: number = u * u + 2 * w * u;
+  return top / (top + 1);
+}
+
+/**
+ * Closed-form intersection of one conic quarter of a held crown section with
+ * the sagittal plane `x = targetX`.
+ *
+ * A conic quarter with rational weight `w = rho / (1 - rho)` traces
+ * `(N_u(t), N_v(t)) / D(t)` for `t in [0, 1]`, where `N_u, N_v, D` are
+ * quadratic in `t`. The plane condition `c_x + a N_u(t)/D(t) + b N_v(t)/D(t) = targetX`
+ * reduces to one quadratic `A t^2 + B t + C = 0`, giving every exact `(y, z)`
+ * crossing without axis-aligned bounding-box phantom corners on rotated incisors.
+ */
+function quarterCrossingsAtX(
+  c: AutoMovieVector3Tuple,
+  u: AutoMovieVector3Tuple,
+  v: AutoMovieVector3Tuple,
+  half: number,
+  labial: number,
+  lingual: number,
+  w: number,
+  targetX: number,
+  out: [number, number][],
+): void {
+  const dx: number = targetX - c[0];
+  const quarters: readonly [number, number][] = [
+    [half, labial],
+    [-half, labial],
+    [-half, -lingual],
+    [half, -lingual],
+  ];
+  for (const [eu, ev] of quarters) {
+    const alpha: number = eu * u[0];
+    const beta: number = ev * v[0];
+    const A: number = (alpha + beta) * (1 - 2 * w) - dx * (2 - 2 * w);
+    const B: number = alpha * (2 * w - 2) + beta * (2 * w) - dx * (2 * w - 2);
+    const C: number = alpha - dx;
+    const roots: number[] = [];
+    if (Math.abs(A) < 1e-12) {
+      if (Math.abs(B) > 1e-12) roots.push(-C / B);
+    } else {
+      const disc: number = B * B - 4 * A * C;
+      if (disc >= -1e-12) {
+        const s: number = Math.sqrt(Math.max(0, disc));
+        roots.push((-B - s) / (2 * A), (-B + s) / (2 * A));
+      }
+    }
+    for (const t of roots) {
+      if (t < -1e-9 || t > 1 + 1e-9) continue;
+      const tc: number = Math.max(0, Math.min(1, t));
+      const sc: number = 1 - tc;
+      const d: number = sc * sc + 2 * w * sc * tc + tc * tc;
+      const fu: number = (sc * sc + 2 * w * sc * tc) / d;
+      const fv: number = (2 * w * sc * tc + tc * tc) / d;
+      out.push([
+        c[1] + eu * fu * u[1] + ev * fv * v[1],
+        c[2] + eu * fu * u[2] + ev * fv * v[2],
+      ]);
+    }
+  }
+}
+
+/** Evaluate 16 evenly-spaced boundary points of a held conic row (4 per quarter). */
+function sampleRowRing(
+  c: AutoMovieVector3Tuple,
+  u: AutoMovieVector3Tuple,
+  v: AutoMovieVector3Tuple,
+  half: number,
+  labial: number,
+  lingual: number,
+  w: number,
+): AutoMovieVector3Tuple[] {
+  const quarters: readonly [number, number][] = [
+    [half, labial],
+    [-half, labial],
+    [-half, -lingual],
+    [half, -lingual],
+  ];
+  const pts: AutoMovieVector3Tuple[] = [];
+  for (const [eu, ev] of quarters) {
+    for (let k: number = 0; k < 4; ++k) {
+      const t: number = k / 4;
+      const s: number = 1 - t;
+      const d: number = s * s + 2 * w * s * t + t * t;
+      const fu: number = (s * s + 2 * w * s * t) / d;
+      const fv: number = (2 * w * s * t + t * t) / d;
+      pts.push([
+        c[0] + eu * fu * u[0] + ev * fv * v[0],
+        c[1] + eu * fu * u[1] + ev * fv * v[1],
+        c[2] + eu * fu * u[2] + ev * fv * v[2],
+      ]);
+    }
+  }
+  return pts;
+}
+
+/** Prepared crown data for exact sagittal slice queries. */
+interface IPreparedCrown {
+  u: AutoMovieVector3Tuple;
+  v: AutoMovieVector3Tuple;
+  w: number;
+  xMin: number;
+  xMax: number;
+  rows: {
+    c: AutoMovieVector3Tuple;
+    half: number;
+    labial: number;
+    lingual: number;
+    ring: AutoMovieVector3Tuple[];
+  }[];
+  tip: AutoMovieVector3Tuple;
 }

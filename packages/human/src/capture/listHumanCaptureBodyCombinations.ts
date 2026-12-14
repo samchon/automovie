@@ -3,13 +3,13 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { captureJointPose } from "./captureJointPose";
-import { humanCaptureDialoguePoses } from "./humanCaptureDialoguePoses";
-import { curlHumanCaptureFinger } from "./curlHumanCaptureFinger";
 import { HUMAN_CAPTURE_GIRDLE_ELEVATION } from "./HUMAN_CAPTURE_GIRDLE_ELEVATION";
 import { HUMAN_CAPTURE_RIGHT_FINGERS } from "./HUMAN_CAPTURE_RIGHT_FINGERS";
 import { HUMAN_CAPTURE_RIGHT_THUMB_CURL } from "./HUMAN_CAPTURE_RIGHT_THUMB_CURL";
 import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
+import { captureJointPose } from "./captureJointPose";
+import { curlHumanCaptureFinger } from "./curlHumanCaptureFinger";
+import { humanCaptureDialoguePoses } from "./humanCaptureDialoguePoses";
 import { prepareHumanCaptureLimit } from "./prepareHumanCaptureLimit";
 
 /**

@@ -80,9 +80,7 @@ export function humanBodySurfaceSolidsDraw(
   for (const name of names) {
     const chain: IAutoMovieLoftChain | undefined = context.chains.get(name);
     const made: ReturnType<typeof AutoMovieCoreSolidChain.surface> | undefined =
-      chain === undefined
-        ? undefined
-        : AutoMovieCoreSolidChain.surface(chain);
+      chain === undefined ? undefined : AutoMovieCoreSolidChain.surface(chain);
     if (made?.warnings !== undefined) warnings.push(...made.warnings);
     if (made === undefined) report("solid chains", `${name} is missing`);
     else if (!made.success)
@@ -347,12 +345,7 @@ export function humanBodySurfaceSolidsDraw(
           apex,
         ],
       );
-      AutoMovieCoreSolidMeshTessellate.close(
-        mesh,
-        fan,
-        s,
-        inverted.has(name),
-      );
+      AutoMovieCoreSolidMeshTessellate.close(mesh, fan, s, inverted.has(name));
     }
   }
 

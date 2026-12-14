@@ -258,10 +258,7 @@ export function handlingCases(
           bonesOf(t)[AutoMovieCoreBoneIndex.rightHand]!;
       return AutoMovieCoreQuaternion.rotateVector(
         AutoMovieCoreQuaternion.inverse(hand.worldRotation),
-        AutoMovieCoreVector3.subtract(
-          bottleAt(t).position,
-          hand.worldPosition,
-        ),
+        AutoMovieCoreVector3.subtract(bottleAt(t).position, hand.worldPosition),
       );
     }
       let carried: number = 0;
@@ -314,9 +311,7 @@ export function handlingCases(
         t <= performance.end;
         t += 1 / 48
       ) {
-        trail.push(
-          bonesOf(t)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
-        );
+        trail.push(bonesOf(t)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition);
         path.push(centre(t));
       }
       out.push({

@@ -18,10 +18,7 @@ export function prepareHintNormal(
 ): (target: IAutoMovieVector3) => IAutoMovieVector3 | undefined {
   const toward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(bend, root);
   return (target: IAutoMovieVector3): IAutoMovieVector3 | undefined => {
-    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-      target,
-      root,
-    );
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(target, root);
     if (AutoMovieCoreVector3.length(axis) < 1e-9) return undefined;
     const unitAxis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(axis);
     const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(

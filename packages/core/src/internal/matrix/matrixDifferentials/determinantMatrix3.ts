@@ -1,6 +1,9 @@
 import { type IAutoMovieBinary64Dyadic } from "@automovie/interface";
 
-import { decomposeFiniteBinary64, powBinary64 } from "../../binary64/binary64Operations";
+import {
+  decomposeFiniteBinary64,
+  powBinary64,
+} from "../../binary64/binary64Operations";
 import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
 import { DETERMINANT_PRODUCTS } from "./DETERMINANT_PRODUCTS";
 import type { IDeterminantMatrix3ExactItem } from "./IDeterminantMatrix3ExactItem";

@@ -63,8 +63,6 @@ export function limitMonotoneTangents(
   }
   return limited.map(
     (tangent: IAutoMovieVector3, i: number): IAutoMovieVector3 =>
-      limit[i]! < 1
-        ? AutoMovieCoreVector3.scale(tangent, limit[i]!)
-        : tangent,
+      limit[i]! < 1 ? AutoMovieCoreVector3.scale(tangent, limit[i]!) : tangent,
   );
 }

@@ -26,10 +26,7 @@ export function prepareElbowCircle(
     const radius: number = Math.sqrt(Math.max(0, upperSquare - along * along));
     const square: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       toward,
-      AutoMovieCoreVector3.scale(
-        axis,
-        AutoMovieCoreVector3.dot(toward, axis),
-      ),
+      AutoMovieCoreVector3.scale(axis, AutoMovieCoreVector3.dot(toward, axis)),
     );
     if (AutoMovieCoreVector3.length(square) <= 1e-9) return undefined;
     return AutoMovieCoreVector3.add(

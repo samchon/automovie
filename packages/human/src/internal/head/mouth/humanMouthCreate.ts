@@ -8,17 +8,16 @@ import type {
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 
+import { smoothstep5 } from "../../skin-rig/smoothstep5";
 import { humanMouthArch } from "../mouth-arch/humanMouthArch";
 import { humanMouthArchPlace } from "../mouth-arch/humanMouthArchPlace";
-import { humanBiteClearance } from "../mouth-construction/humanBiteClearance";
-import { humanMouthLingualCurve } from "../mouth-construction/humanMouthLingualCurve";
 import type { IHumanTongueSupportQuery } from "../mouth-construction/IHumanTongueSupportQuery";
+import { humanBiteClearance } from "../mouth-construction/humanBiteClearance";
 import { humanMouthCrownLabialSupport } from "../mouth-construction/humanMouthCrownLabialSupport";
 import { humanMouthCrownLingualBounds } from "../mouth-construction/humanMouthCrownLingualBounds";
+import { humanMouthLingualCurve } from "../mouth-construction/humanMouthLingualCurve";
 import { humanTongueOutline } from "../mouth-construction/humanTongueOutline";
 import { humanToothLabialProfile } from "../mouth-construction/humanToothLabialProfile";
-import { smoothstep5 } from "../../skin-rig/smoothstep5";
-import { HUMAN_MOUTH_PRIOR_TONGUE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_TONGUE";
 import { HUMAN_MOUTH_PRIOR_CAVITY } from "../mouth-prior/HUMAN_MOUTH_PRIOR_CAVITY";
 import { HUMAN_MOUTH_PRIOR_DISPLAY_FEMININE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_DISPLAY_FEMININE";
 import { HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE";
@@ -30,6 +29,7 @@ import { HUMAN_MOUTH_PRIOR_OCCLUSAL_CANT } from "../mouth-prior/HUMAN_MOUTH_PRIO
 import { HUMAN_MOUTH_PRIOR_OVERBITE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_OVERBITE";
 import { HUMAN_MOUTH_PRIOR_OVERJET } from "../mouth-prior/HUMAN_MOUTH_PRIOR_OVERJET";
 import { HUMAN_MOUTH_PRIOR_SAC } from "../mouth-prior/HUMAN_MOUTH_PRIOR_SAC";
+import { HUMAN_MOUTH_PRIOR_TONGUE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_TONGUE";
 import { HUMAN_MOUTH_PRIOR_UPPER } from "../mouth-prior/HUMAN_MOUTH_PRIOR_UPPER";
 import type { IHumanMouthSacLaw } from "../mouth-prior/IHumanMouthSacLaw";
 import { HUMAN_MOUTH_CLOSED } from "./HUMAN_MOUTH_CLOSED";
@@ -114,8 +114,7 @@ export function humanMouthCreate(
   ];
 
   const drop: number = humanBiteClearance(teeth);
-  for (const tooth of teeth)
-    if (tooth.jaw === "lower") tooth.neck[1] -= drop;
+  for (const tooth of teeth) if (tooth.jaw === "lower") tooth.neck[1] -= drop;
   const overlap: number = HUMAN_MOUTH_PRIOR_OVERBITE - drop;
 
   // The wall wraps the canines, the central crowns and the attached gum.
@@ -240,7 +239,11 @@ export function humanMouthCreate(
   const tongueLen: number = tongueTip - tongueBack;
   const tongueHeight: number = tongueDorsum - tongueFloor;
   const tongueLaw = HUMAN_MOUTH_PRIOR_TONGUE;
-  const tongueTop = humanTongueOutline(tongueLaw.outline, tongueLaw.tip, tongueLen / tongueHeight);
+  const tongueTop = humanTongueOutline(
+    tongueLaw.outline,
+    tongueLaw.tip,
+    tongueLen / tongueHeight,
+  );
   const tongueBlade: number = tongueTip - tongueMolars;
   const tongueTipH: number = tongueTipTop - tongueFloor;
   const tongueNeutral: number = tongueLaw.tip * tongueHeight;
@@ -287,7 +290,9 @@ export function humanMouthCreate(
   };
   const margin: [number, number][] = [];
   const firstLingual: [number, number] = lingualCurve[0]!;
-  if (tongueStations.every((x: number): boolean => x > firstLingual[0] || !Number.isFinite(supportBounds[tongueStations.indexOf(x)]!))) {
+  if (tongueStations.every(
+    (x: number): boolean => x > firstLingual[0] || !Number.isFinite(supportBounds[tongueStations.indexOf(x)]!),
+  )) {
     margin.push([firstLingual[0], firstLingual[1]]);
   }
   for (let i: number = 0; i < tongueStations.length; ++i) {

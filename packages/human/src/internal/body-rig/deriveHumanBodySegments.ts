@@ -100,8 +100,7 @@ export function deriveHumanBodySegments(
       -outward[2] * fwdDot,
     ]);
     let along: AutoMovieVector3Tuple = cross(anterior, outward);
-    if (along[1] < 0)
-      along = [-along[0], -along[1], -along[2]];
+    if (along[1] < 0) along = [-along[0], -along[1], -along[2]];
     return {
       bone,
       origin,

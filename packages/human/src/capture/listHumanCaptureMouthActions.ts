@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanJawPose } from "../skeleton/AutoMovieHumanJawPose";
-import { listHumanCaptureTongueActions } from "./listHumanCaptureTongueActions";
 import type { IHumanCaptureAction } from "./IHumanCaptureAction";
 import { captureJointPose } from "./captureJointPose";
+import { listHumanCaptureTongueActions } from "./listHumanCaptureTongueActions";
 
 /**
  * Sample the jaw protocol in #5096 and the signed tongue controls in #5090.

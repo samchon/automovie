@@ -32,9 +32,6 @@ export function prepareHips(
   ): IAutoMovieVector3 =>
     AutoMovieCoreVector3.add(
       posture.root,
-      AutoMovieCoreQuaternion.rotateVector(
-        humanPostureHeading(posture),
-        rest,
-      ),
+      AutoMovieCoreQuaternion.rotateVector(humanPostureHeading(posture), rest),
     );
 }

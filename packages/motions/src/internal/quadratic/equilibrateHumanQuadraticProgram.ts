@@ -222,8 +222,7 @@ export function equilibrateHumanQuadraticProgram(
     } else {
       // The first Ruiz pass reads the original curvature column norms.
       if (diagonal) {
-        for (let i: number = 0; i < n; ++i)
-          curvature[i] = Math.abs(p[i]![0]!);
+        for (let i: number = 0; i < n; ++i) curvature[i] = Math.abs(p[i]![0]!);
       } else if (pPattern !== undefined) {
         curvature.fill(0, 0, n);
         const pStart: Float64Array = pPattern.start;

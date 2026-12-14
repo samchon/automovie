@@ -60,14 +60,9 @@ export function createInsect(
   );
   const thorax: number = THORAX * length;
   const middle: number = THORAX_AT * length;
-  builder.ball(
-    "thorax",
-    thorax,
-    AutoMovieCoreVector3.create(0, axis, middle),
-    {
-      color: DARK,
-    },
-  );
+  builder.ball("thorax", thorax, AutoMovieCoreVector3.create(0, axis, middle), {
+    color: DARK,
+  });
   builder.convex(
     "abdomen",
     ABDOMEN_RINGS.flatMap(

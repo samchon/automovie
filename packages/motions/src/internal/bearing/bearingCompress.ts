@@ -127,9 +127,7 @@ export function bearingCompress<Instant extends string>(
     if (!carried.success) return withContactWarnings(carried, { warnings }, pressed);
     warnings.push(...(pressed.warnings ?? []), ...(carried.warnings ?? []));
     const local: IAutoMovieRigidTransform =
-      AutoMovieCoreRigidTransform.prepareRelative(carried.value)(
-        pressed.value,
-      );
+      AutoMovieCoreRigidTransform.prepareRelative(carried.value)(pressed.value);
     point = local.position;
     inward = AutoMovieCoreQuaternion.rotateVector(local.rotation, {
       x: 0,

@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreBoneNames,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreBoneNames, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieVector3,

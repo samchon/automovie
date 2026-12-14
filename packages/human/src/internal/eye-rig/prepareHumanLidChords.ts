@@ -108,7 +108,11 @@ export function prepareHumanLidChords(
       const q: AutoMovieVector3Tuple = samples.get(b)!.point;
       // The margin can move closer during closure. Its own clearance
       // limits the offset attainable by the free end of this edge.
-      const target: number = Math.min(offset, freeA ? Infinity : gap(a), freeB ? Infinity : gap(b));
+      const target: number = Math.min(
+        offset,
+        freeA ? Infinity : gap(a),
+        freeB ? Infinity : gap(b),
+      );
       let previous: number = -Infinity;
       for (;;) {
         const minimum: AutoMovieCoreMath.IBracketedMinimumResult =

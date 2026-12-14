@@ -30,16 +30,8 @@ export function addEdgeStagePoleBladeProp(
         ((lower[0] + upper[0]) / 2) * height,
         0,
       ),
-      AutoMovieCoreVector3.create(
-        upper[0] - lower[0],
-        lower[2] - upper[2],
-        0,
-      ),
-      AutoMovieCoreVector3.create(
-        upper[2] - lower[2],
-        upper[0] - lower[0],
-        0,
-      ),
+      AutoMovieCoreVector3.create(upper[0] - lower[0], lower[2] - upper[2], 0),
+      AutoMovieCoreVector3.create(upper[2] - lower[2], upper[0] - lower[0], 0),
     ),
     extent: null,
   });

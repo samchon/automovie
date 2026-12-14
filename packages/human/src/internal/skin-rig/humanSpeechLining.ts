@@ -16,7 +16,9 @@ export function humanSpeechLining(prepared: IAutoMovieHumanPreparedSkin): IAutoM
     pickHumanMouthLining(prepared);
   const body: IAutoMovieMesh = prepared.bodyMesh;
   const local: Map<number, number> = new Map();
-  vertices.forEach((v: number, i: number): void => { local.set(v, i); });
+  vertices.forEach((v: number, i: number): void => {
+    local.set(v, i);
+  });
   function gather(values: number[], stride: number): number[] {
     const result: number[] = new Array(vertices.length * stride);
     vertices.forEach((v: number, i: number): void => {
@@ -53,7 +55,10 @@ export function humanSpeechLining(prepared: IAutoMovieHumanPreparedSkin): IAutoM
       ? body.skin!.boneIndices.length / (body.positions.length / 3)
       : 4);
   return {
-    indices, positions: gather(body.positions, 3), normals: null, uvs: null,
+    indices,
+    positions: gather(body.positions, 3),
+    normals: null,
+    uvs: null,
     targets,
     skin: {
       ...body.skin!,

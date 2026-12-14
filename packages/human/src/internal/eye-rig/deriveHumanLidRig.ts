@@ -67,7 +67,9 @@ export function deriveHumanLidRig(input: {
   for (const eye of input.eyes) {
     const left: boolean = eye.bone === "leftEye";
     const [cx, cy, cz]: typeof eye.centre = eye.centre;
-    const radius: IHumanLidRig.ISide["radius"] = prepareHumanGlobeRadius(eye.globe);
+    const radius: IHumanLidRig.ISide["radius"] = prepareHumanGlobeRadius(
+      eye.globe,
+    );
     const equator: number = radius(0, 1, 0);
     const reach: number = REACH * equator;
     const vertices: number[] = [];
@@ -184,7 +186,9 @@ export function deriveHumanLidRig(input: {
       }
       throw new Error(`The ${eye.bone} posterior edge misses the pupil plane`);
     }
-    const paths: [number[], number[]] | undefined = input.margins?.get(Math.sign(cz));
+    const paths: [number[], number[]] | undefined = input.margins?.get(
+      Math.sign(cz),
+    );
     let margins: IHumanLidRig.ISide["margins"] = undefined;
     let contact: number;
     if (paths === undefined) contact = at(fissures, 0, 0);
@@ -267,7 +271,10 @@ export function deriveHumanLidRig(input: {
         ...lid(upper, HUMAN_LID_LAW.follow.upper, { min: -contact, max: 2 * contact }),
         closure: { opposite: lower, axis: "flexion", contact },
       },
-      lid(lower, HUMAN_LID_LAW.follow.lower, { min: -2 * contact, max: contact }),
+      lid(lower, HUMAN_LID_LAW.follow.lower, {
+        min: -2 * contact,
+        max: contact,
+      }),
     );
     const suffix: string = left ? "Left" : "Right";
     for (const [name, row] of Object.entries(HUMAN_LID_LAW.channels) as [

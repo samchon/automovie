@@ -39,9 +39,7 @@ export function walkPoleFramePower(
     "grip",
     "flat",
   )();
-  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-    grip.normal,
-  );
+  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(grip.normal);
   const forward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
     AutoMovieCoreVector3.subtract(
       grip.forward,

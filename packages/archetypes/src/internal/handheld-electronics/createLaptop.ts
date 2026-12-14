@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -107,10 +104,7 @@ export function createLaptop<Extra extends string = never>(
     ...ride,
   });
   const top: IAutoMovieVector3 = AutoMovieCoreVector3.add(
-    AutoMovieCoreVector3.add(
-      pivot,
-      AutoMovieCoreVector3.scale(up, d.depth),
-    ),
+    AutoMovieCoreVector3.add(pivot, AutoMovieCoreVector3.scale(up, d.depth)),
     inward,
   );
   builder.affordance({

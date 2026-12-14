@@ -23,10 +23,7 @@ export function readHumanF1RootChild(
     frame.v,
     frame.u,
   );
-  const speed: number = AutoMovieCoreSolidVector.dot(
-    normal,
-    jet.first.origin,
-  );
+  const speed: number = AutoMovieCoreSolidVector.dot(normal, jet.first.origin);
   if (Math.abs(speed) === Infinity || speed <= 0)
     throw new Error("child path coordinate has no positive speed");
   const q: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(

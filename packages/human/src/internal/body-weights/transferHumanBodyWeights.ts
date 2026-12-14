@@ -97,7 +97,11 @@ export function transferHumanBodyWeights(
       continue;
     }
     projectHumanSkinWeights(mapped, largest);
-    const binding: IAutoMovieHumanSkinWeightBinding = truncateAndNormalizeWeights(mapped, "hips", swapSkinJointSide);
+    const binding: IAutoMovieHumanSkinWeightBinding = truncateAndNormalizeWeights(
+      mapped,
+      "hips",
+      swapSkinJointSide,
+    );
     for (let k: number = 0; k < 4; ++k) {
       boneIndices[4 * v+k] = paletteIndex.get(binding.joints[k]!)!;
       weights[4 * v+k] = binding.weights[k]!;

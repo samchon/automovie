@@ -87,14 +87,11 @@ export function planHumanCrabWalk<Instant extends string>(
   const aboutUp: (angle: number) => IAutoMovieQuaternion =
     AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const turn: IAutoMovieQuaternion = aboutUp(entry.yaw);
-  const travel: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-    turn,
-    {
-      x: to.x,
-      y: 0,
-      z: to.z,
-    },
-  );
+  const travel: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(turn, {
+    x: to.x,
+    y: 0,
+    z: to.z,
+  });
   const { distance } = route;
   const along: IAutoMovieVector3 =
     distance > 1e-9

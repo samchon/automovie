@@ -8,8 +8,8 @@ import type {
 import type { IHumanTongueSection } from "../head/mouth-construction/IHumanTongueSection";
 import { humanTongueSections } from "../head/mouth-construction/humanTongueSections";
 import { readHumanTongueSection } from "../head/mouth-construction/readHumanTongueSection";
-import type { IHumanVisemeTongueLandmarks } from "./IHumanVisemeTongueLandmarks";
 import type { IHumanVisemeTongueContact } from "./IHumanVisemeTongueContact";
+import type { IHumanVisemeTongueLandmarks } from "./IHumanVisemeTongueLandmarks";
 
 /**
  * Locate the tip and molar dorsum at rest and their contact places in metres.

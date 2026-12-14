@@ -250,11 +250,7 @@ export function humanLegCrotchFilletOf(
       AutoMovieCoreCurveMath64.mix(loop.rates[at]!, loop.rates[j]!, share),
     );
     out.seconds.push(
-      AutoMovieCoreCurveMath64.mix(
-        loop.seconds[at]!,
-        loop.seconds[j]!,
-        share,
-      ),
+      AutoMovieCoreCurveMath64.mix(loop.seconds[at]!, loop.seconds[j]!, share),
     );
     out.edges.push(
       loop.edges[at]! + share * (loop.edges[j]! - loop.edges[at]!),

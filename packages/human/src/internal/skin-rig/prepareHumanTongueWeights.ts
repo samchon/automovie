@@ -67,7 +67,10 @@ export function prepareHumanTongueWeights(
   const rings: Map<number, IRing> = new Map();
   function prepare(x: number): IRing {
     const share: number = (x * 1000 - back) / length;
-    const section: IHumanTongueSection = readHumanTongueSection(sections, share);
+    const section: IHumanTongueSection = readHumanTongueSection(
+      sections,
+      share,
+    );
     const distance: number = (1 - share) * extent;
     const s: number = Math.max(0, Math.min(stations - 1, distance - 0.5));
     const i: number = Math.min(stations - 2, Math.floor(s));

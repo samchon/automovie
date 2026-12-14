@@ -62,7 +62,10 @@ export function validateSkinInfluences(
 
   for (let vertex: number = 0; vertex < vertexCount; ++vertex) {
     const offset: number = vertex * slotCount;
-    const weights: number[] = influences.weights.slice(offset, offset + slotCount);
+    const weights: number[] = influences.weights.slice(
+      offset,
+      offset + slotCount,
+    );
     if (weights.length === slotCount) {
       const sum: number = weights.reduce(
         (a: number, b: number): number => a + b,

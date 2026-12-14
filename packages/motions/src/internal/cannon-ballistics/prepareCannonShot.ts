@@ -109,9 +109,7 @@ export function prepareCannonShot<Link extends string>(
       { filmTime: start, point: placement.position },
     );
   }
-  const directionLength: number = AutoMovieCoreVector3.length(
-    launch.direction,
-  );
+  const directionLength: number = AutoMovieCoreVector3.length(launch.direction);
   if (directionLength <= 0) {
     return refusePropMotion(
       entity.id,

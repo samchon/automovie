@@ -270,8 +270,8 @@ export function repairHumanArmTrajectory(
                 : candidateX.map((arm: number[][]): number[] => arm[to + 1]!),
           },
         };
-        const seed: number[][][] = candidateX.map((arm: number[][]): number[][] =>
-          arm.slice(from, to + 1),
+        const seed: number[][][] = candidateX.map(
+          (arm: number[][]): number[][] => arm.slice(from, to + 1),
         );
         const evalLocal = prepareHumanArmTrajectoryEvaluate(local);
         const seedEval: IEvaluation = evalLocal(seed);
@@ -346,12 +346,20 @@ export function repairHumanArmTrajectory(
             chosen = arc;
             break;
           }
-          ranked.push({ arc, evaluation: ev, clearance: clearanceViolation(ev) });
+          ranked.push({
+            arc,
+            evaluation: ev,
+            clearance: clearanceViolation(ev),
+          });
         }
         if (chosen === undefined) {
           ranked.sort((a, b) => {
-            const aClear: number = a.clearance <= HUMAN_ARM_TRAJECTORY_TOLERANCE ? 0 : a.clearance;
-            const bClear: number = b.clearance <= HUMAN_ARM_TRAJECTORY_TOLERANCE ? 0 : b.clearance;
+            const aClear: number = a.clearance <= HUMAN_ARM_TRAJECTORY_TOLERANCE
+              ? 0
+              : a.clearance;
+            const bClear: number = b.clearance <= HUMAN_ARM_TRAJECTORY_TOLERANCE
+              ? 0
+              : b.clearance;
             if (Math.abs(aClear - bClear) > 1e-6) return aClear - bClear;
             return a.evaluation.worst.value - b.evaluation.worst.value;
           });

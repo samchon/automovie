@@ -315,10 +315,7 @@ export function prepareFastSupportMerit(
           const rotation: IAutoMovieQuaternion =
             AutoMovieCoreQuaternion.multiply(poseRot, transform.rotation);
           const box: IOfBox = bounds(centre, rotation, undefined);
-          const supports: readonly ICandidate[] = candidates!(
-            centre,
-            rotation,
-          );
+          const supports: readonly ICandidate[] = candidates!(centre, rotation);
           for (let c: number = 0; c < supports.length; ++c) {
             const cand: ICandidate = supports[c]!;
             heights.push(cand.point.y - cand.lift);

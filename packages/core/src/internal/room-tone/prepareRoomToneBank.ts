@@ -34,7 +34,10 @@ export function prepareRoomToneBank(
       const alpha: number = Math.sin(omega) / (2 * ROOM_TONE_Q);
       const a0: number = 1 + alpha;
       return {
-        gain: powBinary64(10, ((tilt - 10 * Math.log10(2)) * Math.log2(hz / 1000)) / 20),
+        gain: powBinary64(
+          10,
+          ((tilt - 10 * Math.log10(2)) * Math.log2(hz / 1000)) / 20,
+        ),
         b0: alpha / a0,
         a1: (-2 * Math.cos(omega)) / a0,
         a2: (1 - alpha) / a0,

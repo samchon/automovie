@@ -69,10 +69,7 @@ export function prepareHumanKeyedSelfSupportSeed(
           );
       const goal: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         anchor.worldPosition,
-        AutoMovieCoreQuaternion.rotateVector(
-          anchor.worldRotation,
-          target.goal,
-        ),
+        AutoMovieCoreQuaternion.rotateVector(anchor.worldRotation, target.goal),
       );
       const { chain } = body.chains[limb]!;
       pose = resolve({

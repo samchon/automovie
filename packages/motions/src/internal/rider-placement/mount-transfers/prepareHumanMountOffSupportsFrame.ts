@@ -112,9 +112,7 @@ export function prepareHumanMountOffSupportsFrame(
       if (current.value === null) return current;
       return {
         ...current,
-        value: AutoMovieCoreRigidTransform.prepareCompose(current.value)(
-          local,
-        ),
+        value: AutoMovieCoreRigidTransform.prepareCompose(current.value)(local),
       };
     },
   };

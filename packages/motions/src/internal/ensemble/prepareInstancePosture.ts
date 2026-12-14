@@ -84,9 +84,7 @@ export function prepareInstancePosture<Body extends object>(
     });
   const turned: ReturnType<
     typeof AutoMovieCorePopulationFormation.prepareRotateFormationLocalOffset
-  > = AutoMovieCorePopulationFormation.prepareRotateFormationLocalOffset(
-    turn,
-  );
+  > = AutoMovieCorePopulationFormation.prepareRotateFormationLocalOffset(turn);
   const spin: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
     { x: 0, y: 1, z: 0 },
   )(turn);

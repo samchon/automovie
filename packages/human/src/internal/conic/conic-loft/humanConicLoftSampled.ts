@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreLoftPoint,
-  AutoMovieCoreViewLoft,
-} from "@automovie/core";
+import { AutoMovieCoreLoftPoint, AutoMovieCoreViewLoft } from "@automovie/core";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieLoftRelief,

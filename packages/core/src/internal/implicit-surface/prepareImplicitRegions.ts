@@ -62,8 +62,8 @@ export function prepareImplicitRegions(
     const region: number = input.vertexRegions[v]!;
     if (region >= 0 && partners[region]!.length > 0) members[region]!.push(v);
   }
-  const lists: Int32Array[] = members.map(
-    (list: number[]): Int32Array => Int32Array.from(list),
+  const lists: Int32Array[] = members.map((list: number[]): Int32Array =>
+    Int32Array.from(list),
   );
 
   const restExcess: Float64Array = new Float64Array(input.vertexRegions.length);
@@ -422,7 +422,12 @@ export function prepareImplicitRegions(
       const py: number = y - shifts[3 * r + 1]!;
       const pz: number = z - shifts[3 * r + 2]!;
       rotate(-q.x, -q.y, -q.z, q.w, px, py, pz, point);
-      const value: number = grids[r]!(point[0]!, point[1]!, point[2]!, gradient);
+      const value: number = grids[r]!(
+        point[0]!,
+        point[1]!,
+        point[2]!,
+        gradient,
+      );
       rotate(q.x, q.y, q.z, q.w, gradient[0]!, gradient[1]!, gradient[2]!, out);
       return value;
     }

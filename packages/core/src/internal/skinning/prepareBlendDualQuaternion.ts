@@ -5,9 +5,9 @@ import type {
 
 import { rotateVector } from "../rotation/quaternion";
 import type { IInfluence } from "./IInfluence";
-import { stretchJointPoint } from "./stretchJointPoint";
 import type { IJointTransform } from "./IJointTransform";
 import type { VertexBlend } from "./VertexBlend";
+import { stretchJointPoint } from "./stretchJointPoint";
 
 export function prepareBlendDualQuaternion(
   vertices: readonly (readonly IInfluence[])[],
@@ -38,7 +38,10 @@ export function prepareBlendDualQuaternion(
     const mean: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     for (const { joint: index, weight } of influences) {
       if (weight === 0) continue;
-      const scaled: IAutoMovieVector3 = stretchJointPoint(joints[index]!, point);
+      const scaled: IAutoMovieVector3 = stretchJointPoint(
+        joints[index]!,
+        point,
+      );
       mean.x += weight * scaled.x;
       mean.y += weight * scaled.y;
       mean.z += weight * scaled.z;

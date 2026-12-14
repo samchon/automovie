@@ -321,10 +321,7 @@ export async function selectiveSetDown(): Promise<void> {
       AutoMovieCoreFilmTolerance.SELF,
   );
   const selectedBottom: number =
-    AutoMovieCorePhysics.preparePhysicalShapeSpan(selectedShape)(
-      landed,
-      up,
-    )[0];
+    AutoMovieCorePhysics.preparePhysicalShapeSpan(selectedShape)(landed, up)[0];
   const retainedBottom: number = AutoMovieCorePhysics.preparePhysicalShapeSpan(
     retained.shapes![0]!,
   )(shownRetained(settled), up)[0];

@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreMath,
-  AutoMovieCoreMotionBound,
-} from "@automovie/core";
+import { AutoMovieCoreMath, AutoMovieCoreMotionBound } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionInterval,

@@ -441,7 +441,10 @@ export function prepareHumanKeyedSupport<Instant extends string>(
         continue;
       const side: AutoMovieHumanSide =
         contact.window.part === "leftHand" ? "left" : "right";
-      const flat: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(side, "flat");
+      const flat: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
+        side,
+        "flat",
+      );
       const next: IAutoMovieMotionHumanPosture["joints"] = palmJoints ?? { ...keySeed.joints };
       for (const [bone, angle] of Object.entries(flat)) {
         if (authoredJoints?.[bone as keyof typeof authoredJoints] === undefined)
@@ -460,10 +463,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       palmJoints = next;
     }
     if (palmJoints !== undefined) keySeed = { ...keySeed, joints: palmJoints };
-    const registered: IAutoMovieMotionHumanPosture = register(
-      keySeed,
-      settled,
-    );
+    const registered: IAutoMovieMotionHumanPosture = register(keySeed, settled);
     const seed: IAutoMovieMotionHumanPosture = placeRelative(
       registered,
       relative,

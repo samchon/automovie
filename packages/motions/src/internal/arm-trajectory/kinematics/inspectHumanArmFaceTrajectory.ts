@@ -55,12 +55,8 @@ export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspecti
   const velocities = rates.velocities[0]!;
   const accelerations = rates.accelerations[0]!;
   const played = trajectory.trajectories[0]!;
-  const upperLength = AutoMovieCoreVector3.length(
-    setup.rest.lower.translation,
-  );
-  const lowerLength = AutoMovieCoreVector3.length(
-    setup.rest.hand.translation,
-  );
+  const upperLength = AutoMovieCoreVector3.length(setup.rest.lower.translation);
+  const lowerLength = AutoMovieCoreVector3.length(setup.rest.hand.translation);
   const faceLength = AutoMovieCoreVector3.length(contact);
   const levers = [
     upperLength + lowerLength + faceLength,

@@ -80,10 +80,7 @@ export function readHumanSeatedReachJointRooms(
       point,
       before,
     );
-    const above: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-      next,
-      point,
-    );
+    const above: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(next, point);
     const flexion: number =
       (Math.atan2(
         AutoMovieCoreVector3.dot(

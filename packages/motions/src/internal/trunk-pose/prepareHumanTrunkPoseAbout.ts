@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanLean,
   IAutoMovieMotionHumanPosture,
@@ -42,10 +39,7 @@ export function prepareHumanTrunkPoseAbout(): (
       ...tilted,
       root: AutoMovieCoreVector3.subtract(
         point,
-        AutoMovieCoreQuaternion.rotateVector(
-          humanPostureHeading(tilted),
-          own,
-        ),
+        AutoMovieCoreQuaternion.rotateVector(humanPostureHeading(tilted), own),
       ),
     };
   };

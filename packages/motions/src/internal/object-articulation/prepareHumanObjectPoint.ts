@@ -30,10 +30,11 @@ export function prepareHumanObjectPoint(
           if (found === undefined) return rest;
           return {
             point: found.frame.translation,
-            normal: AutoMovieCoreQuaternion.rotateVector(
-              found.frame.rotation,
-              { x: 0, y: 1, z: 0 },
-            ),
+            normal: AutoMovieCoreQuaternion.rotateVector(found.frame.rotation, {
+              x: 0,
+              y: 1,
+              z: 0,
+            }),
           };
         };
   return { rest, articulated };

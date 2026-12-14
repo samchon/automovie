@@ -150,7 +150,11 @@ export function prepareMeshContact(
       if (positions.length !== length || (jacobians && jacobians.length !== 3 * length))
         throw new RangeError("Expected one position and, if requested, one Jacobian per mesh vertex.");
       const extra: IPostStrainMorph | undefined = residual?.(driven, resolved);
-      const evaluate: ReturnType<typeof place> = place(posed, helperPoses, extra);
+      const evaluate: ReturnType<typeof place> = place(
+        posed,
+        helperPoses,
+        extra,
+      );
       if (reconstruct === undefined)
         evaluate(undefined, jacobians, positions, resolved);
       else {
@@ -355,7 +359,9 @@ export function prepareMeshContact(
         if (!output) {
           const missing: Int32Array = slots === undefined
             ? vertices
-            : vertices.filter((vertex: number): boolean => slots![vertex] === -1);
+            : vertices.filter(
+                (vertex: number): boolean => slots![vertex] === -1,
+              );
           extraCount = missing.length;
           if (matrices.length < 9 * extraCount)
             matrices = new Float64Array(9 * extraCount);
@@ -394,7 +400,13 @@ export function prepareMeshContact(
                 output[p + d] = output[p + d]! - gain * target.normals[k + d]!;
             }
           });
-        return { regions, vertices, positions: displacements, shifts, normalVertices };
+        return {
+          regions,
+          vertices,
+          positions: displacements,
+          shifts,
+          normalVertices,
+        };
       }
     };
   }

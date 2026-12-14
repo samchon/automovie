@@ -28,7 +28,9 @@ export async function openCaptureSession(
   // Forward its original browser error while the failed page is still alive.
   const failed: Promise<never> = new Promise((_resolve, reject): void => {
     page.on?.("crash", (): void => {
-      const error: Error = new Error(`The draw page at ${host.page.url} crashed`);
+      const error: Error = new Error(
+        `The draw page at ${host.page.url} crashed`,
+      );
       console.error(error.message);
       reject(error);
     });

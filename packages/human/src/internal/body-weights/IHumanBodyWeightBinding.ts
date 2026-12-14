@@ -1,4 +1,7 @@
-import type { AutoMovieSkinJoint, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieSkinJoint,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
 /** Rest mesh and four-influence buffers before splitting body families. */
 export interface IHumanBodyWeightBinding {

@@ -72,10 +72,7 @@ export function humanInteractionMeshAdapt(
       throw new Error(`An anchor ${anchor.index} needs a point in the mesh`);
   const mesh: IAutoMovieTetrahedralizedMesh =
     props.mesh ?? AutoMovieCoreMath.tetrahedralizeDelaunay(props.reference);
-  const neighbours: number[][] = AutoMovieCoreMath.delaunayNeighbours(
-    mesh,
-    n,
-  );
+  const neighbours: number[][] = AutoMovieCoreMath.delaunayNeighbours(mesh, n);
   const extent: number = Math.max(
     ...props.reference.map((p: IAutoMovieVector3): number =>
       Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)),

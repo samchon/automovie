@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreMotionWarp,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreMotionWarp, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionWarp,
   IAutoMovieVector3,

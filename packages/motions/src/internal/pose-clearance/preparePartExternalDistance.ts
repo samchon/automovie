@@ -8,10 +8,7 @@ export function preparePartExternalDistance(
   target: IAutoMoviePhysicalShape,
 ): IShapeDistance {
   try {
-    return AutoMovieCorePhysics.preparePhysicalShapePairDistance(
-      shape,
-      target,
-    );
+    return AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, target);
   } catch (error) {
     // Keep a pair's error at its first distance read. An absent placed segment
     // never reaches its pairs.

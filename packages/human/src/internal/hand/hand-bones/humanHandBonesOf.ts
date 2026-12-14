@@ -219,10 +219,7 @@ export function humanHandBonesOf(
   );
   const ip: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
     mcp,
-    AutoMovieCoreSolidVector.scale(
-      proximal,
-      prior.thumbProximal * given.thumb,
-    ),
+    AutoMovieCoreSolidVector.scale(proximal, prior.thumbProximal * given.thumb),
   );
   const tip: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
     ip,

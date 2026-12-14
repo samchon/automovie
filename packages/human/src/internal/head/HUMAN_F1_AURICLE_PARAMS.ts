@@ -1,6 +1,6 @@
-import { HUMAN_F1_EAR_PORT } from "../native-body/f1/HUMAN_F1_EAR_PORT";
 import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1PlacementDirection";
 import { humanF1PlacementPoints } from "../native-body/f1-placement/humanF1PlacementPoints";
+import { HUMAN_F1_EAR_PORT } from "../native-body/f1/HUMAN_F1_EAR_PORT";
 import type { IHumanAuricleParams } from "./auricle/IHumanAuricleParams";
 
 /**

@@ -713,14 +713,11 @@ function soleOf(
     { x: 0, y: 1, z: 0 },
     normal,
   );
-  const turned: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-    tilt,
-    {
-      x: 1,
-      y: 0,
-      z: 0,
-    },
-  );
+  const turned: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(tilt, {
+    x: 1,
+    y: 0,
+    z: 0,
+  });
   const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     AutoMovieCoreMath.rotationBetween(
       turned,

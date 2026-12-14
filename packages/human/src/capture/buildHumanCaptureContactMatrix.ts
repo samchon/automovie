@@ -7,22 +7,22 @@ import type {
   AutoMovieViseme,
   IAutoMovieBlendshapeChannel,
   IAutoMovieCaptureInstant,
+  IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanSkinInstance,
   IAutoMovieHumanSkinInstanceUpdateResult,
   IAutoMovieHumanSkinPreparationStage,
   IAutoMovieHumanVisemeWeights,
-  IAutoMovieMeshMorphTarget,
-  IAutoMovieHumanPreparedSkin,
-  IAutoMovieHumanSkinInstance,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMark,
+  IAutoMovieMeshMorphTarget,
   IAutoMovieMotionSample,
 } from "@automovie/interface";
 import {
   AutoMovieRenderSceneMotion,
   AutoMovieRenderSkinReadback,
-  type IAutoMovieRenderSkinReadback,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderModelInstance,
+  type IAutoMovieRenderSkinReadback,
 } from "@automovie/render";
 import * as THREE from "three";
 
@@ -36,15 +36,15 @@ import { judgeHumanSelfContact } from "../internal/self-contact/judgeHumanSelfCo
 import { prepareHumanContactParity } from "../internal/self-contact/prepareHumanContactParity";
 import { prepareHumanSelfContact } from "../internal/self-contact/prepareHumanSelfContact";
 import { HUMAN_CAPTURE_BODY_VIEWS } from "./HUMAN_CAPTURE_BODY_VIEWS";
-import type { IHumanCaptureFraming } from "./IHumanCaptureFraming";
 import type { IHumanCaptureAction } from "./IHumanCaptureAction";
 import type { IHumanCaptureActionScene } from "./IHumanCaptureActionScene";
-import { prepareHumanCaptureSamples } from "./prepareHumanCaptureSamples";
 import type { IHumanCaptureBodyView } from "./IHumanCaptureBodyView";
 import type { IHumanCaptureContactPose } from "./IHumanCaptureContactPose";
+import type { IHumanCaptureFraming } from "./IHumanCaptureFraming";
 import { listHumanCaptureContactPoses } from "./listHumanCaptureContactPoses";
-import { prepareHumanCaptureRegion } from "./prepareHumanCaptureRegion";
 import { prepareHumanCaptureCamera } from "./prepareHumanCaptureCamera";
+import { prepareHumanCaptureRegion } from "./prepareHumanCaptureRegion";
+import { prepareHumanCaptureSamples } from "./prepareHumanCaptureSamples";
 import { HUMAN_CAPTURE_VISEMES } from "./viseme/HUMAN_CAPTURE_VISEMES";
 
 /**
@@ -237,7 +237,9 @@ export function buildHumanCaptureContactMatrix(input: {
   }
 
   const frameRegion: ReturnType<typeof prepareHumanCaptureRegion> = prepareHumanCaptureRegion();
-  const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(camera);
+  const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(
+    camera,
+  );
   return {
     frames,
     samples,

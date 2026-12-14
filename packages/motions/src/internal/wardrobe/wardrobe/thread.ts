@@ -74,10 +74,7 @@ export function thread(
   if (!held) {
     const mountedSleeve = requireWardrobeSleeveMount(
       params.prop,
-      AutoMovieCoreVector3.distance(
-        mounted.position,
-        collarAt.value.position,
-      ),
+      AutoMovieCoreVector3.distance(mounted.position, collarAt.value.position),
     );
     if (!mountedSleeve.success) return withContactWarnings(mountedSleeve, wear, collarAt);
   }

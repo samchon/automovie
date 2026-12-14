@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieVector3,
@@ -43,10 +40,7 @@ export function prepareHeight(
           hipAt,
         ),
       );
-      const apart: number = AutoMovieCoreVector3.horizontalDistance(
-        hip,
-        ankle,
-      );
+      const apart: number = AutoMovieCoreVector3.horizontalDistance(hip, ankle);
       return (
         ankle.y + Math.sqrt(Math.max(0, reach * reach - apart * apart)) - hipHeight
       );

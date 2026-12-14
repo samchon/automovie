@@ -67,10 +67,7 @@ export function humanReachVariationScatter(
     : {
         ...drawn,
         value: {
-          offset: AutoMovieCoreVector3.scale(
-            direction,
-            drawn.value.offset[0]!,
-          ),
+          offset: AutoMovieCoreVector3.scale(direction, drawn.value.offset[0]!),
           variations: [...accurate.value.uses, drawn.value.use],
         },
       };

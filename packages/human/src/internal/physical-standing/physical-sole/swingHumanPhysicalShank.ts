@@ -56,10 +56,7 @@ export function swingHumanPhysicalShank(
       ) - shank,
     ) > REACH_ROUNDOFF
   ) {
-    const reach: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-      target,
-      hip,
-    );
+    const reach: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(target, hip);
     const distance: number = AutoMovieCoreVector3.length(reach);
     if (distance <= 0 || distance > thigh + shank) return false;
     const axis: IAutoMovieVector3 = AutoMovieCoreVector3.scale(

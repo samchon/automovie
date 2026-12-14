@@ -34,21 +34,6 @@ const IDENTITY_QUAT: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const UNIT_SCALE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
 
 /**
- * Chancey et al. (2007), J. Biomech. 40(9):1953-1959, Table 1: OC-C2 centre
- * of head rotation relative to the external auditory meatus (bitragion) in
- * the Frankfort plane, metres.
- */
-const CHANCEY_OC_C2_POSTERIOR_M: number = 0.017;
-const CHANCEY_OC_C2_INFERIOR_M: number = 0.0331;
-
-/**
- * Farkas (1994), Anthropometry of the Head and Face: reference sagittal
- * tragion-to-orbit/eye span for scaling the OC-C2 offset proportionally to
- * head size, metres.
- */
-const FARKAS_TRAGION_EYE_SPAN_M: number = 0.0777;
-
-/**
  * Derive the complete 55-bone humanoid skeleton, 6 VRM 1.0 roll-constrained
  * twist helpers, clinical joint axes (ISB conventions with exact bilateral
  * pseudovector symmetry), automatic clinical rest-frame calibration and 61
@@ -943,6 +928,21 @@ export function deriveHumanSkinSkeleton(
     segments,
   };
 }
+/**
+ * Chancey et al. (2007), J. Biomech. 40(9):1953-1959, Table 1: OC-C2 centre
+ * of head rotation relative to the external auditory meatus (bitragion) in
+ * the Frankfort plane, metres.
+ */
+const CHANCEY_OC_C2_POSTERIOR_M: number = 0.017;
+
+const CHANCEY_OC_C2_INFERIOR_M: number = 0.0331;
+
+/**
+ * Farkas (1994), Anthropometry of the Head and Face: reference sagittal
+ * tragion-to-orbit/eye span for scaling the OC-C2 offset proportionally to
+ * head size, metres.
+ */
+const FARKAS_TRAGION_EYE_SPAN_M: number = 0.0777;
 
 interface IWorldBoneFrame {
   bone: AutoMovieHumanoidBone;

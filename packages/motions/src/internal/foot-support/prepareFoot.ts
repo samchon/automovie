@@ -29,9 +29,7 @@ export function prepareFoot(
   const turn: number = left ? STAND_TOE_OUT : -STAND_TOE_OUT;
   const rest: IAutoMovieVector3 =
     body.rest[
-      left
-        ? AutoMovieCoreBoneIndex.leftFoot
-        : AutoMovieCoreBoneIndex.rightFoot
+      left ? AutoMovieCoreBoneIndex.leftFoot : AutoMovieCoreBoneIndex.rightFoot
     ]!;
   const heel: AutoMovieHumanoidBone = (
     left ? body.surfaces.sockets.heelLeft : body.surfaces.sockets.heelRight
@@ -130,9 +128,7 @@ export function prepareFoot(
     )
       return prepareHumanFramePoint({ origin: { ...entry.posture.root, y: floor }, yaw })(rest);
     const stance: IAutoMovieVector3 = body.rest[
-      left
-        ? AutoMovieCoreBoneIndex.rightFoot
-        : AutoMovieCoreBoneIndex.leftFoot
+      left ? AutoMovieCoreBoneIndex.rightFoot : AutoMovieCoreBoneIndex.leftFoot
     ]!;
     const radians: number = yaw * Math.PI / 180;
     const sine: number = Math.sin(radians);

@@ -72,10 +72,7 @@ export function prepareHumanHandMovingTarget(
   ): IHumanHandTargetPrepareMovingFrameResult => {
     const rotation: IAutoMovieQuaternion = orient(
       posture,
-      AutoMovieCoreVector3.scale(
-        AutoMovieCoreVector3.normalize(normal),
-        -1,
-      ),
+      AutoMovieCoreVector3.scale(AutoMovieCoreVector3.normalize(normal), -1),
       forward ?? fixed.forward,
     );
     return {

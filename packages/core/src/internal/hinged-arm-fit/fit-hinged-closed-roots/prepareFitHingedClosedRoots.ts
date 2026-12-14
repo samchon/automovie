@@ -182,9 +182,7 @@ export function prepareFitHingedClosedRoots(
       const stop: IAutoMovieHingedArmSwivel.IStop = found[branch]!;
       const posed: (
         swivel: number,
-      ) => AutoMovieCoreHingedArmSwivel.IPoseResult = geometry.pose(
-        stop.theta,
-      );
+      ) => AutoMovieCoreHingedArmSwivel.IPoseResult = geometry.pose(stop.theta);
       for (const angle of roots(posed)) {
         const turn: number = angle - near.swivel;
         const delta: number = turn - 360 * Math.round(turn / 360);

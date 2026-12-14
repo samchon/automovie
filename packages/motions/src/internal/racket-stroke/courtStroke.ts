@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreGravity,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreGravity, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -285,10 +282,7 @@ export function courtStroke(
   const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
     AutoMovieCoreVector3.subtract(
       rawAxis,
-      AutoMovieCoreVector3.scale(
-        face,
-        AutoMovieCoreVector3.dot(rawAxis, face),
-      ),
+      AutoMovieCoreVector3.scale(face, AutoMovieCoreVector3.dot(rawAxis, face)),
     ),
   );
   const drive: IAutoMovieVector3 = local(profile.drive, arm * manner.extent);
@@ -307,10 +301,7 @@ export function courtStroke(
       ? undefined
       : AutoMovieCoreVector3.subtract(
           local(profile.finish, arm),
-          AutoMovieCoreVector3.add(
-            dominant,
-            straight(clock.time("strokeEnd")),
-          ),
+          AutoMovieCoreVector3.add(dominant, straight(clock.time("strokeEnd"))),
         );
   const recover: (t: number) => number =
     finish === undefined

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { type FileHandle, mkdir, open, rename, rm } from "node:fs/promises";
+import { mkdir, open, rename, rm, type FileHandle } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import * as path from "node:path";
 import { pipeline } from "node:stream/promises";
@@ -12,7 +12,13 @@ import type { IHumanSkinCacheServer } from "./IHumanSkinCacheServer";
 export function createHumanSkinCachePlugin(root: string, port: number): IHumanSkinCachePlugin {
   // One GiB per capture archive. The reader applies its own byte budget.
   const maximumBytes: number = 1024 ** 3;
-  const directory: string = path.join(root, "node_modules", ".cache", "automovie", "human-skin");
+  const directory: string = path.join(
+    root,
+    "node_modules",
+    ".cache",
+    "automovie",
+    "human-skin",
+  );
   const host: string = `127.0.0.1:${port}`;
   function configure(server: IHumanSkinCacheServer): void {
     server.middlewares.use("/__automovie/human-skin", (req: IncomingMessage, res: ServerResponse): void => {
@@ -32,7 +38,9 @@ export function createHumanSkinCachePlugin(root: string, port: number): IHumanSk
     return Number.isSafeInteger(size) && size >= 40 && size <= maximumBytes;
   }
   async function serve(req: IncomingMessage, res: ServerResponse): Promise<void> {
-    const match: RegExpExecArray | null = /^\/(v[1-9]\d{0,8})\/([0-9a-f]{64})$/u.exec(req.url ?? "");
+    const match: RegExpExecArray | null = /^\/(v[1-9]\d{0,8})\/([0-9a-f]{64})$/u.exec(
+      req.url ?? "",
+    );
     if (match === null || req.headers.host !== host ||
         req.headers["sec-fetch-site"] !== "same-origin" ||
         (req.method === "PUT" && req.headers.origin !== `http://${host}`)) {

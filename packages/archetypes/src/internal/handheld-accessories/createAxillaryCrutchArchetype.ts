@@ -72,11 +72,7 @@ export function createAxillaryCrutchArchetype(
       AXILLARY_CRUTCH_PAD_HEIGHT,
       AXILLARY_CRUTCH_PAD_WIDTH,
     ),
-    AutoMovieCoreVector3.create(
-      0,
-      length - AXILLARY_CRUTCH_PAD_HEIGHT / 2,
-      0,
-    ),
+    AutoMovieCoreVector3.create(0, length - AXILLARY_CRUTCH_PAD_HEIGHT / 2, 0),
     { color: "#3a3d42" },
   );
   builder.affordance({

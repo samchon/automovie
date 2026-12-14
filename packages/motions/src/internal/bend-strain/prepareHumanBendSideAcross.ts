@@ -7,10 +7,7 @@ export function prepareHumanBendSideAcross(
   axis: IAutoMovieVector3,
 ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
   return (point: IAutoMovieVector3): IAutoMovieVector3 => {
-    const v: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-      point,
-      shoulder,
-    );
+    const v: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(point, shoulder);
     return AutoMovieCoreVector3.subtract(
       v,
       AutoMovieCoreVector3.scale(axis, AutoMovieCoreVector3.dot(v, axis)),

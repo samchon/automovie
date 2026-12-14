@@ -69,8 +69,12 @@ export function deriveHumanLidMargins(
       Math.sign(z(v)) === sign,
     );
     if (cycle.length === 0) continue;
-    const start: number = cycle.reduce((a: number, b: number): number => z(a) < z(b) ? a : b);
-    const end: number = cycle.reduce((a: number, b: number): number => z(a) > z(b) ? a : b);
+    const start: number = cycle.reduce((a: number, b: number): number =>
+      z(a) < z(b) ? a : b,
+    );
+    const end: number = cycle.reduce((a: number, b: number): number =>
+      z(a) > z(b) ? a : b,
+    );
     function path(next: number): number[] {
       const arc: number[] = [start, next];
       while (next !== end) {

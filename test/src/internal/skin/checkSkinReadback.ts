@@ -37,11 +37,13 @@ export function checkSkinReadback(): number[] {
           indices: [0, 1, 2],
           normals: null,
           uvs: null,
-          targets: [{
-            name: "raise",
-            positions: [0, 0.25, 0, 0, 0, 0, 0, 0, 0],
-            normals: null,
-          }],
+          targets: [
+            {
+              name: "raise",
+              positions: [0, 0.25, 0, 0, 0, 0, 0, 0, 0],
+              normals: null,
+            },
+          ],
           skin: influences === 4
             ? {
                 method,
@@ -54,14 +56,12 @@ export function checkSkinReadback(): number[] {
                 influences: 8,
                 joints: ["hips", "leftUpperArmBack"],
                 boneIndices: [
-                  1, 0, 0, 0, 1, 0, 0, 0,
-                  0, 0, 0, 0, 0, 0, 0, 0,
-                  0, 1, 0, 0, 0, 1, 0, 0,
+                  1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
+                  1, 0, 0,
                 ],
                 weights: [
-                  0.6, 0, 0, 0, 0.4, 0, 0, 0,
-                  0.5, 0, 0, 0, 0.5, 0, 0, 0,
-                  0.1, 0.35, 0, 0, 0.15, 0.4, 0, 0,
+                  0.6, 0, 0, 0, 0.4, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.1,
+                  0.35, 0, 0, 0.15, 0.4, 0, 0,
                 ],
               },
         };
@@ -71,7 +71,11 @@ export function checkSkinReadback(): number[] {
           const weight: number = section / 100;
           for (let corner: number = 0; corner < 3; ++corner) {
             mesh.indices!.push(mesh.positions.length / 3);
-            mesh.positions.push(0.125 + weight / 4, 1.75 + (corner === 0 ? 0.125 : 0), corner / 16);
+            mesh.positions.push(
+              0.125 + weight / 4,
+              1.75 + (corner === 0 ? 0.125 : 0),
+              corner / 16,
+            );
             // A live target on every triangle keeps the patch in a single
             // morph region and preserves the analytic first vertex.
             mesh.targets![0]!.positions.push(0, 1 / 32, 0);
@@ -82,62 +86,85 @@ export function checkSkinReadback(): number[] {
               // Split both influences across slots 0..3 and 4..7 (`skinIndex1`/`skinWeight1`).
               const w1: number = 1 - weight;
               mesh.skin!.boneIndices.push(1, 0, 0, 0, 1, 0, 0, 0);
-              mesh.skin!.weights.push(w1 * 0.55, weight * 0.45, 0, 0, w1 * 0.45, weight * 0.55, 0, 0);
+              mesh.skin!.weights.push(
+                w1 * 0.55,
+                weight * 0.45,
+                0,
+                0,
+                w1 * 0.45,
+                weight * 0.55,
+                0,
+                0,
+              );
             }
           }
         }
-      const model: IAutoMovieModel = {
-        id: "patch",
-        name: null,
-        origin: "generated",
-        asset: null,
-        materials: [],
-        body: null,
-        parts: [{
-          id: "skin",
+        const model: IAutoMovieModel = {
+          id: "patch",
           name: null,
-          geometry: { type: "mesh", mesh },
-          attachedBone: null,
-          material: null,
-          transform: null,
-        }],
-        skeleton: {
-          id: "rig",
-          bones: [{ bone: "hips", parent: null, rest, constraint: null }],
-          helpers: [{
-            bone: "leftUpperArmBack",
-            parent: "hips",
-            rest: {
-              ...rest,
-              translation: { x: 0.25, y: 1.75, z: 0 },
-              rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
+          origin: "generated",
+          asset: null,
+          materials: [],
+          body: null,
+          parts: [
+            {
+              id: "skin",
+              name: null,
+              geometry: { type: "mesh", mesh },
+              attachedBone: null,
+              material: null,
+              transform: null,
             },
-            constraint: { flexion: null, abduction: null, twist: null },
-          }],
-        },
-      };
-      const prepared: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(model);
-      const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
-      const reader: IAutoMovieRenderSkinReadback = AutoMovieRenderSkinReadback.prepare(instance.model);
-      try {
-        const neutral: IAutoMoviePose = { skeleton: "rig", root: null, joints: [] };
-        const scaled: IAutoMoviePose = {
-          ...neutral,
-          root: {
-            translation: { x: 1, y: 2, z: -1 },
-            rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
-            scale: rest.scale,
+          ],
+          skeleton: {
+            id: "rig",
+            bones: [{ bone: "hips", parent: null, rest, constraint: null }],
+            helpers: [
+              {
+                bone: "leftUpperArmBack",
+                parent: "hips",
+                rest: {
+                  ...rest,
+                  translation: { x: 0.25, y: 1.75, z: 0 },
+                  rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
+                },
+                constraint: { flexion: null, abduction: null, twist: null },
+              },
+            ],
           },
-          helpers: [{
-            bone: "leftUpperArmBack",
-            flexion: null,
-            abduction: null,
-            twist: null,
-            scale: { x: 1.5, y: 0.5, z: 1.25 },
-          }],
         };
-        const turns: IAutoMoviePose[] = [];
-        for (const axis of ["flexion", "abduction", "twist"] as const)
+        const prepared: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(
+          model,
+        );
+        const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+        const reader: IAutoMovieRenderSkinReadback = AutoMovieRenderSkinReadback.prepare(
+          instance.model,
+        );
+        try {
+          const neutral: IAutoMoviePose = {
+            skeleton: "rig",
+            root: null,
+            joints: [],
+          };
+          const scaled: IAutoMoviePose = {
+            ...neutral,
+            root: {
+              translation: { x: 1, y: 2, z: -1 },
+              rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+              scale: rest.scale,
+            },
+            helpers: [
+              {
+                bone: "leftUpperArmBack",
+                flexion: null,
+                abduction: null,
+                twist: null,
+                scale: { x: 1.5, y: 0.5, z: 1.25 },
+              },
+            ],
+          };
+          const turns: IAutoMoviePose[] = [];
+          for (const axis of ["flexion", "abduction", "twist"] as const)
           for (let angle: number = 125; angle < 180; ++angle)
             turns.push({
               ...scaled,
@@ -149,11 +176,13 @@ export function checkSkinReadback(): number[] {
                 [axis]: angle,
               }],
             });
-        for (const pose of [neutral, scaled, ...turns, neutral, scaled]) {
-          instance.applyPose(pose);
-          const part: THREE.SkinnedMesh = instance.model.parts.get("skin") as THREE.SkinnedMesh;
-          part.morphTargetInfluences![0] = 0.5;
-          reader.read(renderer, (_id: string, piece: THREE.SkinnedMesh, xyz: Float32Array): void => {
+          for (const pose of [neutral, scaled, ...turns, neutral, scaled]) {
+            instance.applyPose(pose);
+            const part: THREE.SkinnedMesh = instance.model.parts.get(
+              "skin",
+            ) as THREE.SkinnedMesh;
+            part.morphTargetInfluences![0] = 0.5;
+            reader.read(renderer, (_id: string, piece: THREE.SkinnedMesh, xyz: Float32Array): void => {
             for (let i: number = 0; i < xyz.length / 3; ++i) {
               const gpu: THREE.Vector3 = new THREE.Vector3().fromArray(xyz, 3 * i);
               const cpu: THREE.Vector3 = piece.getVertexPosition(i, new THREE.Vector3());
@@ -168,23 +197,25 @@ export function checkSkinReadback(): number[] {
               }
             }
           });
-        }
-        const failure: Error = new Error("Stop after one read");
-        try {
-          reader.read(renderer, (): never => { throw failure; });
-          throw new Error("The visitor did not run");
-        } catch (error) {
-          if (error !== failure) throw error;
-        }
-        if (renderer.getRenderTarget() !== target ||
+          }
+          const failure: Error = new Error("Stop after one read");
+          try {
+            reader.read(renderer, (): never => {
+              throw failure;
+            });
+            throw new Error("The visitor did not run");
+          } catch (error) {
+            if (error !== failure) throw error;
+          }
+          if (renderer.getRenderTarget() !== target ||
             renderer.getClearColor(new THREE.Color()).getHex() !== 0x698532 ||
             renderer.getClearAlpha() !== 0.35)
           throw new Error("Readback changed the caller's renderer state.");
-      } finally {
-        reader.dispose();
-        instance.dispose();
-        prepared.dispose();
-      }
+        } finally {
+          reader.dispose();
+          instance.dispose();
+          prepared.dispose();
+        }
       }
     }
     return errors;

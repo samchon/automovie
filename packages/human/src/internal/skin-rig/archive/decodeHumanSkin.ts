@@ -94,10 +94,12 @@ export function decodeHumanSkin(
     model: {
       ...stored.model,
       skeleton: stored.skeleton,
-      parts: stored.model.parts.map((part: Omit<IAutoMovieModelPart, "geometry">, i: number): IAutoMovieModelPart => ({
-        ...part,
-        geometry: { type: "mesh", mesh: meshes[i]! },
-      })),
+      parts: stored.model.parts.map(
+        (part: Omit<IAutoMovieModelPart, "geometry">, i: number): IAutoMovieModelPart => ({
+          ...part,
+          geometry: { type: "mesh", mesh: meshes[i]! },
+        }),
+      ),
     },
   });
 }

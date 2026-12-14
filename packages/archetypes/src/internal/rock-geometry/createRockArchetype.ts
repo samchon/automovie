@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreRandom,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreRandom, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -66,11 +63,7 @@ export function createRockArchetype(
   if (shape === "irregular") {
     const form: ReturnType<typeof irregularRockForm> = irregularRockForm(
       AutoMovieCoreRandom.deriveSeed(
-        AutoMovieCoreRandom.deriveSeed(
-          String(seed ?? 0),
-          "archetype",
-          "rock",
-        ),
+        AutoMovieCoreRandom.deriveSeed(String(seed ?? 0), "archetype", "rock"),
         "form",
       ),
       d.diameter,

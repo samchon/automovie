@@ -223,7 +223,10 @@ export function humanHeadLandmarksLayout(
     0,
   );
   const tipUnion: number =
-    AutoMovieCoreMath.pow(AutoMovieCoreMath.pow(ridge, HUMAN_HEAD_NOSE_NOSE) + 1, 1 / HUMAN_HEAD_NOSE_NOSE);
+    AutoMovieCoreMath.pow(
+      AutoMovieCoreMath.pow(ridge, HUMAN_HEAD_NOSE_NOSE) + 1,
+      1 / HUMAN_HEAD_NOSE_NOSE,
+    );
   const plan: IAutoMovieHumanHeadLayout = {
     scale: k,
     sex: inputs.sex,

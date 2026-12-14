@@ -1,11 +1,11 @@
 import type { IAutoMovieHumanMouthPrior } from "@automovie/interface";
 
-import { HUMAN_MOUTH_CLOSED } from "../mouth/HUMAN_MOUTH_CLOSED";
 import { HUMAN_MOUTH_ROUNDED_END } from "../mouth-construction/HUMAN_MOUTH_ROUNDED_END";
 import { humanToothCrownLawRows } from "../mouth-construction/humanToothCrownLawRows";
 import { HUMAN_MOUTH_PRIOR_CROWN } from "../mouth-prior/HUMAN_MOUTH_PRIOR_CROWN";
 import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
 import type { IHumanMouthCrownLaw } from "../mouth-prior/IHumanMouthCrownLaw";
+import { HUMAN_MOUTH_CLOSED } from "../mouth/HUMAN_MOUTH_CLOSED";
 import { humanMouthArchContact } from "./humanMouthArchContact";
 import { humanMouthArchTangentHalf } from "./humanMouthArchTangentHalf";
 

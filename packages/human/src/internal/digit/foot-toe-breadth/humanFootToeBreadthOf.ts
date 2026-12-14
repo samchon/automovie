@@ -18,9 +18,7 @@ export function humanFootToeBreadthOf(
 ): IAutoMovieHumanFootToeBreadth.IBreadth {
   const head: AutoMovieVector3Tuple = input.lines[input.index]!.head;
   const tip: AutoMovieVector3Tuple = input.lines[input.index]!.tip;
-  const length: number = Math.hypot(
-    ...AutoMovieCoreSolidVector.sub(tip, head),
-  );
+  const length: number = Math.hypot(...AutoMovieCoreSolidVector.sub(tip, head));
   const tangent: AutoMovieVector3Tuple = humanLimbFrameUnit(
     AutoMovieCoreSolidVector.sub(tip, head),
   );

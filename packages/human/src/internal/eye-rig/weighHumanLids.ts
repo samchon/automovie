@@ -45,7 +45,9 @@ export function weighHumanLids(
   extendHumanLidShares(rig, mesh, coincident);
   const head: number = palette.indexOf("head");
   const index: Map<AutoMovieSkinJoint, number> = new Map(
-    palette.map((j: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [j, i]),
+    palette.map(
+      (j: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [j, i],
+    ),
   );
   const stride: number =
     coincident.length > 0 ? boneIndices.length / coincident.length : 4;
@@ -69,7 +71,9 @@ export function weighHumanLids(
         [side.upper, total * u],
         [side.lower, total * l],
       );
-      const positive: [AutoMovieSkinJoint, number][] = pairs.filter(([, w]) => w > 0);
+      const positive: [AutoMovieSkinJoint, number][] = pairs.filter(
+        ([, w]) => w > 0,
+      );
       if (stride === 4) {
         const shared: IAutoMovieHumanSkinWeightBinding =
           truncateAndNormalizeWeights(positive);

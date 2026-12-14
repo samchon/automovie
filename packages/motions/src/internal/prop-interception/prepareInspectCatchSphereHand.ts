@@ -37,9 +37,7 @@ export function prepareInspectCatchSphereHand(
   if (!hasCatchSpherePalmCollider(body, socket)) return (): undefined => undefined;
   const index: number = AutoMovieCoreBoneIndex[socket.bone];
   const place =
-    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
-      socket,
-    );
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(socket);
   const distance = prepareHumanCollidersDistance(body);
   return (
     centre: IAutoMovieVector3,

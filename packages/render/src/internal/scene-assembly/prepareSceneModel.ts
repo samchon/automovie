@@ -28,12 +28,12 @@ import { INSPECTION_IDENTITY_KEY } from "../inspection-identity/INSPECTION_IDENT
 import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
 import { createDefaultRenderMaterial } from "../material-textures/createDefaultRenderMaterial";
 import type { IPreparedRenderContact } from "../skeletal-pose/IPreparedRenderContact";
-import { prepareRenderContact } from "../skeletal-pose/prepareRenderContact";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
 import { applyEightSlotSkinning } from "../skeletal-pose/applyEightSlotSkinning";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 import { prepareApplyPose } from "../skeletal-pose/prepareApplyPose";
+import { prepareRenderContact } from "../skeletal-pose/prepareRenderContact";
 import { applyReliefWeightShading } from "../surface-shaders/applyReliefWeightShading";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import type { IPartSkinBinding } from "./IPartSkinBinding";

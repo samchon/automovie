@@ -109,11 +109,7 @@ export function prepareHumanF1RootLevel(
     };
     try {
       function at(q: number): [number, number] {
-        return AutoMovieCoreConstruction.constructionPortAddress(
-          oldLoop,
-          c,
-          q,
-        );
+        return AutoMovieCoreConstruction.constructionPortAddress(oldLoop, c, q);
       }
       function value(q: number, stage: string): number {
         observation.stage = stage;

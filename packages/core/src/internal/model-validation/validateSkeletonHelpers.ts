@@ -153,4 +153,8 @@ export function validateSkeletonHelpers(
     validateHelperDrivers(skeleton, path, collector);
 }
 
-const AXES: readonly AutoMovieClinicalAxis[] = ["flexion", "abduction", "twist"];
+const AXES: readonly AutoMovieClinicalAxis[] = [
+  "flexion",
+  "abduction",
+  "twist",
+];

@@ -156,8 +156,7 @@ export function evaluateSkinPose(
       wgt8[7] = w1 !== null ? w1[v * 4 + 3]! : weights1!.getW(v);
       if (dual)
         blendDualSkinVertex8(t, off8, wgt8, px, py, pz, true, posed, v * 3, pose.stretch);
-      else
-        blendLinearSkinVertex8(t, off8, wgt8, px, py, pz, posed, v * 3);
+      else blendLinearSkinVertex8(t, off8, wgt8, px, py, pz, posed, v * 3);
     } else if (dual)
       blendDualSkinVertex(t, a, b, c, d, wa, wb, wc, wd, px, py, pz, true, posed, v * 3, pose.stretch);
     else

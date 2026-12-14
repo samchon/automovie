@@ -264,10 +264,7 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
     const angleAt = prepareReadPreparedScalar(prepared.angle);
     const rotate = AutoMovieCoreQuaternion.prepareAxisAngle(pivot);
     const initial = humanPostureHeading(motion.entry);
-    const arm = AutoMovieCoreVector3.subtract(
-      motion.entry.root,
-      motion.anchor,
-    );
+    const arm = AutoMovieCoreVector3.subtract(motion.entry.root, motion.anchor);
     const value = prepareHumanPart({
       tracks: [
         {
@@ -310,9 +307,7 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
 
   function read(t: number): IAutoMovieMotionHumanPosture {
     if (t < release) {
-      const q: IAutoMovieQuaternion = turn(
-        AutoMovieCoreMath.degrees(angle(t)),
-      );
+      const q: IAutoMovieQuaternion = turn(AutoMovieCoreMath.degrees(angle(t)));
       return {
         ...humanPostureHeadingAngles(AutoMovieCoreQuaternion.multiply(q, q0)),
         root: AutoMovieCoreVector3.add(

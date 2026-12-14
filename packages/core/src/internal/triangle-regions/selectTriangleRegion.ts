@@ -50,10 +50,7 @@ export function selectTriangleRegion(
     for (let j: number = 0; j < 3; j++) {
       const a: number = face[j]!;
       const b: number = face[(j + 1) % 3]!;
-      const identity: string = AutoMovieCoreSolidMeshConstraints.pairKey(
-        a,
-        b,
-      );
+      const identity: string = AutoMovieCoreSolidMeshConstraints.pairKey(a, b);
       identities.push(identity);
       const incident: IEdgeUse[] = edges.get(identity) ?? [];
       if (

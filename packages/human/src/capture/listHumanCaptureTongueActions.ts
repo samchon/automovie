@@ -16,7 +16,12 @@ export function listHumanCaptureTongueActions(
       name: `tongue ${entry.name}`,
       tongue: entry.tongue,
       sample: {
-        pose: { skeleton, root: null, joints: [], helpers: tongue(entry.tongue) },
+        pose: {
+          skeleton,
+          root: null,
+          joints: [],
+          helpers: tongue(entry.tongue),
+        },
         expression: {
           preset: "neutral",
           intensity: 1,

@@ -13,8 +13,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
 import { indexResolvedBones } from "../kinematics/indexResolvedBones";
+import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
 import { prepareJointToQuaternion } from "../pose-resolution/prepareJointToQuaternion";
 import {
   identity,

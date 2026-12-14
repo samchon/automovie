@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreCurve,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreCurve, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { HUMAN_INTERACTION_MESH_COMPRESSION as COMPRESSION } from "./HUMAN_INTERACTION_MESH_COMPRESSION";
@@ -33,18 +30,9 @@ export function prepareHumanInteractionMeshSideLimit(
     for (const { a, b, c, d } of corners) {
       const origin: IAutoMovieVector3 = a(x);
       const move: IAutoMovieVector3 = a(step);
-      const e1: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-        b(x),
-        origin,
-      );
-      const e2: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-        c(x),
-        origin,
-      );
-      const e3: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-        d(x),
-        origin,
-      );
+      const e1: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(b(x), origin);
+      const e2: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(c(x), origin);
+      const e3: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(d(x), origin);
       const f1: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         e1,
         AutoMovieCoreVector3.scale(

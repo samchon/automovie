@@ -197,10 +197,7 @@ export function prepareSeed(
         at.thumb.point,
         at.index.point,
       );
-      const along: number = AutoMovieCoreVector3.dot(
-        between,
-        at.index.normal,
-      );
+      const along: number = AutoMovieCoreVector3.dot(between, at.index.normal);
       const across: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
         between,
         at.index.normal,

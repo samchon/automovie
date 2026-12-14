@@ -50,9 +50,7 @@ export function humanF1LegacyArmscye(
 
   // The arm's ring at its rail curve (`AutoMovieHumanF1RootRails.forArm`), read from a loft of its first stations alone.
   const along: (psi: number) => number =
-    AutoMovieCoreNaturalSpline.periodic(
-      humanF1RootRailsForArm(side).map(past),
-    );
+    AutoMovieCoreNaturalSpline.periodic(humanF1RootRailsForArm(side).map(past));
   const loft: IAutoMovieViewLoft.IResult = humanConicLoftCreate(
     { ...family, tips: undefined, reliefs: undefined },
     [

@@ -60,10 +60,7 @@ export function correspondenceConstructionPortCurvePhases(
     return refuseGeometry("construction", "the child's rail ring starts at its centroid");
   // Bound after the refusal, so the hoisted readers below see a present axis.
   const e1: AutoMovieVector3Tuple = axis;
-  const e2: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
-    normal,
-    e1,
-  );
+  const e2: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(normal, e1);
   function angle(p: AutoMovieVector3Tuple): number {
     const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(p, centre);
     return Math.atan2(

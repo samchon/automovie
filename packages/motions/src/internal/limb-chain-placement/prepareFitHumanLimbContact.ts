@@ -194,10 +194,7 @@ function prepareContacted(
         anchor,
         AutoMovieCoreQuaternion.rotateVector(reached, contact),
       );
-      const miss: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-        aim,
-        point,
-      );
+      const miss: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(aim, point);
       const missSize: number = AutoMovieCoreVector3.length(miss);
       if (missSize < nearestMiss) {
         nearest = fitted;

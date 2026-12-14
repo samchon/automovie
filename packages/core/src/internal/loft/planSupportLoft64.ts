@@ -192,10 +192,7 @@ export function planSupportLoft64(
       triple: readonly number[],
     ): boolean {
       const curve: IAutoMovieSupportLoftCurve64 = span.curves.get(pair)!;
-      const x: number = AutoMovieCoreBernsteinAlgebra64.scalar(
-        curve.x,
-        phase,
-      ),
+      const x: number = AutoMovieCoreBernsteinAlgebra64.scalar(curve.x, phase),
         z: number = AutoMovieCoreBernsteinAlgebra64.scalar(curve.z, phase);
       const epsilon: number =
         512 * Number.EPSILON * Math.max(scale, Math.abs(x), Math.abs(z));

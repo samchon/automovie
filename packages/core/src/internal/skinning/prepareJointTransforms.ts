@@ -291,7 +291,10 @@ function prepareHelperChain(
       throw new Error(
         `skin helper "${helper.bone}" rides "${helper.parent}", which neither the rest bones nor an earlier helper resolve`,
       );
-    const restPosition: IAutoMovieVector3 = ride(parent, helper.rest.translation);
+    const restPosition: IAutoMovieVector3 = ride(
+      parent,
+      helper.rest.translation,
+    );
     const restRotation: IAutoMovieQuaternion = multiply(
       parent.worldRotation,
       helper.rest.rotation,
@@ -309,7 +312,10 @@ function prepareHelperChain(
 }
 
 function ride(parent: IFrame, translation: IAutoMovieVector3): IAutoMovieVector3 {
-  const offset: IAutoMovieVector3 = rotateVector(parent.worldRotation, translation);
+  const offset: IAutoMovieVector3 = rotateVector(
+    parent.worldRotation,
+    translation,
+  );
   return {
     x: parent.worldPosition.x + offset.x,
     y: parent.worldPosition.y + offset.y,

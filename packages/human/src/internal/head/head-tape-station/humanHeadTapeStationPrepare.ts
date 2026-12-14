@@ -23,10 +23,7 @@ export function humanHeadTapeStationPrepare(
   reader: IAutoMovieHumanHeadTapeSource.IReader,
   station: number,
 ): IAutoMovieHumanHeadTapeStation.IPrepared {
-  const inputsResult = AutoMovieCoreLoftViewRead.values(
-    reader.source,
-    station,
-  );
+  const inputsResult = AutoMovieCoreLoftViewRead.values(reader.source, station);
   if (!inputsResult.success)
     throw new Error(`Head tape original value: ${humanResultReason(inputsResult)}`);
   const inputs = inputsResult.value;

@@ -5,13 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
-import { closeHumanBilabialRim } from "./closeHumanBilabialRim";
 import type { IHumanHarmonicField } from "./IHumanHarmonicField";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import type { IHumanJawTargetInput } from "./IHumanJawTargetInput";
 import type { IHumanJawTargetShape } from "./IHumanJawTargetShape";
 import type { IHumanJawTargets } from "./IHumanJawTargets";
 import type { IHumanOralTransfer } from "./IHumanOralTransfer";
+import { closeHumanBilabialRim } from "./closeHumanBilabialRim";
 import { prepareHumanLipCompression } from "./prepareHumanLipCompression";
 import { prepareHumanLipOpening } from "./prepareHumanLipOpening";
 import { prepareHumanMandibularClearance } from "./prepareHumanMandibularClearance";
@@ -331,8 +331,7 @@ export function prepareHumanJawTargets(
     if (liningField) {
       for (const v of liningField.vertices) attached[v] = 0;
       for (const v of liningField.crease.keys()) attached[v] = 0;
-    } else if (followers)
-      for (const v of followers.vertices) attached[v] = 0;
+    } else if (followers) for (const v of followers.vertices) attached[v] = 0;
     return attached;
   }
 
@@ -366,7 +365,9 @@ export function prepareHumanJawTargets(
         boundary((i: number, v: number, weight: number): void => {
           for (let a: number = 0; a < 3; ++a) {
             const j: number = 3 * v + a;
-            const motion: number = posed && support[v] ? posed[j]! - positions[j]! : 0;
+            const motion: number = posed && support[v]
+              ? posed[j]! - positions[j]!
+              : 0;
             sums[a]![i]! += weight * (motion + soft[j]!);
           }
         });
@@ -398,7 +399,10 @@ export function prepareHumanJawTargets(
   const channels: readonly IHumanJawRig.IMotion[] =
     open === undefined || open === jaw.channels[0]
       ? jaw.channels
-      : [open, ...jaw.channels.filter((c: IHumanJawRig.IMotion): boolean => c !== open)];
+      : [
+          open,
+          ...jaw.channels.filter((c: IHumanJawRig.IMotion): boolean => c !== open),
+        ];
   for (const channel of channels) {
     const turn: IHumanRigidMotion = about(channel.rotation, pivot);
     const placeTurn: BlendAt = prepareBlend(turn, input.method);
@@ -406,11 +410,16 @@ export function prepareHumanJawTargets(
     const [dx, dy, dz]: AutoMovieVector3Tuple = channel.residual;
     const placeJaw: BlendAt = dx === 0 && dy === 0 && dz === 0
       ? placeTurn
-      : prepareBlend({
-          rotation: channel.rotation,
-          translation: [x + dx, y + dy, z + dz],
-        }, input.method);
-    const donor: IHumanRigidMotion | undefined = input.motions.get(channel.channel);
+      : prepareBlend(
+          {
+            rotation: channel.rotation,
+            translation: [x + dx, y + dy, z + dz],
+          },
+          input.method,
+        );
+    const donor: IHumanRigidMotion | undefined = input.motions.get(
+      channel.channel,
+    );
     const placeDonor: BlendAt | undefined = donor && prepareBlend(donor, input.method);
     const source: IAutoMovieMeshMorphTarget | undefined = input.carried.find(
       (t: IAutoMovieMeshMorphTarget): boolean => t.name === channel.channel,
@@ -442,7 +451,9 @@ export function prepareHumanJawTargets(
     const relief: ReturnType<typeof prepareHumanLipCompression> | undefined =
       compress ? compression : undefined;
     const rigid: IBlend["apply"] | undefined =
-      (speech || channel !== open) && relief && clearance ? placeJaw(1).apply : undefined;
+      (speech || channel !== open) && relief && clearance
+        ? placeJaw(1).apply
+        : undefined;
     // Read the soft component on the skin. Reuse the consumed donor
     // buffer for the jaw's posed positions until the lining has followed.
     for (const v of vertices) {

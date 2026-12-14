@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreAir,
-  AutoMovieCoreRigidTransform,
-} from "@automovie/core";
+import { AutoMovieCoreAir, AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieMotionHumanPropOutcome,

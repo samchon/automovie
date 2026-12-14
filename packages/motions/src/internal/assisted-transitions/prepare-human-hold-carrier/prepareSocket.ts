@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanPerformanceHold,
@@ -86,10 +83,7 @@ export function prepareSocket(
         ),
       ),
       rotation: AutoMovieCoreQuaternion.normalize(
-        AutoMovieCoreQuaternion.multiply(
-          frame.rotation,
-          found.frame.rotation,
-        ),
+        AutoMovieCoreQuaternion.multiply(frame.rotation, found.frame.rotation),
       ),
     };
   };

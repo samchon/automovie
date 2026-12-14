@@ -106,10 +106,7 @@ export function prepareJumpAirborne(
     const rotations: (u: number) => IAutoMovieQuaternion =
       AutoMovieCoreQuaternion.prepareSlerp(start.rotation, end.rotation);
     return (root: IAutoMovieVector3) => {
-      const hip: IAutoMovieVector3 = AutoMovieCoreVector3.add(
-        root,
-        hipOffset,
-      );
+      const hip: IAutoMovieVector3 = AutoMovieCoreVector3.add(root, hipOffset);
       return (
         ratio: number,
         arch: number,

@@ -17,7 +17,6 @@ import type {
 } from "@automovie/interface";
 
 import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
-
 import type { IHumanoidNeutralBounds } from "../humanoid-body-measure/IHumanoidNeutralBounds";
 import { indexResolvedBones } from "../kinematics/indexResolvedBones";
 import { prepareHumanoidNeutralBounds } from "../kinematics/rest-geometry/prepareHumanoidNeutralBounds";
@@ -41,12 +40,6 @@ import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
 import type { IHumanoidSurfaceRayTrace } from "./IHumanoidSurfaceRayTrace";
 import type { IHumanoidSurfaceShapeReading } from "./IHumanoidSurfaceShapeReading";
 import { prepareHumanoidSurfaceRayExit } from "./prepareHumanoidSurfaceRayExit";
-
-interface ILazySegmentReading {
-  readonly segment: IAutoMoviePhysicalSegment;
-  readonly bounds: IAutoMoviePhysicalShapeBounds.IResult;
-  shapes: IHumanoidSurfaceShapeReading[] | undefined;
-}
 
 export function prepareHumanoidSurfaceRayTools(
   skeleton: IAutoMovieSkeleton,
@@ -234,4 +227,10 @@ export function prepareHumanoidSurfaceRayTools(
     return trace(bone, origin, direction).point;
   }
   return { at, bounds, local, station, exit, surface };
+}
+
+interface ILazySegmentReading {
+  readonly segment: IAutoMoviePhysicalSegment;
+  readonly bounds: IAutoMoviePhysicalShapeBounds.IResult;
+  shapes: IHumanoidSurfaceShapeReading[] | undefined;
 }

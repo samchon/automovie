@@ -171,10 +171,7 @@ export function prepareBaseAstrideRide(
       frame.rotation,
       peg.normal,
     );
-    const opposition: number = -AutoMovieCoreVector3.dot(
-      actual.normal,
-      normal,
-    );
+    const opposition: number = -AutoMovieCoreVector3.dot(actual.normal, normal);
     if (opposition < MIN_OPPOSITION)
       return refuseHumanMotion({
         kind: "reach", axis, value: Math.acos(Math.max(-1, opposition)) * 180 / Math.PI,

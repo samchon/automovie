@@ -152,11 +152,7 @@ export function deriveHumanTongueRig(
       const [flexion, abduction, twist, x, y, sz] = row.values;
       const slide: AutoMovieVector3Tuple = humanSkeletonMathRotate(
         slideFrame(p),
-        [
-          (x * scale) / 1000,
-          (y * scale) / 1000,
-          (side * sz * scale) / 1000,
-        ],
+        [(x * scale) / 1000, (y * scale) / 1000, (side * sz * scale) / 1000],
       );
       motions.push({
         field: row.field,
@@ -283,4 +279,3 @@ export function deriveHumanTongueRig(
     weigh: prepareHumanTongueWeights(tongue.back, length, sections, law),
   };
 }
-

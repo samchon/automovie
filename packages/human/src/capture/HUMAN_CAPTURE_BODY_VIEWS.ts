@@ -12,10 +12,26 @@ export const HUMAN_CAPTURE_BODY_VIEWS: readonly IHumanCaptureBodyView[] = [
   { name: "back", direction: [0, 0, -1], up: [0, 1, 0] },
   { name: "right", direction: [-1, 0, 0], up: [0, 1, 0] },
   { name: "left", direction: [1, 0, 0], up: [0, 1, 0] },
-  { name: "front-right", direction: [-Math.SQRT1_2, 0, Math.SQRT1_2], up: [0, 1, 0] },
-  { name: "back-right", direction: [-Math.SQRT1_2, 0, -Math.SQRT1_2], up: [0, 1, 0] },
-  { name: "back-left", direction: [Math.SQRT1_2, 0, -Math.SQRT1_2], up: [0, 1, 0] },
-  { name: "front-left", direction: [Math.SQRT1_2, 0, Math.SQRT1_2], up: [0, 1, 0] },
+  {
+    name: "front-right",
+    direction: [-Math.SQRT1_2, 0, Math.SQRT1_2],
+    up: [0, 1, 0],
+  },
+  {
+    name: "back-right",
+    direction: [-Math.SQRT1_2, 0, -Math.SQRT1_2],
+    up: [0, 1, 0],
+  },
+  {
+    name: "back-left",
+    direction: [Math.SQRT1_2, 0, -Math.SQRT1_2],
+    up: [0, 1, 0],
+  },
+  {
+    name: "front-left",
+    direction: [Math.SQRT1_2, 0, Math.SQRT1_2],
+    up: [0, 1, 0],
+  },
   { name: "above", direction: [0, 1, 0], up: [0, 0, -1] },
   { name: "below", direction: [0, -1, 0], up: [0, 0, 1] },
 ];

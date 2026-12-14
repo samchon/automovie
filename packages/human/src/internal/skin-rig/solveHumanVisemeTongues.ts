@@ -91,7 +91,12 @@ export function solveHumanVisemeTongues(input: {
           parent.position[1]! + offset[1],
           parent.position[2]! + offset[2],
         ],
-        rotation: humanSkeletonMathMultiply(parent.rotation, [r.x, r.y, r.z, r.w]),
+        rotation: humanSkeletonMathMultiply(parent.rotation, [
+          r.x,
+          r.y,
+          r.z,
+          r.w,
+        ]),
       });
     });
     return frames;
@@ -105,7 +110,11 @@ export function solveHumanVisemeTongues(input: {
     IHumanVisemeTongueContact["point"],
     IAutoMovieHumanSkinWeightBinding
   > = {
-    tip: truncateAndNormalizeWeights(rig.weigh(points.tip), "jaw", swapSkinJointSide),
+    tip: truncateAndNormalizeWeights(
+      rig.weigh(points.tip),
+      "jaw",
+      swapSkinJointSide,
+    ),
     dorsum: truncateAndNormalizeWeights(
       rig.weigh(points.dorsum),
       "jaw",
@@ -114,7 +123,9 @@ export function solveHumanVisemeTongues(input: {
   };
 
   const solved: IHumanVisemeTongue[] = [];
-  for (const [viseme, contact] of Object.entries(HUMAN_VISEME_TONGUE_CONTACTS) as [
+  for (const [viseme, contact] of Object.entries(
+    HUMAN_VISEME_TONGUE_CONTACTS,
+  ) as [
     AutoMovieViseme,
     IHumanVisemeTongueContact,
   ][]) {
@@ -155,7 +166,12 @@ export function solveHumanVisemeTongues(input: {
         if (binding.weights[k] === 0) return [0, 0, 0];
         const from: IFrame = rest.get(joint)!;
         return humanSkeletonMathRotate(
-          [-from.rotation[0], -from.rotation[1], -from.rotation[2], from.rotation[3]],
+          [
+            -from.rotation[0],
+            -from.rotation[1],
+            -from.rotation[2],
+            from.rotation[3],
+          ],
           [
             moved[0] - from.position[0]!,
             moved[1] - from.position[1]!,
@@ -165,7 +181,10 @@ export function solveHumanVisemeTongues(input: {
       },
     );
     function reach(values: readonly number[]): AutoMovieVector3Tuple {
-      const frames: Map<AutoMovieSkinJoint, IFrame> = place(jaw, read(pose(values)));
+      const frames: Map<AutoMovieSkinJoint, IFrame> = place(
+        jaw,
+        read(pose(values)),
+      );
       const out: AutoMovieVector3Tuple = [0, 0, 0];
       binding.joints.forEach((joint: AutoMovieSkinJoint, k: number): void => {
         const w: number = binding.weights[k]!;
@@ -233,20 +252,27 @@ function solveSignedControls(
     for (const step of [STEP, -STEP]) {
       const sample: number[] = [...origin];
       sample[k] = step;
-      derivatives.push(f(sample).map(
-        (v: number, i: number): number => (v - residual[i]!) / STEP,
-      ));
+      derivatives.push(
+        f(sample).map(
+          (v: number, i: number): number => (v - residual[i]!) / STEP,
+        ),
+      );
     }
   for (let mask: number = 0; mask < AutoMovieCoreMath.pow(2, n); ++mask) {
     const sign: number[] = Array.from(
-      { length: n }, (_: unknown, k: number): number => mask & (1 << k) ? -1 : 1,
+      { length: n },
+      (_: unknown, k: number): number => mask & (1 << k) ? -1 : 1,
     );
     function signed(x: readonly number[]): number[] {
       return x.map((value: number, k: number): number => sign[k]! * value);
     }
     const [values, cost]: [number[], number] = levenbergMarquardt(
-      origin, residual, initial,
-      sign.map((s: number, k: number): number[] => derivatives[2 * k + Number(s < 0)]!),
+      origin,
+      residual,
+      initial,
+      sign.map(
+        (s: number, k: number): number[] => derivatives[2 * k + Number(s < 0)]!,
+      ),
       (x: readonly number[]): number[] => f(signed(x)),
     );
     if (cost < best) {
@@ -292,11 +318,16 @@ function levenbergMarquardt(
       const ru: number[] = up[k] === x[k] ? r : f(up);
       const rd: number[] = down[k] === x[k] ? r : f(down);
       const span: number = up[k]! - down[k]!;
-      columns.push(ru.map((v: number, i: number): number => (v - rd[i]!) / span));
+      columns.push(
+        ru.map((v: number, i: number): number => (v - rd[i]!) / span),
+      );
     }
     const a: number[][] = columns.map((ci: number[]): number[] =>
       columns.map((cj: number[]): number =>
-        ci.reduce((s: number, v: number, i: number): number => s + v * cj[i]!, 0),
+        ci.reduce(
+          (s: number, v: number, i: number): number => s + v * cj[i]!,
+          0,
+        ),
       ),
     );
     const g: number[] = columns.map((ci: number[]): number =>
@@ -316,11 +347,15 @@ function levenbergMarquardt(
     for (;;) {
       const step: number[] = solve(
         a.map((row: number[], i: number): number[] =>
-          row.map((v: number, j: number): number => (i === j ? v * (1 + lambda) : v)),
+          row.map((v: number, j: number): number => (i === j
+            ? v * (1 + lambda)
+            : v)),
         ),
         g.map((v: number): number => -v),
       );
-      const next: number[] = x.map((v: number, k: number): number => clamp(v + step[k]!));
+      const next: number[] = x.map((v: number, k: number): number =>
+        clamp(v + step[k]!),
+      );
       if (next.every((v: number, k: number): boolean => v === x[k])) return [x, c];
       const rn: number[] = f(next);
       const cn: number = squaredCost(rn);
@@ -350,7 +385,10 @@ const STEP: number = 1e-4;
 /** Solve `a x = b` by Gaussian elimination with partial pivoting. */
 function solve(a: number[][], b: number[]): number[] {
   const n: number = b.length;
-  const m: number[][] = a.map((row: number[], i: number): number[] => [...row, b[i]!]);
+  const m: number[][] = a.map((row: number[], i: number): number[] => [
+    ...row,
+    b[i]!,
+  ]);
   for (let col: number = 0; col < n; ++col) {
     let pivot: number = col;
     for (let row: number = col + 1; row < n; ++row)

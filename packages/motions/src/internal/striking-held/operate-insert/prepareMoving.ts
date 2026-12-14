@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -84,15 +81,14 @@ export function prepareMoving(
   const peakHand: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
     peakDepth > 1e-9 ? handAt(entry, peakRatio) : startHand;
   const turn: (u: number) => IAutoMovieQuaternion =
-    AutoMovieCoreQuaternion.prepareSlerp(
-      startHand.rotation,
-      peakHand.rotation,
-    );
+    AutoMovieCoreQuaternion.prepareSlerp(startHand.rotation, peakHand.rotation);
   function placedStatic(ratio: number): IPrepareMovingPlaced {
     const d: number = depthOf(ratio);
     const u: number =
       peakDepth > 1e-9 ? Math.min(1, Math.max(0, d / peakDepth)) : 0;
-    const rotation: IAutoMovieQuaternion = u === 0 ? startHand.rotation : turn(u);
+    const rotation: IAutoMovieQuaternion = u === 0
+      ? startHand.rotation
+      : turn(u);
     const tipAt: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       socket.point,
       AutoMovieCoreVector3.scale(inward, d),

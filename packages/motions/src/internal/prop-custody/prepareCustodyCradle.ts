@@ -100,10 +100,11 @@ export function prepareCustodyCradle<Instant extends string>(
     yaw,
     FORWARD,
   );
-  const toward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-    yaw,
-    { x: side === "left" ? 1 : -1, y: 0, z: 0 },
-  );
+  const toward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(yaw, {
+    x: side === "left" ? 1 : -1,
+    y: 0,
+    z: 0,
+  });
   const { elbow, wrist } = prepareHoldInfantCrook(body, side, "cradle")(
     shoulder,
     forward,
@@ -256,10 +257,7 @@ function prepareApproach(
     wrist.worldPosition,
     goal.point,
   );
-  const bend = AutoMovieCoreVector3.prepareLerp(
-    elbow.worldPosition,
-    goal.bend,
-  );
+  const bend = AutoMovieCoreVector3.prepareLerp(elbow.worldPosition, goal.bend);
   const rotation = AutoMovieCoreQuaternion.prepareSlerp(
     wrist.worldRotation,
     goal.rotation,

@@ -1,7 +1,7 @@
 import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 
-import { humanMouthVestibuleWall } from "../head/mouth/humanMouthVestibuleWall";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
+import { humanMouthVestibuleWall } from "../head/mouth/humanMouthVestibuleWall";
 import { smoothstep5 } from "./smoothstep5";
 
 /**

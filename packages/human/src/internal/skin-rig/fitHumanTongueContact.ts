@@ -5,8 +5,8 @@ import type {
   IAutoMovieSignedMeshQueryHit,
 } from "@automovie/interface";
 
-import { HUMAN_MOUTH_CLOSED } from "../head/mouth/HUMAN_MOUTH_CLOSED";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
+import { HUMAN_MOUTH_CLOSED } from "../head/mouth/HUMAN_MOUTH_CLOSED";
 import type { IHumanTongueContactFit } from "./IHumanTongueContactFit";
 import { smoothstep5 } from "./smoothstep5";
 
@@ -40,7 +40,9 @@ export function fitHumanTongueContact(input: IHumanTongueContactFit): IAutoMovie
   const advance: number = target[0] - carried[nearest]!;
   const lift: number = target[1] - carried[nearest + 1]!;
   const clearance: number = HUMAN_MOUTH_CLOSED / 1000;
-  const transition: number = Math.sqrt(clearance * HUMAN_MOUTH_PRIOR_MUCOSA / 1000);
+  const transition: number = Math.sqrt(
+    clearance * HUMAN_MOUTH_PRIOR_MUCOSA / 1000,
+  );
   let crest: number = -Infinity;
   if (input.teeth !== undefined && advance > 0)
     for (let i: number = 0; i < input.teeth.length; i += 3)
@@ -124,17 +126,25 @@ export function fitHumanTongueContact(input: IHumanTongueContactFit): IAutoMovie
       p[1] = carried[i + 1]! + heightFraction * (p[1] - carried[i + 1]!);
       if (!admissible(p)) throw new Error(`Obstructed tongue gesture for ${input.name} at vertex ${v}`);
     }
-    back(v, [p[0] - posed[i]!, p[1] - posed[i + 1]!, p[2] - posed[i + 2]!], solved);
+    back(
+      v,
+      [p[0] - posed[i]!, p[1] - posed[i + 1]!, p[2] - posed[i + 2]!],
+      solved,
+    );
     for (let k: number = 0; k < 3; ++k) {
       shift[i + k] = solved[k]! + (input.original?.positions[i + k] ?? 0);
       posed[i + k] = p[k]!;
     }
   }
-  const { positions, normals }: ReturnType<IHumanTongueContactFit["shape"]> = input.shape(shift, input.vertices, {
-    at: (v: number, out: number[]): void => {
-      for (let k: number = 0; k < 3; ++k) out[k] = posed[3 * v + k]!;
+  const { positions, normals }: ReturnType<IHumanTongueContactFit["shape"]> = input.shape(
+    shift,
+    input.vertices,
+    {
+      at: (v: number, out: number[]): void => {
+        for (let k: number = 0; k < 3; ++k) out[k] = posed[3 * v + k]!;
+      },
+      back,
     },
-    back,
-  });
+  );
   return { name: input.name, positions, normals };
 }

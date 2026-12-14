@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreCurve,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+import { AutoMovieCoreCurve, AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,

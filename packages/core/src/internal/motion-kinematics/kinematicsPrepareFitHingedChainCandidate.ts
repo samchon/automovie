@@ -391,10 +391,7 @@ export function kinematicsPrepareFitHingedChainCandidate(
       (strain !== undefined && referencePose === undefined);
     const turnedUpper: IAutoMovieQuaternion | undefined =
       needsMid || needsAbove
-        ? AutoMovieCoreQuaternion.multiply(
-            prepared.upper.worldRotation,
-            upper,
-          )
+        ? AutoMovieCoreQuaternion.multiply(prepared.upper.worldRotation, upper)
         : undefined;
     const above: IAutoMovieQuaternion | undefined = needsAbove
       ? AutoMovieCoreQuaternion.multiply(turnedUpper!, prepared.lowerRotation)

@@ -262,9 +262,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
   let rootPosition: IAutoMovieVector3 = position;
   let velocity: IAutoMovieVector3 = Object.freeze({ ...props.velocity });
   const first: IAutoMovieSoftBodyBoundarySample = makeBoundary(0, position);
-  const run: AutoMovieCoreSoftBody.ISoftBodyBoundaryIntegration = begin(
-    first,
-  );
+  const run: AutoMovieCoreSoftBody.ISoftBodyBoundaryIntegration = begin(first);
   const initial: IAutoMovieSoftBodyState = run.read();
   for (let particle: number = 0; particle < domain.mass.length; ++particle) {
     const offset: number = particle * 3;

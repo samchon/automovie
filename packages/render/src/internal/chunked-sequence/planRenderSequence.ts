@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreEditorial,
-  AutoMovieCorePlayback,
-} from "@automovie/core";
+import { AutoMovieCoreEditorial, AutoMovieCorePlayback } from "@automovie/core";
 import type {
   IAutoMoviePlanSequenceRenderProps,
   IAutoMoviePlaybackEditorialMarker,
@@ -34,10 +31,7 @@ export function planRenderSequence(
     );
 
   const playback: IAutoMoviePreparePlaybackTimeline.IResult =
-    AutoMovieCorePlayback.preparePlaybackTimeline(
-      props.sequence,
-      props.shots,
-    );
+    AutoMovieCorePlayback.preparePlaybackTimeline(props.sequence, props.shots);
   const timeline: IAutoMoviePlaybackTimeline = playback.timeline;
   const times: number[] = buildEncodedFrameTimes(
     props.spec.frameFormat.fps,

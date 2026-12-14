@@ -129,9 +129,7 @@ export function prepareKeepHumanClearanceRestore(
           short: worst.short,
           reason: "gradient",
         };
-      const away: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-        gradient,
-      );
+      const away: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(gradient);
       const placed: IHumanChainPlaced = worst.chain.place(now);
       const centre: IAutoMovieVector3 = worst.segments[0]!.pose.position;
       work?.({

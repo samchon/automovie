@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionEvent,
@@ -219,7 +216,9 @@ export function prepareBaseballPosition(
       {
         phases,
         side: throwing,
-        stages: [{ type: "goal", goal: bareGoal, start: decisive, end: "relax" }],
+        stages: [
+          { type: "goal", goal: bareGoal, start: decisive, end: "relax" },
+        ],
         start: "set",
         ...(returnsUpright ? { back: "end" as const } : {}),
         shape: catcher ? "fist" : "flat",

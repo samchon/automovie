@@ -87,14 +87,8 @@ export function humanWebColumnsOf(
     const O: AutoMovieVector3Tuple = placed.value.axis;
     function angle(p: AutoMovieVector3Tuple): number {
       return Math.atan2(
-        AutoMovieCoreSolidVector.dot(
-          AutoMovieCoreSolidVector.sub(p, O),
-          f.v,
-        ),
-        AutoMovieCoreSolidVector.dot(
-          AutoMovieCoreSolidVector.sub(p, O),
-          f.u,
-        ),
+        AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(p, O), f.v),
+        AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(p, O), f.u),
       );
     }
 
@@ -343,10 +337,7 @@ export function humanWebColumnsOf(
       if (end.warnings !== undefined) warnings.push(...end.warnings);
       if (!end.success) return { ...end, warnings };
       const q: AutoMovieVector3Tuple = end.value.point;
-      const run: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
-        q,
-        web.S,
-      );
+      const run: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(q, web.S);
       const flat: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
         run,
         AutoMovieCoreSolidVector.scale(

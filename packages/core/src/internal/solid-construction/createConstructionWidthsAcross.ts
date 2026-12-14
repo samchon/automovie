@@ -17,10 +17,7 @@ export function createConstructionWidthsAcross(j: IAutoMovieSolidSurface.IJet, t
   const n: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(j.u, j.v);
   const ln: number = AutoMovieCoreSolidVector.norm(n);
   if (ln <= 0) return 0;
-  const unit: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
-    n,
-    1 / ln,
-  );
+  const unit: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(n, 1 / ln);
   const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
     unit,
     tangent,

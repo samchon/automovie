@@ -6,13 +6,13 @@ import type {
 import { HUMAN_MOUTH_LINING_OWNERS } from "../skin-rig/HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanThinPlateSpline } from "../thin-plate-spline/IHumanThinPlateSpline";
 import { prepareHumanThinPlateSpline } from "../thin-plate-spline/prepareHumanThinPlateSpline";
-import { bindHumanFaceUnits } from "./bindHumanFaceUnits";
-import { decodeHumanFaceUnits } from "./decodeHumanFaceUnits";
 import { HUMAN_FACE_UNITS_HM08 } from "./HUMAN_FACE_UNITS_HM08";
 import type { IHumanFaceUnits } from "./IHumanFaceUnits";
 import type { IHumanFaceUnitsBinding } from "./IHumanFaceUnitsBinding";
 import type { IHumanFaceUnitsRegion } from "./IHumanFaceUnitsRegion";
 import type { IHumanFaceUnitsSubdivision } from "./IHumanFaceUnitsSubdivision";
+import { bindHumanFaceUnits } from "./bindHumanFaceUnits";
+import { decodeHumanFaceUnits } from "./decodeHumanFaceUnits";
 import { subdivideHumanFaceUnits } from "./subdivideHumanFaceUnits";
 
 /**
@@ -201,11 +201,7 @@ export function prepareHumanFaceUnitRegion(input: {
       y <= l.subnasale[1]! / 1000
     ) {
       const side: number =
-        rim !== 0
-          ? rim
-          : 1000 * y >= input.lipContact(1000 * z)
-            ? 1
-            : -1;
+        rim !== 0 ? rim : 1000 * y >= input.lipContact(1000 * z) ? 1 : -1;
       c |= side > 0 ? 1 : 3;
     }
     const eye: 1 | -1 = z >= 0 ? 1 : -1;

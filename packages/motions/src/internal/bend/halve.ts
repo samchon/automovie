@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreMath,
-} from "@automovie/core";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreMath } from "@automovie/core";
 
 /**
  * The least value in a range at which a monotone condition stops holding: the

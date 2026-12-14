@@ -102,7 +102,11 @@ export function prepareValidateHelperPoses(
   };
 }
 
-const AXES: readonly AutoMovieClinicalAxis[] = ["flexion", "abduction", "twist"];
+const AXES: readonly AutoMovieClinicalAxis[] = [
+  "flexion",
+  "abduction",
+  "twist",
+];
 
 function checkAngle(
   pose: IAutoMovieHelperPose,

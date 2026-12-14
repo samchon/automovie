@@ -52,10 +52,7 @@ export function humanLandmarkSurfaceCreate(centre: HumanLandmarkSurfaceV, landma
     (k: number): number => centre[k]! - AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(centre, mean), n) * n[k]!,
   ) as [number, number, number];
   function polar(p: HumanLandmarkSurfaceV): IHumanLandmarkSurfacePolar {
-    const q: [number, number, number] = AutoMovieCoreSolidVector.sub(
-      p,
-      origin,
-    );
+    const q: [number, number, number] = AutoMovieCoreSolidVector.sub(p, origin);
     return {
       theta: wrap(
         Math.atan2(

@@ -164,10 +164,7 @@ export function preparePickUpDigitTrajectory(
           rest.worldPosition,
           AutoMovieCoreQuaternion.rotateVector(
             rotation,
-            AutoMovieCoreVector3.subtract(
-              collider.frame.position,
-              wrist.point,
-            ),
+            AutoMovieCoreVector3.subtract(collider.frame.position, wrist.point),
           ),
         ),
         rotation: AutoMovieCoreQuaternion.multiply(

@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanOralAnatomy } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanOralAnatomy,
+} from "@automovie/interface";
 
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import type { IHumanJawRig } from "./IHumanJawRig";
@@ -80,7 +83,11 @@ export function prepareHumanLipOpening(
       if (d > 1e-4 && d < cornerStep) cornerStep = d;
     }
   }
-  const transition: number = Math.min(width, HUMAN_MOUTH_PRIOR_MUCOSA, cornerStep);
+  const transition: number = Math.min(
+    width,
+    HUMAN_MOUTH_PRIOR_MUCOSA,
+    cornerStep,
+  );
   const samples: Map<number, ISample> = new Map();
   const rear: number = mouth.front - width;
   const low: number = mouth.menton[1];
@@ -107,7 +114,9 @@ export function prepareHumanLipOpening(
     const end: number = upper ? high - contact : contact - low;
     const offset: number = Math.abs(h);
     if (offset >= end) continue;
-    const extent: number = offset <= height ? 0 : (offset - height) / (end - height);
+    const extent: number = offset <= height
+      ? 0
+      : (offset - height) / (end - height);
     const distance: number = Math.max(0, width - lateralDistance);
     const u: number = distance / transition;
     const t: number = u >= 1

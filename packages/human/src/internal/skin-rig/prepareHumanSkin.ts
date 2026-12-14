@@ -66,8 +66,8 @@ import { deriveHumanVisemeJaws } from "./deriveHumanVisemeJaws";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
 import { groupCoincidentHumanSkinVertices } from "./groupCoincidentHumanSkinVertices";
 import { humanVisemeJoints } from "./humanVisemeJoints";
-import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
 import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
+import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
 import { prepareHumanLipContact } from "./prepareHumanLipContact";
 import { prepareHumanPhysicalVertices } from "./prepareHumanPhysicalVertices";
 import { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
@@ -177,7 +177,9 @@ export function prepareHumanSkin(
 
   // Body helper rays above read only indexed triangles. All following
   // fields address the vertices of the surviving surface.
-  const mesh: IAutoMovieConstructionRealization.IMesh = copyHumanSkinSurface(source);
+  const mesh: IAutoMovieConstructionRealization.IMesh = copyHumanSkinSurface(
+    source,
+  );
   const vertexCount: number = mesh.positions.length / 3;
   const ownerCount: number = mesh.owners.length;
 
@@ -510,14 +512,16 @@ export function prepareHumanSkin(
   // channels' turn the jaw joint, and their targets keep what the turn leaves.
   const shape: ReturnType<typeof prepareHumanSkinTargetShape> =
     prepareHumanSkinTargetShape({ positions, normals, indices });
-  const followers: IHumanFaceUnitsFollowers | null = liningField ? null : followHumanMouthRims({
-    positions,
-    indices,
-    coincident: nano,
-    lining: region.lining,
-    rims: region.rims,
-    mouth,
-  });
+  const followers: IHumanFaceUnitsFollowers | null = liningField
+    ? null
+    : followHumanMouthRims({
+        positions,
+        indices,
+        coincident: nano,
+        lining: region.lining,
+        rims: region.rims,
+        mouth,
+      });
   const carried: IAutoMovieMeshMorphTarget[] = prepareHumanFaceUnitTargets({
     region,
     followers,
@@ -630,7 +634,10 @@ export function prepareHumanSkin(
       twist: channel.twist,
     }),
   );
-  expressionJoints.push(...tongue.expressionJoints, ...(lids?.expressionJoints ?? []));
+  expressionJoints.push(
+    ...tongue.expressionJoints,
+    ...(lids?.expressionJoints ?? []),
+  );
   lap("faceUnits");
 
   // The upper teeth and gum follow the skull. The lower arch follows the

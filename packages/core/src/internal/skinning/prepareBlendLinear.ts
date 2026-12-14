@@ -2,9 +2,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { rotateVector } from "../rotation/quaternion";
 import type { IInfluence } from "./IInfluence";
-import { stretchJointPoint } from "./stretchJointPoint";
 import type { IJointTransform } from "./IJointTransform";
 import type { VertexBlend } from "./VertexBlend";
+import { stretchJointPoint } from "./stretchJointPoint";
 
 export function prepareBlendLinear(
   vertices: readonly (readonly IInfluence[])[],

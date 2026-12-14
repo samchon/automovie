@@ -276,9 +276,7 @@ export function resolveHumanF1NativeRoot(
     )
       throw new Error("original seed window must be ordered");
     const before: IAutoMovieLoftViewFullSource.IReader =
-      humanCalibratedValue(
-        AutoMovieCoreLoftViewFullSource.create(beforePart),
-      );
+      humanCalibratedValue(AutoMovieCoreLoftViewFullSource.create(beforePart));
     const after: IAutoMovieLoftViewFullSource.IReader = humanCalibratedValue(
       AutoMovieCoreLoftViewFullSource.create(afterPart),
     );

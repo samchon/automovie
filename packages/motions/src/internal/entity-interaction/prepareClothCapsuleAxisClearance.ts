@@ -49,10 +49,7 @@ export function prepareClothCapsuleAxisClearance(
       256 * Number.EPSILON * scale,
       Number.MIN_VALUE,
     );
-    const reach: number = AutoMovieCoreMath.adjacentFloat64(
-      radius + pad,
-      true,
-    );
+    const reach: number = AutoMovieCoreMath.adjacentFloat64(radius + pad, true);
     const center: IAutoMovieVector3 = AutoMovieCoreVector3.add(origin, pivot);
     const extent: IAutoMovieVector3 = { x: reach, y: reach, z: reach };
     return {

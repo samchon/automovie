@@ -49,11 +49,7 @@ export function boltLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDrawn
     id: "boltSlide",
     kind: "slider",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(
-        -LONG_GUN_LOCK_ESTIMATES.bolt.reach,
-        0,
-        knob,
-      ),
+      AutoMovieCoreVector3.create(-LONG_GUN_LOCK_ESTIMATES.bolt.reach, 0, knob),
       AutoMovieCoreVector3.create(0, 1, 0),
       AutoMovieCoreVector3.create(0, 0, -1),
     ),

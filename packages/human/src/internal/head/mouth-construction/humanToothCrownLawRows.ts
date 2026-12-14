@@ -24,7 +24,9 @@ export function humanToothCrownLawRows(law: IHumanMouthCrownLaw): [number, numbe
       law.lingual[i]!,
     ]),
   ];
-  const after: number = rows.findIndex((row: [number, number, number, number]): boolean => row[0] >= law.contact);
+  const after: number = rows.findIndex(
+    (row: [number, number, number, number]): boolean => row[0] >= law.contact,
+  );
   if (after < 1) throw new Error(`crown law's contact ${law.contact} lies outside its sections`);
   const [s0, , l0, g0] = rows[after - 1]!;
   const [s1, , l1, g1] = rows[after]!;
@@ -52,6 +54,8 @@ export function humanToothCrownLawRows(law: IHumanMouthCrownLaw): [number, numbe
       ];
     });
   rows.push(...taper);
-  rows.sort((a: [number, number, number, number], b: [number, number, number, number]): number => a[0] - b[0]);
+  rows.sort(
+    (a: [number, number, number, number], b: [number, number, number, number]): number => a[0] - b[0],
+  );
   return rows;
 }

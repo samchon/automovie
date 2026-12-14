@@ -64,11 +64,14 @@ export function humanCaptureSeatedKnees(
       new THREE.Quaternion().copy(hip.worldRotation).invert(),
     );
     function distance(abduction: number): number {
-      const placed: IAutoMovieResolvedBone = read(resolve({
-        skeleton: prepared.skeleton.id,
-        root: null,
-        joints: [captureJointPose(thigh, flexion, abduction, 0)],
-      }), thigh);
+      const placed: IAutoMovieResolvedBone = read(
+        resolve({
+          skeleton: prepared.skeleton.id,
+          root: null,
+          joints: [captureJointPose(thigh, flexion, abduction, 0)],
+        }),
+        thigh,
+      );
       const lateral: number = placed.worldPosition.z +
         local.clone().applyQuaternion(placed.worldRotation).z;
       return sign * (lateral - centre);
@@ -76,7 +79,10 @@ export function humanCaptureSeatedKnees(
     const medial: number = limit(thigh, "abduction", "min");
     const lateral: number = limit(thigh, "abduction", "max");
     const angle: number = AutoMovieCoreMath.bracketedRoot(
-      distance, medial, lateral, AutoMovieCoreRomTolerance,
+      distance,
+      medial,
+      lateral,
+      AutoMovieCoreRomTolerance,
     );
     joints.push(
       captureJointPose(thigh, flexion, angle, 0),

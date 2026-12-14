@@ -74,7 +74,8 @@ export function humanToothCrown(
   // contacts' width is the widest, so its slope there is zero.
   const neck: number = 1 + HUMAN_MOUTH_ROUNDED_END.length;
   const widest: number = crown.held.reduce(
-    (best: number, row: [number, number, number, number], i: number): number => row[1] > crown.held[best]![1] ? i : best,
+    (best: number, row: [number, number, number, number], i: number): number =>
+      row[1] > crown.held[best]![1] ? i : best,
     0,
   );
   function outline(

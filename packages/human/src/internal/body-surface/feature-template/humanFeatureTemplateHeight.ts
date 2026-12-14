@@ -30,7 +30,10 @@ export function humanFeatureTemplateHeight(template: AutoMovieHumanFeatureTempla
   const b: number = half(template, y);
   if (template.through !== undefined) return template.height * profile(template, Math.abs(y) / b) * reach(template, x);
   const n: number = template.squareness ?? 2;
-  const r: number = AutoMovieCoreMath.pow(AutoMovieCoreMath.pow(Math.abs(x / template.extent.along), n) + AutoMovieCoreMath.pow(Math.abs(y / b), n), 1 / n);
+  const r: number = AutoMovieCoreMath.pow(
+    AutoMovieCoreMath.pow(Math.abs(x / template.extent.along), n) + AutoMovieCoreMath.pow(Math.abs(y / b), n),
+    1 / n,
+  );
   return template.height * profile(template, r);
 }
 

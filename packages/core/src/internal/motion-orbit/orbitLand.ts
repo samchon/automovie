@@ -251,10 +251,7 @@ export function orbitLand(
             AutoMovieCoreVector3.add(
               b1,
               AutoMovieCoreVector3.scale(
-                AutoMovieCoreVector3.add(
-                  b3,
-                  AutoMovieCoreVector3.scale(b4, u),
-                ),
+                AutoMovieCoreVector3.add(b3, AutoMovieCoreVector3.scale(b4, u)),
                 u2,
               ),
             ),

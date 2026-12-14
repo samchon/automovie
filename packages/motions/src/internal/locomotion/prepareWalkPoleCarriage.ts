@@ -124,9 +124,7 @@ export function prepareWalkPoleCarriage(
     );
     const shoulders: IWalkPoleCarriageHold["shoulders"] = {
       left: local(bones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition),
-      right: local(
-        bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition,
-      ),
+      right: local(bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition),
     };
 
     // The lower hand ahead of the trunk's middle, as far across as its

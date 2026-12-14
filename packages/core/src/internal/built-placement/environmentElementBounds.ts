@@ -12,7 +12,5 @@ export function environmentElementBounds(
 ): IAutoMovieSubjectBox | null {
   const parts: IAutoMovieSubjectBox[] | null =
     environmentElementPartBounds(environment, elementId);
-  return parts === null
-    ? null
-    : AutoMovieCoreFraming.unionSubjectBoxes(parts);
+  return parts === null ? null : AutoMovieCoreFraming.unionSubjectBoxes(parts);
 }

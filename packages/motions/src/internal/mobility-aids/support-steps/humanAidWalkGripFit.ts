@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreKinematics,
-  AutoMovieCorePhysics,
-} from "@automovie/core";
+import { AutoMovieCoreKinematics, AutoMovieCorePhysics } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -100,9 +97,7 @@ export function humanAidWalkGripFit(
     const palmPoint: ReturnType<
       typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
     > =
-      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
-        palm,
-      );
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(palm);
     const prepareDistance: ShapeDistance =
       AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(solid);
     const walk: readonly IWalk[] = stations.map(

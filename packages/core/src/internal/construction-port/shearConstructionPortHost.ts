@@ -106,9 +106,6 @@ export function shearConstructionPortHost(
       point[0] + offset(point[1])[0],
       point[1],
     ],
-    fromHost: (u: number, v: number): [number, number] => [
-      u - offset(v)[0],
-      v,
-    ],
+    fromHost: (u: number, v: number): [number, number] => [u - offset(v)[0], v],
   };
 }

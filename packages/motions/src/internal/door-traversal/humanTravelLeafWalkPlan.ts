@@ -167,9 +167,7 @@ export function humanTravelLeafWalkPlan(
     type: "toward",
     toward: hinge,
     turn: turned(
-      AutoMovieCoreVector3.heading(
-        AutoMovieCoreVector3.subtract(hinge, start),
-      ),
+      AutoMovieCoreVector3.heading(AutoMovieCoreVector3.subtract(hinge, start)),
       entry.posture.yaw,
     ),
   };
@@ -315,10 +313,7 @@ export function humanTravelLeafWalkPlan(
       ),
     );
   const nextReading: (t: number) => number =
-    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
-      rests + 1,
-      (i) => times[i]!,
-    );
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(rests + 1, (i) => times[i]!);
   function wanted(t: number): number {
     if (t >= last.time)
       return Math.min(walked.end, ideal[rests]! + (t - last.time));

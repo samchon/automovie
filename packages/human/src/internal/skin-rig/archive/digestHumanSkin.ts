@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreText,
-} from "@automovie/core";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreText } from "@automovie/core";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieHumanSegmentFrame,

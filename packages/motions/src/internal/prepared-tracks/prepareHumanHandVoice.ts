@@ -523,9 +523,7 @@ function prepareHand(
     if (placed.warnings !== undefined) warnings.push(...placed.warnings);
     const frame: IAutoMovieRigidTransform = placed.value;
     const bend: IAutoMovieVector3 =
-      AutoMovieCoreRigidTransform.prepareLocalPoint(frame)(
-        lower.worldPosition,
-      );
+      AutoMovieCoreRigidTransform.prepareLocalPoint(frame)(lower.worldPosition);
     const goals: Digits = {};
     const axes: IKey["axes"] = {};
     active = active.filter((item: IPreparedStroke): boolean => time <= item.end);

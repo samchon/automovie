@@ -32,10 +32,7 @@ export function prepareWardrobeFootOutboard(
   const read = preparePoseBones(body, requested);
   const lateral = AutoMovieCoreRigidTransform.prepareRelative({
     position: shoulder,
-    rotation: AutoMovieCoreMath.rotationBetween(
-      { x: 1, y: 0, z: 0 },
-      outward,
-    ),
+    rotation: AutoMovieCoreMath.rotationBetween({ x: 1, y: 0, z: 0 }, outward),
   });
   const segments = body.colliders.segments.filter(
     (segment) => segment.bone === thigh || segment.bone === shank,

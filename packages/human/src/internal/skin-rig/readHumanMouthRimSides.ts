@@ -47,8 +47,7 @@ export function readHumanMouthRimSides(
       const phase: number = coordinates[3 * b + 2]! - coordinates[3 * a + 2]!;
       const side: number = Math.sign(phase - turn * Math.round(phase / turn));
       if (crease) next.set(a, b);
-      for (const v of [a, b])
-        if (sides[v] !== 1) sides[v] = side;
+      for (const v of [a, b]) if (sides[v] !== 1) sides[v] = side;
     } else if (count === 2) {
       const host: number = indices[t + outer]!;
       if (lining[coordinates[3 * host]!]) continue;

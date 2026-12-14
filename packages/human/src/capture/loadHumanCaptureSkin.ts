@@ -31,7 +31,11 @@ export async function loadHumanCaptureSkin(
   }
   phase("hash");
   const hashStart: number = performance.now();
-  const identity: string = AutoMovieHumanPreparedSkin.identity(mesh, frames, options);
+  const identity: string = AutoMovieHumanPreparedSkin.identity(
+    mesh,
+    frames,
+    options,
+  );
   const hashMs: number = performance.now() - hashStart;
   const url: string = `/__automovie/human-skin/v${AutoMovieHumanPreparedSkin.version}/${identity.slice(7)}`;
   let prepareCalls: number = 0;
@@ -86,7 +90,9 @@ export async function loadHumanCaptureSkin(
   const begin: number = performance.now();
   ++prepareCalls;
   const prepared: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(
-    mesh, frames, options,
+    mesh,
+    frames,
+    options,
   );
   prepareMs = performance.now() - begin;
   if (writable) {
@@ -101,7 +107,10 @@ export async function loadHumanCaptureSkin(
       payloadDigest = payloadHash(encoded);
       bytes = archive.size;
       phase("upload");
-      const saved: Response = await fetch(url, { method: "PUT", body: archive });
+      const saved: Response = await fetch(url, {
+        method: "PUT",
+        body: archive,
+      });
       if (!saved.ok) throw new Error(`HTTP ${saved.status}`);
       status = status === "unavailable" ? "stored" : `replaced: ${status}`;
     } catch (error) {

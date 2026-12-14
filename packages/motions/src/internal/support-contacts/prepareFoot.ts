@@ -23,10 +23,7 @@ export function prepareFoot(
   const world: IAutoMovieVector3 =
     outward === undefined
       ? { x: 0, y: -1, z: 0 }
-      : AutoMovieCoreVector3.scale(
-          AutoMovieCoreVector3.normalize(outward),
-          -1,
-        );
+      : AutoMovieCoreVector3.scale(AutoMovieCoreVector3.normalize(outward), -1);
   return ({ point, floor, axes }) => ({
     target: {
       bone: toes,

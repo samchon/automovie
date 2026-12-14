@@ -67,10 +67,10 @@ export function auditDecodedFrames(
     throw new Error(
       "Decoded video is missing its time base or commissioned frames",
     );
-  const step: number | null = AutoMovieCoreFrameClock.ticksPerFrame(
-    timeBase,
-    [fps, 1],
-  );
+  const step: number | null = AutoMovieCoreFrameClock.ticksPerFrame(timeBase, [
+    fps,
+    1,
+  ]);
   frames.forEach((frame: IAutoMovieDecodedFrame, index: number): void => {
     if (
       step === null ||

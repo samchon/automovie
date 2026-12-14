@@ -40,11 +40,7 @@ export function admitPerformShotSurfaces(
   out: IAutoMovieViolationCollector,
   cameras?: IAdmitPerformShotSurfacesCameras,
 ): Pick<IAutoMovieShot, "practicalSurfaces" | "surfaceGraphics" | "fonts"> {
-  AutoMovieCoreTypography.validateFontSources(
-    props.fonts,
-    "$input.fonts",
-    out,
-  );
+  AutoMovieCoreTypography.validateFontSources(props.fonts, "$input.fonts", out);
   appendPracticalSurfacesArtifact(
     props.practicalSurfaces,
     nodes,

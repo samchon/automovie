@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieQuaternion,
@@ -55,10 +52,7 @@ export function prepareHumanMountPushPitch(
   pivot: IAutoMovieVector3,
   target: number,
 ): IHumanMountPushPitch | null => {
-    const reach: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-      ankle,
-      hip,
-    );
+    const reach: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(ankle, hip);
     if (AutoMovieCoreVector3.length(reach) < 1e-9) return null;
     const u: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(reach);
     const squared: IAutoMovieVector3 | null = HumanMountPushSquare(
@@ -74,10 +68,7 @@ export function prepareHumanMountPushPitch(
     function flat(v: IAutoMovieVector3): IAutoMovieVector3 {
       return AutoMovieCoreVector3.subtract(
         v,
-        AutoMovieCoreVector3.scale(
-          hinge,
-          AutoMovieCoreVector3.dot(hinge, v),
-        ),
+        AutoMovieCoreVector3.scale(hinge, AutoMovieCoreVector3.dot(hinge, v)),
       );
     }
     const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(

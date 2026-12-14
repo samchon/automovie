@@ -56,10 +56,7 @@ export function humanArmAxisWalk(
       const b: AutoMovieVector3Tuple = blend(start + i * h, middle);
       const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
         AutoMovieCoreSolidVector.add(
-          AutoMovieCoreSolidVector.add(
-            a,
-            AutoMovieCoreSolidVector.scale(m, 4),
-          ),
+          AutoMovieCoreSolidVector.add(a, AutoMovieCoreSolidVector.scale(m, 4)),
           b,
         ),
         h / 6,
@@ -161,10 +158,7 @@ function cornerAlong(
   point: AutoMovieVector3Tuple,
   l: AutoMovieVector3Tuple,
 ): number {
-  const w: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
-    origin,
-    point,
-  );
+  const w: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(origin, point);
   const p: number = AutoMovieCoreSolidVector.dot(u, l);
   const q: number = AutoMovieCoreSolidVector.dot(u, w);
   const r: number = AutoMovieCoreSolidVector.dot(l, w);

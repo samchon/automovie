@@ -39,7 +39,11 @@ const SIDES = ["left", "right"] as const;
 const DEG: number = 180 / Math.PI;
 // The six roll helpers a skin's weight evaluator still names; their weight
 // joins their bone's family.
-const ROLLED: ReadonlySet<string> = new Set(["UpperArm", "LowerArm", "UpperLeg"]);
+const ROLLED: ReadonlySet<string> = new Set([
+  "UpperArm",
+  "LowerArm",
+  "UpperLeg",
+]);
 // Midline trunk bones whose families and companion members have no side prefix.
 const CENTRAL: ReadonlyMap<string, AutoMovieSkinJoint> = new Map([
   ["Chest", "chest"],
@@ -174,9 +178,17 @@ export function deriveHumanBodyRig(props: {
           );
         const angle: number = law.angle / DEG;
         const ray: AutoMovieVector3Tuple = unit(
-          add(scale(seg.anterior, Math.cos(angle)), scale(seg.outward, Math.sin(angle))),
+          add(
+            scale(seg.anterior, Math.cos(angle)),
+            scale(seg.outward, Math.sin(angle)),
+          ),
         );
-        const hit: number = castHumanSkinRay(props.positions, props.indices, foot, ray);
+        const hit: number = castHumanSkinRay(
+          props.positions,
+          props.indices,
+          foot,
+          ray,
+        );
         if (!Number.isFinite(hit))
           throw new Error(
             `deriveHumanBodyRig: ${name(law.name)}'s ray from the ${law.segment} axis meets no skin`,
@@ -184,7 +196,9 @@ export function deriveHumanBodyRig(props: {
         radial = law.depth * hit;
         position = add(foot, scale(ray, radial));
       } else {
-        let points: Map<number, AutoMovieVector3Tuple> | undefined = stations.get(seg);
+        let points: Map<number, AutoMovieVector3Tuple> | undefined = stations.get(
+          seg,
+        );
         if (points === undefined) {
           points = new Map();
           stations.set(seg, points);
@@ -193,7 +207,9 @@ export function deriveHumanBodyRig(props: {
         position = point ?? along(seg, station);
         if (point === undefined) points.set(station, position);
       }
-      const x: AutoMovieVector3Tuple = unit(fromSegment(seg, law.axes.slice(0, 3)));
+      const x: AutoMovieVector3Tuple = unit(
+        fromSegment(seg, law.axes.slice(0, 3)),
+      );
       const y0: AutoMovieVector3Tuple = fromSegment(seg, law.axes.slice(3, 6));
       const y: AutoMovieVector3Tuple = unit(sub(y0, scale(x, dot(x, y0))));
       const rotation: IAutoMovieQuaternion = segmentFrameToQuaternion([
@@ -239,7 +255,14 @@ export function deriveHumanBodyRig(props: {
             }),
       };
       helpers.push(helper);
-      placed.set(helper.bone, { position, rotation, radial, law, parent: parentFrame, helper });
+      placed.set(helper.bone, {
+        position,
+        rotation,
+        radial,
+        law,
+        parent: parentFrame,
+        helper,
+      });
     }
 
     // Drivers.
@@ -503,7 +526,9 @@ function fromTo(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): IAutoMovieQ
   const w: number = 1 + dot(a, b);
   if (w < 1e-12) {
     // Opposite: a half turn about any axis square to a.
-    const side: AutoMovieVector3Tuple = Math.abs(a[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+    const side: AutoMovieVector3Tuple = Math.abs(a[0]) < 0.9
+      ? [1, 0, 0]
+      : [0, 1, 0];
     const axis: AutoMovieVector3Tuple = unit(cross(a, side));
     return { x: axis[0], y: axis[1], z: axis[2], w: 0 };
   }
@@ -539,7 +564,11 @@ function dot(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
 }
 
 function cross(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  return [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
 }
 
 function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {

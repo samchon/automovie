@@ -38,7 +38,11 @@ export const HUMAN_F1_MOUTH_PARAMS: IHumanMouthConstructionParams = {
     order: 32,
     samples: 128,
   },
-  port: { rails: 32, columns: 64, collarMm: [0.15, 0.3, 0.5, 0.75, 1.05, 1.4, 1.8, 2.25, 2.7, 3.2] },
+  port: {
+    rails: 32,
+    columns: 64,
+    collarMm: [0.15, 0.3, 0.5, 0.75, 1.05, 1.4, 1.8, 2.25, 2.7, 3.2],
+  },
   partStepMm: 0.5,
   partChordMm: 0.05,
 };

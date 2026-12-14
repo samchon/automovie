@@ -35,10 +35,7 @@ export function preparePhysicalSupportSoleFoot(
     state: Readonly<IAutoMoviePhysicalRecoveryState>,
     side: "left" | "right",
   ): AutoMovieCorePhysicalSupportSole.IFoot => {
-    const sole: AutoMovieCorePhysicalPlanarPolygon.IFrame = frame(
-      sense,
-      state,
-    );
+    const sole: AutoMovieCorePhysicalPlanarPolygon.IFrame = frame(sense, state);
     const local: (
       p: AutoMovieCorePhysicalIcpPlannerTools.IFloor,
     ) => AutoMovieCorePhysicalPlanarPolygon.IPoint =

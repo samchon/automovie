@@ -126,7 +126,9 @@ export function prepareHumanLidExterior(
     for (const [v, [latitude, elevation, gap]] of boundary) {
       if (innerBoundary.has(v)) {
         const start: AutoMovieVector3Tuple = samples.get(v)!.point;
-        const shift: AutoMovieVector3Tuple | undefined = carried.get(v)?.position;
+        const shift: AutoMovieVector3Tuple | undefined = carried.get(
+          v,
+        )?.position;
         innerDelta.set(
           v,
           angularDelta(
@@ -141,9 +143,13 @@ export function prepareHumanLidExterior(
         );
       } else {
         const sample: IHumanLidSample | undefined = samples.get(v);
-        const shift: AutoMovieVector3Tuple | undefined = carried.get(v)?.position;
+        const shift: AutoMovieVector3Tuple | undefined = carried.get(
+          v,
+        )?.position;
         if (sample === undefined && shift === undefined) continue;
-        const start: AutoMovieVector3Tuple = sample !== undefined ? sample.point : rest.get(v)!;
+        const start: AutoMovieVector3Tuple = sample !== undefined
+          ? sample.point
+          : rest.get(v)!;
         outerDelta.set(
           v,
           angularDelta(
@@ -160,9 +166,7 @@ export function prepareHumanLidExterior(
     }
     const [inLat, inElev, inGap] = solveGroup(innerDelta, true);
     const [outLat, outElev, outGap] =
-      outerDelta.size > 0
-        ? solveGroup(outerDelta, false)
-        : [null, null, null];
+      outerDelta.size > 0 ? solveGroup(outerDelta, false) : [null, null, null];
     for (const [v, [latitude, elevation, gap]] of face) {
       const i: number = field.unknown[coincident[v]!]!;
       const s: number = Math.max(0, Math.min(1, harmonicCoord[i]!));

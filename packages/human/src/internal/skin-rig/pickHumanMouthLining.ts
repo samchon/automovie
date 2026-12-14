@@ -1,7 +1,7 @@
 import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
 
-import type { IHumanMouthLining } from "./IHumanMouthLining";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
+import type { IHumanMouthLining } from "./IHumanMouthLining";
 
 /** The lining's local triangles and the body vertex at each local index. */
 export function pickHumanMouthLining(

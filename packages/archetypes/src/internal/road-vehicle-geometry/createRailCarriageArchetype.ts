@@ -322,11 +322,7 @@ export function createRailCarriageArchetype(
             base,
             RAIL_CARRIAGE_ESTIMATES.seatDepth,
           ),
-          AutoMovieCoreVector3.create(
-            x,
-            floor + base / 2,
-            (front + back) / 2,
-          ),
+          AutoMovieCoreVector3.create(x, floor + base / 2, (front + back) / 2),
           RAIL_CARRIAGE_DARK,
         );
         builder.box(

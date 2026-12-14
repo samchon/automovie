@@ -209,10 +209,7 @@ export function motionHumanLieOn<Instant extends string>(
     offset(entry),
   );
   const along: number = AutoMovieCoreVector3.dot(
-    AutoMovieCoreVector3.subtract(
-      rise ? entryHips : lyingHips,
-      seat.position,
-    ),
+    AutoMovieCoreVector3.subtract(rise ? entryHips : lyingHips, seat.position),
     head,
   );
   const seatedHips: IAutoMovieVector3 = rise

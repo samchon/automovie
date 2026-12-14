@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreKinematics,
-  AutoMovieCoreMath,
-} from "@automovie/core";
+import { AutoMovieCoreKinematics, AutoMovieCoreMath } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,

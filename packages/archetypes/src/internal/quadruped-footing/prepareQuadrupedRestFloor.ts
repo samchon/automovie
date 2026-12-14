@@ -1,7 +1,4 @@
-import {
-  AutoMovieCorePhysics,
-  AutoMovieCoreQuaternion,
-} from "@automovie/core";
+import { AutoMovieCorePhysics, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMoviePhysicalShape,
@@ -123,10 +120,11 @@ export function prepareQuadrupedRestFloor(
     }
     if (shape.type === "sphere" || shape.type === "capsule" || shape.type === "box")
       return bounds!({ position: transform.translation, rotation: unit });
-    const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-      unit,
-      { x: 0, y: 1, z: 0 },
-    );
+    const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(unit, {
+      x: 0,
+      y: 1,
+      z: 0,
+    });
     const centre: number = transform.translation.y;
     const projected: number = Math.hypot(axis.x, axis.z);
     if (shape.type === "cone") {

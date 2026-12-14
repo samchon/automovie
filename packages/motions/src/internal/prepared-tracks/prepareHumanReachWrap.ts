@@ -162,10 +162,11 @@ export function prepareHumanReachWrap<Instant extends string>(
       }, context.offset + time);
   }
   const chestBone = bones[AutoMovieCoreBoneIndex[chest]]!;
-  const front = AutoMovieCoreQuaternion.rotateVector(
-    chestBone.worldRotation,
-    { x: 0, y: 0, z: 1 },
-  );
+  const front = AutoMovieCoreQuaternion.rotateVector(chestBone.worldRotation, {
+    x: 0,
+    y: 0,
+    z: 1,
+  });
   const leftward = AutoMovieCoreQuaternion.rotateVector(
     chestBone.worldRotation,
     { x: 1, y: 0, z: 0 },

@@ -191,7 +191,9 @@ export function collarConstructionPortRings(
       value: {
         charts,
         points: ringPoints,
-        rims: columns.map((c: IColumn): AutoMovieVector3Tuple => [c.rim[0], c.rim[1], c.rim[2]]),
+        rims: columns.map(
+          (c: IColumn): AutoMovieVector3Tuple => [c.rim[0], c.rim[1], c.rim[2]],
+        ),
       },
     };
   }
@@ -255,23 +257,45 @@ export function collarConstructionPortRings(
     });
   }
 
-  const points: AutoMovieVector3Tuple[][] = widths.map((): AutoMovieVector3Tuple[] => []);
+  const points: AutoMovieVector3Tuple[][] = widths.map(
+    (): AutoMovieVector3Tuple[] => [],
+  );
   const rims: AutoMovieVector3Tuple[] = [];
   for (let k: number = 0; k < n; ++k) {
     const c: IColumn = columns[k]!;
     const o: number = (((n / 2 - k) % n) + n) % n;
-    const middle: AutoMovieVector3Tuple = V.scale(V.add(c.rim, columns[o]!.rim), 0.5);
+    const middle: AutoMovieVector3Tuple = V.scale(
+      V.add(c.rim, columns[o]!.rim),
+      0.5,
+    );
     // The point nearest both tangent lines in the section square to the slit, `(P_k + P_o + e^2 I) x = P_k a_k + P_o a_o + e^2 m`
     // with `P = I - d d^T - l l^T`, `l` the slit's direction there (the two columns' curve tangents run opposite ways) and `d` each
     // line's direction without it: lines converging along the slit, as its sides do toward its ends, meet in no groove. A column
     // paired with itself at an end, or a line along the slit, reads the lines whole.
     const pair: number[] = [k, o];
-    const slit: AutoMovieVector3Tuple | null = V.unit(V.sub(c.tangent, columns[o]!.tangent));
-    const across: (AutoMovieVector3Tuple | null)[] = pair.map((m: number): AutoMovieVector3Tuple | null =>
-      slit === null ? null : V.unit(V.sub(turns[m]!.along, V.scale(slit, V.dot(turns[m]!.along, slit)))),
+    const slit: AutoMovieVector3Tuple | null = V.unit(
+      V.sub(c.tangent, columns[o]!.tangent),
     );
-    const removed: AutoMovieVector3Tuple[][] = across.every((d: AutoMovieVector3Tuple | null): boolean => d !== null)
-      ? across.map((d: AutoMovieVector3Tuple | null): AutoMovieVector3Tuple[] => [d!, slit!])
+    const across: (AutoMovieVector3Tuple | null)[] = pair.map(
+      (m: number): AutoMovieVector3Tuple | null =>
+        slit === null
+          ? null
+          : V.unit(
+              V.sub(
+                turns[m]!.along,
+                V.scale(slit, V.dot(turns[m]!.along, slit)),
+              ),
+            ),
+    );
+    const removed: AutoMovieVector3Tuple[][] = across.every(
+      (d: AutoMovieVector3Tuple | null): boolean => d !== null,
+    )
+      ? across.map(
+          (d: AutoMovieVector3Tuple | null): AutoMovieVector3Tuple[] => [
+            d!,
+            slit!,
+          ],
+        )
       : pair.map((m: number): AutoMovieVector3Tuple[] => [turns[m]!.along]);
     const matrix: AutoMovieVector3Tuple[] = [0, 1, 2].map((i: number): AutoMovieVector3Tuple => {
       const column: AutoMovieVector3Tuple = [0, 0, 0];
@@ -289,7 +313,12 @@ export function collarConstructionPortRings(
       for (const d of removed[i]!) kept = V.sub(kept, V.scale(d, V.dot(d, at)));
       for (let r: number = 0; r < 3; ++r) right[r] += kept[r]!;
     });
-    const meet: AutoMovieVector3Tuple | null = V.solve3(matrix[0]!, matrix[1]!, matrix[2]!, right);
+    const meet: AutoMovieVector3Tuple | null = V.solve3(
+      matrix[0]!,
+      matrix[1]!,
+      matrix[2]!,
+      right,
+    );
     if (meet === null)
       return refuseGeometry(
         "construction",
@@ -366,9 +395,9 @@ export function collarConstructionPortRings(
       if (turns[k]!.t === 0) continue;
       const tip: AutoMovieVector3Tuple = rims[k]!;
       function section(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-        const ray: AutoMovieVector3Tuple = V.sub(point, tip);
-        return V.sub(ray, V.scale(crease!, V.dot(ray, crease!)));
-      }
+      const ray: AutoMovieVector3Tuple = V.sub(point, tip);
+      return V.sub(ray, V.scale(crease!, V.dot(ray, crease!)));
+    }
       const left: AutoMovieVector3Tuple | null = V.unit(section(rims[k - 1]!));
       const right: AutoMovieVector3Tuple | null = V.unit(section(rims[k + 1]!));
       const end: AutoMovieVector3Tuple = section(points.at(-1)![k]!);
@@ -377,7 +406,10 @@ export function collarConstructionPortRings(
       const bisector: AutoMovieVector3Tuple = V.scale(V.add(left, right), -1);
       const run: number = V.dot(bisector, forward);
       if (run <= 0) continue;
-      const slope: AutoMovieVector3Tuple = V.sub(V.scale(bisector, 1 / run), forward);
+      const slope: AutoMovieVector3Tuple = V.sub(
+        V.scale(bisector, 1 / run),
+        forward,
+      );
       const span: number = V.norm(end);
       // The cubic with this initial slope and zero end slope and offsets.
       for (let r: number = 0; r + 1 < points.length; ++r) {

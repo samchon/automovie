@@ -14,7 +14,9 @@ export async function loadHumanSkinTube(revision: string): Promise<[number, numb
     {
       ...createHumanSkinTubeFace(),
       revision,
-      onStage: (): void => { ++stages; },
+      onStage: (): void => {
+        ++stages;
+      },
     },
   );
   return [skin.coordinates.length, stages];

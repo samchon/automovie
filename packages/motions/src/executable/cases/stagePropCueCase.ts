@@ -102,10 +102,7 @@ export function stagePropCueCase(
     raised,
     local((accent + restore) / 2),
   );
-  const returnGap: number = AutoMovieCoreVector3.distance(
-    resting,
-    local(end),
-  );
+  const returnGap: number = AutoMovieCoreVector3.distance(resting, local(end));
   out.push({
     name,
     times: FamilyCaseKit.times(performance, 0.1, [

@@ -88,8 +88,16 @@ export function fitImplicitRegion(
   const centres: number[] = [];
   const centreNormals: number[] = [];
   for (const v of chosen) {
-    centres.push(positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!);
-    centreNormals.push(normals[3 * v]!, normals[3 * v + 1]!, normals[3 * v + 2]!);
+    centres.push(
+      positions[3 * v]!,
+      positions[3 * v + 1]!,
+      positions[3 * v + 2]!,
+    );
+    centreNormals.push(
+      normals[3 * v]!,
+      normals[3 * v + 1]!,
+      normals[3 * v + 2]!,
+    );
   }
   if (segment !== null && length2 > 0) {
     const length: number = Math.sqrt(length2);
@@ -275,7 +283,14 @@ export function fitImplicitRegion(
       ),
     );
   }
-  const bounds: number[] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  const bounds: number[] = [
+    Infinity,
+    Infinity,
+    Infinity,
+    -Infinity,
+    -Infinity,
+    -Infinity,
+  ];
   for (let at: number = 0; at < centres.length; at += 3)
     for (let k: number = 0; k < 3; ++k) {
       bounds[k] = Math.min(bounds[k]!, centres[at + k]! - radius);

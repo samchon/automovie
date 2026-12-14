@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -34,9 +31,7 @@ export function prepareHumanPalmOnSpherePlace(
     second: number,
   ): IHumanPalmOnSpherePlace => {
     if (first === 0 && second === 0) return at;
-    const facing: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-      at.facing,
-    );
+    const facing: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(at.facing);
     const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       at.point,
       AutoMovieCoreVector3.scale(facing, radius),

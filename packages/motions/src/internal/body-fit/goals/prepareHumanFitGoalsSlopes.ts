@@ -43,10 +43,7 @@ export function prepareHumanFitGoalsSlopes(
       throw new Error(
         "An included-angle fit needs a noncollinear starting configuration",
       );
-    const n: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
-      cross,
-      1 / length,
-    );
+    const n: IAutoMovieVector3 = AutoMovieCoreVector3.scale(cross, 1 / length);
     const gu: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       AutoMovieCoreVector3.cross(u, n),
       1 / AutoMovieCoreVector3.dot(u, u),

@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreMath,
-} from "@automovie/core";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieClosestSegmentPoints,
   IAutoMovieResolvedBones,

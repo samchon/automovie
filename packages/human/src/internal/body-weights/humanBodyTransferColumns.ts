@@ -9,7 +9,9 @@ import { HUMAN_BODY_WEIGHTS_HM08 } from "./HUMAN_BODY_WEIGHTS_HM08";
 export function humanBodyTransferColumns(
   palette: readonly AutoMovieSkinJoint[],
 ): boolean[] {
-  const body: Set<AutoMovieSkinJoint> = new Set<AutoMovieSkinJoint>(HUMAN_BODY_WEIGHTS_HM08.palette);
+  const body: Set<AutoMovieSkinJoint> = new Set<AutoMovieSkinJoint>(
+    HUMAN_BODY_WEIGHTS_HM08.palette,
+  );
   body.delete("head");
   for (const side of ["left", "right"] as const)
     for (const segment of ["UpperArm", "LowerArm", "UpperLeg"] as const)

@@ -54,7 +54,9 @@ export function listHumanCaptureActionFrames(
   // Multiple phrase frames reuse one body pose. Select its regions once.
   const groups: Map<IHumanCaptureAction["sample"]["pose"], IHumanCaptureAction[]> = new Map();
   for (const action of actions) {
-    const group: IHumanCaptureAction[] | undefined = groups.get(action.sample.pose);
+    const group: IHumanCaptureAction[] | undefined = groups.get(
+      action.sample.pose,
+    );
     if (group === undefined) groups.set(action.sample.pose, [action]);
     else group.push(action);
   }

@@ -1067,7 +1067,14 @@ function ensureInteriorScratch(
   return ws;
 }
 
-const interiorScratch: IInteriorScratch = createInteriorScratch(0, 0, 0, 0, 0, 0);
+const interiorScratch: IInteriorScratch = createInteriorScratch(
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+);
 let interiorScratchBusy: boolean = false;
 
 /**

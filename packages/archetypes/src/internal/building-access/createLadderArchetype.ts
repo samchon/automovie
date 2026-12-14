@@ -113,10 +113,7 @@ export function createLadderArchetype(
       `rail-${side}`,
       radius,
       foot,
-      AutoMovieCoreVector3.add(
-        foot,
-        AutoMovieCoreVector3.scale(along, length),
-      ),
+      AutoMovieCoreVector3.add(foot, AutoMovieCoreVector3.scale(along, length)),
       { color: "#b9bcc0" },
     );
     builder.affordance({

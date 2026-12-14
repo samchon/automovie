@@ -16,5 +16,7 @@ export function digestSkinArgument(input: unknown): string {
         .map((name: string): [string, unknown] => [name, record[name]]),
     );
   });
-  return AutoMovieCorePicture.digestAutoMovieBytes(new TextEncoder().encode(json));
+  return AutoMovieCorePicture.digestAutoMovieBytes(
+    new TextEncoder().encode(json),
+  );
 }

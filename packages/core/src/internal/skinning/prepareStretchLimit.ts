@@ -253,8 +253,12 @@ export function prepareStretchLimit(
               minimum,
               slope,
               roundoff,
-              hx, hy, hz,
-              l, m, n,
+              hx,
+              hy,
+              hz,
+              l,
+              m,
+              n,
             );
             if (distance) {
               violated = true;
@@ -277,7 +281,9 @@ export function prepareStretchLimit(
           if (anchor) {
             const s: number = anchor.x;
             const yAxis: number = anchor.y;
-            let read: ReturnType<typeof prepareSkinFixedEdge> | undefined = fixed.get(f);
+            let read: ReturnType<typeof prepareSkinFixedEdge> | undefined = fixed.get(
+              f,
+            );
             if (!read) {
               read = prepareSkinFixedEdge(
                 maximum,

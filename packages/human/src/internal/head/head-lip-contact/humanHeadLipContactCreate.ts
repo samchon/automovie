@@ -87,12 +87,7 @@ export function humanHeadLipContactCreate(
     const second: number =
       (local.tt[0] * local.t[1] - local.t[0] * local.tt[1]) / AutoMovieCoreMath.pow(local.t[1], 3);
     const result =
-      AutoMovieCoreConstruction.loftViewWorldJet(
-        source,
-        parent.axis,
-        y,
-        phase,
-      );
+      AutoMovieCoreConstruction.loftViewWorldJet(source, parent.axis, y, phase);
     let derivatives: IField["derivatives"] = null;
     if (result.success && result.value.v[2] !== 0) {
       const world = result.value;

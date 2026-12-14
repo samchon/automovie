@@ -247,11 +247,13 @@ export namespace AutoMovieCoreFilmResponse {
     ];
     const grade: IAutoMovieFilmOptics.IGrade | undefined = props.optics.grade;
     if (grade === undefined) return c;
-    const graded: number[] = c.map(
-      (value: number, k: number): number =>
-        powBinary64(AutoMovieCoreMath.clampUnitInterval(
+    const graded: number[] = c.map((value: number, k: number): number =>
+      powBinary64(
+        AutoMovieCoreMath.clampUnitInterval(
           value * channel(grade.slope, k) + channel(grade.offset, k),
-        ), channel(grade.power, k)),
+        ),
+        channel(grade.power, k),
+      ),
     );
     const luma: number =
       0.2126 * graded[0]! + 0.7152 * graded[1]! + 0.0722 * graded[2]!;

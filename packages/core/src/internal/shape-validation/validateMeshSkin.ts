@@ -35,7 +35,13 @@ export function validateMeshSkin(
   const slotCount: 4 | 8 = stride === 8 ? 8 : 4;
   if (skin.strain !== undefined) {
     const { maximum, radii }: IAutoMovieMeshSkin.IStrain = skin.strain;
-    collector.range(`${path}.strain.maximum`, maximum, 1, Number.MAX_VALUE, "stretch ratio");
+    collector.range(
+      `${path}.strain.maximum`,
+      maximum,
+      1,
+      Number.MAX_VALUE,
+      "stretch ratio",
+    );
     validateBufferLength(
       radii,
       skin.joints.length,

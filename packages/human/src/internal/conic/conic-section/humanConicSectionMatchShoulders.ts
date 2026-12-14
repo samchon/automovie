@@ -98,7 +98,9 @@ export function humanConicSectionMatchShoulders(
     const matched: number = Math.sqrt(factor / target);
     const original: number = weight(chain.shoulders[arc]!);
     const w: number =
-      share === 1 ? matched : original * AutoMovieCoreMath.pow(matched / original, share);
+      share === 1
+        ? matched
+        : original * AutoMovieCoreMath.pow(matched / original, share);
     return Math.min(
       HUMAN_CONIC_SECTION_FAIR,
       Math.max(

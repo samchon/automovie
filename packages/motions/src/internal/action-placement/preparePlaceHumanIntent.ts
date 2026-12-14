@@ -410,7 +410,9 @@ export function preparePlaceHumanIntent(
           reusedCut,
           saved.entrySecond,
         );
-        const placedMotion: IAutoMovieMotionHumanPrepared = located(saved.motion);
+        const placedMotion: IAutoMovieMotionHumanPrepared = located(
+          saved.motion,
+        );
         const placedRef: { segment?: IAutoMovieMotionHumanSegment } = {};
         let canSkipSettle: (() => boolean) | undefined;
         if (saved.baseIndependent && Object.is(origin, placedContext.offset)) {

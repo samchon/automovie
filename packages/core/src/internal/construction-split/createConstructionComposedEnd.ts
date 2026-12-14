@@ -48,10 +48,7 @@ export function createConstructionComposedEnd(
     return refuseGeometry("construction", "the end plane has no normal");
   // Bound after the refusal, so the hoisted readers below see a present axis.
   const e1: AutoMovieVector3Tuple = axis;
-  const e2: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
-    normal,
-    e1,
-  );
+  const e2: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(normal, e1);
   function flat(p: AutoMovieVector3Tuple): CreateConstructionComposedEndV2 {
     return [
       AutoMovieCoreSolidVector.dot(

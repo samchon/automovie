@@ -1,9 +1,9 @@
 import {
   AutoMovieCoreArkitChannels,
-  type AutoMovieCoreImplicitSkinning,
   AutoMovieCoreKinematics,
   AutoMovieCoreSkinning,
   AutoMovieCoreValidation,
+  type AutoMovieCoreImplicitSkinning,
 } from "@automovie/core";
 import type {
   AutoMovieArkitChannel,
@@ -40,18 +40,6 @@ import type {
 } from "@automovie/interface";
 
 import { humanResultFailure } from "../result/humanResultFailure";
-
-/** An eye or mouth part's posed positions, cached per pose revision. */
-interface IPosedPart {
-  /** The pose revision `buffer` holds, or -1 before the first read. */
-  revision: number;
-
-  /** The posed positions, `[x, y, z, ...]` in the body's frame, metres. */
-  buffer: Float64Array;
-
-  /** Write the part's positions under the evaluated pose. */
-  pose: (out: Float64Array) => void;
-}
 
 /**
  * Create an independent mutable pose instance backed by an immutable prepared
@@ -206,9 +194,14 @@ export function createHumanSkinInstance(
     const placement: AutoMovieCoreImplicitSkinning.IMeshPlacement | undefined =
       part.name === "mouth.tongue" ? tongue?.() : undefined;
     const skin: ReturnType<typeof AutoMovieCoreSkinning.prepareSkinMeshInto> | undefined =
-      placement ? undefined : AutoMovieCoreSkinning.prepareSkinMeshInto(
-        mesh, prepared.restBones, helpers, prepared.jointAxes,
-      );
+      placement
+        ? undefined
+        : AutoMovieCoreSkinning.prepareSkinMeshInto(
+            mesh,
+            prepared.restBones,
+            helpers,
+            prepared.jointAxes,
+          );
     const partTargets: readonly IAutoMovieMeshMorphTarget[] =
       mesh.targets ?? [];
     const readPartMorphs: ReturnType<typeof AutoMovieCoreSkinning.prepareMorphTargetWeights> =
@@ -302,7 +295,13 @@ export function createHumanSkinInstance(
     positionBuffer ??= new Float64Array(prepared.bodyMesh.positions.length);
     if (body) {
       contact ??= body();
-      contact.project(cachedBones, positionBuffer, cachedDriven, cachedPlaced.helpers, cachedMorphs);
+      contact.project(
+        cachedBones,
+        positionBuffer,
+        cachedDriven,
+        cachedPlaced.helpers,
+        cachedMorphs,
+      );
     } else {
       skinInto ??= AutoMovieCoreSkinning.prepareSkinMeshInto(
         prepared.bodyMesh, prepared.restBones, helpers, prepared.jointAxes,
@@ -529,6 +528,18 @@ export function createHumanSkinInstance(
       cachedMorphs = [];
     },
   };
+}
+
+/** An eye or mouth part's posed positions, cached per pose revision. */
+interface IPosedPart {
+  /** The pose revision `buffer` holds, or -1 before the first read. */
+  revision: number;
+
+  /** The posed positions, `[x, y, z, ...]` in the body's frame, metres. */
+  buffer: Float64Array;
+
+  /** Write the part's positions under the evaluated pose. */
+  pose: (out: Float64Array) => void;
 }
 
 function clonePose(pose: IAutoMoviePose): IAutoMoviePose {

@@ -50,10 +50,7 @@ export function create(
       at += share;
       if (share < 2 * turn.half) break;
     }
-    const v: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
-      u,
-      tangent,
-    );
+    const v: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(u, tangent);
     return {
       value: {
         origin: inside

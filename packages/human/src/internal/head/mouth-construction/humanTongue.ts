@@ -104,7 +104,11 @@ export function humanTongue(
     "mouth.tongue.lift",
     (row: IHumanTongueSection): number => (row.shoulderUp - row.shoulderDown) / 2,
   );
-  const drop: IAutoMovieViewPart.IOutline = AutoMovieCoreViewOutline.scale(lift, 1, -1);
+  const drop: IAutoMovieViewPart.IOutline = AutoMovieCoreViewOutline.scale(
+    lift,
+    1,
+    -1,
+  );
   return {
     name: "mouth.tongue",
     axis: axis.value,

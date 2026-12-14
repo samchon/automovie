@@ -243,7 +243,12 @@ export function carryHumanFaceUnits(
       movedVertices.forEach((v: number, i: number): void => {
         for (let a: number = 0; a < 3; ++a) positions[3 * i + a] = shift[3 * v + a]!;
       });
-      targets.push({ name: target.name, indices: movedVertices, positions, normals: null });
+      targets.push({
+        name: target.name,
+        indices: movedVertices,
+        positions,
+        normals: null,
+      });
     }
 
     // Clear the target's shifts.

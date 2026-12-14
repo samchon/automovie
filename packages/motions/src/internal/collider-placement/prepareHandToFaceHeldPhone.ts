@@ -149,9 +149,7 @@ export function prepareHandToFaceHeldPhone(
     );
   const placeEar: ReturnType<
     typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
-  > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
-    ear,
-  );
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(ear);
   const frameOf: ReturnType<typeof prepareHumanGripFrame> =
     prepareHumanGripFrame(context.body, { side });
 
@@ -212,10 +210,7 @@ export function prepareHandToFaceHeldPhone(
         attached.direction,
       );
       const earPlace: IAutoMovieHumanoidSurfaces.IPlaceResult = placeEar(head);
-      const miss: number = AutoMovieCoreVector3.distance(
-        point,
-        earPlace.point,
-      );
+      const miss: number = AutoMovieCoreVector3.distance(point, earPlace.point);
       if (miss > HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000)
         return refuse(
           t,
