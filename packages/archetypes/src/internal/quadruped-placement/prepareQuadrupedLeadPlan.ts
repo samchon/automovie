@@ -69,7 +69,7 @@ export function prepareQuadrupedLeadPlan(
     handHeight !== undefined && handHeight > attached.y
       ? Math.min(
           tack.leadLength * 0.85,
-          (handHeight - attached.y) / 0.85,
+          2 * (handHeight - attached.y),
         )
       : 0;
   const run: number =
@@ -81,7 +81,6 @@ export function prepareQuadrupedLeadPlan(
     y: attached.y + rise,
     z: attached.z,
   };
-  const gripShare: number = rise > 0 ? 0.85 : 0.5;
   const dirX: number = run / tack.leadLength;
   const dirY: number = rise / tack.leadLength;
   const value: IQuadrupedLeadPlan = {
@@ -94,16 +93,10 @@ export function prepareQuadrupedLeadPlan(
     length: tack.leadLength,
     aperture: aperture.value,
     frame: AutoMovieArchetypeFrame.facing(
-      rise > 0
-        ? {
-            x: attached.x + run * gripShare,
-            y: attached.y + rise * gripShare,
-            z: attached.z,
-          }
-        : AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.add(attached, end),
-            0.5,
-          ),
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.add(attached, end),
+        0.5,
+      ),
       AutoMovieEngineVector3.create(-dirY, dirX, 0),
       AutoMovieEngineVector3.create(dirX, dirY, 0),
     ),
