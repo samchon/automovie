@@ -1,4 +1,89 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { defineConfig } from "vitest/config";
+import type { Vite } from "vitest/node";
+
+/** The manifest fields a prebundling decision reads. */
+interface IManifest {
+  bin?: unknown;
+  files?: string[];
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+}
+
+/**
+ * List the dependencies esbuild prebundles for one package's run.
+ *
+ * Vite transforms an inlined workspace package module by module in every
+ * package's run, so a suite that imports `@automovie/core` transforms its
+ * whole source tree again, and that transform dominates most runs. A reached
+ * workspace package that ships only its code is bundled once per run instead.
+ * A package with a bin or files beside its sources, such as the CLI or the
+ * template's scaffold, locates them from its own folder and stays inlined.
+ * This package's own entry carries the lint, Evidence and build configs with
+ * their tooling, so it stays inlined too. The libraries a bundled package
+ * depends on are bundled beside it, so a test that imports `three` receives
+ * the instance the bundled packages use. Vite resolves each entry from the
+ * tested package, so a dependency it does not declare is named through the
+ * package that does, as `parent > child`.
+ *
+ * @param root The tested package's folder.
+ * @returns The bundled workspace packages and the libraries they depend on.
+ */
+function prebundled(root: string): string[] {
+  const entries: Map<string, string> = new Map([[fs.realpathSync(__dirname), ""]]);
+  const manifest: IManifest = read(root);
+  // Breadth first, so a package the tested one declares keeps its own name.
+  const queue: [folder: string, chain: string, name: string][] = Object.keys({
+    ...manifest.dependencies,
+    ...manifest.devDependencies,
+  }).map((name: string): [string, string, string] => [root, "", name]);
+  for (let i: number = 0; i < queue.length; ++i) {
+    const [folder, chain, name] = queue[i]!;
+    const real: string = fs.realpathSync(path.join(folder, "node_modules", name));
+    const external: boolean = real.split(path.sep).includes("node_modules");
+    // Only the workspace packages it declares bring a library in.
+    if (entries.has(real) || (external && chain === "")) continue;
+    const entry: string =
+      chain === "" || resolves(root, name) === real ? name : `${chain} > ${name}`;
+    if (external) {
+      entries.set(real, entry);
+      continue;
+    }
+    const dependency: IManifest = read(real);
+    const code: boolean =
+      dependency.bin === undefined &&
+      (dependency.files ?? []).every((file: string): boolean =>
+        /^(!.*|lib|src|package\.json|LICENSE|README\.md)$/u.test(file),
+      );
+    entries.set(real, code ? entry : "");
+    if (code)
+      for (const next of Object.keys(dependency.dependencies ?? {}))
+        queue.push([real, entry, next]);
+  }
+  return [...entries.values()].filter((entry: string): boolean => entry !== "").sort();
+}
+
+/** The real folder of a package a folder resolves, or null if it has none. */
+function resolves(folder: string, name: string): string | null {
+  const link: string = path.join(folder, "node_modules", name);
+  return fs.existsSync(link) ? fs.realpathSync(link) : null;
+}
+
+/** Read the package manifest in a folder. */
+function read(folder: string): IManifest {
+  return JSON.parse(fs.readFileSync(path.join(folder, "package.json"), "utf8"));
+}
+
+const include: string[] = prebundled(process.cwd());
+const ssr: Vite.DepOptimizationOptions & { enabled: boolean } = {
+  enabled: include.length !== 0,
+  // Vite keys the bundle by the lockfile, never by linked sources, so a
+  // cached bundle would run stale workspace code: bundle it on every run.
+  force: true,
+  include,
+  esbuildOptions: { jsx: "automatic" },
+};
 
 export default defineConfig({
   esbuild: {
@@ -10,6 +95,9 @@ export default defineConfig({
     isolate: false,
     include: ["src/**/*.test.{ts,tsx}"],
     exclude: ["**/node_modules/**", "**/lib/**"],
+    deps: {
+      optimizer: { ssr },
+    },
     server: {
       deps: {
         inline: [/^@automovie\//, /^automovie$/],
