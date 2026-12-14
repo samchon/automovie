@@ -28,6 +28,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import type { IHumanConicLoftResolver } from "../internal/conic/conic-loft/IHumanConicLoftResolver";
+import { humanConicLoftResolver } from "../internal/conic/conic-loft/humanConicLoftResolver";
 import { prepareHumanMouthParts } from "../internal/head/mouth-construction/prepareHumanMouthParts";
 import { applyHumanDigitTipDome } from "../internal/limbs/tip-dome/applyHumanDigitTipDome";
 import type { IHumanBodyConstructionParams } from "../internal/native-body/construction-params/IHumanBodyConstructionParams";
@@ -1178,6 +1180,19 @@ export namespace AutoMovieHumanF1 {
       params;
     const sources: Map<string, IAutoMovieViewPart> = new Map();
     const digits: Map<string, IAutoMovieHumanConicLoft.IFamily> = new Map();
+    // One memoized section resolver per family object, call-scoped: a leaf's probe lofts and final part resolve each shared station once, and the cache dies with this construction. Resolution never reads reliefs, so the reliefs-stripped probe builds use the same resolver.
+    const resolvers: Map<IAutoMovieHumanConicLoft.IFamily, IHumanConicLoftResolver> =
+      new Map();
+    function resolverFor(
+      family: IAutoMovieHumanConicLoft.IFamily,
+    ): IHumanConicLoftResolver {
+      let resolver: IHumanConicLoftResolver | undefined = resolvers.get(family);
+      if (resolver === undefined) {
+        resolver = humanConicLoftResolver(family);
+        resolvers.set(family, resolver);
+      }
+      return resolver;
+    }
     // A digit with its nail's bed, made once from its own skin; its twin's bed is the reflection's.
     function bedded(name: string): IAutoMovieHumanConicLoft.IFamily {
       let family: IAutoMovieHumanConicLoft.IFamily | undefined =
@@ -1253,11 +1268,17 @@ export namespace AutoMovieHumanF1 {
           );
         },
       );
+      const resolver: IHumanConicLoftResolver = resolverFor(family);
       sources.set(
         family.name,
         AutoMovieHumanConicLoft.part(
           family,
-          folded(family, domed(family, swept(family, stations), dome)),
+          folded(
+            family,
+            domed(family, swept(family, stations, resolver), dome, resolver),
+            resolver,
+          ),
+          resolver,
         ),
       );
       return { type: "source", name: family.name, source: family.name };
@@ -1267,11 +1288,13 @@ export namespace AutoMovieHumanF1 {
       family: IAutoMovieHumanConicLoft.IFamily,
       stations: number[],
       from: number,
+      resolver: IHumanConicLoftResolver,
     ): number[] {
       if (from === Infinity) return stations;
       const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
         { ...family, reliefs: undefined },
         stations,
+        resolver,
       );
       if (loft.chain === null) return stations;
       const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> =
@@ -1315,11 +1338,13 @@ export namespace AutoMovieHumanF1 {
     function swept(
       family: IAutoMovieHumanConicLoft.IFamily,
       stations: number[],
+      resolver: IHumanConicLoftResolver,
     ): number[] {
       if (family.centres.length < 3) return stations;
       const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
         { ...family, reliefs: undefined },
         stations,
+        resolver,
       );
       if (loft.chain === null) return stations;
       const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> =
@@ -1372,11 +1397,13 @@ export namespace AutoMovieHumanF1 {
     function folded(
       family: IAutoMovieHumanConicLoft.IFamily,
       stations: number[],
+      resolver: IHumanConicLoftResolver,
     ): number[] {
       if ((family.reliefs ?? []).length === 0) return stations;
       const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
         family,
         stations,
+        resolver,
       );
       if (loft.chain === null) return stations;
       const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> =

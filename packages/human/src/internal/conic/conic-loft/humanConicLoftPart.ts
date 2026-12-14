@@ -1,4 +1,3 @@
-import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieHumanConicLoft,
@@ -6,11 +5,10 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { humanConicSectionMatchShoulders } from "../conic-section/humanConicSectionMatchShoulders";
-import { humanConicSectionPrepare } from "../conic-section/humanConicSectionPrepare";
+import type { IHumanConicLoftResolver } from "./IHumanConicLoftResolver";
 import { humanConicLoftAxis } from "./humanConicLoftAxis";
 import { humanConicLoftPhaseCount } from "./humanConicLoftPhaseCount";
-import { humanConicLoftReader } from "./humanConicLoftReader";
+import { humanConicLoftResolver } from "./humanConicLoftResolver";
 import { humanConicLoftSampled } from "./humanConicLoftSampled";
 
 /**
@@ -64,13 +62,19 @@ const REFINE: { length: number; share: number; least: number } = {
  * @param family The authored definition.
  * @param stations Stations of the emitted layers and of the derived outlines,
  *   mm, increasing.
+ * @param resolver The family's memoized section resolver; absent, a fresh one
+ *   resolves every station on its own. A caller that builds the family more
+ *   than once — the probe lofts and the final part of one leaf — passes one
+ *   resolver so each shared station resolves once.
  */
 export function humanConicLoftPart(
   family: IAutoMovieHumanConicLoft.IFamily,
   requested: number[],
+  resolver?: IHumanConicLoftResolver,
 ): IAutoMovieViewPart {
   if (family.native !== undefined) return family.native.part(family, requested);
-  const read: (s: number) => number[] = humanConicLoftReader(family);
+  const resolved: IHumanConicLoftResolver =
+    resolver ?? humanConicLoftResolver(family);
   const [bottom, top]: [
     IAutoMovieHumanConicLoft.ITip | null,
     IAutoMovieHumanConicLoft.ITip | null,
@@ -94,35 +98,10 @@ export function humanConicLoftPart(
     station: number;
     chain: IAutoMovieHumanConicSection.IChain;
   };
-  const resolveSection = humanConicSectionPrepare(family.layout);
-  const match: IAutoMovieHumanConicLoft.ICurvatureMatch | undefined =
-    family.curvatureMatch;
-  const smoother: (u: number) => number = AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
-  function resolve(s: number): IAutoMovieHumanConicSection.IChain {
-    const chain: IAutoMovieHumanConicSection.IChain = resolveSection(read(s));
-    if (match === undefined) return chain;
-    const [start, enter, leave, end] = match.stations;
-    const share: number =
-      smoother((s - start) / (enter - start)) *
-      smoother((end - s) / (end - leave));
-    if (share === 0) return chain;
-    const { anchor } = match;
-    const shoulders: number[] = chain.input.shoulders;
-    const previous: number =
-      (anchor + shoulders.length - 1) % shoulders.length;
-    [shoulders[previous], shoulders[anchor]] =
-      humanConicSectionMatchShoulders(
-        chain.input,
-        family.layout,
-        anchor,
-        share,
-      );
-    return chain;
-  }
   function section(station: number): Section {
     return {
       station,
-      chain: resolve(station),
+      chain: resolved.resolve(station),
     };
   }
   const sections: Section[] = [];
@@ -196,10 +175,12 @@ export function humanConicLoftPart(
   ): ICap {
     const inward: number = Math.sign(end.from - end.tip);
     const length: number = Math.abs(end.from - end.tip);
-    const one: IAutoMovieHumanConicSection.IChain = resolve(end.from + inward);
+    const one: IAutoMovieHumanConicSection.IChain = resolved.resolve(
+      end.from + inward,
+    );
     const two: IAutoMovieHumanConicSection.IChain | undefined =
       end.covered !== true || end.own === true
-        ? resolve(end.from + 2 * inward)
+        ? resolved.resolve(end.from + 2 * inward)
         : undefined;
     const s0: number = size(first);
     const s1: number = size(one);
