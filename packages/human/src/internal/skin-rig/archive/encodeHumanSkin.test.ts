@@ -319,9 +319,52 @@ describe("prepared skin archive", (): void => {
     const restoredTinted: IAutoMovieHumanPreparedSkin = Skin.decode(
       tintedBytes,
       identity,
-      maximumBytes,
+      tintedBytes.length,
     );
     assert.deepEqual(restoredTinted.bodyMesh.colors, tinted.bodyMesh.colors);
+  });
+
+  test("omits F64 material coordinates when encoded for draw-only archives", (): void => {
+    const drawOnlyBytes: Uint8Array<ArrayBuffer> = Skin.encode(
+      prepared,
+      identity,
+      maximumBytes,
+      { includeCoordinates: false },
+    );
+    assert.ok(
+      drawOnlyBytes.byteLength < bytes.byteLength,
+      `draw-only archive (${drawOnlyBytes.byteLength}) should be smaller than full (${bytes.byteLength})`,
+    );
+    const drawOnly: IAutoMovieHumanPreparedSkin = Skin.decode(
+      drawOnlyBytes,
+      identity,
+      drawOnlyBytes.byteLength,
+    );
+    assert.equal(drawOnly.coordinates.length, 0);
+    assert.deepEqual(drawOnly.model, prepared.model);
+    const fullInstance: IAutoMovieHumanSkinInstance = prepared.instantiate();
+    const drawInstance: IAutoMovieHumanSkinInstance = drawOnly.instantiate();
+    try {
+      for (const instance of [fullInstance, drawInstance])
+        assert.ok(
+          instance.patch({
+            joints: [{ bone: "leftLowerArm", flexion: 60, abduction: 0, twist: 0 }],
+            expressionWeights: { jawOpen: 0.4 },
+          }).success,
+        );
+      assert.deepEqual(drawInstance.positions(), fullInstance.positions());
+    } finally {
+      fullInstance.dispose();
+      drawInstance.dispose();
+    }
+    assert.throws(
+      (): IAutoMovieHumanMaterialCoordinate => drawOnly.coordinate(0),
+      /omitted material coordinates/u,
+    );
+    assert.throws(
+      (): IAutoMovieHumanSkinPoint => drawOnly.locate(prepared.coordinate(0)),
+      /omitted material coordinates/u,
+    );
   });
 
   test("changes the archive version with prepared output", (): void => {

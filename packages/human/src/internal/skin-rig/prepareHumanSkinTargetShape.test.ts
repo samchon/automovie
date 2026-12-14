@@ -118,4 +118,71 @@ describe("prepareHumanSkinTargetShape", (): void => {
     assert.deepEqual(actualUnreached.positions, expectedUnreached.positions);
     assert.deepEqual(actualUnreached.normals, expectedUnreached.normals);
   });
+
+  test("expands safely when a move hits a 1-ring boundary vertex outside a compact reach", (): void => {
+    // A 4x4 planar grid (16 vertices, 18 triangles) where `reach = [0]` keeps
+    // `ring1Count = 4` (`4 * 2 < 16`), so `buildScoped` stays compact (`full: false`).
+    // Vertex 1 lies in `inRing1 \ inReach` and shares triangles with 2-ring vertices (2, 6).
+    const gridN: number = 4;
+    const positions: number[] = [];
+    const normals: number[] = [];
+    for (let r: number = 0; r < gridN; ++r) {
+      for (let c: number = 0; c < gridN; ++c) {
+        positions.push(c, 0, r);
+        normals.push(0, 1, 0);
+      }
+    }
+    const indices: number[] = [];
+    for (let r: number = 0; r < gridN - 1; ++r) {
+      for (let c: number = 0; c < gridN - 1; ++c) {
+        const a: number = r * gridN + c;
+        const b: number = a + 1;
+        const d: number = a + gridN;
+        const e: number = d + 1;
+        indices.push(a, d, e, a, e, b);
+      }
+    }
+    const gridMesh = { positions, normals, indices };
+    const full = prepareHumanSkinTargetShape(gridMesh);
+    const scoped = prepareHumanSkinTargetShape(gridMesh, [0]);
+    const shift: Float64Array = new Float64Array(positions.length);
+
+    // First verify an in-reach move on the compact scoped fan.
+    shift[3 * 0 + 1] = 0.4;
+    const inReachExpected = full(shift, [0]);
+    const inReachActual = scoped(shift, [0]);
+    assert.deepEqual(inReachActual.indices, inReachExpected.indices);
+    assert.deepEqual(inReachActual.positions, inReachExpected.positions);
+    assert.deepEqual(inReachActual.normals, inReachExpected.normals);
+
+    // Moving 1-ring boundary vertex 1 (outside `reach = [0]`) touches 2-ring
+    // vertices 2 and 6 and must expand to the full fan instead of corrupting indices/normals.
+    shift[3 * 0 + 1] = 0;
+    shift[3 * 1 + 1] = 0.6;
+    const boundaryExpected = full(shift, [1]);
+    const boundaryActual = scoped(shift, [1]);
+    assert.deepEqual(boundaryActual.indices, boundaryExpected.indices);
+    assert.deepEqual(boundaryActual.positions, boundaryExpected.positions);
+    assert.deepEqual(boundaryActual.normals, boundaryExpected.normals);
+
+    // Also verify the posed path after 1-ring boundary expansion.
+    const scopedPosed = prepareHumanSkinTargetShape(gridMesh, [0]);
+    const pose = {
+      at: (v: number, out: number[]): void => {
+        out[0] = positions[3 * v]! + shift[3 * v]!;
+        out[1] = -(positions[3 * v + 2]! + shift[3 * v + 2]!);
+        out[2] = positions[3 * v + 1]! + shift[3 * v + 1]!;
+      },
+      back: (_v: number, n: readonly number[], out: number[]): void => {
+        out[0] = n[0]!;
+        out[1] = n[2]!;
+        out[2] = -n[1]!;
+      },
+    };
+    const posedExpected = full(shift, [1], pose);
+    const posedActual = scopedPosed(shift, [1], pose);
+    assert.deepEqual(posedActual.indices, posedExpected.indices);
+    assert.deepEqual(posedActual.positions, posedExpected.positions);
+    assert.deepEqual(posedActual.normals, posedExpected.normals);
+  });
 });

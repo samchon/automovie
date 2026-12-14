@@ -122,7 +122,33 @@ export async function createHumanSkinContactWorkerPool(
     return terminalError;
   }
 
+  function readFatalWorkerError(): Error | undefined {
+    const failedSlot: number = Atomics.load(control, CTRL_FATAL);
+    if (failedSlot === 0) return undefined;
+    const failedWorker: number = failedSlot - 1;
+    let detail: string | undefined;
+    if (failedWorker >= 0 && failedWorker < ports.length) {
+      for (;;) {
+        const message: { message: unknown } | undefined = receiveMessageOnPort(
+          ports[failedWorker]!,
+        );
+        if (message === undefined) break;
+        const reply: IWorkerReply = message.message as IWorkerReply;
+        if (!reply.ok && typeof reply.error === "string") detail = reply.error;
+      }
+    }
+    return new Error(
+      detail !== undefined
+        ? `Contact worker ${failedWorker} crashed: ${detail}`
+        : `Contact worker ${failedWorker} exited unexpectedly.`,
+    );
+  }
+
   function assertUsable(): void {
+    if (terminalError === undefined) {
+      const fatal: Error | undefined = readFatalWorkerError();
+      if (fatal !== undefined) poison(fatal);
+    }
     if (terminalError !== undefined)
       throw new Error(
         `Contact worker pool is unusable after prior failure: ${terminalError.message}`,
@@ -182,6 +208,8 @@ export async function createHumanSkinContactWorkerPool(
     const deadline: number = Date.now() + timeoutMs;
     for (;;) {
       if (terminalError !== undefined) throw terminalError;
+      const fatalBefore: Error | undefined = readFatalWorkerError();
+      if (fatalBefore !== undefined) throw poison(fatalBefore);
       const remaining: number = Atomics.load(control, CTRL_PENDING);
       if (remaining <= 0) break;
       const budget: number = deadline - Date.now();
@@ -198,6 +226,8 @@ export async function createHumanSkinContactWorkerPool(
         Math.min(budget, WAIT_SLICE_MS),
       );
       if (terminalError !== undefined) throw terminalError;
+      const fatalAfter: Error | undefined = readFatalWorkerError();
+      if (fatalAfter !== undefined) throw poison(fatalAfter);
       if (status === "timed-out" && Date.now() >= deadline) {
         const timeoutError: Error = new Error(
           `Contact worker pool timed out after ${timeoutMs} ms waiting for ${Atomics.load(control, CTRL_PENDING)}/${activeCount} workers.`,
@@ -205,6 +235,8 @@ export async function createHumanSkinContactWorkerPool(
         throw poison(timeoutError);
       }
     }
+    const fatalDone: Error | undefined = readFatalWorkerError();
+    if (fatalDone !== undefined) throw poison(fatalDone);
     if (terminalError !== undefined) throw terminalError;
   }
 
@@ -411,6 +443,7 @@ export async function createHumanSkinContactWorkerPool(
 
 const CTRL_PENDING: number = 0;
 const CTRL_FAILED: number = 1;
+const CTRL_FATAL: number = 3;
 const DEFAULT_BATCH_TIMEOUT_MS: number = 15 * 60_000;
 const WAIT_SLICE_MS: number = 1_000;
 

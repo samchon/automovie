@@ -178,6 +178,33 @@ describe("runHumanSkinPreparation", () => {
     });
   });
 
+  test("resolves bare relative entry paths against root before bundling", async () => {
+    await withRoot(async (_root: string, output: string): Promise<void> => {
+      const packageRoot: string = path.resolve(__dirname, "..", "..", "..");
+      const relativeEntry: string = path
+        .relative(packageRoot, fixture)
+        .split(path.sep)
+        .join("/");
+      assert.equal(relativeEntry.startsWith("."), false);
+      const spec = { subject: "relative-entry", resolution: 1 };
+      const outcome: IHumanSkinPrepareOutcome = await runHumanSkinPreparation({
+        root: packageRoot,
+        entry: relativeEntry,
+        spec,
+        output,
+        esbuild,
+        timeoutMs: 60_000,
+        stderr: (): void => undefined,
+      });
+      assert.deepEqual(outcome, {
+        success: true,
+        identity: expectedIdentity(spec),
+        bytes: expectedArchive(spec).byteLength,
+      });
+      assert.deepEqual(fs.readFileSync(output), expectedArchive(spec));
+    });
+  });
+
   test(
     "worker-capable entries produce bit-identical archives across 0, 1 and 2 workers",
     async () => {

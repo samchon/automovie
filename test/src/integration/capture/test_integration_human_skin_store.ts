@@ -289,6 +289,20 @@ export async function test_integration_human_skin_store(): Promise<void> {
       await rm(childStore(childVersions[1]), { force: true });
       assert.equal((await childPost({})).status, 200);
       assert.deepEqual(await readFile(childStore(childVersions[1])), expected);
+      // Corrupt-file recovery: replace: true rebuilds and atomically overwrites
+      // a valid-sized damaged archive on disk instead of hitting it.
+      await writeFile(
+        childStore(childVersions[1]),
+        Buffer.alloc(expected.byteLength, 0x55),
+      );
+      const replaced: Response = await childPost({ replace: true });
+      assert.equal(replaced.status, 200);
+      assert.deepEqual(await replaced.json(), {
+        identity,
+        bytes: expected.byteLength,
+        source: "prepared",
+      });
+      assert.deepEqual(await readFile(childStore(childVersions[1])), expected);
       // The browser path serves what the child stored.
       const nodeServed: Response = await fetch(
         `${childBase}/__automovie/human-skin/${childVersions[1]}/${identity.slice(7)}`,

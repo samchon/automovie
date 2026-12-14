@@ -32,7 +32,7 @@ interface IContactView {
   prepared: IAutoMovieHumanPreparedSkin;
 }
 
-function createContactView(): IContactView {
+function createContactView(options?: { readback?: boolean }): IContactView {
   const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(false).skin;
   const template: IAutoMovieRenderPreparedModel =
     AutoMovieRenderPreparedModel.prepare(prepared.model);
@@ -60,6 +60,7 @@ function createContactView(): IContactView {
       bounds.getSize(new THREE.Vector3()).length() / 2,
     ),
     raster: 128,
+    ...(options?.readback === undefined ? {} : { readback: options.readback }),
     dispose: (): void => {
       instance.dispose();
       template.dispose();
@@ -405,6 +406,47 @@ test("contact placement commits the joint and expression state once per change",
       updates.push(count.value);
     }
     assert.deepEqual(updates, [1, 1, 1, 2, 3]);
+  } finally {
+    matrix.dispose();
+  }
+});
+
+test("readback: false skips GPU skin readback while preserving self-contact and cost diagnostics", async (): Promise<void> => {
+  const { matrix, camera }: IContactView = createContactView({
+    readback: false,
+  });
+  try {
+    const frame: number = matrix.instants!.findIndex(
+      (instant: IAutoMovieCaptureInstant): boolean =>
+        instant.label === "neutral | front",
+    );
+    assert.ok(frame >= 0);
+    await matrix.seek(frame);
+    const audit: IAutoMovieInspectionDiagnostics = matrix.inspectPlaced!({
+      time: { filmTime: frame },
+      scene: matrix.scene,
+      camera,
+      width: matrix.width,
+      height: matrix.height,
+      mode: "capture",
+      auditRaster: {
+        renderer: {} as unknown as THREE.WebGLRenderer,
+        factor: 1,
+      },
+    });
+    assert.ok(
+      audit.findings.some(
+        (finding: IAutoMovieInspectionDiagnostics.IFinding): boolean =>
+          finding.check === "human.self-contact.cost",
+      ),
+    );
+    assert.equal(
+      audit.findings.some(
+        (finding: IAutoMovieInspectionDiagnostics.IFinding): boolean =>
+          finding.check === "human.self-contact.gpu",
+      ),
+      false,
+    );
   } finally {
     matrix.dispose();
   }

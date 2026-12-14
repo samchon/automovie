@@ -427,14 +427,19 @@ export function prepareHumanImplicitContact(input: {
         angle: number,
       ) => IHumanContactSampleResult = createHumanContactBakeEvaluator(
         bakeContext,
-        (bone: AutoMovieHumanoidBone): void => {
-          input.onProgress?.(`bind.${bone}`);
-        },
       );
+      const reported: Uint8Array = new Uint8Array(jobs.length);
+      const reportJob = (jobIndex: number): void => {
+        if (reported[jobIndex] === 1) return;
+        reported[jobIndex] = 1;
+        const bone: AutoMovieHumanoidBone = jobs[jobIndex]!.bone;
+        input.onProgress?.(`bind.${bone}`);
+        input.onProgress?.(`bake.${bone}`);
+      };
       const samplerOf = (
         jobIndex: number,
       ): ((angle: number) => IHumanContactSampleResult) => {
-        input.onProgress?.(`bake.${jobs[jobIndex]!.bone}`);
+        reportJob(jobIndex);
         return (angle: number): IHumanContactSampleResult =>
           evaluateSample(jobIndex, angle);
       };
@@ -451,6 +456,7 @@ export function prepareHumanImplicitContact(input: {
         input.batchMap ??
         (<T, U>(items: readonly T[], run: (item: T, index: number) => U): U[] =>
           items.map((item: T, index: number): U => run(item, index)));
+      for (const jobIndex of independentIndices) reportJob(jobIndex);
       const bakedResults: IBakedSample[][] = batchMap(
         independentIndices,
         bakeJob,
@@ -461,6 +467,7 @@ export function prepareHumanImplicitContact(input: {
         const job: IHumanContactBakeJob = jobs[jobIndex]!;
         const mirror: IHumanContactMirror | null = mirrors[job.joint]!;
         if (mirror === null) continue;
+        reportJob(jobIndex);
         const sourceKept: IBakedSample[] | undefined =
           keptByJoint[mirror.source];
         let copied: IBakedSample[] | undefined;

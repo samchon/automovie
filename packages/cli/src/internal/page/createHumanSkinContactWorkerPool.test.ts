@@ -130,6 +130,19 @@ async function buildWorkerScript(): Promise<string> {
         `          const stop = Date.now() + 400;`,
         `          while (Date.now() < stop) { /* deterministic stall */ }`,
         `        }`,
+        `        if (request.angle === 9003) {`,
+        `          // Exit mid-batch without returning so the worker exit guard must wake Atomics.wait immediately.`,
+        `          process.exit(2);`,
+        `        }`,
+        `        if (request.angle === 9004) {`,
+        `          // Crash asynchronously while sibling worker is still running the same batch.`,
+        `          setTimeout(() => { throw new Error("in-flight async worker crash"); }, 10);`,
+        `        }`,
+        `        if (request.angle === 9005) {`,
+        `          // Keep the batch in flight long enough for the sibling worker's async crash to wake waitBatch.`,
+        `          const stop = Date.now() + 400;`,
+        `          while (Date.now() < stop) { /* deterministic stall */ }`,
+        `        }`,
         `        if (request.angle < 0) throw new Error("negative test angle rejected");`,
         `        const v = request.jobIndex;`,
         `        const x = basePositions![3 * v]!;`,
@@ -441,6 +454,136 @@ describe("createHumanSkinContactWorkerPool", (): void => {
           });
         },
         /unusable after prior failure.*timed out after 120 ms/u,
+      );
+    } finally {
+      await pool.close();
+      await pool.close();
+    }
+  });
+
+  test("in-flight worker exit wakes Atomics.wait immediately, poisons the pool and refuses reuse", async (): Promise<void> => {
+    const workerScript: string = await buildWorkerScript();
+    const pool: IHumanSkinContactWorkerPool =
+      await createHumanSkinContactWorkerPool({
+        workerCount: 2,
+        workerScript,
+        eval: true,
+        timeoutMs: 15_000,
+        createFallbackDispatch: createSyntheticDispatch,
+      });
+    const context: IHumanSkinContactBakeContext = {
+      positions: [0, 0, 0, 1, 0, 0],
+      normals: [1, 0, 0, 1, 0, 0],
+      indices: null,
+      skin: {
+        joints: ["hips"],
+        boneIndices: new Uint16Array(8),
+        weights: new Float32Array(8),
+        method: "linear",
+      },
+      regions: [],
+      carriers: [],
+      vertexRegions: new Int8Array(2),
+      clearance: 0.001,
+      skeleton: { id: "in-flight-exit", bones: [] },
+      restBones: [],
+      jointAxes: {},
+      restFrames: {},
+      jobs: [],
+    };
+    try {
+      assert.throws(
+        (): void => {
+          pool.runContact((executor) => {
+            executor.withBakeContext(context, (sampleWave) =>
+              sampleWave([
+                { jobIndex: 0, angle: 9005 },
+                { jobIndex: 1, angle: 9003 },
+              ]),
+            );
+          });
+        },
+        /Contact worker 1 (?:crashed|exited unexpectedly).*code 2/u,
+      );
+      assert.throws(
+        (): void => {
+          pool.runContact((executor) => {
+            executor.fitRegions({
+              positions: context.positions,
+              normals: context.normals!,
+              tasks: [
+                {
+                  region: 0,
+                  vertices: new Int32Array([0]),
+                  segment: null,
+                  joined: [false, false],
+                  samples: 1,
+                },
+              ],
+            });
+          });
+        },
+        /unusable after prior failure/u,
+      );
+    } finally {
+      await pool.close();
+      await pool.close();
+    }
+  });
+
+  test("in-flight async uncaught exception wakes Atomics.wait immediately while sibling is busy", async (): Promise<void> => {
+    const workerScript: string = await buildWorkerScript();
+    const pool: IHumanSkinContactWorkerPool =
+      await createHumanSkinContactWorkerPool({
+        workerCount: 2,
+        workerScript,
+        eval: true,
+        timeoutMs: 15_000,
+        createFallbackDispatch: createSyntheticDispatch,
+      });
+    const context: IHumanSkinContactBakeContext = {
+      positions: [0, 0, 0, 1, 0, 0],
+      normals: [1, 0, 0, 1, 0, 0],
+      indices: null,
+      skin: {
+        joints: ["hips"],
+        boneIndices: new Uint16Array(8),
+        weights: new Float32Array(8),
+        method: "linear",
+      },
+      regions: [],
+      carriers: [],
+      vertexRegions: new Int8Array(2),
+      clearance: 0.001,
+      skeleton: { id: "in-flight-async-crash", bones: [] },
+      restBones: [],
+      jointAxes: {},
+      restFrames: {},
+      jobs: [],
+    };
+    try {
+      assert.throws(
+        (): void => {
+          pool.runContact((executor) => {
+            executor.withBakeContext(context, (sampleWave) =>
+              sampleWave([
+                { jobIndex: 0, angle: 9005 },
+                { jobIndex: 1, angle: 9004 },
+              ]),
+            );
+          });
+        },
+        /Contact worker 1 crashed.*in-flight async worker crash/u,
+      );
+      assert.throws(
+        (): void => {
+          pool.runContact((executor) => {
+            executor.withBakeContext(context, (sampleWave) =>
+              sampleWave([{ jobIndex: 0, angle: 0.2 }]),
+            );
+          });
+        },
+        /unusable after prior failure/u,
       );
     } finally {
       await pool.close();

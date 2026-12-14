@@ -158,7 +158,14 @@ export async function loadHumanCaptureSkin(
       // copies raw bytes into both text and binary DevTools messages. A Blob
       // keeps the archive out of those messages while preserving its length.
       const encoded: Uint8Array<ArrayBuffer> =
-        AutoMovieHumanPreparedSkin.encode(prepared, identity, maximumBytes);
+        AutoMovieHumanPreparedSkin.encode(
+          prepared,
+          identity,
+          maximumBytes,
+          wire.includeCoordinates === undefined
+            ? undefined
+            : { includeCoordinates: wire.includeCoordinates },
+        );
       const archive: Blob = new Blob([encoded]);
       payloadDigest = payloadHash(encoded);
       bytes = archive.size;

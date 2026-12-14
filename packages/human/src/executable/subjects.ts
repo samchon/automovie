@@ -36,6 +36,7 @@ import { loadHumanCaptureSkin } from "../capture/loadHumanCaptureSkin";
 import { poseFromCaptureMatrix } from "../capture/poseFromCaptureMatrix";
 import { AutoMovieHumanF1 } from "../generation/AutoMovieHumanF1";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
+import { readPreparedMeshBuffers } from "../internal/skin-rig/archive/readPreparedMeshBuffers";
 import { f1SpecimenDigest } from "./f1SpecimenDigest";
 import { hydrateHumanSkinMouthLod } from "./hydrateHumanSkinMouthLod";
 import { serializeHumanMasterLodProfile } from "./serializeHumanMasterLodProfile";
@@ -220,10 +221,13 @@ function pieceReport(
   name: string,
   mesh: IAutoMovieMesh,
 ): IHumanCapturePieceReport {
-  // Preparation always indexes the declared pieces.
+  // Preparation always indexes the declared pieces; read private typed
+  // buffers first so warm cache loads never box triangle indices here.
+  const indices: ArrayLike<number> | null =
+    readPreparedMeshBuffers(mesh)?.indices ?? mesh.indices;
   return {
     name,
-    triangles: mesh.indices!.length / 3,
+    triangles: indices!.length / 3,
     diagnostics: prepared.pieceDiagnostics[name] ?? [],
   };
 }

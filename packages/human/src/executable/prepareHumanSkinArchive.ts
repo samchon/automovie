@@ -119,6 +119,9 @@ export async function prepareHumanSkinArchive(
       prepared,
       identity,
       AutoMovieCoreMath.pow(1024, 3),
+      spec.includeCoordinates === undefined
+        ? undefined
+        : { includeCoordinates: spec.includeCoordinates },
     ),
   };
 }
@@ -202,6 +205,11 @@ function readSpec(input: unknown): IHumanSkinPreparationSpec {
     typeof record.specimenDigest !== "string"
   )
     throw new Error("the preparation spec holds invalid specimenDigest");
+  if (
+    record.includeCoordinates !== undefined &&
+    typeof record.includeCoordinates !== "boolean"
+  )
+    throw new Error("the preparation spec holds invalid includeCoordinates");
   if (
     typeof record.construction !== "object" ||
     record.construction === null ||

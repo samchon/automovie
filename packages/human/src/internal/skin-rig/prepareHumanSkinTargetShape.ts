@@ -54,6 +54,8 @@ export function prepareHumanSkinTargetShape(
 
   interface IScopedFan {
     full: boolean;
+    /** Exact membership mask for declared `reach` (`1` inside, `0` outside), or `null` when `full`. */
+    inReach: Uint8Array | null;
     /** Local vertex id in `[0, ring1Count)` for 1-ring vertices, `[ring1Count, ring2Count)` for 2-ring corners, `-1` outside. */
     localOf: Int32Array | null;
     ring1Count: number;
@@ -98,6 +100,7 @@ export function prepareHumanSkinTargetShape(
     }
     return {
       full: true,
+      inReach: null,
       localOf: null,
       ring1Count: vertexCount,
       ring2Count: vertexCount,
@@ -214,6 +217,7 @@ export function prepareHumanSkinTargetShape(
 
     return {
       full: false,
+      inReach,
       localOf,
       ring1Count,
       ring2Count,
@@ -245,13 +249,13 @@ export function prepareHumanSkinTargetShape(
       back: (v: number, normal: readonly number[], out: number[]) => void;
     },
   ): { indices: number[]; positions: number[]; normals: number[] } => {
-    // Expand transparently to the full mesh if any moved vertex lies outside `reach`.
+    // Expand transparently to the full mesh if any moved vertex lies outside `reach`
+    // (including 1-ring neighbours of `reach`, whose incident triangles reach 2-ring vertices).
     if (!state.full) {
-      const localMap: Int32Array = state.localOf!;
-      const limit: number = state.ring1Count;
+      const reachMask: Uint8Array = state.inReach!;
       for (let i: number = 0; i < moved.length; ++i) {
-        const lv: number = localMap[moved[i]!]!;
-        if (lv < 0 || lv >= limit) {
+        const v: number = moved[i]!;
+        if (v < 0 || v >= vertexCount || reachMask[v] !== 1) {
           state = buildFull();
           stamp = 0;
           break;

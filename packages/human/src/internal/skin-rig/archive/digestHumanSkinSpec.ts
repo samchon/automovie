@@ -57,6 +57,7 @@ export function digestHumanSkinSpec(spec: IHumanSkinPreparationSpec): string {
       correctives: spec.correctives,
       contact: spec.contact,
       bodyRig: spec.bodyRig ? true : undefined,
+      includeCoordinates: spec.includeCoordinates === false ? false : undefined,
     },
     construction: spec.construction,
     data: [

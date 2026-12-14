@@ -62,6 +62,13 @@ export interface IHumanSkinPreparationSpec {
   bodyRig?: boolean;
 
   /**
+   * Include the F64 material-coordinate chart in the encoded archive.
+   * Defaults to `true`; set to `false` for draw-only archives that never call
+   * `coordinate()`, `locate()`, or self-contact region measurement.
+   */
+  includeCoordinates?: boolean;
+
+  /**
    * Optional digest of specimen-specific native datum and assembly tables
    * injected by the caller so native-law edits invalidate the archive without
    * coupling skin-rig hashing to one specimen preset.

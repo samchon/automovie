@@ -64,9 +64,14 @@ export function createHumanSkinCachePlugin(
     });
   // One preparation per server at a time: a cold spike needs the machine's
   // memory, and parallel spikes would multiply the peak. Identical keys in
-  // flight share one run.
+  // flight share one run, except a corrupt-recovery replacement never coalesces
+  // onto an earlier non-replacing request that may short-circuit on disk.
+  interface IInFlightPrepare {
+    readonly promise: Promise<IHumanSkinPrepareOutcome>;
+    readonly replace: boolean;
+  }
   let queue: Promise<void> = Promise.resolve();
-  const preparing: Map<string, Promise<IHumanSkinPrepareOutcome>> = new Map();
+  const preparing: Map<string, IInFlightPrepare> = new Map();
 
   function configure(server: IHumanSkinCacheServer): void {
     server.middlewares.use(
@@ -253,13 +258,30 @@ export function createHumanSkinCachePlugin(
         return;
       }
     }
-    let active: Promise<IHumanSkinPrepareOutcome> | undefined =
-      preparing.get(key);
-    if (active === undefined) {
-      active = enqueue(folder, file, key, entryFile, identity, record.spec, replace);
-      preparing.set(key, active);
-      void active.then((): void => {
-        preparing.delete(key);
+    const existingInFlight: IInFlightPrepare | undefined = preparing.get(key);
+    let active: Promise<IHumanSkinPrepareOutcome>;
+    if (
+      existingInFlight !== undefined &&
+      (!replace || existingInFlight.replace)
+    ) {
+      active = existingInFlight.promise;
+    } else {
+      const next: IInFlightPrepare = {
+        promise: enqueue(
+          folder,
+          file,
+          key,
+          entryFile,
+          identity,
+          record.spec,
+          replace,
+        ),
+        replace,
+      };
+      active = next.promise;
+      preparing.set(key, next);
+      void next.promise.then((): void => {
+        if (preparing.get(key) === next) preparing.delete(key);
       });
     }
     const outcome: IHumanSkinPrepareOutcome = await active;

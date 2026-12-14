@@ -129,4 +129,71 @@ describe("bindHumanFaceUnits", (): void => {
       }
     },
   );
+
+  test("emits strictly unique sorted sources when negative MLS shares extrapolate past a border", (): void => {
+    const n: number = 6;
+    const spacing: number = 0.003;
+    const units: IHumanFaceUnits = plane(n, spacing);
+    const subdivision: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
+      units,
+      Float64Array.from(units.positions),
+      1,
+    );
+    // Points outside the planar patch border where degree-1 MLS extrapolation
+    // produces opposing positive and negative sample shares.
+    const feet: readonly [number, number][] = [
+      [-0.002, 0.009],
+      [-0.001, -0.001],
+      [n * spacing + 0.002, 0.009],
+      [0.009, n * spacing + 0.002],
+      [0.009, -0.002],
+    ];
+    const points: number[] = feet.flatMap(
+      ([a, b]: readonly [number, number]): number[] => place(a, b, 0.001),
+    );
+    const binding: IHumanFaceUnitsBinding = bindHumanFaceUnits(
+      units,
+      subdivision,
+      points,
+      Int32Array.from({ length: feet.length }, (_, v: number): number => v),
+      new Uint8Array(feet.length),
+    );
+    let sawNegativeWeight: boolean = false;
+    for (let v: number = 0; v < feet.length; ++v) {
+      const start: number = binding.starts[v]!;
+      const end: number = binding.starts[v + 1]!;
+      assert.ok(end > start, `border point ${v} is unbound`);
+      let total: number = 0;
+      const centre: number[] = [0, 0, 0];
+      let prevSource: number = -1;
+      for (let k: number = start; k < end; ++k) {
+        const s: number = binding.sources[k]!;
+        const w: number = binding.weights[k]!;
+        assert.ok(
+          s > prevSource,
+          `point ${v} emitted duplicate or unsorted source ${s} after ${prevSource}`,
+        );
+        prevSource = s;
+        if (w < 0) sawNegativeWeight = true;
+        total += w;
+        for (let c: number = 0; c < 3; ++c)
+          centre[c]! += w * subdivision.positions[3 * s + c]!;
+      }
+      assert.ok(Math.abs(total - 1) <= 1e-10, `point ${v} weighs ${total}`);
+      const offset: number[] = [0, 1, 2].map(
+        (c: number): number => centre[c]! - ORIGIN[c]!,
+      );
+      const a: number = offset.reduce(
+        (acc: number, x: number, c: number): number => acc + x * E1[c]!,
+        0,
+      );
+      const b: number = offset.reduce(
+        (acc: number, x: number, c: number): number => acc + x * E2[c]!,
+        0,
+      );
+      const error: number = Math.hypot(a - feet[v]![0], b - feet[v]![1]);
+      assert.ok(error <= 1e-7, `border point ${v} misses its foot by ${error} m`);
+    }
+    assert.equal(sawNegativeWeight, true);
+  });
 });

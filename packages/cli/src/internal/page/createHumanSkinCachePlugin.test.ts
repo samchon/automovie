@@ -788,6 +788,83 @@ describe("createHumanSkinCachePlugin", () => {
         }
       });
     });
+
+    test("a replace: true recovery request does not coalesce onto a queued replace: false request", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        fs.mkdirSync(path.join(root, "src"), { recursive: true });
+        fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
+        const otherHash: string = "c".repeat(64);
+        const otherIdentity: string = `sha256:${otherHash}`;
+        const damaged: Buffer = Buffer.alloc(64, 3);
+        const repaired: Buffer = Buffer.alloc(72, 9);
+        let blockerStarted: boolean = false;
+        let releaseBlocker: (() => void) | undefined;
+        const blocker: Promise<void> = new Promise<void>(
+          (resolve: () => void): void => {
+            releaseBlocker = resolve;
+          },
+        );
+        let targetPrepareCalls: number = 0;
+        const server: IServer = await startServer(root, {
+          prepare: async (request: IHumanSkinPrepareRequest) => {
+            const specRecord = request.spec as { kind?: string };
+            if (specRecord.kind === "blocker") {
+              blockerStarted = true;
+              await blocker;
+              fs.writeFileSync(request.output, ARCHIVE);
+              return {
+                success: true as const,
+                identity: otherIdentity,
+                bytes: ARCHIVE.byteLength,
+              };
+            }
+            targetPrepareCalls++;
+            fs.writeFileSync(request.output, repaired);
+            return {
+              success: true as const,
+              identity: IDENTITY,
+              bytes: repaired.byteLength,
+            };
+          },
+        });
+        try {
+          // Hold the server's serial preparation queue with an unrelated key.
+          const first: Promise<IReply> = server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({
+              identity: otherIdentity,
+              spec: { kind: "blocker" },
+            }),
+          });
+          while (!blockerStarted)
+            await new Promise((resolve) => setTimeout(resolve, 5));
+          // Queue a non-replacing request for IDENTITY while no file exists yet.
+          const nonReplacing: Promise<IReply> = server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({ spec: { kind: "target" } }),
+          });
+          await new Promise((resolve) => setTimeout(resolve, 20));
+          // A corrupt file appears on disk before the queued non-replacing run starts;
+          // a concurrent replace: true recovery request must NOT coalesce onto it.
+          writeStoreFile(root, damaged);
+          const replacing: Promise<IReply> = server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({ spec: { kind: "target" }, replace: true }),
+          });
+          await new Promise((resolve) => setTimeout(resolve, 20));
+          releaseBlocker!();
+          const [blockerReply, fillReply, replaceReply]: IReply[] =
+            await Promise.all([first, nonReplacing, replacing]);
+          assert.equal(blockerReply.status, 200);
+          assert.equal(fillReply.status, 200);
+          assert.equal(replaceReply.status, 200);
+          assert.equal(targetPrepareCalls, 1);
+          assert.deepEqual(fs.readFileSync(storeFile(root)), repaired);
+        } finally {
+          await server.close();
+        }
+      });
+    });
   });
 
   describe("host reuse", () => {

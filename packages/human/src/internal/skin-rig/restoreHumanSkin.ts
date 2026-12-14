@@ -52,17 +52,26 @@ export function restoreHumanSkin(
   const prepared: IAutoMovieHumanPreparedSkin = {
     ...data,
     coordinate(vertex: number): IAutoMovieHumanMaterialCoordinate {
+      if (coordinates.length === 0)
+        throw new Error("Prepared skin archive omitted material coordinates.");
       return {
         owner: owners[coordinates[3 * vertex]!]!,
         station: coordinates[3 * vertex + 1]!,
         phase: coordinates[3 * vertex + 2]!,
       };
     },
-    locate: prepareLocateHumanSkinPoint({
-      coordinates,
-      owners,
-      indices: bodyIndices,
-    }),
+    locate:
+      coordinates.length === 0
+        ? (): never => {
+            throw new Error(
+              "Prepared skin archive omitted material coordinates.",
+            );
+          }
+        : prepareLocateHumanSkinPoint({
+            coordinates,
+            owners,
+            indices: bodyIndices,
+          }),
     instantiate(): IAutoMovieHumanSkinInstance {
       return createHumanSkinInstance(prepared, contact, strain);
     },

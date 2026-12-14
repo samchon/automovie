@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_LINING_OWNERS } from "../skin-rig/HUMAN_MOUTH_LINING_OWNERS";
+import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanSelfContact } from "./IHumanSelfContact";
 import type { IHumanSelfContactSurfaceQuery } from "./IHumanSelfContactSurfaceQuery";
 import { prepareHumanSelfContactSurface } from "./prepareHumanSelfContactSurface";
@@ -29,9 +30,11 @@ export function prepareHumanSelfContact(
     ...prepared.eyeMeshes,
     ...prepared.mouthMeshes,
   ].map((part) => ({ name: part.name, mesh: part.mesh }));
-  const bodyCount: number = body.positions.length / 3;
+  const meshPositionsLength = (mesh: IAutoMovieMesh): number =>
+    (readPreparedMeshBuffers(mesh)?.positions ?? mesh.positions).length;
+  const bodyCount: number = meshPositionsLength(body) / 3;
   const vertexCount: number = parts.reduce(
-    (sum: number, part): number => sum + part.mesh.positions.length / 3,
+    (sum: number, part): number => sum + meshPositionsLength(part.mesh) / 3,
     bodyCount,
   );
 
@@ -41,7 +44,7 @@ export function prepareHumanSelfContact(
     let at: number = 3 * bodyCount;
     for (const part of parts) {
       positions.set(instance.partPositions(part.name), at);
-      at += part.mesh.positions.length;
+      at += meshPositionsLength(part.mesh);
     }
     return positions;
   };
@@ -51,9 +54,10 @@ export function prepareHumanSelfContact(
   rest.dispose();
   // A mesh without indices lists its triangles as consecutive vertex triples.
   const triangles = (mesh: IAutoMovieMesh): ArrayLike<number> =>
+    readPreparedMeshBuffers(mesh)?.indices ??
     mesh.indices ??
     Int32Array.from(
-      { length: mesh.positions.length / 3 },
+      { length: meshPositionsLength(mesh) / 3 },
       (_, v: number): number => v,
     );
   const pieces: ArrayLike<number>[] = [
@@ -71,7 +75,7 @@ export function prepareHumanSelfContact(
   pieces.forEach((piece: ArrayLike<number>, at: number): void => {
     for (let k: number = 0; k < piece.length; ++k)
       indices[triangleAt++] = piece[k]! + vertexAt;
-    vertexAt += (at === 0 ? body : parts[at - 1]!.mesh).positions.length / 3;
+    vertexAt += meshPositionsLength(at === 0 ? body : parts[at - 1]!.mesh) / 3;
   });
   // The parts weld by position alone; a body vertex keeps its seam source.
   const physicalVertices: IAutoMovieMeshPhysicalVertices | undefined =
@@ -92,7 +96,7 @@ export function prepareHumanSelfContact(
     lining: HUMAN_MOUTH_LINING_OWNERS,
     parts: parts.map((part) => ({
       name: part.name,
-      vertexCount: part.mesh.positions.length / 3,
+      vertexCount: meshPositionsLength(part.mesh) / 3,
     })),
   });
   const surface: IHumanSelfContactSurfaceQuery = prepareHumanSelfContactSurface(

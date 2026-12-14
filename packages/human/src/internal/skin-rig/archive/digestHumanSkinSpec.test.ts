@@ -68,6 +68,15 @@ describe("digestHumanSkinSpec", (): void => {
       digestHumanSkinSpec({ ...untrue, bodyRig: undefined }),
     );
     assert.notEqual(digestHumanSkinSpec(untrue), identity);
+    // Omitting includeCoordinates matches includeCoordinates: true; false partitions the cache.
+    assert.equal(
+      digestHumanSkinSpec({ ...SPEC, includeCoordinates: true }),
+      identity,
+    );
+    assert.notEqual(
+      digestHumanSkinSpec({ ...SPEC, includeCoordinates: false }),
+      identity,
+    );
   });
 
   test("invalidates on any parameter, chord, grid, flag, specimen or revision change", (): void => {
@@ -90,6 +99,7 @@ describe("digestHumanSkinSpec", (): void => {
       { ...SPEC, correctives: false },
       { ...SPEC, contact: false },
       { ...SPEC, bodyRig: false },
+      { ...SPEC, includeCoordinates: false },
       { ...SPEC, specimenDigest: "sha256:" + "2".repeat(64) },
       { ...SPEC, specimenDigest: undefined },
       {

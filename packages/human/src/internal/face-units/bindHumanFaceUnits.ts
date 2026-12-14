@@ -553,6 +553,7 @@ export function bindHumanFaceUnits(
   const near: Float64Array = new Float64Array(NEIGHBOURS + 1);
   const nearest: Int32Array = new Int32Array(NEIGHBOURS + 1);
   const amounts: Float64Array = new Float64Array(subdivision.vertexCount);
+  const touchedMark: Uint8Array = new Uint8Array(subdivision.vertexCount);
   const touched: Int32Array = new Int32Array(4 * NEIGHBOURS);
   let touchedCount: number = 0;
   // The closest samples' Renka weights and stencil shares, plus hoisted 3x3 eigensolver output.
@@ -568,7 +569,10 @@ export function bindHumanFaceUnits(
       const sh: number = shares[q]!;
       if (sh === 0) continue;
       const u: number = corners[q]!;
-      if (amounts[u] === 0) touched[touchedCount++] = u;
+      if (touchedMark[u] === 0) {
+        touchedMark[u] = 1;
+        touched[touchedCount++] = u;
+      }
       amounts[u] = amounts[u]! + w * sh;
     }
   };
@@ -744,6 +748,7 @@ export function bindHumanFaceUnits(
       outSources[outLen] = u;
       outWeights[outLen] = amounts[u]!;
       amounts[u] = 0;
+      touchedMark[u] = 0;
       ++outLen;
     }
   }

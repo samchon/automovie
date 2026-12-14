@@ -62,9 +62,9 @@ import { HUMAN_CAPTURE_VISEMES } from "./viseme/HUMAN_CAPTURE_VISEMES";
  * For distinct regions the first and second depths follow the finding key's
  * order. A positive depth includes its vertex in the combined skin buffer.
  * The subject records the cost of each new placement under
- * `human.self-contact.cost` and the skin’s GPU error under
- * `human.self-contact.gpu` during capture, both before and after contact
- * correction.
+ * `human.self-contact.cost` and, unless `readback` is explicitly set to
+ * `false`, the skin’s GPU error under `human.self-contact.gpu` during capture,
+ * both before and after contact correction.
  *
  * @returns The subject's seek, marks and inspection over the given scene.
  */
@@ -78,9 +78,16 @@ export function buildHumanCaptureContactMatrix(input: {
   centre: THREE.Vector3;
   neutralDistance: number;
   raster: number;
+  /**
+   * Run GPU-vs-CPU skin parity readback when `inspectPlaced` receives an
+   * `auditRaster`. Defaults to `true` so capture parity gates stay active;
+   * pass `false` to skip WebGL readback during CPU-only self-contact surveys.
+   */
+  readback?: boolean;
   dispose: () => void;
 }): IHumanCaptureActionScene {
   const { person, prepared, instance, root, scene, camera } = input;
+  const verifyReadback: boolean = input.readback !== false;
   const targets: Set<string> = new Set(
     (prepared.bodyMesh.targets ?? [])
       .filter(
@@ -295,7 +302,7 @@ export function buildHumanCaptureContactMatrix(input: {
       sample: IAutoMovieRenderDrawScene.IPlacedSample,
     ): IAutoMovieInspectionDiagnostics => {
       const pose: IHumanCaptureContactPose = poses[shown]!;
-      if (sample.auditRaster !== undefined)
+      if (verifyReadback && sample.auditRaster !== undefined)
         compareSkin(sample.auditRaster.renderer);
       const { measurement, verdicts, placement, parity } = measure(shown);
       const stats: IAutoMovieHumanSkinInstance["stats"] = probe.stats;

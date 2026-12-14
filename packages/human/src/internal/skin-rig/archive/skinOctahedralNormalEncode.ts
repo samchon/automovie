@@ -24,11 +24,11 @@ export function skinOctahedralNormalEncode(
   }
   let qx: number = Math.max(-32767, Math.min(32767, Math.round(ox * 32767)));
   let qy: number = Math.max(-32767, Math.min(32767, Math.round(oy * 32767)));
-  // On the folded outer edge where one decoded component lands on exact zero,
-  // +1 and -1 represent the same unit vector; canonicalize to +1.
-  if (Math.abs(qx) + Math.abs(qy) > 32767) {
-    if (qx === -1 && Math.abs(qy) === 32767) qx = 1;
-    if (qy === -1 && Math.abs(qx) === 32767) qy = 1;
-  }
+  // On the folded outer border where one decoded component lands on exact zero
+  // (`|qx| === 32767` with `qy < 0`, `|qy| === 32767` with `qx < 0`, and all
+  // four south-pole corners `(±32767, ±32767)`), opposite signs represent the
+  // same unit vector; canonicalize to the non-negative half-edge / `[32767, 32767]`.
+  if (Math.abs(qx) === 32767 && qy < 0) qy = -qy;
+  if (Math.abs(qy) === 32767 && qx < 0) qx = -qx;
   return [qx, qy];
 }

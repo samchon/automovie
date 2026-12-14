@@ -40,6 +40,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanResultFailure } from "../result/humanResultFailure";
+import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
 
 /**
  * Create an independent mutable pose instance backed by an immutable prepared
@@ -159,7 +160,8 @@ export function createHumanSkinInstance(
         (bone: IAutoMovieResolvedBone): boolean => bone.bone === eye.bone,
       )!;
       const inverse: IAutoMovieQuaternion = invQuat(rest.worldRotation);
-      const local: readonly number[] = eye.mesh.positions;
+      const local: ArrayLike<number> =
+        readPreparedMeshBuffers(eye.mesh)?.positions ?? eye.mesh.positions;
       return {
         revision: -1,
         buffer: new Float64Array(local.length),
@@ -208,7 +210,9 @@ export function createHumanSkinInstance(
       AutoMovieCoreSkinning.prepareMorphTargetWeights(partTargets);
     return {
       revision: -1,
-      buffer: new Float64Array(mesh.positions.length),
+      buffer: new Float64Array(
+        (readPreparedMeshBuffers(mesh)?.positions ?? mesh.positions).length,
+      ),
       pose: (out: Float64Array): void => {
         const driven: (number | undefined)[] = readPartMorphs(cachedPlaced);
         let morphs: (number | undefined)[] = driven;
@@ -292,7 +296,12 @@ export function createHumanSkinInstance(
   function bodyPositions(): Float64Array {
     ensureMorphs();
     if (bodyRevision === poseRevision) return positionBuffer!;
-    positionBuffer ??= new Float64Array(prepared.bodyMesh.positions.length);
+    positionBuffer ??= new Float64Array(
+      (
+        readPreparedMeshBuffers(prepared.bodyMesh)?.positions ??
+        prepared.bodyMesh.positions
+      ).length,
+    );
     if (body) {
       contact ??= body();
       contact.project(

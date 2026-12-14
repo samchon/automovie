@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IPrepareHumanSkinOptions } from "../internal/skin-rig/IPrepareHumanSkinOptions";
+import type { IHumanSkinEncodeOptions } from "../internal/skin-rig/archive/IHumanSkinEncodeOptions";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { PREPARED_SKIN_VERSION } from "../internal/skin-rig/archive/PREPARED_SKIN_VERSION";
 import { decodeHumanSkin } from "../internal/skin-rig/archive/decodeHumanSkin";
@@ -23,6 +24,9 @@ export namespace AutoMovieHumanPreparedSkin {
 
   /** The pre-realization root input of one realistic skin preparation. */
   export type IPrepareSpec = IHumanSkinPreparationSpec;
+
+  /** Options controlling optional payload sections in a prepared skin archive. */
+  export type IEncodeOptions = IHumanSkinEncodeOptions;
 
   /** Partition stored preparations by this version before looking up an identity. */
   export const version: number = PREPARED_SKIN_VERSION;
@@ -66,8 +70,9 @@ export namespace AutoMovieHumanPreparedSkin {
     prepared: IAutoMovieHumanPreparedSkin,
     identity: string,
     maximumBytes: number,
+    options?: IEncodeOptions,
   ): Uint8Array<ArrayBuffer> {
-    return encodeHumanSkin(prepared, identity, maximumBytes);
+    return encodeHumanSkin(prepared, identity, maximumBytes, options);
   }
 
   /**

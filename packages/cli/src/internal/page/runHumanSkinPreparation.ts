@@ -27,12 +27,13 @@ export async function runHumanSkinPreparation(
     `prepare-${process.pid}-${randomUUID()}.cjs`,
   );
   let text: string;
+  const entryFile: string = path.resolve(props.root, props.entry);
   try {
     const result: import("esbuild").BuildResult<{ write: false }> =
       await props.esbuild.build({
         absWorkingDir: props.root,
         stdin: {
-          contents: harnessSource(props.entry),
+          contents: harnessSource(entryFile),
           resolveDir: props.root,
           loader: "ts",
           sourcefile: "prepare-human-skin.ts",

@@ -36,14 +36,58 @@ export function runHumanSkinContactWorker(
   const replyPort: MessagePort = data.replyPort;
   const dispatch: IHumanSkinContactWorkerDispatch = createDispatch();
 
+  let shuttingDown: boolean = false;
+  let fatalReported: boolean = false;
+  let inFlightBatchId: number | null = null;
+
+  function reportFatal(reason: string): void {
+    if (shuttingDown || fatalReported) return;
+    fatalReported = true;
+    try {
+      replyPort.postMessage({
+        ok: false,
+        ...(inFlightBatchId === null ? {} : { batchId: inFlightBatchId }),
+        fatal: true,
+        error: reason,
+      });
+    } catch {
+      // Reply port may already be closed during worker teardown.
+    }
+    Atomics.compareExchange(control, CTRL_FATAL, 0, data.workerId + 1);
+    Atomics.store(control, CTRL_FAILED, 1);
+    Atomics.store(control, CTRL_PENDING, 0);
+    Atomics.notify(control, CTRL_PENDING);
+  }
+
+  const onUncaughtException = (error: unknown): void => {
+    reportFatal(formatWorkerError(error));
+    process.exit(1);
+  };
+  const onUnhandledRejection = (reason: unknown): void => {
+    reportFatal(formatWorkerError(reason));
+    process.exit(1);
+  };
+  const onExit = (code: number): void => {
+    if (!shuttingDown)
+      reportFatal(`exited unexpectedly with code ${code}`);
+  };
+  process.on("uncaughtException", onUncaughtException);
+  process.on("unhandledRejection", onUnhandledRejection);
+  process.on("exit", onExit);
+
   parentPort.on("message", (message: IWorkerRequest): void => {
     if (message.type === "shutdown") {
+      shuttingDown = true;
+      process.off("uncaughtException", onUncaughtException);
+      process.off("unhandledRejection", onUnhandledRejection);
+      process.off("exit", onExit);
       dispatch.clearBake();
       replyPort.close();
       parentPort!.close();
       return;
     }
     const batchId: number = message.batchId;
+    inFlightBatchId = batchId;
     try {
       if (message.type === "fit-regions") {
         const fields: (IAutoMovieImplicitRegion | null)[] = dispatch.fitRegions(
@@ -76,16 +120,15 @@ export function runHumanSkinContactWorker(
         dispatch.clearBake();
         replyPort.postMessage({ ok: true, batchId });
       }
+      inFlightBatchId = null;
       Atomics.sub(control, CTRL_PENDING, 1);
       Atomics.notify(control, CTRL_PENDING);
     } catch (error: unknown) {
+      inFlightBatchId = null;
       replyPort.postMessage({
         ok: false,
         batchId,
-        error:
-          error instanceof Error
-            ? (error.stack ?? error.message)
-            : String(error),
+        error: formatWorkerError(error),
       });
       Atomics.store(control, CTRL_FAILED, 1);
       Atomics.sub(control, CTRL_PENDING, 1);
@@ -101,6 +144,11 @@ export function runHumanSkinContactWorker(
 const CTRL_PENDING: number = 0;
 const CTRL_FAILED: number = 1;
 const CTRL_READY: number = 2;
+const CTRL_FATAL: number = 3;
+
+function formatWorkerError(error: unknown): string {
+  return error instanceof Error ? (error.stack ?? error.message) : String(error);
+}
 
 interface IWorkerBootData {
   readonly kind: "automovie-human-contact-worker";

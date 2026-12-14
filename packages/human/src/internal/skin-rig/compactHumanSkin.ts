@@ -4,7 +4,10 @@ import type {
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 
+import type { IPreparedMeshBuffers } from "./archive/IPreparedMeshBuffers";
+import { attachPreparedMeshBuffers } from "./archive/attachPreparedMeshBuffers";
 import { quantizeSkinWeightsU16 } from "./archive/quantizeSkinWeightsU16";
+import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
 import { skinOctahedralNormalDecode } from "./archive/skinOctahedralNormalDecode";
 import { skinOctahedralNormalEncode } from "./archive/skinOctahedralNormalEncode";
 
@@ -40,11 +43,31 @@ export function compactHumanSkin(
 }
 
 function compactMesh(mesh: IAutoMovieMesh): void {
-  round32(mesh.positions);
-  if (mesh.normals !== null) compactMeshNormals(mesh.normals);
-  if (mesh.uvs !== null) round32(mesh.uvs);
-  if (mesh.colors !== undefined) compactColors(mesh.colors);
-  if (mesh.reliefWeights !== undefined) round32(mesh.reliefWeights);
+  const existing: IPreparedMeshBuffers | undefined =
+    readPreparedMeshBuffers(mesh);
+  const buffers: IPreparedMeshBuffers = {};
+  const rawPositions: ArrayLike<number> = existing?.positions ?? mesh.positions;
+  buffers.positions = f32(rawPositions);
+  const rawNormals: ArrayLike<number> | null =
+    existing?.normals !== undefined ? existing.normals : mesh.normals;
+  if (rawNormals !== null) buffers.normals = compactMeshNormals(rawNormals);
+  const rawUvs: ArrayLike<number> | null =
+    existing?.uvs !== undefined ? existing.uvs : mesh.uvs;
+  if (rawUvs !== null) buffers.uvs = f32(rawUvs);
+  const rawColors: ArrayLike<number> | undefined =
+    existing?.colors !== undefined ? existing.colors : mesh.colors;
+  if (rawColors !== undefined) buffers.colors = compactColors(rawColors);
+  const rawReliefWeights: ArrayLike<number> | undefined =
+    existing?.reliefWeights !== undefined
+      ? existing.reliefWeights
+      : mesh.reliefWeights;
+  if (rawReliefWeights !== undefined)
+    buffers.reliefWeights = f32(rawReliefWeights);
+  const rawIndices: ArrayLike<number> | null | undefined =
+    existing?.indices !== undefined ? existing.indices : mesh.indices;
+  if (rawIndices !== null && rawIndices !== undefined)
+    buffers.indices = compactIndices(rawIndices);
+  attachPreparedMeshBuffers(mesh, buffers);
   const binding:
     | {
         boneIndices: number[] | Uint16Array;
@@ -79,12 +102,12 @@ function compactTarget(target: IAutoMovieMeshMorphTarget): void {
     target.indices = u32(target.indices);
 }
 
-/** Snap unit base normals to octahedral `I16` fixed points; fall back to `F32`. */
-function compactMeshNormals(normals: number[]): void {
-  if (normals.length % 3 !== 0 || !allUnitNormals(normals)) {
-    round32(normals);
-    return;
-  }
+/** Snap unit base normals to octahedral `I16` fixed points into `Float32Array`; fall back to `F32`. */
+function compactMeshNormals(normals: ArrayLike<number>): Float32Array {
+  if (normals.length % 3 !== 0 || !allUnitNormals(normals))
+    return f32(normals);
+  const out: Float32Array =
+    normals instanceof Float32Array ? normals : new Float32Array(normals.length);
   for (let i: number = 0; i < normals.length; i += 3) {
     const [qx, qy]: [number, number] = skinOctahedralNormalEncode(
       normals[i]!,
@@ -95,10 +118,11 @@ function compactMeshNormals(normals: number[]): void {
       qx,
       qy,
     );
-    normals[i] = nx;
-    normals[i + 1] = ny;
-    normals[i + 2] = nz;
+    out[i] = nx;
+    out[i + 1] = ny;
+    out[i + 2] = nz;
   }
+  return out;
 }
 
 /** Whether every triple in a flat normal buffer has unit length within `1e-4`. */
@@ -131,17 +155,35 @@ function compactMorphNormals(
   return out;
 }
 
-/** Quantize `[0, 1]` colour channels to normalized `U8` in place. */
-function compactColors(colors: number[]): void {
+/** Quantize `[0, 1]` colour channels to normalized `U8` in `Float32Array`. */
+function compactColors(colors: ArrayLike<number>): Float32Array {
   for (let i: number = 0; i < colors.length; ++i) {
     const v: number = colors[i]!;
-    if (v < 0 || v > 1) {
-      round32(colors);
-      return;
+    if (v < 0 || v > 1) return f32(colors);
+  }
+  const out: Float32Array =
+    colors instanceof Float32Array ? colors : new Float32Array(colors.length);
+  for (let i: number = 0; i < colors.length; ++i)
+    out[i] = Math.round(colors[i]! * 255) / 255;
+  return out;
+}
+
+/** Pack triangle indices as `Uint16Array` when all entries fit `<= 65535`, else `Uint32Array`. */
+function compactIndices(
+  indices: ArrayLike<number>,
+): Uint16Array | Uint32Array {
+  if (indices instanceof Uint16Array || indices instanceof Uint32Array)
+    return indices;
+  let fitsU16: boolean = true;
+  for (let i: number = 0; i < indices.length; ++i) {
+    const value: number = indices[i]!;
+    if (!Number.isInteger(value) || value < 0 || value > 65535) {
+      fitsU16 = false;
+      break;
     }
   }
-  for (let i: number = 0; i < colors.length; ++i)
-    colors[i] = Math.fround(Math.round(colors[i]! * 255) / 255);
+  if (fitsU16) return Uint16Array.from(indices);
+  return u32(indices);
 }
 
 /** Quantize skin weights to `U16` partition-of-unity fixed points, idempotently. */
@@ -180,12 +222,7 @@ function isQuantizedU16Weights(
   return true;
 }
 
-/** Round every component to the nearest binary32 value, in place. */
-function round32(field: number[]): void {
-  for (let i: number = 0; i < field.length; ++i) field[i] = Math.fround(field[i]!);
-}
-
-function f32(field: number[] | Float32Array): Float32Array {
+function f32(field: ArrayLike<number>): Float32Array {
   return field instanceof Float32Array ? field : Float32Array.from(field);
 }
 
@@ -201,7 +238,7 @@ function u16(field: number[] | Uint16Array): Uint16Array {
   return copy;
 }
 
-function u32(field: number[] | Uint32Array): Uint32Array {
+function u32(field: ArrayLike<number>): Uint32Array {
   if (field instanceof Uint32Array) return field;
   const copy: Uint32Array = Uint32Array.from(field);
   for (let i: number = 0; i < copy.length; ++i)

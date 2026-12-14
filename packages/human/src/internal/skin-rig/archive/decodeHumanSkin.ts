@@ -111,8 +111,10 @@ export function decodeHumanSkin(
         !Number.isSafeInteger(total) ||
         total < 0 ||
         total % 3 !== 0 ||
-        total > maximumBytes ||
-        length % 8 !== 0
+        length % 8 !== 0 ||
+        length / 8 > total / 3 ||
+        total * 4 > store.byteLength ||
+        total * 4 > maximumBytes
       )
         throw new Error("Invalid prepared skin tensor bounds");
       const vertices: number = total / 3;

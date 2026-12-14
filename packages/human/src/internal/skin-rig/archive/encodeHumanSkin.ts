@@ -1,15 +1,20 @@
 import { AutoMovieCoreSha256DigestPattern } from "@automovie/core";
 import type {
   IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanPreparedSkinEye,
+  IAutoMovieHumanPreparedSkinMouthPart,
   IAutoMovieMesh,
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
+import type { IHumanSkinEncodeOptions } from "./IHumanSkinEncodeOptions";
 import type { IHumanSkinTensor } from "./IHumanSkinTensor";
 import type { IHumanSkinTensorEncoding } from "./IHumanSkinTensorEncoding";
 import type { IHumanStoredSkin } from "./IHumanStoredSkin";
+import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import { PREPARED_SKIN_VERSION } from "./PREPARED_SKIN_VERSION";
 import { digestHumanSkinArchive } from "./digestHumanSkinArchive";
+import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 import { skinOctahedralNormalEncode } from "./skinOctahedralNormalEncode";
 import { skinTensorElementSize } from "./skinTensorElementSize";
 import { skinTensorType } from "./skinTensorType";
@@ -26,6 +31,7 @@ export function encodeHumanSkin(
   prepared: IAutoMovieHumanPreparedSkin,
   identity: string,
   maximumBytes: number,
+  options?: IHumanSkinEncodeOptions,
 ): Uint8Array<ArrayBuffer> {
   if (!AutoMovieCoreSha256DigestPattern.test(identity))
     throw new Error("Invalid prepared skin identity");
@@ -34,12 +40,28 @@ export function encodeHumanSkin(
   const envelope: number = 8 + 32;
   if (!Number.isSafeInteger(maximumBytes) || maximumBytes < envelope)
     throw new Error("Prepared skin exceeds byte budget");
+  const bodyMesh: IAutoMovieMesh = unwrapMeshForEncode(prepared.bodyMesh);
+  const eyeMeshes: IAutoMovieHumanPreparedSkinEye[] = prepared.eyeMeshes.map(
+    (eye: IAutoMovieHumanPreparedSkinEye): IAutoMovieHumanPreparedSkinEye => ({
+      ...eye,
+      mesh: unwrapMeshForEncode(eye.mesh),
+    }),
+  );
+  const mouthMeshes: IAutoMovieHumanPreparedSkinMouthPart[] =
+    prepared.mouthMeshes.map(
+      (
+        part: IAutoMovieHumanPreparedSkinMouthPart,
+      ): IAutoMovieHumanPreparedSkinMouthPart => ({
+        ...part,
+        mesh: unwrapMeshForEncode(part.mesh),
+      }),
+    );
   const meshNormals: Set<unknown> = new Set();
   const morphNormals: Set<unknown> = new Set();
   const collectMeshes: readonly IAutoMovieMesh[] = [
-    prepared.bodyMesh,
-    ...prepared.eyeMeshes.map((eye): IAutoMovieMesh => eye.mesh),
-    ...prepared.mouthMeshes.map((part): IAutoMovieMesh => part.mesh),
+    bodyMesh,
+    ...eyeMeshes.map((eye: IAutoMovieHumanPreparedSkinEye): IAutoMovieMesh => eye.mesh),
+    ...mouthMeshes.map((part: IAutoMovieHumanPreparedSkinMouthPart): IAutoMovieMesh => part.mesh),
   ];
   for (const mesh of collectMeshes) {
     if (mesh.normals !== null) meshNormals.add(mesh.normals);
@@ -57,6 +79,12 @@ export function encodeHumanSkin(
   const { skeleton: _skeleton, parts, ...properties } = model;
   const stored: IHumanStoredSkin = {
     ...data,
+    bodyMesh,
+    eyeMeshes,
+    mouthMeshes,
+    ...(options?.includeCoordinates === false
+      ? { coordinates: new Float64Array(0) }
+      : {}),
     model: {
       ...properties,
       parts: parts.map(
@@ -330,6 +358,34 @@ function allUnitNormals(field: ArrayLike<number | null>): boolean {
     if (Math.abs(len - 1) > 1e-4) return false;
   }
   return true;
+}
+
+/**
+ * Build a shallow encoding view of a mesh that substitutes unmaterialized
+ * `PREPARED_MESH_BUFFERS` typed arrays directly, preserving exact own-key
+ * order while keeping the caller's lazy boxing getters uninvoked.
+ */
+function unwrapMeshForEncode(mesh: IAutoMovieMesh): IAutoMovieMesh {
+  const buffers: IPreparedMeshBuffers | undefined =
+    readPreparedMeshBuffers(mesh);
+  if (buffers === undefined) return mesh;
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(mesh)) {
+    const typed: Float32Array | Uint16Array | Uint32Array | undefined =
+      key === "positions" ||
+      key === "normals" ||
+      key === "uvs" ||
+      key === "colors" ||
+      key === "reliefWeights" ||
+      key === "indices"
+        ? buffers[key]
+        : undefined;
+    out[key] =
+      typed !== undefined
+        ? typed
+        : (mesh as unknown as Record<string, unknown>)[key];
+  }
+  return out as unknown as IAutoMovieMesh;
 }
 
 /** Whether the in-memory array already stores exactly this dtype's bytes. */

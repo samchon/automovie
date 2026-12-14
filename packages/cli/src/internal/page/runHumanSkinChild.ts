@@ -61,12 +61,16 @@ export async function runHumanSkinChild(
     createDispatch === undefined
       ? 0
       : resolveContactWorkerCount(input.workers);
+  const batchTimeoutMs: number | undefined =
+    input.timeoutMs === undefined
+      ? undefined
+      : Math.min(input.timeoutMs, MAX_CONTACT_BATCH_TIMEOUT_MS);
   const pool: IHumanSkinContactWorkerPool | undefined =
     createDispatch !== undefined && workerCount >= 1
       ? await createHumanSkinContactWorkerPool({
           workerCount,
           workerScript: bundleFilename,
-          timeoutMs: input.timeoutMs,
+          timeoutMs: batchTimeoutMs,
           createFallbackDispatch: createDispatch,
         })
       : undefined;
@@ -87,6 +91,9 @@ export async function runHumanSkinChild(
     })}\n`,
   );
 }
+
+/** Cap individual worker-batch waits below the 30-minute child-process budget. */
+const MAX_CONTACT_BATCH_TIMEOUT_MS: number = 10 * 60_000;
 
 interface IPrepareHumanSkinArchiveEntry {
   (

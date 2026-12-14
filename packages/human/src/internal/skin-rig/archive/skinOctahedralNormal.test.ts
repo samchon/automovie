@@ -24,6 +24,11 @@ describe("octahedral I16 normals", (): void => {
       [0.37, -0.81, -0.45],
       [-0.9999, 0, -0.014],
       [0, -0.9999, -0.014],
+      [-1e-6, -0.5, -0.8660254],
+      [-0.5, -1e-6, -0.8660254],
+      [-1e-7, -1e-7, -1],
+      [1e-7, -1e-7, -1],
+      [-1e-7, 1e-7, -1],
     ];
     for (const [rx, ry, rz] of samples) {
       const length: number = Math.hypot(rx, ry, rz);
@@ -47,18 +52,23 @@ describe("octahedral I16 normals", (): void => {
     }
   });
 
-  test("canonicalizes folded lower-hemisphere seam coordinates to an exact bijection", (): void => {
-    const seamPairs: readonly [number, number][] = [
+  test("canonicalizes folded lower-hemisphere seam coordinates and south-pole corners to an exact bijection", (): void => {
+    const canonicalPairs: readonly [number, number][] = [
       [-32767, 1],
       [32767, 1],
+      [-32767, 12345],
+      [32767, 25000],
       [1, -32767],
       [1, 32767],
+      [2, 32767],
+      [20000, -32767],
       [-32767, 0],
       [0, -32767],
+      [32767, 32767],
       [-16384, -16384],
       [16384, -16384],
     ];
-    for (const [qx, qy] of seamPairs) {
+    for (const [qx, qy] of canonicalPairs) {
       const [dx, dy, dz]: [number, number, number] = skinOctahedralNormalDecode(
         qx,
         qy,
@@ -66,6 +76,25 @@ describe("octahedral I16 normals", (): void => {
       const [rx, ry]: [number, number] = skinOctahedralNormalEncode(dx, dy, dz);
       assert.deepEqual([rx, ry], [qx, qy]);
       assert.deepEqual(skinOctahedralNormalDecode(rx, ry), [dx, dy, dz]);
+    }
+    // Every folded negative border duplicate and south-pole corner decodes to
+    // the exact same unit vector as its canonical positive image.
+    const foldedEquivalents: readonly [[number, number], [number, number]][] = [
+      [[-2, 32767], [2, 32767]],
+      [[-20000, -32767], [20000, -32767]],
+      [[32767, -2], [32767, 2]],
+      [[-32767, -12345], [-32767, 12345]],
+      [[-32767, -32767], [32767, 32767]],
+      [[-32767, 32767], [32767, 32767]],
+      [[32767, -32767], [32767, 32767]],
+    ];
+    for (const [[fx, fy], [cx, cy]] of foldedEquivalents) {
+      const decoded: [number, number, number] = skinOctahedralNormalDecode(fx, fy);
+      assert.deepEqual(decoded, skinOctahedralNormalDecode(cx, cy));
+      assert.deepEqual(skinOctahedralNormalEncode(decoded[0], decoded[1], decoded[2]), [
+        cx,
+        cy,
+      ]);
     }
   });
 });
