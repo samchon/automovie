@@ -31,7 +31,9 @@ export namespace AutoMovieArchetypeForestAxe {
    * The affordance ids. The axe stands on its head with the handle up `+Y` and
    * the blade toward `+Z`:
    *
-   * - `face`: the cutting edge at the head's `+Z` end, halfway up it, the working
+   * - `point`: the lower end of the displayed model along the shaft axis.
+   * - `grip`: the single-hand marker at the shaft midpoint.
+   * - `face`, `edge`, `strike`: the edge at the head's `+Z` end, halfway up it, the working
    *   face that strikes. Its `+Y` points out along `+Z` and its `+X` up the
    *   edge, which is the head's height (`edge`) long.
    * - `shaft`: the handle above the head, a bar both hands hold in a two-hand
@@ -39,7 +41,7 @@ export namespace AutoMovieArchetypeForestAxe {
    *   handle's middle, with `+X` up the handle and `+Y` toward `-Z`; any turn
    *   about it is the same grasp.
    */
-  export type Affordance = "face" | "shaft";
+  export type Affordance = "face" | "shaft" | "grip" | "edge" | "strike" | "point";
 
   /**
    * The dimensions this producer draws or derives, in metres unless the draw

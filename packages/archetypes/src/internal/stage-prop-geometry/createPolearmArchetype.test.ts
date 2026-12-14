@@ -1,9 +1,22 @@
 import assert from "node:assert/strict";
+import type { IAutoMovieAffordance } from "@automovie/interface";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypePolearm } from "../../weapons/AutoMovieArchetypePolearm";
 import { test } from "vitest";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createPolearmArchetype } from "./createPolearmArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+
+test("publishes the motion point at the top of each silhouette", (): void => {
+  for (const kind of ["staff", "spear", "lance"] as const) {
+    const model: AutoMovieArchetype<AutoMovieArchetypePolearm.Affordance, AutoMovieArchetypePolearm.Dimension> =
+      requireArchetypeFixture(createPolearmArchetype({ kind }, 5));
+    const point: IAutoMovieAffordance = model.affordance("point");
+    assert.equal(point.direction, "along");
+    assert.ok(Math.abs(point.frame.translation.y - archetypeExtent(model, "y").high) <= 1e-12);
+  }
+});
 
 test("brings a lance's tip to the Pattern 1894's overall 2.76 m whatever head it draws", (): void => {
   for (const seed of [0, 1, 2, 3]) assert.ok(Math.abs(requireArchetypeFixture(createPolearmArchetype({ kind: "lance" }, seed)).affordance("tip").frame.translation.y - 2.76) <= 1e-15, `${seed}`);

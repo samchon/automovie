@@ -18,6 +18,7 @@ import { prepareProjectileContinue } from "../projectile-flight/prepareProjectil
 import { createProjectilePlaneCollider } from "./createProjectilePlaneCollider";
 import { createProjectileShapeCollider } from "./createProjectileShapeCollider";
 import { findFirstProjectileContact } from "./findFirstProjectileContact";
+import { findFirstProjectileContactFlight } from "./findFirstProjectileContactFlight";
 
 type Collider = IAutoMovieProjectileFirstContact.ICollider;
 
@@ -30,6 +31,58 @@ const CONTACT_TIME: number = 1e-5;
 
 /** The moving-shape query's convergence, seconds, metres and unit components. */
 const NATIVE: number = 1e-7;
+
+describe("findFirstProjectileContactFlight mixed plane horizon", () => {
+  const floor: Collider = createProjectilePlaneCollider("floor", ZERO, UP);
+  // y = 1 - t². The rotation about Y leaves both endpoints at the same height.
+  const drop: IAutoMovieProjectile = {
+    origin: UP,
+    velocity: ZERO,
+    gravity: { x: 0, y: -2, z: 0 },
+    attitude: { kind: "spin", axis: UP, rate: 90 },
+  };
+  const options: IAutoMovieProjectileFirstContact.IOptions = {
+    radius: 0,
+    thickness: 0.00225,
+    tail: { x: 0.25, y: 0, z: 0 },
+  };
+
+  it("bounds opaque reads by the first floor crossing even with a rotating tail", () => {
+    let reads: number = 0;
+    const distant: Collider = {
+      id: "distant",
+      nearest: (): IAutoMovieProjectileFirstContact.INearest => {
+        ++reads;
+        return { distance: 10, normal: UP, point: ZERO };
+      },
+    };
+    const { hit }: ReturnType<typeof findFirstProjectileContactFlight> = findFirstProjectileContactFlight(
+      drop, [distant, floor], { start: 0, end: 21.53 }, options,
+    );
+    assert.ok(hit?.collider === "floor" && nclose(hit.time, 1, CONTACT_TIME));
+    // One second at < 2.4 m/s covers at most 1067 grid intervals, plus
+    // the opening read and at most 22 bisections to the 1 ns resolution.
+    assert.ok(reads <= 1090, `${reads} opaque reads`);
+  });
+
+  it("keeps an earlier moving contact and a tail reaching the floor first", () => {
+    const rising: Collider = {
+      id: "rising",
+      nearest: (a: IAutoMovieVector3, _b: IAutoMovieVector3, t: number): IAutoMovieProjectileFirstContact.INearest => ({
+        distance: a.y - 1.5 * t,
+        normal: UP,
+        point: { x: 0, y: 1.5 * t, z: 0 },
+      }),
+    };
+    const span: IAutoMovieProjectileFirstContact.ISpan = { start: 0, end: 21.53 };
+    const { hit }: ReturnType<typeof findFirstProjectileContactFlight> = findFirstProjectileContactFlight(drop, [floor, rising], span, options);
+    assert.ok(hit?.collider === "rising" && nclose(hit.time, 0.5, CONTACT_TIME));
+    const low: ReturnType<typeof findFirstProjectileContactFlight> = findFirstProjectileContactFlight(drop, [floor, rising], span, {
+      ...options, tail: { x: 0, y: -0.9375, z: 0 },
+    });
+    assert.ok(low.hit?.collider === "floor" && nclose(low.hit.time, 0.25, CONTACT_TIME));
+  });
+});
 
 describe("findFirstProjectileContact resolved plane departure", () => {
   const ground: Collider = createProjectilePlaneCollider("ground", ZERO, UP);

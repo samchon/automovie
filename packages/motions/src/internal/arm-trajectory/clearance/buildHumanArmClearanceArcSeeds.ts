@@ -325,24 +325,17 @@ export function buildHumanArmClearanceArcSeeds(
         readonly sinU: number;
         readonly handLocal: IAutoMovieQuaternion;
         readonly swivelFrame: IHumanArmSwivelKeyFrame;
-        readonly placeK: ReturnType<typeof placeOf>;
-        readonly deepestK: ReturnType<
-          ReturnType<typeof humanArmTrajectoryPairsPrepareDeepest>
-        >;
         readonly flexRef: number;
         readonly nominalSwivel: number;
       }[] = [];
       for (let k: number = p0 + 1; k < p1; ++k) {
         const u: number = share((local.times[k]! - t0) / spanDt);
-        const frameK: IAutoMovieMotionHumanArmGeometry.IFrame = local.frames[a]![k]!;
         stations.push({
           k,
           u,
           sinU: Math.sin(Math.PI * u),
           handLocal: handSlerp(u),
           swivelFrame: keyOf(k),
-          placeK: placeOf(frameK),
-          deepestK: humanArmTrajectoryPairsPrepareDeepest(local, a, 0)(k),
           flexRef: q0[3]! + (q1[3]! - q0[3]!) * u,
           nominalSwivel: startSwivel + (endSwivel - startSwivel) * u,
         });
@@ -355,6 +348,25 @@ export function buildHumanArmClearanceArcSeeds(
               Math.floor(stations.length * 0.5),
               Math.floor(stations.length * 0.75),
             ];
+      // Only the quartile probes rank swivel choices. Preparing the whole
+      // obstacle table per interior station was quadratic in path length.
+      const probeKeys: number[] = probeIndices.map(
+        (index: number): number => stations[index]!.k,
+      );
+      const deepest: ReturnType<typeof humanArmTrajectoryPairsPrepareDeepest> =
+        humanArmTrajectoryPairsPrepareDeepest(local, a, 0, probeKeys);
+      const penetration: readonly ((q: number[]) => number)[] = probeKeys.map(
+        (k: number): ((q: number[]) => number) => {
+          const place: ReturnType<typeof placeOf> = placeOf(local.frames[a]![k]!);
+          const read: ReturnType<typeof deepest> = deepest(k);
+          return (q: number[]): number => {
+            let worst: number = 0;
+            for (const pair of read(place(q)))
+              if (!pair.rested && pair.short > worst) worst = pair.short;
+            return worst;
+          };
+        },
+      );
       const wristLocalAt = (
         st: typeof stations[number],
         wCtrl: IAutoMovieVector3,
@@ -404,8 +416,8 @@ export function buildHumanArmClearanceArcSeeds(
         for (const delta of SWIVEL_DELTAS) {
           let worst: number = 0;
           let feasible: boolean = true;
-          for (const idx of probeIndices) {
-            const st = stations[idx]!;
+          for (let i: number = 0; i < probeIndices.length; ++i) {
+            const st: typeof stations[number] = stations[probeIndices[i]!]!;
             const q: number[] | undefined = st.swivelFrame.place(
               {
                 wrist: wristLocalAt(st, wCtrl),
@@ -419,9 +431,9 @@ export function buildHumanArmClearanceArcSeeds(
               feasible = false;
               break;
             }
-            const placed = st.placeK(q);
-            for (const pair of st.deepestK(placed))
-              if (!pair.rested && pair.short > worst) worst = pair.short;
+            worst = Math.max(worst, penetration[i]!(q));
+            // The maximum can only increase. A tie keeps the earlier delta.
+            if (worst >= bestDeltaScore) break;
           }
           if (feasible && worst < bestDeltaScore) {
             bestDeltaScore = worst;
