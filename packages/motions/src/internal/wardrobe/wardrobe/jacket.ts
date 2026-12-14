@@ -144,7 +144,7 @@ export function jacket(
       },
       { name: "sleeveClear", time: over },
       { name: "jacketWorn", time: finish },
-      { name: "relax", time: end },
+      { name: "relax", time: finish },
     ],
     hands: [hand, side],
     contacts: [
