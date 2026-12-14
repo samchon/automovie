@@ -10,6 +10,7 @@ import type {
 
 import { releaseHumanContacts } from "../action-preparation/releaseHumanContacts";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { PLANNED_EVENTS_ON_REFUSAL } from "./PLANNED_EVENTS_ON_REFUSAL";
 import { admitHumanParts } from "./admitHumanParts";
 import { joinHumanParts } from "./joinHumanParts";
 import { orderHumanTracks } from "./orderHumanTracks";
@@ -85,6 +86,9 @@ export function prepareHumanAuthoringResult(
     phases: { end: props.phases.end, events: (): [] => [] },
     base: keptBase,
     parts: keptParts,
+  });
+  Object.defineProperty(value, PLANNED_EVENTS_ON_REFUSAL, {
+    value: props.phases.events(),
   });
   return { success: false, value, errors, ...metadata };
 }

@@ -55,6 +55,18 @@ import { objectPrepareClosure } from "../internal/object/objectPrepareClosure";
  * scene puts it. A sitting action then sits on the seat the chair declares, at
  * the height and depth the chair has, and a grasp, a touch or a look goes to
  * the contact the object names instead of to coordinates written by hand.
+ *
+ * Composition guide for prop custody and posture continuity:
+ *
+ * - Custody across chained actions: once a hand grips a prop created with
+ *   {@link prop}, performance custody carries the holding arm, finger closure
+ *   and prop placement through subsequent actions built on
+ *   `AutoMovieMotionHumanBase.entered` or `enteredStanding` (such as
+ *   `AutoMovieMotionHumanEveryday.look`, `AutoMovieMotionHumanRest.rest`,
+ *   `AutoMovieMotionHumanEveryday.gesture` with the free hand, or locomotion)
+ *   without snapping the holding arm down to neutral attention-pose.
+ * - Explicit handoff or release: keep the prop in custody across cuts until an
+ *   explicit put-down, toss, drop or partner handoff releases the grip.
  */
 export namespace AutoMovieMotionHumanObject {
   /**

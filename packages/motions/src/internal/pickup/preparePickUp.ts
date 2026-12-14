@@ -367,7 +367,11 @@ export function preparePickUp(
       if (obstructed) {
         const cleared: ReturnType<typeof planCalibratedPickUpGrasp> =
           planCalibratedPickUpGrasp(context, side, liftPlan, true);
-        if (cleared.success && cleared.value !== undefined) {
+        if (
+          cleared.success &&
+          cleared.value !== undefined &&
+          cleared.value.contact !== undefined
+        ) {
           const placed: ReturnType<typeof readHumanActionPlan> =
             readHumanActionPlan(cleared.value, context);
           const clearedWarnings: readonly IAutoMovieMotionError[] = [

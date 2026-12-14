@@ -82,7 +82,7 @@ export function createDogArchetype(
   const collar: ReturnType<typeof prepareQuadrupedLeadPlan> | undefined =
     params.collar === undefined
       ? undefined
-      : prepareQuadrupedLeadPlan(rig, params.collar, "dog", neck);
+      : prepareQuadrupedLeadPlan(rig, params.collar, "dog", neck, DOG_LEAD_HAND_HEIGHT);
   if (collar?.success === false)
     return { ...refusedArchetypeConstruction(collar.errors), warnings: collar.warnings };
   const data: AutoMovieArchetype<
@@ -135,3 +135,6 @@ export function createDogArchetype(
   });
   return { success: true, value: data, warnings: collar?.warnings };
 }
+
+/** Adult standing walking-leash hand height above ground, metres. */
+const DOG_LEAD_HAND_HEIGHT: number = 0.95;

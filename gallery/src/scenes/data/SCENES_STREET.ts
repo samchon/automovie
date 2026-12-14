@@ -239,14 +239,19 @@ export const SCENES_STREET: readonly IScene[] = [
         act("walk", { to: to(0, -2) }),
         act("gesture", { kind: "point", target: at("run", "upperBack") }),
         act("gestureStopPalm", { hold: 0.5 }, { sync: { of: "spotted", event: "end" } }),
-        act("sprint", { to: to(0.3, 6.8) }),
+        act("sprint", { to: to(-0.3, 6.95) }),
         act("touch", {
           target: at("run", "upperArmRight"),
+          hand: "left",
           effector: "palm",
           kind: "squeeze",
           count: 1,
         }),
-        act("gesture", { kind: "point", target: at("run", "upperBack") }),
+        act("gesture", {
+          kind: "point",
+          hand: "left",
+          target: at("run", "upperBack"),
+        }),
         act("gesture", { kind: "nod" }),
       ]),
       person("cut", "f1", 3.5, 3, 270, [

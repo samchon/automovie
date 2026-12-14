@@ -6,6 +6,7 @@ import type {
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
+  IAutoMoviePhysicalShapeHull,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieSkeleton,
@@ -13,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareConvexHull2D } from "../convex-hull/hullQueries";
-import { readPhysicalShapeHull } from "../convex-hull/physical-hull/readPhysicalShapeHull";
+import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
 import { measureHumanoidNeutralBounds } from "../kinematics/rest-geometry/measureHumanoidNeutralBounds";
 import { preparePhysicalShapeBounds } from "../physical-bounds/preparePhysicalShapeBounds";
 import { physicalShapeCore } from "../physical-shape-reads/physicalShapeCore";
@@ -44,6 +45,7 @@ export function measureHumanoidBody(
   skeleton: IAutoMovieSkeleton,
   profile: IAutoMoviePhysicalProfile,
   neutral?: readonly IHumanoidNeutralBounds[],
+  callHulls?: Map<IAutoMoviePhysicalShapeHull, IAutoMoviePhysicalHullFaces.IHull>,
 ): IAutoMovieBodyMeasure {
   const turnUp: (angle: number) => IAutoMovieQuaternion =
     prepareAxisAngle(UP);
@@ -122,17 +124,31 @@ export function measureHumanoidBody(
           if (shape.kind === "hull") {
             // Half the hull's least width: the narrowest slab between a face
             // plane and the vertex farthest behind it.
-            const hull: IAutoMoviePhysicalHullFaces.IHull =
-              readPhysicalShapeHull(shape);
+            let hull: IAutoMoviePhysicalHullFaces.IHull | undefined =
+              shape.hull ?? callHulls?.get(shape);
+            if (hull === undefined) {
+              hull = buildPhysicalHullFaces(shape.points, false);
+              callHulls?.set(shape, hull);
+            }
+            const faces: readonly IAutoMoviePhysicalHullFaces.IFace[] =
+              hull.faces;
+            const vertices: readonly IAutoMovieVector3[] = hull.vertices;
+            const vCount: number = vertices.length;
             let width: number = Infinity;
-            for (const face of hull.faces) {
+            for (let fi: number = 0; fi < faces.length; ++fi) {
+              const face: IAutoMoviePhysicalHullFaces.IFace = faces[fi]!;
+              const n: IAutoMovieVector3 = face.normal;
+              const nx: number = n.x;
+              const ny: number = n.y;
+              const nz: number = n.z;
               let back: number = Infinity;
-              for (const vertex of hull.vertices)
-                back = Math.min(
-                  back,
-                  dot(face.normal, vertex),
-                );
-              width = Math.min(width, face.offset - back);
+              for (let vi: number = 0; vi < vCount; ++vi) {
+                const v: IAutoMovieVector3 = vertices[vi]!;
+                const d: number = nx * v.x + ny * v.y + nz * v.z;
+                if (d < back) back = d;
+              }
+              const slab: number = face.offset - back;
+              if (slab < width) width = slab;
             }
             return width / 2;
           }
@@ -234,6 +250,40 @@ export function measureHumanoidBody(
         ),
     );
     const hull: IAutoMovieVector3[] = hullOf(points);
+    const allHulls: boolean = parts.every((part: IAutoMoviePhysicalSegment): boolean =>
+      part.shapes.every(
+        (shape: IAutoMoviePhysicalShape): boolean => shape.kind === "hull",
+      ),
+    );
+    let least: number = foot(side).max.x - foot(side).min.x;
+    if (allHulls) {
+      // For pure convex-hull feet, rotating by `turnUp(atan2(-along, across))`
+      // maps the horizontal unit edge normal `(across, -along) / len` onto +X,
+      // so the turned X-extrema of all foot points equal the linear projection
+      // extrema over the already-computed 2D convex hull `hull`.
+      const hLen: number = hull.length;
+      for (let index: number = 0; index < hLen; ++index) {
+        const point: IAutoMovieVector3 = hull[index]!;
+        const next: IAutoMovieVector3 = hull[index + 1 < hLen ? index + 1 : 0]!;
+        const along: number = next.x - point.x;
+        const across: number = next.z - point.z;
+        if (along === 0 && across === 0) continue;
+        const len: number = Math.hypot(along, across);
+        const ux: number = across / len;
+        const uz: number = -along / len;
+        let min: number = Infinity;
+        let max: number = -Infinity;
+        for (let hi: number = 0; hi < hLen; ++hi) {
+          const hp: IAutoMovieVector3 = hull[hi]!;
+          const proj: number = ux * hp.x + uz * hp.z;
+          if (proj < min) min = proj;
+          if (proj > max) max = proj;
+        }
+        const span: number = max - min;
+        if (span < least) least = span;
+      }
+      return least;
+    }
     // Each collider's exact bounds, prepared once; the turn is each edge's.
     const colliders: readonly {
       part: IAutoMoviePhysicalSegment;
@@ -247,7 +297,6 @@ export function measureHumanoidBody(
           preparePhysicalShapeBounds(shape),
       })),
     );
-    let least: number = foot(side).max.x - foot(side).min.x;
     hull.forEach((point: IAutoMovieVector3, index: number): void => {
       const next: IAutoMovieVector3 = hull[(index + 1) % hull.length]!;
       const along: number = next.x - point.x;

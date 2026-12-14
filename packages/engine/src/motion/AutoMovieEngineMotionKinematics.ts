@@ -233,6 +233,16 @@ export namespace AutoMovieEngineMotionKinematics {
   export type ISeededChainPlantReader =
     () => IAutoMoviePreparedChainPlant | null;
 
+  /** Branch-invariant lower-joint readings shared across one swivel branch. */
+  export interface IHingedRotationBranch {
+    /** Decomposed lower joint pose for this branch's fixed lower rotation. */
+    readonly joint: IAutoMovieJointPose;
+    /** Composed lower rotation at `joint`, computed lazily once per branch. */
+    readonly readArticulated: () => IAutoMovieQuaternion;
+    /** Composed untwisted lower rotation, computed lazily once per branch. */
+    readonly readUntwisted: () => IAutoMovieQuaternion;
+  }
+
   /**
    * Scorer for the displayed effector rotation of a hinged candidate: its error,
    * degrees, its mid bone's distal twist kept in the basin of the seed being
@@ -243,6 +253,7 @@ export namespace AutoMovieEngineMotionKinematics {
     lower: IAutoMovieQuaternion,
     preparedAbove?: IAutoMovieQuaternion,
     near?: IAutoMovieSwivelNear,
+    branchLower?: IHingedRotationBranch,
   ) => number;
 
   /** One target of a hinged fit and the seeds its search may start from. */

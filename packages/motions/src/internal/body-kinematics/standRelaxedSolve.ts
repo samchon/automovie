@@ -85,16 +85,24 @@ export function standRelaxedSolve(
       : undefined;
 
   // The upper arms' places among the first candidate's joints.
-  const shoulders: readonly ("leftUpperArm" | "rightUpperArm" | undefined)[] =
-    first.pose.joints.map(({ bone }: IAutoMovieJointPose) =>
-      bone === "leftUpperArm" || bone === "rightUpperArm" ? bone : undefined,
-    );
+  let leftShoulderIdx: number = -1;
+  let rightShoulderIdx: number = -1;
+  for (let i: number = 0; i < first.pose.joints.length; ++i) {
+    const bone: string = first.pose.joints[i]!.bone;
+    if (bone === "leftUpperArm") leftShoulderIdx = i;
+    else if (bone === "rightUpperArm") rightShoulderIdx = i;
+  }
   const armsOf: ReturnType<typeof preparePoseBones> = preparePoseBones(
     body,
     HUMAN_BONES_ARMS,
   );
   const carriedOf: ReturnType<typeof preparePoseBones> | undefined =
     parts === undefined ? undefined : preparePoseBones(body, parts.carried);
+  const turnedJoints: IAutoMovieJointPose[] = first.pose.joints.slice();
+  const turnedPose: IAutoMoviePose = { ...first.pose, joints: turnedJoints };
+  const stillCount: number = parts === undefined ? 0 : parts.still.length;
+  const placedBuffer: NonNullable<typeof parts>["still"][number][] =
+    parts === undefined ? [] : parts.still.slice();
 
   // Read the stated shape before the posture resolver's digit clearing.
   function sinks(abduction: number): boolean {
@@ -102,24 +110,30 @@ export function standRelaxedSolve(
       const { bones } = resolved(abduction);
       return armContact(bones)(bones) || penetrates(bones);
     }
-    const turned: IAutoMoviePose = {
-      ...first.pose,
-      joints: first.pose.joints.map(
-        (j: IAutoMovieJointPose, place: number): IAutoMovieJointPose => {
-          const bone: "leftUpperArm" | "rightUpperArm" | undefined =
-            shoulders[place];
-          return bone === undefined
-            ? j
-            : clampJoint!({ bone, flexion: 0, abduction, twist: 0 });
-        },
-      ),
-    };
-    const arms: IAutoMovieResolvedBones = armsOf(turned);
+    if (leftShoulderIdx >= 0)
+      turnedJoints[leftShoulderIdx] = clampJoint!({
+        bone: "leftUpperArm",
+        flexion: 0,
+        abduction,
+        twist: 0,
+      });
+    if (rightShoulderIdx >= 0)
+      turnedJoints[rightShoulderIdx] = clampJoint!({
+        bone: "rightUpperArm",
+        flexion: 0,
+        abduction,
+        twist: 0,
+      });
+    const arms: IAutoMovieResolvedBones = armsOf(turnedPose);
     if (fixedTrunk(arms)) return true;
     const status: boolean | undefined = parts.clearance?.(arms);
     if (status !== undefined) return status;
-    const moved: IAutoMovieResolvedBones = carriedOf(turned);
-    return penetrates(moved, [...parts.still, ...parts.placeCarried(moved)]);
+    const moved: IAutoMovieResolvedBones = carriedOf(turnedPose);
+    const placedCarried = parts.placeCarried(moved);
+    placedBuffer.length = stillCount + placedCarried.length;
+    for (let i: number = 0; i < placedCarried.length; ++i)
+      placedBuffer[stillCount + i] = placedCarried[i]!;
+    return penetrates(moved, placedBuffer);
   }
   if (!fixedTrunk(first.bones) && !penetrates(first.bones, parts?.placed))
     return { success: true, value: hanging(0) };

@@ -267,12 +267,20 @@ export function weaponStrike<Instant extends string>(
     ...(landed === undefined ? [] : [landed.use]),
     ...(tolerance === undefined ? [] : [tolerance.use]),
   ];
+  const endEffector: boolean =
+    readHumanReachDistalShare(effector) === undefined;
+  const maxExtension: number = endEffector
+    ? Math.max(
+        1e-3,
+        segments - measured.distance - AutoMovieEngineFilmTolerance.REFINEMENT,
+      )
+    : Infinity;
   const room: number =
     measured.slack > 0
-      ? Math.max(measured.slack, tolerance!.value)
+      ? Math.min(maxExtension, Math.max(measured.slack, tolerance!.value))
       : capped
-        ? tolerance!.value
-        : Infinity;
+        ? Math.min(maxExtension, tolerance!.value)
+        : maxExtension;
   const longest: number = (time - start) / (2 * contact);
   const run: number = 1.875 * travel;
   const rest: number = 1 - covered;
@@ -350,48 +358,60 @@ export function weaponStrike<Instant extends string>(
   // aligned end joint lies one contact tolerance within reach at the
   // authored instant. An aim inside that limit stays where it is.
   let short: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  if (pulled) {
+  const scatteredOffNominal: boolean =
+    endEffector &&
+    outcome.type !== "feint" &&
+    (drawn.offset[0] !== 0 || drawn.offset[1] !== 0);
+  if (pulled || scatteredOffNominal) {
     const scattered: IAutoMovieMotionFrameTarget = {
       type: "offset",
       of: target,
       transform: { position: place, rotation: IDENTITY },
     };
     const posture: IAutoMovieMotionHumanPosture =
-          prepareHumanBeneath(context)(time);
+      prepareHumanBeneath(context)(time);
     const approach: ReturnType<typeof prepareHumanReachTrajectoryLeg> = (
-          leg ? prepareHumanReachTrajectoryLeg : prepareHumanReachTrajectoryArmResult
-        )(context, {
-          side,
-          goal: { effector, target: scattered, align: "contact", track: "live" },
-          shape: "relaxed",
-          opening: time,
-          contact: time,
-          back: 0,
-          uses: [],
-          variations: [],
-        });
+      leg ? prepareHumanReachTrajectoryLeg : prepareHumanReachTrajectoryArmResult
+    )(context, {
+      side,
+      goal: { effector, target: scattered, align: "contact", track: "live" },
+      shape: "relaxed",
+      opening: time,
+      contact: time,
+      back: 0,
+      uses: [],
+      variations: [],
+    });
     warnings.push(...(approach.warnings ?? []));
     if (!approach.success) return { ...approach, ...notices() };
     const end: IAutoMovieVector3 = approach.value(posture, time).point;
     const checked: IAutoMovieMotionHumanReach.ICheck = prepareCheckHumanReach(
-          context.body,
-          limb,
-        )(posture, end);
-    const frame: ReturnType<ReturnType<ReturnType<typeof prepareHumanFrame>>["at"]> = prepareHumanFrame(
-          context,
-          scattered,
-        )().at(time);
-    warnings.push(...(frame.warnings ?? []));
-    if (!frame.success) return { ...frame, ...notices() };
-    short = AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(frame.value.rotation),
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.normalize(
-              AutoMovieEngineVector3.subtract(checked.root, end),
-            ),
-            Math.max(0, checked.distance - checked.length + tolerance!.value),
+      context.body,
+      limb,
+    )(posture, end);
+    const margin: number = pulled
+      ? tolerance!.value
+      : AutoMovieEngineFilmTolerance.REFINEMENT;
+    const overshoot: number = Math.max(
+      0,
+      checked.distance - checked.length + margin,
+    );
+    if (overshoot > 0) {
+      const frame: ReturnType<
+        ReturnType<ReturnType<typeof prepareHumanFrame>>["at"]
+      > = prepareHumanFrame(context, scattered)().at(time);
+      warnings.push(...(frame.warnings ?? []));
+      if (!frame.success) return { ...frame, ...notices() };
+      short = AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(frame.value.rotation),
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.normalize(
+            AutoMovieEngineVector3.subtract(checked.root, end),
           ),
-        );
+          overshoot,
+        ),
+      );
+    }
   }
   const aimed: IAutoMovieMotionFrameTarget = {
     type: "offset",
@@ -456,7 +476,10 @@ export function weaponStrike<Instant extends string>(
     ]);
     return { ...reached, value, ...notices() };
   }
-  const delivered: ReturnType<typeof AutoMovieMotionHumanReach.strike<Instant>> =
+  const nominalFollow: number = follow(peak.value);
+  const strikeWith = (
+    followLength: number,
+  ): ReturnType<typeof AutoMovieMotionHumanReach.strike<Instant>> =>
     AutoMovieMotionHumanReach.strike(context, {
       phases: props.phases,
       limb,
@@ -465,14 +488,45 @@ export function weaponStrike<Instant extends string>(
       drive: { type: "speed", speed: peak.value * impact },
       impact,
       through,
-      follow: follow(peak.value),
-      ...(tracking?.corrections.length ? { corrections: tracking.corrections } : {}),
+      follow: followLength,
+      ...(tracking?.corrections.length
+        ? { corrections: tracking.corrections }
+        : {}),
       start: props.start,
       time: props.time,
       end: props.end,
       ...(props.bend === undefined ? {} : { bend: props.bend }),
       ...(props.windup === undefined ? {} : { windup: props.windup }),
     });
+  let delivered: ReturnType<typeof AutoMovieMotionHumanReach.strike<Instant>> =
+    strikeWith(nominalFollow);
+  // When the authored windup pullback (`-4 * follow`) or follow-through
+  // excursion pushes a lateral/close strike's windup or through key past arm
+  // reach or into the trunk, shorten the drive amplitude along the same line
+  // while preserving the exact contact point, instant, and impact speed.
+  if (
+    !delivered.success &&
+    delivered.errors.some(
+      (error: IAutoMovieMotionError): boolean =>
+        error.kind === "reach" && error.axis.startsWith("keys["),
+    )
+  ) {
+    const scales: readonly number[] =
+      effector.type === "held"
+        ? [0.5, 0.25, 0.125, 0.0625]
+        : [0.5, 0.25, 0.125, 0.0625, 0.03125, 0.015625];
+    for (const scale of scales) {
+      const shortened: number = nominalFollow * scale;
+      if (shortened < 1e-4) break;
+      const retried: ReturnType<
+        typeof AutoMovieMotionHumanReach.strike<Instant>
+      > = strikeWith(shortened);
+      if (retried.success) {
+        delivered = retried;
+        break;
+      }
+    }
+  }
   warnings.push(...(delivered.warnings ?? []));
   if (!delivered.success) return { ...delivered, ...notices() };
   const path: IAutoMovieMotionHumanPreparedPart = delivered.value;

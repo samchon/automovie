@@ -101,10 +101,25 @@ export function prepareBenchPress(
   });
   if (!clock.success) return withContactWarnings(clock, free);
   const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
+  // Lying supine on an elevated bench with feet planted on the floor beneath
+  // the knees: thighs lie nearly level along the bench rather than raised 45°
+  // as in floor hook-lying, avoiding an asymmetric spine-buckling local minimum.
   const lying: IAutoMovieMotionHumanExerciseKey.IKey = {
-    ...MAT_POSES.hook,
+    pitch: -90,
+    roll: 0,
     yaw: 0,
     lift: 0,
+    joints: {
+      ...MAT_POSES.hook.joints,
+      spine: [0, 0, 0],
+      chest: [0, 0, 0],
+      leftUpperLeg: [5, 10, 0],
+      rightUpperLeg: [5, 10, 0],
+      leftLowerLeg: [115, 0, 0],
+      rightLowerLeg: [115, 0, 0],
+      leftFoot: [15, 0, 0],
+      rightFoot: [15, 0, 0],
+    },
   };
   const target: IAutoMovieMotionHumanBase.ISupportContact<string> = {
     effector: { type: "back" },
@@ -167,22 +182,65 @@ export function prepareBenchPress(
         position: AutoMovieEngineVector3.add(guess.position, AutoMovieEngineVector3.subtract(placed, closest)),
       };
       const up: IAutoMovieRigidTransform = compose(lockout);
-      const path: readonly IAutoMovieMotionHumanCustody.IKey<string>[] = [
-        { time: "lower1", pose: up },
-        ...reps.flatMap((n: number): IAutoMovieMotionHumanCustody.IKey<string>[] => [
-          { time: `chest${n}`, pose: down },
-          { time: `press${n}`, pose: down },
-          { time: n === count ? "locked" : `lower${n + 1}`, pose: up },
-        ]),
-      ];
-      return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases, base,
-        parts: [AutoMovieMotionHumanCustody.move(laid, {
-          phases, prop, frame: { type: "world", transform: ORIGIN }, lead, path, recourse: [],
-          support: { side: other, site: supportGrip, freedom: { type: "fixed" }, start: "lower1" },
-        })],
-        decisive: "locked",
-      }), posture, localFrame, chestFrame);
+      // A barbell shaft is cylindrically symmetric about its grip axis. If the
+      // authored 0-deg shaft roll leaves the lead wrist outside ROM after the
+      // standing pick-up hand frame lies supine, spin the bar rigidly about its
+      // shaft centerline so both grip sites and sternum contact stay invariant.
+      const barAxisLocal: ReturnType<typeof AutoMovieEngineQuaternion.rotateVector> =
+        AutoMovieEngineQuaternion.rotateVector(bar.frame.rotation, LEFT);
+      const barPivot: IAutoMovieRigidTransform["position"] = bar.frame.translation;
+      const turnShaft: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+        AutoMovieEngineQuaternion.prepareAxisAngle(barAxisLocal);
+      function spinAboutShaft(
+        pose: IAutoMovieRigidTransform,
+        degrees: number,
+      ): IAutoMovieRigidTransform {
+        if (degrees === 0) return pose;
+        const spin: ReturnType<typeof turnShaft> = turnShaft(degrees);
+        const rotation: ReturnType<typeof AutoMovieEngineQuaternion.normalize> =
+          AutoMovieEngineQuaternion.normalize(
+            AutoMovieEngineQuaternion.multiply(pose.rotation, spin),
+          );
+        const beforePivot: ReturnType<typeof AutoMovieEngineQuaternion.rotateVector> =
+          AutoMovieEngineQuaternion.rotateVector(pose.rotation, barPivot);
+        const afterPivot: ReturnType<typeof AutoMovieEngineQuaternion.rotateVector> =
+          AutoMovieEngineQuaternion.rotateVector(rotation, barPivot);
+        return {
+          position: AutoMovieEngineVector3.add(
+            pose.position,
+            AutoMovieEngineVector3.subtract(beforePivot, afterPivot),
+          ),
+          rotation,
+        };
+      }
+      const shaftRolls: readonly number[] = [0, -90, 180, 90, -45, 45, -135, 135];
+      let firstResult: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> | undefined;
+      for (const rollDegrees of shaftRolls) {
+        const rolledDown: IAutoMovieRigidTransform = spinAboutShaft(down, rollDegrees);
+        const rolledUp: IAutoMovieRigidTransform = spinAboutShaft(up, rollDegrees);
+        const path: readonly IAutoMovieMotionHumanCustody.IKey<string>[] = [
+          { time: "lower1", pose: rolledUp },
+          ...reps.flatMap((n: number): IAutoMovieMotionHumanCustody.IKey<string>[] => [
+            { time: `chest${n}`, pose: rolledDown },
+            { time: `press${n}`, pose: rolledDown },
+            { time: n === count ? "locked" : `lower${n + 1}`, pose: rolledUp },
+          ]),
+        ];
+        const attempt: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
+          withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+            phases, base,
+            parts: [AutoMovieMotionHumanCustody.move(laid, {
+              phases, prop, frame: { type: "world", transform: ORIGIN }, lead, path, recourse: [],
+              support: { side: other, site: supportGrip, freedom: { type: "fixed" }, start: "lower1" },
+            })],
+            decisive: "locked",
+          }), posture, localFrame, chestFrame);
+        if (attempt.success) return attempt;
+        firstResult ??= attempt;
+        if (!attempt.errors.some(({ kind }): boolean => kind === "reach"))
+          return attempt;
+      }
+      return firstResult!;
 
     },
   ), free, clock);

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineDefaultJointAxes,
   AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineHumanoidRestFrame,
@@ -25,6 +26,7 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePrepareJointRotationProjection,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieResolvedJointAngles,
   IAutoMovieSwivelNear,
@@ -82,11 +84,22 @@ export function prepareHumanBendSweep(
   side: AutoMovieHumanSide,
   neutral: IAutoMovieResolvedJointAngles | null,
   byStrain: boolean = false,
+  shared?: {
+    readonly armBoth: ReturnType<typeof autoMovieMotionHumanAuditTanglePrepareArm>;
+    readonly armUpper: ReturnType<typeof autoMovieMotionHumanAuditTanglePrepareArm>;
+    readonly place: (
+      bones: IAutoMovieResolvedBones,
+    ) => IHumanColliderPlacementPlaced[];
+    readonly solve: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareHingedArmArticulation
+    >;
+  },
 ): (
   point: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion | undefined,
   score: (candidate: IHumanBendSearchCandidate) => IHumanBendSearchScore,
   near?: IAutoMovieSwivelNear,
+  cutoff?: number,
 ) => IAutoMovieMotionHumanBendSweepResult | null {
   const prepared: IHumanBendChain["prepared"] = chain.prepared;
   const upperBone: AutoMovieHumanoidBone = prepared.chain.upper;
@@ -196,38 +209,38 @@ export function prepareHumanBendSweep(
   // The rig can already supply placed colliders at that stage.
   const hasTangle: boolean = m.parts.length > 0;
   const armBoth: ReturnType<typeof autoMovieMotionHumanAuditTanglePrepareArm> =
-    hasTangle
-      ? autoMovieMotionHumanAuditTanglePrepareArm(body, side, among)
-      : (): number => 0;
+    shared !== undefined
+      ? shared.armBoth
+      : hasTangle
+        ? autoMovieMotionHumanAuditTanglePrepareArm(body, side, among)
+        : (): number => 0;
   const armUpper: ReturnType<
     typeof autoMovieMotionHumanAuditTanglePrepareArm
-  > = hasTangle
-    ? autoMovieMotionHumanAuditTanglePrepareArm(body, side, {
-        ...among,
-        segments: [upperBone],
-      })
-    : armBoth;
+  > =
+    shared !== undefined
+      ? shared.armUpper
+      : hasTangle
+        ? autoMovieMotionHumanAuditTanglePrepareArm(body, side, {
+            ...among,
+            segments: [upperBone],
+          })
+        : armBoth;
   const profile: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
     hasTangle ? chain.trunk.profile : [];
-  // Each of the profile's parts the two segments own, by its place among them.
-  const places: number[] = [];
-  profile.reduce(
-    (
-      count: number,
-      part: IAutoMovieMotionHumanColliders.IPlaced,
-      i: number,
-    ): number => {
-      const moves: boolean = part.bone === upperBone || part.bone === lowerBone;
-      places[i] = moves ? count : -1;
-      return moves ? count + 1 : count;
-    },
-    0,
-  );
+  // Profile indices owned by the upper arm and forearm, in order.
+  const movingSlots: number[] = [];
+  for (let i: number = 0; i < profile.length; ++i) {
+    const bone: AutoMovieHumanoidBone = profile[i]!.bone;
+    if (bone === upperBone || bone === lowerBone) movingSlots.push(i);
+  }
   const place: (
     bones: IAutoMovieResolvedBones,
-  ) => IHumanColliderPlacementPlaced[] = hasTangle
-    ? prepareHumanCollidersPlaced(body, among.segments)
-    : (): IHumanColliderPlacementPlaced[] => [];
+  ) => IHumanColliderPlacementPlaced[] =
+    shared !== undefined
+      ? shared.place
+      : hasTangle
+        ? prepareHumanCollidersPlaced(body, among.segments)
+        : (): IHumanColliderPlacementPlaced[] => [];
   // The forearm's twist (`forearm`) is solved only where it can change the
   // reading. The twist turns the forearm about its own length, the line from
   // the elbow to the wrist on the canonical rig (the premise the engine's
@@ -275,11 +288,59 @@ export function prepareHumanBendSweep(
         : [],
   );
   const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
-  function placedAt(
+  const upperIndex: number = AutoMovieEngineBoneIndex[upperBone];
+  const lowerIndex: number = AutoMovieEngineBoneIndex[lowerBone];
+  // Re-entrancy-guarded overwritten scratch workspace for per-candidate arm
+  // collider placement; `armBoth`/`armUpper` return scalars without retaining
+  // references to `bones` or `placed` (law-design.md).
+  const scratchUpperBone: {
+    bone: AutoMovieHumanoidBone;
+    localRotation: IAutoMovieQuaternion;
+    worldPosition: IAutoMovieVector3;
+    worldRotation: IAutoMovieQuaternion;
+  } = {
+    bone: upperBone,
+    localRotation: identity,
+    worldPosition: chain.shoulder,
+    worldRotation: identity,
+  };
+  const scratchLowerBone: {
+    bone: AutoMovieHumanoidBone;
+    localRotation: IAutoMovieQuaternion;
+    worldPosition: IAutoMovieVector3;
+    worldRotation: IAutoMovieQuaternion;
+  } = {
+    bone: lowerBone,
+    localRotation: identity,
+    worldPosition: chain.shoulder,
+    worldRotation: identity,
+  };
+  const scratchBones: (IAutoMovieResolvedBone | undefined)[] = [];
+  scratchBones[upperIndex] = scratchUpperBone;
+  scratchBones[lowerIndex] = scratchLowerBone;
+  const scratchPlaced: IAutoMovieMotionHumanColliders.IPlaced[] =
+    profile.slice();
+  const scratchPlacement: IPlacement = {
+    bones: scratchBones,
+    placed: scratchPlaced,
+  };
+  let scratchBusy: boolean = false;
+  function writePlaced(
     elbow: IAutoMovieVector3,
     upperWorld: IAutoMovieQuaternion,
     lowerWorld: IAutoMovieQuaternion,
+    ownScratch: boolean,
   ): IPlacement {
+    if (ownScratch) {
+      scratchUpperBone.worldRotation = upperWorld;
+      scratchLowerBone.worldPosition = elbow;
+      scratchLowerBone.worldRotation = lowerWorld;
+      const fresh: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
+        place(scratchBones);
+      for (let k: number = 0; k < movingSlots.length; ++k)
+        scratchPlaced[movingSlots[k]!] = fresh[k]!;
+      return scratchPlacement;
+    }
     const bones: IAutoMovieResolvedBones = listResolvedBones([
       {
         bone: upperBone,
@@ -296,16 +357,10 @@ export function prepareHumanBendSweep(
     ]);
     const fresh: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
       place(bones);
-    return {
-      bones,
-      placed: profile.map(
-        (
-          part: IAutoMovieMotionHumanColliders.IPlaced,
-          i: number,
-        ): IAutoMovieMotionHumanColliders.IPlaced =>
-          places[i]! < 0 ? part : fresh[places[i]!]!,
-      ),
-    };
+    const placed: IAutoMovieMotionHumanColliders.IPlaced[] = profile.slice();
+    for (let k: number = 0; k < movingSlots.length; ++k)
+      placed[movingSlots[k]!] = fresh[k]!;
+    return { bones, placed };
   }
   // Whether every forearm part, at any twist about the elbow-to-wrist line,
   // stays out of every trunk and leg part's sphere.
@@ -344,8 +399,14 @@ export function prepareHumanBendSweep(
     upperWorld: IAutoMovieQuaternion,
     hinged: IAutoMovieQuaternion,
   ): number {
-    const at: IPlacement = placedAt(elbow, upperWorld, hinged);
-    return armBoth(at.bones, at.placed);
+    const own: boolean = !scratchBusy;
+    if (own) scratchBusy = true;
+    try {
+      const at: IPlacement = writePlaced(elbow, upperWorld, hinged, own);
+      return armBoth(at.bones, at.placed);
+    } finally {
+      if (own) scratchBusy = false;
+    }
   }
   // The arm's clearance where the forearm takes its distal twist.
   function clearTwisted(
@@ -354,11 +415,17 @@ export function prepareHumanBendSweep(
     hinged: IAutoMovieQuaternion,
     twisted: () => IAutoMovieQuaternion,
   ): number {
-    const at: IPlacement = placedAt(elbow, upperWorld, hinged);
-    if (twistFree(elbow, hinged, at.placed))
-      return armUpper(at.bones, at.placed);
-    const exact: IPlacement = placedAt(elbow, upperWorld, twisted());
-    return armBoth(exact.bones, exact.placed);
+    const own: boolean = !scratchBusy;
+    if (own) scratchBusy = true;
+    try {
+      const at: IPlacement = writePlaced(elbow, upperWorld, hinged, own);
+      if (twistFree(elbow, hinged, at.placed))
+        return armUpper(at.bones, at.placed);
+      const exact: IPlacement = writePlaced(elbow, upperWorld, twisted(), own);
+      return armBoth(exact.bones, exact.placed);
+    } finally {
+      if (own) scratchBusy = false;
+    }
   }
   // Whether the clearance reads above 0: the same reading as `clear`, each
   // stopped at its first excess (`AutoMovieMotionHumanAuditTangle.arm`'s
@@ -369,8 +436,14 @@ export function prepareHumanBendSweep(
     upperWorld: IAutoMovieQuaternion,
     hinged: IAutoMovieQuaternion,
   ): boolean {
-    const at: IPlacement = placedAt(elbow, upperWorld, hinged);
-    return armBoth(at.bones, at.placed, excess) > 0;
+    const own: boolean = !scratchBusy;
+    if (own) scratchBusy = true;
+    try {
+      const at: IPlacement = writePlaced(elbow, upperWorld, hinged, own);
+      return armBoth(at.bones, at.placed, excess) > 0;
+    } finally {
+      if (own) scratchBusy = false;
+    }
   }
   function blockedTwisted(
     elbow: IAutoMovieVector3,
@@ -378,11 +451,17 @@ export function prepareHumanBendSweep(
     hinged: IAutoMovieQuaternion,
     twisted: () => IAutoMovieQuaternion,
   ): boolean {
-    const at: IPlacement = placedAt(elbow, upperWorld, hinged);
-    if (armUpper(at.bones, at.placed, excess) > 0) return true;
-    if (twistFree(elbow, hinged, at.placed)) return false;
-    const exact: IPlacement = placedAt(elbow, upperWorld, twisted());
-    return armBoth(exact.bones, exact.placed, excess) > 0;
+    const own: boolean = !scratchBusy;
+    if (own) scratchBusy = true;
+    try {
+      const at: IPlacement = writePlaced(elbow, upperWorld, hinged, own);
+      if (armUpper(at.bones, at.placed, excess) > 0) return true;
+      if (twistFree(elbow, hinged, at.placed)) return false;
+      const exact: IPlacement = writePlaced(elbow, upperWorld, twisted(), own);
+      return armBoth(exact.bones, exact.placed, excess) > 0;
+    } finally {
+      if (own) scratchBusy = false;
+    }
   }
 
   // The forearm is read where the fit puts it. With a hand rotation the fit
@@ -476,7 +555,9 @@ export function prepareHumanBendSweep(
       hinge: lowerAxes.flexion,
     })(prepared.upper);
   const solve: ReturnType<typeof AutoMovieEngineKinematics.prepareHingedArmArticulation> =
-    AutoMovieEngineKinematics.prepareHingedArmArticulation({});
+    shared !== undefined
+      ? shared.solve
+      : AutoMovieEngineKinematics.prepareHingedArmArticulation({});
   // The lower joint's clinical angles and overshoot of a branch's lower
   // rotation.
   function midOf(lower: IAutoMovieQuaternion): IMid {
@@ -498,6 +579,7 @@ export function prepareHumanBendSweep(
     rotation: IAutoMovieQuaternion | undefined,
     score: (candidate: IHumanBendSearchCandidate) => IHumanBendSearchScore,
     near?: IAutoMovieSwivelNear,
+    cutoff?: number,
   ): IAutoMovieMotionHumanBendSweepResult | null => {
     const strained: ReturnType<typeof straining> = straining(rotation);
     const least: ((u: IAutoMovieResolvedJointAngles) => number) | null =
@@ -522,6 +604,7 @@ export function prepareHumanBendSweep(
       upper: IAutoMovieQuaternion,
       lower: IAutoMovieQuaternion,
       mid: IMid,
+      knownOvershoot?: number,
     ): IHumanBendSearchCandidate {
       const u: IAutoMovieResolvedJointAngles = upperAngles(upper);
       const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
@@ -554,7 +637,9 @@ export function prepareHumanBendSweep(
       function twisted(): IAutoMovieQuaternion {
         return (forearmAt ??= forearm(above, lower, joint));
       }
-      let overshootAt: number | undefined;
+      let overshootAt: number | undefined = knownOvershoot;
+      let positiveAt: boolean | undefined =
+        knownOvershoot === undefined ? undefined : knownOvershoot > 0;
       // The joints' overshoot is cheap and bounds the whole from below; the
       // clearance is read only when a comparison needs the whole
       // (`hingedSwivelAhead`), so a place whose ranking key cannot beat an
@@ -564,16 +649,27 @@ export function prepareHumanBendSweep(
       const whole: () => number = !hasTangle
         ? (): number => floor
         : rotation === undefined || twist === undefined
-          ? (): number => floor + clearHinged(elbow, turned, hinged)
-          : (): number => floor + clearTwisted(elbow, turned, hinged, twisted);
+          ? (): number =>
+              positiveAt === false
+                ? 0
+                : floor + clearHinged(elbow, turned, hinged)
+          : (): number =>
+              positiveAt === false
+                ? 0
+                : floor + clearTwisted(elbow, turned, hinged, twisted);
       // Legality alone, learnt from the joints or the first excess of the
-      // clearance; it agrees with `whole() > 0`.
+      // clearance; it agrees with `whole() > 0` and is memoized per candidate
+      // so repeated comparisons against an incumbent do not re-run tangle.
       const positive: () => boolean = !hasTangle
         ? (): boolean => floor > 0
-        : rotation === undefined || twist === undefined
-          ? (): boolean => floor > 0 || blockedHinged(elbow, turned, hinged)
-          : (): boolean =>
-              floor > 0 || blockedTwisted(elbow, turned, hinged, twisted);
+        : (): boolean =>
+            (positiveAt ??=
+              floor > 0 ||
+              (overshootAt !== undefined
+                ? overshootAt > 0
+                : rotation === undefined || twist === undefined
+                  ? blockedHinged(elbow, turned, hinged)
+                  : blockedTwisted(elbow, turned, hinged, twisted)));
       return least === null
         ? {
             elbow,
@@ -649,11 +745,17 @@ export function prepareHumanBendSweep(
         // its branch, with no sweep (`IAutoMovieSwivelNear`).
         ...(near === undefined ? {} : { near }),
         ...(bound === undefined ? {} : { bound }),
+        ...(cutoff === undefined ? {} : { cutoff }),
       });
     return solved === null
       ? null
       : {
-          candidate: read(solved.upper, solved.lower, midOf(solved.lower)),
+          candidate: read(
+            solved.upper,
+            solved.lower,
+            midOf(solved.lower),
+            solved.overshoot,
+          ),
           seed: { swivel: solved.swivel, branch: solved.branch },
         };
   };

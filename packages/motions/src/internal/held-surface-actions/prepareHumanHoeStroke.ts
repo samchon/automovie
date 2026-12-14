@@ -11,6 +11,7 @@ import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanCut,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanTrace,
 } from "../../authoring";
@@ -101,5 +102,15 @@ export function prepareHumanHoeStroke(
       }),
     ],
     decisive: "bite",
+    interrupts: {
+      any: [
+        {
+          window: { start: "pullEnd", end: 1 },
+          kind: "inertialize",
+          entry: 0,
+          blend: AutoMovieMotionHumanCut.blend("smooth"),
+        },
+      ],
+    },
   }), timing);
 }

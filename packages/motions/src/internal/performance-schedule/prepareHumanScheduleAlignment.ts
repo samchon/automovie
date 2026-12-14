@@ -83,7 +83,24 @@ export function prepareHumanScheduleAlignment(
     for (let round: number = 0; round < rounds; ++round) {
       planned = Math.max(floor, start);
       const measure = measured(planned);
-      if (!measure.success) return measure;
+      if (!measure.success) {
+        // On a moving target (e.g. a pitched ball), probing at `start = target`
+        // places `instant` at `target + lead`, after the target has passed. If
+        // the refused trial still carries the action's authored lead, step to
+        // `target - lead` and validate there before giving up.
+        const candidate: number | null = measure.value;
+        if (
+          candidate !== null &&
+          candidate > 0 &&
+          Math.abs(Math.max(floor, target - candidate) - planned) >
+            HUMAN_SCHEDULE_CUT_TOLERANCE
+        ) {
+          lead = candidate;
+          start = target - lead;
+          continue;
+        }
+        return { ...measure, value: null };
+      }
       lead = measure.value;
       start = target - lead;
       moved = Math.abs(Math.max(floor, start) - planned);
@@ -114,12 +131,17 @@ export function prepareHumanScheduleAlignment(
       const aligned = align(early, late);
       if (aligned !== undefined) return aligned;
     }
-    function align(early: number, late: number): ReturnType<typeof leadAt> | undefined {
-      function errorAt(t: number): ReturnType<typeof leadAt> {
+    function align(
+      early: number,
+      late: number,
+    ): IAutoMovieResult<number, IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"], null> | undefined {
+      function errorAt(
+        t: number,
+      ): IAutoMovieResult<number, IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"], null> {
         const at = measured(t);
         return at.success
           ? { success: true, value: t + at.value - target }
-          : at;
+          : { ...at, value: null };
       }
       const before = errorAt(early);
       if (!before.success) return before;
@@ -130,7 +152,9 @@ export function prepareHumanScheduleAlignment(
       if (Math.abs(after.value) <= HUMAN_SCHEDULE_CUT_TOLERANCE)
         return { success: true, value: late };
       if (before.value >= 0 || after.value <= 0) return undefined;
-      let stopped: ReturnType<typeof leadAt> | undefined;
+      let stopped:
+        | IAutoMovieResult<number, IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"], null>
+        | undefined;
       const candidate: IAutoMovieRootSearch = AutoMovieEngineMath.bracketedRootSearch(
         (t: number): number | null => {
           const trial = errorAt(t);

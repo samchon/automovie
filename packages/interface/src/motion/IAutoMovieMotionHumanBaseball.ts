@@ -44,6 +44,16 @@ export namespace IAutoMovieMotionHumanBaseball {
     hold: number;
 
     /**
+     * Optional return-to-standing duration in seconds (`>= 0`). Omit to rise
+     * back to upright over the crouch's descent time; pass `0` to stay in the
+     * crouched ready stance at action end for seamless chaining into the next
+     * throw, catch, or sprint.
+     *
+     * @minimum 0
+     */
+    relax?: number;
+
+    /**
      * Where the catcher presents the glove's palm: its centre from the
      * standing pelvis along the performer's root frame as the action begins
      * (`+Z` ahead, `+Y` up, `+X` to the performer's left), metres, held there

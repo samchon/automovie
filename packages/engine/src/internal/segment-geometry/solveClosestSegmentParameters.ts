@@ -1,9 +1,11 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { clampUnitInterval } from "../scalar-arithmetic/scalarArithmetic/clampUnitInterval";
-import type { IClosestSegmentOffer } from "./IClosestSegmentOffer";
 import type { IClosestSegmentParameters } from "./IClosestSegmentParameters";
 import type { IPreparedClosestSegment } from "./IPreparedClosestSegment";
+
+const SAFE_SQ_MIN: number = powBinary64(2, -900);
 
 /**
  * Solve the closest pair's parameters along two segments.
@@ -47,46 +49,93 @@ export function solveClosestSegmentParameters(
   const rx: number = rawRx / scale;
   const ry: number = rawRy / scale;
   const rz: number = rawRz / scale;
-  const A: number = ux * ux + uy * uy + uz * uz,
-    B: number = ux * vx + uy * vy + uz * vz,
-    E: number = vx * vx + vy * vy + vz * vz;
-  const C: number = ux * rx + uy * ry + uz * rz,
-    F: number = vx * rx + vy * ry + vz * rz;
+  const A: number = ux * ux + uy * uy + uz * uz;
+  const B: number = ux * vx + uy * vy + uz * vz;
+  const E: number = vx * vx + vy * vy + vz * vz;
+  const C: number = ux * rx + uy * ry + uz * rz;
+  const F: number = vx * rx + vy * ry + vz * rz;
   if (
-    (A === 0 && Math.hypot(rawUx, rawUy, rawUz) > 0) ||
-    (E === 0 && Math.hypot(rawVx, rawVy, rawVz) > 0)
+    (A === 0 && (rawUx !== 0 || rawUy !== 0 || rawUz !== 0)) ||
+    (E === 0 && (rawVx !== 0 || rawVy !== 0 || rawVz !== 0))
   )
     throw new Error(
       "Segment proximity cannot represent a nonzero scaled span.",
     );
-  // Parameter pairs in the order they compete, the start pair first.
-  const offers: IClosestSegmentParameters[] = [{ s: 0, t: 0 }];
+
+  // Evaluate candidate pairs in-place with zero intermediate allocations;
+  // shortest residual wins, breaking ties toward lower s, then lower t.
+  let bestS: number = 0;
+  let bestT: number = 0;
+  let bestDist: number = residualNorm(rx, ry, rz);
+
   if (A > 0 || E > 0) {
     if (E > 0) {
-      offers.push({ s: 0, t: clampUnitInterval(F / E) });
-      offers.push({
-        s: 1,
-        t: clampUnitInterval((F + B) / E),
-      });
+      const t0: number = clampUnitInterval(F / E);
+      const d0: number = residualNorm(
+        rx - vx * t0,
+        ry - vy * t0,
+        rz - vz * t0,
+      );
+      if (d0 < bestDist || (d0 === bestDist && (0 < bestS || (0 === bestS && t0 < bestT)))) {
+        bestS = 0;
+        bestT = t0;
+        bestDist = d0;
+      }
+      const t1: number = clampUnitInterval((F + B) / E);
+      const d1: number = residualNorm(
+        rx + ux - vx * t1,
+        ry + uy - vy * t1,
+        rz + uz - vz * t1,
+      );
+      if (d1 < bestDist || (d1 === bestDist && (1 < bestS || (1 === bestS && t1 < bestT)))) {
+        bestS = 1;
+        bestT = t1;
+        bestDist = d1;
+      }
     }
     if (A > 0) {
-      offers.push({ s: clampUnitInterval(-C / A), t: 0 });
-      offers.push({
-        s: clampUnitInterval((B - C) / A),
-        t: 1,
-      });
+      const s0: number = clampUnitInterval(-C / A);
+      const d2: number = residualNorm(
+        rx + ux * s0,
+        ry + uy * s0,
+        rz + uz * s0,
+      );
+      if (d2 < bestDist || (d2 === bestDist && (s0 < bestS || (s0 === bestS && 0 < bestT)))) {
+        bestS = s0;
+        bestT = 0;
+        bestDist = d2;
+      }
+      const s1: number = clampUnitInterval((B - C) / A);
+      const d3: number = residualNorm(
+        rx + ux * s1 - vx,
+        ry + uy * s1 - vy,
+        rz + uz * s1 - vz,
+      );
+      if (d3 < bestDist || (d3 === bestDist && (s1 < bestS || (s1 === bestS && 1 < bestT)))) {
+        bestS = s1;
+        bestT = 1;
+        bestDist = d3;
+      }
     }
     if (A > 0 && E > 0) {
-      if (B === 0)
-        offers.push({
-          s: clampUnitInterval(-C / A),
-          t: clampUnitInterval(F / E),
-        });
-      else {
-        const first: number = C / B,
-          last: number = (C + A) / B;
-        const low: number = Math.max(0, Math.min(first, last));
-        const high: number = Math.min(1, Math.max(first, last));
+      if (B === 0) {
+        const sc: number = clampUnitInterval(-C / A);
+        const tc: number = clampUnitInterval(F / E);
+        const dc: number = residualNorm(
+          rx + ux * sc - vx * tc,
+          ry + uy * sc - vy * tc,
+          rz + uz * sc - vz * tc,
+        );
+        if (dc < bestDist || (dc === bestDist && (sc < bestS || (sc === bestS && tc < bestT)))) {
+          bestS = sc;
+          bestT = tc;
+          bestDist = dc;
+        }
+      } else {
+        const firstT: number = C / B;
+        const lastT: number = (C + A) / B;
+        const low: number = Math.max(0, Math.min(firstT, lastT));
+        const high: number = Math.min(1, Math.max(firstT, lastT));
         if (low <= high) {
           const s0: number = clampUnitInterval((B * low - C) / A);
           const s1: number = clampUnitInterval((B * high - C) / A);
@@ -98,7 +147,7 @@ export function solveClosestSegmentParameters(
           const dx: number = ux * ds - vx * dt;
           const dy: number = uy * ds - vy * dt;
           const dz: number = uz * ds - vz * dt;
-          const length: number = Math.hypot(dx, dy, dz);
+          const length: number = residualNorm(dx, dy, dz);
           if (length > 0) {
             const ex: number = dx / length;
             const ey: number = dy / length;
@@ -106,34 +155,27 @@ export function solveClosestSegmentParameters(
             const fraction: number = clampUnitInterval(
               -(qx * ex + qy * ey + qz * ez) / length,
             );
-            offers.push({
-              s: s0 + fraction * (s1 - s0),
-              t: low + fraction * (high - low),
-            });
+            const sc: number = s0 + fraction * ds;
+            const tc: number = low + fraction * dt;
+            const dc: number = residualNorm(
+              rx + ux * sc - vx * tc,
+              ry + uy * sc - vy * tc,
+              rz + uz * sc - vz * tc,
+            );
+            if (dc < bestDist || (dc === bestDist && (sc < bestS || (sc === bestS && tc < bestT)))) {
+              bestS = sc;
+              bestT = tc;
+              bestDist = dc;
+            }
           }
         }
       }
     }
   }
-  // The shortest residual wins, then the lower first and second parameter.
-  return offers.reduce(
-    (
-      best: IClosestSegmentOffer,
-      { s, t }: IClosestSegmentParameters,
-      index: number,
-    ): IClosestSegmentOffer => {
-      const distance: number = Math.hypot(
-        rx + ux * s - vx * t,
-        ry + uy * s - vy * t,
-        rz + uz * s - vz * t,
-      );
-      return index === 0 ||
-        distance < best.distance ||
-        (distance === best.distance &&
-          (s < best.s || (s === best.s && t < best.t)))
-        ? { s, t, distance }
-        : best;
-    },
-    { s: 0, t: 0, distance: 0 },
-  );
+  return { s: bestS, t: bestT };
+}
+
+function residualNorm(x: number, y: number, z: number): number {
+  const sq: number = x * x + y * y + z * z;
+  return sq >= SAFE_SQ_MIN ? Math.sqrt(sq) : Math.hypot(x, y, z);
 }

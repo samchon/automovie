@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { PHYSICAL_HULL_COORDS } from "../convex-hull/physical-hull/PHYSICAL_HULL_COORDS";
 import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
 import { rotateVectorY as rotateVectorYQuaternion } from "../rotation/quaternion/rotateVectorY";
@@ -104,6 +105,43 @@ export function preparePhysicalShapeBoundsLowestFromParent(
     };
   }
   if (shape.kind === "hull" && ownSafe) {
+    const oq: IAutoMovieQuaternion = own.rotation;
+    const prepacked: Float64Array | undefined =
+      oq.x === 0 && oq.y === 0 && oq.z === 0 && oq.w === 1
+        ? (
+            shape.hull as
+              | (NonNullable<typeof shape.hull> & {
+                  readonly [PHYSICAL_HULL_COORDS]?: Float64Array;
+                })
+              | undefined
+          )?.[PHYSICAL_HULL_COORDS]
+        : undefined;
+    if (prepacked !== undefined && prepacked.length > 0) {
+      const coordLength: number = prepacked.length;
+      const hasOffset: boolean = ox !== 0 || oy !== 0 || oz !== 0;
+      return (parentY, parentRotation) => {
+        const qx: number = parentRotation.x;
+        const qy: number = parentRotation.y;
+        const qz: number = parentRotation.z;
+        const qw: number = parentRotation.w;
+        const r10: number = 2 * (qx * qy + qw * qz);
+        const r11: number = 1 - 2 * (qx * qx + qz * qz);
+        const r12: number = 2 * (qy * qz - qw * qx);
+        let minimum: number = Infinity;
+        for (let o: number = 0; o < coordLength; o += 3) {
+          const y: number =
+            r10 * prepacked[o]! +
+            r11 * prepacked[o + 1]! +
+            r12 * prepacked[o + 2]!;
+          if (y < minimum) minimum = y;
+        }
+        return (
+          parentY +
+          (hasOffset ? r10 * ox + r11 * oy + r12 * oz : 0) +
+          minimum
+        );
+      };
+    }
     const source: readonly IAutoMovieVector3[] =
       shape.hull !== undefined && shape.hull.vertices.length > 0
         ? shape.hull.vertices

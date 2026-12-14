@@ -134,7 +134,31 @@ export function humanSwordAim(
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
   const drop: number = m.chestHeight - m.shoulderHeight;
-  const far: number = along + Math.sqrt(Math.max(0, arm * arm - aside * aside));
+  // For a solo drill (`given === undefined`), place the stand-in target at the
+  // reach the held grip actually spans without forcing an oblique/hammer-grip
+  // blade collinear with a straight arm beyond wrist deviation (~35 deg).
+  const fingers: IAutoMovieVector3 = {
+    x: s.tool.side === "left" ? 1 : -1,
+    y: 0,
+    z: 0,
+  };
+  const gripAngle: number = Math.acos(
+    Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(s.tool.axis, fingers))),
+  );
+  const wristSlack: number = (35 * Math.PI) / 180;
+  const effectiveAngle: number = Math.max(0, gripAngle - wristSlack);
+  const straightReach: number = Math.sqrt(Math.max(0, arm * arm - aside * aside));
+  const far: number =
+    effectiveAngle <= 1e-6 || along <= 0
+      ? along + straightReach
+      : Math.sqrt(
+          Math.max(
+            0,
+            straightReach * straightReach +
+              along * along +
+              2 * straightReach * along * Math.cos(effectiveAngle),
+          ),
+        );
   const value: IAutoMovieMotionHumanSword.IAim = {
     target:
       given ??

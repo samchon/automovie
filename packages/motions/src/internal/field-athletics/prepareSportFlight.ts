@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -82,7 +83,21 @@ export function prepareSportFlight(
         reception.value === null ? airborne : rotating,
         withContactWarnings(reception, rotation, clock),
       ],
-      ...(reception.success ? { decisive: "touchdown" } : {}),
+      ...(reception.success
+        ? {
+            decisive: "touchdown" as const,
+            interrupts: {
+              any: [
+                {
+                  window: { start: "touchdown" as const, end: 1 },
+                  kind: "inertialize" as const,
+                  entry: 0,
+                  blend: AutoMovieMotionHumanCut.blend("smooth"),
+                },
+              ],
+            },
+          }
+        : {}),
     }),
     initial,
   );

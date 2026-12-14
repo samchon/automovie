@@ -5,7 +5,7 @@ import type { IAutoMovieMotionHumanActionLaw } from "@automovie/interface";
  * grip.
  */
 export function readStrikingHeldInterrupts(
-  instant: string,
+  instant: string | number,
 ): IAutoMovieMotionHumanActionLaw["interrupts"] {
   return {
     any: [

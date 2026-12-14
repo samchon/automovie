@@ -162,8 +162,18 @@ export function motionHumanLongTool(
     }]);
 
   const period: number = stroke.period;
+  const relaxDuration: number = params.relax ?? REACH;
+  if (!Number.isFinite(relaxDuration) || relaxDuration < 0)
+    return humanValidationFailure(context, [{
+      kind: "parameter",
+      axis: "relax",
+      value: relaxDuration,
+      feasible: { kind: "range", minimum: 0, maximum: null, unit: "s" },
+      reason: "the post-work relax duration must be non-negative",
+      fix: "give a non-negative relax duration in seconds, or 0 to hold the final worked pose",
+    }]);
   const recover: number = REACH + cycles * period;
-  const duration: number = recover + REACH;
+  const duration: number = recover + relaxDuration;
   function ratio(t: number): number {
     return t / duration;
   }
@@ -302,7 +312,7 @@ export function motionHumanLongTool(
           grasp: ["hand"],
         },
       ],
-      span: { start: 0, ready: REACH, relax: duration - REACH, end: duration },
+      span: { start: 0, ready: REACH, relax: recover, end: duration },
     }),
   );
 }

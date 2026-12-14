@@ -46,6 +46,7 @@ import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHum
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
 import { placeHumanDrivenProps } from "../object-articulation/placeHumanDrivenProps";
+import { PLANNED_EVENTS_ON_REFUSAL } from "../part-composition/PLANNED_EVENTS_ON_REFUSAL";
 import { prepareComposeHumanSegment } from "../part-composition/prepareComposeHumanSegment";
 import { DISPLAY_ON_REFUSAL } from "../performance-cues/DISPLAY_ON_REFUSAL";
 import { admitHumanEvents } from "../performance-cues/admitHumanEvents";
@@ -71,9 +72,11 @@ import { prepareFindEnteredHumanSegment } from "./prepareFindEnteredHumanSegment
 import { prepareHumanTransition } from "./prepareHumanTransition";
 import { prepareLocate } from "./prepareLocate";
 import { preparePaceHumanMotion } from "./preparePaceHumanMotion";
+import { preparePropSettleBaseline } from "./preparePropSettleBaseline";
 import { prepareStandLanding } from "./prepareStandLanding";
 import { previewHumanMotion } from "./previewHumanMotion";
 import { readAuthoredHumanMotion } from "./readAuthoredHumanMotion";
+import { sameHumanEntryRates } from "./sameHumanEntryRates";
 
 /**
  * The schedule's timing of one intent: its template prepared from the state its
@@ -197,11 +200,13 @@ export function preparePlaceHumanIntent(
     function prepared(
       blend: number | undefined,
       results?: IPreparePaceHumanMotionResults,
+      precomputedEntry?: IAutoMovieMotionHumanEntryState,
     ): IPreparedPlacement<ReturnType<typeof readAuthoredHumanMotion>> {
       notices = undefined;
       settledRead = false;
       let basisUsed: boolean = false;
-      const entered: IAutoMovieMotionHumanEntryState = entry(start, blend);
+      const entered: IAutoMovieMotionHumanEntryState =
+        precomputedEntry ?? entry(start, blend);
       const {
         context,
         rebase,
@@ -405,6 +410,27 @@ export function preparePlaceHumanIntent(
           reusedCut,
           saved.entrySecond,
         );
+        const placedMotion: IAutoMovieMotionHumanPrepared = located(saved.motion);
+        const placedRef: { segment?: IAutoMovieMotionHumanSegment } = {};
+        let canSkipSettle: (() => boolean) | undefined;
+        if (saved.baseIndependent && Object.is(origin, placedContext.offset)) {
+          const propBaseline = preparePropSettleBaseline(
+            self,
+            saved.propReads,
+            person,
+            start,
+            origin,
+            placedMotion,
+          );
+          if (propBaseline !== undefined)
+            canSkipSettle = (): boolean =>
+              isPropStaticForSettle(
+                self,
+                saved.propReads,
+                propBaseline,
+                placedRef.segment,
+              );
+        }
         const bare: Omit<IAutoMovieMotionHumanSegment, "composed"> = {
           index: person.segments.length,
           entry: reserveEntry?.() ?? entries.length,
@@ -412,7 +438,7 @@ export function preparePlaceHumanIntent(
           name,
           params,
           context: placedContext,
-          motion: located(saved.motion),
+          motion: placedMotion,
           offset: origin,
           entryTime: start,
           end: start + length,
@@ -433,6 +459,9 @@ export function preparePlaceHumanIntent(
               ),
             start,
             start + length,
+            canSkipSettle,
+            placedMotion,
+            saved.warnings,
           ),
         };
         const custody: ReturnType<typeof humanPerformanceContactsHold> =
@@ -461,6 +490,7 @@ export function preparePlaceHumanIntent(
         const segment: IAutoMovieMotionHumanSegment = Object.assign(bare, {
           composed: stagedReuse(undefined, undefined),
         });
+        placedRef.segment = segment;
         if (previous !== undefined) {
           segment.transition = prepareHumanTransition(
             person,
@@ -542,12 +572,21 @@ export function preparePlaceHumanIntent(
         cut = selected.value ?? undefined;
       }
       blend = over ? undefined : (cut?.blend ?? BLEND);
-      function again(): IPreparedPlacement<ReturnType<typeof readAuthoredHumanMotion>> {
+      function again(
+        precomputedEntry: IAutoMovieMotionHumanEntryState,
+      ): IPreparedPlacement<ReturnType<typeof readAuthoredHumanMotion>> {
         meetings.truncate(recorded);
         self.timings.length = timings;
-        return prepared(blend, guess.results);
+        return prepared(blend, guess.results, precomputedEntry);
       }
-      first = blend === asked ? guess : again();
+      if (blend === asked) {
+        first = guess;
+      } else {
+        const nextEntry: IAutoMovieMotionHumanEntryState = entry(start, blend);
+        first = sameHumanEntryRates(guess.context.entry, nextEntry)
+          ? guess
+          : again(nextEntry);
+      }
       const preparedFirst = first.motion.value;
       if (!first.motion.success && preparedFirst === null)
         return incomplete(first.context.entry.posture.root, first.motion.errors);
@@ -592,8 +631,32 @@ export function preparePlaceHumanIntent(
       ...(admittedEvents.success ? [] : admittedEvents.errors),
     ];
     const admittedMotion: typeof admittedEvents.value = admittedEvents.value;
-    if (admittedMotion === null || (trial && refusals.length > 0))
+    if (admittedMotion === null || (trial && refusals.length > 0)) {
+      if (
+        trial &&
+        admittedMotion !== null &&
+        PLANNED_EVENTS_ON_REFUSAL in admittedMotion
+      ) {
+        const plannedEvents = (
+          admittedMotion as IAutoMovieMotionHumanPrepared & {
+            readonly [PLANNED_EVENTS_ON_REFUSAL]: IAutoMovieMotionHumanPrepared["events"];
+          }
+        )[PLANNED_EVENTS_ON_REFUSAL];
+        if (plannedEvents.length > 0) {
+          const hint: IAutoMovieIntentTiming = prepareHumanPlacedTiming({
+            ...admittedMotion,
+            events: plannedEvents,
+          })(firstEntry);
+          const failure = incomplete(
+            context.entry.posture.root,
+            [],
+            authored.warnings,
+          );
+          return { ...failure, value: hint };
+        }
+      }
       return incomplete(context.entry.posture.root, [], authored.warnings);
+    }
     let entrySecond: number = firstEntry;
     if (refusals.length === 0 && proposed !== first.motion.value && cut !== undefined) {
       const entered = humanSegmentCutEntry(proposed, cut);
@@ -683,25 +746,37 @@ export function preparePlaceHumanIntent(
       motion.weapons.length === 0 &&
       motion.inputs.length === 0 &&
       !first.settlementDependent();
+    const placedRef: { segment?: IAutoMovieMotionHumanSegment } = {};
     let canSkipSettle: (() => boolean) | undefined;
     if (baseIndependent) {
-      if (!over) {
-        canSkipSettle = (): boolean => isPropStaticForSettle(self, propReads);
-      } else if (carrier !== undefined && person.holds.length === 0) {
-        const carrierMotion: IAutoMovieMotionHumanPrepared = carrier.motion;
-        const priorOverlayList: readonly IAutoMovieMotionHumanSegment.IOverlay[] =
-          [...person.overlays];
-        const priorOverlayMotions: readonly IAutoMovieMotionHumanPrepared[] =
-          priorOverlayList.map(
-            (overlay): IAutoMovieMotionHumanPrepared => overlay.motion,
-          );
-        canSkipSettle = (): boolean =>
-          person.holds.length === 0 &&
-          carrier.motion === carrierMotion &&
-          priorOverlayList.every(
-            (overlay, i): boolean => overlay.motion === priorOverlayMotions[i],
-          ) &&
-          isPropStaticForSettle(self, propReads);
+      const propBaseline = preparePropSettleBaseline(
+        self,
+        propReads,
+        person,
+        start,
+        origin,
+        placedMotion,
+      );
+      if (propBaseline !== undefined) {
+        if (!over) {
+          canSkipSettle = (): boolean =>
+            isPropStaticForSettle(self, propReads, propBaseline, placedRef.segment);
+        } else if (carrier !== undefined && person.holds.length === 0) {
+          const carrierMotion: IAutoMovieMotionHumanPrepared = carrier.motion;
+          const priorOverlayList: readonly IAutoMovieMotionHumanSegment.IOverlay[] =
+            [...person.overlays];
+          const priorOverlayMotions: readonly IAutoMovieMotionHumanPrepared[] =
+            priorOverlayList.map(
+              (overlay): IAutoMovieMotionHumanPrepared => overlay.motion,
+            );
+          canSkipSettle = (): boolean =>
+            person.holds.length === 0 &&
+            carrier.motion === carrierMotion &&
+            priorOverlayList.every(
+              (overlay, i): boolean => overlay.motion === priorOverlayMotions[i],
+            ) &&
+            isPropStaticForSettle(self, propReads, propBaseline, placedRef.segment);
+        }
       }
     }
     const bare: Omit<IAutoMovieMotionHumanSegment, "composed"> = {
@@ -769,6 +844,9 @@ export function preparePlaceHumanIntent(
           tempo: context.tempo,
           results,
           dependency: tracking,
+          baseIndependent,
+          propReads,
+          warnings: authored.warnings,
         });
     }
     if (truncated && previous !== undefined) {
@@ -780,6 +858,7 @@ export function preparePlaceHumanIntent(
     const segment: IAutoMovieMotionHumanSegment = Object.assign(bare, {
       composed: staged(undefined, undefined),
     });
+    placedRef.segment = segment;
     if (carrier !== undefined)
       humanPerformanceOverlaysPlace(self, person, segment, channels!);
     else {

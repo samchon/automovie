@@ -78,6 +78,7 @@ export function stationDoubleScull(
     depth: DOUBLE_SCULL_SEAT.depth,
     width: DOUBLE_SCULL_SEAT.width,
     rides: slide,
+    workingSeat: true,
   });
   const footRotation = AutoMovieEngineQuaternion.prepareAxisAngle(
     AutoMovieEngineVector3.create(1, 0, 0),

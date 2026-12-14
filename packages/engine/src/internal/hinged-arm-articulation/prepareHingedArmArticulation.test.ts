@@ -234,4 +234,59 @@ describe("prepareHingedArmArticulation", () => {
       `${reads} overshoot reads for ${candidates} scored candidates`,
     );
   });
+
+  test("bounded cutoff skips brackets above the cutoff and returns exact legal optima below it", () => {
+    const prepared = target();
+    const fit = prepareHingedArmArticulation({});
+    const lowerBound = (lo: number, hi: number): number => {
+      let min = Infinity;
+      for (let v = lo; v <= hi; v += 1) {
+        const d = ((v - 75 + 540) % 360) - 180;
+        min = Math.min(min, 10 + d * d);
+      }
+      return min;
+    };
+    let prunedScores = 0;
+    const pruned = fit({
+      prepared,
+      bound: () => lowerBound,
+      cutoff: 5,
+      score: (_upper, _lower, angle) => {
+        ++prunedScores;
+        const d = ((angle - 75 + 540) % 360) - 180;
+        return { overshoot: 0, deviation: 10 + d * d };
+      },
+    });
+    assert.equal(pruned, null);
+    assert.equal(prunedScores, 0);
+
+    let fullScores = 0;
+    const full = fit({
+      prepared,
+      bound: () => lowerBound,
+      score: (_upper, _lower, angle) => {
+        ++fullScores;
+        const d = ((angle - 75 + 540) % 360) - 180;
+        return { overshoot: 0, deviation: 10 + d * d };
+      },
+    });
+    let boundedScores = 0;
+    const bounded = fit({
+      prepared,
+      bound: () => lowerBound,
+      cutoff: 15,
+      score: (_upper, _lower, angle) => {
+        ++boundedScores;
+        const d = ((angle - 75 + 540) % 360) - 180;
+        return { overshoot: 0, deviation: 10 + d * d };
+      },
+    });
+    assert.ok(full && bounded);
+    near(bounded.swivel, full.swivel);
+    near(bounded.deviation, full.deviation);
+    assert.ok(
+      boundedScores <= fullScores,
+      `${boundedScores} bounded vs ${fullScores} full scores`,
+    );
+  });
 });

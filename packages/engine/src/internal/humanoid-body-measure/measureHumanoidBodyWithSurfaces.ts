@@ -1,7 +1,9 @@
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieHumanoidSurfaces,
+  IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalShapeHull,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
@@ -17,9 +19,15 @@ export function measureHumanoidBodyWithSurfaces(
 ): IMeasuredBody {
   const neutral: readonly IHumanoidNeutralBounds[] =
     prepareHumanoidNeutralBounds(profile);
+  // Strictly per-call map so shapes measured for limb radii share their face
+  // hull with surface ray tracing without any cross-call state.
+  const callHulls: Map<
+    IAutoMoviePhysicalShapeHull,
+    IAutoMoviePhysicalHullFaces.IHull
+  > = new Map();
   const measure: IAutoMovieBodyMeasure =
-    measureHumanoidBody(skeleton, profile, neutral);
+    measureHumanoidBody(skeleton, profile, neutral, callHulls);
   const surfaces: IAutoMovieHumanoidSurfaces.ISurfaces =
-    resolveHumanoidSurfaces(skeleton, profile, neutral);
+    resolveHumanoidSurfaces(skeleton, profile, neutral, callHulls);
   return { measure, surfaces };
 }

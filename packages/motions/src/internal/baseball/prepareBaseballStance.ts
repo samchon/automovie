@@ -57,15 +57,38 @@ export function prepareBaseballStance(
     },
   );
   if (!hold.success) return hold;
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"set" | "ready" | "relax">> =
-    AutoMovieMotionHumanPhases.sequenceResult(context, {
-      ...(params.manner === undefined ? {} : { manner: params.manner }),
-      phases: [
-        { name: "set", length: down },
-        { name: "ready", length: hold.value, still: true },
-        { name: "relax", length: down },
-      ],
-    });
+  if (params.relax !== undefined) {
+    const validRelax: ReturnType<typeof admitHumanNumericRange> =
+      admitHumanNumericRange("relax", params.relax, {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        unit: "s",
+      });
+    if (!validRelax.success) return validRelax;
+  }
+  const returnsUpright: boolean = params.relax === undefined || params.relax > 0;
+  const relaxLength: IAutoMovieMotionHumanPhases.Length =
+    params.relax === undefined ? down : params.relax;
+  const clock: ReturnType<
+    typeof AutoMovieMotionHumanPhases.sequenceResult<
+      "set" | "ready" | "relax",
+      "relax"
+    >
+  > = AutoMovieMotionHumanPhases.sequenceResult(context, {
+    ...(params.manner === undefined ? {} : { manner: params.manner }),
+    phases: returnsUpright
+      ? [
+          { name: "set", length: down },
+          { name: "ready", length: hold.value, still: true },
+          { name: "relax", length: relaxLength },
+        ]
+      : [
+          { name: "set", length: down },
+          { name: "ready", length: hold.value, still: true },
+        ],
+    ...(returnsUpright ? {} : { names: { end: "relax" as const } }),
+  });
   if (!clock.success) return clock;
   const phases: IBaseballStance["phases"] = clock.value;
   const standing: ReturnType<typeof AutoMovieMotionHumanBase.stand> =
@@ -80,7 +103,9 @@ export function prepareBaseballStance(
       start: "set",
       end: "end",
       rise: AutoMovieMotionHumanPhases.span(phases, "set", "ready"),
-      fall: AutoMovieMotionHumanPhases.span(phases, "relax", "end"),
+      fall: returnsUpright
+        ? AutoMovieMotionHumanPhases.span(phases, "relax", "end")
+        : 0,
       depth: {
         type: "knee",
         degrees: CROUCH_KNEE[depth],
@@ -111,6 +136,7 @@ export function prepareBaseballStance(
       lowered,
       decisive: "ready",
       catcher,
+      returnsUpright,
       throwing,
       gloved,
     },

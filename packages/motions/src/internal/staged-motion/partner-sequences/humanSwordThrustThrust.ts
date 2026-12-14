@@ -236,8 +236,12 @@ export const humanSwordThrustThrust: IStagedBladeLaw<IAutoMovieMotionHumanSword.
           a.posture,
         );
 
-        // A one-handed thrust recovers along its line to the guard
-        // (`planTracedStrikingBlade`); a supported one back to the entry hold.
+        // Both one-handed and supported thrusts recover along their line back
+        // to the drawn chamber (`planTracedStrikingBlade`).
+        const readyTravel: number = Math.max(
+          armTravel,
+          humanSwordTimingTravel(s.tool, entered, drawn),
+        );
         const timed: ReturnType<typeof humanSwordTimingTimed> = humanSwordTimingTimed(
           context,
           AutoMovieEngineVector3.length(
@@ -249,14 +253,10 @@ export const humanSwordThrustThrust: IStagedBladeLaw<IAutoMovieMotionHumanSword.
           s.skill(HUMAN_SWORD_SPEED.thrust),
           0,
           carried,
-          armTravel,
+          readyTravel,
           isTakenSwordAttack(context.params)
             ? 0
-            : humanSwordTimingTravel(
-                s.tool,
-                landed,
-                s.support === null ? drawn : entered,
-              ),
+            : humanSwordTimingTravel(s.tool, landed, drawn),
         );
         if (!timed.success) return timed;
         const clock: IAutoMovieMotionClock = timed.value;

@@ -12,6 +12,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
@@ -32,6 +33,9 @@ export function prepareHumanKeyedSelfSupportTrack(
   const side: AutoMovieHumanSide = limb.startsWith("left") ? "left" : "right";
   const joint = AutoMovieEngineBoneIndex[`${side}${hand ? "LowerArm" : "LowerLeg"}`];
   const pivot = target.point ?? ZERO;
+  const seed: ReturnType<typeof prepareReadHumanLimbSeed> | undefined = hand
+    ? prepareReadHumanLimbSeed(context.body, limb)
+    : undefined;
   const track: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
       body: context.body,
       limb,
@@ -64,12 +68,17 @@ export function prepareHumanKeyedSelfSupportTrack(
           ),
           relative,
         );
+        const fitted: ReturnType<NonNullable<typeof seed>> | undefined = seed?.(posed);
         return {
           type: key.type,
           time: key.time,
           pose: posed,
           frame,
-          ...(hand ? { fixedWrist: true } : {}),
+          ...(hand
+            ? fitted !== undefined && fitted !== null
+              ? { fitted }
+              : { fixedWrist: true }
+            : {}),
           goal: {
             point: AutoMovieEngineVector3.subtract(
               target.goal,

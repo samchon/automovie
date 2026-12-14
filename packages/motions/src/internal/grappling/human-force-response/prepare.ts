@@ -20,7 +20,8 @@ import { fulcrum as humanForceResponseFulcrum } from "./fulcrum";
 /*
  * A partner's response to a pull through grips, the outcomes of `perturb` a
  * sustained force decides: `resist`, `yield` and `thrown`, each the force
- * owner's answer (`AutoMovieMotionHumanForce.respond`, `pivot`) over a stand.
+ * owner's answer (`AutoMovieMotionHumanForce.respond`, `pivot`) over the
+ * performer's entered standing posture.
  *
  * The pull is the sustained forces on the performer open at the action's
  * start, or the first to open within the action, answered from its onset, the
@@ -137,7 +138,7 @@ export function prepare(
   const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
     AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
-      base: AutoMovieMotionHumanBase.stand(context, { phases }),
+      base: AutoMovieMotionHumanBase.enteredStanding(context, { phases }),
       parts,
     });
   const warnings: IAutoMovieMotionError[] = [

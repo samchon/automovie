@@ -91,7 +91,7 @@ const ROPE_DEPTH = 0.3;
 const ROPE_DIAMETER = 0.02;
 const ROPE = textile("rope", "createCord", "rope", ROPE_X + 1.1, BAR, ROPE_DEPTH, 0,
   { length: 3, diameter: ROPE_DIAMETER }, grid(1, 31, BAR, 1 / 180, 0.7));
-const ROPE_GRIPS = spread(ROPE_X, 0.4, BAR + ROPE_DIAMETER / 2, ROPE_DEPTH);
+const ROPE_GRIPS = spread(ROPE_X, 0.4, BAR, ROPE_DEPTH);
 
 const SHOE = object("shoe", "createLaceUpShoe", undefined, ROPE_X, 0.49, 0, BAR);
 const SHOE_MODEL = SceneArchetype.model(SHOE);
@@ -100,14 +100,16 @@ const RIGHT_EYE = SHOE_MODEL.affordance("laceRight").frame.translation;
 const LACE_Z = SHOE.z + (LEFT_EYE.z + RIGHT_EYE.z) / 2;
 const LACE_HEIGHT = BAR + (LEFT_EYE.y + RIGHT_EYE.y) / 2;
 const LACE_DIAMETER = 0.0048;
-const LACE = textile("lace", "createCord", "lace", ROPE_X, BAR, LACE_Z, 0,
+const LACE = textile("lace", "createCord", "lace", ROPE_X, LACE_HEIGHT, LACE_Z, 0,
   { length: 1, diameter: LACE_DIAMETER }, { ...grid(1, 81, BAR, 1 / 480, 0.85), anchors: [
     { id: "left-eye", particle: 38, position: null,
       binding: { kind: "node", node: SHOE.subject, offset: LEFT_EYE } },
     { id: "right-eye", particle: 42, position: null,
       binding: { kind: "node", node: SHOE.subject, offset: RIGHT_EYE } },
   ] });
-const LACE_GRIPS = spread(ROPE_X, 0.95, BAR + LACE_DIAMETER / 2, LACE_Z);
+// Draped from the eyelet anchors onto the bar, particles 20 and 60 rest 0.438 m
+// apart at bar height, comfortably inside shoulder-width reach for every body.
+const LACE_GRIPS = spread(ROPE_X, 0.438, BAR, LACE_Z);
 
 export const SCENE_CLOTH_AND_ROPE: IScene = scene(
   {
@@ -127,9 +129,9 @@ export const SCENE_CLOTH_AND_ROPE: IScene = scene(
       act("pickUp", { prop: STAFF.subject, hand: "right", handle: "grip", lift: 0.06 }),
       act("waveFlag", {
         flag: FLAG.subject, staff: STAFF.subject, side: "right", frame: at(0, 0, 0),
-        outward: { seconds: 0.45, pose: staffPose(-0.45, 1.22, 0.29, 28) },
-        inward: { seconds: 0.55, pose: staffPose(-0.03, 1.3, 0.38, -28) },
-        settle: { seconds: 0.45, pose: staffPose(-0.26, 1.25, 0.3, 0) },
+        outward: { seconds: 0.45, pose: staffPose(-0.4, 1.2, 0.29, 24) },
+        inward: { seconds: 0.55, pose: staffPose(-0.08, 1.26, 0.35, -24) },
+        settle: { seconds: 0.45, pose: staffPose(-0.24, 1.22, 0.3, 0) },
       }),
     ]),
     person("shaker", "m2", SHEET_X, 0, 0, [act("shakeSheet", {
@@ -147,7 +149,7 @@ export const SCENE_CLOTH_AND_ROPE: IScene = scene(
       }),
       act("tieShoelace", {
         prop: LACE.subject, approach: 0.5, hold: 0.46, withdraw: 0.42,
-        grasp: { left: { particle: 2, at: LACE_GRIPS.left }, right: { particle: 78, at: LACE_GRIPS.right } },
+        grasp: { left: { particle: 20, at: LACE_GRIPS.left }, right: { particle: 60, at: LACE_GRIPS.right } },
         cross: { seconds: 0.62, to: { left: at(ROPE_X - 0.11, LACE_HEIGHT + 0.11, LACE_Z - 0.08),
           right: at(ROPE_X + 0.11, LACE_HEIGHT + 0.015, LACE_Z + 0.04) } },
         thread: { seconds: 0.58, to: { left: at(ROPE_X - 0.10, LACE_HEIGHT + 0.015, LACE_Z + 0.095),

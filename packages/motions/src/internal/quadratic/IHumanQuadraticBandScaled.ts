@@ -90,9 +90,9 @@ export interface IHumanQuadraticBandScaled {
 
   /**
    * Column gathers preserving the original CSR contribution sequence for each
-   * variable.
+   * variable; populated lazily when the ADMM solver reads it.
    */
-  transpose: IScaledTranspose;
+  transpose?: IScaledTranspose;
 
   /**
    * Each row's scaled lower end.

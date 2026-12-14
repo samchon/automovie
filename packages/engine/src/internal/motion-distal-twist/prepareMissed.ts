@@ -37,23 +37,7 @@ export function prepareMissed(
     }: IAutoMoviePrepareJointRotationProjection.IProjection = projection(local);
     return {
       miss: AutoMovieEngineQuaternion.angleAfterNormalize(quaternion, local),
-      projection: paired
-        ? {
-            local,
-            joint: {
-              bone: joint.bone,
-              flexion: joint.flexion,
-              abduction: joint.abduction,
-              twist: joint.twist,
-            },
-            quaternion: {
-              x: quaternion.x,
-              y: quaternion.y,
-              z: quaternion.z,
-              w: quaternion.w,
-            },
-          }
-        : undefined,
+      projection: paired ? { local, joint, quaternion } : undefined,
     };
   };
 }

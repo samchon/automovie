@@ -39,6 +39,21 @@ export function planned(
   envelope: (t: number) => number,
   plan?: Parameters<typeof humanArmPlannedPlanned>[4],
 ): ReturnType<typeof humanArmPlannedPlanned> {
+  // Within one planning call, `before(t, projection)` and each arm's
+  // `goal(posture, t)` read `prior` at the same instant consecutively; reuse
+  // the single latest knot evaluation (discarded on return, law-design.md).
+  let lastTime: number = Number.NaN;
+  let lastPrior: IGestureHandsPrior | undefined;
+  function readPrior(
+    ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
+  ): IGestureHandsPrior {
+    const t: number = args[0];
+    if (lastPrior !== undefined && Object.is(t, lastTime)) return lastPrior;
+    const computed: IGestureHandsPrior = prior(...args);
+    lastTime = t;
+    lastPrior = computed;
+    return computed;
+  }
   return humanArmPlannedPlanned(
     body,
     span,
@@ -58,12 +73,12 @@ export function planned(
             t: number,
           ): IAutoMovieHumanLimbGoal =>
             // One request per moving hand, in the hands' order.
-            goalOf(prior(t).requests[k]!),
+            goalOf(readPrior(t).requests[k]!),
           weight: envelope,
         };
       },
     ),
-    (...args): IAutoMovieMotionHumanPosture => prior(...args).posture,
+    (...args): IAutoMovieMotionHumanPosture => readPrior(...args).posture,
     plan,
   );
 }

@@ -13,6 +13,7 @@ export interface IBaseballStance {
   lowered: IAutoMovieMotionHumanActionContext;
   decisive: "ready";
   catcher: boolean;
+  returnsUpright: boolean;
   throwing: AutoMovieHumanSide;
   gloved: AutoMovieHumanSide;
 }

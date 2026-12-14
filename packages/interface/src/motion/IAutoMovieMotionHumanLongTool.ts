@@ -59,5 +59,14 @@ export namespace IAutoMovieMotionHumanLongTool {
      * @multipleOf 1
      */
     count?: number;
+
+    /**
+     * Duration of the post-work retraction back to the entry arm posture,
+     * seconds; pass `0` to hold the final worked pose without retracting.
+     * Defaults to the reach duration (`0.4` s) when absent.
+     *
+     * @minimum 0
+     */
+    relax?: number;
   }
 }

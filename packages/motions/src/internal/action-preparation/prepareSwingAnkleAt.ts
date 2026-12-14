@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -13,7 +14,7 @@ import type {
 
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
-import { prepareHumanFootLowest } from "../foot-support/prepareHumanFootLowest";
+import { prepareHumanFootSole } from "../foot-support/prepareHumanFootSole";
 import { WALK_REACH_FADE } from "../locomotion/WALK_REACH_FADE";
 import { prepareWalkLegAnkleRange } from "../locomotion/prepareWalkLegAnkleRange";
 
@@ -39,7 +40,7 @@ export function prepareSwingAnkleAt(
   const place: (foot: IAutoMovieMotionHumanFoot.IPlacement, rotation: IAutoMovieQuaternion) => IAutoMovieMotionHumanFoot.IPlacement =
     anchor === "sole" ? prepareSolePlacement() : prepareForefootPlacement();
   const limit: ReturnType<ReturnType<typeof prepareWalkLegAnkleRange>> =
-    prepareWalkLegAnkleRange(body)(humanFootHeading(entry));
+    prepareWalkLegAnkleRange(body, true)(humanFootHeading(entry));
   const share: (u: number) => number = AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
   return (
     foot: IAutoMovieMotionHumanFoot.IPlacement,
@@ -68,18 +69,43 @@ export function prepareSwingAnkleAt(
   };
 
   function prepareSolePlacement(): typeof place {
-    const lowest: ReturnType<typeof prepareHumanFootLowest> = prepareHumanFootLowest(
+    const sole: ReturnType<typeof prepareHumanFootSole> = prepareHumanFootSole(
       body,
       side,
     );
+    const smoothMin: (a: number, b: number) => number =
+      AutoMovieEngineMotionSampling.prepareSmoothMinimum(
+        2 * AutoMovieEngineFilmTolerance.REFINEMENT,
+      );
+    const smoothLowest = (
+      foot: IAutoMovieMotionHumanFoot.IPlacement,
+    ): number => {
+      const points: readonly IAutoMovieVector3[] = sole(foot);
+      let low: number = points[0]!.y;
+      for (let i: number = 1; i < points.length; ++i)
+        low = smoothMin(low, points[i]!.y);
+      return low;
+    };
     return (
       foot: IAutoMovieMotionHumanFoot.IPlacement,
       rotation: IAutoMovieQuaternion,
     ): IAutoMovieMotionHumanFoot.IPlacement => {
-      const drop: number = Math.max(
-        0,
-        lowest(foot) - lowest({ ankle: foot.ankle, rotation }),
+      const raw: number =
+        smoothLowest(foot) - smoothLowest({ ankle: foot.ankle, rotation });
+      const dot: number =
+        foot.rotation.x * rotation.x +
+        foot.rotation.y * rotation.y +
+        foot.rotation.z * rotation.z +
+        foot.rotation.w * rotation.w;
+      const sinHalfSq: number = Math.max(0, 1 - dot * dot);
+      const eps: number = Math.min(
+        2 * AutoMovieEngineFilmTolerance.REFINEMENT,
+        2 * sinHalfSq,
       );
+      const drop: number =
+        eps === 0
+          ? Math.max(0, raw)
+          : 0.5 * (raw + Math.sqrt(raw * raw + eps * eps));
       return { ankle: { ...foot.ankle, y: foot.ankle.y + drop }, rotation };
     };
   }

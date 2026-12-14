@@ -69,6 +69,7 @@ import { findCrawlWristOffsets } from "./findCrawlWristOffsets";
 import { humanFrameForward } from "./humanFrameForward";
 import { prepareCrawlLaidPalms } from "./prepareCrawlLaidPalms";
 import { prepareCrawlRootForHips } from "./prepareCrawlRootForHips";
+import { prepareDirectCrawlPose } from "./prepareDirectCrawlPose";
 import type { prepareHumanFootAt } from "./prepareHumanFootAt";
 import { resolvePlantedCrawlFoot } from "./resolvePlantedCrawlFoot";
 
@@ -419,5 +420,29 @@ export function motionHumanCrawl(
     },
   );
   if (!crawl.success) return withContactWarnings(crawl, composed);
-  return withContactWarnings(placeHumanActionResult(crawl, context), composed);
+  const direct: ReturnType<typeof prepareDirectCrawlPose> =
+    prepareDirectCrawlPose(body);
+  const plan = crawl.value;
+  const accelerated = {
+    ...plan,
+    posture: (
+      ...args: Parameters<typeof plan.posture>
+    ): IAutoMovieMotionHumanPosture => direct(plan.posture(...args)),
+    ...(plan.preparePosture === undefined
+      ? {}
+      : {
+          preparePosture: (
+            channels: Parameters<NonNullable<typeof plan.preparePosture>>[0],
+          ) => {
+            const read = plan.preparePosture!(channels);
+            return (
+              ...args: Parameters<typeof read>
+            ): IAutoMovieMotionHumanPosture => direct(read(...args));
+          },
+        }),
+  };
+  return withContactWarnings(
+    placeHumanActionResult({ ...crawl, value: accelerated }, context),
+    composed,
+  );
 }

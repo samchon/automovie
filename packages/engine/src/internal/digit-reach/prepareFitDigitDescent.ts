@@ -16,6 +16,7 @@ export function prepareFitDigitDescent(
     admitted,
     maxIterations,
     functionTolerance,
+    skipFinalJacobian,
   } = props;
   const descend: ReturnType<typeof prepareDescendDigitTasks> =
     prepareDescendDigitTasks(n, project, step);
@@ -24,7 +25,7 @@ export function prepareFitDigitDescent(
       start,
       read,
       tolerance,
-      skipFinalJacobian: true,
+      skipFinalJacobian: skipFinalJacobian ?? true,
       ...(props.projectCoordinate ? { projectCoordinate: props.projectCoordinate } : {}),
       ...(stopAtTolerance === true ? { stopAtTolerance } : {}),
       ...(admitted ? { admitted } : {}),

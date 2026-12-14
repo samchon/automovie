@@ -16,7 +16,7 @@ const MEETING: SceneBuild.Composition = {
       yaw: 0,
       proficiency: "trained",
       actions: [
-        // Stops 0.8 m from Ben, the handshake's clasp distance.
+        // Stops 0.83 m from Ben, the handshake's clasp distance with gesture clearance.
         { name: "walk", params: { to: to(0, 1.4) } },
         // Let Ben finish his nod and settle before the shared clasp.
         { name: "stand", params: { hold: 2 } },
@@ -42,7 +42,7 @@ const MEETING: SceneBuild.Composition = {
       subject: "ben",
       body: "m1",
       x: 0,
-      z: 2.2,
+      z: 2.23,
       yaw: 180,
       proficiency: "trained",
       actions: [
@@ -70,8 +70,8 @@ const MEETING: SceneBuild.Composition = {
       subject: "cal",
       body: "m2",
       x: 2.4,
-      z: -1.5,
-      yaw: 0,
+      z: 0.4,
+      yaw: 307,
       proficiency: "trained",
       actions: [
         { name: "checkPhone", params: { hold: 1.5 } },

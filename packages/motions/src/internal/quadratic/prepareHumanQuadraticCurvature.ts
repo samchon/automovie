@@ -18,7 +18,7 @@ export function prepareHumanQuadraticCurvature(
   const pattern: IHumanQuadraticBandScaled["pPattern"] = s.pPattern;
   if (pattern !== undefined)
     return (x: Float64Array, out: Float64Array): void => {
-    out.fill(0);
+    out.fill(0, 0, n);
     for (let i: number = 0; i < n; ++i) {
       const row: Float64Array = p[i]!;
       const xi: number = x[i]!;
@@ -33,7 +33,7 @@ export function prepareHumanQuadraticCurvature(
     }
   };
   return (x: Float64Array, out: Float64Array): void => {
-    out.fill(0);
+    out.fill(0, 0, n);
     for (let i: number = 0; i < n; ++i) {
       const row: Float64Array = p[i]!;
       const xi: number = x[i]!;

@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readPhysicalShapeHull } from "../convex-hull/physical-hull/readPhysicalShapeHull";
+import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
 import {
   inverse as inverseQuaternion,
   multiply,
@@ -20,6 +20,7 @@ import { prepareHumanoidSurfaceSphereExit } from "./prepareHumanoidSurfaceSphere
 export function prepareHumanoidSurfaceRayExit(
   frame: IAutoMovieRigidTransform,
   shape: IAutoMoviePhysicalShape,
+  preparedHull?: IAutoMoviePhysicalHullFaces.IHull,
 ): IHumanoidSurfaceRayExit {
   const parentPosition: IAutoMovieVector3 = frame.position;
   const centre: IAutoMovieVector3 = rotateVector(
@@ -79,7 +80,10 @@ export function prepareHumanoidSurfaceRayExit(
   const inverse: IAutoMovieQuaternion =
     inverseQuaternion(rotation);
   const faces: readonly IAutoMoviePhysicalHullFaces.IFace[] | undefined =
-    shape.kind === "hull" ? readPhysicalShapeHull(shape).faces : undefined;
+    shape.kind === "hull"
+      ? (preparedHull ?? shape.hull ?? buildPhysicalHullFaces(shape.points, false))
+          .faces
+      : undefined;
   return (origin: IAutoMovieVector3, d: IAutoMovieVector3): number => {
     const o: IAutoMovieVector3 = rotateVector(inverse, {
       x: origin.x - centre.x,
@@ -92,10 +96,18 @@ export function prepareHumanoidSurfaceRayExit(
     if (shape.kind === "hull") {
       // Clip the ray against every face plane: it enters through the planes
       // it runs against and leaves through the ones it runs with.
-      for (const face of faces!) {
-        const speed: number = dot(face.normal, dir);
-        const height: number =
-          dot(face.normal, o) - face.offset;
+      const ox: number = o.x;
+      const oy: number = o.y;
+      const oz: number = o.z;
+      const dx: number = dir.x;
+      const dy: number = dir.y;
+      const dz: number = dir.z;
+      const faceList: readonly IAutoMoviePhysicalHullFaces.IFace[] = faces!;
+      for (let fi: number = 0; fi < faceList.length; ++fi) {
+        const face: IAutoMoviePhysicalHullFaces.IFace = faceList[fi]!;
+        const n: IAutoMovieVector3 = face.normal;
+        const speed: number = n.x * dx + n.y * dy + n.z * dz;
+        const height: number = n.x * ox + n.y * oy + n.z * oz - face.offset;
         if (Math.abs(speed) < 1e-12) {
           if (height > SURFACE_BOUNDARY) return -Infinity;
           continue;

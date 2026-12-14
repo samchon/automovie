@@ -235,7 +235,8 @@ export function kinematicsPrepareFitHingedChainCandidate(
     lowerBasis, lowerFrame, distal, end, along, forward, distalAlongTwist,
     scoreUpper, upperRotated, feasible, excluded, boxArcs, endReadings,
   }: IHingedCandidateModel = model;
-  const { decomposeLower }: IHingedCandidateModel["rotation"] = model.rotation;
+  const { decomposeLower, composeLower, untwisted }: IHingedCandidateModel["rotation"] =
+    model.rotation;
 
   // The root's angles with the overshoot the decomposition's chart choice
   // scored for them (`prepareScoreDecomposedJointRotation`), the root's gate
@@ -341,6 +342,8 @@ export function kinematicsPrepareFitHingedChainCandidate(
     lower: IAutoMovieQuaternion,
     sided: boolean,
     full: boolean,
+    legalOnly?: false,
+    branchMid?: IHingedMid,
   ): IHingedReading;
   function reading(
     upper: IAutoMovieQuaternion,
@@ -348,6 +351,7 @@ export function kinematicsPrepareFitHingedChainCandidate(
     sided: boolean,
     full: boolean,
     legalOnly: boolean,
+    branchMid?: IHingedMid,
   ): IHingedReading | null;
   function reading(
     upper: IAutoMovieQuaternion,
@@ -355,11 +359,12 @@ export function kinematicsPrepareFitHingedChainCandidate(
     sided: boolean,
     full: boolean,
     legalOnly: boolean = false,
+    branchMid?: IHingedMid,
   ): IHingedReading | null {
     const angles: IHingedAngles | undefined =
       rotatedOvershoot !== null && !full ? undefined : decomposed(upper);
     const u: IAutoMovieJointPose | undefined = angles?.joint;
-    const known: IHingedMid = midOf(lower);
+    const known: IHingedMid = branchMid ?? midOf(lower);
 
     function jointOvershoot(): number {
       return (
@@ -975,8 +980,29 @@ export function kinematicsPrepareFitHingedChainCandidate(
       upper: IAutoMovieQuaternion,
       lower: IAutoMovieQuaternion,
       above?: IAutoMovieQuaternion,
+      branchLower?: AutoMovieEngineMotionKinematics.IHingedRotationBranch,
     ): number {
-      return turn!(upper, lower, above, near);
+      return turn!(upper, lower, above, near, branchLower);
+    }
+    interface IHingedBranchState {
+      readonly mid: IHingedMid;
+      readonly lower: AutoMovieEngineMotionKinematics.IHingedRotationBranch;
+    }
+    function branchState(posed: IHingedPoser): IHingedBranchState {
+      const mid: IHingedMid = midOf(posed(0).lower);
+      const joint: IAutoMovieJointPose = mid.joint;
+      let articulated: IAutoMovieQuaternion | undefined;
+      let untwistedQ: IAutoMovieQuaternion | undefined;
+      return {
+        mid,
+        lower: {
+          joint,
+          readArticulated: (): IAutoMovieQuaternion =>
+            (articulated ??= composeLower(joint)),
+          readUntwisted: (): IAutoMovieQuaternion =>
+            (untwistedQ ??= composeLower({ ...joint, twist: untwisted })),
+        },
+      };
     }
     const sidePeak: ((posed: IHingedPoser) => number | null) | null =
       side === null ? null : prepareSidePeak(axis, side);
@@ -1068,6 +1094,7 @@ export function kinematicsPrepareFitHingedChainCandidate(
                     : immobileRoots,
                 }),
         excluded,
+        branch: branchState,
         ...(least === null ? {} : { least }),
         ...(trusting ? { certify: showing } : {}),
         score: (
@@ -1075,6 +1102,7 @@ export function kinematicsPrepareFitHingedChainCandidate(
           lower: IAutoMovieQuaternion,
           swivel: number,
           certified: ((swivel: number) => boolean) | undefined,
+          given: IHingedBranchState,
         ): IFitHingedChainCandidateScoreResult => {
           const {
             mid,
@@ -1084,7 +1112,14 @@ export function kinematicsPrepareFitHingedChainCandidate(
             overshoot,
             turned,
             midTurn,
-          }: IHingedReading = reading(upper, lower, side !== null, false);
+          }: IHingedReading = reading(
+            upper,
+            lower,
+            side !== null,
+            false,
+            false,
+            given.mid,
+          );
           if (strain !== undefined)
             return {
               overshoot,
@@ -1095,7 +1130,7 @@ export function kinematicsPrepareFitHingedChainCandidate(
                     exact: (): number =>
                       certified?.(swivel) === true
                         ? 0
-                        : measure(upper, lower, above),
+                        : measure(upper, lower, above, given.lower),
                   }),
               // A reference pose keeps its side through a stroke, so its turn
               // decides before the strain; without one the strain decides.
@@ -1125,7 +1160,7 @@ export function kinematicsPrepareFitHingedChainCandidate(
             overshoot,
             deviation: 0 + 2 * away + turned + 1e-9 * effort,
             exact: (): number =>
-              measure(upper, lower, above) +
+              measure(upper, lower, above, given.lower) +
               2 * away +
               turned +
               1e-9 * effort,

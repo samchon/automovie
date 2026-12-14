@@ -4,7 +4,7 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import { SceneBuild } from "@automovie/gallery";
-import { PlaygroundBodies } from "@automovie/gallery/compute";
+import { PlaygroundBodies, PlaygroundChain } from "@automovie/gallery/compute";
 import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
@@ -156,7 +156,67 @@ export function profileVehiclePlans(cases: HumanCases): void {
       articulate: model,
     }];
   }
+  function motorcycleProps(): IAutoMovieMotionHumanProp[] {
+    const body = PlaygroundBodies.get("m1").body;
+    const seated = admitted(AutoMovieMotionHumanPerformance.prepare({
+      seed: "everydaySit/rideMotorcycle",
+      performers: [{
+        subject: "a", body, at: to(0, 0), yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      }],
+      composition: admitted(PlaygroundChain.build({
+        version: 3, seed: "everydaySit/rideMotorcycle",
+        performers: [SceneBuild.person("a", "m1", 0, 0, 0, entry)],
+        mutuals: [],
+      })),
+    }));
+    const offset = seated.end;
+    const bones = seated.bones("a")(offset);
+    const sockets = body.surfaces.sockets;
+    const pointOf = (socket: typeof sockets.soleLeft): IAutoMovieVector3 =>
+      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
+        bones[AutoMovieEngineBoneIndex[socket.bone]]!,
+      );
+    const normal = { x: 0, y: 1, z: 0 };
+    const travel = (seconds: number): IAutoMovieRigidTransform => pose(0, 0, 0.08 * (seconds - offset));
+    const leftGrip = { ...site("bar", "bar", { x: 0.17, y: 0.92, z: 0.02 }), length: 0.16, aperture: 0.03 };
+    const rightGrip = { ...site("bar", "bar", { x: -0.17, y: 0.92, z: 0.02 }), length: 0.16, aperture: 0.03 };
+    const gripProp = (subject: string, grip: typeof leftGrip): IAutoMovieMotionHumanProp => ({
+      subject,
+      frame: pose(0, 0, 0),
+      motion: travel,
+      points: {},
+      affordances: [grip],
+      shapes: [{
+        id: "bar", kind: "capsule", material: "steel",
+        radius: grip.aperture / 2,
+        halfLength: (grip.length - grip.aperture) / 2,
+        transform: {
+          position: grip.frame.translation,
+          rotation: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 },
+        },
+      }],
+    });
+    return [
+      {
+        subject: "carrier",
+        frame: pose(0, 0, 0),
+        motion: travel,
+        points: {
+          seat: { point: pointOf(sockets.seat), normal },
+          left: { point: pointOf(sockets.soleLeft), normal },
+          right: { point: pointOf(sockets.soleRight), normal },
+        },
+      },
+      gripProp("left", leftGrip),
+      gripProp("right", rightGrip),
+    ];
+  }
   stage(cases, act("rideElephant", seat), cabin, entry);
+  stage(cases, act("rideMotorcycle", {
+    ...seat, approach: 0.75, duration: 1.25, feet,
+    grips: { left: target("bar", "left"), right: target("bar", "right") },
+  }), motorcycleProps, entry);
   stage(cases, act("rideScooter", {
     ...seat, approach: 0.75, duration: 1.25, feet,
     grips: { left: target("leftGrip"), right: target("control") },

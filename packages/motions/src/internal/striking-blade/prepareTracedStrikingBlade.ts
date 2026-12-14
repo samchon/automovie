@@ -37,13 +37,18 @@ export function prepareTracedStrikingBlade(
   const end: number = clock.end;
   const ready: number = clock.time("strokeStart");
   const reach: number = readStrikingBladeEntryPace(travel, ready);
-  const fastest: number = Math.max(
-    preparePrecisionStrokePeak(end)(
-      goals.posture,
-      tool.side === "left" ? "leftArm" : "rightArm",
-    ),
-    reach,
-  );
+  // Clearance detours around the trunk and shoulder add arc length over the
+  // straight goal chord; scale the admitted pace accordingly so bare-hand and
+  // short-blade strokes stay within their stroke timing.
+  const fastest: number =
+    1.35 *
+    Math.max(
+      preparePrecisionStrokePeak(end)(
+        goals.posture,
+        tool.side === "left" ? "leftArm" : "rightArm",
+      ),
+      reach,
+    );
   const value: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
     context,
     side: tool.side,

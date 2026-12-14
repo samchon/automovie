@@ -27,6 +27,9 @@ import {
 import {
   prepareHumanQuadraticSubstitute,
 } from "./prepareHumanQuadraticSubstitute";
+import {
+  prepareHumanQuadraticTranspose,
+} from "./prepareHumanQuadraticTranspose";
 
 /**
  * Run the existing OSQP iteration on admitted, equilibrated numeric data.
@@ -60,8 +63,9 @@ export function prepareHumanQuadraticSolve(
     singleton,
     d,
     e,
-    transpose: order,
   }: IHumanQuadraticBandScaled = s;
+  const order: NonNullable<IHumanQuadraticBandScaled["transpose"]> =
+    s.transpose ?? prepareHumanQuadraticTranspose(n, start, cols);
   const factored: ReturnType<typeof prepareHumanQuadraticBandFactor> =
     prepareHumanQuadraticBandFactor(s, SIGMA);
   const initial: ReturnType<typeof prepareHumanQuadraticPreparationFactor> =

@@ -35,7 +35,7 @@ import { prepareStagedPhrase } from "./prepareStagedPhrase";
 export const humanSwordGuardGuard: IStagedBladeLaw<IAutoMovieMotionHumanSwordGuard.IParams> =
   {
     name: "swordGuard",
-    interrupts: readStrikingHeldInterrupts("stroke"),
+    interrupts: readStrikingHeldInterrupts(0),
     plan: (
       context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwordGuard.IParams>,
     ): ReturnType<typeof humanSwordSetup> => humanSwordSetup(context, (
@@ -51,9 +51,16 @@ export const humanSwordGuardGuard: IStagedBladeLaw<IAutoMovieMotionHumanSwordGua
       const duration: number = Math.max(set, length.value);
       const row: (typeof HUMAN_SWORD_GUARD_GUARDS)[IAutoMovieMotionHumanSwordGuard.Guard] =
         HUMAN_SWORD_GUARD_GUARDS[context.params.guard ?? "middle"];
+      // Two-handed guards bypass the one-handed family advance search and place
+      // the supporting hand lower along the hilt; keep low/middle hilts clear
+      // in front of the trunk and hips so neither forearm nor hand clips.
+      const hiltParts: IAutoMovieMotionHumanSword.IParts =
+        s.support !== null && row.hilt.up < 0 && row.hilt.forward < 0.52
+          ? { ...row.hilt, forward: 0.52 }
+          : row.hilt;
       const hilt: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         s.shoulder,
-        AutoMovieEngineVector3.scale(s.world(row.hilt), s.arm),
+        AutoMovieEngineVector3.scale(s.world(hiltParts), s.arm),
       );
       const forward: IAutoMovieVector3 = s.world({
         out: 0,
@@ -141,7 +148,10 @@ export const humanSwordGuardGuard: IStagedBladeLaw<IAutoMovieMotionHumanSwordGua
               {
                 from: 0,
                 to: reach,
-                resolution: HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000,
+                resolution: Math.max(
+                  0.015,
+                  HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000,
+                ),
                 unit: "m",
               },
             ],

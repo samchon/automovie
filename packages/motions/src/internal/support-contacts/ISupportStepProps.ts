@@ -84,4 +84,10 @@ export interface ISupportStepProps {
    * when this stance re-enters a posture already closed in the same plan.
    */
   repeated?: IAutoMovieMotionHumanPosture;
+
+  /**
+   * Within-plan lift-key deduplication table scoped to the owning
+   * `planSupport` call frame and discarded before returning.
+   */
+  solvedLifts?: Map<string, IAutoMovieMotionHumanPosture>;
 }

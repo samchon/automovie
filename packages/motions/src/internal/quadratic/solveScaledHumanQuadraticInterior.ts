@@ -28,7 +28,7 @@ function solveScaled(
       ? undefined
       : {
           ...session,
-          scaling: session.scaling ?? { d: Float64Array.from(s.d), c: s.c },
+          scaling: session.scaling ?? { d: s.d.slice(), c: s.c },
           prepared,
         };
   const { n, m, cols, lo, hi, weight, singleton }: IHumanQuadraticBandScaled =
@@ -37,15 +37,27 @@ function solveScaled(
   // The row of a hard equation of one variable that fixes it, by variable:
   // -1 for none, -2 for a variable two such rows fix, which keep their
   // equations.
-  const fixing: Int32Array = new Int32Array(n).fill(-1);
-  for (let r: number = 0; r < m; ++r) {
-    const single: number = singleton[r]!;
-    if (single < 0 || weight[r]! >= 0 || lo[r] !== hi[r]) continue;
-    const i: number = cols[single]!;
-    fixing[i] = fixing[i] === -1 ? r : -2;
+  const borrowFixing: boolean = !fixingScratchBusy;
+  if (borrowFixing) {
+    fixingScratchBusy = true;
+    if (fixingScratch.length < n) fixingScratch = new Int32Array(n);
   }
-  const fixed: IHumanQuadraticInteriorRunFixed = fixedOf(s, fixing);
-  const ends: IEnds | undefined = endsOf(s, fixing);
+  const fixing: Int32Array = borrowFixing ? fixingScratch : new Int32Array(n);
+  let fixed: IHumanQuadraticInteriorRunFixed;
+  let ends: IEnds | undefined;
+  try {
+    fixing.fill(-1, 0, n);
+    for (let r: number = 0; r < m; ++r) {
+      const single: number = singleton[r]!;
+      if (single < 0 || weight[r]! >= 0 || lo[r] !== hi[r]) continue;
+      const i: number = cols[single]!;
+      fixing[i] = fixing[i] === -1 ? r : -2;
+    }
+    fixed = fixedOf(s, fixing, n);
+    ends = endsOf(s, fixing);
+  } finally {
+    if (borrowFixing) fixingScratchBusy = false;
+  }
   if (ends === undefined) return { state: undefined, session: next };
   const run: ReturnType<typeof prepareHumanQuadraticInteriorRun> =
     prepareHumanQuadraticInteriorRun({ s, fixed, ...ends });
@@ -137,9 +149,10 @@ function held(
   x: Float64Array,
   fixed: IHumanQuadraticInteriorRunFixed,
 ): Float64Array {
-  const out: Float64Array = Float64Array.from(x);
-  for (let f: number = 0; f < fixed.variables.length; ++f)
-    out[fixed.variables[f]!] = fixed.values[f]!;
+  const out: Float64Array = x.slice();
+  const vars: Int32Array = fixed.variables;
+  const vals: Float64Array = fixed.values;
+  for (let f: number = 0; f < vars.length; ++f) out[vars[f]!] = vals[f]!;
   return out;
 }
 
@@ -153,22 +166,33 @@ function coldStart(
   fixed: IHumanQuadraticInteriorRunFixed,
   { live, soft, free, bound }: IEnds,
 ): IStart {
-  const t: Float64Array = new Float64Array(live.length);
-  const lambda: Float64Array = new Float64Array(live.length);
-  const e: Float64Array = new Float64Array(live.length);
-  const nu: Float64Array = new Float64Array(live.length);
-  for (let j: number = 0; j < live.length; ++j) {
+  const len: number = live.length;
+  const t: Float64Array = new Float64Array(len);
+  const lambda: Float64Array = new Float64Array(len);
+  const e: Float64Array = new Float64Array(len);
+  const nu: Float64Array = new Float64Array(len);
+  for (let j: number = 0; j < len; ++j) {
     if (live[j] === 0 || free[j] === 1) continue;
-    t[j] = Math.max(bound[j]!, 1);
-    if (soft[j] === 0) lambda[j] = 1 / t[j]!;
+    const bj: number = bound[j]!;
+    const tj: number = bj > 1 ? bj : 1;
+    t[j] = tj;
+    const invT: number = 1 / tj;
+    if (soft[j] === 0) lambda[j] = invT;
     else {
       const w: number = weight[j >> 1]!;
-      lambda[j] = Math.min(1 / t[j]!, w / 2);
-      nu[j] = w - lambda[j]!;
-      e[j] = 1 / Math.max(nu[j]!, 1);
+      const halfW: number = w * 0.5;
+      const lj: number = invT < halfW ? invT : halfW;
+      const nuj: number = w - lj;
+      lambda[j] = lj;
+      nu[j] = nuj;
+      e[j] = nuj > 1 ? 1 / nuj : 1;
     }
   }
-  return { x: held(new Float64Array(n), fixed), t, lambda, e, nu };
+  const x: Float64Array = new Float64Array(n);
+  const vars: Int32Array = fixed.variables;
+  const vals: Float64Array = fixed.values;
+  for (let f: number = 0; f < vars.length; ++f) x[vars[f]!] = vals[f]!;
+  return { x, t, lambda, e, nu };
 }
 
 /**
@@ -178,27 +202,35 @@ function coldStart(
 function fixedOf(
   s: IHumanQuadraticBandScaled,
   fixing: Int32Array,
+  n: number,
 ): IHumanQuadraticInteriorRunFixed {
   let count: number = 0;
-  for (let i: number = 0; i < fixing.length; ++i) if (fixing[i]! >= 0) ++count;
+  for (let i: number = 0; i < n; ++i) if (fixing[i]! >= 0) ++count;
   const out: IHumanQuadraticInteriorRunFixed = {
     variables: new Int32Array(count),
     rows: new Int32Array(count),
     coefficients: new Float64Array(count),
     values: new Float64Array(count),
   };
+  if (count === 0) return out;
   let f: number = 0;
-  for (let i: number = 0; i < fixing.length; ++i) {
+  const vals: Float64Array = s.vals;
+  const singleton: Int32Array = s.singleton;
+  const hi: Float64Array = s.hi;
+  for (let i: number = 0; i < n; ++i) {
     const r: number = fixing[i]!;
     if (r < 0) continue;
-    const coefficient: number = s.vals[s.singleton[r]!]!;
+    const coefficient: number = vals[singleton[r]!]!;
     out.variables[f] = i;
     out.rows[f] = r;
     out.coefficients[f] = coefficient;
-    out.values[f++] = s.hi[r]! / coefficient;
+    out.values[f++] = hi[r]! / coefficient;
   }
   return out;
 }
+
+let fixingScratch: Int32Array = new Int32Array(0);
+let fixingScratchBusy: boolean = false;
 
 /**
  * The rows' ends (`endsOf`).

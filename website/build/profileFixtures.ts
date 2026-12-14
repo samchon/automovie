@@ -128,16 +128,17 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   solo(act("logRoll", { type: "halfTurns", halfTurns: 2, toward: "left" }),
     act("lieDown", { kind: "prone", hold: 0.25 }));
   const sit: SceneBuild.Action = act("seatedTransitionsSit", { seat: seat("chair") });
-  for (const action of [
-    sit,
-    act("shift", { by: 0.08, side: "left" }),
-    act("rise", { seatOff: 0.9, standing: 2.15, seconds: 2.5 }),
-    act("crossAnkleOverKnee", { side: "right", hold: 1.5 }),
-    act("seatedHeelBounce", { side: "left", count: 4, cadence: 3, amplitude: 0.03 }),
-  ])
+  const slumpSit: SceneBuild.Action = act("seatedTransitionsSit", { seat: seat("chair"), back: "slump" });
+  for (const [entry, action] of [
+    [sit, sit],
+    [sit, act("shift", { by: 0.08, side: "left" })],
+    [sit, act("rise", { seatOff: 0.9, standing: 2.15, seconds: 2.5 })],
+    [slumpSit, act("crossAnkleOverKnee", { side: "right", hold: 1.5 })],
+    [sit, act("seatedHeelBounce", { side: "left", count: 4, cadence: 3, amplitude: 0.03 })],
+  ] as const)
     fixtures.set(action.name, {
       version: 3, seed: action.name,
-      performers: [person("a", "m2", 0, 0.3, 0, action === sit ? [sit] : [sit, action])],
+      performers: [person("a", "m2", 0, 0.3, 0, action === sit ? [sit] : [entry, action])],
       objects: [object("chair", "createSeat", "office", 0, 0)],
       mutuals: [],
     });

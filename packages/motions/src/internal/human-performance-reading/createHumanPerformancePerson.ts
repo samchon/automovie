@@ -32,6 +32,7 @@ import { stream as humanSkillStream } from "../striking-timing/human-skill/strea
 import {
   prepareHumanPerformancePosture,
 } from "./prepareHumanPerformancePosture";
+import { prepareReadyStandPosture } from "./prepareReadyStandPosture";
 import { resolveHumanDominance } from "./resolveHumanDominance";
 
 /**
@@ -56,9 +57,20 @@ export function createHumanPerformancePerson(
   stand?: ReturnType<typeof prepareStandPosture>,
   resolveStanding?: ReturnType<typeof prepareResolveHumanPosture>,
 ): IAutoMovieMotionHumanSegment.IPerson {
-  const standing: IAutoMovieMotionHumanPosture = (
-    stand ?? prepareStandPosture(performer.body)
-  )(performer.at, performer.yaw);
+  const dominance: ReturnType<typeof resolveHumanDominance> =
+    resolveHumanDominance(performer);
+  const ready: IAutoMovieMotionHumanPerformer["ready"] = performer.ready;
+  const standing: IAutoMovieMotionHumanPosture =
+    ready === undefined || ready === "relaxed"
+      ? (stand ?? prepareStandPosture(performer.body))(
+          performer.at,
+          performer.yaw,
+        )
+      : prepareReadyStandPosture(
+          performer.body,
+          ready,
+          dominance.hand,
+        )(performer.at, performer.yaw);
   // A holding arm starts in the carrying posture so the prop rides ahead of
   // the body instead of inside the thigh: the elbow is flexed by the
   // `carry.elbow` default and the forearm comes ahead, the upper arm abducted
@@ -130,7 +142,7 @@ export function createHumanPerformancePerson(
   return {
     performer,
     skill,
-    dominance: resolveHumanDominance(performer),
+    dominance,
     segments: [],
     overlays: [],
     intended: [],

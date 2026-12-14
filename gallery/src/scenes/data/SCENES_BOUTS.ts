@@ -225,13 +225,13 @@ export const SCENES_BOUTS: readonly IScene[] = [
           { anchor: "ba-lean" },
         ),
         act("cross", { at: at("bea", "chin") }, { anchor: "ba-counter" }),
-        act("step", { direction: "left", steps: 1, guard: "boxing" }),
+        act("step", { direction: "left", steps: 1, length: 0.14, guard: "boxing" }),
         act("jab", { at: at("bea", "abdomen") }, { anchor: "ba-jab3" }),
         act("leadUppercut", { at: at("bea", "chin") }, { anchor: "ba-up" }),
         act("rearHook", { at: at("bea", "jawLeft") }, { anchor: "ba-rhook" }),
         act(
           "strikeGuard",
-          { duration: 1.4, style: "boxing" },
+          { duration: 2.8, style: "boxing" },
           { anchor: "ba-shell2" },
         ),
         act(
@@ -244,7 +244,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
         act("step", { direction: "back", steps: 1, guard: "boxing" }),
         act("strikeGuard", { duration: 1.5, style: "boxing" }),
       ]),
-      person("bea", "f2", 0, 1.45, 180, [
+      person("bea", "f2", 0, 1.25, 180, [
         act("strikeGuard", {
           duration: 1.4,
           style: "boxing",
@@ -280,6 +280,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
         act("defend", { kind: "elbowBlock", against: "ba-jab3" }),
         answer("cover", "ba-up"),
         answer("roll", "ba-rhook"),
+        act("step", { direction: "right", steps: 1, length: 0.14, guard: "boxing" }),
         act(
           "jab",
           { at: at("ana", "face") },
@@ -287,19 +288,19 @@ export const SCENES_BOUTS: readonly IScene[] = [
             sync: {
               of: "ba-shell2",
               event: "set",
-              offset: 0.1,
+              offset: 1.0,
               align: "impact",
             },
           },
         ),
         act(
           "cross",
-          { at: at("ana", "chin") },
+          { at: at("ana", "sternum") },
           {
             sync: {
               of: "ba-shell2",
               event: "set",
-              offset: 0.55,
+              offset: 1.65,
               align: "impact",
             },
           },

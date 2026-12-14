@@ -184,30 +184,50 @@ export function standingExerciseJumpingJack(
     ],
     // The act closes by rising out of the last dip and standing a pause.
     release: { type: "step", seconds: together.push, key: straight.closed, settle: top },
-    contacts: STANDING_WORKOUT_BOTH_FEET.flatMap((side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.ISupportContact<string>[] => [
-      ...standingExerciseFeet(
-        context,
-        side,
-        reps.map((n: number): IAutoMovieMotionHumanFoot.IPatternWindow<string> => ({
-          leave: `eccentricStart${n}`,
-          time: `top${n}`,
-        })),
-        "ball",
-      ),
-      ...reps.map(
-        (n: number): IAutoMovieMotionHumanBase.ISupportContact<string> => {
-          // The pattern lists the right (lead) footprint first.
-          const footprint: IAutoMovieMotionHumanBase.IFootfall<string> =
-            footprints[side === "right" ? 0 : 1]!;
-          return {
-            effector: { type: "foot", side, point: footprint.point ?? "ball" },
-            target: footprint.target,
-            start: `bottom${n}`,
-            end: `concentricStart${n}`,
-          };
-        },
-      ),
-    ]),
+    contacts: STANDING_WORKOUT_BOTH_FEET.flatMap((side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.ISupportContact<string>[] => {
+      const bounces: IAutoMovieMotionHumanBase.ISupportContact<string>[] =
+        standingExerciseFeet(
+          context,
+          side,
+          reps.map((n: number): IAutoMovieMotionHumanFoot.IPatternWindow<string> => ({
+            leave: `eccentricStart${n}`,
+            time: `top${n}`,
+          })),
+          "ball",
+        );
+      // Settle both soles flat on the floor on the final closing landing and
+      // standing pause so chained standing actions enter with flat soles while
+      // keeping the exact five contact windows per foot.
+      const lastBounce: IAutoMovieMotionHumanBase.ISupportContact<string> | undefined =
+        bounces[bounces.length - 1];
+      const settled: IAutoMovieMotionHumanBase.ISupportContact<string>[] =
+        lastBounce === undefined
+          ? bounces
+          : [
+              ...bounces.slice(0, -1),
+              {
+                ...AutoMovieMotionHumanFoot.entryContact<string>(context, side),
+                ...(lastBounce.start === undefined ? {} : { start: lastBounce.start }),
+                ...(lastBounce.end === undefined ? {} : { end: lastBounce.end }),
+              },
+            ];
+      return [
+        ...settled,
+        ...reps.map(
+          (n: number): IAutoMovieMotionHumanBase.ISupportContact<string> => {
+            // The pattern lists the right (lead) footprint first.
+            const footprint: IAutoMovieMotionHumanBase.IFootfall<string> =
+              footprints[side === "right" ? 0 : 1]!;
+            return {
+              effector: { type: "foot", side, point: footprint.point ?? "ball" },
+              target: footprint.target,
+              start: `bottom${n}`,
+              end: `concentricStart${n}`,
+            };
+          },
+        ),
+      ];
+    }),
     // Out from the feet together to the feet apart, then back in.
     flights: reps.flatMap((n: number): IAutoMovieMotionHumanBase.ISupportFlight<string>[] => [
       { start: `eccentricStart${n}`, end: `bottom${n}` },

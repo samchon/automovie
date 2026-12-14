@@ -1,4 +1,5 @@
 import type {
+  IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
@@ -10,8 +11,9 @@ export function attachPhysicalProfileHulls(
   profile: IAutoMoviePhysicalProfile,
 ): IAutoMoviePhysicalProfile {
   /*
-   * A profile whose hull shapes each carry their hull, built once here so that
-   * every later query reads it.
+   * A profile whose hull shapes each carry their hull, derived once per shape
+   * instance on first read so callers that query a subset of segments never
+   * build unused hulls while repeated queries on the same shape reuse it.
    * @param profile A profile, possibly stored without its derived hulls.
    * @returns A copy whose hull shapes carry a hull, the others unchanged.
    */
@@ -21,13 +23,41 @@ export function attachPhysicalProfileHulls(
       (segment: IAutoMoviePhysicalSegment): IAutoMoviePhysicalSegment => ({
         ...segment,
         shapes: segment.shapes.map(
-          (shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape =>
-            shape.kind === "hull" && shape.hull === undefined
-              ? {
-                  ...shape,
-                  hull: buildPhysicalHullFaces(shape.points),
-                }
-              : shape,
+          (shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape => {
+            if (shape.kind !== "hull") return shape;
+            const desc: PropertyDescriptor | undefined =
+              Object.getOwnPropertyDescriptor(shape, "hull");
+            if (
+              desc !== undefined &&
+              (desc.get !== undefined || desc.value !== undefined)
+            )
+              return shape;
+            const copy: IAutoMoviePhysicalShape = { ...shape };
+            Object.defineProperty(copy, "hull", {
+              enumerable: true,
+              configurable: true,
+              get(): IAutoMoviePhysicalHullFaces.IHull {
+                const built: IAutoMoviePhysicalHullFaces.IHull =
+                  buildPhysicalHullFaces(copy.points);
+                Object.defineProperty(copy, "hull", {
+                  value: built,
+                  enumerable: true,
+                  writable: true,
+                  configurable: true,
+                });
+                return built;
+              },
+              set(value: IAutoMoviePhysicalHullFaces.IHull | undefined): void {
+                Object.defineProperty(copy, "hull", {
+                  value,
+                  enumerable: true,
+                  writable: true,
+                  configurable: true,
+                });
+              },
+            });
+            return copy;
+          },
         ),
       }),
     ),

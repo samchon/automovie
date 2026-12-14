@@ -1,4 +1,7 @@
-import type { IAutoMovieJointPose } from "@automovie/interface";
+import type {
+  IAutoMovieJointPose,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineMotionDistalTwist } from "../../motion/AutoMovieEngineMotionDistalTwist";
 
@@ -15,4 +18,10 @@ export interface ISolution {
    * Retained only in paired mode, after at least the start was scored.
    */
   projection: AutoMovieEngineMotionDistalTwist.IProjection | undefined;
+
+  /**
+   * Composed bone-local rotation of `joint` from `composeLower`, retained to
+   * avoid recomposing the winning mid articulation at the caller.
+   */
+  lowerQuaternion?: IAutoMovieQuaternion;
 }
