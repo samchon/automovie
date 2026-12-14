@@ -1,3 +1,4 @@
+import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionError,
@@ -92,7 +93,11 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
   // Only a bearing surface holds the rigid exterior against a plane.
   // A grip or a named point retains its exact anatomical datum. Share the
   // frame across windows so swing planning recognises the same effector.
-  if (contact.target.type === "surface" && contact.kind !== "grip" &&
+  const groundLevel: boolean =
+    contact.target.type === "surface" ||
+    (still?.value !== undefined &&
+      Math.abs(still.value.position.y) <= AutoMovieEngineFilmTolerance.SITE);
+  if (groundLevel && contact.kind !== "grip" &&
       shaped.region !== undefined && support.kind === "ground") {
     const bearing: IAutoMovieHumanoidSurfaces.IFrame =
       planes.get(frame) ?? humanBearingPlane(context.body, frame);

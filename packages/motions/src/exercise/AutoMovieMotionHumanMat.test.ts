@@ -421,6 +421,49 @@ describe("exercise mat template plan variants", () => {
     }
   });
 
+  test("A side plank entered from a stayed Russian twist shifts hands forward onto the mat", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("f-average");
+    const twistCtx = motionActionContext<AutoMovieMotionHumanMat.IRussianTwist>(
+      body,
+      { count: 1, stay: true },
+    );
+    const twist: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanMat.russianTwist(twistCtx),
+    );
+    const readTwist = AutoMovieMotionHumanEvaluator.prepareRead(body, twist);
+    const seatedPosture: IAutoMovieMotionHumanPosture = structuredClone(
+      readTwist(twist.end, [], undefined, twistCtx.entry.posture),
+    );
+    const seatedEntry: IAutoMovieMotionHumanActionContext["entry"] = {
+      ...twistCtx.entry,
+      posture: seatedPosture,
+      pose: motionActionContext.prepareDisplay(body)(seatedPosture).pose,
+      supports: twist.contacts.filter((contact) => contact.end >= 0.999),
+    };
+    const plank: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanMat.sidePlank({
+        ...motionActionContext<AutoMovieMotionHumanMat.ISidePlank>(body, {
+          side: "left",
+          hold: 2,
+        }),
+        entry: seatedEntry,
+      }),
+    );
+    const cues: number[] = [
+      "propped",
+      "crouched",
+      "turned",
+      "plank",
+      "sided",
+      "held",
+      "stood",
+    ].map((name: string): number => at(plank, name));
+    assert.ok(
+      cues.every((t: number, i: number) => t >= 0 && (i === 0 || t > cues[i - 1]!)),
+      `ordered cues: ${cues.join(", ")}`,
+    );
+  });
+
   test("Surfaces and holds refuse where the variant does not take them", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const cases: readonly [AutoMovieMotionHumanMat.IPushUp, string][] = [

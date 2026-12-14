@@ -13,6 +13,12 @@ const FLAT: IAutoMovieMotionHumanLieDown.IPose["joints"] = {
   ...HumanHandShape("right", "flat"),
 };
 
+/** Neutral flat-foot toes for floor transfers. */
+const LEVEL_BASE: IAutoMovieMotionHumanLieDown.IPose["joints"] = {
+  leftToes: [0, 0, 0],
+  rightToes: [0, 0, 0],
+};
+
 /** The straight-arm front support: the body in one line on palms and toes. */
 const PLANK: IAutoMovieMotionHumanLieDown.IPose = {
   pitch: 68,
@@ -125,6 +131,7 @@ const CROUCH: IAutoMovieMotionHumanLieDown.IPose = {
   ...GET_UP_POSES.squat,
   pitch: 55,
   joints: {
+    ...LEVEL_BASE,
     ...GET_UP_POSES.squat.joints,
     ...FLAT,
     leftUpperArm: [75, 10, 0],
@@ -234,6 +241,7 @@ const LEAN: IAutoMovieMotionHumanLieDown.IPose = {
   pitch: 30,
   roll: 0,
   joints: {
+    ...LEVEL_BASE,
     ...FLAT,
     leftUpperArm: [70, 5, 0],
     rightUpperArm: [70, 5, 0],
@@ -355,6 +363,7 @@ export const MAT_POSES = {
     ...GET_UP_POSES.squat,
     pitch: 10,
     joints: {
+      ...LEVEL_BASE,
       ...GET_UP_POSES.squat.joints,
       ...FLAT,
       leftUpperArm: [-40, 10, 0],
@@ -365,7 +374,7 @@ export const MAT_POSES = {
   },
   seated: {
     ...LIE_DOWN_POSES.sit,
-    joints: { ...LIE_DOWN_POSES.sit.joints, ...FLAT },
+    joints: { ...LEVEL_BASE, ...LIE_DOWN_POSES.sit.joints, ...FLAT },
   },
   hook: HOOK,
   curled: {
@@ -436,5 +445,8 @@ export const MAT_POSES = {
   birdDogRight: birdDog("right"),
   climbLeft: climber("left"),
   climbRight: climber("right"),
-  stood: GET_UP_POSES.stood,
+  stood: {
+    ...GET_UP_POSES.stood,
+    joints: { ...LEVEL_BASE, ...GET_UP_POSES.stood.joints },
+  },
 } satisfies Readonly<Record<string, IAutoMovieMotionHumanLieDown.IPose>>;
