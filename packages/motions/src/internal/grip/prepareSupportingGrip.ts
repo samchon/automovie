@@ -33,7 +33,7 @@ export function prepareSupportingGrip(
     context.entry.holds[lead] !== prop.subject ||
     (context.beneath?.length ?? 0) === 0 ||
     prop.hasArticulations === true ||
-    prop.articulate !== undefined ||
+    (prop.hasArticulations !== false && prop.articulate !== undefined) ||
     prop.articulateSite !== undefined ||
     prop.point !== undefined ||
     prop.poseAt !== undefined
