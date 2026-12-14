@@ -5,8 +5,11 @@ import type {
   IAutoMovieSoftBodyBoundarySample,
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftBodyState,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { chestBone, chestSoftSkin } from "../test/engine/chestSoftSkin";
+import { softPanel } from "../test/engine/softPanel";
 import { prepareSimulateSoftBodyWithBoundaries } from "./prepareSimulateSoftBodyWithBoundaries";
 
 /** A pair whose particle 0 is a moving anchor on the left hand. */
@@ -102,4 +105,30 @@ test("validates each sample at its own index before integrating", () => {
         'soft body "pair" moving boundary[0] is missing authored moving anchor particle 0',
     },
   );
+});
+
+test("uses both unit face normals at a folded skin's shared corner, and the sole remaining face otherwise", () => {
+  const [dt, radius] = [1 / 64, 0.5];
+  const panel: IAutoMovieSoftBodyDomain = softPanel({ columns: 2, rows: 2 });
+  const boundaries: IAutoMovieSoftBodyBoundarySample[] = [0, 1].map((step) => ({
+    step,
+    anchors: [],
+    capsules: [],
+    bones: [chestBone({ x: 0, y: 0, z: 0 })],
+  }));
+  /** Particle 0 after one step under diagonal gravity, with particle 2 at `corner`. */
+  const shared = (particles: readonly number[], corner: IAutoMovieVector3): number[] =>
+    prepareSimulateSoftBodyWithBoundaries({
+      ...panel,
+      rest: [0, 0, 0, 1, 0, 0, corner.x, corner.y, corner.z, 0, 0, 1],
+      solver: { ...panel.solver, fixedStepDuration: dt, gravity: { x: 64, y: 64, z: 0 }, iterations: 1, stiffness: { structural: 0, shear: 0, bend: 0 } },
+      skin: chestSoftSkin(particles, 1, radius),
+    })(1, boundaries).positions.slice(0, 3);
+  // The face normals are -y and -x; gravity moves the corner along their bisector and the back stop returns it.
+  assert.ok(shared([3, 1, 0, 2], { x: 0, y: 1, z: 0 }).every((value) => nclose(value, 0, 1e-12)));
+  // With only the -y face, (dt, dt, 0) projects onto the half-metre sphere about (0, 1/2, 0).
+  const length: number = Math.hypot(dt, dt - radius);
+  const expected: number[] = [(dt * radius) / length, radius + ((dt - radius) * radius) / length, 0];
+  for (const observed of [shared([3, 1, 0], { x: 0, y: 1, z: 0 }), shared([3, 1, 0, 2], { x: 0, y: 0, z: 0.5 })])
+    assert.ok(observed.every((value, axis) => nclose(value, expected[axis]!, 1e-12)), "absent or collapsed face");
 });

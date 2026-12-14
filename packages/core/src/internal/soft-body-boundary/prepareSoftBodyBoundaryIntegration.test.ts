@@ -7,6 +7,8 @@ import type {
   IAutoMovieSoftBodyState,
 } from "@automovie/interface";
 
+import { chestBone, chestSoftSkin } from "../test/engine/chestSoftSkin";
+import { softPanel } from "../test/engine/softPanel";
 import { wearableSoftBodyTestDomain } from "../test/engine/wearableSoftBodyTestDomain";
 import { prepareSimulateSoftBodyWithBoundaries } from "./prepareSimulateSoftBodyWithBoundaries";
 import { prepareSoftBodyBoundaryIntegration } from "./prepareSoftBodyBoundaryIntegration";
@@ -223,6 +225,31 @@ describe("continuing a wearable run through rewinds and revisions", () => {
     assert.equal(tried.step, 3);
     assert.deepEqual(tried.read(), direct.read());
   });
+});
+
+test("places each integration's back stops from its own boundary, a rewound step included", () => {
+  const panel: IAutoMovieSoftBodyDomain = softPanel({ columns: 2, rows: 2, axisV: { x: 0, y: 0, z: -1 } });
+  const begin = prepareSoftBodyBoundaryIntegration(
+    {
+      ...panel,
+      solver: { ...panel.solver, gravity: { x: 0, y: 0, z: 0 }, iterations: 4, stiffness: { structural: 0, shear: 0, bend: 0 } },
+      skin: chestSoftSkin([0, 1, 2, 3], Infinity, 0.5),
+    },
+    null,
+    [],
+  );
+  const at = (step: number, y: number): IAutoMovieSoftBodyBoundarySample => ({ step, anchors: [], capsules: [], bones: [chestBone({ x: 0, y, z: 0 })] });
+  // The flat panel's normal is +y, so each sphere's top is the chest height.
+  const [first, second] = [begin(at(0, 0)), begin(at(0, 0))];
+  first.advance(at(1, 0.125));
+  second.advance(at(1, 0.5));
+  assert.ok(nclose(first.read().positions[1]!, 0.125, 1e-12));
+  first.advance(at(2, 0.375), null, true);
+  assert.ok(nclose(first.read().positions[1]!, 0.375, 1e-12));
+  first.rewind();
+  first.advance(at(2, 0.5));
+  assert.ok(nclose(first.read().positions[1]!, 0.5, 1e-12));
+  assert.ok(nclose(second.read().positions[1]!, 0.5, 1e-12));
 });
 
 test("requires each registered external capsule in every sample", () => {
