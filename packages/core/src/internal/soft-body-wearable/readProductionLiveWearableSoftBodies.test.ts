@@ -7,6 +7,7 @@ test("copies the authored order", () => {
   const ordered: string[] = readProductionLiveWearableSoftBodies(selected);
   assert.deepEqual(ordered, ["cape", "scarf"]);
   assert.notEqual(ordered, selected);
+  assert.deepEqual(readProductionLiveWearableSoftBodies([]), []);
 });
 
 test("refuses a repeated id", () => {

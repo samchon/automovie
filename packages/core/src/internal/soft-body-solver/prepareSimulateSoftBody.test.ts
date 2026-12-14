@@ -12,6 +12,7 @@ import type {
 import { softBodyParticleDistance } from "../soft-body-lattice/softBodyParticleDistance";
 import { validateSoftBodyDomain } from "../soft-body-validation/validateSoftBodyDomain";
 import { hasViolation } from "../test/archetypes/hasViolation";
+import { seekableSoftPanel } from "../test/engine/seekableSoftPanel";
 import { sewnSoftPanel } from "../test/engine/sewnSoftPanel";
 import { softPanel } from "../test/engine/softPanel";
 import { prepareSimulateSoftBody } from "./prepareSimulateSoftBody";
@@ -413,6 +414,123 @@ describe("a stitched indexed panel", () => {
     })(1);
     assert.equal(fallen.contacts, 24);
     assert.ok(fallen.positions.every((value: number, i: number): boolean => i % 3 !== 1 || nclose(value, 0, 1e-12)));
+  });
+});
+
+describe("absolute seek of a live panel", () => {
+  const DOMAIN: IAutoMovieSoftBodyDomain = seekableSoftPanel();
+  /** Assert a task throws with every message fragment. */
+  const throwsWith = (task: () => unknown, fragments: string[]): void =>
+    assert.throws(task, (error: unknown): boolean => error instanceof Error && fragments.every((fragment: string): boolean => error.message.includes(fragment)));
+
+  test("returns the same state for a step regardless of earlier requests and repeats bit-exactly", () => {
+    const simulate = prepareSimulateSoftBody(DOMAIN);
+    const ascending: string[] = Array.from({ length: 17 }, (_, step: number): string => softBodyStateDigest(simulate(step)));
+    assert.equal(new Set(ascending).size, ascending.length, "every step moves the state");
+    for (const step of [13, 0, 7, 16, 2, 11, 4, 9, 15, 1, 6, 12, 3, 10, 5, 8, 14]) assert.equal(softBodyStateDigest(simulate(step)), ascending[step]);
+    assert.deepEqual(simulate(48), simulate(48));
+  });
+
+  test("makes a named state part of a solved state's identity", () => {
+    const plain: IAutoMovieSoftBodyState = prepareSimulateSoftBody(DOMAIN)(48);
+    const simulateGathered = prepareSimulateSoftBody(DOMAIN, "gathered");
+    const gathered: IAutoMovieSoftBodyState = simulateGathered(48);
+    assert.notEqual(softBodyStateDigest(gathered), softBodyStateDigest(plain));
+    assert.equal(softBodyStateDigest(simulateGathered(48)), softBodyStateDigest(gathered));
+    assert.deepEqual([gathered.state, plain.state], ["gathered", null]);
+  });
+
+  test("refuses an unreachable seek and names a solve that leaves binary64", () => {
+    const simulate = prepareSimulateSoftBody(DOMAIN);
+    throwsWith(() => simulate(1.5), ["seekable", "non-negative integer"]);
+    throwsWith(() => simulate(-1), ["non-negative integer"]);
+    throwsWith(() => simulate(65), ["budget stops at 64"]);
+    assert.equal(simulate(64).step, 64);
+    throwsWith(() => prepareSimulateSoftBody(DOMAIN, "shut")(1), ['does not declare a named state "shut"']);
+    const runaway: IAutoMovieSoftBodyDomain = softPanel({
+      columns: 2,
+      rows: 2,
+      overrides: {
+        id: "runaway",
+        solver: { ...DOMAIN.solver, gravity: { x: 0, y: Number.NEGATIVE_INFINITY, z: 0 } },
+        anchors: [],
+        states: [],
+        colliders: [],
+        wind: null,
+      },
+    });
+    throwsWith(() => prepareSimulateSoftBody(runaway)(1), ['soft body "runaway" overflowed binary64 at step 1']);
+  });
+});
+
+describe("a pleated curtain's named states", () => {
+  const COLUMNS: number = 5;
+  const ROWS: number = 5;
+  // Alternate columns stand 1/16 m out: the out-of-plane asymmetry buckling needs.
+  const pleat = (column: number): number => (column % 2 === 0 ? 0.0625 : 0);
+
+  /** A pleated curtain on five track rings over a floor; "open" gathers the rings left. */
+  function curtain(): IAutoMovieSoftBodyDomain {
+    const rest: number[] = softPanel({ columns: COLUMNS, rows: ROWS, origin: { x: -0.5, y: 0, z: 0 } }).rest.slice();
+    for (let particle: number = 0; particle < COLUMNS * ROWS; ++particle) rest[particle * 3 + 2] = pleat(particle % COLUMNS);
+    return softPanel({
+      columns: COLUMNS,
+      rows: ROWS,
+      origin: { x: -0.5, y: 0, z: 0 },
+      overrides: {
+        id: "curtain",
+        rest,
+        solver: {
+          fixedStepDuration: 0.015625,
+          gravity: { x: 0, y: -8, z: 0 },
+          drag: 1,
+          iterations: 4,
+          stiffness: { structural: 1, shear: 0.5, bend: 0.25 },
+          referenceSpeed: 4,
+          maxSteps: 512,
+        },
+        anchors: Array.from({ length: COLUMNS }, (_, column: number) => ({ id: `ring-${column}`, particle: column, position: null })),
+        states: [
+          {
+            id: "open",
+            anchors: Array.from({ length: COLUMNS }, (_, column: number) => ({
+              anchor: `ring-${column}`,
+              position: { x: -0.5 + column * 0.0625, y: 0, z: pleat(column) },
+            })),
+          },
+        ],
+        colliders: [{ kind: "plane", id: "floor", normal: { x: 0, y: 1, z: 0 }, offset: -0.9375 }],
+      },
+    });
+  }
+
+  /** The hem's extent along one axis. */
+  function hemSpan(positions: readonly number[], axis: 0 | 1 | 2): number {
+    const values: number[] = Array.from({ length: COLUMNS }, (_, column: number): number => positions[((ROWS - 1) * COLUMNS + column) * 3 + axis]!);
+    return Math.max(...values) - Math.min(...values);
+  }
+
+  test("holds every ring, sags and gathers the hem, and keeps it above the floor", () => {
+    const domain: IAutoMovieSoftBodyDomain = curtain();
+    const closed: IAutoMovieSoftBodyState = prepareSimulateSoftBody(domain)(256);
+    const open: IAutoMovieSoftBodyState = prepareSimulateSoftBody(domain, "open")(256);
+    for (let column: number = 0; column < COLUMNS; ++column) {
+      assert.deepEqual(closed.positions.slice(column * 3, column * 3 + 3), [-0.5 + column * 0.25, 0, pleat(column)]);
+      assert.deepEqual(open.positions.slice(column * 3, column * 3 + 3), [-0.5 + column * 0.0625, 0, pleat(column)]);
+    }
+    const hemMiddleY: number = ((ROWS - 1) * COLUMNS + 2) * 3 + 1;
+    assert.ok(closed.positions[hemMiddleY]! < -0.9 && open.positions[hemMiddleY]! < -0.9);
+    // Position-based constraints approach inextensibility and report the residual.
+    assert.ok(closed.maxStrain > 0 && closed.maxStrain < 0.1);
+    // Drawing narrows the hem and pushes the fabric into deeper folds.
+    assert.ok(hemSpan(open.positions, 0) < hemSpan(closed.positions, 0));
+    assert.ok(hemSpan(closed.positions, 0) > 0.9);
+    assert.ok(hemSpan(open.positions, 2) > 3 * hemSpan(closed.positions, 2));
+    assert.ok(closed.positions.every((value: number, i: number): boolean => i % 3 !== 1 || value >= -0.9375));
+    assert.ok(closed.contacts > 0);
+    const unfloored: IAutoMovieSoftBodyState = prepareSimulateSoftBody({ ...domain, colliders: [] })(256);
+    assert.ok(unfloored.positions.some((value: number, i: number): boolean => i % 3 === 1 && value < -0.9375));
+    assert.deepEqual(prepareSimulateSoftBody(domain, "open")(256).positions, open.positions);
   });
 });
 

@@ -5,8 +5,11 @@ import type {
   IAutoMovieSoftBodyState,
 } from "@automovie/interface";
 
+import { seekableSoftPanel } from "../test/engine/seekableSoftPanel";
 import { prepareSampleSoftBody } from "./prepareSampleSoftBody";
+import { prepareSimulateSoftBody } from "./prepareSimulateSoftBody";
 import { prepareSimulateSoftBodyCore } from "./prepareSimulateSoftBodyCore";
+import { softBodyStateDigest } from "./softBodyStateDigest";
 
 /** Two free particles one metre apart, falling under gravity at dt = 0.01 s. */
 function pair(): IAutoMovieSoftBodyDomain {
@@ -60,6 +63,16 @@ test("refuses a time past the step budget when it is sampled", () => {
     message:
       'soft body "pair" cannot be seeked to step 101: the declared budget stops at 100',
   });
+});
+
+test("snaps a shot second of a live panel down to its fixed step and holds negative time at zero", () => {
+  const domain: IAutoMovieSoftBodyDomain = seekableSoftPanel();
+  const sample = prepareSampleSoftBody(domain);
+  const dt: number = domain.solver.fixedStepDuration;
+  assert.deepEqual([dt * 9.75, dt * 10, -5, 0].map((t: number): number => sample(t).step), [9, 10, 0, 0]);
+  assert.equal(softBodyStateDigest(sample(dt * 9.75)), softBodyStateDigest(prepareSimulateSoftBody(domain)(9)));
+  assert.equal(prepareSampleSoftBody(domain, "gathered")(dt * 3).state, "gathered");
+  assert.throws(() => prepareSampleSoftBody(domain)(Infinity), (error: unknown): boolean => error instanceof Error && error.message.includes("budget stops at 64"));
 });
 
 test("forward samples share one integration and return independent states", (): void => {
