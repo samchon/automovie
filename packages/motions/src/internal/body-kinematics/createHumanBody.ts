@@ -8,11 +8,13 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSex,
+  AutoMovieHumanSide,
   IAutoMovieBone,
   IAutoMovieHumanBodyAnthropometry,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMoviePhysicalProfile,
+  IAutoMovieResolvedJointAngles,
   IAutoMovieResult,
   IAutoMovieSkeleton,
   IAutoMovieVector3,
@@ -40,6 +42,35 @@ import { prepareHumanBodyChains } from "./prepareHumanBodyChains";
 import { standRelaxedSolve } from "./standRelaxedSolve";
 import { standUprightAlign } from "./standUprightAlign";
 
+function defineLazyProperty<T extends object, K extends keyof T>(
+  target: T,
+  key: K,
+  compute: () => T[K],
+): void {
+  Object.defineProperty(target, key, {
+    enumerable: true,
+    configurable: true,
+    get(): T[K] {
+      const value: T[K] = compute();
+      Object.defineProperty(target, key, {
+        value,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+      return value;
+    },
+    set(value: T[K]): void {
+      Object.defineProperty(target, key, {
+        value,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    },
+  });
+}
+
 /** Prepare the body's rig and solve the properties the motion laws share. */
 export function createHumanBody(
   skeleton: IAutoMovieSkeleton,
@@ -65,13 +96,18 @@ export function createHumanBody(
     };
     bones[index] = bone;
   }
+  // Attach per-instance lazy hull derivation before measurement so any hull
+  // built while measuring limb radii or surface rays is reused directly by
+  // colliders and stance solves instead of being derived twice.
+  const hulled: IAutoMoviePhysicalProfile =
+    AutoMovieEnginePhysics.attachPhysicalProfileHulls(profile);
   const {
     measure,
     surfaces,
   }: Pick<IAutoMovieMotionHumanBody, CreateHumanBody> =
     AutoMovieEngineKinematics.measureAutoMovieHumanoidBodyWithSurfaces(
       skeleton,
-      profile,
+      hulled,
     );
   const topology: IAutoMovieMotionHumanBody["topology"] =
     AutoMovieEngineKinematics.indexSkeletonTopology(skeleton);
@@ -89,13 +125,11 @@ export function createHumanBody(
   const massModel: IAutoMovieMotionHumanBody["massModel"] =
     AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFromRig(
       poseResolution,
-      profile,
+      hulled,
     );
 
   // The colliders at rest, mirrored left from right once here, and the bones
   // they ride, read off the rig, its rest joints and the profile alone.
-  const hulled: IAutoMoviePhysicalProfile =
-    AutoMovieEnginePhysics.attachPhysicalProfileHulls(profile);
   const colliders: IAutoMovieMotionHumanBody["colliders"] =
     humanColliderPlacementSided({ skeleton, profile: hulled, rest });
   const colliderBones: IAutoMovieMotionHumanBody["colliderBones"] =
@@ -109,6 +143,10 @@ export function createHumanBody(
     poseResolution,
     chains,
   );
+  const resolvedMeasure: IAutoMovieMotionHumanBody["measure"] =
+    anthropometry === undefined
+      ? measure
+      : { ...measure, handBreadth: anthropometry.handBreadth };
   function record({
     upright,
     relaxed,
@@ -123,10 +161,7 @@ export function createHumanBody(
       skeleton,
       profile: hulled,
       ...(sex === undefined ? {} : { sex }),
-      measure:
-        anthropometry === undefined
-          ? measure
-          : { ...measure, handBreadth: anthropometry.handBreadth },
+      measure: resolvedMeasure,
       surfaces,
       topology,
       poseResolution,
@@ -152,11 +187,11 @@ export function createHumanBody(
     };
   }
 
-  // The body's solved properties, each solved here once on the record of the
-  // ones before it: the unloaded hanging arms on the rig's own rest, then the
-  // quiet stance's alignment on the rig's rest column, the relaxed hanging
-  // arms on the aligned stance, the tangle model on the solved stance, and
-  // each flat hand's thumb twist. No solve reads what is solved after it.
+  // The body's solved properties, each solved on the record of the ones before
+  // it: upright alignment and relaxed hanging arms run eagerly so shoulder-range
+  // refusals remain immediate; hanging reference angles, the full-body tangle
+  // model and flat-hand thumb twists are derived lazily per body instance on
+  // first consumer read without any cross-call state.
   const unsolved: Pick<IAutoMovieMotionHumanBody, CreateHumanBodySolved> = {
     upright: REST_COLUMN,
     relaxed: STAND_RELAXED,
@@ -165,35 +200,57 @@ export function createHumanBody(
     flatThumb: UNTURNED,
   };
   const unhung: IAutoMovieMotionHumanBody = record(unsolved);
-  const hanging: IAutoMovieMotionHumanBody["hanging"] = {
-    left: AutoMovieMotionHumanBend.hanging(unhung, "left"),
-    right: AutoMovieMotionHumanBend.hanging(unhung, "right"),
-  };
-  const upright: IAutoMovieMotionHumanBody["upright"] = standUprightAlign(
-    record({ ...unsolved, hanging }),
-  );
+  const upright: IAutoMovieMotionHumanBody["upright"] =
+    standUprightAlign(unhung);
   const hung: ReturnType<typeof standRelaxedSolve> = standRelaxedSolve(
-    record({ ...unsolved, hanging, upright }),
+    record({ ...unsolved, upright }),
   );
   if (!hung.success) return hung;
   const relaxed: IAutoMovieMotionHumanBody["relaxed"] = hung.value;
-  const tangle: IAutoMovieMotionHumanBody["tangle"] =
-    autoMovieMotionHumanAuditTangleModelBuild(
-      record({ ...unsolved, hanging, upright, relaxed }),
-    );
-  const thumbless: IAutoMovieMotionHumanBody = record({
+  const solvedBase: IAutoMovieMotionHumanBody = record({
     ...unsolved,
-    hanging,
     upright,
     relaxed,
-    tangle,
   });
-  const flatThumb: IAutoMovieMotionHumanBody["flatThumb"] = {
-    left: prepareBendFloorThumb(thumbless, "left")(ORIGIN_POSTURE),
-    right: prepareBendFloorThumb(thumbless, "right")(ORIGIN_POSTURE),
-  };
+
+  const hanging: Record<
+    AutoMovieHumanSide,
+    IAutoMovieResolvedJointAngles | null
+  > = {} as Record<AutoMovieHumanSide, IAutoMovieResolvedJointAngles | null>;
+  defineLazyProperty(hanging, "left", (): IAutoMovieResolvedJointAngles | null =>
+    AutoMovieMotionHumanBend.hanging(unhung, "left"),
+  );
+  defineLazyProperty(
+    hanging,
+    "right",
+    (): IAutoMovieResolvedJointAngles | null =>
+      AutoMovieMotionHumanBend.hanging(unhung, "right"),
+  );
+
+  const flatThumb: Record<AutoMovieHumanSide, number> = {} as Record<
+    AutoMovieHumanSide,
+    number
+  >;
+  defineLazyProperty(flatThumb, "left", (): number =>
+    prepareBendFloorThumb(solvedBase, "left")(ORIGIN_POSTURE),
+  );
+  defineLazyProperty(flatThumb, "right", (): number =>
+    prepareBendFloorThumb(solvedBase, "right")(ORIGIN_POSTURE),
+  );
+
+  const body: IAutoMovieMotionHumanBody = record({
+    upright,
+    relaxed,
+    tangle: UNTANGLED,
+    hanging,
+    flatThumb,
+  });
+  defineLazyProperty(body, "tangle", (): IAutoMovieMotionHumanBody["tangle"] =>
+    autoMovieMotionHumanAuditTangleModelBuild(solvedBase),
+  );
+
   return {
     ...hung,
-    value: record({ upright, relaxed, tangle, hanging, flatThumb }),
+    value: body,
   };
 }

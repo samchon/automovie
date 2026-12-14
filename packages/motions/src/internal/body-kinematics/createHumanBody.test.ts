@@ -36,4 +36,29 @@ describe("createHumanBody", () => {
   test("reads the rig's own measure when no identity is given", () => {
     assert.deepEqual(requireMotionValue(createHumanBody(measured.skeleton, measured.profile)).measure, rig);
   });
+
+  test("derives tangle, hanging and flatThumb lazily per body instance and materializes them on first read", () => {
+    const body: IAutoMovieMotionHumanBody =
+      requireMotionValue(createHumanBody(measured.skeleton, measured.profile, measured.anthropometry));
+    assert.equal(typeof Object.getOwnPropertyDescriptor(body, "tangle")?.get, "function");
+    assert.equal(typeof Object.getOwnPropertyDescriptor(body.hanging, "left")?.get, "function");
+    assert.equal(typeof Object.getOwnPropertyDescriptor(body.hanging, "right")?.get, "function");
+    assert.equal(typeof Object.getOwnPropertyDescriptor(body.flatThumb, "left")?.get, "function");
+    assert.equal(typeof Object.getOwnPropertyDescriptor(body.flatThumb, "right")?.get, "function");
+
+    // Reading one side of hanging or flatThumb leaves the other side and tangle deferred.
+    const leftHanging = body.hanging.left;
+    assert.ok(leftHanging !== null);
+    assert.equal(Object.getOwnPropertyDescriptor(body.hanging, "left")?.get, undefined);
+    assert.equal(typeof Object.getOwnPropertyDescriptor(body.hanging, "right")?.get, "function");
+    assert.equal(typeof Object.getOwnPropertyDescriptor(body, "tangle")?.get, "function");
+
+    // Reading tangle materializes the full model once on the body instance.
+    const tangle = body.tangle;
+    assert.ok(tangle.parts.length > 0);
+    assert.equal(body.tangle, tangle);
+    assert.equal(Object.getOwnPropertyDescriptor(body, "tangle")?.get, undefined);
+    assert.equal(typeof body.flatThumb.left, "number");
+    assert.equal(typeof body.flatThumb.right, "number");
+  });
 });

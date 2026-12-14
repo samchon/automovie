@@ -25,3 +25,12 @@ test("narrows only the named joint, from the source, and keeps every bone at its
   assert.equal(twice.bones[AutoMovieEngineBoneIndex.leftLowerArm], body.bones[AutoMovieEngineBoneIndex.leftLowerArm]);
   assert.equal(narrowHumanBody(once, {}), body);
 });
+
+test("preserves lazy tangle derivation and shares the source body's materialized model", async () => {
+  const body = await humanFixtureBody("m-average");
+  const once = narrowHumanBody(body, { leftLowerArm: narrow as never });
+  assert.equal(typeof Object.getOwnPropertyDescriptor(body, "tangle")?.get, "function");
+  assert.equal(typeof Object.getOwnPropertyDescriptor(once, "tangle")?.get, "function");
+  assert.equal(once.tangle, body.tangle);
+  assert.equal(Object.getOwnPropertyDescriptor(once, "tangle")?.get, undefined);
+});
