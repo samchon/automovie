@@ -1,7 +1,6 @@
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieSolidBody,
-  IAutoMovieSolidMesh,
 } from "@automovie/interface";
 
 import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
@@ -10,14 +9,17 @@ export function meshConstructionSkin(
   body: IAutoMovieSolidBody.IBody,
 ): IAutoMovieConstructionRealization.IMesh {
   const vertices: number = body.mesh.positions.length / 3;
+  const flat: number[] = body.mesh.positions;
+  const positions: number[] = new Array<number>(flat.length);
+  for (let i: number = 0; i < flat.length; ++i)
+    positions[i] = flat[i]! / CONSTRUCTION_VIEWS_SCALE;
+  const owners: string[] = new Array<string>(body.mesh.owners.length);
+  for (let i: number = 0; i < owners.length; ++i)
+    owners[i] = body.mesh.owners[i]!.name;
   return {
-    positions: body.mesh.positions.map(
-      (x: number): number => x / CONSTRUCTION_VIEWS_SCALE,
-    ),
+    positions,
     indices: body.mesh.indices.slice(),
     coordinates: body.mesh.coordinates.slice(0, 3 * vertices),
-    owners: body.mesh.owners.map(
-      (o: IAutoMovieSolidMesh.IOwner): string => o.name,
-    ),
+    owners,
   };
 }
