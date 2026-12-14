@@ -108,7 +108,11 @@ export const SCENES_FIGHT: readonly IScene[] = [
     "bar-fight",
     [
       person("joe", "m2", 0, 0, 0, [
-        act("grab", { target: at("mac", "upperArmRight") }, { anchor: "grab" }),
+        act(
+          "grab",
+          { hand: "left", target: at("mac", "upperArmRight") },
+          { anchor: "grab" },
+        ),
         act("headlock", { partner: "mac" }),
         act("shove", { target: at("mac", "sternum") }, { anchor: "shove" }),
         act("slap", { target: at("mac", "jawLeft") }, { anchor: "slap" }),
@@ -121,7 +125,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
       person("mac", "m1", 0, 0.52, 180, [
         act(
           "grabbed",
-          { target: at("joe", "palmRight") },
+          { target: at("joe", "palmLeft") },
           { sync: { of: "grab" } },
         ),
         act(
