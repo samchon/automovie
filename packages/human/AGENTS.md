@@ -9,8 +9,8 @@
 - Treat existing parameter-based formulas and specimen priors (`Own` and `ESTIMATE` entries) as immature, provisional starting points calibrated on one experimental specimen rather than population biomechanics, and record provenance and immaturity in code comments. [Formula maturity](.agents/skills/research/SKILL.md#formula-maturity) · [F1 rule inventory](docs/techniques/f1-rules.md)
 - Finish the anatomical neutral and bind before evaluating dependent poses, and keep restricted exemplar data local and out of commits.
 - Keep `src/index.ts` limited to `generation`, `lofting`, `schema`, `skeleton` and `typings`, and keep `src/capture`, `src/executable`, `src/internal/test` and `.agents` excluded from `package.json`'s `files`.
-- Use `AutoMovieCoreMath.pow` instead of `Math.pow` or non-square `**` so prepared-skin digests match across Node and browser hosts (`lint.config.ts` enforces `deterministicPow`).
-- Bump `PREPARED_SKIN_VERSION` and update the synthetic archive digest in `encodeHumanSkin.test.ts` whenever a change alters skin preparation output or its binary encoding. [Reusing a prepared skin](docs/inspection.md#reusing-a-prepared-skin)
+- Use `AutoMovieCoreMath.pow` instead of `Math.pow`, `**=` or non-square floating-point `**` (`lint.config.ts` enforces `deterministicPow`).
+- Bump `PREPARED_SKIN_VERSION` and update the archive digest in `encodeHumanSkin.test.ts` whenever skin preparation output or archive encoding changes. [Reusing a prepared skin](docs/inspection.md#reusing-a-prepared-skin)
 
 ## Verify
 

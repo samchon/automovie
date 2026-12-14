@@ -23,7 +23,7 @@ Verify realistic skin changes directly through `pnpm inspect` and `pnpm capture`
 
 Compare before and after captures from matched cameras, lighting and pose. Capture neutral separately when a change affects a joint or placement.
 
-During intermediate iterations, capture only the affected regions and matched regression controls with `--at` selectors instead of running a full pose or expression matrix. Run the full affected matrix for milestone and final candidates.
+For intermediate iterations, capture only the affected regions and unaffected neighbouring controls with `--at` selectors. Run the full affected pose or expression matrix before marking a change ready for merge.
 
 Judge the shape by anatomy, silhouette, surface continuity, fold flow, clearances and shared boundaries; differences from an exemplar are diagnostic only. Adopt a replacement law only when it has a clearer scientific or geometric basis and visibly improves the target region without degrading its neighbours. Between equivalent replacements, prefer conic lofts where star-shaped sections hold and fewer control curves. [Anatomical consistency](../../../docs/testing/consistency.md).
 
