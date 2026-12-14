@@ -8,12 +8,8 @@ import { resolveSkillsDirectory } from "../resolveSkillsDirectory";
 /**
  * Resolves the absolute contract tree that owns one contract family.
  *
- * Ownership decides the tree. The `shared` family ships with the bundled
- * skills, so it resolves under the shared skills tree's `contracts/story`,
- * which a workspace places at its root and a standalone production under its
- * own `.agents/skills`. The `work` and `language` families are contracts the
- * production itself adopts, so they always resolve under its own
- * `docs/contracts`, whichever tree holds the shared ones.
+ * Shared files resolve under `contracts/story` in the reference directory.
+ * Local work and language files always resolve under `docs/contracts`.
  * Parameter contracts: The production location and optional shared tree; read, not
  * retained.
  * Parameter scope: The contract family whose owner is wanted.

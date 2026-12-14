@@ -5,15 +5,15 @@ import type {
 } from "@wrtnlabs/evidence";
 
 import type { IAutoMovieEvidenceDevelopmentProps } from "../../development/IAutoMovieEvidenceDevelopmentProps";
-import { SKILLS_ROOT } from "../SKILLS_ROOT";
+import { PACKAGE_DOCS_ROOT } from "../manuscript/PACKAGE_DOCS_ROOT";
 
 /**
  * Creates the claims of the enabled production-specific development contracts.
  *
  * Each enabled stage selects the exported declarations of its source folders
  * and requires each to answer every item of its checklist under
- * `contracts/development/` in its doc comment, read from the skills tree at
- * `props.skills`, by default the production's own `.agents/skills`. Entities
+ * `contracts/development/` in its doc comment, read from the directory at
+ * `props.skills`, by default the production's own `docs`. Entities
  * answer `entities.md` with their types, classes, functions and methods,
  * because an entity is a class whose methods are its capabilities. Behaviors
  * (laws, interactions and consequences) answer `behaviors.md`. For skilled
@@ -32,7 +32,7 @@ import { SKILLS_ROOT } from "../SKILLS_ROOT";
 export function createDevelopmentContractClaims(
   props: IAutoMovieEvidenceDevelopmentProps & {
     /**
-     * Reference root of the skills tree holding the stage checklists, relative
+     * Reference root of the directory holding the stage checklists, relative
      * to the directory of `evidence.config.ts` with `/` separators; `..`
      * segments reach a workspace's shared tree.
      */
@@ -120,7 +120,7 @@ export function createDevelopmentContractClaims(
         reference: [
           {
             type: "markdown",
-            root: props.skills ?? SKILLS_ROOT,
+            root: props.skills ?? PACKAGE_DOCS_ROOT,
             files: [`contracts/development/${entry.checklist}.md`],
             symbol: "h2",
             checklist: true,

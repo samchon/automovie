@@ -10,7 +10,7 @@ describe("createOutlineClaims", (): void => {
     ProductionWorkflowFixture.withRoot((root: string): void => {
       ProductionWorkflowFixture.write(
         root,
-        ".agents/skills/contracts/story/principles/index.md",
+        "docs/contracts/story/principles/index.md",
         "# Index\n\n## Part {#part}\n",
       );
       const props = ProductionWorkflowFixture.props(root, "long");
@@ -25,12 +25,12 @@ describe("createOutlineClaims", (): void => {
     ProductionWorkflowFixture.withRoot((root: string): void => {
       ProductionWorkflowFixture.write(
         root,
-        ".agents/skills/contracts/story/principles/index.md",
+        "docs/contracts/story/principles/index.md",
         "# Index\n\n## Part {#part}\n",
       );
       ProductionWorkflowFixture.write(
         root,
-        ".agents/skills/contracts/story/obligations/index.md",
+        "docs/contracts/story/obligations/index.md",
         "# Order\n\n## Sequence {#sequence}\n",
       );
       ProductionWorkflowFixture.write(

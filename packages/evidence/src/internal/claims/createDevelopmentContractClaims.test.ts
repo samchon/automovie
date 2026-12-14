@@ -4,7 +4,7 @@ import type { IEvidenceClaim } from "@wrtnlabs/evidence";
 
 import { createDevelopmentContractClaims } from "./createDevelopmentContractClaims";
 
-test("selects only configured stages and roots them in the supplied skills tree", (): void => {
+test("selects only configured stages and roots them in the supplied document root", (): void => {
   assert.deepEqual(createDevelopmentContractClaims(), []);
   const claims: IEvidenceClaim[] = createDevelopmentContractClaims({
     entities: "evidence",

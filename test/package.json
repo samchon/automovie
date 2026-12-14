@@ -7,8 +7,7 @@
   "scripts": {
     "test": "ttsx --no-plugins --noCheck src/index.ts",
     "build": "ttsc --noEmit",
-    "start": "ttsx --no-plugins --noCheck src/index.ts",
-    "evidence": "evidence"
+    "start": "ttsx --no-plugins --noCheck src/index.ts"
   },
   "author": "Samchon",
   "license": "MIT",
@@ -35,7 +34,6 @@
     "@ttsc/lint": "catalog:samchon",
     "@types/node": "catalog:utils",
     "@types/three": "catalog:three",
-    "@wrtnlabs/evidence": "catalog:samchon",
     "chalk": "catalog:utils",
     "esbuild": "catalog:vite",
     "playwright": "catalog:media",

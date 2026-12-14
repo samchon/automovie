@@ -306,9 +306,6 @@ importers:
       '@types/node':
         specifier: catalog:utils
         version: 22.20.5
-      '@wrtnlabs/evidence':
-        specifier: catalog:samchon
-        version: 0.11.1(ttsc@0.40.1(typescript@7.0.2))
       ttsc:
         specifier: catalog:samchon
         version: 0.40.1(typescript@7.0.2)
@@ -824,9 +821,6 @@ importers:
       '@automovie/config':
         specifier: workspace:^
         version: link:../../config
-      '@automovie/evidence':
-        specifier: workspace:^
-        version: link:../evidence
       '@ttsc/lint':
         specifier: catalog:samchon
         version: 0.40.1(ttsc@0.40.1(typescript@7.0.2))
@@ -976,9 +970,6 @@ importers:
       '@types/three':
         specifier: catalog:three
         version: 0.187.0
-      '@wrtnlabs/evidence':
-        specifier: catalog:samchon
-        version: 0.11.1(ttsc@0.40.1(typescript@7.0.2))
       chalk:
         specifier: catalog:utils
         version: 4.1.2

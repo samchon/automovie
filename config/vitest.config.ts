@@ -21,7 +21,7 @@ interface IManifest {
  * workspace package that ships only its code is bundled once per run instead.
  * A package with a bin or files beside its sources, such as the CLI or the
  * template's scaffold, locates them from its own folder and stays inlined.
- * This package's own entry carries the lint, Evidence and build configs with
+ * This package's own entry carries the lint and build configs with
  * their tooling, so it stays inlined too. The libraries a bundled package
  * depends on are bundled beside it, so a test that imports `three` receives
  * the instance the bundled packages use. Vite resolves each entry from the

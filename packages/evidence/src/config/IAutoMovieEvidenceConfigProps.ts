@@ -11,11 +11,10 @@ export interface IAutoMovieEvidenceConfigProps {
   location: string;
 
   /**
-   * Path to the shared skills tree, absolute or relative to `location`.
-   *
-   * Omit it when the production has its own `.agents/skills`. In a workspace,
-   * name the workspace's tree. The production keeps its work and language
-   * contracts under its own `docs/contracts` in either case.
+   * Directory containing the production's `contracts/development` and
+   * `contracts/story` reference files. Defaults to `docs` under `location`.
+   * Supply an absolute path or one relative to `location` to share documents
+   * across productions. Work and language files stay in `docs/contracts`.
    */
   skills?: string;
 

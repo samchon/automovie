@@ -35,7 +35,7 @@ export function landingFilmSource(scene: IScene, film: ILandingFilm): readonly s
     });
     const comments: string[] = [
       "/**",
-      ...selected.flatMap(({ anchor, text }) => [` * @evidence ${film.file}#${anchor}`, ` *   ${text}`]),
+      ...selected.map(({ anchor, text }: ILandingFilm.IBeat): string => ` * ${film.file}#${anchor} ${text}`),
       " */",
     ];
     const source: string[] = formatSceneChain.excerpt(chains, rows, module, previous, comments);

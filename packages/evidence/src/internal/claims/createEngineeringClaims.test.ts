@@ -4,7 +4,7 @@ import type { IEvidenceClaim } from "@wrtnlabs/evidence";
 
 import { createEngineeringClaims } from "./createEngineeringClaims";
 
-test("selects type, function and test checklists from the default skills tree", (): void => {
+test("selects type, function and test checklists from the production documents", (): void => {
   const claims: IEvidenceClaim[] = createEngineeringClaims();
   assert.deepEqual(claims.map((claim) => [claim.name, claim.symbol]), [
     ["production types", "type"],
@@ -14,7 +14,7 @@ test("selects type, function and test checklists from the default skills tree", 
   ]);
   assert.deepEqual(claims[2]?.reference, {
     type: "markdown",
-    root: ".agents/skills",
+    root: "docs",
     files: ["contracts/development/common.md", "contracts/development/testing.md"],
     symbol: "h2",
     checklist: true,

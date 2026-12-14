@@ -5,8 +5,8 @@ import type { IContractLocation } from "../IContractLocation";
 import { createContractDirectory } from "./createContractDirectory";
 
 /**
- * Checks whether an optional bundled checklist exists at its citation address.
- * Parameter contracts: The production and its configured skills tree.
+ * Checks whether an optional checklist exists at its citation address.
+ * Parameter contracts: The production and its configured document root.
  * Parameter file: A checklist path relative to `contracts/story`.
  * Returns: Whether the current installation supplies the checklist.
  */

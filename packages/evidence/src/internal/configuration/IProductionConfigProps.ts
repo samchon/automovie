@@ -26,13 +26,8 @@ export interface IProductionConfigProps {
   location: string;
 
   /**
-   * Points to the shared `.agents/skills` tree holding the bundled contracts.
-   *
-   * Use its absolute directory. A workspace passes its root tree, so the shared
-   * story contracts resolve there, while the production's own `work` and
-   * `language` contracts always stay under `<location>/docs/contracts`. Omit it
-   * for a standalone production, whose shared contracts sit under its own
-   * `.agents/skills`.
+   * Optional reference directory containing `contracts/story`. Defaults to
+   * the production's `docs`. Work and language files remain local.
    */
   skills?: string;
 

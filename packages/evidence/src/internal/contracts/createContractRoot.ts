@@ -5,7 +5,7 @@ import { createContractDirectory } from "./createContractDirectory";
 /**
  * Resolves the reference root of the contract tree owning one family.
  *
- * Bundled references such as `principles/screenplay.md` start at the skills
+ * Shared references such as `principles/screenplay.md` start at the reference
  * tree's `contracts/story`. Production-owned `language/...` and `work/...`
  * references start at `docs/contracts`. Each citation works the same way in a
  * workspace and in a standalone production.

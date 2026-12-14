@@ -9,12 +9,12 @@ describe("createReviewClaims", (): void => {
   function seedReviewContracts(root: string): void {
     ProductionWorkflowFixture.write(
       root,
-      ".agents/skills/contracts/story/principles/review.md",
+      "docs/contracts/story/principles/review.md",
       "# Review\n\n## Scope {#scope}\n",
     );
     ProductionWorkflowFixture.write(
       root,
-      ".agents/skills/contracts/story/obligations/review.md",
+      "docs/contracts/story/obligations/review.md",
       "# Verdict\n\n## Decision {#decision}\n",
     );
   }

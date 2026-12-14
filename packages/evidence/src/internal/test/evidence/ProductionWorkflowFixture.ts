@@ -112,13 +112,13 @@ export class ProductionWorkflowFixture {
       for (const family of ["principles", "obligations", "discovery"])
         ProductionWorkflowFixture.write(
           root,
-          `.agents/skills/contracts/story/${family}/${layer}.md`,
+          `docs/contracts/story/${family}/${layer}.md`,
           "# Contract\n\n## Scope {#scope}\n\nAccount for the selected work.\n",
         );
       if (layer !== "settings")
         ProductionWorkflowFixture.write(
           root,
-          `.agents/skills/contracts/story/upstream/${layer}.md`,
+          `docs/contracts/story/upstream/${layer}.md`,
           "# Upstream\n\n## Repair {#repair}\n\nIdentify inherited defects.\n",
         );
     }
@@ -131,14 +131,14 @@ export class ProductionWorkflowFixture {
     for (const family of ["principles", "obligations", "discovery"])
       ProductionWorkflowFixture.write(
         root,
-        `.agents/skills/contracts/story/${family}/brief.md`,
+        `docs/contracts/story/${family}/brief.md`,
         "# Contract\n\n## Scope {#scope}\n\nAccount for the selected work.\n",
       );
     for (const family of ["principles", "obligations", "discovery"])
       for (const group of ["common", "narratives"])
         ProductionWorkflowFixture.write(
           root,
-          `.agents/skills/contracts/story/${family}/${group}.md`,
+          `docs/contracts/story/${family}/${group}.md`,
           "# Contract\n\n## Scope {#scope}\n\nAccount for the selected work.\n",
         );
     ProductionWorkflowFixture.write(
@@ -185,7 +185,7 @@ export class ProductionWorkflowFixture {
     for (const family of ["principles", "obligations"])
       ProductionWorkflowFixture.write(
         root,
-        `.agents/skills/contracts/story/${family}/review.md`,
+        `docs/contracts/story/${family}/review.md`,
         "# Review\n\n## Scope {#scope}\n\nCompare the complete fixture.\n",
       );
     ProductionWorkflowFixture.write(
@@ -198,7 +198,7 @@ export class ProductionWorkflowFixture {
       for (const family of ["principles", "obligations"])
         ProductionWorkflowFixture.write(
           root,
-          `.agents/skills/contracts/story/${family}/index.md`,
+          `docs/contracts/story/${family}/index.md`,
           "# Outline\n\n## Scope {#scope}\n\nGuide the reader to every canon file.\n",
         );
       ProductionWorkflowFixture.write(

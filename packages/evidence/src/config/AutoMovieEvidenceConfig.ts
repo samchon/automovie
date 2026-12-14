@@ -12,7 +12,7 @@ export namespace AutoMovieEvidenceConfig {
    * research checks through their options. The short route includes research
    * when it has a study beyond the index, unless research is disabled.
    *
-   * Bundled contracts resolve under the shared skills directory. Local work and
+   * Supply reference files in `docs/contracts` or set `skills`. Local work and
    * language contracts resolve under `docs/contracts` in the production.
    * Additional claims keep their supplied roots and are copied into the
    * result.

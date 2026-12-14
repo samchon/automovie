@@ -20,7 +20,7 @@ describe("collectProductionClaims", (): void => {
         symbol: "function",
         reference: {
           type: "markdown",
-          root: ".agents/skills",
+          root: "docs",
           files: ["contracts/development/common.md"],
           symbol: "h2",
           checklist: true,

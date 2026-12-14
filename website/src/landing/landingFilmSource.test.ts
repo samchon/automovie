@@ -28,7 +28,10 @@ test("the landing modules print the full round with the published defences", () 
   for (const kind of ["roll", "highBlock"])
     assert.ok(second!.includes(`kind: "${kind}"`), `the second exchange uses ${kind}`);
   assert.ok(second!.includes('of: "kr-ko", event: "impact"'));
-  assert.match(second!, /@evidence \S+#s01-b05/u);
+  for (const beat of LANDING_FILM.beats) {
+    const source: string = LANDING_FILM.modules[0]!.beats.includes(beat.anchor) ? first! : second!;
+    assert.ok(source.includes(`${LANDING_FILM.file}#${beat.anchor} ${beat.text}`));
+  }
 });
 
 test("the landing source refuses a screenplay that leaves an action between beats", () => {
