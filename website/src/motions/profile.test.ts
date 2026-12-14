@@ -6,7 +6,7 @@ import path from "node:path";
 
 import { test } from "vitest";
 
-import { bundleProfileWorker, runProfile } from "../../build/profile.mjs";
+import { bundleProfileWorker, runProfile } from "../../build/profileRun.mjs";
 import type { IProfileJob } from "../../build/profileServe";
 import type { IProfileRow } from "../../build/profileTypes.mjs";
 import { MotionUsage } from "./MotionUsage";
