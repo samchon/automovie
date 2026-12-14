@@ -10,8 +10,7 @@
     "test": "vitest run",
     "build": "rimraf lib && ttsc -p tsconfig.build.json",
     "prepack": "node ../../scripts/copy-package-files.ts README.md",
-    "start": "ttsx src/bin.ts",
-    "evidence": "evidence"
+    "start": "ttsx src/bin.ts"
   },
   "keywords": [
     "automovie",
@@ -94,7 +93,6 @@
   "devDependencies": {
     "@automovie/config": "workspace:^",
     "@automovie/render": "workspace:^",
-    "@ttsc/evidence": "catalog:samchon",
     "@types/node": "catalog:utils",
     "esbuild": "catalog:vite",
     "rimraf": "catalog:utils",
@@ -102,7 +100,6 @@
     "typescript": "catalog:typescript",
     "vite": "catalog:vite",
     "@ttsc/lint": "catalog:samchon",
-    "@wrtnlabs/evidence": "catalog:samchon",
     "vitest": "catalog:vite"
   }
 }

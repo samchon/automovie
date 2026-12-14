@@ -6,8 +6,7 @@
   "scripts": {
     "test": "vitest run",
     "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c ../../config/rolldown.config.ts",
-    "prepack": "node ../../scripts/copy-package-files.ts",
-    "evidence": "evidence"
+    "prepack": "node ../../scripts/copy-package-files.ts"
   },
   "keywords": [],
   "author": "Samchon",
@@ -51,8 +50,6 @@
     "ttsc": "catalog:samchon",
     "typescript": "catalog:typescript",
     "@ttsc/lint": "catalog:samchon",
-    "@wrtnlabs/evidence": "catalog:samchon",
-    "@ttsc/evidence": "catalog:samchon",
     "@types/node": "catalog:utils",
     "vitest": "catalog:vite"
   },
