@@ -3,8 +3,10 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeStagePoleBladeProp } from "../../props/AutoMovieArchetypeStagePoleBladeProp";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import type { IStagePoleBladePropBlade } from "./IStagePoleBladePropBlade";
 import { STAGE_POLE_BLADE_PROP_BLADES } from "./STAGE_POLE_BLADE_PROP_BLADES";
+import { STAGE_POLE_BLADE_PROP_KINDS } from "./STAGE_POLE_BLADE_PROP_KINDS";
 import { STAGE_POLE_BLADE_PROP_SIDE_BLADE } from "./STAGE_POLE_BLADE_PROP_SIDE_BLADE";
 import type { StagePoleBladePropSection } from "./StagePoleBladePropSection";
 import { addEdgeStagePoleBladeProp } from "./addEdgeStagePoleBladeProp";
@@ -16,11 +18,13 @@ import { buildStageShaftConstruction } from "./buildStageShaftConstruction";
 export function createStagePoleBladePropArchetype(
   params: AutoMovieArchetypeStagePoleBladeProp.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeStagePoleBladeProp.Affordance,
   AutoMovieArchetypeStagePoleBladeProp.Dimension
 > {
   const kind: AutoMovieArchetypeStagePoleBladeProp.Kind = params.kind;
+  if (!STAGE_POLE_BLADE_PROP_KINDS.includes(kind))
+    return refuseArchetypeVariant("stagePoleBladeProp", "kind", kind, STAGE_POLE_BLADE_PROP_KINDS);
   const blade: IStagePoleBladePropBlade = STAGE_POLE_BLADE_PROP_BLADES[kind];
   return buildStageShaftConstruction(
     kind,

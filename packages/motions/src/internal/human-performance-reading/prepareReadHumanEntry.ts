@@ -53,10 +53,8 @@ export function prepareReadHumanEntry(
   const body: IAutoMovieMotionHumanBody = person.performer.body;
   const step: number = HUMAN_SEGMENT_CLOCK_STEP;
   const rig: IAutoMoviePoseRig = humanRig(body);
-  const posed: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose =
-    preparePosedHumanFrame(body);
   const supportsAt: ReturnType<typeof prepareReadHumanSupports> =
-    prepareReadHumanSupports(previous);
+    prepareReadHumanSupports(previous, person.performer.at.y);
   const holdsAt: ReturnType<typeof prepareHeld> = prepareHeld(person.holds);
   const sampled: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareSamplePoseVelocity
@@ -73,10 +71,11 @@ export function prepareReadHumanEntry(
   const right: ReturnType<typeof prepareFoot> = prepareFoot("right", step);
   if (previous === undefined) {
     const pose: IAutoMoviePose = person.standing;
+    // A standing entry has the same pose and rates at every schedule trial.
+    const state: IAutoMoviePoseState = sampled((): IAutoMoviePose => pose, 0);
     const feet: IAutoMovieResolvedBones = feetOf(pose);
     const bones: readonly IAutoMovieResolvedBones[] = [feet, feet, feet];
     return (t: number): IAutoMovieMotionHumanEntryState => {
-      const state: IAutoMoviePoseState = sampled((): IAutoMoviePose => pose, t);
       const supports: IAutoMovieMotionHumanEntryState.ISupport[] =
         supportsAt(t);
       return {
@@ -96,6 +95,8 @@ export function prepareReadHumanEntry(
     };
   }
   // The action left is read itself, before its entry and past its end alike.
+  const posed: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose =
+    preparePosedHumanFrame(body);
   const { read: action }: IAutoMovieMotionHumanComposed = previous.composed;
   const postureAt: ReturnType<typeof prepareEntryPosture> =
     prepareEntryPosture(person, previous);
@@ -119,7 +120,7 @@ export function prepareReadHumanEntry(
     action,
     posed,
     step,
-    rig,
+    sampled,
   );
   const continued: ReturnType<typeof prepareContinueHumanFrame> =
     prepareContinueHumanFrame(
@@ -129,7 +130,7 @@ export function prepareReadHumanEntry(
       ): IAutoMovieMotionHumanComposed.IShown => action(t, undefined, near),
       posed,
       "before",
-      rig,
+      sampled,
     );
   return (t: number, blend?: number): IAutoMovieMotionHumanEntryState => {
     const read: IPrepareContinueHumanFrameContinued =

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanMassSource,
   IAutoMovieHumanSourceDefinition,
   IAutoMovieResult,
@@ -27,7 +28,7 @@ export namespace AutoMovieHumanMassSource {
   export function seed(
     part: IAutoMovieViewPart,
     connection: IAutoMovieHumanMassSource.IConnection,
-  ): IAutoMovieResult<IAutoMovieHumanMassSource.ISeed> {
+  ): IAutoMovieResult<IAutoMovieHumanMassSource.ISeed, IAutoMovieGeometryError, null> {
     return humanMassSourceSeed(part, connection);
   }
 
@@ -41,7 +42,7 @@ export namespace AutoMovieHumanMassSource {
   export function rebase(
     definition: IAutoMovieHumanSourceDefinition,
     connection: IAutoMovieHumanMassSource.IConnection,
-  ): IAutoMovieHumanSourceDefinition {
+  ): IAutoMovieResult<IAutoMovieHumanSourceDefinition, IAutoMovieGeometryError, null> {
     return humanMassSourceRebase(definition, connection);
   }
 }

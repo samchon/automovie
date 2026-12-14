@@ -15,7 +15,12 @@ import type { IAnchor } from "./IAnchor";
 import type { IPrepareMountMaterialSeatContext } from "./IPrepareMountMaterialSeatContext";
 
 /**
- * Choose the nearest supported station inside both anchored leg's reach shells.
+ * Start at the front of the common reach interval.
+ *
+ * The deck ends along its forward axis. Its leading station leaves the
+ * least deck below the descending thighs while keeping the pelvis supported
+ * and both ankles inside their leg's reach shell. The coupled fit verifies
+ * the resulting contact patch, including when the pelvis sits on the rim.
  */
 export function supportedReach(
   body: IAutoMovieMotionHumanBody,
@@ -75,9 +80,6 @@ export function supportedReach(
       }),
     );
   }
-  const best = stations.reduce((nearest, [start, end]) => {
-    const candidate = Math.max(start, Math.min(end, 0));
-    return Math.abs(candidate) < Math.abs(nearest) ? candidate : nearest;
-  }, Infinity);
-  return AutoMovieEngineVector3.scale(direction, best === Infinity ? 0 : best);
+  // Each intersection retains the order of the disjoint reach intervals.
+  return AutoMovieEngineVector3.scale(direction, stations.at(-1)?.[1] ?? 0);
 }

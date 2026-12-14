@@ -14,6 +14,7 @@ import {
   AutoMovieMotionHumanSecondary,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+import assert from "node:assert/strict";
 
 import { sdkAssertTake } from "./internal/sdkAssertTake";
 import { sdkBody } from "./internal/sdkBody";
@@ -33,7 +34,8 @@ import { sdkBody } from "./internal/sdkBody";
  *    then play the offer and refusal of a handshake at the same time
  *    (`together`). `a` breathes through the whole film (`layers`). The cut
  *    lasts half a second, `b` starts on the beat, the gesture rides `a`'s last
- *    stand, and the final handshake roles share a start and `ready` cue.
+ *    stand, and the final handshake roles share a start and a dwell from
+ *    `ready` to `relax` without either performer gripping the other.
  * 3. Every pose read at 30 fps is the same in forward, reverse and shuffled
  *    order, the shipped verdict report is clean, and the real-time ratio is
  *    printed.
@@ -124,6 +126,12 @@ export function test_sdk_motion_compose(): void {
   const body: IAutoMovieMotionHumanBody = sdkBody("a");
 
   const started: number = performance.now();
+  const beats: ReturnType<typeof AutoMovieMotionHumanCue.beats> =
+    AutoMovieMotionHumanCue.beats({ bpm: 90, count: 16 });
+  const breathing: ReturnType<typeof AutoMovieMotionHumanSecondary.breath> =
+    AutoMovieMotionHumanSecondary.breath();
+  if (!beats.success) assert.fail(JSON.stringify(beats));
+  if (!breathing.success) assert.fail(JSON.stringify(breathing));
   const take: AutoMovieMotionHumanPerformance =
     new AutoMovieMotionHumanPerformance({
       seed: "sdk-compose",
@@ -144,14 +152,15 @@ export function test_sdk_motion_compose(): void {
         },
       ],
       composition,
-      cues: { score: AutoMovieMotionHumanCue.beats({ bpm: 90, count: 16 }) },
+      cues: { score: beats.value },
       layers: {
-        a: [
-          { type: "wholeFilm", layer: AutoMovieMotionHumanSecondary.breath() },
-        ],
+        a: [{ type: "wholeFilm", layer: breathing.value }],
       },
     });
   const prepared: number = performance.now() - started;
+  // A failed overlay can leave both handshake roles in place. Report the
+  // original placement error before checking the shared timeline.
+  assert.deepEqual(take.errors, []);
   const left: readonly IAutoMovieMotionHumanSegment[] = take.segments("a");
   const right: readonly IAutoMovieMotionHumanSegment[] = take.segments("b");
   const wait: IAutoMovieMotionHumanSegment | undefined = left[0];
@@ -163,29 +172,66 @@ export function test_sdk_motion_compose(): void {
   const offer: IAutoMovieMotionHumanSegment | undefined = left.at(-1);
   const refusal: IAutoMovieMotionHumanSegment | undefined = right.at(-1);
   const tolerance: number = 1e-6;
-  TestValidator.predicate(
-    "each performer ends on a handshake role starting when both chains finish",
-    offer?.name === "handshake" &&
-      refusal?.name === "handshake" &&
-      ready?.id === "ready" &&
-      listen?.id === "listen" &&
-      gesture?.id === "palms" &&
-      Math.abs(offer.entryTime - refusal.entryTime) < tolerance &&
-      Math.abs(offer.entryTime - Math.max(ready.end, listen.end, gesture.end)) <
-        tolerance,
+  assert.equal(ready?.id, "ready", "a's last stand");
+  assert.equal(listen?.id, "listen", "b's synced stand");
+  assert.equal(gesture?.id, "palms", "a's gesture overlay");
+  assert.equal(offer?.id, "offer", "a ends on the offer");
+  assert.equal(refusal?.id, "refuse", "b ends on the refusal");
+
+  // OpenTimelineIO 363d71e8, Stack::available_range and TimeRange::contains.
+  // The parallel tracks share film origin zero, including b's initial delay.
+  const join: number = Math.max(ready.end, listen.end, gesture.end);
+  for (const role of [offer, refusal]) {
+    assert.equal(role.name, "handshake", role.id);
+    assert.ok(
+      Math.abs(role.entryTime - join) < tolerance,
+      `${role.id} starts at ${role.entryTime} s, expected ${join} s`,
+    );
+    assert.ok(
+      role.motion.contacts.every(({ kind }) => kind !== "grip"),
+      `${role.id} cannot grip in a declined handshake`,
+    );
+  }
+  assert.ok(
+    Math.abs(offer.entryTime - refusal.entryTime) < tolerance,
+    `offer starts at ${offer.entryTime} s, refusal at ${refusal.entryTime} s`,
   );
-  const offered: number = take.time({ of: "offer", event: "ready" });
-  const declined: number = take.time({ of: "refuse", event: "ready" });
-  TestValidator.predicate(
-    "the handshake roles share their ready cue",
-    Math.abs(offered - declined) < tolerance,
-  );
+  let previous: number = Math.max(offer.entryTime, refusal.entryTime);
+  const end: number = Math.min(offer.end, refusal.end);
+  for (const event of ["ready", "relax"]) {
+    const offered: ReturnType<typeof take.time> = take.time({
+      of: "offer",
+      event,
+    });
+    const declined: ReturnType<typeof take.time> = take.time({
+      of: "refuse",
+      event,
+    });
+    if (!offered.success) assert.fail(JSON.stringify(offered));
+    if (!declined.success) assert.fail(JSON.stringify(declined));
+    assert.ok(
+      Math.abs(offered.value - declined.value) < tolerance,
+      `${event} at ${offered.value} s for offer, ${declined.value} s for refusal`,
+    );
+    for (const time of [offered.value, declined.value])
+      assert.ok(
+        previous < time && time < end,
+        `${event} at ${time} s must follow ${previous} s and precede ${end} s`,
+      );
+    previous = Math.max(offered.value, declined.value);
+  }
   TestValidator.predicate(
     "the cut ends the first stand after half a second",
     wait?.id === "wait" &&
       Math.abs(wait.end - wait.entryTime - 0.5) < tolerance,
   );
-  const beat: number = take.time({ of: "score", event: "beat", index: 2 });
+  const beatCue: ReturnType<typeof take.time> = take.time({
+    of: "score",
+    event: "beat",
+    index: 2,
+  });
+  if (!beatCue.success) assert.fail(JSON.stringify(beatCue));
+  const beat: number = beatCue.value;
   TestValidator.predicate(
     `b's synced stand starts on the third beat at ${beat} s: ${listen?.entryTime} s`,
     listen?.id === "listen" &&

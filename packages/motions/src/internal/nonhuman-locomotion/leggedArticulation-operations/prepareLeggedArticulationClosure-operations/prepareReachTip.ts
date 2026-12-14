@@ -8,12 +8,19 @@ import type {
 
 import type { ILeggedArticulationClosureGuide } from "../ILeggedArticulationClosureGuide";
 import { prepareAdvance } from "../prepareAdvance";
+import { prepareLeggedArticulationProjection } from "../prepareLeggedArticulationProjection";
 import { prepareBend } from "./prepareBend";
 
 /** A three-link chain's first two links onto the tip's joint, the tip after. */
 export function prepareReachTip(
   chain: readonly IAutoMovieMotionChain.ILink[],
   side: IAutoMovieVector3,
+  project: ReturnType<typeof prepareLeggedArticulationProjection> =
+    prepareLeggedArticulationProjection(chain),
+  advances: readonly ReturnType<typeof prepareAdvance>[] = [
+    prepareAdvance(chain[0]!.rest),
+    prepareAdvance(chain[1]!.rest),
+  ],
 ): (
   parent: IAutoMovieRigidTransform,
   guides: readonly IAutoMovieQuaternion[],
@@ -26,12 +33,8 @@ export function prepareReachTip(
     side,
     chain[2]!.rest.position,
   );
-  const advanceFirst: ReturnType<typeof prepareAdvance> = prepareAdvance(
-    chain[0]!.rest,
-  );
-  const advanceSecond: ReturnType<typeof prepareAdvance> = prepareAdvance(
-    chain[1]!.rest,
-  );
+  const advanceFirst: ReturnType<typeof prepareAdvance> = advances[0]!;
+  const advanceSecond: ReturnType<typeof prepareAdvance> = advances[1]!;
   return (
     parent: IAutoMovieRigidTransform,
     guides: readonly IAutoMovieQuaternion[],
@@ -39,10 +42,13 @@ export function prepareReachTip(
     rotation: IAutoMovieQuaternion,
     guide?: ILeggedArticulationClosureGuide,
   ): IAutoMovieQuaternion[] => {
-    const first: IAutoMovieRigidTransform = advanceFirst(parent, guides[0]!);
-    const rotations: IAutoMovieQuaternion[] = [...guides];
+    const rotations: IAutoMovieQuaternion[] = guides.map(
+      (value: IAutoMovieQuaternion, index: number): IAutoMovieQuaternion =>
+        project[index]!(value),
+    );
+    const first: IAutoMovieRigidTransform = advanceFirst(parent, rotations[0]!);
     const pair: readonly IAutoMovieQuaternion[] | null = bending(
-      [guides[0]!, guides[1]!],
+      [rotations[0]!, rotations[1]!],
       parent,
       first.position,
       tip,
@@ -56,7 +62,7 @@ export function prepareReachTip(
       advanceFirst(parent, rotations[0]!),
       rotations[1]!,
     );
-    rotations[2] = AutoMovieEngineQuaternion.normalize(
+    rotations[2] = project[2]!(AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.inverse(
           AutoMovieEngineQuaternion.multiply(
@@ -66,7 +72,7 @@ export function prepareReachTip(
         ),
         rotation,
       ),
-    );
+    ));
     return rotations;
   };
 }

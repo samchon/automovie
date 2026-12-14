@@ -6,7 +6,6 @@ import {
   preparePulse as preparePulseImplementation,
   prepareRamp as prepareRampImplementation,
   prepareSmooth as prepareSmoothImplementation,
-  prepareSmoother as prepareSmootherImplementation,
 } from "../internal/keyframes/motionEnvelopes";
 
 /** Scalar envelopes with local-second windows and dimensionless weights. */
@@ -29,15 +28,6 @@ export namespace AutoMovieEngineEnvelope {
    */
   export function prepareSmooth(): (ratio: number) => number {
     return prepareSmoothImplementation();
-  }
-  /**
-   * Prepare quintic smootherstep with its input clamped to [0, 1].
-   *
-   * Both endpoint derivatives through second order are zero.
-   * Uses the normalized minimum-jerk polynomial of Flash and Hogan (1985).
-   */
-  export function prepareSmoother(): (ratio: number) => number {
-    return prepareSmootherImplementation();
   }
   /**
    * Prepare cubic ease-out with its input clamped to [0, 1].

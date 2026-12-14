@@ -9,7 +9,7 @@ import { rootAtKey } from "./rootAtKey";
 
 /**
  * Prepare the root of an admitted motion by clip-local seconds, borrowing
- * endpoint transforms.
+ * transforms at exact keys and clamped endpoints.
  */
 export function prepareSampleRoot(
   motion: IAutoMovieMotion,

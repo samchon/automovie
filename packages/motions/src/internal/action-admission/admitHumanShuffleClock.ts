@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionHumanStep } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanStep,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanShuffle } from "../locomotion-shuffle/IHumanShuffle";
 import { admitHumanWindow } from "./admitHumanWindow";
 
@@ -15,21 +19,28 @@ export function admitHumanShuffleClock<Instant extends string>(
     IHumanShuffle,
     "count" | "lift" | "land" | "trail" | "span" | "end"
   >,
-): void {
+): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const rounding: number =
     2 * (shuffle.count + 1) * Number.EPSILON * shuffle.end;
-  admitHumanWindow("to", props.end, shuffle.lift, shuffle.land);
+  const first: ReturnType<typeof admitHumanWindow> = admitHumanWindow(
+    "to",
+    props.end,
+    shuffle.lift,
+    shuffle.land,
+  );
+  if (!first.success) return first;
   if (props.follow !== undefined && shuffle.trail !== undefined) {
-    admitHumanWindow(
+    const follow: ReturnType<typeof admitHumanWindow> = admitHumanWindow(
       "follow.to",
       props.follow.end,
       shuffle.trail.start,
       shuffle.trail.end,
     );
+    if (!follow.success) return follow;
     const step: boolean = props.follow.type === "step";
     const earliest: number = step ? shuffle.land : shuffle.lift;
     if (shuffle.trail.start < earliest - rounding)
-      throw new AutoMovieMotionHumanRefusal({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: "follow.from",
         value: props.follow.start,
@@ -43,7 +54,7 @@ export function admitHumanShuffleClock<Instant extends string>(
       });
   }
   if (shuffle.lift + shuffle.count * shuffle.span > shuffle.end + rounding)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "count",
       value: shuffle.count,
@@ -62,4 +73,5 @@ export function admitHumanShuffleClock<Instant extends string>(
       reason: `${shuffle.count} steps of ${shuffle.span} s from ${shuffle.lift} s outlast the ${shuffle.end} s phases`,
       fix: "take fewer steps, or lengthen the phases",
     });
+  return { success: true, value: undefined };
 }

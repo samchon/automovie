@@ -20,7 +20,6 @@ import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human
 import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
 import { pairShapes as humanArmTrajectoryModelPairShapes } from "../human-arm-trajectory-model/pairShapes";
 import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../human-arm-trajectory-model/prepareInner";
-import { prepareStepLimit } from "../human-arm-trajectory-model/prepareStepLimit";
 import { AXES as HUMAN_ARM_TRAJECTORY_PAIRS_AXES } from "../human-arm-trajectory-pairs/AXES";
 import type { ILocated as IHumanArmTrajectoryPairsLocated } from "../human-arm-trajectory-pairs/ILocated";
 import { prepareHeld as humanArmTrajectoryPairsPrepareHeld } from "../human-arm-trajectory-pairs/prepareHeld";
@@ -110,9 +109,6 @@ export function prepareHumanArmTrajectoryConvexification(
   }
   const inner: ReturnType<typeof humanArmTrajectoryModelPrepareInner> =
     humanArmTrajectoryModelPrepareInner(c);
-  const stepLimit: ReturnType<
-    typeof prepareStepLimit
-  > = prepareStepLimit(c);
   const jacobians: ReturnType<typeof prepareHumanArmTrajectoryJacobians> =
     prepareHumanArmTrajectoryJacobians(c);
   const gradient: ReturnType<typeof prepareHumanArmSmoothGradient> =
@@ -289,7 +285,7 @@ export function prepareHumanArmTrajectoryConvexification(
                 index: s.idx,
                 coef: s.coef,
                 l: -Infinity,
-                u: stepLimit(k) - length,
+                u: at.steps[k]!.limit - length,
                 weight: 1,
               });
           }

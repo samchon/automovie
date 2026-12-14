@@ -1,8 +1,5 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import {
@@ -12,6 +9,7 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring";
 import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Read the live pressing frame over the casualty's chest response window.
@@ -20,27 +18,36 @@ import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHuman
  */
 export function prepareHumanCprChestResponse(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTasks.ICprChestResponse>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { by, depth, seconds }: AutoMovieMotionHumanTasks.ICprChestResponse = context.params;
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "compressionWindow" | "end"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [{ name: "compressionWindow", length: seconds, fixed: true }],
-  });
-  const base: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.lie(context, { phases });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases,
-    base,
-    parts: [
-      AutoMovieMotionHumanBearing.compress(context, {
-        phases,
-        site: { type: "site", site: "sternum" },
-        by,
-        depth,
-        start: "compressionWindow",
-        end: "end",
-      }),
-    ],
-  });
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"compressionWindow">> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
+      phases: [{ name: "compressionWindow", length: seconds, fixed: true }],
+    });
+  if (!clock.success) return clock;
+  const phases: typeof clock.value = clock.value;
+  const base: ReturnType<typeof AutoMovieMotionHumanBase.lie> = AutoMovieMotionHumanBase.lie(
+    context,
+    { phases },
+  );
+  if (!base.success) return withContactWarnings(base, clock);
+  const response: ReturnType<typeof AutoMovieMotionHumanBearing.compress> = AutoMovieMotionHumanBearing.compress(
+    context,
+    {
+      phases,
+      site: { type: "site", site: "sternum" },
+      by,
+      depth,
+      start: "compressionWindow",
+      end: "end",
+    },
+  );
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts: [response],
+    }),
+    clock,
+  );
 }

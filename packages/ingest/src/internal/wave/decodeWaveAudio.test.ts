@@ -1,10 +1,16 @@
+import { nclose } from "@automovie/config";
+import type { IAutoMovieDecodedProductionAudioAsset } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { decodeWaveAudio } from "./decodeWaveAudio";
 
 test("scales signed PCM extrema and averages the two channels", (): void => {
   const bytes: Uint8Array = stereoWave();
-  const decoded = decodeWaveAudio({ bytes, path: "pair.wav", sampleRate: 8000 });
+  const decoded: IAutoMovieDecodedProductionAudioAsset = decodeWaveAudio({
+    bytes,
+    path: "pair.wav",
+    sampleRate: 8000,
+  });
   assert.deepEqual(
     decoded.samples,
     Float32Array.of(-0.5, -1 / 65536, 32767 / 32768),
@@ -21,6 +27,31 @@ test("scales signed PCM extrema and averages the two channels", (): void => {
   assert.equal(decoded.samples[0], -0.5);
 });
 
+test("downmixes aligned stereo frames before changing the sample clock", (): void => {
+  const bytes: Uint8Array = stereoWave();
+  const view: DataView = new DataView(bytes.buffer);
+  // Opposite channels cancel on both sides of a right-only half-scale pulse.
+  for (const frame of [0, 2]) {
+    view.setInt16(44 + 4 * frame, 16_384, true);
+    view.setInt16(46 + 4 * frame, -16_384, true);
+  }
+  view.setInt16(48, 0, true);
+  view.setInt16(50, 16_384, true);
+  const decoded: IAutoMovieDecodedProductionAudioAsset = decodeWaveAudio({
+    bytes,
+    path: "pair.wav",
+    sampleRate: 16_000,
+  });
+  assert.equal(decoded.processing.kind, "downmix-resample");
+  assert.equal(decoded.sourceFrames, 3);
+  assert.ok(nclose(decoded.durationSeconds, 3 / 8_000, Number.EPSILON));
+  assert.equal(decoded.samples.length, 6);
+  // Averaging halves the pulse, then the sinc contributes its 0.9 peak.
+  // Half a Float32 step at 0.225 is 2^-27.
+  assert.ok(nclose(decoded.samples[2]!, 0.225, 2 ** -27));
+  assert.ok(nclose(decoded.samples[1]!, decoded.samples[3]!, 2 ** -27));
+});
+
 test("refuses inconsistent RIFF and per-frame extents at their own fields", (): void => {
   const bytes: Uint8Array = stereoWave();
   const view: DataView = new DataView(bytes.buffer);
@@ -34,6 +65,17 @@ test("refuses inconsistent RIFF and per-frame extents at their own fields", (): 
   assert.throws(
     () => decodeWaveAudio({ bytes, path: "pair.wav", sampleRate: 8000 }),
     /pair\.wav.*\[block-align\]/u,
+  );
+});
+
+test("refuses a chunk past the end of the file with the pad byte it counts", (): void => {
+  const bytes: Uint8Array = stereoWave().slice(0, 55);
+  const view: DataView = new DataView(bytes.buffer);
+  view.setUint32(4, bytes.length - 8, true);
+  view.setUint32(40, 11, true);
+  assert.throws(
+    () => decodeWaveAudio({ bytes, path: "pair.wav", sampleRate: 8000 }),
+    /pair\.wav" \[chunk-extent\] is a truncated RIFF\/WAVE container: its "data" chunk declares 11 bytes and a pad byte, but the file ends 11 bytes after the chunk header\.$/u,
   );
 });
 

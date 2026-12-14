@@ -25,12 +25,12 @@ import { humanLimbChain } from "./humanLimbChain";
  * is read as the right limb of its mirror image.
  * Parameter body: The performer's body.
  * Parameter limb: The limb.
- * Returns: The placer of a read.
+ * Returns: The placer and its effector readers for that same source pose.
  */
 export function prepareHumanLimbPlacer(
   body: IAutoMovieMotionHumanBody,
   limb: AutoMovieHumanLimb,
-): (read: IHumanLimbRead) => AutoMovieEngineMotionKinematics.IHingedChainPlacer {
+): (read: IHumanLimbRead) => AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace {
   const fit: ReturnType<
     typeof AutoMovieEngineMotionKinematics.prepareSeededChainFitLimb
   > = AutoMovieEngineMotionKinematics.prepareSeededChainFitLimb(
@@ -48,11 +48,11 @@ export function prepareHumanLimbPlacer(
   return ({
     image,
     request,
-  }: IHumanLimbRead): AutoMovieEngineMotionKinematics.IHingedChainPlacer =>
+  }: IHumanLimbRead): AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace =>
     fit(image, {
       bend: request.bend,
       ...(request.effectorRotation === undefined
         ? {}
         : { effectorRotation: request.effectorRotation }),
-    }).placer;
+    });
 }

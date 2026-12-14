@@ -8,7 +8,8 @@ import {
   type IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { prepareSkeletonPoseResolution } from "../kinematics/forward-kinematics/prepareSkeletonPoseResolution";
+import type { prepareSamplePose } from "../keyframes/motionSampling";
+import type { prepareSkeletonPoseResolution } from "../kinematics/forward-kinematics/prepareSkeletonPoseResolution";
 import type { ParentPath } from "./ParentPath";
 
 /**
@@ -24,6 +25,9 @@ export interface ICoupleContext {
    * Compiled pose motions by node id; a missing entry holds the rest pose.
    */
   motions: Record<string, IAutoMovieMotion>;
+
+  /** Every rider of one authored motion uses the same pose curve. */
+  preparePose: typeof prepareSamplePose;
 
   /**
    * A node's rig, or null when it has none.

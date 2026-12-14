@@ -1,11 +1,11 @@
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanComposed,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSegment,
-  IAutoMovieSeededChainFit,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
@@ -14,7 +14,10 @@ import type { IPreparedPostureClosed } from "../../prepared-track-sampling/IPrep
 import { SIDES } from "../../reference-frames/SIDES";
 import { ARM } from "./ARM";
 import type { Build } from "./Build";
+import { CARRIED_BAKED } from "./CARRIED_BAKED";
 import type { Evaluate } from "./Evaluate";
+import type { IBakedCarry } from "./IBakedCarry";
+import type { IBakedCarryArm } from "./IBakedCarryArm";
 import type { IBuilt } from "./IBuilt";
 import type { IDisplay } from "./IDisplay";
 import type { IDisplayOverlay } from "./IDisplayOverlay";
@@ -123,14 +126,39 @@ export function prepareLeaf(
       // A carrying hand keeps the grasp it took hold with.
       joints,
     };
+    const errors: IAutoMovieMotionError[] = [];
+    const warnings: IAutoMovieMotionError[] = [];
     const seeds: Partial<
       Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed | null>
     > = {};
+    const settledPlayback: boolean = near === undefined && anchors !== undefined;
+    const baked: IBakedCarry | undefined = settledPlayback
+      ? (anchors as IAnchorsWithBaked)[CARRIED_BAKED]
+      : undefined;
     for (let i: number = 0; i < own.length; ++i) {
       const { side, carry }: IAutoMovieMotionHumanSegment.IHeld = own[i]!;
       if (carry === undefined) continue;
       const limb: AutoMovieHumanLimb = ARM[side];
-      const fitted: IAutoMovieSeededChainFit = single[limb](
+      const bakedArm: IBakedCarryArm | undefined =
+        baked === undefined ? undefined : baked[limb];
+      if (
+        bakedArm !== undefined &&
+        bakedArm.carry === carry &&
+        sameAngles(posture.joints[bakedArm.shoulderBone], bakedArm.shoulder)
+      ) {
+        const nextJoints: IAutoMovieMotionHumanPosture["joints"] =
+          posture.joints === joints ? joints : { ...posture.joints };
+        nextJoints[bakedArm.upperBone] = bakedArm.upper;
+        nextJoints[bakedArm.lowerBone] = bakedArm.lower;
+        nextJoints[bakedArm.effectorBone] = bakedArm.effector;
+        posture =
+          posture.joints === nextJoints
+            ? posture
+            : { ...posture, joints: nextJoints };
+        seeds[limb] = bakedArm.seed;
+        continue;
+      }
+      const fitted: ReturnType<typeof single[typeof limb]> = single[limb](
         posed(posture),
         humanCarriedGoal(carry),
         SIDES,
@@ -140,11 +168,39 @@ export function prepareLeaf(
           : near.placed === limb
             ? placedAt(near.fits.carried, limb)
             : continued(near.fits.carried, near.tolerance)[limb],
+        undefined,
+        undefined,
+        t,
       );
-      seeds[limb] = fitted.seed;
-      admitCarry(side, carry, fitted.pose);
-      posture = written(posture, fitted.pose);
+      if (fitted.warnings !== undefined) warnings.push(...fitted.warnings);
+      if (!fitted.success) {
+        errors.push(...fitted.errors);
+        continue;
+      }
+      seeds[limb] = fitted.value.seed;
+      if (baked?.admitted !== true) {
+        const checked: ReturnType<typeof admitCarry> = admitCarry(
+          side,
+          carry,
+          fitted.value.pose,
+          t,
+        );
+        if (!checked.success) errors.push(...checked.errors);
+        if (checked.warnings !== undefined) warnings.push(...checked.warnings);
+      }
+      posture = written(posture, fitted.value.pose);
     }
+    const admission: IAutoMovieMotionHumanComposed.IFits["admission"] =
+      errors.length > 0
+        ? {
+            success: false,
+            value: null,
+            errors,
+            ...(warnings.length === 0 ? {} : { warnings }),
+          }
+        : warnings.length > 0
+          ? { success: true, value: null, warnings }
+          : undefined;
     return {
       posture,
       closed: evaluated.closed,
@@ -152,7 +208,26 @@ export function prepareLeaf(
       fits: {
         leaf,
         carried: seeds,
+        ...(admission === undefined ? {} : { admission }),
       },
     };
   };
+}
+
+interface IAnchorsWithBaked extends IAutoMovieMotionHumanComposed.IAnchors {
+  readonly [CARRIED_BAKED]?: IBakedCarry;
+}
+
+function sameAngles(
+  actual: readonly [number, number, number] | undefined,
+  expected: readonly [number, number, number],
+): boolean {
+  const a0: number = actual === undefined ? 0 : actual[0];
+  const a1: number = actual === undefined ? 0 : actual[1];
+  const a2: number = actual === undefined ? 0 : actual[2];
+  return (
+    Math.abs(a0 - expected[0]) <= 1e-9 &&
+    Math.abs(a1 - expected[1]) <= 1e-9 &&
+    Math.abs(a2 - expected[2]) <= 1e-9
+  );
 }

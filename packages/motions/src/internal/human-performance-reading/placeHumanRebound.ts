@@ -3,13 +3,15 @@ import {
   AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionPropLaunch,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { prepareHumanCustodyRebound } from "../prop-custody/prepareHumanCustodyRebound";
 import { prepareHumanCustodyReboundBall } from "../prop-custody/prepareHumanCustodyReboundBall";
@@ -23,7 +25,7 @@ export function placeHumanRebound(
   launch: IAutoMovieMotionPropLaunch,
   aim: IAutoMovieMotionPropLaunch.IRebound,
   { subject, from, to, shown }: IReboundContact,
-): IAutoMovieVector3 {
+): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
   const receiver: IAutoMovieRigidTransform =
     prepareHumanPerformanceHand(self, subject, aim.side)(to);
   const returned: IAutoMovieRigidTransform =
@@ -44,12 +46,12 @@ export function placeHumanRebound(
       : prepareHumanCustodyReboundBall(prop.body, sphere)(sphere.radius),
   )(origin, destination, to - from);
   if (velocity === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "reach",
       axis: "aim.at",
       value: aim.time,
       reason: "the displayed release or receiving grip is below the rebound surface",
       fix: "release and receive the prop above the stated level surface",
-    });
-  return velocity;
+    }, from, origin);
+  return { success: true, value: velocity };
 }

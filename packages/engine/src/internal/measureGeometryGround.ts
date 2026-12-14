@@ -1,8 +1,10 @@
 import {
   IAutoMovieGeometryResult,
+  type IAutoMovieGeometryError,
   type IAutoMovieGeometryMeasurementInput,
   type IAutoMovieGeometryQueryGround,
   type IAutoMovieReadGeometryGround,
+  type IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareGeometryGround } from "./prepareGeometryGround";
@@ -14,7 +16,7 @@ import { prepareGeometryGround } from "./prepareGeometryGround";
 export function measureGeometryGround(
   props: IAutoMovieGeometryMeasurementInput,
   request: IAutoMovieGeometryQueryGround,
-): IAutoMovieGeometryResult {
+): IAutoMovieResult<IAutoMovieGeometryResult, IAutoMovieGeometryError, null> {
   const sample: IAutoMovieReadGeometryGround.IResult = prepareGeometryGround(
     props.design.world,
   )(
@@ -22,9 +24,12 @@ export function measureGeometryGround(
   );
 
   return {
-    kind: "ground",
-    height: sample.height,
-    surface: sample.surface,
-    walkable: sample.walkable,
+    success: true,
+    value: {
+      kind: "ground",
+      height: sample.height,
+      surface: sample.surface,
+      walkable: sample.walkable,
+    },
   };
 }

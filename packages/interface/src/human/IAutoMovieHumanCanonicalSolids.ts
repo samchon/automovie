@@ -1,5 +1,6 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMoviePhysicalHullFaces } from "../physics/IAutoMoviePhysicalHullFaces";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 
 /**
@@ -50,5 +51,8 @@ export namespace IAutoMovieHumanCanonicalSolids {
 
     /** Rotation from the principal frame to the canonical axes. */
     inertiaRotation: IAutoMovieQuaternion;
+
+    /** Prebuilt convex hull about the centroid, when already extracted. */
+    hull?: IAutoMoviePhysicalHullFaces.IHull;
   }
 }

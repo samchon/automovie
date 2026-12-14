@@ -9,7 +9,8 @@ import type {
  *
  * A planted foot rolls through the rockers of stance (Perry and Burnfield): on
  * its heel, flat, then on its ball and its toe pad. Its contact at an instant
- * is therefore its lowest sole socket, the heel winning a tie within a
+ * is its declared pivot or, for an ordinary plant, its lowest sole socket,
+ * the heel winning a tie within a
  * micrometre, then the ball, so a flat foot does not flicker between sockets. A
  * socket that is not the lowest is lifted and free to travel: a ball a few
  * millimetres up in the forefoot rocker turns about the toe pad and is not
@@ -28,13 +29,20 @@ export namespace FootSlip {
   >;
 
   /*
-   * The contact of a foot: its lowest sole socket.
+   * The contact of a foot, including a named pivot around which the other
+   * sockets travel even when they touch the floor.
    * Parameter sole: The foot's sockets, in tie order.
-   * Returns: The lowest.
+   * Parameter socket: The held socket of a pivot.
+   * Returns: The named socket or the lowest for an unspecified contact.
    */
   export function contact(
     sole: IAutoMovieMotionHumanFoot.ISocket[],
+    socket?: IAutoMovieMotionHumanFoot.Socket,
   ): IAutoMovieMotionHumanFoot.ISocket {
+    if (socket !== undefined) {
+      for (const point of sole) if (point.socket === socket) return point;
+      throw new Error(`Missing held sole socket ${socket}`);
+    }
     let lowest: IAutoMovieMotionHumanFoot.ISocket = sole[0]!;
     for (const p of sole) if (p.point.y < lowest.point.y - 1e-6) lowest = p;
     return lowest;

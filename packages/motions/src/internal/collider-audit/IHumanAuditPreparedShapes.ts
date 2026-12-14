@@ -41,9 +41,22 @@ export interface IHumanAuditPreparedShapes {
    * Each non-hull shape's segment distance reader, undefined for hulls.
    */
   readonly distances: readonly (
-    | AutoMovieEnginePhysics.ISegmentDistance
+    | AutoMovieEnginePhysics.SegmentDistance
     | undefined
   )[];
+
+  /**
+   * Each hull shape's face planes in the segment's own frame, packed as
+   * `[nx, ny, nz, offset, ...]` for direct dot-product scoring without
+   * per-probe inverse shape rotation; undefined for non-hulls.
+   */
+  readonly localHulls: readonly (Float64Array | undefined)[];
+
+  /**
+   * Conservative segment-local 3D AABB per shape, packed as
+   * `[minX, minY, minZ, maxX, maxY, maxZ, ...]`.
+   */
+  readonly bounds: Float64Array;
 
   /**
    * Whether every shape in the segment is a convex hull with no deferred

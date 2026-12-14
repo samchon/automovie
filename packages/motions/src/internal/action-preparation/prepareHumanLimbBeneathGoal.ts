@@ -1,4 +1,7 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -6,12 +9,11 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { prepareDirectPostureBones } from "../body-kinematics/prepareDirectPostureBones";
 import { prepareReadPreparedLimbFrame } from "../prepared-track-sampling/prepareReadPreparedLimbFrame";
 import type { IHumanLimbBeneath } from "../reach-placement/IHumanLimbBeneath";
-import type { IHumanLimbBeneathGoal } from "../reach-placement/IHumanLimbBeneathGoal";
+import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import { prepareFrameHumanBone } from "./prepareFrameHumanBone";
-import { preparePlaceHumanBeneath } from "./preparePlaceHumanBeneath";
 
 /**
  * The goal a part beneath holds a limb at: a limb track's curves read at the
@@ -21,44 +23,58 @@ import { preparePlaceHumanBeneath } from "./preparePlaceHumanBeneath";
 export function prepareHumanLimbBeneathGoal(
   context: IAutoMovieMotionHumanActionContext,
   beneath: Omit<IHumanLimbBeneath, "goal">,
-): (t: number) => IHumanLimbBeneathGoal {
+): IHumanLimbBeneath["goal"] {
+  type Goal = ReturnType<IHumanLimbBeneath["goal"]>;
   const track: IAutoMovieMotionHumanPreparedLimb | undefined = beneath.track;
   if (track === undefined) {
     const effector: AutoMovieHumanoidBone =
       context.body.chains[beneath.limb]!.chain.effector;
-    const place: ReturnType<typeof preparePlaceHumanBeneath> =
-      preparePlaceHumanBeneath(context);
-    const frame: ReturnType<typeof prepareFrameHumanBone> =
-      prepareFrameHumanBone(context.body, effector);
-    return (t: number): IHumanLimbBeneathGoal => {
-      const end: IAutoMovieRigidTransform = frame(place(t));
+    const observe: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(
+      context,
+    );
+    const frame: ReturnType<typeof prepareDirectPostureBones> =
+      prepareDirectPostureBones(context.body, [effector]);
+    const index: number = AutoMovieEngineBoneIndex[effector];
+    return (t: number): Goal => {
+      const observed: ReturnType<typeof observe> = observe(t);
+      if (!observed.success) return observed;
+      const end: IAutoMovieRigidTransform =
+        AutoMovieEngineRigidTransform.bone(frame(observed.value)[index]!);
       return {
-        point: end.position,
-        rotation: end.rotation,
-        world: end.position,
+        ...observed,
+        value: {
+          point: end.position,
+          rotation: end.rotation,
+          world: end.position,
+        },
       };
     };
   }
   const read: (t: number) => IAutoMovieRigidTransform =
     prepareReadPreparedLimbFrame(track);
   if (beneath.input === undefined)
-    return (t: number): IHumanLimbBeneathGoal => {
+    return (t: number): Goal => {
     const { position: point, rotation }: IAutoMovieRigidTransform = read(t);
-    return { point, rotation, world: point };
+    return { success: true, value: { point, rotation, world: point } };
   };
-  const at: (t: number) => IAutoMovieRigidTransform = prepareHumanFrame(
+  const at: ReturnType<ReturnType<typeof prepareHumanFrame>>["at"] = prepareHumanFrame(
     context,
     beneath.input.target,
   )().at;
   const delay: number = beneath.input.delay ?? 0;
-  return (t: number): IHumanLimbBeneathGoal => {
+  return (t: number): Goal => {
     const { position: point, rotation }: IAutoMovieRigidTransform = read(t);
-    const frame: IAutoMovieRigidTransform = at(t - delay);
+    const observed: ReturnType<typeof at> = at(t - delay);
+    if (!observed.success) return observed;
+    const frame: IAutoMovieRigidTransform = observed.value;
     return {
-      point,
-      rotation,
-      frame,
-      world: AutoMovieEngineRigidTransform.preparePoint(frame)(point),
+      ...observed,
+      value: {
+        point,
+        rotation,
+        frame,
+        world: AutoMovieEngineRigidTransform.preparePoint(frame)(point),
+      },
     };
   };
 }

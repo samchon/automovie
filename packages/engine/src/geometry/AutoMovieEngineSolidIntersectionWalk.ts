@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidIntersection,
@@ -44,7 +45,7 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
     walkSteps: number,
     walkPoints: number,
     _closingSteps: number,
-  ): IAutoMovieResult<IAutoMovieSolidIntersectionWalk.IWalk> {
+  ): IAutoMovieResult<IAutoMovieSolidIntersectionWalk.IWalk, IAutoMovieGeometryError, null> {
     return solidIntersectionWalkCreate(
       part,
       host,

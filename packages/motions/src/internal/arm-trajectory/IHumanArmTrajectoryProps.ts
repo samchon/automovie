@@ -37,6 +37,9 @@ import type { IProblem as IHumanArmTrajectoryProblem } from "./human-arm-traject
  * What the planner lends the trajectory.
  */
 export interface IHumanArmTrajectoryProps {
+  /** The authored goal and its complete base are fixed throughout the hold. */
+  steady?: true;
+
   /**
    * The body.
    */
@@ -75,4 +78,7 @@ export interface IHumanArmTrajectoryProps {
    * The trajectory problem on given waypoints, the optimiser's own.
    */
   problem: (times: readonly number[]) => IHumanArmTrajectoryProblem;
+
+  /** Geometric stations and named events on the authored path. */
+  waypoints: () => readonly number[];
 }

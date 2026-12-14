@@ -5,6 +5,7 @@ export { prepareFixedArmCollisionSolid } from "./prepareFixedArmCollisionSolid";
 export { prepareHumanArmColliderPose } from "./prepareHumanArmColliderPose";
 export { prepareHumanArmColliderReaders } from "./prepareHumanArmColliderReaders";
 export { prepareHumanArmShapeGap } from "./prepareHumanArmShapeGap";
+export { prepareHumanArmShapeGaps } from "./prepareHumanArmShapeGaps";
 export { prepareHumanArmShapeNormal } from "./prepareHumanArmShapeNormal";
 export { prepareHumanArmShapeNormals } from "./prepareHumanArmShapeNormals";
 export { preparePlacedHumanArmColliders } from "./preparePlacedHumanArmColliders";

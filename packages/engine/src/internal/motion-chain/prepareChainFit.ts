@@ -23,8 +23,8 @@ import { prepareChainFitStage } from "./prepareChainFitStage";
  * source joint must still receive ordered admission. The reader is invoked only
  * at the original lazy authored-FK site. A supplied poseResolution must be the
  * immutable snapshot of this exact rig, topology and clinical tables. It
- * computes only the chain's demanded frames; omission retains the raw full-FK
- * admission path. A supplied fixed workspace was prepared from the same six
+ * computes only the chain's demanded frames; the raw rig admits every joint
+ * in the same order before composing those ancestors. A supplied fixed workspace was prepared from the same six
  * source fields; its rig stage, placed chain and source readings are shared,
  * and the new workspace owns only its reference, continuity and goal policy. A
  * plant that places the chain from its rig constants (`placeChainPlant`) hands

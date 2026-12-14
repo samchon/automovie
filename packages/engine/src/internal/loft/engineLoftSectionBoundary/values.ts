@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieLoftSectionBoundary,
   IAutoMovieLoftViewRead,
   IAutoMovieResult,
@@ -6,15 +7,16 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { admit } from "./admit";
 
 /** Read a bridge's interpolated station values, returning endpoints exactly. */
 export function values(
   bridge: IAutoMovieLoftSectionBoundary.IBridge,
   station: number,
-): IAutoMovieResult<IAutoMovieLoftViewRead.IValues> {
+): IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError, null> {
   const fault: string | null = admit(bridge, station);
-  if (fault !== null) return { success: false, reason: fault };
+  if (fault !== null) return refuseGeometry("surface", fault);
   const [a, b]: readonly [
     IAutoMovieLoftSectionBoundary.IEnd,
     IAutoMovieLoftSectionBoundary.IEnd,
@@ -50,11 +52,7 @@ export function values(
       (v: number, q: number): boolean => v > 0 && (q < 4 || v < 1),
     )
   )
-    return {
-      success: false,
-      reason:
-        "The native continuation value overflows, underflows or reaches a shoulder boundary.",
-    };
+    return refuseGeometry("surface", "The native continuation value overflows, underflows or reaches a shoulder boundary.");
   return {
     success: true,
     value: { extents: restored.slice(0, 4), shoulders: restored.slice(4) },

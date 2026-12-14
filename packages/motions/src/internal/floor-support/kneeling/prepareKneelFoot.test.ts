@@ -3,8 +3,10 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { prepareHumanFootPivotPlacement } from "../../foot-support/prepareHumanFootPivotPlacement";
 import type { IKneelFootKey } from "./IKneelFootKey";
@@ -50,9 +52,36 @@ describe("prepareKneelFoot", () => {
     same(foot(0, 0).placement, pivotAt(flat.at, 0, 0));
     same(foot(1, 1).placement, pivotAt(ahead.at, 0, 0));
     assert.deepEqual([foot(0, 0).planted, foot(0.5, 0.5).planted, foot(1, 1).planted], [true, false, true]);
-    // 4 c l (1 - l) at l = 1/2 is the clearance itself.
+    // The apex is the full clearance above the path between the keys.
     const lifted: number = foot(0.5, 0.5).placement.ankle.y - ground(0.5, 0.5).placement.ankle.y;
     assert.ok(Math.abs(lifted - 0.05) <= 1e-12, `${lifted}`);
+  });
+
+  test("lifts and lands vertically while the sole still bears", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const ahead: IKneelFootKey = { ...flat, at: { ...flat.at, z: 0.4 } };
+    const foot: ReturnType<typeof prepareKneelFoot> =
+      prepareKneelFoot(body, "left", flat, ahead, 0.05);
+    for (const end of [0, 1]) {
+      const t: number = end === 0 ? 0.1 : 0.9;
+      const key: IAutoMovieVector3 = foot(end, end).placement.ankle;
+      const ankle: IAutoMovieVector3 =
+        foot(end === 0 ? 0.00856 : 0.99144, t).placement.ankle;
+      assert.ok(ankle.y > key.y && ankle.y - key.y < HUMAN_FOOT_BEARING);
+      assert.ok(Math.hypot(ankle.x - key.x, ankle.z - key.z) <= 1e-12);
+    }
+  });
+
+  test("comes to rest at each end of the lift and at its apex", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const ahead: IKneelFootKey = { ...flat, at: { ...flat.at, z: 0.4 } };
+    const foot: ReturnType<typeof prepareKneelFoot> =
+      prepareKneelFoot(body, "left", flat, ahead, 0.05);
+    const floor: number = foot(0, 0).placement.ankle.y;
+    // Halfway from a resting start to a resting peak, the foot has
+    // covered half its clearance. The descending half mirrors the rise.
+    for (const t of [0.25, 0.75])
+      assert.ok(Math.abs(foot(t, t).placement.ankle.y - floor - 0.025) < 1e-12);
   });
 
   test("lands a foot heel up on its toe pads four fifths into the step, planted from then", async () => {

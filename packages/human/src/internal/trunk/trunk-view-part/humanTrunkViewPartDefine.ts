@@ -1,5 +1,6 @@
 import { AutoMovieEngineViewParameter } from "@automovie/engine";
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanSectionSite,
   IAutoMovieHumanSectionSiteShoulder,
   IAutoMovieHumanSectionSource,
@@ -15,6 +16,7 @@ import type {
 
 import { humanSiteControlsOutline } from "../../calibration/site-controls/humanSiteControlsOutline";
 import { humanSiteDefinitionOf } from "../../calibration/site-definition/humanSiteDefinitionOf";
+import { humanResultReason } from "../../result/humanResultReason";
 import { humanTrunkAxisCreate } from "../trunk-axis/humanTrunkAxisCreate";
 import { humanTrunkConnectionApply } from "../trunk-connection/humanTrunkConnectionApply";
 import { humanTrunkSectionFamilyDefine } from "../trunk-section-family/humanTrunkSectionFamilyDefine";
@@ -234,7 +236,7 @@ export function humanTrunkViewPartDefine(
         a.station - b.station,
     ),
   };
-  const axisResult: IAutoMovieResult<IAutoMovieHumanTrunkAxis.IResult> =
+  const axisResult: IAutoMovieResult<IAutoMovieHumanTrunkAxis.IResult, IAutoMovieGeometryError, null> =
     humanTrunkAxisCreate(back, humanSiteControlsOutline(definition, 0), {
       bottom: views.perineum.y,
       ...(top === undefined ? {} : { top: top.y }),
@@ -249,7 +251,7 @@ export function humanTrunkViewPartDefine(
           producer: `view.${HUMAN_TRUNK_VIEW_PART_NAME}`,
           level: 2,
           contract: "world back source",
-          detail: axisResult.reason,
+          detail: humanResultReason(axisResult),
         },
       ],
     };

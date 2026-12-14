@@ -40,7 +40,7 @@ export function prepareTrajectoryLimbSwivelKnotsBetween(
   const seeds: ITrajectoryLimbSwivelKnotsSwivelKnot["seeds"] = b.seeds;
   const leftArm: Seeding | undefined = prepareLimb(
     a.seeds.leftArm,
-    b.seeds.leftArm,
+    b.jump === "leftArm" ? undefined : b.seeds.leftArm,
     from.leftArm,
     to.leftArm,
     h,
@@ -48,7 +48,7 @@ export function prepareTrajectoryLimbSwivelKnotsBetween(
   );
   const rightArm: Seeding | undefined = prepareLimb(
     a.seeds.rightArm,
-    b.seeds.rightArm,
+    b.jump === "rightArm" ? undefined : b.seeds.rightArm,
     from.rightArm,
     to.rightArm,
     h,
@@ -56,7 +56,7 @@ export function prepareTrajectoryLimbSwivelKnotsBetween(
   );
   const leftLeg: Seeding | undefined = prepareLimb(
     a.seeds.leftLeg,
-    b.seeds.leftLeg,
+    b.jump === "leftLeg" ? undefined : b.seeds.leftLeg,
     from.leftLeg,
     to.leftLeg,
     h,
@@ -64,7 +64,7 @@ export function prepareTrajectoryLimbSwivelKnotsBetween(
   );
   const rightLeg: Seeding | undefined = prepareLimb(
     a.seeds.rightLeg,
-    b.seeds.rightLeg,
+    b.jump === "rightLeg" ? undefined : b.seeds.rightLeg,
     from.rightLeg,
     to.rightLeg,
     h,

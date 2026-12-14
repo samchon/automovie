@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCarried,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -30,12 +29,24 @@ import { humanCarriedActBorne } from "./humanCarriedActBorne";
  */
 export function humanCarriedBorne(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarried.IBorne>,
-): IAutoMovieMotionHumanPrepared {
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    ...humanCarriedActBorne(context, HUMAN_CARRIED_CARRIES, HUMAN_CARRIED_TAKE),
-    interrupts: {
-      any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  const carried: ReturnType<typeof humanCarriedActBorne> = humanCarriedActBorne(
+    context,
+    HUMAN_CARRIED_CARRIES,
+    HUMAN_CARRIED_TAKE,
+  );
+  if (!carried.success) return carried;
+  const result: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    context,
+    {
+      ...carried.value,
+      interrupts: {
+        any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+      },
+      yields: ["head"],
     },
-    yields: ["head"],
-  });
+  );
+  return carried.warnings === undefined
+    ? result
+    : { ...result, warnings: [...carried.warnings, ...(result.warnings ?? [])] };
 }

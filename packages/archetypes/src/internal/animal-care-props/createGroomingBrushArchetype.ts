@@ -1,10 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGroomingBrush } from "../../animals/AutoMovieArchetypeGroomingBrush";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { GROOMING_BRUSH_BACK } from "./GROOMING_BRUSH_BACK";
 import { GROOMING_BRUSH_BANDS } from "./GROOMING_BRUSH_BANDS";
 import { GROOMING_BRUSH_MASS } from "./GROOMING_BRUSH_MASS";
@@ -17,19 +19,22 @@ import { GROOMING_BRUSH_UNITS } from "./GROOMING_BRUSH_UNITS";
 export function createGroomingBrushArchetype(
   params: AutoMovieArchetypeGroomingBrush.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeGroomingBrush.Affordance,
   AutoMovieArchetypeGroomingBrush.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeGroomingBrush.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeGroomingBrush.Dimension>(
       "groomingBrush",
       GROOMING_BRUSH_UNITS,
       seed,
       params,
+      errors,
     );
   const { length, width, bristle }: Record<AutoMovieArchetypeGroomingBrush.Dimension, number> =
     draw.dimensions(GROOMING_BRUSH_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeGroomingBrush.Affordance,
     AutoMovieArchetypeGroomingBrush.Dimension
@@ -75,5 +80,5 @@ export function createGroomingBrushArchetype(
     ),
     extent: null,
   });
-  return builder.build(GROOMING_BRUSH_MASS);
+  return { success: true, value: builder.build(GROOMING_BRUSH_MASS) };
 }

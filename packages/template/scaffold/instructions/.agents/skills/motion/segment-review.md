@@ -4,7 +4,7 @@ As film author, inspect each segment as soon as it plays. Clear its windows befo
 
 ## Review windows
 
-Inspect the exact cut in order under the [capture timing rules](../visual-debugging/capture.md#times). Check both sides of each join.
+Inspect the exact cut in order under [visual debugging](../visual-debugging/SKILL.md) and the [capture timing rules](../visual-debugging/capture.md#times), covering the full passage, decisive contacts and both sides of each join alongside normal-speed playback.
 
 Keep the render and captures. Record the revision, hash, scene, frame range, actor and prop entry and exit states, findings and decisions in the [acceptance record](../review/delivery-review.md#acceptance-record).
 
@@ -18,6 +18,6 @@ For a generation hint, name any required cue it leaves to generation or finishin
 
 ## Review rounds
 
-Verify coarse structural legality fast, then check framing, occlusion and staged movement on bounded captures of the decisive passage and affected windows before running a full-duration delivery render. Running a full render before those checks wastes an entire render pass on framing, occlusion or pose errors that bounded captures expose early. Do not repeat test-only loops over isolated margin thresholds before viewing bounded captures, because uninspected blocking, stance, action choice or framing can be the real cause and supersede those edits.
+Check coarse structural legality, motion refusals, the [headless delivery camera](../production/checks.md#headless-camera-checks) and the passage's [acting rhythm](../production/checks.md#acting-rhythm-checks). Then look at the decisive passage and both sides of affected joins with bounded captures or a [draft preview](../video/rendering/preview.md#preview-the-cut). Correct framing, occlusion and staged movement before the full-duration delivery render. Look before tuning a margin: uninspected blocking, stance, action choice or framing can be the cause.
 
 Collect visual and diagnostic findings from the round and repair their causes together rather than adjusting isolated numbers. Recheck repaired windows and adjacent joins. Isolate module defects in a catalog case. Finish with [whole-cut review](../review/delivery-review.md#video).

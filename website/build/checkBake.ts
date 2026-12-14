@@ -8,7 +8,11 @@ import { strict as assert } from "node:assert";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { serialize } from "node:v8";
+import { deflateRawSync } from "node:zlib";
 
+import { SCENE_FPS } from "@automovie/gallery";
 import { BakeJobs } from "../src/baked/BakeJobs";
 import type { IBakeJob } from "../src/baked/IBakeJob";
 import { MotionUsage } from "../src/motions/MotionUsage";
@@ -19,7 +23,7 @@ import {
   writeBakeCheck,
   writeBakeResult,
 } from "./bakeResults";
-import { type IBakeWorkerFailure, runBakeWorkers } from "./bakeWorkerPool";
+import { type IBakeWorkerRun, runBakeWorkers } from "./bakeWorkerPool";
 import { checkSceneTakes, sceneChecks } from "@automovie/gallery/checks";
 
 const FIXTURE: string = `
@@ -36,7 +40,12 @@ process.on("message", ({ key }) => {
     if (key === "crash") return process.exit(7);
     const done = () => {
       stage("encoding");
-      process.send({ type: "complete", key: key === "foreign" ? "valid" : key });
+      process.send({
+        type: "complete",
+        key: key === "foreign" ? "valid" : key,
+        heap: process.memoryUsage().heapUsed,
+        ...(key === "no-verdict" ? {} : { verdict: key === "refused" ? "scene declined" : null }),
+      });
       if (key === "leave") left = true;
     };
     if (key === "slow") setTimeout(done, 50);
@@ -46,6 +55,30 @@ process.on("message", ({ key }) => {
   else compute();
 });
 `;
+
+/** Both the first worker and its replacement must use the parent's emitted program. */
+async function checkWorkerModules(): Promise<void> {
+  const modules: Buffer = deflateRawSync(
+    serialize(new Map([[pathToFileURL(__filename).href, FIXTURE]])),
+  );
+  const accepted: string[] = [];
+  const result: IBakeWorkerRun = await runBakeWorkers({
+    args: [__filename, "--check-modules"],
+    modules,
+    jobs: ["leave", "valid"].map((key: string) => ({ key, id: key })),
+    parallel: 1,
+    startupTimeout: 60_000,
+    takeTimeout: 2_000,
+    totalTimeout: 120_000,
+    accept: ({ key }): "baked" => {
+      accepted.push(key);
+      return "baked";
+    },
+    report: (line: string): void => console.log(line),
+  });
+  assert.deepEqual(result.failures, []);
+  assert.deepEqual(accepted, ["leave", "valid"]);
+}
 
 /**
  * A bounded gallery queue retires stalled or crashed processes, retains
@@ -62,15 +95,20 @@ process.on("message", ({ key }) => {
  *    would already have passed.
  */
 async function checkBakeWorkers(): Promise<void> {
+  // The fixture is JavaScript. Loading the launcher's TypeScript hooks in
+  // each new process spends the queue budget before that fixture starts.
+  const env: NodeJS.ProcessEnv = { ...process.env, NODE_OPTIONS: undefined };
   const output: string[] = [];
   const accepted: string[] = [];
-  const failures: IBakeWorkerFailure[] = await runBakeWorkers({
+  const { failures }: IBakeWorkerRun = await runBakeWorkers({
     args: ["-e", FIXTURE],
+    env,
     jobs: [
       "stalled",
       "slow",
       "foreign",
       "crash",
+      "no-verdict",
       "leave",
       "refused",
       "valid",
@@ -82,9 +120,11 @@ async function checkBakeWorkers(): Promise<void> {
     startupTimeout: 6_000,
     takeTimeout: 2_000,
     totalTimeout: 18_000,
-    accept: ({ key }): "baked" | "refused" => {
+    accept: ({ key }, { verdict }): "baked" | "refused" => {
+      if (verdict === undefined)
+        throw new Error("The worker supplied no verdict");
       accepted.push(key);
-      return key === "refused" ? "refused" : "baked";
+      return verdict === null ? "baked" : "refused";
     },
     report: (line: string): void => {
       output.push(line);
@@ -101,30 +141,36 @@ async function checkBakeWorkers(): Promise<void> {
       ["stalled", "timeout", "computing"],
       ["foreign completion", "worker-failure", "encoding"],
       ["crash", "worker-failure", "computing"],
+      ["no-verdict", "worker-failure", "encoding"],
     ],
   );
   assert.equal(failures[1]?.job.key, "foreign");
   assert.equal(failures[1]?.message, "unexpected result identity");
+  assert.equal(failures[3]?.message, "The worker supplied no verdict");
   assert.ok(
     output.some((line: string): boolean => line.includes("refused refused")),
   );
+  const mixedSummary: string | undefined = output.at(-1);
   const pids: number[] = output.flatMap((line: string): number[] => {
     const match: RegExpMatchArray | null = line.match(/to worker (\d+)/);
     return match === null ? [] : [Number(match[1])];
   });
-  assert.equal(new Set(pids).size, 5);
+  assert.equal(new Set(pids).size, 6);
   for (const pid of new Set(pids))
     assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
 
-  const budget: IBakeWorkerFailure[] = await runBakeWorkers({
+  const { failures: budget }: IBakeWorkerRun = await runBakeWorkers({
     args: ["-e", FIXTURE],
+    env,
     jobs: ["budget", "queued"].map((key: string) => ({ key, id: key })),
     parallel: 1,
     startupTimeout: 7_000,
     takeTimeout: 7_000,
     totalTimeout: 4_000,
     accept: (): never => assert.fail("a take cannot complete after the budget"),
-    report: (): void => {},
+    report: (line: string): void => {
+      output.push(line);
+    },
   });
   assert.deepEqual(
     budget.map(({ job, type, stage }): string[] => [job.id, type, stage]),
@@ -133,10 +179,12 @@ async function checkBakeWorkers(): Promise<void> {
       ["queued", "timeout", "queued"],
     ],
   );
+  const budgetSummary: string | undefined = output.at(-1);
 
   const parallelAccepted: string[] = [];
-  const parallel: IBakeWorkerFailure[] = await runBakeWorkers({
+  const { failures: parallel }: IBakeWorkerRun = await runBakeWorkers({
     args: ["-e", FIXTURE],
+    env,
     jobs: ["startup", "refused", "valid"].map((key: string) => ({
       key,
       id: key,
@@ -149,7 +197,9 @@ async function checkBakeWorkers(): Promise<void> {
       parallelAccepted.push(key);
       return key === "refused" ? "refused" : "baked";
     },
-    report: (): void => {},
+    report: (line: string): void => {
+      output.push(line);
+    },
   });
   assert.deepEqual(parallel, []);
   assert.deepEqual(
@@ -158,6 +208,11 @@ async function checkBakeWorkers(): Promise<void> {
     ),
     ["refused", "startup", "valid"],
   );
+  assert.deepEqual([mixedSummary, budgetSummary, output.at(-1)], [
+    "  8 of 8 jobs dispatched, 3 worker failures, 1 timeout (0 queued, 0 starting, 1 computing, 0 encoding)",
+    "  1 of 2 jobs dispatched, 0 worker failures, 2 timeouts (1 queued, 0 starting, 1 computing, 0 encoding)",
+    "  3 of 3 jobs dispatched, 0 worker failures, 0 timeouts (0 queued, 0 starting, 0 computing, 0 encoding)",
+  ]);
 }
 
 /**
@@ -250,11 +305,17 @@ function checkBakeCheckKeys(jobs: readonly IBakeJob[]): void {
   for (const job of scenes) {
     const take: checkSceneTakes.ITakeJob = checkSceneTakes.list([job.id])[0]!;
     assert.equal(
-      bakeCache.take("sources", job.composition),
-      bakeCache.take("sources", checkSceneTakes.compose(take)),
+      bakeCache.take("sources", job.composition, SCENE_FPS),
+      bakeCache.take("sources", checkSceneTakes.compose(take), SCENE_FPS),
       job.id,
     );
   }
+  const { composition } = scenes[0]!;
+  assert.notEqual(
+    bakeCache.take("sources", composition, SCENE_FPS),
+    bakeCache.take("sources", composition, SCENE_FPS * 2),
+    "a take produced at another frame rate cannot supply a verdict",
+  );
   const take: checkSceneTakes.ITakeJob = checkSceneTakes.list([
     scenes[0]!.id,
   ])[0]!;
@@ -291,6 +352,9 @@ function checkBakeTrials(jobs: readonly IBakeJob[]): void {
 }
 
 async function main(): Promise<void> {
+  if (process.argv[2] === "--check-modules")
+    throw new Error("Worker reloaded the entry instead of the supplied program");
+  await checkWorkerModules();
   checkBakeResultIdentity();
   const jobs: IBakeJob[] = BakeJobs.list();
   checkBakeCheckKeys(jobs);

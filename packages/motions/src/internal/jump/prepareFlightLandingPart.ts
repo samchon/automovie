@@ -5,18 +5,20 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { prepareHumanLegGoal } from "../limb-chain-placement/prepareHumanLegGoal";
 import { prepareHumanLegReader } from "../limb-swivel/prepareHumanLegReader";
 import { prepareStandRoot } from "../locomotion/prepareStandRoot";
@@ -31,11 +33,25 @@ import { refuseFlightLanding } from "./refuseFlightLanding";
 export function prepareFlightLandingPart(
   context: IAutoMovieMotionHumanActionContext,
   landing: IFlightLanding,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { start, end, clockEnd, posture, speed, feet, depth }: IFlightLanding = landing;
   const { body }: IAutoMovieMotionHumanActionContext = context;
-  if (depth !== undefined) AutoMovieMotionHumanRefusal.Bound.within("depth", depth, 0, 130, "deg");
-  AutoMovieMotionHumanRefusal.Bound.least("speed", speed, 0, "m/s");
+  if (depth !== undefined) {
+    const admitted = admitHumanNumericRange("depth", depth, {
+      kind: "range",
+      minimum: 0,
+      maximum: 130,
+      unit: "deg",
+    });
+    if (!admitted.success) return admitted;
+  }
+  const descent = admitHumanNumericRange("speed", speed, {
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    unit: "m/s",
+  });
+  if (!descent.success) return descent;
   const standing: IAutoMovieVector3 = prepareStandRoot(body)(
     { left: feet.left.ankle, right: feet.right.ankle },
     posture.yaw,
@@ -56,15 +72,22 @@ export function prepareFlightLandingPart(
     sink = Math.max(short(hip.left, feet.left.ankle), short(hip.right, feet.right.ankle));
   }
   if (speed > 0 && sink <= 0)
-    throw refuseFlightLanding("depth", depth ?? sink, "the descent needs positive room to absorb touchdown");
-  if (sink < 0) throw refuseFlightLanding("depth", depth, "touchdown is already deeper than the requested knee flexion");
+    return refuseFlightLanding("depth", depth ?? sink, "the descent needs positive room to absorb touchdown", context.offset + start, posture.root);
+  if (sink < 0) return refuseFlightLanding("depth", depth, "touchdown is already deeper than the requested knee flexion", context.offset + start, posture.root);
   const compression: number = speed === 0
     ? sink === 0
       ? 0
       : (end - start) / 2
     : (3 * sink) / speed;
   const lowest: number = start + compression;
-  AutoMovieMotionHumanRefusal.Bound.above("end", end, lowest, "s");
+  const recover = admitHumanNumericRange("end", end, {
+    kind: "range",
+    minimum: lowest,
+    maximum: null,
+    unit: "s",
+    open: "minimum",
+  });
+  if (!recover.success) return recover;
   const ascentRate: number = 1 / (end - lowest);
   const compressionRate: number = compression === 0 ? 0 : 1 / compression;
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk = AutoMovieEngineMotionSampling.prepareMinimumJerk();
@@ -129,19 +152,44 @@ export function prepareFlightLandingPart(
       humanPostureHeading(posture),
       humanPostureHeading({ yaw: posture.yaw, pitch: 0, roll: 0 }),
     );
+  // Takeoff's ball pivot dorsiflexes the toes while pushing off. Relax any
+  // carried toe angles back to flat neutral over the heel-roll window so flat
+  // standing recovery hands neutral soles to subsequent ground actions.
+  const leftToes: readonly [number, number, number] | undefined = posture.joints.leftToes;
+  const rightToes: readonly [number, number, number] | undefined = posture.joints.rightToes;
+  const relaxToes: boolean =
+    (leftToes !== undefined && (leftToes[0] !== 0 || leftToes[1] !== 0 || leftToes[2] !== 0)) ||
+    (rightToes !== undefined && (rightToes[0] !== 0 || rightToes[1] !== 0 || rightToes[2] !== 0));
+  const neutralToes: readonly [number, number, number] = [0, 0, 0];
   function read(t: number): IAutoMovieMotionHumanPosture {
     const ascending: boolean = t >= lowest;
     const up: number = ascending ? share((t - lowest) * ascentRate) : 0;
     const u: number = ascending ? 1 : (t - start) * compressionRate;
     const drop: number = speed === 0 ? share(u) : 1 - (1 - u) ** 3;
+    const rolled: boolean = t < start + roll;
+    let joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints;
+    if (relaxToes) {
+      const keep: number = rolled ? 1 - share((t - start) * rollRate) : 0;
+      joints = {
+        ...posture.joints,
+        leftToes:
+          keep === 0 || leftToes === undefined
+            ? neutralToes
+            : [leftToes[0] * keep, leftToes[1] * keep, leftToes[2] * keep],
+        rightToes:
+          keep === 0 || rightToes === undefined
+            ? neutralToes
+            : [rightToes[0] * keep, rightToes[1] * keep, rightToes[2] * keep],
+      };
+    }
     const posed: IAutoMovieMotionHumanPosture = {
       ...posture,
+      joints,
       ...humanPostureHeadingAngles(heading(up)),
       root: ascending
         ? AutoMovieEngineVector3.addScaled(down, rise, up)
         : { ...posture.root, y: posture.root.y - sink * drop },
     };
-    const rolled: boolean = t < start + roll;
     return {
       ...posed,
       limbs: {
@@ -154,20 +202,21 @@ export function prepareFlightLandingPart(
       },
     };
   }
-  admitFlightLegKeys(
+  const admitted = admitFlightLegKeys(
     context,
     read,
     leftRoll === undefined && rightRoll === undefined
       ? [start, lowest, end]
       : [...new Set([start, start + roll, lowest, end])].sort((a, b) => a - b),
   );
+  if (!admitted.success) return admitted;
   const name: string = `flightLanding:${start}:${end}`;
   const channels: IAutoMovieMotionHumanPreparedPosture["channels"] = [
     "root",
     "leftLeg",
     "rightLeg",
   ];
-  return prepareHumanPart({
+  const value = prepareHumanPart({
     tracks: [
       {
         type: "posture",
@@ -191,8 +240,9 @@ export function prepareFlightLandingPart(
       kind: "plant",
       start: start / clockEnd,
       end: end / clockEnd,
-      support: { kind: "ground", height: feet[side].height },
+      support: landing.on ?? { kind: "ground", height: feet[side].height },
     })),
     ends: { kind: "standing" },
   });
+  return { success: true, value };
 }

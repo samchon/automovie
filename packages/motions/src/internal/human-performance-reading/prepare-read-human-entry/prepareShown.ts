@@ -1,12 +1,8 @@
-import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+import type { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanComposed,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMoviePoseRig,
 } from "@automovie/interface";
 
 import type { IContinued as IPrepareContinueHumanFrameContinued } from "../../frame-composition/prepare-continue-human-frame/IContinued";
@@ -21,16 +17,9 @@ export function prepareShown(
   action: IAutoMovieMotionHumanComposed["read"],
   posed: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose,
   step: number,
-  rig: IAutoMoviePoseRig,
+  sampled: ReturnType<typeof AutoMovieEngineMotionSampling.prepareSamplePoseVelocity>,
 ): (t: number) => IPrepareContinueHumanFrameContinued {
   const far: number = 2 * step;
-  const sampled: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareSamplePoseVelocity
-  > = AutoMovieEngineMotionSampling.prepareSamplePoseVelocity(
-    AutoMovieEngineKinematics.preparePoseJointCodec(rig),
-    step,
-    "before",
-  );
   return (t: number): IPrepareContinueHumanFrameContinued => {
     const instant: IAutoMovieMotionHumanComposed.IShown = action(
       t,

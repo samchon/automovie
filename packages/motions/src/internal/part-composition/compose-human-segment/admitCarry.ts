@@ -5,13 +5,16 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { HAND } from "./HAND";
 
 /**
@@ -25,12 +28,14 @@ export function admitCarry(
   side: AutoMovieHumanSide,
   carry: Pick<IAutoMovieMotionHumanSegment.ICarry, "frame" | "position">,
   bones: IAutoMovieResolvedBones,
-): void {
+  filmTime?: number,
+): IAutoMovieResult<null, IAutoMovieMotionError> {
   const anchor: IAutoMovieResolvedBone =
     bones[AutoMovieEngineBoneIndex[carry.frame]]!;
+  const hand: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[HAND[side]]]!.worldPosition;
   const miss: number =
     AutoMovieEngineVector3.distance(
-      bones[AutoMovieEngineBoneIndex[HAND[side]]]!.worldPosition,
+      hand,
       AutoMovieEngineVector3.add(
         anchor.worldPosition,
         AutoMovieEngineQuaternion.rotateVector(
@@ -40,7 +45,7 @@ export function admitCarry(
       ),
     ) * 1000;
   if (miss > HUMAN_ARM_TRAJECTORY_TOLERANCE)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "reach",
       axis: "carry",
       value: miss,
@@ -52,5 +57,6 @@ export function admitCarry(
       },
       reason: `the ${side} hand carrying its prop lies ${miss.toFixed(1)} mm off its carried place on the ${carry.frame}, past the ${HUMAN_ARM_TRAJECTORY_TOLERANCE} mm the arm's plan is solved to (MoveIt's PositionConstraint::decide)`,
       fix: "carry the prop where the arm can hold it through the later action, or let a later action take the hand",
-    });
+    }, filmTime, hand);
+  return { success: true, value: null };
 }

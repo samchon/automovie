@@ -1,3 +1,5 @@
+import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 import type { IAutoMoviePlacedContinuityCustodyProps } from "./IAutoMoviePlacedContinuityCustodyProps";
 import type { IAutoMoviePlacedContinuityResultChecked } from "./IAutoMoviePlacedContinuityResultChecked";
@@ -49,8 +51,9 @@ export namespace IAutoMoviePlacedContinuity {
    * Located failures and any measured continuous edge values, or explicit
    * coverage.
    */
-  export type IResult =
-    | IAutoMoviePlacedContinuityResultChecked
-    | IAutoMoviePlacedContinuityResultExcluded
-    | IAutoMoviePlacedContinuityResultUnsupported;
+  export type IResult = IAutoMovieResult<
+    IAutoMoviePlacedContinuityResultChecked | IAutoMoviePlacedContinuityResultExcluded,
+    IAutoMovieConstraintError,
+    IAutoMoviePlacedContinuityResultUnsupported
+  >;
 }

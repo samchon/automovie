@@ -73,11 +73,15 @@ export function prepareWalkLegRise(
     let asked: number = room(pitch);
     if (asked === -Infinity) {
       const unreachable: (degrees: number) => boolean =
-      beyond ?? ((degrees: number): boolean => room(degrees) === -Infinity);
-      if (unreachable(-LEG_RISE_STEEPEST)) return -LEG_RISE_STEEPEST;
-      pitch =
-      boundary?.(-LEG_RISE_STEEPEST, pitch) ??
-      reachBracket(-LEG_RISE_STEEPEST, pitch, unreachable);
+        beyond ?? ((degrees: number): boolean => room(degrees) === -Infinity);
+      // A circular ankle orbit can leave the reach sphere again before
+      // the steepest pitch. Use its certified crossing before inspecting
+      // that endpoint. With no reachable arc the pelvis must settle first.
+      const entry: number | undefined = boundary?.(-LEG_RISE_STEEPEST, pitch);
+      if (entry !== undefined) pitch = entry;
+      else if (unreachable(-LEG_RISE_STEEPEST))
+        return boundary === undefined ? -LEG_RISE_STEEPEST : pitch;
+      else pitch = reachBracket(-LEG_RISE_STEEPEST, pitch, unreachable);
       asked = room(pitch);
     }
     if (asked >= width || pitch <= -LEG_RISE_STEEPEST) return pitch;

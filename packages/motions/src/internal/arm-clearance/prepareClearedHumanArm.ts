@@ -34,6 +34,8 @@ import { prepareHumanArmClearanceRoom } from "./prepareHumanArmClearanceRoom";
  * Parameter side: The arm.
  * Parameter others: Another body's placed colliders in the arm's way; none when
  * absent.
+ * Parameter forearmDepth: Maximum depth of a moving forearm's solid,
+ * metres, when the caller interpolates the cleared keys.
  * Returns: The stage of the room the arm may lack, degrees, which gives the
  * reader of the arm's joint angles, the hand's unchanged, at the pose the arm
  * is read in, the arm's joint angles and what each of the room's readings may
@@ -43,6 +45,7 @@ export function prepareClearedHumanArm(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   others: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
+  forearmDepth?: number,
 ): (
   allowed: number,
 ) => (
@@ -55,6 +58,7 @@ export function prepareClearedHumanArm(
     body,
     side,
     others,
+    forearmDepth,
   );
   const outside: ReturnType<typeof prepareHumanJointRom> =
     prepareHumanJointRom(body);

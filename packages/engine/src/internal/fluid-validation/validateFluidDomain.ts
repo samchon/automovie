@@ -1,10 +1,10 @@
 import type {
+  IAutoMovieConstraintValidation,
   IAutoMovieFluidDomain,
   IAutoMovieFluidDrain,
   IAutoMovieFluidSource,
   IAutoMovieFluidSpray,
   IAutoMovieValidateFluidDomain,
-  IAutoMovieValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -31,7 +31,7 @@ import { window } from "./window";
  */
 export function validateFluidDomain(
   props: IAutoMovieValidateFluidDomain.IProps,
-): IAutoMovieValidation {
+): IAutoMovieConstraintValidation {
   const domain: IAutoMovieFluidDomain = props.domain;
   const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
   const root: string = "$input";

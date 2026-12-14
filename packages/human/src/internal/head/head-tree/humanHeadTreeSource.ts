@@ -5,6 +5,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { humanResultReason } from "../../result/humanResultReason";
 import { humanHeadTreeView } from "./humanHeadTreeView";
 
 /**
@@ -26,6 +27,6 @@ export function humanHeadTreeSource(
   const declaration: IAutoMovieConstructionView = humanHeadTreeView(part);
   const evaluated = AutoMovieEngineConstructionViews.part(declaration);
   if (!evaluated.success)
-    throw new Error(`Head source ${part.name}: ${evaluated.reason}`);
+    throw new Error(`Head source ${part.name}: ${humanResultReason(evaluated)}`);
   return { part: evaluated.value, view: declaration };
 }

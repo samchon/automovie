@@ -7,6 +7,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionClock,
   IAutoMovieMotionClockInstant,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
@@ -16,21 +17,22 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionManner,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
-import { planHumanAction } from "../../action-preparation/planHumanAction";
+import { placeHumanActionResult } from "../../action-preparation/placeHumanActionResult";
 import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
 import { fromClock as humanPhysicsFromClock } from "../../law/human-physics/fromClock";
 import { prepareDuring as humanPhysicsPrepareDuring } from "../../law/human-physics/prepareDuring";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
 import { motionClock } from "../../phase-clock/motionClock";
-import { motionManner } from "../../phase-clock/motionManner";
+import { readMotionManner } from "../../phase-clock/readMotionManner";
 import { prepareHumanFrameLocal } from "../../reference-frames/prepareHumanFrameLocal";
 import { humanBaseStill } from "../../stance-preparation/humanBaseStill";
 import type { IFloorEntryStart } from "../IFloorEntryStart";
@@ -76,28 +78,35 @@ import { resolvePlantedCrawlFoot } from "./resolvePlantedCrawlFoot";
  */
 export function motionHumanCrawl(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrawl.IParams>,
-): IHumanPlan {
+): IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, IHumanPlan | null> {
   const bear: boolean = context.params.kind === "bear";
   const body: IAutoMovieMotionHumanBody = context.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
-  const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole(
-    "count",
-    context.params.count ?? 3,
-  );
-  const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
+  const count = admitHumanNumericRange("count", context.params.count ?? 3, {
+    kind: "range",
+    minimum: 1,
+    maximum: null,
+    whole: true,
+    unit: "",
+  });
+  if (!count.success) return count;
+  const cycles = count.value;
+  const timingManner: ReturnType<typeof readMotionManner> = readMotionManner(
     context,
     context.params.manner,
   );
+  if (!timingManner.success) return timingManner;
+  const modifiers: IAutoMovieMotionManner.IModifiers = timingManner.value;
 
   // Entered on the knees or crouched over the hands, the crawl measures
   // from a stance over the entry's hips and gets down from the entry.
-  const { standing, entered }: IFloorEntryStart = prepareFloorEntryReference(
+  const opening: ReturnType<typeof prepareFloorEntryReference> = prepareFloorEntryReference(
     context,
     "crawl",
     "hips",
-    (): IAutoMovieMotionHumanPosture =>
-      AutoMovieMotionHumanBase.standEntry(context),
   );
+  if (!opening.success) return opening;
+  const { standing, entered }: IFloorEntryStart = opening.value;
   const yaw: number = standing.yaw;
   const measured: IAutoMovieMotionHumanFrame = {
     origin: { ...standing.root, y: 0 },
@@ -303,6 +312,7 @@ export function motionHumanCrawl(
     context.offset,
     clock,
     context.time,
+    context.notice,
   );
   const window: IAutoMovieMotionHumanBalance.Window =
     requested?.by === "hips"
@@ -379,23 +389,35 @@ export function motionHumanCrawl(
     },
   });
 
-  const adjust: IAutoMovieMotionHumanPrimitive["write"] =
-    prepareBearingTrunkBalance(body, window, end, contacts);
+  const adjust: ReturnType<typeof prepareBearingTrunkBalance> | undefined =
+    window?.by === "trunk"
+      ? prepareBearingTrunkBalance(body, window, end, contacts)
+      : undefined;
+  if (adjust?.success === false) return adjust;
   // A crawl ends on the hands and the knees, or crouched over the hands
   // and the feet, and the next act is entered on that base.
-  const crawl = prepareDryKneeSupport(context, {
-    ...composeMotionHumanAction({
+  const composed: ReturnType<typeof composeMotionHumanAction> = withContactWarnings(
+    composeMotionHumanAction({
       base: humanBaseStill(end, standing, contacts),
       clock,
       contact: "down",
       primitives: [
-        window?.by !== "trunk"
+        window === null || adjust === undefined
           ? whole
-          : crawlCorrected(window, whole, adjust, standing),
+          : crawlCorrected(window, whole, adjust.value, standing),
       ],
     }),
-    ...humanPhysicsDeclared(context.params, window),
-    base: { kind: bear ? "crouched" : "kneeling" },
-  });
-  return planHumanAction(crawl, context);
+    adjust,
+  );
+  if (!composed.success) return placeHumanActionResult(composed, context);
+  const crawl: ReturnType<typeof prepareDryKneeSupport> = prepareDryKneeSupport(
+    context,
+    {
+      ...composed.value,
+      ...humanPhysicsDeclared(context.params, window),
+      base: { kind: bear ? "crouched" : "kneeling" },
+    },
+  );
+  if (!crawl.success) return withContactWarnings(crawl, composed);
+  return withContactWarnings(placeHumanActionResult(crawl, context), composed);
 }

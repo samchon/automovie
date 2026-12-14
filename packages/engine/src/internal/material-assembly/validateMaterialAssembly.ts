@@ -1,9 +1,9 @@
 import type {
+  IAutoMovieConstraintValidation,
   IAutoMovieMaterialAssembly,
   IAutoMovieMaterialLayer,
   IAutoMovieMaterialSubstance,
   IAutoMovieValidateMaterialAssembly,
-  IAutoMovieValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -32,7 +32,7 @@ const EXPOSURES: readonly IAutoMovieMaterialAssembly["faces"]["first"][] = [
 
 export function validateMaterialAssembly(
   props: IAutoMovieValidateMaterialAssembly.IProps,
-): IAutoMovieValidation {
+): IAutoMovieConstraintValidation {
   const assembly: IAutoMovieMaterialAssembly = props.assembly;
   const collector: IAutoMovieViolationCollector =
     new AutoMovieEngineViolationCollector();

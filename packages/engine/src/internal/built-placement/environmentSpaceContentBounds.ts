@@ -1,5 +1,8 @@
 import type {
   IAutoMovieBuiltEnvironment,
+  IAutoMovieConstraintError,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
@@ -10,6 +13,7 @@ import {
 export function environmentSpaceContentBounds(
   environment: IAutoMovieBuiltEnvironment,
   spaceId: string,
-): IAutoMovieSubjectBox | null {
-  return environmentSpacesContentBounds(environment, [spaceId]).get(spaceId) ?? null;
+): IAutoMovieResult<IAutoMovieSubjectBox | null, IAutoMovieConstraintError | IAutoMovieGeometryError> {
+  const bounds = environmentSpacesContentBounds(environment, [spaceId]);
+  return { ...bounds, value: bounds.value.get(spaceId) ?? null };
 }

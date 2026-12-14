@@ -16,7 +16,6 @@ import type {
 import { prepareHumanCollidersDistance } from "../collider-distance/prepareHumanCollidersDistance";
 import { prepareBone as humanHandPrepareBone } from "../hand-placement/human-hand/prepareBone";
 import { listResolvedBones } from "../prop-interception/listResolvedBones";
-import { humanTouchEffectorAdmit } from "./prepare-human-touch-effector-pad/humanTouchEffectorAdmit";
 import { prepareHumanTouchEffectorLocal } from "./prepareHumanTouchEffectorLocal";
 
 /**
@@ -26,8 +25,7 @@ import { prepareHumanTouchEffectorLocal } from "./prepareHumanTouchEffectorLocal
  * Parameter body: The body.
  * Parameter side: The hand.
  * Returns: The reader of an effector's metres, not negative.
- * When the effector's shape does not admit its contact
- * (`admit`).
+ * The action admits the effector's hand shape before fitting its arm.
  */
 export function prepareHumanTouchEffectorPad(
   body: IAutoMovieMotionHumanBody,
@@ -44,8 +42,9 @@ export function prepareHumanTouchEffectorPad(
   const distanceOf: ReturnType<typeof prepareHumanCollidersDistance> =
     prepareHumanCollidersDistance(body);
   return (effector: IAutoMovieMotionHumanTouchEffector.IEffector): number => {
-    humanTouchEffectorAdmit(effector);
-    if (effector.tool !== undefined) return 0;
+    // A wrist goal names the hand-bone origin. It has no skin offset,
+    // just as a tool goal names its tip independently of the palm.
+    if (effector.tool !== undefined || effector.surface === "wrist") return 0;
     const own: AutoMovieHumanoidBone = boneOf(effector.surface);
     const rest: IAutoMovieVector3 | undefined =
       body.rest[AutoMovieEngineBoneIndex[own]];
@@ -70,7 +69,7 @@ export function prepareHumanTouchEffectorPad(
     ]);
     const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       body.rest[hand]!,
-      localOf(effector).point,
+      localOf(effector).value.point,
     );
     return Math.max(0, -distanceOf(bones)(at).distance);
   };

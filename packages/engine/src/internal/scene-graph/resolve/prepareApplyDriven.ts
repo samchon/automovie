@@ -1,11 +1,15 @@
 import {
   IAutoMovieChannel,
   IAutoMovieDrivenDriver,
+  type IAutoMovieConstraintError,
   type IAutoMovieSampledChannel,
 } from "@automovie/interface";
 
 import { channelKey } from "./channelKey";
-import { prepareEvaluateDrivenCurve } from "./prepareEvaluateDrivenCurve";
+import {
+  drivenCurveFindings,
+  prepareEvaluateDrivenCurve,
+} from "./prepareEvaluateDrivenCurve";
 import { setChannel } from "./setChannel";
 
 export function prepareApplyDriven(
@@ -24,6 +28,23 @@ export function prepareApplyDriven(
       : readDrivenSourceValue(src.value);
     setChannel(sampled, output, d.output, [evaluate(source)]);
   };
+}
+
+/** Validate a driven descriptor at its authored profile address. */
+export function drivenDriverFindings(
+  driver: IAutoMovieDrivenDriver,
+  path: string,
+): IAutoMovieConstraintError[] {
+  const errors: IAutoMovieConstraintError[] = [];
+  const output = drivenOutputFinding(driver.output, `${path}.output`);
+  if (output !== null) errors.push(output);
+  if (driver.curve !== null && driver.curve !== undefined)
+    errors.push(...drivenCurveFindings(driver.curve, `${path}.curve`));
+  else {
+    if (driver.inRange === undefined) errors.push(missingDrivenRange(`${path}.inRange`));
+    if (driver.outRange === undefined) errors.push(missingDrivenRange(`${path}.outRange`));
+  }
+  return errors;
 }
 
 /**
@@ -45,22 +66,53 @@ function validateDrivenOutputChannel(
   key: string,
   sampled: Map<string, IAutoMovieSampledChannel>,
 ): void {
+  const finding = drivenOutputFinding(output, "$input.output");
+  if (finding !== null) throw new Error(finding.reason);
   if (output.kind === "node") {
-    if (output.path !== "weights")
-      throw new Error(
-        `driven driver output must be a scalar channel, but addressed node "${output.node}" ${output.path}; a width-1 write into a TRS channel would NaN-poison the composed world matrices`,
-      );
     const existing: IAutoMovieSampledChannel | undefined = sampled.get(key);
     if (existing !== undefined && existing.value.length !== 1)
       throw new Error(
         `driven driver output "node:${output.node}:weights" must stay scalar-width, but the sampled weights carry ${existing.value.length} morph targets: a scalar write would silently narrow them`,
       );
-    return;
   }
-  if (output.valueType !== "scalar")
-    throw new Error(
-      `driven driver output must be a scalar channel, but pointer "${output.pointer}" has valueType "${output.valueType}"`,
-    );
+}
+
+function drivenOutputFinding(
+  output: IAutoMovieChannel,
+  path: string,
+): IAutoMovieConstraintError | null {
+  const reason: string | null = output.kind === "node"
+    ? output.path === "weights"
+      ? null
+      : `driven driver output must be a scalar channel, but addressed node "${output.node}" ${output.path}; a width-1 write into a TRS channel would NaN-poison the composed world matrices`
+    : output.valueType === "scalar"
+      ? null
+      : `driven driver output must be a scalar channel, but pointer "${output.pointer}" has valueType "${output.valueType}"`;
+  return reason === null
+    ? null
+    : {
+        domain: "constraint",
+        kind: "type",
+        severity: "error",
+        path,
+        value: output,
+        expected: "An output channel carrying one scalar.",
+        reason,
+        fix: "Wire the driver to scalar weights or a scalar pointer.",
+      };
+}
+
+function missingDrivenRange(path: string): IAutoMovieConstraintError {
+  return {
+    domain: "constraint",
+    kind: "type",
+    severity: "error",
+    path,
+    value: undefined,
+    expected: "A declared pair of range endpoints.",
+    reason: "driven driver without a curve requires inRange and outRange",
+    fix: "Supply both remap ranges or use a curve.",
+  };
 }
 
 function readDrivenSourceValue(value: number[]): number {
@@ -82,7 +134,7 @@ function prepareRemapDriven(
   if (inRange === undefined || outRange === undefined)
     return (): never => {
     throw new Error(
-      "driven driver without a curve requires inRange and outRange",
+      missingDrivenRange(inRange === undefined ? "$input.inRange" : "$input.outRange").reason,
     );
   };
   const start = inRange.from;

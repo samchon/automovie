@@ -10,6 +10,7 @@ export function fixedPhaseLengths(lengths: readonly IPhaseTimingAxis[]): string[
     .filter(
       (axis: IPhaseTimingAxis): boolean =>
         typeof axis.length === "object" &&
+        axis.length !== null &&
         (axis.length.type === "cycle" ||
           axis.length.type === "at" ||
           axis.length.type === "action-tempo"),

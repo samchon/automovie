@@ -1,6 +1,8 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/AutoMovieArchetypeQuadrupedLead";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { emitQuadrupedLeadPlan } from "./emitQuadrupedLeadPlan";
 import { prepareQuadrupedLeadPlan } from "./prepareQuadrupedLeadPlan";
 
@@ -14,10 +16,11 @@ export function layQuadrupedLeadArchetype<Id extends string, Dimension extends s
   id: Id,
   tack: AutoMovieArchetypeQuadrupedLead.IParams,
   archetype: string,
-): void {
-  emitQuadrupedLeadPlan(
-    prepareQuadrupedLeadPlan(rig, tack, archetype),
-    builder,
-    id,
-  );
+): AutoMovieArchetype.IAdmission<undefined> {
+  const prepared: ReturnType<typeof prepareQuadrupedLeadPlan> =
+    prepareQuadrupedLeadPlan(rig, tack, archetype);
+  if (!prepared.success)
+    return { ...refusedArchetypeConstruction(prepared.errors), warnings: prepared.warnings };
+  emitQuadrupedLeadPlan(prepared.value, builder, id);
+  return { ...prepared, value: undefined };
 }

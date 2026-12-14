@@ -32,29 +32,48 @@ export function prepareSupportPinFloor(
   body: IAutoMovieMotionHumanBody,
   contact: IAutoMovieMotionHumanSupport.IContact,
   at: IAutoMovieVector3 | null,
+  form: ReturnType<typeof prepareSupportContactForm> = prepareSupportContactForm(
+    body,
+    false,
+  ),
+  minima: (bones: IAutoMovieResolvedBones) => number[] = prepareHumanColliderMinima(
+    body,
+  ),
+  posedByBone?: Map<
+    AutoMovieHumanoidBone,
+    (
+      posture: IAutoMovieMotionHumanPosture,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
+    ) => IAutoMovieResolvedBones
+  >,
 ): (
   posture: IAutoMovieMotionHumanPosture,
   projection: IAutoMovieMotionHumanPosture.Projection,
 ) => ISupportPinFloor {
   const target: IAutoMovieMotionHumanBodyFitTypes.ITarget =
-    prepareSupportContactForm(body, false)(contact)(at).target;
+    form(contact)(at).target;
   const index: number = AutoMovieEngineBoneIndex[target.bone];
-  const requested: readonly AutoMovieHumanoidBone[] = [
-    ...body.colliders.bones,
-    target.bone,
-  ];
-  const posed: (
-    posture: IAutoMovieMotionHumanPosture,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
-  ) => IAutoMovieResolvedBones = prepareStrikingTrunkBones(body, requested);
-  const minima: (bones: IAutoMovieResolvedBones) => number[] =
-    prepareHumanColliderMinima(body);
+  let posed:
+    | ((
+        posture: IAutoMovieMotionHumanPosture,
+        projection?: IAutoMovieMotionHumanPosture.Projection,
+      ) => IAutoMovieResolvedBones)
+    | undefined = posedByBone?.get(target.bone);
+  if (posed === undefined) {
+    const requested: readonly AutoMovieHumanoidBone[] = [
+      ...body.colliders.bones,
+      target.bone,
+    ];
+    posed = prepareStrikingTrunkBones(body, requested);
+    posedByBone?.set(target.bone, posed);
+  }
+  const readBones = posed;
   const offset: IAutoMovieVector3 = target.point ?? { x: 0, y: 0, z: 0 };
   return (
     posture: IAutoMovieMotionHumanPosture,
     projection: IAutoMovieMotionHumanPosture.Projection,
   ): ISupportPinFloor => {
-    const bones: IAutoMovieResolvedBones = posed(
+    const bones: IAutoMovieResolvedBones = readBones(
       {
         ...posture,
         root: { ...posture.root, y: 0 },

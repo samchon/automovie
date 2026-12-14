@@ -10,6 +10,8 @@ import type { HumanReachTrajectoryRead } from "../HumanReachTrajectoryRead";
 export interface IKeptReach {
   end: number;
   goal: HumanReachTrajectoryRead;
+  /** The complete goal is independent of time at a fixed posture. */
+  fixedGoal?: true;
   keep: IAutoMovieMotionHumanReach.IKeep;
   on?: AutoMovieHumanoidBone;
   rise?: (ratio: number) => number;

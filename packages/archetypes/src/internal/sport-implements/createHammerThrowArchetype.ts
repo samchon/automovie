@@ -1,10 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeHammerThrow } from "../../sport/AutoMovieArchetypeHammerThrow";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { HAMMER_THROW_BANDS } from "./HAMMER_THROW_BANDS";
 import { HAMMER_THROW_HANDLE } from "./HAMMER_THROW_HANDLE";
 import { HAMMER_THROW_HANDLE_WIDTH } from "./HAMMER_THROW_HANDLE_WIDTH";
@@ -18,20 +21,25 @@ import { HAMMER_THROW_WIRE } from "./HAMMER_THROW_WIRE";
 export function createHammerThrowArchetype(
   params: AutoMovieArchetypeHammerThrow.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeHammerThrow.Affordance,
   AutoMovieArchetypeHammerThrow.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHammerThrow.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHammerThrow.Dimension>(
       "hammerThrow",
       HAMMER_THROW_UNITS,
       seed,
       params,
+      errors,
     );
   const kind: AutoMovieArchetypeHammerThrow.Kind = params.kind;
+  if (!Object.hasOwn(HAMMER_THROW_BANDS, kind))
+    return refuseArchetypeVariant(draw.archetype, "kind", kind, HAMMER_THROW_BANDS);
   const d: Record<AutoMovieArchetypeHammerThrow.Dimension, number> =
     draw.dimensions(HAMMER_THROW_BANDS[kind]);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeHammerThrow.Affordance,
     AutoMovieArchetypeHammerThrow.Dimension
@@ -86,5 +94,5 @@ export function createHammerThrowArchetype(
     ),
     extent: null,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

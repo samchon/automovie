@@ -1,10 +1,9 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanDrinkingArm,
-  IAutoMovieMotionHumanRefusal,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { HUMAN_TOUCH_ARM_REFERENCE_MARGIN } from "../HUMAN_TOUCH_ARM_REFERENCE_MARGIN";
 import { HUMAN_DRINKING_ARM_ABDUCTION } from "./HUMAN_DRINKING_ARM_ABDUCTION";
 import { HUMAN_DRINKING_ARM_FLEXION } from "./HUMAN_DRINKING_ARM_FLEXION";
@@ -21,8 +20,8 @@ export function humanDrinkingArmRefused(
   side: AutoMovieHumanSide,
   sought: string,
   closest: IAutoMovieMotionHumanDrinkingArm.INearest | undefined,
-): IAutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+): ReturnType<typeof refuseHumanMotion> {
+  return refuseHumanMotion({
     kind: "reach",
     axis: "facing",
     value: side,

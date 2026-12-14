@@ -1,15 +1,17 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBendLower,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBalanceSupport } from "../balance-reading/prepareHumanBalanceSupport";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { SupportOffset as HumanPhysicsSupportOffset } from "../law/human-physics/SupportOffset";
 import { prepare as humanPhysicsPrepare } from "../law/human-physics/prepare";
 import { prepareSupportOffset } from "../law/human-physics/prepareSupportOffset";
@@ -42,7 +44,7 @@ export function prepareBendLowerSolve(
   wristAt?: BendLowerWristAt,
   lateral?: number,
   instant?: IBendLowerSolveInstant,
-) => IAutoMovieMotionHumanBendLower.ISolved {
+) => IAutoMovieResult<IAutoMovieMotionHumanBendLower.ISolved, IAutoMovieMotionError, null> {
   const pitch: ReturnType<typeof prepareBendLowerPitch> =
     prepareBendLowerPitch(body, side, strategy);
   const back: number =
@@ -61,10 +63,19 @@ export function prepareBendLowerSolve(
     wristAt?: BendLowerWristAt,
     lateral: number = 0,
     instant?: IBendLowerSolveInstant,
-  ): IAutoMovieMotionHumanBendLower.ISolved => {
+  ): IAutoMovieResult<IAutoMovieMotionHumanBendLower.ISolved, IAutoMovieMotionError, null> => {
     let lean: number = back;
-    let deg: number = pitch(upright, target, lean, reach, wristAt, lateral);
-    if (balance === undefined) return { strategy, lean, pitch: deg };
+    const first: ReturnType<typeof pitch> = pitch(
+      upright,
+      target,
+      lean,
+      reach,
+      wristAt,
+      lateral,
+    );
+    if (!first.success) return first;
+    const deg: number = first.value;
+    if (balance === undefined) return { success: true, value: { strategy, lean, pitch: deg } };
     const window: IAutoMovieMotionHumanBalance.Window = humanPhysicsPrepare(
       { balance },
       {},
@@ -73,9 +84,9 @@ export function prepareBendLowerSolve(
       instant?.instant,
     );
     const weight: number = prepareWeightAt(window)(instant?.seconds ?? 0);
-    if (window === null || weight === 0) return { strategy, lean, pitch: deg };
+    if (window === null || weight === 0) return { success: true, value: { strategy, lean, pitch: deg } };
     if (window.by !== "hips")
-      throw new AutoMovieMotionHumanRefusal({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: "balance.by",
         value: window.by,
@@ -98,8 +109,17 @@ export function prepareBendLowerSolve(
     );
     if (sine !== 0 && shift !== null && shift !== 0) {
       lean -= (weight * shift) / sine;
-      deg = pitch(upright, target, lean, reach, wristAt, lateral);
+      const shifted: ReturnType<typeof pitch> = pitch(
+        upright,
+        target,
+        lean,
+        reach,
+        wristAt,
+        lateral,
+      );
+      if (!shifted.success) return shifted;
+      return { success: true, value: { strategy, lean, pitch: shifted.value } };
     }
-    return { strategy, lean, pitch: deg };
+    return { success: true, value: { strategy, lean, pitch: deg } };
   };
 }

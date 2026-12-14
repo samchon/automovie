@@ -1,15 +1,17 @@
-import assert from "node:assert/strict";
-import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSegment,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -30,16 +32,16 @@ describe("prepareReadAuthoredHumanDisplay", () => {
     const body = await humanFixtureBody("m-average");
     const stand: IAutoMovieMotionHumanPlaying = {
       name: "stand",
-      params: {},
+      params: { sway: 0 },
       template(context: IAutoMovieMotionHumanActionContext) {
-        const phases = AutoMovieMotionHumanPhases.sequence(context, {
+        const phases: IAutoMovieMotionHumanPhases<"start" | "end" | "held"> = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult(context, {
           phases: [{ name: "held", length: 2, fixed: true, event: false }],
-        });
-        return AutoMovieMotionHumanAuthoring.prepare(context, {
+        }));
+        return requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
           phases,
           base: AutoMovieMotionHumanBase.entered(context, { phases }),
           parts: [],
-        });
+        }));
       },
     };
     const state = new HumanPerformanceState({
@@ -70,9 +72,10 @@ describe("prepareReadAuthoredHumanDisplay", () => {
     const expected: IAutoMoviePose = reference(0.5).pose;
     reads = 0;
 
-    // Preparation evaluates the certified held opening once.
+    // Preparation evaluates the certified held opening once through the direct
+    // frame path, running zero composed reads during prepare or playback.
     const pose = prepareReadSettledHumanPose(person);
-    assert.equal(reads, 1);
+    assert.equal(reads, 0);
 
     // Forward, reverse, shuffled and post-end held reads trigger zero evaluations.
     const heldInstants: readonly number[] = [
@@ -82,7 +85,7 @@ describe("prepareReadAuthoredHumanDisplay", () => {
       const sample: IAutoMoviePose = pose(time);
       assert.deepEqual(sample, expected);
     }
-    assert.equal(reads, 1);
+    assert.equal(reads, 0);
 
     // Caller mutation on one returned pose never leaks into subsequent reads.
     const first: IAutoMoviePose = pose(0.5);
@@ -90,14 +93,14 @@ describe("prepareReadAuthoredHumanDisplay", () => {
     if (first.joints[0] !== undefined) first.joints[0].flexion = 999;
     first.joints.push({ bone: "hips", flexion: 999, abduction: null, twist: null });
     assert.deepEqual(pose(0.5), expected);
-    assert.equal(reads, 1);
+    assert.equal(reads, 0);
   });
 
   test("prepares a moving action's post-end held bones once while keeping moving seconds live", async () => {
     const body = await humanFixtureBody("m-average");
     const slide: IAutoMovieMotionHumanPlaying = {
       name: "slide",
-      params: {},
+      params: { sway: 0 },
       template(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared {
         const end: number = 1;
         const { translation, rotation } = context.entry.pose.root!;

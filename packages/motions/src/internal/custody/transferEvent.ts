@@ -1,24 +1,29 @@
-import type { IAutoMovieMotionEvent } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Reuse a named phase event only when it records this exact transfer. */
 export function transferEvent(
   events: readonly IAutoMovieMotionEvent[],
   name: "taken" | "released",
   time: number,
-): readonly IAutoMovieMotionEvent[] {
+  filmTime?: number,
+): IAutoMovieResult<readonly IAutoMovieMotionEvent[], IAutoMovieMotionError, null> {
   const event: IAutoMovieMotionEvent | undefined = events.find(
     (event: IAutoMovieMotionEvent): boolean => event.name === name,
   );
-  if (event === undefined) return [{ name, time }];
+  if (event === undefined) return { success: true, value: [{ name, time }] };
   if (Math.abs(event.time - time) > 1e-9)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "time",
       value: time,
       reason: `the "${name}" event is at ${event.time} s and custody changes at ${time} s`,
       fix: "align the event and the transfer instant",
-    });
-  return [];
+    }, filmTime);
+  return { success: true, value: [] };
 }

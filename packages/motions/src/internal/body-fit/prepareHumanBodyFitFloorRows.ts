@@ -5,7 +5,7 @@ import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
 import {
   prepareHeight,
 } from "./prepare-human-body-fit-floor-rows/prepareHeight";
-import { prepareHumanBodyFitRowsLow } from "./prepareHumanBodyFitRowsLow";
+import type { prepareHumanBodyFitRowsLow } from "./prepareHumanBodyFitRowsLow";
 
 /**
  * Build clearance rows for the supplied support candidates.
@@ -13,14 +13,12 @@ import { prepareHumanBodyFitRowsLow } from "./prepareHumanBodyFitRowsLow";
  * Each candidate keeps its own height and derivative in the fit.
  */
 export function prepareHumanBodyFitFloorRows(
-  fixed: Pick<IHumanBodyFitRowsStep, "units" | "index">,
+  index: readonly number[],
+  low: ReturnType<typeof prepareHumanBodyFitRowsLow>,
 ): (
   step: Pick<IHumanBodyFitRowsStep, "at" | "motions" | "price">,
   rowed: readonly number[],
 ) => IHumanBodyFitRowsRead[] {
-  const all: readonly number[] = fixed.index;
-  const low: ReturnType<typeof prepareHumanBodyFitRowsLow> =
-    prepareHumanBodyFitRowsLow(fixed);
   return (
     step: Pick<IHumanBodyFitRowsStep, "at" | "motions" | "price">,
     rowed: readonly number[],
@@ -30,7 +28,7 @@ export function prepareHumanBodyFitFloorRows(
       (s: number): IHumanBodyFitRowsRead => ({
         row: {
           key: `low:${s}`,
-          index: all,
+          index,
           coef: low(step, s),
           l: (-step.at.heights[s]! - HUMAN_BODY_FIT_BAND) * HUMAN_BODY_FIT_MM,
           u: Infinity,

@@ -1,4 +1,9 @@
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** A parameter refusal of a hand sequence. */
 export function sequenceRefusal(
@@ -6,12 +11,16 @@ export function sequenceRefusal(
   value: unknown,
   reason: string,
   fix: string,
-): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind: "parameter",
-    axis,
-    value,
-    reason,
-    fix,
-  });
+  filmTime: number,
+): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  return refuseHumanMotion(
+    {
+      kind: "parameter",
+      axis,
+      value,
+      reason,
+      fix,
+    },
+    filmTime,
+  );
 }

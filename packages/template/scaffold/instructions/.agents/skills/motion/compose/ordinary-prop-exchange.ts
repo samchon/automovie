@@ -1,14 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
   IAutoMovieProductionCheck,
@@ -60,21 +58,26 @@ interface ICartonHold {
 /** Hold the entered stance while the left hand carries the carton. */
 function standWithCarton(
   context: IAutoMovieMotionHumanActionContext<ICartonHold>,
-): IAutoMovieMotionHumanPrepared {
-  AutoMovieMotionHumanEntry.base(context, ["standing"]);
-  AutoMovieMotionHumanEntry.held(context, {
-    prop: propId,
-    side: "left",
-    axis: "hand",
-  });
-  const phases: IAutoMovieMotionHumanPhases<"start" | "hold" | "end"> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  const standing: ReturnType<typeof AutoMovieMotionHumanEntry.base> =
+    AutoMovieMotionHumanEntry.base(context, ["standing"]);
+  if (!standing.success) return standing;
+  const held: ReturnType<typeof AutoMovieMotionHumanEntry.held> =
+    AutoMovieMotionHumanEntry.held(context, {
+      prop: propId,
+      side: "left",
+      axis: "hand",
+    });
+  if (!held.success) return held;
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"hold">> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         { name: "hold", length: context.params.hold, fixed: true, event: false },
       ],
     });
-  const base: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.entered(context, { phases });
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<"start" | "hold" | "end"> = clock.value;
+  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [];
   if (context.params.stageElbow === true) {
     const entered: IAutoMovieMotionHumanPosture = context.entry.posture;
     const [flexion, abduction, twist] = entered.joints.leftUpperArm!;
@@ -82,51 +85,37 @@ function standWithCarton(
       ...entered,
       // Give the flexed forearm room beside the waist before the set-down.
       // The ten-degree shoulder opening is a blocking choice in clinical axes.
-      joints: { leftUpperArm: [flexion, abduction + 10, twist] },
+      // The entered base leaves the whole holding arm to custody. Keep its
+      // elbow and wrist angles when keying the shoulder.
+      joints: {
+        leftUpperArm: [flexion, abduction + 10, twist],
+        leftLowerArm: entered.joints.leftLowerArm!,
+        leftHand: entered.joints.leftHand!,
+      },
       limbs: {},
     };
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: {
-        ...base,
-        tracks: base.tracks.filter(
-          (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
-            track.type !== "joint" || track.bone !== "leftUpperArm",
-        ),
-      },
-      parts: [
-        AutoMovieMotionHumanPose.keys(context, {
-          phases,
-          channels: ["leftArm"],
-          keys: [
-            { time: "start", posture: staged },
-            { time: "end", posture: staged },
-          ],
-        }),
-        AutoMovieMotionHumanCustody.carry(context, {
-          phases,
-          prop: propId,
-          sides: ["left"],
-          start: "start",
-          end: "end",
-        }),
-      ],
-    });
+    parts.push(
+      AutoMovieMotionHumanPose.keys(context, {
+        phases,
+        channels: ["leftArm"],
+        keys: [
+          { time: "start", posture: staged },
+          { time: "end", posture: staged },
+        ],
+      }),
+      AutoMovieMotionHumanCustody.prepareCarry(context, {
+        phases,
+        prop: propId,
+        sides: [held.value],
+        start: "start",
+        end: "end",
+      }),
+    );
   }
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
-    base: {
-      ...base,
-      // Custody supplies this arm and its closed digits throughout the hold.
-      tracks: base.tracks.filter(
-        (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
-          track.type !== "joint" ||
-          !/^left(?:UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/u.test(
-            track.bone,
-          ),
-      ),
-    },
-    parts: [],
+    base: { ...clock, value: AutoMovieMotionHumanBase.entered(context, { phases }) },
+    parts,
   });
 }
 
@@ -197,9 +186,11 @@ export function exchangeFilm(
   return { durationSeconds: duration, fps, create: () => mount(prepare()) };
 }
 
-/** Refuse an independent setup without preparing the exchange again. */
-export function prepareIndependentSetup(body: IAutoMovieMotionHumanBody): void {
-  new AutoMovieMotionHumanPerformance({
+/** Return the independent setup's refusal without preparing the exchange again. */
+export function prepareIndependentSetup(
+  body: IAutoMovieMotionHumanBody,
+): ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> {
+  return AutoMovieMotionHumanPerformance.prepare({
     seed: "independent-setup",
     performers: [{
       subject: "extra",
@@ -233,10 +224,17 @@ export function transferWitness(performance: AutoMovieMotionHumanPerformance): I
   const pickup = performance.segments(receiverId).find(({ id }) => id === "take");
   if (setDown === undefined || pickup === undefined) missing("set-down or take occurrence");
 
-  const placed = performance.time({ type: "reference", of: setDown.id, event: "placed" });
-  const released = performance.time({ type: "reference", of: setDown.id, event: "release" });
-  const closed = performance.time({ type: "reference", of: pickup.id, event: "gripClosed" });
-  const lifted = performance.time({ type: "reference", of: pickup.id, event: "lifted" });
+  function played(of: string, event: string): number {
+    const instant: ReturnType<typeof performance.time> =
+      performance.time({ type: "reference", of, event });
+    if (!instant.success)
+      throw new Error(`Missing ${subject} witness: ${of}.${event}.`, { cause: instant.errors });
+    return instant.value;
+  }
+  const placed: number = played(setDown.id, "placed");
+  const released: number = played(setDown.id, "release");
+  const closed: number = played(pickup.id, "gripClosed");
+  const lifted: number = played(pickup.id, "lifted");
   if (!(placed < released && released < closed && closed < lifted && lifted <= pickup.end && pickup.end < duration))
     missing("played release, receiving grip and lift in order");
 

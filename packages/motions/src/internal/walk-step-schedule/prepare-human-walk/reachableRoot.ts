@@ -136,6 +136,9 @@ export function reachableRoot(
       end,
       requiredTimes: [
         ...root.position.times,
+        // The ankle can reach its extension limit between bearing changes.
+        // Constrain the pelvis at the same knots that define its path.
+        ...feet.flatMap(({ position }: IHumanWalkFootTracks): number[] => [...position.times]),
         ...feet.flatMap(
           ({ bearing }: IHumanWalkFootTracks): number[] =>
             bearing.flatMap(

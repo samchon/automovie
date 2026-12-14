@@ -1,13 +1,15 @@
 import {
   AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftFrame,
   AutoMovieEngineLoftParameter,
   AutoMovieEngineSolidVector,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieHumanNeckSurface,
   IAutoMovieLoftChain,
-  IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_NECK_SURFACE_SAMPLING_PHASES } from "./HUMAN_NECK_SURFACE_SAMPLING_PHASES";
@@ -29,16 +31,28 @@ export function humanNeckSurfaceSamplingSection(
   requestedHeight: number,
   phases: readonly number[],
   scale: number,
-): IAutoMovieHumanNeckSurface.ISection {
-  const points: AutoMovieVector3Tuple[] = AutoMovieEngineLoftChain.ring(
-    chain,
-    station,
-    phases,
-  );
-  const dense: AutoMovieVector3Tuple[] = AutoMovieEngineLoftChain.ring(
-    chain,
-    station,
-    HUMAN_NECK_SURFACE_SAMPLING_PHASES,
+  placement: ReturnType<typeof AutoMovieEngineLoftChain.placement> =
+    AutoMovieEngineLoftChain.placement(chain, station),
+): IAutoMovieResult<IAutoMovieHumanNeckSurface.ISection, IAutoMovieGeometryError, null> {
+  if (!placement.success) return placement;
+  const { frame, axis }: typeof placement.value = placement.value;
+  // An emitted phase may also measure the perimeter. Observe it just once.
+  const unique: number[] = [
+    ...new Set([...phases, ...HUMAN_NECK_SURFACE_SAMPLING_PHASES]),
+  ];
+  const sampled: ReturnType<typeof AutoMovieEngineLoftChain.ring> =
+    AutoMovieEngineLoftChain.ring(chain, station, unique);
+  const warnings: IAutoMovieGeometryError[] = [
+    ...(placement.warnings ?? []),
+    ...(sampled.warnings ?? []),
+  ];
+  if (!sampled.success) return { ...sampled, warnings };
+  const byPhase: Map<number, AutoMovieVector3Tuple> = new Map();
+  for (const [index, phase] of unique.entries()) byPhase.set(phase, sampled.value[index]!);
+  const points: AutoMovieVector3Tuple[] =
+    phases.map((phase: number): AutoMovieVector3Tuple => byPhase.get(phase)!);
+  const dense: AutoMovieVector3Tuple[] = HUMAN_NECK_SURFACE_SAMPLING_PHASES.map(
+    (phase: number): AutoMovieVector3Tuple => byPhase.get(phase)!,
   );
   let circumference: number = 0;
   let minX: number = Infinity;
@@ -58,18 +72,11 @@ export function humanNeckSurfaceSamplingSection(
     minZ = Math.min(minZ, point[2]);
     maxZ = Math.max(maxZ, point[2]);
   }
-  const frame: IAutoMovieLoftSectionFrame = AutoMovieEngineLoftChain.frame(
-    chain,
-    station,
-  );
-  return {
+  const value: IAutoMovieHumanNeckSurface.ISection = {
     chain: chain.name,
     stationMm: station,
     requestedHeight: requestedHeight * scale,
-    centre: AutoMovieEngineSolidVector.scale(
-      AutoMovieEngineLoftChain.axis(chain, station),
-      scale,
-    ),
+    centre: AutoMovieEngineSolidVector.scale(axis, scale),
     frame: {
       origin: AutoMovieEngineSolidVector.scale(frame.origin, scale),
       u: [...frame.u],
@@ -81,10 +88,13 @@ export function humanNeckSurfaceSamplingSection(
     sourcePhases: [...phases],
     displayCoordinates: AutoMovieEngineLoftParameter.phases(
       "arclength",
-      AutoMovieEngineLoftChain.local(chain, station, points),
+      points.map((point: AutoMovieVector3Tuple): [number, number] =>
+        AutoMovieEngineLoftFrame.local(frame, point),
+      ),
     ),
     circumference: circumference * scale,
     breadth: (maxZ - minZ) * scale,
     depth: (maxX - minX) * scale,
   };
+  return { success: true, value, warnings };
 }

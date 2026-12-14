@@ -71,8 +71,32 @@ function buildArmPairs(
     (mine[k] ? arm : rest)[k] = {
       probes: part.probes,
       centre: part.centre,
+      radius: part.radius,
       shapes: prepareMotionHumanAuditShapes(part.shapes),
     };
+  }
+  function packActiveProbes(
+    probes: readonly IAutoMovieMotionHumanAuditTangleModel.IPart["probes"][number][],
+    baseline: Float64Array,
+  ): Float64Array {
+    let active: number = 0;
+    for (let k: number = 0; k < probes.length; ++k) {
+      const base: number = baseline[k]!;
+      if (base !== Infinity) ++active;
+    }
+    const packed: Float64Array = new Float64Array(active * 4);
+    let idx: number = 0;
+    for (let k: number = 0; k < probes.length; ++k) {
+      const base: number = baseline[k]!;
+      if (base === Infinity) continue;
+      const probe = probes[k]!;
+      packed[idx] = probe.x;
+      packed[idx + 1] = probe.y;
+      packed[idx + 2] = probe.z;
+      packed[idx + 3] = base;
+      idx += 4;
+    }
+    return packed;
   }
   const out: IArmPair[] = [];
   for (let i: number = 0; i < arm.length; i++) {
@@ -85,6 +109,10 @@ function buildArmPairs(
       if (b === undefined || relatedRow[j]!) continue;
       const reach: number = radiusA + m.parts[j]!.radius;
       const squared: number = reach * reach;
+      const overBaseline: Float64Array =
+        autoMovieMotionHumanAuditTangleModelReference(m, i, j);
+      const underBaseline: Float64Array =
+        autoMovieMotionHumanAuditTangleModelReference(m, j, i);
       out.push({
         i,
         j,
@@ -97,8 +125,10 @@ function buildArmPairs(
             : Infinity,
         mine: a,
         theirs: b,
-        overBaseline: autoMovieMotionHumanAuditTangleModelReference(m, i, j),
-        underBaseline: autoMovieMotionHumanAuditTangleModelReference(m, j, i),
+        overBaseline,
+        underBaseline,
+        overPacked: packActiveProbes(a.probes, overBaseline),
+        underPacked: packActiveProbes(b.probes, underBaseline),
       });
     }
   }

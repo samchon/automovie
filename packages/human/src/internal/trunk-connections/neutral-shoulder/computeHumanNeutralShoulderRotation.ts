@@ -18,6 +18,7 @@ import { humanSegmentFrameMultiplyVector } from "../../kinematics/segment-frame/
 import { humanSegmentFrameToLocal } from "../../kinematics/segment-frame/humanSegmentFrameToLocal";
 import { humanSegmentFrameToLocalDirection } from "../../kinematics/segment-frame/humanSegmentFrameToLocalDirection";
 import { humanSegmentFrameTranspose } from "../../kinematics/segment-frame/humanSegmentFrameTranspose";
+import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import type { IHumanClearanceSample } from "./IHumanClearanceSample";
 import type { IHumanNeutralShoulderAssembly } from "./IHumanNeutralShoulderAssembly";
 import type { IHumanNeutralShoulderParams } from "./IHumanNeutralShoulderParams";
@@ -148,7 +149,7 @@ function samplePositiveSkin(
   const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
   return stations.flatMap((s: number): AutoMovieVector3Tuple[] => {
     const point: (phase: number) => AutoMovieVector3Tuple =
-      AutoMovieEngineLoftPoint.sampler(chain, s);
+      humanCalibratedSection(AutoMovieEngineLoftPoint.sampler(chain, s));
     return Array.from(
       { length: ringPhases },
       (_: unknown, k: number): AutoMovieVector3Tuple =>

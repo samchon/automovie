@@ -1,10 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSwitch } from "../../architecture/AutoMovieArchetypeSwitch";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { SWITCH_BANDS } from "./SWITCH_BANDS";
 import { SWITCH_UNITS } from "./SWITCH_UNITS";
 
@@ -15,20 +18,25 @@ import { SWITCH_UNITS } from "./SWITCH_UNITS";
 export function createSwitchArchetype(
   params: AutoMovieArchetypeSwitch.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeSwitch.Affordance,
   AutoMovieArchetypeSwitch.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSwitch.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSwitch.Dimension>(
       "switch",
       SWITCH_UNITS,
       seed,
       params,
+      errors,
     );
   const kind: AutoMovieArchetypeSwitch.Kind = params.kind;
+  if (!Object.hasOwn(SWITCH_BANDS, kind))
+    return refuseArchetypeVariant(draw.archetype, "kind", kind, SWITCH_BANDS);
   const d: Record<AutoMovieArchetypeSwitch.Dimension, number> =
     draw.dimensions(SWITCH_BANDS[kind], SWITCH_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeSwitch.Affordance,
     AutoMovieArchetypeSwitch.Dimension
@@ -72,5 +80,5 @@ export function createSwitchArchetype(
     travel: d.travel,
     parts: ["face"],
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

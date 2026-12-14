@@ -20,7 +20,9 @@ import type { IHumanPerformanceState } from "../performance-state/IHumanPerforma
  * known second: a grip, worn or mounted span from its start, a flight from its
  * launch whether or not a hand held it (a kick), a shared carry from its
  * episode's start, a line whenever it is paid in, and an articulation writer
- * moves its sites from its start. The author's own callbacks (motion, posed
+ * moves its sites from its start. After a writer ends its travel is clamped
+ * at the endpoint, so a later interval can use that settled pose.
+ * The author's own callbacks (motion, posed
  * sites, placed points) prove nothing. Every proof here reads what the frame
  * itself reads, so `true` makes a single read equal every sample; `false`
  * leaves the caller sampling as before.
@@ -31,7 +33,7 @@ import type { IHumanPerformanceState } from "../performance-state/IHumanPerforma
 export function prepareHumanPerformanceRest(
   self: IHumanPerformanceState,
   subject: string,
-): (t: number) => boolean {
+): (t: number, from?: number) => boolean {
   const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
     findHumanProp(self, subject);
   const prop: IAutoMovieMotionHumanProp | undefined = state?.prop;
@@ -48,7 +50,8 @@ export function prepareHumanPerformanceRest(
     self,
     subject,
   );
-  return (t: number): boolean => {
+  return (t: number, from?: number): boolean => {
+    if (from !== undefined && from > t) return false;
     if (
       grips().some(
         (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
@@ -76,7 +79,7 @@ export function prepareHumanPerformanceRest(
       .writers()
       .every(
         (writer: IAutoMovieMotionHumanPerformanceState.IWriter): boolean =>
-          writer.start > t,
+          writer.start > t || (from !== undefined && writer.end <= from),
       );
   };
 }

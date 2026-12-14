@@ -135,6 +135,39 @@ function countedWheels(): {
 }
 
 describe("prepareVehicleChain", () => {
+  test("locates fixed-gear pedal crossings by distance without scanning a straight for lean", () => {
+    let interiors: number = 0;
+    let leans: number = 0;
+    const line: IAutoMovieMotionTrajectory.IPlan = {
+      ...TRAJECTORY,
+      trajectory: {
+        start: { x: 0, z: 0, heading: 0 },
+        legs: [{ kind: "straight", length: 8 }],
+        cruise: 2,
+        acceleration: 2,
+        deceleration: 2,
+        startSpeed: 2,
+        endSpeed: 2,
+      },
+      at(t: number): IAutoMovieMotionTrajectory.IState {
+        if (t > 0 && t < 4) ++interiors;
+        return state(t);
+      },
+    };
+    const wheels = prepareVehicleWheels(BIKE, WHEELS, 0, line);
+    const chain = prepareVehicleChain(
+      BIKE, { ...CHAIN, strike: 20 }, WHEELS, wheels, [], line, 60, (): number => {
+        ++leans;
+        return 0;
+      },
+    );
+    assert.ok(!("success" in chain));
+    assert.deepEqual(chain.instants.map(({ time }) => time), [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4]);
+    assert.equal(interiors, 0);
+    assert.equal(leans, 0);
+    for (const t of [3.5, 0, 1, 3.5]) assert.ok(Math.abs(chain.crank(t) - 360 * t) <= 1e-9);
+  });
+
   test("turns the crank one development per wheel roll and marks each top dead centre", () => {
     const { wheels } = countedWheels();
     const chain = prepareVehicleChain(BIKE, CHAIN, WHEELS, wheels, [], TRAJECTORY, 60, () => 0);

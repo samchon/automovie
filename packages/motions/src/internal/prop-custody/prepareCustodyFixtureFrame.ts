@@ -5,6 +5,8 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
+
 /** Resolve a named fixture root once after its placement proves rest. */
 export function prepareCustodyFixtureFrame(
   context: IAutoMovieMotionHumanActionContext,
@@ -17,13 +19,13 @@ export function prepareCustodyFixtureFrame(
     target.entity === context.subject
   )
     return undefined;
-  let reader: IAutoMovieMotionHumanPropReader;
-  try {
-    reader = context.prop(target.entity);
-  } catch {
-    // The root target may name another performer or an independent entity.
-    return undefined;
-  }
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    target.entity,
+  );
+  // A root may belong to another performer or an independent entity.
+  if (!binding.success) return undefined;
+  const reader: IAutoMovieMotionHumanPropReader = binding.value;
   if (
     reader.prop.fixed !== true ||
     reader.restsThrough?.(context.offset + end) !== true

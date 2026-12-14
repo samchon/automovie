@@ -7,6 +7,7 @@ import { excess } from "./excess";
 import { prepareDistance } from "./prepareDistance";
 import { prepareIntegral } from "./prepareIntegral";
 import { prepareIntegrals } from "./prepareIntegrals";
+import { prepareStraightDistance } from "./prepareStraightDistance";
 import type { IBeltFactors } from "./prepareVehicleBeltRolls-operations/IBeltFactors";
 
 /** Prepare both belt displacements and their independent covered clocks. */
@@ -14,6 +15,13 @@ export function prepareVehicleBeltRolls(
   grid: IPreparedVehicleRollGrid,
   factors: (state: IVehicleRollGridInput) => IBeltFactors,
 ): IPreparedVehicleBeltRolls {
+  if (grid.straight) {
+    const clock: IPreparedVehicleRollDistance = prepareStraightDistance(grid);
+    return {
+      covered: [clock, clock],
+      rollAtSample: ({ progress }) => [progress, progress],
+    };
+  }
   const leftRoll: IIntegral = prepareIntegral();
   const leftCovered: IIntegral = prepareIntegral();
   const rightRoll: IIntegral = prepareIntegral();

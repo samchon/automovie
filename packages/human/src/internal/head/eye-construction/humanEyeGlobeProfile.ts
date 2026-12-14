@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineEnvelope,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineSolidBlend,
 } from "@automovie/engine";
 import type { IAutoMovieHumanEyeGlobe } from "@automovie/interface";
@@ -26,7 +26,7 @@ import type { IHumanEyeGlobeSection } from "./IHumanEyeGlobeSection";
  *   `(r / radial)^2`, whose polar derivative vanishes at both poles and the
  *   equator, guaranteeing C1 axial continuity across the full meridian.
  * - Anterior visible-cap advance uses a clamped C2 minimum-jerk smootherstep
- *   (`AutoMovieEngineEnvelope.prepareSmoother`) over `[0, params.capBlendMm]`,
+ *   (`AutoMovieEngineMotionSampling.prepareMinimumJerk().share`) over `[0, params.capBlendMm]`,
  *   advancing only the anterior hemisphere without perturbing the posterior
  *   orbit.
  *
@@ -62,7 +62,7 @@ export function humanEyeGlobeProfile(
     params.limbalWidthMm,
   );
   const visibleCap: (ratio: number) => number =
-    AutoMovieEngineEnvelope.prepareSmoother();
+    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
   const rawAngles: number[] = [
     ...Array.from(
       { length: 25 },

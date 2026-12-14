@@ -1,8 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorFoot,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -23,28 +25,39 @@ export function measureHumanReachEffectorExtent(
   context: IAutoMovieMotionHumanActionContext,
   props: IMeasuring,
   stood?: IAutoMovieVector3,
-): number {
+): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const arm: boolean = props.limb === "leftArm" || props.limb === "rightArm";
   const effector: IAutoMovieMotionHumanEffector | undefined = props.effector;
-  if (arm && (effector?.type === "held" || effector?.type === "worn"))
-    return AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
-        stood ?? effectorAtEntry(context, props),
-        handAtEntry(context, props.side).position,
+  if (arm && (effector?.type === "held" || effector?.type === "worn")) {
+    const entry: ReturnType<typeof effectorAtEntry> = stood === undefined
+      ? effectorAtEntry(context, props)
+      : { success: true, value: stood };
+    if (!entry.success) return entry;
+    return {
+      ...entry,
+      value: AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(
+          entry.value,
+          handAtEntry(context, props.side).position,
+        ),
       ),
-    );
+    };
+  }
   if (arm)
-    return AutoMovieEngineVector3.length(
+    return { success: true, value: AutoMovieEngineVector3.length(
       humanHandPrepareOffset(
         context.body,
         props.side,
         effector?.type === "hand" ? (effector.surface ?? "palm") : "palm",
         "relaxed",
       )().point,
-    );
+    ) };
   const point: NonNullable<IAutoMovieMotionHumanEffectorFoot["point"]> =
     effector?.type === "foot" ? (effector.point ?? "sole") : "sole";
-  return AutoMovieEngineVector3.length(
-    context.body.surfaces.sockets[socketName(point, props.side)].point,
-  );
+  return {
+    success: true,
+    value: AutoMovieEngineVector3.length(
+      context.body.surfaces.sockets[socketName(point, props.side)].point,
+    ),
+  };
 }

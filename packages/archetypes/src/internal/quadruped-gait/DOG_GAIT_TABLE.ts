@@ -1,7 +1,8 @@
-import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { EQUINE_GAIT_FOLLOW } from "../equine-animation-data/EQUINE_GAIT_FOLLOW";
 import { EQUINE_GAIT_TABLE } from "../equine-animation-data/EQUINE_GAIT_TABLE";
 import { DOG_BODY_MEASURES } from "../quadruped-anatomy/DOG_BODY_MEASURES";
+import { QUADRUPED_GAIT_LIMBS } from "./QUADRUPED_GAIT_LIMBS";
 
 /*
  * Provisional canine timing with measured walk data and faster point
@@ -48,7 +49,7 @@ import { DOG_BODY_MEASURES } from "../quadruped-anatomy/DOG_BODY_MEASURES";
  * Canine walking interval and two provisional faster experimental points.
  */
 export const DOG_GAIT_TABLE: AutoMovieArchetypeQuadrupedGait.ITable = {
-  limbs: AutoMovieArchetypeQuadrupedGait.LIMBS,
+  limbs: QUADRUPED_GAIT_LIMBS,
   order: ["walk", "trot", "gallop"],
   gaits: {
     walk: {

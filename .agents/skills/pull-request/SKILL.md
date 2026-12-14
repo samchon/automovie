@@ -15,13 +15,19 @@ Create a `<type>/<scope>` branch from `master` in the current checkout and stage
 
 State the intent, scope, deferred work, local verification and skipped checks in the opening body.
 
-Write pull requests, issues and comments under the [writing rules](../prompting/documentation.md). Pipe UTF-8 text to `--body-file -` and read back the published text.
+Write pull requests, issues and comments under the [writing rules](../prompting/documentation.md). In PowerShell, pass text through a single-quoted here-string (`@' ... '@`) piped as UTF-8 to `--body-file -` so backticks are not parsed as escape characters, then read back the published text.
 
 ## Updating a pull request
 
 Record later fixes and each [self-review](../review/SKILL.md) round in a `COMMENT` review, with findings attached to the lines they concern.
 
 While the current head's `test-run.yml` runs, prepare and commit the next batch locally. Push only after that run finishes and its full log is available for review.
+
+### Closing issues
+
+Close a resolved issue as soon as its fix is committed and verified by passing tests or CI, without waiting for the pull request to merge. Cite the pull request, resolving commit SHA and passing check run in the closing comment. Keep an issue open while its checks fail, its verification is incomplete, its acceptance requires unpassed visual still or bake inspection, or it is an umbrella tracker with open child issues.
+
+When a remaining optimization or defect has no tractable fix within the pull request's scope, record its verified cause and measurements in a follow-up issue and reference it in the pull request rather than blocking merge.
 
 ## Merging
 

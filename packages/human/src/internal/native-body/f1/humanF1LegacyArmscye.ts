@@ -12,6 +12,7 @@ import type {
 import { HUMAN_F1_ARM } from "../../arm/f1-arm/HUMAN_F1_ARM";
 import { humanConicLoftCreate } from "../../conic/conic-loft/humanConicLoftCreate";
 import { humanConicLoftMirror } from "../../conic/conic-loft/humanConicLoftMirror";
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { HUMAN_F1_ROOT_RAILS_ARM } from "../../shape-curves/f1-root-rails/HUMAN_F1_ROOT_RAILS_ARM";
 import { humanF1RootRailsForArm } from "../../shape-curves/f1-root-rails/humanF1RootRailsForArm";
 import { HUMAN_F1_ARMPIT_DROP_MM } from "./HUMAN_F1_ARMPIT_DROP_MM";
@@ -78,7 +79,7 @@ export function humanF1LegacyArmscye(
     (_: unknown, j: number): [number, number] => {
       const psi: number = (2 * Math.PI * j) / (4 * HUMAN_F1_SHOULDER_COLUMNS);
       const p: IHumanF1Chart = chart(
-        AutoMovieEngineLoftPoint.point(chain, along(psi), psi),
+        humanCalibratedValue(AutoMovieEngineLoftPoint.point(chain, along(psi), psi)),
       );
       // The floor under the crease, met by a smooth maximum: held by a plain one, the loop ran level along the floor and turned up at a
       // corner at each end, and the band stood a box-shaped notch at the back of the armpit. Behind the crease, where the rail comes up to

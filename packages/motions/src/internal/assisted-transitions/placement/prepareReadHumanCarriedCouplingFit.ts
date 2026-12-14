@@ -3,16 +3,18 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarried,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanQuadraticProgram,
   IAutoMovieMotionHumanSequentialConvex,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { readHumanBone } from "../../body-kinematics/readHumanBone";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { HUMAN_QUADRATIC_PROGRAM_TOLERANCE } from "../../quadratic/HUMAN_QUADRATIC_PROGRAM_TOLERANCE";
 import type { IHumanQuadraticModelModel } from "../../quadratic/IHumanQuadraticModelModel";
 import type {
@@ -75,7 +77,7 @@ export function prepareReadHumanCarriedCouplingFit(
   held: Grip,
   bends: boolean,
   planted?: IHumanCarriedGripGapsPlantedContact,
-): (grips?: Grip) => IHumanCarriedCouplingFitRead {
+): (grips?: Grip) => IAutoMovieResult<IHumanCarriedCouplingFitRead, IAutoMovieMotionError, null> {
   // The borne hip flexion, knee flexion and hip
   // abduction, the bearer's trunk inclination and lowering; each one's
   // bounds, and the swivel about the fixed resting contact normal.
@@ -157,7 +159,7 @@ export function prepareReadHumanCarriedCouplingFit(
     );
     return { fit: registration.fit, mine: registration.bones, theirs };
   }
-  return (grips: Grip = held): IHumanCarriedCouplingFitRead => {
+  return (grips: Grip = held): IAutoMovieResult<IHumanCarriedCouplingFitRead, IAutoMovieMotionError, null> => {
     const sides: AutoMovieHumanSide[] = [];
     if (row.holds[0] !== null && grips[0] !== null) sides.push("left");
     if (row.holds[1] !== null && grips[1] !== null) sides.push("right");
@@ -171,7 +173,7 @@ export function prepareReadHumanCarriedCouplingFit(
       (c: ICoordinate): boolean => c.start >= c.min && c.start <= c.max,
     )
   )
-    return keyed;
+    return { success: true, value: keyed };
 
   // The trunk's reader takes a bone named twice once.
     const observed: readonly AutoMovieHumanoidBone[] = [
@@ -382,7 +384,7 @@ export function prepareReadHumanCarriedCouplingFit(
       ) &&
       straddle(met.read));
     if (!clear) {
-      throw new AutoMovieMotionHumanRefusal({
+      return refuseHumanMotion({
       kind: "reach",
       axis: "carry",
       value: solved.evaluation.greatest,
@@ -391,7 +393,11 @@ export function prepareReadHumanCarriedCouplingFit(
     });
     }
   // Downstream mass and contact consumers receive the full winning key.
-    if (met.read === keyed) return keyed;
-    return { ...met.read, mine: trunk(key(met.read.fit.legs)) };
+    return {
+      success: true,
+      value: met.read === keyed
+        ? keyed
+        : { ...met.read, mine: trunk(key(met.read.fit.legs)) },
+    };
   };
 }

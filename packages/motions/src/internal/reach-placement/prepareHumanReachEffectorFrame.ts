@@ -3,11 +3,13 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanVariation,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -17,6 +19,7 @@ import { IDENTITY } from "../reference-frames/IDENTITY";
 import { ZERO } from "../reference-frames/ZERO";
 import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
 import { HUMAN_REACH_OPPOSED } from "./HUMAN_REACH_OPPOSED";
+import type { IHumanReachSample } from "./IHumanReachSample";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 import { humanReachTrajectoryPartner } from "./humanReachTrajectoryPartner";
 import { humanReachTrajectoryTracked } from "./humanReachTrajectoryTracked";
@@ -31,10 +34,7 @@ import { humanReachTrajectoryTracked } from "./humanReachTrajectoryTracked";
 export function prepareHumanReachEffectorFrame(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanReachTrajectoryGoal,
-): (
-  posture: IAutoMovieMotionHumanPosture,
-  t: number,
-) => IAutoMovieRigidTransform {
+): IHumanReachSample<IAutoMovieRigidTransform> {
   const goal: IAutoMovieMotionHumanEffectorGoal = props.goal;
   const live: boolean =
     goal.track === undefined
@@ -83,15 +83,7 @@ export function prepareHumanReachEffectorFrame(
       ? (film: number): number => (film < contactTime ? delay : 0)
       : undefined,
   );
-  return (
-    posture: IAutoMovieMotionHumanPosture,
-    t: number,
-  ): IAutoMovieRigidTransform => {
-    const read: number = live ? t : props.opening;
-    const frame: IAutoMovieRigidTransform = target.at(
-      (): IAutoMovieMotionHumanPosture => posture,
-      read,
-    );
+  function locate(frame: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
     return {
       position: AutoMovieEngineVector3.add(
         frame.position,
@@ -101,5 +93,49 @@ export function prepareHumanReachEffectorFrame(
         AutoMovieEngineQuaternion.multiply(frame.rotation, local.rotation),
       ),
     };
-  };
+  }
+  // Resolve an authored world frame once. Preserve the normal read path
+  // for a finding so the caller gets its actual sample time and warnings.
+  if (goal.target.type === "world") {
+    const sample: ReturnType<typeof target.at> = target.at(
+      (): IAutoMovieMotionHumanPosture => context.entry.posture,
+      props.opening,
+    );
+    if (sample.success && !sample.warnings?.length) {
+      const fixed: IAutoMovieRigidTransform = locate(sample.value);
+      return Object.assign((): IAutoMovieRigidTransform => fixed, {
+        fixed,
+        observe(
+          _posture: IAutoMovieMotionHumanPosture,
+          _time: number,
+          axes?: (rotation: IAutoMovieQuaternion) => void,
+        ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
+          axes?.(sample.value.rotation);
+          return { success: true, value: fixed };
+        },
+      });
+    }
+  }
+  function read(posture: IAutoMovieMotionHumanPosture, t: number): IAutoMovieRigidTransform {
+    return locate(
+      target.pose(
+        (): IAutoMovieMotionHumanPosture => posture,
+        live ? t : props.opening,
+      ),
+    );
+  }
+  function observe(
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+    axes?: (rotation: IAutoMovieQuaternion) => void,
+  ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
+    const frame: ReturnType<typeof target.at> = target.at(
+      (): IAutoMovieMotionHumanPosture => posture,
+      live ? t : props.opening,
+    );
+    if (!frame.success) return frame;
+    axes?.(frame.value.rotation);
+    return { ...frame, value: locate(frame.value) };
+  }
+  return Object.assign(read, { observe });
 }

@@ -9,11 +9,11 @@ export function rangeQuadrupedGaitArchetype(
   species: AutoMovieArchetypeQuadrupedGait.ClockSource,
   gait: AutoMovieArchetypeQuadrupedGait.Gait,
   withers: number = species.table.reference,
-): AutoMovieArchetypeQuadrupedGait.IRangeResult {
-  const rows: readonly IAutoMovieGaitTable.IRow[] = ofQuadrupedGaitArchetype(
+  rows: readonly IAutoMovieGaitTable.IRow[] = ofQuadrupedGaitArchetype(
     species,
     gait,
-  ).rows;
+  ).rows,
+): AutoMovieArchetypeQuadrupedGait.IRangeResult {
   const by: number = scaleQuadrupedGaitArchetype(species, withers);
   return {
     minimum: rows[0]!.speed * by,

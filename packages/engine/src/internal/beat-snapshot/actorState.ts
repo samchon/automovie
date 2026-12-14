@@ -10,7 +10,6 @@ import type { IActorStateProps } from "./IActorStateProps";
 import { foldRoot } from "./foldRoot";
 import { gaitPhaseOf } from "./gaitPhaseOf";
 import { plantsAtEnd } from "./plantsAtEnd";
-import { rootVelocityOf } from "./rootVelocityOf";
 
 /**
  * Assemble one actor's state from what actorAt resolved.
@@ -45,7 +44,7 @@ export function actorState(props: IActorStateProps): IAutoMovieBeatEndActorState
         ? props.world.rootVelocity
         : props.motion === null
           ? null
-          : rootVelocityOf(props.node, props.motion.clip, props.localTime),
+          : props.motion.velocity(props.localTime),
     footPlants: plantsAtEnd(props.plants, props.localTime),
     mount: props.mount,
   };

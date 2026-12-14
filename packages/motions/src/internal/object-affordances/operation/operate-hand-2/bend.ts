@@ -3,18 +3,19 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../../../authoring/AutoMovieMotionHumanBend";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareCheckHumanReach } from "../../../reach-placement/prepareCheckHumanReach";
+import { prepareHumanTrunkPoseShoulder } from "../../../trunk-pose/prepareHumanTrunkPoseShoulder";
 import type { Bend as OperateHandBend } from "../operate-hand/Bend";
 import { FINEST as OPERATE_HAND_FINEST } from "../operate-hand/FINEST";
 import type { IArmFrame } from "../operate-hand/IArmFrame";
@@ -31,7 +32,7 @@ import { armFrame } from "../operate-hand/armFrame";
  * the arm's own frame: along the line from the shoulder to the wrist, toward
  * the world's down square to that line, and across both, so a sample
  * rebuilds it from its own shoulder (the trunk's closed form,
- * `AutoMovieMotionHumanReach.prepareCheck`) and wrist, following a lean or
+ * `prepareHumanTrunkPoseShoulder`) and wrist, following a lean or
  * a moving part without a sweep. The knots are the stroke's ends, and between
  * two knots the middle is solved and added only where the hint carried
  * linearly there misses the solved one by more than the arm planner's
@@ -47,30 +48,28 @@ import { armFrame } from "../operate-hand/armFrame";
 export function bend(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
-  at: (ratio: number) => {
-    wrist: IAutoMovieVector3;
-    rotation: IAutoMovieQuaternion;
-  },
-): OperateHandBend {
+  at: (ratio: number) => IAutoMovieResult<IAutoMovieMotionHumanHand.IWrist, IAutoMovieMotionError, null>,
+): IAutoMovieResult<OperateHandBend, IAutoMovieMotionError, null> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const tolerance: number = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
-  const limb: AutoMovieHumanLimb = `${side}Arm`;
-  const reach: ReturnType<typeof prepareCheckHumanReach> =
-    prepareCheckHumanReach(body, limb);
-  const solve: ReturnType<typeof AutoMovieMotionHumanBend.prepareSolve> =
+  const shoulderOf: ReturnType<typeof prepareHumanTrunkPoseShoulder> =
+    prepareHumanTrunkPoseShoulder(body, side);
+  const solve: AutoMovieMotionHumanBend.PresetReader =
     AutoMovieMotionHumanBend.prepareSolve({
       body,
       side,
       fallback: "hang",
     });
-  // The elbow's place in the arm's frame on a posture with a wrist.
+  // Every refinement knot belongs to the same entry trunk. Keep its
+  // shoulder only during planning. A displayed trunk can move independently.
+  const shoulder: IAutoMovieVector3 = shoulderOf(entry);
   function local(
-    posture: IAutoMovieMotionHumanPosture,
+    root: IAutoMovieVector3,
     wrist: IAutoMovieVector3,
     elbow: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    const frame: IArmFrame = armFrame(reach(posture, wrist).root, wrist);
+    const frame: IArmFrame = armFrame(root, wrist);
     const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       elbow,
       frame.shoulder,
@@ -82,11 +81,11 @@ export function bend(
     };
   }
   function world(
-    posture: IAutoMovieMotionHumanPosture,
+    root: IAutoMovieVector3,
     wrist: IAutoMovieVector3,
     place: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    const frame: IArmFrame = armFrame(reach(posture, wrist).root, wrist);
+    const frame: IArmFrame = armFrame(root, wrist);
     return AutoMovieEngineVector3.add(
       frame.shoulder,
       AutoMovieEngineVector3.add(
@@ -98,29 +97,40 @@ export function bend(
       ),
     );
   }
-  function solved(ratio: number): IOperateHandKnot {
-    const asked: {
-      wrist: IAutoMovieVector3;
-      rotation: IAutoMovieQuaternion;
-    } = at(ratio);
+  const errors: IAutoMovieMotionError[] = [];
+  const warnings: IAutoMovieMotionError[] = [];
+  function solved(ratio: number): IOperateHandKnot | undefined {
+    const observed: ReturnType<typeof at> = at(ratio);
+    warnings.push(...(observed.warnings ?? []));
+    if (!observed.success) {
+      errors.push(...observed.errors);
+      return undefined;
+    }
+    const asked: IAutoMovieMotionHumanHand.IWrist = observed.value;
     const elbow: IAutoMovieVector3 = solve({
       posture: entry,
-      point: asked.wrist,
+      point: asked.point,
       rotation: asked.rotation,
-    });
+    }).value;
     return {
       ratio,
-      wrist: asked.wrist,
+      wrist: asked.point,
       elbow,
-      place: local(entry, asked.wrist, elbow),
+      place: local(shoulder, asked.point, elbow),
     };
   }
-  const knots: IOperateHandKnot[] = [solved(0), solved(1)];
+  const start: IOperateHandKnot | undefined = solved(0);
+  const end: IOperateHandKnot | undefined = solved(1);
+  if (start === undefined || end === undefined) return { success: false, value: null, errors, warnings };
+  const knots: IOperateHandKnot[] = [start, end];
   function refine(a: IOperateHandKnot, b: IOperateHandKnot): IOperateHandKnot[] {
     if (b.ratio - a.ratio <= OPERATE_HAND_FINEST) return [];
-    const middle: IOperateHandKnot = solved((a.ratio + b.ratio) / 2);
+    const middle: IOperateHandKnot | undefined = solved(
+      (a.ratio + b.ratio) / 2,
+    );
+    if (middle === undefined) return [];
     const carried: IAutoMovieVector3 = world(
-      entry,
+      shoulder,
       middle.wrist,
       AutoMovieEngineVector3.prepareLerp(a.place, b.place)(0.5),
     );
@@ -129,6 +139,7 @@ export function bend(
     return [...refine(a, middle), middle, ...refine(middle, b)];
   }
   knots.splice(1, 0, ...refine(knots[0]!, knots[1]!));
+  if (errors.length > 0) return { success: false, value: null, errors, warnings };
   // One record per segment between two knots: its ratios and the place the
   // elbow takes along it.
   const segments: IOperateHandKnotSegment[] = knots.slice(0, -1).map(
@@ -147,7 +158,7 @@ export function bend(
     segments.length,
     (index: number): number => segments[index]!.start,
   );
-  return (
+  const value: OperateHandBend = (
     posture: IAutoMovieMotionHumanPosture,
     ratio: number,
     wrist: IAutoMovieVector3,
@@ -160,6 +171,11 @@ export function bend(
       segment.end > segment.start
         ? (p - segment.start) / (segment.end - segment.start)
         : 0;
-    return world(posture, wrist, segment.place(u));
+    return world(shoulderOf(posture), wrist, segment.place(u));
+  };
+  return {
+    success: true,
+    value,
+    ...(warnings.length === 0 ? {} : { warnings }),
   };
 }

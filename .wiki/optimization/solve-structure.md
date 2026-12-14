@@ -1,0 +1,31 @@
+# Anatomy of a support solve
+
+At [6e5eef9ea8](https://github.com/samchon/automovie/commit/6e5eef9ea8) two preparation paths can invoke the same body fit. Count their inputs before optimizing an iteration. See the [development order](plan.md) and [measurements](rebaseline.md).
+
+## From goals to curves
+
+| Owner | Work done once and work that can repeat |
+| --- | --- |
+| [Authored keyed supports](../../packages/motions/src/internal/locomotion/prepareHumanKeyedSupport.ts) | Gather contact boundaries, pose keys, swing times and flights. At a key read settled goals, lifted guides and self contacts separately. A fixed key can reuse an admitted posture and root for the same shape and active fixed contacts without flight, self contact, lift or angle constraints. The new key keeps its own time and stop rule. |
+| [Stance planner](../../packages/motions/src/internal/support-contacts/planSupport.ts) | Resolve the support sequence and keep prior bearing poses as candidate seeds. A repeated set of part names alone establishes no equivalence of target positions or body preference. |
+| [Step planner](../../packages/motions/src/internal/support-contacts/prepareSupportStep.ts) | Separate leaving, kept and arriving contacts. A clearance step can create multiple lift keys and a set-down key. The heel goal now rotates the measured toe-to-heel vector about the lifted toe joint. Measure the resulting path as well as the number of solves. |
+| [Key admission](../../packages/motions/src/internal/support-contacts/prepareSupportKeySolved.ts) | Test the preferred posture, previous support and geometric alternatives. A failed set of simultaneous targets can lead to a holding-only fit, a different seed or a required-point fit. Count each attempt by key, target role and reason. |
+| [Brace](../../packages/motions/src/internal/floor-support/bracing/prepareBrace.ts) | Prepare swing and transfer intervals. With no active balance window the settled pose includes the arms and can be returned directly after set. An explicit balance window can change that pose. |
+
+## Inside one fit
+
+[Body fit](../../packages/motions/src/internal/body-fit/prepareHumanBodyFitFit.ts) binds the variable set, bounds, Jacobian readers and quadratic curvature. [Merit evaluation](../../packages/motions/src/internal/body-fit/prepareHumanBodyFitMerit.ts) poses the skeleton, reads target errors, floor candidates, active balance rows and self-clearance pairs. Exterior constraints add placement and gap work when requested. Count evaluation of trial poses even when the step is rejected.
+
+The [whole-body variables](../../packages/motions/src/internal/body-fit/variables/HUMAN_FIT_VARIABLES_BODY.ts) include five root coordinates and 34 angular coordinates. The [sprint subset](../../packages/motions/src/internal/sprint-start/SPRINT_SET_VARIABLES.ts) keeps 28 variables. A dense reduced system for that subset says little about the cost of many unrelated support keys. The [pair list](../../packages/motions/src/internal/body-fit/pairs/HumanFitPairs.ts) supplies 14 capsule pairs. Clearance rows can enter or leave as their distances change.
+
+1. The [sequential convex loop](../../packages/motions/src/internal/sequential-convex/prepareHumanSequentialConvexMinimise.ts) evaluates the closest starting point. [Defaults](../../packages/motions/src/internal/sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS.ts) permit five merit rounds with up to 50 iterations each. The coefficient starts at 10 and multiplies by 10. [Body-fit tolerance](../../packages/motions/src/internal/body-fit/HUMAN_BODY_FIT_SEQUENTIAL_CONVEX.ts) accounts for millimetre scaling.
+2. A rejected trial shrinks the trust box by a factor of 0.1. An accepted trial expands it by 1.5. The initial width is 0.1 and the minimum is 0.0001. Four retries cannot serve as a universal bound because expansion changes the next starting width. Count actual model solves.
+3. The body fit retains its linearization while the evaluated iterate is unchanged. A new penalty can reuse those rows. [Interior box preparation](../../packages/motions/src/internal/quadratic/prepareHumanQuadraticInteriorBox.ts) receives previous preparation data. [Scaled preparation](../../packages/motions/src/internal/quadratic/humanQuadraticPreparationScaled.ts) checks agreement before reuse. Warm points stay local to trust retries. [Scaled solving](../../packages/motions/src/internal/quadratic/solveScaledHumanQuadraticInterior.ts) can repeat a warm attempt cold. Count both.
+4. [The interior run](../../packages/motions/src/internal/quadratic/prepareHumanQuadraticInteriorRun.ts) permits 100 iterations. Record actual iterations, predictor and corrector work, and factorization time. Compare residuals before attributing elapsed time to matrix size.
+5. Some simultaneous hand supports with an unmet primary fit invoke [projected descent](../../packages/motions/src/internal/body-fit/prepareSupportDescent.ts) from the seed. The probe reads signed goals, pair distances and floor heights. Fixed coordinates supply zero columns. [Finite differences](../../packages/engine/src/internal/kinematics/digit-fit/prepareJacobian.ts) can read two more posed residuals per remaining coordinate. The candidate must pass full merit admission.
+
+The [sparse arm program](../../packages/engine/src/internal/quadratic-program/prepareSparseQuadratic.ts) already handles changes to linear costs when the Hessian and retained constraint values agree. Profile cost changes, pattern changes and numeric rebuilds separately. The [earlier analysis](https://github.com/samchon/automovie/blob/6e5eef9ea8/.wiki/optimization/solve-structure.md) predates these reuse paths.
+
+## Attribute a delay
+
+Log distinct event goals, solved keys, fallback attempts, convexifications, trust retries, recovery probes and final admissions per action. Separate inclusive stage time from self time. A single support step can account for several fits and several thousand probes before the first frame. To test a recursive playback hypothesis, trace the first isolated seek and then shuffled reads of the same prepared action. Count any invocation of a planner and identify its owner. A high solve count during preparation alone cannot establish replay of earlier frames.

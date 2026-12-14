@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanForceSustainedInput,
@@ -12,6 +13,7 @@ import type {
   IAutoMovieMotionPropMount,
   IAutoMovieMotionPropWear,
   IAutoMovieMotionSlot,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanRetiming } from "../action-admission/IHumanRetiming";
@@ -36,12 +38,16 @@ import { retimeHumanTrack } from "./retimeHumanTrack";
 export function retimeHumanPart(
   part: IAutoMovieMotionHumanPreparedPart,
   retiming: IHumanRetiming,
-): IAutoMovieMotionHumanPreparedPart {
-  admitHumanRetiming(part, retiming);
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+  const admitted: ReturnType<typeof admitHumanRetiming> = admitHumanRetiming(
+    part,
+    retiming,
+  );
+  if (!admitted.success) return admitted;
   const { offset, scale }: IHumanRetiming = retiming;
   const retimeShare: (ratio: number) => number =
     prepareRetimeHumanShare(retiming);
-  return {
+  const value: IAutoMovieMotionHumanPreparedPart = {
     ...part,
     tracks: part.tracks.map(
       (
@@ -136,4 +142,5 @@ export function retimeHumanPart(
         retimeHumanSpan(force, retiming),
     ),
   };
+  return { ...admitted, value };
 }

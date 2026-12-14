@@ -5,6 +5,7 @@ import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovie
 import type { IQuadrupedLimbPrepared } from "../quadruped-anatomy/IQuadrupedLimbPrepared";
 import { prepareQuadrupedLimb } from "../quadruped-anatomy/prepareQuadrupedLimb";
 import type { IQuadrupedRidePoseGoal } from "../quadruped-placement/IQuadrupedRidePoseGoal";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { EQUINE_TUCK_FOLD } from "./EQUINE_TUCK_FOLD";
 import type { EquineTuckTuck } from "./EquineTuckTuck";
 
@@ -22,7 +23,12 @@ export function prepareEquineTuck(
   fold: number = EQUINE_TUCK_FOLD,
   fore: boolean = true,
 ): EquineTuckTuck {
-  const limb: IQuadrupedLimbPrepared = prepareQuadrupedLimb(chain, fore);
+  const limb: IQuadrupedLimbPrepared = requireStockArchetype(
+    prepareQuadrupedLimb(chain, fore, undefined, {
+      archetype: "horse",
+      path: fore ? "$input.animal.fore" : "$input.animal.hind",
+    }),
+  );
   const top: IAutoMovieVector3 = chain[0]!;
   return (
     goal: IQuadrupedRidePoseGoal,

@@ -3,9 +3,11 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HUMAN_BONES_TOES } from "../../../body-kinematics/HUMAN_BONES_TOES";
@@ -15,6 +17,11 @@ import {
 } from "../../../body-kinematics/prepareResolveHumanPosture";
 import { GET_UP_POSES } from "../GET_UP_POSES";
 import type { FootTargets } from "./FootTargets";
+
+const SYMMETRIC_FEET_BONES: readonly AutoMovieHumanoidBone[] = [
+  "hips",
+  ...HUMAN_BONES_TOES,
+];
 
 /**
  * Place the feet at the sitting key's centre with the quiet stance's
@@ -30,12 +37,13 @@ export function prepareSymmetricFeet(
     prepareResolveHumanPosture(body);
   const toes: ReturnType<typeof preparePoseBones> = preparePoseBones(
     body,
-    HUMAN_BONES_TOES,
+    SYMMETRIC_FEET_BONES,
   );
   return (
     entry: IAutoMovieMotionHumanPosture,
     stood: IAutoMovieMotionHumanLieDown.IPose,
   ): FootTargets => {
+    const entered = toes(resolve(entry).pose);
     const sitting = toes(
       resolve({
         ...entry,
@@ -44,12 +52,22 @@ export function prepareSymmetricFeet(
       }).pose,
     );
     const standing = toes(resolve({ ...entry, ...stood, limbs: {} }).pose);
-    const centre = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(
-        sitting[AutoMovieEngineBoneIndex.leftToes]!.worldPosition,
-        sitting[AutoMovieEngineBoneIndex.rightToes]!.worldPosition,
+    // Place the feet at GET_UP_POSES.sit's offset from the actual entered
+    // hips rather than pitching around entry.root (which shifts hips away
+    // from the floor seat when entry.pitch differs from GET_UP_POSES.sit).
+    const hipShift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      entered[AutoMovieEngineBoneIndex.hips]!.worldPosition,
+      sitting[AutoMovieEngineBoneIndex.hips]!.worldPosition,
+    );
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.add(
+          sitting[AutoMovieEngineBoneIndex.leftToes]!.worldPosition,
+          sitting[AutoMovieEngineBoneIndex.rightToes]!.worldPosition,
+        ),
+        0.5,
       ),
-      0.5,
+      hipShift,
     );
     const across = AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.subtract(

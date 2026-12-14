@@ -1,6 +1,13 @@
 # Fitting
 
-Fit only at keys, under [real-time evaluation](evaluation.md#solving-at-keys). Fit each key and each candidate from its own inputs, including its entry state. Never start a fit from another key's or candidate's solution.
+Fit only at keys, under [real-time evaluation](evaluation.md#solving-at-keys). Construct a key pose in closed form from its inputs when geometry determines it, or start a numerical fit from its entry state or a same-branch neighbor key. Admit every fitted key independently against all constraints, joint limits and clearance bounds.
+
+Escalate fitting only as far as the coupling requires:
+
+1. Direct closed-form geometry and analytic limb IK when the inputs determine the pose.
+2. Partial free-DOF solve over only the remaining active variables, fixing underdetermined torso orientation, shoulder placement, roll or elbow swivel explicitly rather than assuming a target point alone determines them.
+3. Local coupled-DOF optimization over the interacting joints or limbs.
+4. Whole-body numerical optimization only when simultaneous constraints couple the trunk with multiple limbs or surfaces.
 
 ## Limbs
 
@@ -39,3 +46,5 @@ When support and a fixed grip share a key, check both on the same fitted pose. V
 ## Searches
 
 A primitive that must search, such as a whole-body fit at a support key, measures each trial after the joint limits apply. Otherwise it settles on a pose the body cannot take.
+
+Bound coarse discovery over an axis or candidate space to a fixed probe count before refining a bracketed region, and refine no finer than the refinement resolution in `AutoMovieEngineFilmTolerance`. Never subdivide an unbracketed infeasible interval exponentially.

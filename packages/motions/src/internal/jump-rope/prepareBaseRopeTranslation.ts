@@ -3,14 +3,16 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanProp,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Prepare a rigid anchor's horizontal constant-velocity motion: its frame at a
@@ -23,10 +25,10 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  */
 export function prepareBaseRopeTranslation(
   props: IAutoMovieMotionHumanBase.IRopeTranslation,
-): IAutoMovieMotionHumanProp.IMotion {
+): IAutoMovieResult<IAutoMovieMotionHumanProp.IMotion, IAutoMovieMotionError, null> {
   const { frame, velocity } = props;
   if (velocity.y !== 0)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter", axis: "velocity", value: velocity,
       reason: "a translating rope moves in the floor plane",
       fix: "give metres per second along X and Z, with zero Y",
@@ -39,7 +41,7 @@ export function prepareBaseRopeTranslation(
     rotation.w,
   );
   if (norm === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter", axis: "frame", value: frame,
       reason: "the anchor requires a nonzero rotation quaternion",
       fix: "give the prop's world frame at film time zero",
@@ -55,5 +57,8 @@ export function prepareBaseRopeTranslation(
     position: AutoMovieEngineVector3.addScaled(origin, rate, film),
     rotation: turn,
   });
-  return Object.freeze(Object.assign(read, { velocity: rate }));
+  return {
+    success: true,
+    value: Object.freeze(Object.assign(read, { velocity: rate })),
+  };
 }

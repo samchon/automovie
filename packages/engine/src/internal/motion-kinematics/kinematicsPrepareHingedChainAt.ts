@@ -7,11 +7,9 @@ import type { ISource as IPrepareHingedChainSourceSource } from "../hinged-arm-f
 import { prepareHingedChainSource } from "../hinged-arm-fit/prepareHingedChainSource";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "../motion-chain/prepare-chain-fit/IWorkspace";
 import type { IFreeHingedChain } from "./IFreeHingedChain";
-import type { IHingedChainPosed } from "./IHingedChainPosed";
 import type { IPlaceHingedChain } from "./IPlaceHingedChain";
 import { prepareHingedChainFree } from "./prepareHingedChainFree";
 import { prepareHingedChainPlace } from "./prepareHingedChainPlace";
-import { prepareHingedChainPosed } from "./prepareHingedChainPosed";
 
 /**
  * Prepare one unchanged source for hinged-chain placements and readings at
@@ -33,17 +31,11 @@ export function kinematicsPrepareHingedChainAt(
     prepareHingedChainSource(source, workspace, rig);
   if (prepared === null)
     return { place: (): null => null, free: (): null => null };
-  const posedAt: IHingedChainPosed = prepareHingedChainPosed(prepared);
   const place: IPlaceHingedChain = prepareHingedChainPlace(
     prepared,
-    posedAt,
     prepared.rig.proximal,
   );
-  const free: IFreeHingedChain = prepareHingedChainFree(
-    source,
-    prepared,
-    posedAt,
-  );
+  const free: IFreeHingedChain = prepareHingedChainFree(source, prepared);
   return {
     place: (
       props: IAutoMovieFitChainToTargetProps,
@@ -53,7 +45,8 @@ export function kinematicsPrepareHingedChainAt(
       const at: IPrepareHingedChainSourcePrepared | null = prepared.at(
         props.target,
       );
-      return at === null ? null : place(props, at, swivel, branch);
+      if (at === null) return null;
+      return place(props, at, swivel, branch);
     },
     free: (
       props: IAutoMovieFitChainToTargetProps,
@@ -63,7 +56,8 @@ export function kinematicsPrepareHingedChainAt(
       const at: IPrepareHingedChainSourcePrepared | null = prepared.at(
         props.target,
       );
-      return at === null ? null : free(at, swivel, branch);
+      if (at === null) return null;
+      return free(at, swivel, branch);
     },
   };
 }

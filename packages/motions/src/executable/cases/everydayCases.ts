@@ -75,25 +75,34 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  *   sole point at least 5 cm above the box while over it.
  * Parameter family: One family or every family when absent.
  * Parameter bodies: The sweep bodies to run each case on; `m-average` when absent.
+ * Parameter only: Select individual gestures before preparing their performances.
  * Returns: The cases.
  */
 export function* everydayCases(
   family?: EverydayCasesFamily,
   bodies: readonly string[] = ["m-average"],
+  only?: (name: string) => boolean,
 ): Iterable<IMotionCaptureCase> {
   function wants(name: string): boolean {
     return family === undefined || family === name;
   }
-  const out: IMotionCaptureCase[] = [];
-  const within = everydayVerdicts.within;
+  const within: typeof everydayVerdicts.within = everydayVerdicts.within;
   for (const id of bodies) {
-    const man: humanPolygonMan.IPolygonMan = MotionBodies.population(id);
-    const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
-      man.body.skeleton,
-      man.body.profile,
-    );
     const suffix: string = bodies.length === 1 ? "" : `-${id}`;
-    const c: everydayCaseKit.IContext = { id, man, body, suffix };
+    function context(): everydayCaseKit.IContext {
+      const man: humanPolygonMan.IPolygonMan = MotionBodies.population(id);
+      const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
+        man.body.skeleton,
+        man.body.profile,
+      );
+      return { id, man, body, suffix };
+    }
+    if (family === "gesture") {
+      yield* everydayGestureCases(context, suffix, only);
+      continue;
+    }
+    const c: everydayCaseKit.IContext = context();
+    const { man, body }: everydayCaseKit.IContext = c;
     function one(
       chain: AutoMovieMotionHumanChain,
     ): IAutoMovieMotionHumanPerformance.IView {
@@ -101,9 +110,10 @@ export function* everydayCases(
     }
 
     if (wants("approach")) {
+      const refusals: IMotionCaptureCase[] = [];
       const name: string = `everyday-approach${suffix}`;
       const approach: IMotionCaptureCase | null = FamilyCaseKit.attempt(
-        out,
+        refusals,
         name,
         (): IMotionCaptureCase => {
           const partner: humanPolygonMan.IPolygonMan = MotionBodies.population(
@@ -135,14 +145,26 @@ export function* everydayCases(
           const own: IAutoMovieMotionHumanPerformanceAim.IOwn = frame(body);
           const posture: IAutoMovieMotionHumanPosture =
             performance.posture("a")(arrival);
-          function sternum(subject: string): IAutoMovieVector3 {
+          function sternum(subject: string): ReturnType<ReturnType<typeof performance.prepareAim>> {
             return performance.prepareAim(
               { kind: "person", subject, region: "sternum" },
               own,
-            )(arrival, posture).point;
+            )(arrival, posture);
           }
-          const pa: IAutoMovieVector3 = sternum("a");
-          const pb: IAutoMovieVector3 = sternum("b");
+          const a: ReturnType<typeof sternum> = sternum("a");
+          const b: ReturnType<typeof sternum> = sternum("b");
+          const diagnostics: IMotionCaptureCase["diagnostics"] = [
+            ...(a.success ? [] : a.errors), ...(a.warnings ?? []),
+            ...(b.success ? [] : b.errors), ...(b.warnings ?? []),
+          ];
+          const performers: IMotionCaptureCase["performers"] = [
+            figure(performance, "a", man),
+            figure(performance, "b", partner, 0x7a8fa6),
+          ];
+          if (!a.success || !b.success)
+            return { name, performers, diagnostics, times: [{ time: arrival, label: "arrive" }] };
+          const pa: IAutoMovieVector3 = a.value.point;
+          const pb: IAutoMovieVector3 = b.value.point;
           const gap: number = Math.hypot(pa.x - pb.x, pa.z - pb.z);
           const forward: IAutoMovieVector3 =
             AutoMovieEngineQuaternion.rotateVector(
@@ -165,10 +187,8 @@ export function* everydayCases(
               },
               { time: arrival, label: "arrive" },
             ],
-            performers: [
-              figure(performance, "a", man),
-              figure(performance, "b", partner, 0x7a8fa6),
-            ],
+            performers,
+            ...(diagnostics.length === 0 ? {} : { diagnostics }),
             targets: [{ at: pb, radius: 0.03, color: 0xd04040 }],
             verdicts: [
               within(
@@ -183,7 +203,8 @@ export function* everydayCases(
           };
         },
       );
-      if (approach !== null) out.push(approach);
+      if (approach !== null) yield approach;
+      else yield* refusals;
     }
 
     if (wants("look")) {
@@ -245,7 +266,7 @@ export function* everydayCases(
           );
         }
       });
-      out.push({
+      yield {
         name: `everyday-look${suffix}`,
         times,
         performers: [figure(performance, "a", man)],
@@ -258,10 +279,11 @@ export function* everydayCases(
           ...verdicts,
           ...everydayVerdicts.standard(performance, "a", body),
         ],
-      });
+      };
     }
 
-    if (wants("gesture")) out.push(...everydayGestureCases(c));
+    if (family === undefined)
+      yield* everydayGestureCases((): everydayCaseKit.IContext => c, suffix, only);
 
     if (wants("rest")) {
       const places: [
@@ -294,30 +316,30 @@ export function* everydayCases(
       performance.segments("a").forEach((segment, i: number): void => {
         times.push({ time: segment.end - 0.05, label: places[i]![1] });
       });
-      out.push({
+      yield {
         name: `everyday-rest${suffix}`,
         times,
         performers: [figure(performance, "a", man)],
         verdicts,
-      });
+      };
     }
 
-    out.push(...everydayPostureCases(c, wants));
-    out.push(...everydayActionCases(c, wants));
+    yield* everydayPostureCases(c, wants);
+    yield* everydayActionCases(c, wants);
 
     if (wants("brace")) {
-      try {
-        out.push(everydayBraceCase(c));
-      } catch (error: unknown) {
-        out.push(FamilyCaseKit.refused(`everyday-brace${suffix}`, error));
-      }
+      const refusals: IMotionCaptureCase[] = [];
+      const brace: IMotionCaptureCase | null = FamilyCaseKit.attempt(
+        refusals,
+        `everyday-brace${suffix}`,
+        (): IMotionCaptureCase => everydayBraceCase(c),
+      );
+      if (brace !== null) yield brace;
+      else yield* refusals;
     }
 
-    if (wants("type")) out.push(...everydayTypeCases(c));
-    // Release this body's performances before the next body is built.
-    yield* out.splice(0);
+    if (wants("type")) yield* everydayTypeCases(c);
   }
-  yield* out;
 }
 const { figure, event, angle, perform, frame } = everydayCaseKit;
 

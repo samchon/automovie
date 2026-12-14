@@ -1,8 +1,8 @@
-import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
+import type { IAutoMovieResult } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionWing } from "../../motion/AutoMovieEngineMotionWing";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import { positive } from "./positive";
@@ -13,8 +13,8 @@ import { positive } from "./positive";
 export function wingPrepare(
   props: AutoMovieEngineMotionWing.IProps,
 ):
-  | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionWing.IPrepared>
-  | IAutoMovieEngineRefusal<AutoMovieEngineMotionWing.RefusalKind> {
+  | IAutoMovieResult.ISuccess<AutoMovieEngineMotionWing.IPrepared, never>
+  | IKernelRefusal<AutoMovieEngineMotionWing.RefusalKind> {
   if (props.mass <= 0) return positive("size", "mass", props.mass);
   if (props.span <= 0) return positive("size", "span", props.span);
   if (props.area <= 0) return positive("size", "area", props.area);

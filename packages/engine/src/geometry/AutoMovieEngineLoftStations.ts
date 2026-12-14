@@ -1,4 +1,8 @@
-import type { IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieLoftChain,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import * as implementation from "../internal/loft/engineLoftStations";
 
@@ -37,7 +41,7 @@ export namespace AutoMovieEngineLoftStations {
     to: number,
     tolerance: number,
     depth: number = 8,
-  ): number[] {
+  ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
     return implementation.bisect(chain, from, to, tolerance, depth);
   }
 }

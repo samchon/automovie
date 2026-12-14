@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineEnvelope,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineSolidVector,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -62,7 +62,7 @@ export function humanLegAxisOf(
     turn(thigh, Y, s1 - crotch, crotch),
   ];
   const smoother: (ratio: number) => number =
-    AutoMovieEngineEnvelope.prepareSmoother();
+    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
   function carry(s: number, vector: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
     let out: AutoMovieVector3Tuple = vector;
     for (const t of turns)

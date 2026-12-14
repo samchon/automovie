@@ -44,7 +44,7 @@ export function prepareHumanSequentialConvexMinimise<
       // penaltyadjustment: the constraints met to the tolerance end the
       // solve; otherwise the coefficient grows and the box is kept at least
       // as wide as a shrink from just above its least would leave it.
-      if (current.greatest < parameters.cntTolerance)
+      if (current.greatest < parameters.cntTolerance || problem.admitted?.(current) === true)
         return { x, evaluation: current, status: "converged", coefficient };
       coefficient *= parameters.meritCoeffIncreaseRatio;
       box = Math.max(
@@ -116,6 +116,8 @@ function prepareSqp<
           x = step.trial;
           current = next;
           box *= parameters.trustExpandRatio;
+          if (problem.admitted?.(current) === true)
+            return { x, current, box, state, status: "converged" };
           break;
         }
       }
@@ -145,6 +147,12 @@ interface IProblem<
    * An iterate's exact reading.
    */
   evaluate(x: X): E;
+
+  /**
+   * Optional early admission check evaluated on accepted iterates before
+   * escalating merit penalties.
+   */
+  admitted?: (evaluation: E) => boolean;
 
   /**
    * The convex model about an iterate at a merit coefficient, from the state

@@ -1,4 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process";
+import { getHeapStatistics } from "node:v8";
 
 /** One take a worker computes: its result key and its id for reports. */
 export interface IBakeWorkerJob {
@@ -23,6 +24,15 @@ export namespace BakeWorkerMessage {
   export interface IComplete {
     type: "complete";
     key: string;
+    /**
+     * The worker's V8 heap in use after the take, in bytes. A resident worker
+     * keeps its heap across takes, so a rising floor over its takes shows
+     * memory one take leaves to the next.
+     */
+    heap: number;
+
+    /** An explicit verdict from a worker that judges rather than stages a take. */
+    verdict?: string | null;
   }
 
   /** The computation threw instead of returning a take or a refusal. */
@@ -42,14 +52,24 @@ export interface IBakeWorkerFailure {
   message: string;
 }
 
+/** Terminal outcomes after retries, with one dispatch count per job. */
+export interface IBakeWorkerRun {
+  failures: IBakeWorkerFailure[];
+  summary: string;
+}
+
 interface IBakeWorkerOptions<Job extends IBakeWorkerJob> {
   args: readonly string[];
+  /** Compressed parent emit sent once on each new worker's standard input. */
+  modules?: Buffer;
+  /** Worker environment; when absent, workers inherit the launcher environment. */
+  env?: NodeJS.ProcessEnv;
   jobs: readonly Job[];
   parallel: number;
   startupTimeout: number;
   takeTimeout: number;
   totalTimeout: number;
-  accept: (job: Job) => "baked" | "refused";
+  accept: (job: Job, result: BakeWorkerMessage.IComplete) => "baked" | "refused";
   report: (line: string) => void;
 }
 
@@ -67,16 +87,42 @@ interface IWorker {
  * queue budget. A failed worker is killed and replaced. A take whose resident
  * worker fails before acknowledging it is retried once on a fresh worker.
  *
- * @returns Per-take timeouts and process failures, including queued work when
- *   the queue's budget expires.
+ * Each worker's old space is bounded by its lane's share of the memory free
+ * when the queue starts, when that share is below V8's own heap limit, so the
+ * lanes' heaps together fit the machine: a take that outgrows its share fails
+ * in its own worker, and the system kills no worker of another lane. Fewer
+ * lanes than `parallel` run when the free memory holds fewer `TAKE_HEAP`s, so
+ * no share falls below what a valid take needs on a machine with more cores
+ * than memory.
+ *
+ * @returns Terminal failures and a summary that separates undispatched jobs
+ *   from timeouts after assignment.
  * @throws If a worker cannot be retired.
  */
 export async function runBakeWorkers<Job extends IBakeWorkerJob>(
   options: IBakeWorkerOptions<Job>,
-): Promise<IBakeWorkerFailure[]> {
+): Promise<IBakeWorkerRun> {
   const started: number = performance.now();
   const deadline: number = started + options.totalTimeout;
   const failures: IBakeWorkerFailure[] = [];
+  const requested: number = Math.min(options.parallel, options.jobs.length);
+  const free: number = Math.floor(process.availableMemory() / 1_048_576);
+  const parallel: number = Math.max(
+    1,
+    Math.min(requested, Math.floor(free / TAKE_HEAP)),
+  );
+  if (parallel < requested)
+    options.report(
+      `  ${parallel} of ${requested} workers run: ${free} MB free holds ${parallel} of the ${TAKE_HEAP} MB a take may need`,
+    );
+  const space: number | null = oldSpace(free, parallel);
+  const args: readonly string[] = [
+    ...(space === null ? [] : [`--max-old-space-size=${space}`]),
+    ...(options.modules === undefined ? [] : [require.resolve("./bakeWorkerEntry")]),
+    ...options.args,
+  ];
+  if (space !== null)
+    options.report(`  each worker's old space is bounded at ${space} MB`);
   let next: number = 0;
 
   async function drain(): Promise<void> {
@@ -89,7 +135,7 @@ export async function runBakeWorkers<Job extends IBakeWorkerJob>(
       while (next < options.jobs.length && performance.now() < deadline) {
         const job: Job = options.jobs[next++]!;
         for (;;) {
-          worker ??= start(options.args);
+          worker ??= start(args, options.env, options.modules);
           const failure: IBakeWorkerFailure | null = await dispatch(
             worker.child,
             job,
@@ -123,10 +169,7 @@ export async function runBakeWorkers<Job extends IBakeWorkerJob>(
   }
 
   const lanes: PromiseSettledResult<void>[] = await Promise.allSettled(
-    Array.from(
-      { length: Math.min(options.parallel, options.jobs.length) },
-      drain,
-    ),
+    Array.from({ length: parallel }, drain),
   );
   for (const lane of lanes) if (lane.status === "rejected") throw lane.reason;
   for (const job of options.jobs.slice(next)) {
@@ -140,13 +183,71 @@ export async function runBakeWorkers<Job extends IBakeWorkerJob>(
     failures.push(failure);
     options.report(formatFailure(failure));
   }
-  return failures;
+  // A retry is still one job. Queued jobs never reached a worker, so they
+  // report exhaustion of the queue budget without a verdict on the take.
+  const expired: Record<IBakeWorkerFailure["stage"], number> = {
+    queued: 0,
+    starting: 0,
+    computing: 0,
+    encoding: 0,
+  };
+  let timeouts: number = 0;
+  for (const failure of failures)
+    if (failure.type === "timeout") {
+      ++expired[failure.stage];
+      ++timeouts;
+    }
+  const faults: number = failures.length - timeouts;
+  const summary: string =
+    `${next} of ${options.jobs.length} jobs dispatched, ` +
+    `${faults} worker failure${faults === 1 ? "" : "s"}, ` +
+    `${timeouts} timeout${timeouts === 1 ? "" : "s"} ` +
+    `(${expired.queued} queued, ${expired.starting} starting, ` +
+    `${expired.computing} computing, ${expired.encoding} encoding)`;
+  options.report(`  ${summary}`);
+  return { failures, summary };
 }
 
-function start(args: readonly string[]): IWorker {
+/**
+ * The heap a valid take may need, MiB: the most a worker held after a take it
+ * completed, 2,649 MiB in `website` run 48467885836 (2997f68d93), whose
+ * workers ran under V8's own limit. Each lane's share is at least this much
+ * while the free memory allows; a take that outgrows its share fails in its
+ * own lane, as `rescue`'s take, which held about 4 GB, does.
+ */
+const TAKE_HEAP: number = 2_649;
+
+/**
+ * A worker's old-space bound: its lane's share of the free memory, or none
+ * when V8's own heap limit, which the workers share with this process through
+ * the environment, already lies within the share.
+ *
+ * @param free The memory free when the queue starts, MiB.
+ * @param lanes The workers running at once.
+ * @returns The bound in MiB, or `null` for V8's own limit.
+ */
+function oldSpace(free: number, lanes: number): number | null {
+  const share: number = Math.floor(free / lanes);
+  return share * 1_048_576 < getHeapStatistics().heap_size_limit
+    ? share
+    : null;
+}
+
+function start(
+  args: readonly string[],
+  env: NodeJS.ProcessEnv | undefined,
+  modules: Buffer | undefined,
+): IWorker {
   const child: ChildProcess = spawn(process.execPath, args, {
-    stdio: ["ignore", "inherit", "inherit", "ipc"],
+    stdio: [modules === undefined ? "ignore" : "pipe", "inherit", "inherit", "ipc"],
+    env,
   });
+  if (modules !== undefined) {
+    // Killing a worker during startup can close the pipe during the write.
+    // The queue records the timeout or process closure through dispatch.
+    child.stdin!.on("error", () => {});
+    child.stdin!.end(modules);
+  }
   // An idle worker can fail before its next take installs the error listener.
   child.on("error", () => {});
   const closed: Promise<void> = new Promise((resolve) =>
@@ -255,7 +356,7 @@ function dispatch<Job extends IBakeWorkerJob>(
       } else if (message.type === "complete" && stage === "encoding") {
         try {
           options.report(
-            `  ${options.accept(job)} ${job.id} (${elapsed()} ms)`,
+            `  ${options.accept(job, message)} ${job.id} (${elapsed()} ms, heap ${Math.round(message.heap / 1_048_576)} MB)`,
           );
           settle(null);
         } catch (error) {

@@ -165,16 +165,16 @@ export function prepareWalkReachGround(
         over = asked(high, l, r) - high;
       }
       if (over >= 0) return high;
-      return AutoMovieEngineMath.bracketedRoot(
-        (d: number): number => {
-          if (d === 0) return first;
-          if (d === high) return over;
-          return asked(d, l, r) - d;
-        },
-        0,
+      // A stance can trade heel rise for lowering almost one for one.
+      // Finish the Illinois bracket by bisection and keep the supported end.
+      return AutoMovieEngineMath.bracketedCrossing({
+        f: (d: number): number => asked(d, l, r) - d,
+        past: (residual: number): boolean => residual <= 0,
+        low: 0,
         high,
-        FINE,
-      );
+        known: { low: first, high: over },
+        tolerance: FINE,
+      }).high;
     }
 
     // A fading foot's weight is its share of the settled lowering, not a

@@ -1,14 +1,16 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedWeapon,
   IAutoMovieMotionHumanWeapon,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { humanWeaponSegments } from "../weapon-contact/humanWeaponSegments";
 
 /**
@@ -18,11 +20,11 @@ import { humanWeaponSegments } from "../weapon-contact/humanWeaponSegments";
 export function weaponOffer<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanWeapon.IOffer<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const opened: number = props.phases.time(props.start);
   const closed: number = props.phases.time(props.end);
   if (closed <= opened)
-    throw new AutoMovieMotionHumanRefusal({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "end",
       value: props.end,
@@ -35,11 +37,11 @@ export function weaponOffer<Instant extends string>(
       },
       reason: `the weapon's window closes at ${closed.toFixed(3)} s, not after it opens at ${opened.toFixed(3)} s`,
       fix: "name a closing instant after the opening one",
-    });
+    }], closed);
   const tail: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "weapon.tail" });
   const ride: string = `weapon.${props.weapon.limb}`;
-  return prepareHumanPart({
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     weapons: humanWeaponSegments(
       context.body,
       props.weapon.limb,
@@ -62,4 +64,5 @@ export function weaponOffer<Instant extends string>(
     modifiers: [ride],
     defaults: [tail.use],
   });
+  return { success: true, value };
 }

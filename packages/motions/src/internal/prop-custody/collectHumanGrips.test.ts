@@ -23,6 +23,26 @@ const AT: IAutoMovieRigidTransform = {
 };
 
 describe("collectHumanGrips", () => {
+  test("the cup changes hands at the named second even if the duration cannot reproduce it", () => {
+    const time: number = 0.9;
+    const end: number = 1.2;
+    const share: number = time / end;
+    // Reconstructing the film second from the ratio ends the first grip early.
+    assert.ok(share * end < time);
+    const first = action(0, 0, end, end, {
+      events: [{ name: "release", time }],
+      contacts: [grip("rightHand", "cup", 0, share)],
+    });
+    const second = action(time, time, 2, 2 - time, {
+      contacts: [grip("leftHand", "cup", 0, 1)],
+    });
+    const people = [person("ann", [first]), person("bob", [second])];
+    const spans: Grip[] = collectHumanGrips({ people }, "cup", undefined);
+    assert.equal(spans[0]!.end, time);
+    assert.equal(spans[1]!.start, time);
+    assert.equal(spans[1]!.end, 2);
+  });
+
   test("orders hand grips, holds, wears and mounts and lets later carriers end earlier ones", () => {
     const { people } = cast();
     assert.deepEqual(collectHumanGrips({ people }, "cup", undefined), [

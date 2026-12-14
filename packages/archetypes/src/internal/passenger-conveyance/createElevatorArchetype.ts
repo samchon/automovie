@@ -1,10 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { ELEVATOR_BANDS } from "./ELEVATOR_BANDS";
 import { ELEVATOR_CARS } from "./ELEVATOR_CARS";
 import { ELEVATOR_DOORS } from "./ELEVATOR_DOORS";
@@ -17,16 +19,18 @@ import { ELEVATOR_UNITS } from "./ELEVATOR_UNITS";
 export function createElevatorArchetype(
   params: AutoMovieArchetypeElevator.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeElevator.Affordance,
   AutoMovieArchetypeElevator.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeElevator.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeElevator.Dimension>(
       "elevator",
       ELEVATOR_UNITS,
       seed,
       params,
+      errors,
     );
   type Picked = {
     name: AutoMovieArchetypeElevator.Height | undefined;
@@ -63,6 +67,7 @@ export function createElevatorArchetype(
     Exclude<AutoMovieArchetypeElevator.Dimension, "height" | "doorHeight">,
     number
   > = draw.dimensions(ELEVATOR_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeElevator.Affordance,
     AutoMovieArchetypeElevator.Dimension
@@ -216,7 +221,7 @@ export function createElevatorArchetype(
     width,
     depth: d.depth,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }
 
 /**

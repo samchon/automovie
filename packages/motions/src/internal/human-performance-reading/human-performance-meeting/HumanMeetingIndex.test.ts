@@ -10,6 +10,27 @@ import { HumanMeetingIndex } from "./HumanMeetingIndex";
 type IMeetingRecord = IAutoMovieMotionHumanPerformanceState.IMeetingRecord;
 
 describe("HumanMeetingIndex", () => {
+  test("rollback restores an anchored partner's departure and removes abandoned trials", () => {
+    const index = new HumanMeetingIndex();
+    function place(anchor: string, start: number): void {
+      const placed: IMeetingRecord = record(KEYS[0]!, "ann");
+      placed.meeting.starts = { ann: 1, bob: start };
+      index.push({ ...placed, anchor });
+    }
+    place("first", 0);
+    place("first", 1);
+    place("other", 2);
+    assert.equal(index.departure("first", "bob"), 1);
+    assert.equal(index.departure("other", "bob"), 2);
+    assert.equal(index.departure("first", "ann"), undefined);
+    assert.equal(index.departure("first", "cid"), undefined);
+    index.truncate(1);
+    assert.equal(index.departure("first", "bob"), 0);
+    assert.equal(index.departure("other", "bob"), undefined);
+    index.truncate(0);
+    assert.equal(index.departure("first", "bob"), undefined);
+  });
+
   test("reads the latest record of an act, cast and window without visiting another record", () => {
     const index = new HumanMeetingIndex();
     const reads = { fields: 0 };

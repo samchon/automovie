@@ -4,12 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  inverse,
-  multiply,
-  prepareAxisAngle,
-  rotateVector,
-} from "../../rotation/quaternion";
+import { inverse, multiply, rotateVector } from "../../rotation/quaternion";
+import { axisAngle } from "../../rotation/quaternion/axisAngle";
 import {
   add,
   cross,
@@ -45,7 +41,7 @@ export function prepareArticulateTwoBones(
     normal = normalize(normal);
 
     const upperDir: IAutoMovieVector3 = rotateVector(
-      prepareAxisAngle(normal)(target.lift),
+      axisAngle(normal, target.lift),
       axis,
     );
     const midJoint: IAutoMovieVector3 = add(

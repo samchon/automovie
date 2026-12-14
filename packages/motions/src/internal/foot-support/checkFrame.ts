@@ -1,7 +1,11 @@
 import { AutoMovieEngineViolationCollector } from "@automovie/engine";
-import type { IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { Endpoint } from "./Endpoint";
 
 /**
@@ -12,15 +16,16 @@ export function checkFrame(
   endpoint: Endpoint,
   frame: IAutoMovieRigidTransform,
   t: number,
-): void {
+): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   admission.unitQuaternion("rotation", frame.rotation, "Support rotation");
   if (admission.items.length !== 0)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "base",
       axis: endpoint.axis,
       value: t,
       feasible: null,
       reason: "A support frame has a non-unit rotation",
       fix: "Provide unit quaternions on the film clock",
-    });
+    }, t);
+  return { success: true, value: undefined };
 }

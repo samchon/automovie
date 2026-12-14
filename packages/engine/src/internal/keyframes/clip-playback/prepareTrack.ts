@@ -14,13 +14,17 @@ import { prepareSlerpTrackSegments } from "./prepareSlerpTrackSegments";
  *
  * The reader takes the segment its shared clock finds at `time`; a track of
  * two keys or fewer has no clock and reads segment 0.
+ * Read stored keys directly for linear and cubic tracks. Interpolating a
+ * segment at its endpoint can lose a value or flip a quaternion's sign.
  *
  * The track owns one flat copy of its values and reads every key by stride
  * and offset, as Three.js's interpolants do (7817146e973c, MIT,
- * `src/math/interpolants/DiscreteInterpolant.js`). Between keys it evaluates
+ * `src/math/Interpolant.js`, `copySampleValue_`). Between keys it evaluates
  * segment `lo` from flat per-segment data, as SciPy's `PPoly` evaluates flat
  * interval coefficients after one interval lookup (e29dcb6, BSD-3-Clause,
  * `scipy/interpolate/_ppoly.pyx`, `evaluate`).
+ *
+ * @see https://github.com/KhronosGroup/glTF/blob/f6925ecaa292418b810369de31949e898e81a467/specification/2.0/Specification.adoc#animations-interpolations
  */
 export function prepareTrack(
   track: IAutoMovieTrack,
@@ -59,9 +63,11 @@ export function prepareTrack(
   const width: number = cubic ? stride / 3 : stride;
   // For cubicspline the value sits between the two tangents, offset by `width`.
   const valueOffset: number = cubic ? width : 0;
-  const key = (index: number): number[] => {
+  const key: (index: number) => number[] = (index: number): number[] => {
     const base: number = index * stride + valueOffset;
-    return owned.slice(base, base + width);
+    const value: number[] = new Array(width);
+    for (let c: number = 0; c < width; ++c) value[c] = owned[base + c]!;
+    return value;
   };
   if (last === 0) return (): number[] => key(0);
   const rotation: boolean = channelIsRotation(channel);
@@ -74,6 +80,7 @@ export function prepareTrack(
     if (t <= firstTime) return key(0);
     if (t >= lastTime) return key(last);
     const lo: number = clock === undefined ? 0 : segment;
+    if (t === times[lo + 1]!) return key(lo + 1);
     return interior((t - times[lo]!) / spans[lo]!, lo);
   };
 }

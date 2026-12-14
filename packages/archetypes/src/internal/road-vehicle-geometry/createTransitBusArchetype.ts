@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -6,6 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeTransitBus } from "../../vehicles/AutoMovieArchetypeTransitBus";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { TRANSIT_BUS_AISLE_BAND } from "./TRANSIT_BUS_AISLE_BAND";
 import { TRANSIT_BUS_ARCH_HALF } from "./TRANSIT_BUS_ARCH_HALF";
 import { TRANSIT_BUS_AXLES } from "./TRANSIT_BUS_AXLES";
@@ -43,19 +45,27 @@ import { addTransitBusWheelHousing } from "./addTransitBusWheelHousing";
 export function createTransitBusArchetype(
   params: AutoMovieArchetypeTransitBus.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeTransitBus.Affordance,
   AutoMovieArchetypeTransitBus.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTransitBus.Dimension> =
-    new AutoMovieArchetypeDrawSession("transitBus", { aisleWidth: "m" }, seed, {
-      aisleWidth: seed === undefined ? 0.59 : undefined,
-    });
+    new AutoMovieArchetypeDrawSession(
+      "transitBus",
+      { aisleWidth: "m" },
+      seed,
+      {
+        aisleWidth: seed === undefined ? 0.59 : undefined,
+      },
+      errors,
+    );
   const {
     aisleWidth,
   }: Record<AutoMovieArchetypeTransitBus.Dimension, number> = draw.dimensions({
     aisleWidth: TRANSIT_BUS_AISLE_BAND,
   });
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: TransitBusBuilder = new AutoMovieArchetypeBuilder({
     id: params.id ?? "transitBus",
     name: "low-floor transit bus",
@@ -266,5 +276,8 @@ export function createTransitBusArchetype(
     width: aisleWidth,
     depth: 2 * (TRANSIT_BUS_END - 0.07),
   });
-  return builder.build(27_750 * AutoMovieArchetypeUnits.POUND);
+  return {
+    success: true,
+    value: builder.build(27_750 * AutoMovieArchetypeUnits.POUND),
+  };
 }

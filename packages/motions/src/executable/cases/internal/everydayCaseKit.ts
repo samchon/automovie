@@ -13,9 +13,9 @@ import type {
 import { AutoMovieMotionHumanBody } from "../../../body/AutoMovieMotionHumanBody";
 import type { AutoMovieMotionHumanChain } from "../../../chain/AutoMovieMotionHumanChain";
 import { preparePoseBones } from "../../../internal/body-kinematics/preparePoseBones";
-import { AutoMovieMotionHumanPerformance } from "../../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
 import type { humanPolygonMan } from "../../internal/humanPolygonMan";
+import { requireCapturePerformance } from "./requireCapturePerformance";
 
 /*
  * The shared readers of the everyday capture cases (`everydayCases`): a
@@ -73,7 +73,7 @@ export namespace everydayCaseKit {
     chain: AutoMovieMotionHumanChain,
     props: readonly IAutoMovieMotionHumanProp[] = [],
   ): IAutoMovieMotionHumanPerformance.IView {
-    return new AutoMovieMotionHumanPerformance({
+    return requireCapturePerformance({
       seed: "everyday",
       props: [...props],
       performers: people.map(([man, at, yaw], i: number) => ({

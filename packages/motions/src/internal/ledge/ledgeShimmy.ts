@@ -2,28 +2,27 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCut,
-  AutoMovieMotionHumanEntry,
-  AutoMovieMotionHumanPhases,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanLedge } from "../../climbing/AutoMovieMotionHumanLedge";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { GRIP } from "./GRIP";
 import { OTHER_SIDE } from "./OTHER_SIDE";
 import type { ShimmyInstant } from "./ShimmyInstant";
+import { prepareLedgePhases } from "./prepareLedgePhases";
 
 /**
  * Shimmy one grip pair along a ledge from an existing hang.
  */
 export function ledgeShimmy(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanLedge.IShimmy>,
-): IAutoMovieMotionHumanPrepared {
-  AutoMovieMotionHumanEntry.base(context, ["hanging"]);
+): ReturnType<typeof prepareHumanSupportedAction> {
   const {
     grips,
     next,
@@ -35,8 +34,9 @@ export function ledgeShimmy(
     hold,
   }: AutoMovieMotionHumanLedge.IShimmy = context.params;
   const follow: AutoMovieHumanSide = OTHER_SIDE[lead];
-  const phases: IAutoMovieMotionHumanPhases<ShimmyInstant> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof prepareLedgePhases<ShimmyInstant>> = prepareLedgePhases<ShimmyInstant>(
+    context,
+    {
       phases: [
         { name: "shift", length: shift, event: false, fixed: true },
         { name: "leadRelease", length: leadReach, fixed: true },
@@ -44,10 +44,14 @@ export function ledgeShimmy(
         { name: "followRelease", length: followReach, fixed: true },
         { name: "arrived", length: hold, fixed: true },
       ],
-    });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    },
+  );
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<ShimmyInstant> = clock.value;
+  const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
+    context,
     phases,
-    base: AutoMovieMotionHumanBase.support(context, {
+    AutoMovieMotionHumanBase.support(context, {
       phases,
       contacts: [
         {
@@ -78,17 +82,28 @@ export function ledgeShimmy(
       balance: "free",
       ends: "hanging",
     }),
-    parts: [],
-    family: "ledgeShimmy",
-    decisive: "arrived",
-    interrupts: AutoMovieMotionHumanCut.table({
-      rows: [
-        { target: "ledgeHang", window: { start: "arrived", end: 1 } },
-        { target: "ledgeShimmy", window: { start: "arrived", end: 1 } },
-        { target: "mantle", window: { start: "arrived", end: 1 } },
-        { target: "climbUp", window: { start: "arrived", end: 1 } },
-        { target: "dropDown", window: { start: "arrived", end: 1 } },
-      ],
-    }),
-  });
+    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
+      AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases,
+        base,
+        parts: [],
+        family: "ledgeShimmy",
+        decisive: "arrived",
+        interrupts: defineHumanCuts({
+          rows: [
+            { target: "ledgeHang", window: { start: "arrived", end: 1 } },
+            { target: "ledgeShimmy", window: { start: "arrived", end: 1 } },
+            { target: "mantle", window: { start: "arrived", end: 1 } },
+            { target: "climbUp", window: { start: "arrived", end: 1 } },
+            { target: "dropDown", window: { start: "arrived", end: 1 } },
+          ],
+        }),
+      }),
+  );
+  return clock.warnings === undefined
+    ? prepared
+    : {
+        ...prepared,
+        warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
+      };
 }

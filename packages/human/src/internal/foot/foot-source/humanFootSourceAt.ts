@@ -4,6 +4,9 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieHumanFootSource } from "@automovie/interface";
 
+import { humanCalibratedSection } from "../../result/humanCalibratedSection";
+import { humanResultReason } from "../../result/humanResultReason";
+
 /**
  * Read the complete native field without building a temporary loft or
  * substituting missing jets.
@@ -24,13 +27,13 @@ export function humanFootSourceAt(
   if (owner.field === undefined)
     throw new Error("A direct original contact has no prepared native field");
   const valuesResult = AutoMovieEngineLoftViewRead.values(owner.field, station);
-  if (!valuesResult.success) throw new Error(valuesResult.reason);
+  if (!valuesResult.success) throw new Error(humanResultReason(valuesResult));
   const values = valuesResult.value;
   const jets = AutoMovieEngineLoftViewRead.jets(owner.field, station);
   return {
-    phase: AutoMovieEngineLoftSectionNative.phase(values),
+    phase: humanCalibratedSection(AutoMovieEngineLoftSectionNative.phase(values)),
     jet:
-      !jets.success ? null : AutoMovieEngineLoftSectionNative.jet(jets.value),
-    unavailable: !jets.success ? jets.reason : null,
+      !jets.success ? null : humanCalibratedSection(AutoMovieEngineLoftSectionNative.jet(jets.value)),
+    unavailable: !jets.success ? humanResultReason(jets) : null,
   };
 }

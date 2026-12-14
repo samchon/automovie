@@ -18,7 +18,11 @@ export namespace IAutoMovieResolveHumanoidRingModules {
     tip:
       | readonly [number, number, number]
       | null;
-    /** Positive girth radius of the segment, metres. */
+    /**
+     * Positive girth radius of the segment, metres.
+     *
+     * @exclusiveMinimum 0
+     */
     radius: number;
     /** A point on the heel plane at the hallux tip's transverse station, metres. */
     heel?: readonly [number, number, number];
@@ -61,5 +65,7 @@ export namespace IAutoMovieResolveHumanoidRingModules {
     rings: IAutoMovieResolveHumanoidRingModules.IRing[];
     /** The point closing the last ring, or null for a flat end. */
     pole: IAutoMovieVector3 | null;
+    /** The point closing the first ring, absent for a flat base. */
+    basePole?: IAutoMovieVector3;
   }
 }

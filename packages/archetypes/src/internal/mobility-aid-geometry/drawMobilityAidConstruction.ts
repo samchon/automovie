@@ -1,7 +1,12 @@
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeMobilityAid } from "../../props/AutoMovieArchetypeMobilityAid";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IMobilityAidConstructionDrawModel } from "./IMobilityAidConstructionDrawModel";
 import type { IMobilityAidConstructionDrawn } from "./IMobilityAidConstructionDrawn";
 import { MOBILITY_AID_BANDS } from "./MOBILITY_AID_BANDS";
@@ -19,13 +24,17 @@ export function drawMobilityAidConstruction<Id extends AutoMovieArchetypeMobilit
   kind: AutoMovieArchetypeMobilityAid.Kind,
   params: Omit<AutoMovieArchetypeMobilityAid.IParams, "kind">,
   seed?: number,
-): IMobilityAidConstructionDrawn<Id> {
+): AutoMovieArchetype.IAdmission<IMobilityAidConstructionDrawn<Id>> {
+  if (!Object.hasOwn(MOBILITY_AID_BANDS, kind))
+    return refuseArchetypeVariant("mobilityAid", "kind", kind, MOBILITY_AID_BANDS);
+  const errors: IAutoMovieArchetypeError[] = [];
   const session: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMobilityAid.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMobilityAid.Dimension>(
       "mobilityAid",
       MOBILITY_AID_UNITS,
       seed,
       params,
+      errors,
     );
   // A walker is Drive's adult or junior model whole, its handle height drawn in that model's own range.
   const model: IMobilityAidConstructionDrawModel = session.model<AutoMovieArchetypeMobilityAid.Model>(
@@ -45,6 +54,7 @@ export function drawMobilityAidConstruction<Id extends AutoMovieArchetypeMobilit
     ),
     ...model.figures,
   };
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: MobilityAidConstructionBuilder<Id> = new AutoMovieArchetypeBuilder(
     {
       material: "composite",
@@ -54,5 +64,5 @@ export function drawMobilityAidConstruction<Id extends AutoMovieArchetypeMobilit
       draw: session,
     },
   );
-  return { builder, d };
+  return { success: true, value: { builder, d } };
 }

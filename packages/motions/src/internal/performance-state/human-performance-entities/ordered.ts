@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The entities in plan order, by their places in the performance's list: each
@@ -36,7 +36,8 @@ export function ordered(
   entities.forEach(
     (entity: Pick<IAutoMovieMotionHumanPerformance.IEntity, "id" | "reads">, i: number): void => {
       if (seen.has(entity.id) || taken.has(entity.id))
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
+          structural: true,
           kind: "parameter",
           axis: `entities[${i}].id`,
           value: entity.id,
@@ -51,7 +52,8 @@ export function ordered(
       for (const read of entity.reads ?? []) {
         if (placed.has(read)) continue;
         if (!seen.has(read))
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
+            structural: true,
             kind: "participant",
             axis: `entities[${i}].reads`,
             value: read,
@@ -79,7 +81,8 @@ export function ordered(
         count === 0 && !done[i],
     );
     if (next === -1)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
+        structural: true,
         kind: "participant",
         axis: "reads",
         value: ids.filter(

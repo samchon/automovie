@@ -1,8 +1,10 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -20,13 +22,25 @@ export function prepareHumanMaterialContactPosture(
   site: IHumanMaterialContactSite,
   names: readonly AutoMovieHumanoidBone[] = body.colliders.bones,
   contact: ReturnType<IHumanMaterialContactSite["prepareContact"]> = site.prepareContact(),
-): (
-  posture: IAutoMovieMotionHumanPosture,
-  frame: IAutoMovieRigidTransform,
-) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
-  const bones: IHumanPoseBones = preparePoseBones(body, names);
+): IAutoMovieResult<
+  (posture: IAutoMovieMotionHumanPosture, frame: IAutoMovieRigidTransform) =>
+    IAutoMovieMotionHumanContactWindow.IMaterial | undefined,
+  IAutoMovieMotionError,
+  null
+> {
   const material: ReturnType<typeof prepareHumanMaterialContactBody> =
     prepareHumanMaterialContactBody(body, names, contact);
-  const resolve = prepareResolveHumanPosture(body);
-  return (posture, frame) => material(bones(resolve(posture).pose), frame);
+  if (!material.success) return material;
+  const bones: IHumanPoseBones = preparePoseBones(body, names);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(
+    body,
+  );
+  return {
+    ...material,
+    value: (
+      posture: IAutoMovieMotionHumanPosture,
+      frame: IAutoMovieRigidTransform,
+    ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined =>
+      material.value(bones(resolve(posture).pose), frame),
+  };
 }

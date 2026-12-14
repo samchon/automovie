@@ -1,7 +1,9 @@
 import type {
   AutoMovieMotionHumanActionKey,
   IAutoMovieIntent,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieResult,
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
@@ -23,23 +25,23 @@ export function prepareCarrier(
   intent: IAutoMovieIntent,
   before: IAutoMovieScheduleEntry | undefined,
   over: boolean,
-): (start: number) => ICarrier {
+): (start: number) => IAutoMovieResult<ICarrier, IAutoMovieMotionError, null> {
   const name: AutoMovieMotionHumanActionKey = intent.capability;
   if (over) {
     const admit: ICarrier["admit"] = prepareAdmitStart(name, undefined, 0);
     const entered: ReturnType<
       typeof prepareFindEnteredHumanSegment<IAutoMovieMotionHumanSegment>
     > = prepareFindEnteredHumanSegment(person.segments);
-    return (start: number): ICarrier => {
-      const previous: IAutoMovieMotionHumanSegment = carrier(
-        entered,
-        intent,
-        start,
-      );
+    return (start: number): IAutoMovieResult<ICarrier, IAutoMovieMotionError, null> => {
+      const found = carrier(entered, intent, start);
+      if (!found.success) return found;
       return {
-        previous,
-        admit,
-        entry: prepareReadHumanEntry(person, previous),
+        success: true,
+        value: {
+          previous: found.value,
+          admit,
+          entry: prepareReadHumanEntry(person, found.value),
+        },
       };
     };
   }
@@ -52,5 +54,5 @@ export function prepareCarrier(
     admit: prepareAdmitStart(name, previous, previous?.entryTime ?? 0),
     entry: prepareReadHumanEntry(person, previous),
   };
-  return (): ICarrier => followed;
+  return () => ({ success: true, value: followed });
 }

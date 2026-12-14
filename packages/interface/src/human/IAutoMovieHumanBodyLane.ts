@@ -3,6 +3,8 @@ import type { IAutoMovieLoftChain } from "../construction/IAutoMovieLoftChain";
 import type { IAutoMovieLoftContract } from "../construction/IAutoMovieLoftContract";
 import type { IAutoMovieSolidBody } from "../construction/IAutoMovieSolidBody";
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
+import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieHumanArmBones } from "./IAutoMovieHumanArmBones";
 import type { IAutoMovieHumanArmWalk } from "./IAutoMovieHumanArmWalk";
@@ -73,7 +75,7 @@ export namespace IAutoMovieHumanBodyLane {
      * The arm's bones, the palm's last centre and reach, its sites' laws and
      * joints, its fold onto the trunk.
      */
-    arm: ISideArm;
+    arm: IAutoMovieResult<ISideArm, IAutoMovieGeometryError, null>;
 
     /** The foot. */
     foot: IAutoMovieHumanFootPart.IInput;
@@ -81,11 +83,11 @@ export namespace IAutoMovieHumanBodyLane {
     footDefinition: IAutoMovieHumanSourceDefinition;
 
     /** The fingers and the thumb, each with its web's fold onto the palm. */
-    fingers: IDigit[];
+    fingers: IAutoMovieResult<IDigit[], IAutoMovieGeometryError, null>;
     /** Actual digit factory keys; enumeration does not evaluate their geometry. */
     digitNames: readonly string[];
     /** Prepare just this actual digit original; other digits are not evaluated. */
-    digit(name: string): IDigit | undefined;
+    digit(name: string): IAutoMovieResult<IDigit | undefined, IAutoMovieGeometryError, null>;
 
     /** The toes, each with its web's fold onto the forefoot. */
     toes: IToe[];

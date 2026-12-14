@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import type { IHumanBreastProjectionAssembly } from "./IHumanBreastProjectionAssembly";
 import type { IHumanBreastProjectionParams } from "./IHumanBreastProjectionParams";
 import type { IHumanBreastProjectionPrepared } from "./IHumanBreastProjectionPrepared";
@@ -44,7 +45,7 @@ export function prepareHumanBreastProjection(
   if (trunk === undefined)
     throw new Error("breast projection: original trunk source is absent");
   const reader: IAutoMovieLoftViewFullSource.IReader =
-    AutoMovieEngineLoftViewFullSource.create(trunk);
+    humanCalibratedValue(AutoMovieEngineLoftViewFullSource.create(trunk));
 
   const centres: readonly AutoMovieVector3Tuple[] =
     original.body.breast.centres;
@@ -58,7 +59,7 @@ export function prepareHumanBreastProjection(
   function height(s: number, t: number): number {
     return AutoMovieEngineSolidVector.dot(
       AutoMovieEngineSolidVector.sub(
-        reader.point(s, t) as AutoMovieVector3Tuple,
+        humanCalibratedValue(reader.point(s, t)) as AutoMovieVector3Tuple,
         root,
       ),
       a,

@@ -14,6 +14,9 @@ export interface IPhysicalHullPlane {
   /** Whether each point lies on the plane within the tolerance. */
   member: boolean[];
 
+  /** Ascending point indices lying on the plane within the tolerance. */
+  indices: number[];
+
   /** Whether the membership can hold a triple other than its own. */
   covering: boolean;
 }

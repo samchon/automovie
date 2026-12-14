@@ -1,5 +1,6 @@
 import type {
   IAutoMovieConstructionParallelAxis,
+  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieViewAxis,
 } from "@automovie/interface";
@@ -15,9 +16,9 @@ import { create } from "./create";
  */
 export function from(
   declaration: IAutoMovieConstructionParallelAxis,
-): IAutoMovieResult<IAutoMovieViewAxis.IAxis> {
+): IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError, null> {
   const original: IAutoMovieConstructionParallelAxis = copy(declaration);
-  const axis: IAutoMovieResult<IAutoMovieViewAxis.IAxis> = create(
+  const axis: IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError, null> = create(
     {
       x: AutoMovieEngineViewOutline.scale(original.origin.x, 1000, 1000),
       y: AutoMovieEngineViewOutline.scale(original.origin.y, 1000, 1000),

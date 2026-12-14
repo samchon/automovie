@@ -1,10 +1,12 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanBodyLaw,
   IAutoMovieHumanBodyPreparation,
   IAutoMovieHumanBodySources,
   IAutoMovieHumanFootConstruction,
   IAutoMovieHumanHeadInputs,
   IAutoMovieHumanParameters,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanBodyLawCalibrate } from "../internal/body-anatomy/body-law/humanBodyLawCalibrate";
@@ -76,7 +78,7 @@ export namespace AutoMovieHumanBodyLaw {
   export function prepare(
     params: IAutoMovieHumanParameters,
     original?: IAutoMovieHumanBodySources.IOriginal,
-  ): IAutoMovieHumanBodyPreparation.IOutput {
+  ): IAutoMovieResult<IAutoMovieHumanBodyPreparation.IOutput, IAutoMovieGeometryError, null> {
     return humanBodyLawPrepare(params, original);
   }
 
@@ -89,7 +91,7 @@ export namespace AutoMovieHumanBodyLaw {
   export function define(
     params: IAutoMovieHumanParameters,
     prepared?: IAutoMovieHumanBodyPreparation.IOutput,
-  ): IAutoMovieHumanBodyLaw.IDefinition {
+  ): IAutoMovieResult<IAutoMovieHumanBodyLaw.IDefinition, IAutoMovieGeometryError, null> {
     return humanBodyLawDefine(params, prepared);
   }
 
@@ -107,7 +109,7 @@ export namespace AutoMovieHumanBodyLaw {
    */
   export function calibrate(
     params: IAutoMovieHumanParameters,
-  ): IAutoMovieHumanBodyLaw.IOutput {
+  ): IAutoMovieResult<IAutoMovieHumanBodyLaw.IOutput, IAutoMovieGeometryError, null> {
     return humanBodyLawCalibrate(params);
   }
 

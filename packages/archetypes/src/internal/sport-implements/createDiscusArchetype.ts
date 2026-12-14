@@ -1,10 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeDiscus } from "../../sport/AutoMovieArchetypeDiscus";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { DISCUS_BANDS } from "./DISCUS_BANDS";
 import { DISCUS_UNITS } from "./DISCUS_UNITS";
 
@@ -12,20 +15,25 @@ import { DISCUS_UNITS } from "./DISCUS_UNITS";
 export function createDiscusArchetype(
   params: AutoMovieArchetypeDiscus.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeDiscus.Affordance,
   AutoMovieArchetypeDiscus.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDiscus.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeDiscus.Dimension>(
       "discus",
       DISCUS_UNITS,
       seed,
       params,
+      errors,
     );
   const kind: AutoMovieArchetypeDiscus.Kind = params.kind;
+  if (!Object.hasOwn(DISCUS_BANDS, kind))
+    return refuseArchetypeVariant(draw.archetype, "kind", kind, DISCUS_BANDS);
   const d: Record<AutoMovieArchetypeDiscus.Dimension, number> =
     draw.dimensions(DISCUS_BANDS[kind]);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeDiscus.Affordance,
     AutoMovieArchetypeDiscus.Dimension
@@ -65,5 +73,5 @@ export function createDiscusArchetype(
     extent: null,
     length: d.diameter / 4,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

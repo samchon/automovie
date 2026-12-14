@@ -16,10 +16,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareHumanHandGoal } from "../../hand-kinematics/prepareHumanHandGoal";
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 import type {
   ICling,
 } from "./prepare-human-carried-coupling-pose-posture/ICling";
@@ -102,7 +102,8 @@ export function prepareHumanCarriedCouplingPosePosture(
       carrier,
     ).bones[index];
     if (anchored === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
+        structural: true,
         kind: "participant",
         axis: "partner",
         value: anchor,

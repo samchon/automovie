@@ -1,5 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
@@ -7,6 +10,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeIceSkate } from "../../sport/AutoMovieArchetypeIceSkate";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { ICE_SKATE_FIT } from "./ICE_SKATE_FIT";
 import { ICE_SKATE_GEOMETRY } from "./ICE_SKATE_GEOMETRY";
 
@@ -17,9 +21,16 @@ import { ICE_SKATE_GEOMETRY } from "./ICE_SKATE_GEOMETRY";
 export function createIceSkateArchetype(
   params: AutoMovieArchetypeIceSkate.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeIceSkate.Affordance, "mass"> {
+): AutoMovieArchetype.IConstruction<AutoMovieArchetypeIceSkate.Affordance, "mass"> {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<"mass"> =
-  new AutoMovieArchetypeDrawSession("iceSkate", { mass: "kg" }, seed, params);
+  new AutoMovieArchetypeDrawSession(
+    "iceSkate",
+    { mass: "kg" },
+    seed,
+    params,
+    errors,
+  );
   const { mass }: Record<"mass", number> = draw.dimensions({
     mass: AutoMovieArchetypeBand.of(
       "kg",
@@ -29,6 +40,7 @@ export function createIceSkateArchetype(
       true,
     ),
   });
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
   AutoMovieArchetypeIceSkate.Affordance,
   "mass"
@@ -117,5 +129,5 @@ export function createIceSkateArchetype(
     ),
     extent: null,
   });
-  return builder.build(mass);
+  return { success: true, value: builder.build(mass) };
 }

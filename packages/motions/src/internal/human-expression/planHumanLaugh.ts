@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -9,6 +8,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanRepeat } from "../../authoring/AutoMovieMotionHumanRepeat";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { LAUGH_PREPARE } from "./LAUGH_PREPARE";
 import { RECOVERY_CUTS } from "./RECOVERY_CUTS";
 import { VOCAL_RECOVERY } from "./VOCAL_RECOVERY";
@@ -28,48 +28,55 @@ import { VOCAL_RECOVERY } from "./VOCAL_RECOVERY";
  */
 export function planHumanLaugh(
   context: IAutoMovieMotionHumanActionContext,
-): IAutoMovieMotionHumanPrepared {
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "prepare" | "voice" | "recover" | "end"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
+    "prepare" | "voice" | "recover"
+  >> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       { name: "prepare", length: LAUGH_PREPARE, fixed: true, event: false },
       { name: "voice", length: 1.26, fixed: true },
       { name: "recover", length: VOCAL_RECOVERY, fixed: true },
     ],
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    family: "laugh",
-    decisive: "voice",
-    interrupts: RECOVERY_CUTS,
-    parts: [
-      AutoMovieMotionHumanPose.add(context, {
-        phases,
-        start: "start",
-        end: "end",
-        rise: LAUGH_PREPARE,
-        fall: VOCAL_RECOVERY,
-        angles: { head: [-6, 0, 0] },
-      }),
-      AutoMovieMotionHumanRepeat.of(context, {
-        phases,
-        start: "voice",
-        end: "recover",
-        count: 6,
-        envelope: "sine2",
-        events: "note",
-        stroke: {
-          type: "joint",
-          angles: {
-            jaw: [15, 0, 0],
-            chest: [4, 0, 0],
-            leftShoulder: [0, 3, 0],
-            rightShoulder: [0, 3, 0],
+  if (!timed.success) return timed;
+  const phases: IAutoMovieMotionHumanPhases<
+    "start" | "prepare" | "voice" | "recover" | "end"
+  > = timed.value;
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      family: "laugh",
+      decisive: "voice",
+      interrupts: RECOVERY_CUTS,
+      parts: [
+        AutoMovieMotionHumanPose.add(context, {
+          phases,
+          start: "start",
+          end: "end",
+          rise: LAUGH_PREPARE,
+          fall: VOCAL_RECOVERY,
+          angles: { head: [-6, 0, 0] },
+        }),
+        AutoMovieMotionHumanRepeat.of(context, {
+          phases,
+          start: "voice",
+          end: "recover",
+          count: 6,
+          envelope: "sine2",
+          events: "note",
+          stroke: {
+            type: "joint",
+            angles: {
+              jaw: [15, 0, 0],
+              chest: [4, 0, 0],
+              leftShoulder: [0, 3, 0],
+              rightShoulder: [0, 3, 0],
+            },
           },
-        },
-      }),
-    ],
-  });
+        }),
+      ],
+    }),
+    timed,
+  );
 }

@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmTrajectory,
@@ -15,14 +16,15 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionWeaponContact,
+  IAutoMovieResult,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { fitHumanSegment } from "../action-placement/fitHumanSegment";
 import { prepareFindEnteredHumanSegment } from "../action-placement/prepareFindEnteredHumanSegment";
 import { prepareHumanTransition } from "../action-placement/prepareHumanTransition";
+import { previewHumanMotion } from "../action-placement/previewHumanMotion";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { HUMAN_ARM_PLANNED_LEAST } from "../arm-pose-planning/HUMAN_ARM_PLANNED_LEAST";
 import { humanCarriedGoal } from "../assisted-transitions/humanCarriedGoal";
@@ -32,8 +34,14 @@ import { overlays as carryHumanHoldsOverlays } from "../human-contact-windows/ca
 import { carryHumanHolds } from "../human-contact-windows/carryHumanHolds";
 import { prepareHumanCarry } from "../human-contact-windows/prepareHumanCarry";
 import { haltHumanMotion } from "../human-hit-resolution/haltHumanMotion";
-import { warnHumanRefusal } from "../human-refusal-diagnostics/warnHumanRefusal";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
+import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
+import { clearHumanDrivenProps } from "../object-articulation/clearHumanDrivenProps";
 import { placeHumanDrivenProps } from "../object-articulation/placeHumanDrivenProps";
+import { CARRIED_BAKED } from "../part-composition/compose-human-segment/CARRIED_BAKED";
+import type { IBakedCarry } from "../part-composition/compose-human-segment/IBakedCarry";
+import type { IBakedCarryArm } from "../part-composition/compose-human-segment/IBakedCarryArm";
 import { prepareComposeHumanSegment } from "../part-composition/prepareComposeHumanSegment";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { TrajectoryHumanElbowPathLimb } from "../walk-tempo/TrajectoryHumanElbowPathLimb";
@@ -59,7 +67,7 @@ import {
  * depend on the cast array.
  */
 export function settleHumanSegments(
-  self: Pick<IHumanPerformanceState, "people" | "props" | "strikes" | "index">,
+  self: Pick<IHumanPerformanceState, "people" | "props" | "strikes" | "index" | "diagnostics">,
 ): void {
   const { people } = self;
   // The contact sweep is complete. Keep its order without scanning unrelated
@@ -74,26 +82,38 @@ export function settleHumanSegments(
   const placed: IPlacedAction[] = [];
   for (const person of people) {
     const begun: boolean[] = [];
+    const changed: boolean[] = [];
+    const noStops: boolean = person.segments.every(
+      ({ stops }: IAutoMovieMotionHumanSegment): boolean => stops.length === 0,
+    );
     const entered: (t: number) => IAutoMovieMotionHumanSegment | undefined =
       person.entered ?? prepareFindEnteredHumanSegment(person.segments);
     person.ready = (t: number): void => {
       const shown: IAutoMovieMotionHumanSegment | undefined = entered(t);
-      if (shown !== undefined) solve(self, person, begun, shown.index, strikes);
+      if (shown !== undefined)
+        solve(self, person, begun, changed, noStops, shown.index, strikes);
     };
-    for (const segment of person.segments) placed.push({ person, segment, begun });
+    for (const segment of person.segments)
+      placed.push({ person, segment, begun, changed, noStops });
   }
   placed.sort(
     (a: IPlacedAction, b: IPlacedAction): number =>
       a.segment.entryTime - b.segment.entryTime ||
       a.segment.entry - b.segment.entry,
   );
-  for (const { person, segment, begun } of placed)
-    solve(self, person, begun, segment.index, strikes);
+  for (const { person, segment, begun, changed, noStops } of placed)
+    solve(self, person, begun, changed, noStops, segment.index, strikes);
   for (const person of people) {
     person.ready = undefined;
-    composeHumanPerson(person);
+    if (person.holds.length !== 0 || person.overlays.length !== 0)
+      composeHumanPerson(person);
   }
-  for (const state of self.props) state.driven?.settle();
+  for (const state of self.props) {
+    const result: IAutoMovieResult<null, IAutoMovieMotionError> | undefined = state.driven?.settle();
+    for (const warning of result?.warnings ?? []) recordHumanMotionFinding(self, warning);
+    if (result?.success === false)
+      for (const finding of result.errors) recordHumanMotionFinding(self, finding);
+  }
 }
 
 /** A scheduled action and the preparation state shared with its predecessors. */
@@ -101,6 +121,8 @@ interface IPlacedAction {
   person: IAutoMovieMotionHumanSegment.IPerson;
   segment: IAutoMovieMotionHumanSegment;
   begun: boolean[];
+  changed: boolean[];
+  noStops: boolean;
 }
 
 /**
@@ -111,22 +133,67 @@ interface IPlacedAction {
  * composed without it, carries and overlays included.
  */
 function solve(
-  self: Pick<IHumanPerformanceState, "props" | "index">,
+  self: Pick<IHumanPerformanceState, "props" | "index" | "diagnostics">,
   person: IAutoMovieMotionHumanSegment.IPerson,
   begun: boolean[],
+  changed: boolean[],
+  noStops: boolean,
   index: number,
   strikes: ReadonlyMap<IAutoMovieMotionHumanSegment, readonly Strike[]> | undefined,
 ): void {
   if (begun[index] === true) return;
   begun[index] = true;
-  if (index > 0) solve(self, person, begun, index - 1, strikes);
+  if (index > 0) solve(self, person, begun, changed, noStops, index - 1, strikes);
   const segment: IAutoMovieMotionHumanSegment = person.segments[index]!;
+  let placedInstance: number | undefined;
   const end: number = person.segments[index + 1]?.entryTime ?? Infinity;
+  const beforeMotion: IAutoMovieMotionHumanPrepared = segment.motion;
+  const beforeAttempted: boolean | undefined = segment.attempted;
   segment.motion = prepareWriter(segment);
+  let overlayChanged: boolean = false;
+  let hasOverlayDependency: boolean = false;
   for (const overlay of person.overlays)
-    if (overlay.entryTime >= segment.entryTime && overlay.entryTime < end) {
-      overlay.motion = prepareWriter(overlay);
+    if (overlay.entryTime < end && overlay.end > segment.entryTime) {
+      if (overlay.entryTime >= segment.entryTime) {
+        const beforeOverlay: IAutoMovieMotionHumanPrepared = overlay.motion;
+        overlay.motion = prepareWriter(overlay);
+        if (overlay.motion !== beforeOverlay) overlayChanged = true;
+      }
+      if (
+        overlay.motion.inputs.length !== 0 ||
+        overlay.motion.tracks.some(
+          (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
+            track.type === "posture" && track.preparePlaced !== undefined,
+        )
+      )
+        hasOverlayDependency = true;
     }
+  const hasPreparePlaced: boolean = segment.motion.tracks.some(
+    (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
+      track.type === "posture" && track.preparePlaced !== undefined,
+  );
+  const transitionSourceUnchanged: boolean =
+    segment.transition === undefined ||
+    segment.transition.kind === "redirect" ||
+    segment.transition.duration === 0 ||
+    (segment.transition.source.index < index &&
+      changed[segment.transition.source.index] !== true);
+  if (
+    segment.motion === beforeMotion &&
+    segment.attempted === beforeAttempted &&
+    !overlayChanged &&
+    !hasOverlayDependency &&
+    noStops &&
+    person.holds.length === 0 &&
+    segment.motion.inputs.length === 0 &&
+    !hasPreparePlaced &&
+    transitionSourceUnchanged &&
+    segment.composed !== undefined
+  ) {
+    changed[index] = false;
+    return;
+  }
+  changed[index] = true;
   // The person and the action as placed are prepared once. New anchors or a
   // new transition re-run only the last stage, and an installed placement only
   // the stages from its tracks on (`prepareComposeHumanSegment`, after
@@ -135,13 +202,8 @@ function solve(
     prepareComposeHumanSegment(person, segment);
   const shown: ReturnType<typeof compose> = compose(segment.motion.tracks);
   segment.composed = shown(segment.transition, segment.anchors);
-  try {
-    segment.anchors = anchored(person, segment);
-  } catch (error) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-    warnHumanRefusal(error);
-    segment.anchors = undefined;
-  }
+  let refused: boolean = false;
+  placeAnchors();
   if (segment.anchors !== undefined)
     segment.composed = shown(segment.transition, segment.anchors);
   // A redirect or zero-duration blend has no solved offset to replace.
@@ -160,8 +222,9 @@ function solve(
       );
       segment.composed = shown(segment.transition, segment.anchors);
     } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-      warnHumanRefusal(error);
+      if (!(isHumanMotionAbort(error))) throw error;
+      recordHumanRefusal(self, error);
+      refused = true;
     }
   }
   const motion: IAutoMovieMotionHumanPrepared = segment.motion;
@@ -170,7 +233,14 @@ function solve(
     (track): IAutoMovieMotionHumanPreparedTrack => {
       if (track.type !== "posture" || track.preparePlaced === undefined)
         return track;
-      const placement = track.preparePlaced(person, segment);
+      const result: ReturnType<typeof track.preparePlaced> = track.preparePlaced(person, segment);
+      for (const warning of result.warnings ?? []) record(warning);
+      if (!result.success) {
+        for (const error of result.errors) record(error);
+        refused = true;
+        return track;
+      }
+      const placement: typeof result.value = result.value;
       if (placement === undefined) return track;
       installed = true;
       if (placement.read === undefined)
@@ -185,36 +255,134 @@ function solve(
   }
   if (carryHumanHoldsOverlays(person, segment)) {
     segment.anchors = undefined;
-    segment.anchors = anchored(person, segment);
+    placeAnchors();
+  }
+  function placeAnchors(): void {
+    try {
+      const settled: ReturnType<typeof anchored> = anchored(person, segment);
+      segment.anchors = settled?.value ?? undefined;
+      if (settled === undefined) return;
+      for (const warning of settled.warnings ?? []) record(warning);
+      if (!settled.success) {
+        for (const error of settled.errors) record(error);
+        refused = true;
+      }
+    } catch (error: unknown) {
+      if (!isHumanMotionAbort(error) || error.structural) throw error;
+      recordHumanRefusal(self, error);
+      segment.anchors = undefined;
+      refused = true;
+    }
+  }
+  function record(finding: IAutoMovieMotionError, action: IAutoMovieMotionHumanSegment = segment): void {
+    const instance: number = action === segment
+      ? (placedInstance ??= occurrence(segment))
+      : occurrence(action);
+    const performer: string = person.performer.subject;
+    recordHumanMotionFinding(self, {
+      ...finding,
+      performer,
+      act: action.name,
+      instance,
+      location: {
+        ...finding.location,
+        subject: performer,
+        act: action.name,
+        instance,
+      },
+    });
+  }
+  if (refused) {
+    const previous: typeof segment.motion.tracks = segment.motion.tracks;
+    segment.attempted = true;
+    segment.motion = previewHumanMotion(segment.motion);
+    clearHumanDrivenProps(self, segment, previous);
+    segment.composed = prepareComposeHumanSegment(person, segment)(segment.motion.tracks)(
+      segment.transition, segment.anchors,
+    );
   }
   person.holds = carryHumanHolds(person, segment);
+
+  function occurrence(action: IAutoMovieMotionHumanSegment): number {
+    let instance: number = 1;
+    for (const earlier of person.segments)
+      if (earlier.entry < action.entry && earlier.id === action.id) ++instance;
+    for (const earlier of person.overlays)
+      if (earlier.entry < action.entry && earlier.id === action.id) ++instance;
+    return instance;
+  }
 
   function prepareWriter(
     action: IAutoMovieMotionHumanSegment,
   ): IAutoMovieMotionHumanPrepared {
     const previousMotion: IAutoMovieMotionHumanPrepared = action.motion;
+    let previousTracks: readonly IAutoMovieMotionHumanPreparedTrack[] = previousMotion.tracks;
     try {
-      const previous: readonly IAutoMovieMotionHumanPreparedTrack[] = action.motion.tracks;
+      const previous: readonly IAutoMovieMotionHumanPreparedTrack[] = previousMotion.tracks;
       // Prop writers read the provisional motion before the limb fit reads the props.
-      action.motion = prepareAgain(action, strikes?.get(action));
-      placeHumanDrivenProps(self, action, previous);
-      return fitHumanSegment(person, action);
+      const prepared: ReturnType<typeof prepareAgain> = prepareAgain(
+        action,
+        strikes?.get(action),
+      );
+      for (const warning of prepared.warnings ?? []) recordHumanMotionFinding(self, warning);
+      action.motion = prepared.value;
+      previousTracks = action.motion.tracks;
+      if (!prepared.success) {
+        action.attempted = true;
+        for (const error of prepared.errors) recordHumanMotionFinding(self, error);
+      }
+      const skipProps: boolean =
+        prepared.success &&
+        prepared.value === previousMotion &&
+        action.attempted !== true &&
+        !previous.some((track: IAutoMovieMotionHumanPreparedTrack): boolean => track.type === "prop");
+      if (!skipProps) {
+        const placement: ReturnType<typeof placeHumanDrivenProps> = placeHumanDrivenProps(
+          self,
+          action,
+          previous,
+        );
+        for (const warning of placement.warnings ?? []) recordHumanMotionFinding(self, warning);
+        if (!placement.success) {
+          for (const finding of placement.errors) recordHumanMotionFinding(self, finding);
+          action.attempted = true;
+          action.motion = previewHumanMotion(action.motion);
+          clearHumanDrivenProps(self, action, previous);
+          return action.motion;
+        }
+      }
+      const fitted: ReturnType<typeof fitHumanSegment> = fitHumanSegment(
+        person,
+        action,
+      );
+      for (const warning of fitted.warnings ?? []) record(warning, action);
+      if (fitted.success) return fitted.value;
+      for (const finding of fitted.errors) record(finding, action);
+      action.attempted = true;
+      action.motion = previewHumanMotion(fitted.value);
+      clearHumanDrivenProps(self, action, [
+        ...previousMotion.tracks,
+        ...previousTracks,
+      ]);
+      return action.motion;
     } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-      let instance: number = 1;
-      for (const earlier of person.segments)
-        if (earlier.entry < action.entry && earlier.id === action.id) ++instance;
-      for (const earlier of person.overlays)
-        if (earlier.entry < action.entry && earlier.id === action.id) ++instance;
-      warnHumanRefusal(
+      if (!(isHumanMotionAbort(error))) throw error;
+      const instance: number = occurrence(action);
+      recordHumanRefusal(
+        self,
         error.locate({
           performer: person.performer.subject,
           act: action.name,
           instance,
         }),
       );
-      action.motion = previousMotion;
-      return previousMotion;
+      action.attempted = true;
+      action.motion = previewHumanMotion(action.motion);
+      clearHumanDrivenProps(self, action, [
+        ...previousMotion.tracks,
+        ...previousTracks,
+      ]);
+      return action.motion;
     }
   }
 }
@@ -228,8 +396,8 @@ type Strike = IAutoMovieMotionHumanPerformanceState.IStrike;
 function prepareAgain(
   segment: IAutoMovieMotionHumanSegment,
   strikes: readonly Strike[] | undefined,
-): IAutoMovieMotionHumanPrepared {
-  if (segment.prepare === undefined) return segment.motion;
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError> {
+  if (segment.prepare === undefined) return { success: true, value: segment.motion };
   const contacts: readonly IAutoMovieMotionWeaponContact[] =
     strikes?.map(
       ({
@@ -242,10 +410,13 @@ function prepareAgain(
         time: seconds,
       }),
     ) ?? [];
-  const motion: IAutoMovieMotionHumanPrepared = segment.prepare(contacts);
-  return contacts.length === 0
-    ? motion
-    : (haltHumanMotion(motion, contacts) ?? motion);
+  const prepared = segment.prepare(contacts);
+  return contacts.length === 0 || !prepared.success || segment.attempted === true
+    ? prepared
+    : {
+        ...prepared,
+        value: haltHumanMotion(prepared.value, contacts) ?? prepared.value,
+      };
 }
 
 /**
@@ -260,22 +431,49 @@ function prepareAgain(
 function anchored(
   person: IAutoMovieMotionHumanSegment.IPerson,
   segment: IAutoMovieMotionHumanSegment,
-): IAutoMovieMotionHumanSegment["anchors"] {
-  if (person.holds.every(({ carry }) => carry === undefined)) return undefined;
-  const { body } = person.performer;
+): IAutoMovieResult<NonNullable<IAutoMovieMotionHumanSegment["anchors"]>, IAutoMovieMotionError, IAutoMovieMotionHumanSegment["anchors"]> | undefined {
   const { offset: start }: IAutoMovieMotionHumanSegment = segment;
   const { end, events } = segment.motion;
-  const spacing: number = 1 / HUMAN_ARM_PLANNED_LEAST;
-  const last: number = Math.ceil(end / spacing - 1e-9);
-  const times: readonly number[] = Array.from(
-    { length: last + 1 },
-    (_: unknown, i: number): number =>
-      start + Math.min(end, i * spacing),
-  );
+  const finish: number = start + end;
+  if (
+    !person.holds.some(
+      (held: IAutoMovieMotionHumanSegment.IHeld): boolean =>
+        held.carry !== undefined &&
+        held.source?.entry !== segment.entry &&
+        held.start <= finish,
+    )
+  )
+    return undefined;
+  const { body } = person.performer;
   const borne: ReturnType<typeof prepareHumanCarry> = prepareHumanCarry(
     person.holds,
     segment,
   );
+  const constantPose: boolean =
+    segment.composed.representative(finish) <= start &&
+    person.holds.every((held: IAutoMovieMotionHumanSegment.IHeld): boolean => {
+      const captured: number =
+        held.source === undefined
+          ? -Infinity
+          : Math.max(held.start, held.source.end);
+      return (
+        !(held.start > start && held.start <= finish) &&
+        !(held.end > start && held.end <= finish) &&
+        !(captured > start && captured <= finish)
+      );
+    });
+  let times: readonly number[];
+  if (constantPose) {
+    times = end === 0 ? [start] : [start, finish];
+  } else {
+    const spacing: number = 1 / HUMAN_ARM_PLANNED_LEAST;
+    const last: number = Math.ceil(end / spacing - 1e-9);
+    times = Array.from(
+      { length: last + 1 },
+      (_: unknown, i: number): number =>
+        start + Math.min(end, i * spacing),
+    );
+  }
   if (
     !times.some((t: number): boolean =>
       borne(t).some(
@@ -324,7 +522,7 @@ function anchored(
           },
     );
   }
-  const knots: readonly IAutoMovieMotionHumanComposed.IShown[] =
+  const laid: ReturnType<typeof trajectoryHumanElbowPathLaid<IAutoMovieMotionHumanComposed.IShown>> =
     trajectoryHumanElbowPathLaid<IAutoMovieMotionHumanComposed.IShown>({
       body,
       times,
@@ -371,7 +569,31 @@ function anchored(
         return { ...shown, fits: seeded(shown.fits, limb, seed) };
       },
     });
-  return prepareAnchors(
+  const knots: readonly IAutoMovieMotionHumanComposed.IShown[] = laid.value;
+  // Only the selected knots count. A trial path the solver replaced may
+  // have missed a carry that the retained branch satisfies.
+  const errors: IAutoMovieMotionError[] = [];
+  const warnings: IAutoMovieMotionError[] = [];
+  function collect(fits: IAutoMovieMotionHumanComposed.IFits): void {
+    const { admission, over, without }: IAutoMovieMotionHumanComposed.IFits = fits;
+    if (admission?.warnings !== undefined) warnings.push(...admission.warnings);
+    if (admission?.success === false) errors.push(...admission.errors);
+    if (over !== undefined) collect(over);
+    if (without !== undefined) collect(without);
+  }
+  for (const knot of knots) collect(knot.fits);
+  if (laid.warnings !== undefined) warnings.push(...laid.warnings);
+  if (!laid.success) return {
+    success: false, value: undefined, errors: [...errors, ...laid.errors], warnings,
+  };
+  const admittedClean: boolean = errors.length === 0 && warnings.length === 0;
+  const baked: IBakedCarry | undefined =
+    admittedClean
+      ? person.overlays.length === 0
+        ? bakeConstantChestCarry(times, knots, borne)
+        : { admitted: true }
+      : undefined;
+  const value: ReturnType<typeof prepareAnchors> = prepareAnchors(
     times,
     knots.map(
       ({
@@ -379,7 +601,13 @@ function anchored(
       }: IAutoMovieMotionHumanComposed.IShown): IAutoMovieMotionHumanComposed.IFits =>
         fits,
     ),
+    baked,
   );
+  const notes: Pick<NonNullable<ReturnType<typeof anchored>>, "warnings"> =
+    warnings.length === 0 ? {} : { warnings };
+  return errors.length === 0
+    ? { success: true, value, ...notes }
+    : { success: false, value, errors, ...notes };
 }
 
 /**
@@ -423,6 +651,7 @@ function seeded(
 function prepareAnchors(
   times: readonly number[],
   fits: readonly (IAutoMovieMotionHumanComposed.IFits | undefined)[],
+  baked?: IBakedCarry,
 ): (t: number) => IAutoMovieMotionHumanComposed.IAnchors {
   const carried: (
     t: number,
@@ -450,6 +679,7 @@ function prepareAnchors(
     carried: carried(t),
     ...(over === undefined ? {} : { over: over(t) }),
     ...(without === undefined ? {} : { without: without(t) }),
+    ...(baked === undefined ? {} : { [CARRIED_BAKED]: baked }),
   });
 }
 
@@ -587,4 +817,126 @@ interface IArms<T> {
 
   /** The right arm's. */
   right: T;
+}
+
+/**
+ * Bake constant chest-carried arm joint angles when every anchor knot agrees
+ * within 1e-4 deg, allowing O(1) playback without live arm IK or admission.
+ */
+function bakeConstantChestCarry(
+  times: readonly number[],
+  knots: readonly IAutoMovieMotionHumanComposed.IShown[],
+  borne: (t: number) => readonly IAutoMovieMotionHumanSegment.IHeld[],
+): IBakedCarry {
+  if (knots.length < 2) return { admitted: true };
+  const leftArm: IBakedCarryArm | undefined = bakeSide(
+    times,
+    knots,
+    borne,
+    "left",
+    "leftArm",
+    "leftShoulder",
+    "leftUpperArm",
+    "leftLowerArm",
+    "leftHand",
+  );
+  const rightArm: IBakedCarryArm | undefined = bakeSide(
+    times,
+    knots,
+    borne,
+    "right",
+    "rightArm",
+    "rightShoulder",
+    "rightUpperArm",
+    "rightLowerArm",
+    "rightHand",
+  );
+  return {
+    admitted: true,
+    ...(leftArm === undefined ? {} : { leftArm }),
+    ...(rightArm === undefined ? {} : { rightArm }),
+  };
+}
+
+function bakeSide(
+  times: readonly number[],
+  knots: readonly IAutoMovieMotionHumanComposed.IShown[],
+  borne: (t: number) => readonly IAutoMovieMotionHumanSegment.IHeld[],
+  side: "left" | "right",
+  limb: TrajectoryHumanElbowPathLimb,
+  shoulderBone: IBakedCarryArm["shoulderBone"],
+  upperBone: IBakedCarryArm["upperBone"],
+  lowerBone: IBakedCarryArm["lowerBone"],
+  effectorBone: IBakedCarryArm["effectorBone"],
+): IBakedCarryArm | undefined {
+  const firstCarry: IAutoMovieMotionHumanSegment.ICarry | undefined = borne(
+    times[0]!,
+  ).find((held) => held.side === side)?.carry;
+  if (firstCarry === undefined || firstCarry.frame !== "chest") return undefined;
+  const firstKnot: IAutoMovieMotionHumanComposed.IShown = knots[0]!;
+  const firstSeed: IAutoMovieSwivelSeed | null | undefined =
+    firstKnot.fits.carried[limb];
+  if (firstSeed === undefined) return undefined;
+  const firstJoints = firstKnot.posture.joints;
+  const shoulder = readTriple(firstJoints[shoulderBone]);
+  const upper = readTriple(firstJoints[upperBone]);
+  const lower = readTriple(firstJoints[lowerBone]);
+  const effector = readTriple(firstJoints[effectorBone]);
+  for (let k: number = 1; k < knots.length; ++k) {
+    const carry = borne(times[k]!).find((held) => held.side === side)?.carry;
+    if (carry !== firstCarry) return undefined;
+    const knot: IAutoMovieMotionHumanComposed.IShown = knots[k]!;
+    const seed: IAutoMovieSwivelSeed | null | undefined =
+      knot.fits.carried[limb];
+    if (seed === undefined) return undefined;
+    if (
+      (seed === null) !== (firstSeed === null) ||
+      (seed !== null &&
+        firstSeed !== null &&
+        (seed.branch !== firstSeed.branch ||
+          Math.abs(seed.swivel - firstSeed.swivel) > 1e-3))
+    )
+      return undefined;
+    const j = knot.posture.joints;
+    if (
+      !closeTriple(j[shoulderBone], shoulder, 1e-6) ||
+      !closeTriple(j[upperBone], upper, 1e-4) ||
+      !closeTriple(j[lowerBone], lower, 1e-4) ||
+      !closeTriple(j[effectorBone], effector, 1e-4)
+    )
+      return undefined;
+  }
+  return {
+    carry: firstCarry,
+    shoulderBone,
+    shoulder,
+    upperBone,
+    upper,
+    lowerBone,
+    lower,
+    effectorBone,
+    effector,
+    seed: firstSeed,
+  };
+}
+
+function readTriple(
+  value: readonly [number, number, number] | undefined,
+): readonly [number, number, number] {
+  return value === undefined ? [0, 0, 0] : [value[0], value[1], value[2]];
+}
+
+function closeTriple(
+  actual: readonly [number, number, number] | undefined,
+  expected: readonly [number, number, number],
+  tolerance: number,
+): boolean {
+  const a0: number = actual === undefined ? 0 : actual[0];
+  const a1: number = actual === undefined ? 0 : actual[1];
+  const a2: number = actual === undefined ? 0 : actual[2];
+  return (
+    Math.abs(a0 - expected[0]) <= tolerance &&
+    Math.abs(a1 - expected[1]) <= tolerance &&
+    Math.abs(a2 - expected[2]) <= tolerance
+  );
 }

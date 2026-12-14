@@ -1,10 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeAxillaryCrutch } from "../../props/AutoMovieArchetypeAxillaryCrutch";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { AXILLARY_CRUTCH_BANDS } from "./AXILLARY_CRUTCH_BANDS";
 import { AXILLARY_CRUTCH_GRIP } from "./AXILLARY_CRUTCH_GRIP";
 import { AXILLARY_CRUTCH_GRIP_LENGTH } from "./AXILLARY_CRUTCH_GRIP_LENGTH";
@@ -20,19 +22,22 @@ import { AXILLARY_CRUTCH_UNITS } from "./AXILLARY_CRUTCH_UNITS";
 export function createAxillaryCrutchArchetype(
   params: AutoMovieArchetypeAxillaryCrutch.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeAxillaryCrutch.Affordance,
   AutoMovieArchetypeAxillaryCrutch.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeAxillaryCrutch.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeAxillaryCrutch.Dimension>(
       "axillaryCrutch",
       AXILLARY_CRUTCH_UNITS,
       seed,
       params,
+      errors,
     );
   const d: Record<AutoMovieArchetypeAxillaryCrutch.Dimension, number> =
     draw.dimensions(AXILLARY_CRUTCH_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const length: number = d.length;
   const r: number = d.diameter / 2;
   const grip: number = AXILLARY_CRUTCH_GRIP * length;
@@ -108,5 +113,5 @@ export function createAxillaryCrutchArchetype(
     width: AXILLARY_CRUTCH_PAD_DEPTH,
     depth: AXILLARY_CRUTCH_PAD_WIDTH,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

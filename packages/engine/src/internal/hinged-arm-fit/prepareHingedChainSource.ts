@@ -52,12 +52,12 @@ export function prepareHingedChainSource(
           prepared,
           workspace.rig,
           props.effectorRotation !== undefined,
+          workspace.stage.swivel ?? undefined,
         )
       : rig;
   if (hinged === null) return null;
-  const geometry: IAutoMovieHingedArmSwivel.IPrepared = hinged.swivel(
-    prepared.upper,
-  );
+  const geometry: IAutoMovieHingedArmSwivel.IPrepared =
+    workspace.rig.hingedGeometry() ?? hinged.swivel(prepared.upper);
   const range: IAutoMovieHingedChainGeometry["range"] | null = hinged.range;
   return {
     workspace,
@@ -78,9 +78,9 @@ export function prepareHingedChainSource(
         target,
         ...(range === null ? {} : { range }),
       };
-      const branches: IAutoMovieHingedArmSwivel.IStop[] | null = geometry
-        .target(target, range ?? undefined)
-        .branches();
+      const posed: IAutoMovieHingedArmSwivel.IPreparedTarget =
+        geometry.target(target, range ?? undefined);
+      const branches: IAutoMovieHingedArmSwivel.IStop[] | null = posed.branches();
       if (branches === null || branches.length === 0) return null;
       return {
         workspace,
@@ -88,6 +88,7 @@ export function prepareHingedChainSource(
         upperBasis: hinged.upperBasis,
         lowerBasis: hinged.lowerBasis,
         chain,
+        posed,
         branches,
       };
     },

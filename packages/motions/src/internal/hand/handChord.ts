@@ -4,10 +4,10 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IChordAudit } from "./IChordAudit";
 import { pressing } from "./pressing";
 import { surfaceOf } from "./surfaceOf";
 
@@ -19,37 +19,40 @@ import { surfaceOf } from "./surfaceOf";
 export function handChord<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanHand.IChord<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): ReturnType<typeof pressing<Instant>> {
   if (props.keys.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "keys",
       value: 0,
       reason: "a chord presses at least one key",
       fix: "name at least one key",
-    });
-  const digits = props.keys.map((key: IAutoMovieMotionHumanHand.IChordKey) => ({
-    digit: `${props.side}${surfaceOf(key.digit).digit}` as AutoMovieHumanDigit,
-    surface: key.digit,
-  }));
-  const used = new Map<AutoMovieHumanDigit, number>();
+    }, context.offset);
+  const filmTime: number = context.offset + props.phases.time(props.time);
+  const digits: IChordAudit["digits"] = props.keys.map(
+    (key: IAutoMovieMotionHumanHand.IChordKey) => ({
+      digit: `${props.side}${surfaceOf(key.digit).digit}` as AutoMovieHumanDigit,
+      surface: key.digit,
+    }),
+  );
+  const used: Map<AutoMovieHumanDigit, number> = new Map();
   for (const [index, { digit, surface }] of digits.entries()) {
     if (used.has(digit))
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: `keys[${index}].digit`,
-          value: surface,
-          reason: `an earlier key of the chord uses ${digit} too`,
-          fix: "give each key its own digit",
-        });
+      return refuseHumanMotion({
+        kind: "parameter",
+        axis: `keys[${index}].digit`,
+        value: surface,
+        reason: `an earlier key of the chord uses ${digit} too`,
+        fix: "give each key its own digit",
+      }, filmTime);
     if (!AutoMovieEngineKinematics.humanoidDigitBones(digit).every(
       (bone: AutoMovieHumanoidBone): boolean => context.body.topology.reachableBones.includes(bone),
     ))
-      throw new AutoMovieMotionHumanRefusal({
+      return refuseHumanMotion({
         kind: "parameter", axis: `keys[${index}].digit`, value: surface,
         reason: `the rig does not have a complete ${digit}`,
         fix: "use a digit the rig has",
-      });
+      }, filmTime);
     used.set(digit, index);
   }
   return pressing(

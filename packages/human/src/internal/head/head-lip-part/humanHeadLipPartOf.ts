@@ -16,6 +16,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { humanResultReason } from "../../result/humanResultReason";
 import { humanHeadLipContactCreate } from "../head-lip-contact/humanHeadLipContactCreate";
 
 /**
@@ -134,7 +135,7 @@ export function humanHeadLipPartOf(
       top: half,
     });
   if (!preparedResult.success)
-    throw new Error(`Lip border source: ${preparedResult.detail}`);
+    throw new Error(`Lip border source: ${humanResultReason(preparedResult)}`);
   const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
   const sign: number = upper ? 1 : -1;
   let cachedStation: number | undefined;
@@ -149,7 +150,7 @@ export function humanHeadLipPartOf(
     if (s === cachedStation && cachedSection !== undefined)
       return cachedSection;
     const ownResult = AutoMovieEngineViewOutlineRead.at(prepared, s);
-    if (!ownResult.success) throw new Error(`Lip border: ${ownResult.reason}`);
+    if (!ownResult.success) throw new Error(`Lip border: ${humanResultReason(ownResult)}`);
     const own = ownResult.value;
     cachedSection = attachment.section(
       s,

@@ -57,6 +57,32 @@ function birdEntity(shoulderLimit: number): IAutoMovieEntity<Link> {
 }
 
 describe("prepareBirdWingJoints", () => {
+  test("keeps whole-rig admission when an unbound tip cannot rest at zero", () => {
+    const entity = birdEntity(45);
+    const bones: Bone[] = entity.rig.bones.map((node: Bone): Bone =>
+      node.bone !== "rightTip" ? node : {
+        ...node,
+        joint: {
+          type: "revolute",
+          axis: { x: 0, y: 1, z: 0 },
+          limit: { type: "range", min: 5, max: 60 },
+        },
+      },
+    );
+    const result = prepareBirdWingJoints({ ...entity, rig: { ...entity.rig, bones } }, {
+      mode: "flap",
+      mass: 0.456,
+      span: 0.647,
+      area: 0.064,
+      frequency: 2,
+      amplitude: 60,
+      duty: 0.5,
+      shoulders: { left: "leftShoulder", right: "rightShoulder" },
+    });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ axis }) => axis), ["entity.rig"]);
+  });
+
   test("maps elevation and signed fold channels to bilateral revolute travels", () => {
     const fitted = prepareBirdWingJoints(birdEntity(45), {
       mode: "flapBound",
@@ -72,8 +98,7 @@ describe("prepareBirdWingJoints", () => {
         right: { link: "rightTip", folded: -50 },
       },
     });
-    assert.equal(fitted.success, true);
-    if (!fitted.success) return;
+    assert.ok(fitted.success);
 
     const travels = fitted.value({ elevation: -30, sweep: 0, pitch: 0, fold: 0.5, heave: 0 });
     assert.ok(nclose(travels.leftShoulder!, -30, 1e-12));
@@ -94,7 +119,7 @@ describe("prepareBirdWingJoints", () => {
       shoulders: { left: "leftShoulder", right: "leftShoulder" },
     });
     assert.equal(duplicate.success, false);
-    if (!duplicate.success) assert.equal(duplicate.axis, "wings.shoulders.right");
+    assert.deepEqual(duplicate.errors.map(({ axis }) => axis), ["wings.shoulders.right"]);
 
     const wrongTree = prepareBirdWingJoints(birdEntity(45), {
       mode: "flapBound",
@@ -111,7 +136,7 @@ describe("prepareBirdWingJoints", () => {
       },
     });
     assert.equal(wrongTree.success, false);
-    if (!wrongTree.success) assert.equal(wrongTree.axis, "wings.folds.left");
+    assert.deepEqual(wrongTree.errors.map(({ axis }) => axis), ["wings.folds.left", "wings.folds.right"]);
 
     const tooWide = prepareBirdWingJoints(birdEntity(25), {
       mode: "flap",
@@ -124,14 +149,13 @@ describe("prepareBirdWingJoints", () => {
       shoulders: { left: "leftShoulder", right: "rightShoulder" },
     });
     assert.equal(tooWide.success, false);
-    if (!tooWide.success) {
-      assert.equal(tooWide.axis, "wings.shoulders.left");
-      assert.deepEqual(tooWide.feasible, {
-        type: "range",
+    assert.deepEqual(tooWide.errors.map(({ axis }) => axis), ["wings.shoulders.left", "wings.shoulders.right"]);
+    for (const error of tooWide.errors)
+      assert.deepEqual(error.feasible, {
+        kind: "range",
         minimum: -25,
         maximum: 25,
         unit: "deg",
       });
-    }
   });
 });

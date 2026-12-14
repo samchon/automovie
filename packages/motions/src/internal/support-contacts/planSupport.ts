@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -9,10 +10,14 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareSupportAssist } from "../body-kinematics/prepareSupportAssist";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { type ISupportStepKey } from "../locomotion/ISupportStepKey";
 import { type ISupportStepped } from "../locomotion/ISupportStepped";
 import { type ISupportTrajectoryStaged } from "../locomotion/ISupportTrajectoryStaged";
@@ -20,6 +25,8 @@ import { SUPPORT_MISS } from "../locomotion/SUPPORT_MISS";
 import { SUPPORT_SECONDS } from "../locomotion/SUPPORT_SECONDS";
 import { standQuietKey } from "../locomotion/standQuietKey";
 import { supportPlan } from "../locomotion/supportPlan";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { IElevatedHeel } from "./IElevatedHeel";
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
 import { type ISupportContactStance } from "./ISupportContactStance";
 import { type ISupportPlanKey } from "./ISupportPlanKey";
@@ -40,6 +47,7 @@ import { prepareSupportStep } from "./prepareSupportStep";
 import { prepareSupportTrajectoryLevels } from "./prepareSupportTrajectoryLevels";
 import { supportContactPlacements } from "./supportContactPlacements";
 import { supportContactsByIdentity } from "./supportContactsByIdentity";
+import { supportTransition } from "./supportTransition";
 
 /**
  * Plan a support sequence.
@@ -63,7 +71,7 @@ export function planSupport(
     events: readonly IAutoMovieMotionEvent[],
     stances: readonly IAutoMovieMotionHumanBase.ISupportStanceEvents[],
   ) => IAutoMovieMotionEvent[],
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null> {
   const body: IAutoMovieMotionHumanBody = context.body;
   // Each contact marked by the stance it was set down in.
   const authored: readonly IAutoMovieMotionHumanSupport.IStance[] =
@@ -79,7 +87,7 @@ export function planSupport(
           ],
     );
   if (stances.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "stances",
       value: 0,
@@ -94,13 +102,20 @@ export function planSupport(
   // between postures at an unbounded speed.
   for (let i: number = first; i < stances.length; ++i) {
     const { duration }: ISupportContactStance = stances[i]!;
-    if (duration !== undefined)
-      AutoMovieMotionHumanRefusal.Bound.above(
+    if (duration !== undefined) {
+      const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
         "seconds",
         duration,
-        0,
-        "s",
+        {
+          kind: "range",
+          minimum: 0,
+          maximum: null,
+          open: "minimum",
+          unit: "s",
+        },
       );
+      if (!admitted.success) return admitted;
+    }
   }
 
   // The posture the body enters with, by its joint angles: the preference
@@ -141,10 +156,12 @@ export function planSupport(
   const heelContact: ISupportContactPlaced | undefined = contacts.find(
     (contact) => contact?.socket === "heel",
   );
-  const heel: ReturnType<typeof prepareSupportElevatedHeel> | undefined =
+  const selected: IAutoMovieResult<IElevatedHeel | undefined, IAutoMovieMotionError, null> =
     heelContact === undefined
-      ? undefined
+      ? { success: true, value: undefined }
       : prepareSupportElevatedHeel(context, stances, heelContact, ends.at(-1)!);
+  if (!selected.success) return selected;
+  const heel: IElevatedHeel | undefined = selected.value;
   const surfaces: readonly (
     | ReturnType<typeof prepareSupportContactOnSurface>
     | undefined
@@ -159,9 +176,9 @@ export function planSupport(
     | undefined
   )[] = Array.from(
     contacts,
-    (contact: ISupportContactPlaced | undefined) => {
+    (contact: ISupportContactPlaced | undefined): ReturnType<typeof context.prepareAim> | undefined => {
       if (heel !== undefined && contact?.identity === heel.identity)
-        return () => heel.aim;
+        return (): ReturnType<ReturnType<typeof context.prepareAim>> => ({ success: true, value: heel.aim });
       if (contact?.target === undefined || contact.target === "on")
         return undefined;
       // A route's own staged place for the contact, read by its identity.
@@ -169,33 +186,60 @@ export function planSupport(
         trajectory?.staged?.(contact);
       return staged === undefined
         ? context.prepareAim(contact.target)
-        : (): ISupportTrajectoryStaged => staged;
+        : (): ReturnType<ReturnType<typeof context.prepareAim>> => ({ success: true, value: staged });
     },
   );
   const aimOn: ReturnType<typeof context.prepareAim> | undefined =
     on === undefined ? undefined : context.prepareAim(on);
+  const aimErrors: IAutoMovieMotionError[] = [];
   function at(c: ISupportContactPlaced, t: number = 0): Point {
     if (c.target === undefined) return null;
-    if (c.target !== "on")
-      return aims[c.identity]!(
-        context.offset + (c.target.kind === "prop" ? t : 0),
-      ).point;
-    if (on === undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "on",
-        value: c.part,
-        reason: `the ${c.part} is placed on the action's surface, and none is given`,
-        fix: "give the surface the row's contacts touch as `on`",
-      });
-    return surfaces[c.identity]!(
-      aimOn!(context.offset + (on.kind === "prop" ? t : 0)).point,
-      entry.yaw,
-    );
+    const reading: ReturnType<ReturnType<typeof context.prepareAim>> =
+      c.target === "on"
+        ? aimOn!(context.offset + (on?.kind === "prop" ? t : 0))
+        : aims[c.identity]!(context.offset + (c.target.kind === "prop" ? t : 0));
+    sampledWarnings.push(...(reading.warnings ?? []));
+    if (!reading.success) {
+      aimErrors.push(...reading.errors);
+      return null;
+    }
+    return c.target === "on"
+      ? surfaces[c.identity]!(reading.value.point, entry.yaw)
+      : reading.value.point;
   }
 
-  const paired: ReturnType<typeof prepareSupportAssist> =
-    prepareSupportAssist(context);
+  function missingSurface(
+    onStance: readonly ISupportContactPlaced[],
+    time: number,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined {
+    if (on !== undefined) return undefined;
+    const contact: ISupportContactPlaced | undefined =
+      onStance.find(
+        (placed: ISupportContactPlaced): boolean => placed.target === "on",
+      );
+    if (contact === undefined) return undefined;
+    return humanValidationFailure(context, [{
+      kind: "parameter",
+      axis: "on",
+      value: contact.part,
+      reason: `the ${contact.part} is placed on the action's surface, and none is given`,
+      fix: "give the surface the row's contacts touch as `on`",
+    }], time, entry.root);
+  }
+
+  const assistance: ReturnType<typeof prepareSupportAssist> = prepareSupportAssist(
+    context,
+  );
+  if (!assistance.success && (assistance.value === null || assistance.value.phases <= first))
+    return withContactWarnings({ ...assistance, value: null }, selected);
+  const { read: paired, phases: available }: NonNullable<typeof assistance.value> = assistance.value!;
+  const expectedOpening: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined =
+    missingSurface(opening?.contacts ?? stances[0]!.contacts, 0);
+  if (expectedOpening !== undefined) return withContactWarnings(expectedOpening, selected, assistance);
+  const sampledWarnings: IAutoMovieMotionError[] = [
+    ...(selected.warnings ?? []),
+    ...(assistance.warnings ?? []),
+  ];
   const floor: ReturnType<typeof prepareSupportFloor> = prepareSupportFloor(
     body,
     context.entry,
@@ -203,11 +247,16 @@ export function planSupport(
     (c: ISupportContactPlaced): Point => paired?.(c)(0) ?? at(c),
     context,
   );
+  if (aimErrors.length !== 0)
+    return withContactWarnings({ success: false, value: null, errors: aimErrors }, { warnings: sampledWarnings });
   if (
     heel !== undefined &&
     floor.inherited.some((contact) => contact.identity === heel.identity)
-  )
-    heel.check();
+  ) {
+    const checked: ReturnType<IElevatedHeel["check"]> = heel.check();
+    if (!checked.success) return withContactWarnings(checked, { warnings: sampledWarnings });
+    sampledWarnings.push(...(checked.warnings ?? []));
+  }
   const locate =
     (phase: number, t: number): SupportStepLocated =>
     (laid: SupportFloorLaid): SupportContactPlace =>
@@ -224,10 +273,16 @@ export function planSupport(
     prepareSupportTrajectoryLevels(body, trajectory);
 
   // Every key and swing on this body shares the same anatomical datums.
+  const demandedToes: Set<"leftToes" | "rightToes"> = new Set();
+  for (const stance of stances.slice(0, available))
+    for (const contact of stance.contacts)
+      if (contact.socket !== "heel" && contact.part.endsWith("Foot"))
+        demandedToes.add(contact.part === "leftFoot" ? "leftToes" : "rightToes");
   const form: SupportContactForm = prepareSupportContactForm(
     body,
     true,
     heel?.aim.normal,
+    [...demandedToes],
   );
   const solve: SupportKeySolve = prepareSupportKeySolved(
     body,
@@ -237,15 +292,21 @@ export function planSupport(
     heel === undefined
       ? trajectory?.fixedStation
       : (contact) => contact.identity === heel.identity,
+    context,
   );
-  const step: ReturnType<typeof prepareSupportStep> = prepareSupportStep({
-    body,
-    form,
-    solve,
-    heels,
-    record: floor.record,
-    trajectory,
-  });
+  const transfers: ReturnType<typeof supportTransition>[] =
+    stances.slice(0, available).map(supportTransition);
+  const step: ReturnType<typeof prepareSupportStep> | undefined =
+    transfers.some(({ moved }): boolean => moved.length !== 0)
+      ? prepareSupportStep({
+          body,
+          form,
+          solve,
+          heels,
+          record: floor.record,
+          trajectory,
+        })
+      : undefined;
 
   // A key's solve starts from the nearest posture that already bears on
   // its contacts: an l1 penalty method started from a far parent can stop
@@ -263,67 +324,89 @@ export function planSupport(
       legs: [],
     },
   ];
+  // The latest key before the last one (the solve's own `from`) that bore on
+  // the same parts in the same ways as a key's contacts: a stance returned to
+  // (the feet set back beside the hands after a handstand) bore there before,
+  // so that key seeds its solve where the merit finds it the least violated.
+  // A part set down anew is a new contact by identity, so the parts and their
+  // kinds are compared.
+  function bore(
+    on: readonly ISupportContactPlaced[],
+  ): IAutoMovieMotionHumanPosture[] {
+    for (let k: number = keys.length - 2; k >= 0; --k) {
+      const key: ISupportStepKey = keys[k]!;
+      if (
+        key.contacts.length === on.length &&
+        on.every((c: ISupportContactPlaced): boolean =>
+          key.contacts.some(
+            (p: ISupportContactPlaced): boolean =>
+              p.part === c.part && p.kind === c.kind,
+          ),
+        )
+      )
+        return [key.posture];
+    }
+    return [];
+  }
   // The floor places so far, which every key's place reads.
   let laid: SupportFloorLaid = floor.laid;
+  // Repetitions may return to the same authored shape between unlike
+  // keys. A new placement or turn starts a new run. The key solver checks
+  // the held heel directions and all actual clearance and contact rows.
+  const returned: Map<NonNullable<ISupportContactStance["prefer"]>, ISupportStepKey> = new Map();
   let time: number = 0;
   const events: IAutoMovieMotionHumanBase.ISupportStanceEvents[] | undefined =
     eventsOf === undefined ? undefined : [];
-  for (let i: number = first; i < stances.length; ++i) {
+  function fitStance(i: number): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
     const stance: ISupportContactStance = stances[i]!;
+    const missing: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined =
+      missingSurface(stance.contacts, ends[i]!);
+    if (missing !== undefined) return missing;
     const move: number = stance.duration ?? SUPPORT_SECONDS;
     const located: SupportStepLocated = locate(i, ends[i]!);
     const before: ISupportStepKey = keys[keys.length - 1]!;
-    // A part the stance lets go free bears no more from its start: it is
-    // neither held through the move nor kept beside the new contacts.
-    const previous: readonly ISupportContactPlaced[] =
-      i === 0
-        ? []
-        : stances[i - 1]!.contacts.filter(
-            (c: ISupportContactPlaced): boolean =>
-              stance.free?.includes(c.part) !== true,
-          );
-    const leaving: ReturnType<typeof supportContactsByIdentity> =
-      supportContactsByIdentity(previous);
-    const arriving: ReturnType<typeof supportContactsByIdentity> =
-      supportContactsByIdentity(stance.contacts);
-    const added: ISupportContactPlaced[] = stance.contacts.filter(
-      (c: ISupportContactPlaced): boolean => leaving[c.identity] === undefined,
-    );
-    // A limb set down anew (another target, a foot to its knee, a `step`)
-    // lets go, swings over the middle of its step clear of the surface and
-    // sets down while the rest bear: a contact broken, then made (Escande,
-    // Kheddar and Miossec 2013); a limb never bears in two places at once.
-    const left: readonly ISupportContactPlaced[] = previous.filter(
-      (p: ISupportContactPlaced): boolean =>
-        arriving[p.identity] === undefined,
-    );
-    // The contact each limb leaves, by the limb's index.
-    const from: (ISupportContactPlaced | undefined)[] = [];
-    for (const p of left) if (from[p.limb] === undefined) from[p.limb] = p;
-    const moved: ISupportContactPlaced[] = added.filter(
-      (c: ISupportContactPlaced): boolean => from[c.limb] !== undefined,
-    );
-    const kept: ISupportContactPlaced[] = previous.filter(
-      (p: ISupportContactPlaced): boolean =>
-        !(
-          arriving[p.identity] === undefined &&
-          moved.some((m: ISupportContactPlaced): boolean => m.limb === p.limb)
-        ),
-    );
+    const { previous, kept, added, moved, from, stationary } = transfers[i]!;
+    if (stationary && i > first && trajectory === undefined && paired === undefined && heel === undefined) {
+      time = ends[i]!;
+      keys.push({
+        posture: before.posture,
+        time,
+        name: stance.event ?? `stance${i}`,
+        contacts: stance.contacts,
+        located,
+        legs: [],
+      });
+      events?.push({ stance: keys.length - 2, bear: undefined });
+      return { success: true, value: undefined };
+    }
     const prefer: ReturnType<typeof preference> = preference(stance);
     let bear: number | undefined;
-    if (i > 0 && moved.length > 0) {
+    if (step !== undefined && moved.length > 0) {
       // The lift still stands in the stance it leaves: it keeps that
       // stance's posture and starts from the key before; the set-down
       // places the limb where the stance it arrives at lays it, from the
       // lift, which holds every support but the swinging limb's.
-      const stepped: ISupportStepped = step({
+      const prevMatch: ISupportStepKey | undefined =
+        trajectory === undefined && paired === undefined && stance.prefer !== undefined &&
+        stance.contacts.every((c: ISupportContactPlaced): boolean => c.target === undefined)
+          ? returned.get(stance.prefer)
+          : undefined;
+      const repeatedForStep: IAutoMovieMotionHumanPosture | undefined =
+        prevMatch !== undefined &&
+        prevMatch.contacts.length === stance.contacts.length &&
+        prevMatch.contacts.every((c: ISupportContactPlaced): boolean =>
+          stance.contacts.some(
+            (s: ISupportContactPlaced): boolean => s.part === c.part && s.kind === c.kind,
+          ),
+        )
+          ? prevMatch.posture
+          : undefined;
+      const movedStep: ReturnType<typeof step> = step({
         index: i,
         before: before.posture,
         laid,
         moved,
-        from: (contact: ISupportContactPlaced): ISupportContactPlaced =>
-          from[contact.limb]!,
+        from,
         kept,
         added,
         stance,
@@ -331,13 +414,16 @@ export function planSupport(
         located,
         leaving: preference({ ...stances[i - 1]!, contacts: previous }),
         arriving: prefer,
+        ...(repeatedForStep === undefined ? {} : { repeated: repeatedForStep }),
         time,
         move,
       });
+      sampledWarnings.push(...(movedStep.warnings ?? []));
+      if (!movedStep.success) return movedStep;
+      const stepped: ISupportStepped = movedStep.value;
       keys.push(...stepped.keys);
       if (events !== undefined) bear = keys.length - 2;
       laid = stepped.laid;
-      time = stepped.time;
     } else if (
       i > 0 &&
       (added.length > 0 || (paired !== undefined && i === 1))
@@ -345,13 +431,11 @@ export function planSupport(
       const union: ISupportContactPlaced[] = [...previous, ...added];
       // The helped performer sets the feet down halfway from take to seat.
       // The helper needs the same grip key to follow the same timed trajectory.
-      const midway: SupportStepLocated =
-        paired !== undefined && i === 1
-          ? locate(i - 0.5, (ends[i - 1]! + ends[i]!) / 2)
-          : located;
-      const place: SupportContactPlace = midway(laid);
       time += move / 2;
-      const posture: IAutoMovieMotionHumanPosture = solve(
+      const midway: SupportStepLocated =
+        paired !== undefined && i === 1 ? locate(i - 0.5, time) : located;
+      const place: SupportContactPlace = midway(laid);
+      const heldAt: ReturnType<SupportKeySolve> = solve(
         prefer(before.posture, place),
         before.posture,
         union,
@@ -360,7 +444,12 @@ export function planSupport(
         heels(union, place),
         false,
         stance.prefer !== undefined,
+        bore(union),
+        time,
       );
+      sampledWarnings.push(...(heldAt.warnings ?? []));
+      if (!heldAt.success) return heldAt;
+      const posture: IAutoMovieMotionHumanPosture = heldAt.value;
       keys.push({
         posture,
         time,
@@ -371,21 +460,52 @@ export function planSupport(
       });
       if (events !== undefined) bear = keys.length - 2;
       laid = floor.record(laid, posture, union);
-      time += move / 2;
-    } else time += move;
+    }
+    // Use the same instant as the placed contacts. Adding the lift and
+    // set-down intervals can end the track just before its final sample.
+    time = ends[i]!;
     const prior: ISupportStepKey = keys.at(-1)!;
     const place: SupportContactPlace = located(laid);
     const intended: IAutoMovieMotionHumanPosture = prefer(prior.posture, place);
     const bearing: ReturnType<typeof supportContactsByIdentity> =
       supportContactsByIdentity(prior.contacts);
+    const lastStance: ISupportContactStance | undefined = stances[i - 1];
+    // A stepping foot has already landed in this stance's preference.
+    // A stationary floor and an unchanged contact set carry that exact
+    // admitted posture through the remaining hold without re-solving.
+    const landed: boolean = moved.length > 0 && prior !== before &&
+      trajectory === undefined && paired === undefined &&
+      stance.contacts.every((c: ISupportContactPlaced): boolean => c.target === undefined);
     const held: boolean =
+      (landed || stance.prefer === undefined ||
+        (lastStance !== undefined && lastStance.prefer === stance.prefer &&
+          lastStance.turn === stance.turn)) &&
       prior.located === located &&
       prior.contacts.length === stance.contacts.length &&
       stance.contacts.every(
         (c: ISupportContactPlaced): boolean =>
           bearing[c.identity] !== undefined,
       );
-    const posture: IAutoMovieMotionHumanPosture = solve(
+    if (landed && held && heel === undefined) {
+      keys.push({
+        posture: prior.posture,
+        time,
+        name: stance.event ?? `stance${i}`,
+        contacts: stance.contacts,
+        located,
+        legs: [],
+      });
+      if (stance.prefer !== undefined) returned.set(stance.prefer, keys.at(-1)!);
+      events?.push({ stance: keys.length - 2, bear });
+      laid = floor.record(laid, prior.posture, stance.contacts);
+      return { success: true, value: undefined };
+    }
+    const repeated: ISupportStepKey | undefined =
+      trajectory === undefined && paired === undefined && stance.prefer !== undefined &&
+      stance.contacts.every((c: ISupportContactPlaced): boolean => c.target === undefined)
+        ? returned.get(stance.prefer)
+        : undefined;
+    const fitted: ReturnType<SupportKeySolve> = solve(
       intended,
       i === 0 && stance.prefer !== undefined ? intended : prior.posture,
       stance.contacts,
@@ -394,8 +514,25 @@ export function planSupport(
       heels(stance.contacts, place),
       held,
       stance.prefer !== undefined,
+      bore(stance.contacts),
+      time,
+      repeated !== undefined && repeated.posture.yaw === intended.yaw &&
+      repeated.contacts.length === stance.contacts.length &&
+      repeated.contacts.every((c: ISupportContactPlaced, k: number): boolean =>
+        c.identity === stance.contacts[k]!.identity,
+      ) ? repeated.posture : undefined,
     );
-    heel?.check(posture);
+    sampledWarnings.push(...(fitted.warnings ?? []));
+    if (!fitted.success) return fitted;
+    const posture: IAutoMovieMotionHumanPosture = fitted.value;
+    if (heel !== undefined) {
+      const checked: ReturnType<IElevatedHeel["check"]> = heel.check(
+        posture,
+        time,
+      );
+      sampledWarnings.push(...(checked.warnings ?? []));
+      if (!checked.success) return checked;
+    }
     keys.push({
       posture,
       time,
@@ -404,23 +541,83 @@ export function planSupport(
       located,
       legs: [],
     });
+    if (trajectory === undefined && paired === undefined && stance.prefer !== undefined)
+      returned.set(stance.prefer, keys.at(-1)!);
     events?.push({ stance: keys.length - 2, bear });
     laid = floor.record(laid, posture, stance.contacts);
+    return { success: true, value: undefined };
   }
+  let failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined;
+  for (let i: number = first; i < Math.min(stances.length, available); ++i) {
+    const count: number = keys.length;
+    const completed: number = events?.length ?? 0;
+    const priorFloor: SupportFloorLaid = laid;
+    const priorTime: number = time;
+    const read: IAutoMovieResult<ReturnType<typeof fitStance>, IAutoMovieMotionError, null> =
+      readHumanValidation(
+        context,
+        (): ReturnType<typeof fitStance> => fitStance(i),
+        priorTime,
+      );
+    const fitted: ReturnType<typeof fitStance> = read.success
+      ? read.value
+      : read;
+    if (fitted.success && aimErrors.length === 0) continue;
+    // A missing authored target cannot be replaced with a solved floor place.
+    failure = aimErrors.length !== 0
+      ? { success: false, value: null, errors: aimErrors.splice(0) }
+      : fitted.success ? undefined : fitted;
+    // A failed transfer cannot publish the bear or lift keys before its
+    // unfinished stance. Keep the last complete stance and its floor places.
+    keys.length = count;
+    if (events !== undefined) events.length = completed;
+    laid = priorFloor;
+    time = priorTime;
+    break;
+  }
+  const errors: readonly IAutoMovieMotionError[] = [
+    ...(assistance.success ? [] : assistance.errors),
+    ...(failure?.errors ?? []),
+  ];
+  const incomplete: boolean = !assistance.success || failure !== undefined;
+  if (incomplete && keys.length === 1)
+    return withContactWarnings({ success: false, value: null, errors }, { warnings: sampledWarnings });
   const places: SupportFloorLaid = laid;
-  const plan: IAutoMovieMotionHumanActionPlan = supportPlan(
-    context,
-    keys.map(
-      ({ located, ...key }: ISupportStepKey): ISupportPlanKey => ({
-        ...key,
-        place: located(places),
-      }),
-    ),
-    time,
-    opening === undefined ? entry : preferred,
-    trajectory,
-  );
-  return events === undefined
-    ? plan
-    : { ...plan, events: eventsOf!(plan.events, events) };
+  const validated: IAutoMovieResult<ReturnType<typeof supportPlan>, IAutoMovieMotionError, null> =
+    readHumanValidation(context, (): ReturnType<typeof supportPlan> =>
+      supportPlan(
+        context,
+        keys.map(
+          ({ located, ...key }: ISupportStepKey): ISupportPlanKey => ({
+            ...key,
+            place: located(places),
+          }),
+        ),
+        time,
+        opening === undefined ? entry : preferred,
+        trajectory,
+      ),
+    );
+  const prepared: ReturnType<typeof supportPlan> = validated.success
+    ? validated.value
+    : validated;
+  sampledWarnings.push(...(prepared.warnings ?? []));
+  const notices: Pick<ReturnType<typeof planSupport>, "warnings"> =
+    sampledWarnings.length === 0 ? {} : { warnings: sampledWarnings };
+  if (aimErrors.length !== 0)
+    return { success: false, value: null, errors: [...errors, ...aimErrors, ...(prepared.success ? [] : prepared.errors)], ...notices };
+  if (!prepared.success)
+    return { ...prepared, errors: [...errors, ...prepared.errors], ...notices };
+  const plan: IAutoMovieMotionHumanActionPlan = prepared.value;
+  if (incomplete) return { success: false, value: plan, errors, ...notices };
+  return {
+    success: true,
+    value: events === undefined
+      ? plan
+      : {
+          ...plan,
+          events: eventsOf!(plan.events, events),
+        },
+    ...notices,
+  };
 }

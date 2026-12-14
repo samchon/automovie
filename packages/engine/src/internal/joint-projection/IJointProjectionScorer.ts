@@ -39,5 +39,11 @@ export interface IJointProjectionScorer {
     props: Pick<AutoMovieEngineMotionJointProjection.IProps, "clamp">,
     initialClamp: IJointClamp,
     requested: boolean,
+    m00?: number,
+    m01?: number,
+    m10?: number,
+    m11?: number,
+    refRig0?: number,
+    refRig1?: number,
   ): IJointProjectionEvaluation;
 }

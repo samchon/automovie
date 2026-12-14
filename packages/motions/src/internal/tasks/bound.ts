@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionHumanBalance } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { INSTANTS } from "./INSTANTS";
 
 /**
@@ -11,15 +15,15 @@ export function bound(
   value: IAutoMovieMotionHumanBalance.IBound | undefined,
   fallback: string,
   axis: string,
-): string {
-  if (value === undefined) return fallback;
+): IAutoMovieResult<string, IAutoMovieMotionError, null> {
+  if (value === undefined) return { success: true, value: fallback };
   if (
     value.of === undefined &&
     (value.index ?? 0) === 0 &&
     (INSTANTS as readonly string[]).includes(value.event)
   )
-    return value.event;
-  throw new AutoMovieMotionHumanRefusal({
+    return { success: true, value: value.event };
+  return refuseHumanMotion({
     kind: "parameter",
     axis,
     value: value.event,

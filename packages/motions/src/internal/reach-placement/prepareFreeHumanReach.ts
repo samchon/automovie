@@ -1,7 +1,9 @@
 import type {
-  IAutoMovieMotionContactFreedom,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -20,19 +22,19 @@ export function prepareFreeHumanReach(
   t: number,
   contact: IAutoMovieVector3,
   hand: IAutoMovieQuaternion,
-) => { freedom?: IAutoMovieMotionContactFreedom } {
+) => IAutoMovieResult<Pick<IAutoMovieHumanLimbGoal, "freedom">, IAutoMovieMotionError, null> {
   const read: ReturnType<typeof prepareHumanContactFreedom> =
     prepareHumanContactFreedom(context, props.goal.freedom);
   return (
     t: number,
     contact: IAutoMovieVector3,
     hand: IAutoMovieQuaternion,
-  ): { freedom?: IAutoMovieMotionContactFreedom } => {
-    const freedom: IAutoMovieMotionContactFreedom | undefined = read(
-      t,
-      contact,
-      hand,
-    );
-    return freedom === undefined ? {} : { freedom };
+  ): IAutoMovieResult<Pick<IAutoMovieHumanLimbGoal, "freedom">, IAutoMovieMotionError, null> => {
+    const result: ReturnType<typeof read> = read(t, contact, hand);
+    if (!result.success) return result;
+    return {
+      ...result,
+      value: result.value === undefined ? {} : { freedom: result.value },
+    };
   };
 }

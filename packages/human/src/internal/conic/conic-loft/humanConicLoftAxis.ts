@@ -6,6 +6,7 @@ import {
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionOutlineParameter,
+  IAutoMovieGeometryError,
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanConicRecentre,
   IAutoMovieLoftSectionFrame,
@@ -15,6 +16,7 @@ import type {
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
+import { humanResultReason } from "../../result/humanResultReason";
 import { humanConicRecentreAxis } from "../conic-recentre/humanConicRecentreAxis";
 import { humanConicLoftEased } from "./humanConicLoftEased";
 
@@ -58,9 +60,9 @@ function carried(
     "centres" | "halves" | "up" | "roll"
   >,
 ): IAutoMovieViewAxis.IAxis {
-  const madeResult: IAutoMovieResult<IAutoMovieViewAxis.IAxis> =
+  const madeResult: IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError, null> =
     AutoMovieEngineViewAxis.jointed(family.centres, family.halves, family.up);
-  if (!madeResult.success) throw new Error("path: " + madeResult.reason);
+  if (!madeResult.success) throw new Error("path: " + humanResultReason(madeResult));
   const made: IAutoMovieViewAxis.IAxis = madeResult.value;
   if (family.roll === undefined) return made;
   const base: IAutoMovieViewAxis.IAxis = made;

@@ -1,10 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeWeaponRack } from "../../weapons/AutoMovieArchetypeWeaponRack";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IWeaponRackModel } from "./IWeaponRackModel";
 import { WEAPON_RACK_BANDS } from "./WEAPON_RACK_BANDS";
 import { WEAPON_RACK_BASE } from "./WEAPON_RACK_BASE";
@@ -20,16 +22,18 @@ import { WEAPON_RACK_UNITS } from "./WEAPON_RACK_UNITS";
 export function createWeaponRackArchetype(
   params: AutoMovieArchetypeWeaponRack.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeWeaponRack.Affordance,
   AutoMovieArchetypeWeaponRack.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeWeaponRack.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeWeaponRack.Dimension>(
       "weaponRack",
       WEAPON_RACK_UNITS,
       seed,
       params,
+      errors,
     );
   // The rack is one of the two read stands whole; only its unread mass is drawn.
   const model: IWeaponRackModel =
@@ -42,6 +46,7 @@ export function createWeaponRackArchetype(
     ...draw.dimensions(WEAPON_RACK_BANDS),
     ...model.figures,
   };
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeWeaponRack.Affordance,
     AutoMovieArchetypeWeaponRack.Dimension
@@ -117,5 +122,5 @@ export function createWeaponRackArchetype(
       extent: null,
     });
   }
-  return builder.build(d.mass!);
+  return { success: true, value: builder.build(d.mass!) };
 }

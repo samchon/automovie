@@ -10,6 +10,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { humanResultReason } from "../../result/humanResultReason";
+
 /**
  * Restrict the actual lower material before any loft, retaining its
  * parameter, all interior knots and both available scalar jets.
@@ -43,7 +45,7 @@ export function humanNeckConstructionDefine(
     function read(station: number): IAutoMovieViewOutline.IReading {
       const valueResult = AutoMovieEngineViewOutlineRead.at(prepared, station);
       if (!valueResult.success)
-        throw new Error(`Neck interval source: ${valueResult.reason}`);
+        throw new Error(`Neck interval source: ${humanResultReason(valueResult)}`);
       return valueResult.value;
     }
     const span: number = read(top).parameter - read(bottom).parameter;
@@ -110,7 +112,7 @@ export function humanNeckConstructionDefine(
     const preparedResult: IAutoMovieViewOutline.IResult =
       AutoMovieEngineViewOutline.create(outline);
     if (!preparedResult.success)
-      throw new Error(`Neck interval fullness: ${preparedResult.detail}`);
+      throw new Error(`Neck interval fullness: ${humanResultReason(preparedResult)}`);
     const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
     return interval(outline, prepared);
   }

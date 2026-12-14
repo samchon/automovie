@@ -1,24 +1,95 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { releaseHumanContacts } from "../action-preparation/releaseHumanContacts";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { admitHumanParts } from "./admitHumanParts";
 import { joinHumanParts } from "./joinHumanParts";
 import { orderHumanTracks } from "./orderHumanTracks";
+import { prepareContinuingGripTracks } from "./prepareContinuingGripTracks";
 
-/** Assemble an act's parts, phase events and contact releases. */
-export function prepareHumanAuthoring(
-  context: Pick<IAutoMovieMotionHumanActionContext, "subject"> &
-    Partial<Pick<IAutoMovieMotionHumanActionContext, "body">>,
-  props: IPrepare,
-): IAutoMovieMotionHumanPrepared {
-  admitHumanParts(context, props);
+/** Return a composed action or its independently admitted parts and findings. */
+export function prepareHumanAuthoringResult(
+  context: Context,
+  props: IAutoMovieMotionHumanAuthoring.IPrepareResult,
+): IPreparedResult {
+  const errors: IAutoMovieMotionError[] = [];
+  const warnings: IAutoMovieMotionError[] = [];
+  let keeping: boolean = true;
+  const kept: IAutoMovieMotionHumanPreparedPart[] = [];
+  for (const part of [props.base, ...props.parts]) {
+    if (!("success" in part)) {
+      if (keeping) kept.push(part);
+      continue;
+    }
+    if (part.warnings !== undefined) warnings.push(...part.warnings);
+    if (keeping && part.value !== null) kept.push(part.value);
+    if (!part.success) {
+      errors.push(...part.errors);
+      keeping = false;
+    }
+  }
+  const metadata: Pick<IPreparedResult, "warnings"> =
+    warnings.length === 0 ? {} : { warnings };
+  const [base, ...parts]: readonly IAutoMovieMotionHumanPreparedPart[] = kept;
+  if (base === undefined) return { success: false, value: null, errors, ...metadata };
+  const admitted: ReturnType<typeof admitHumanParts> =
+    admitHumanParts(context, { phases: props.phases, base, parts });
+  if (keeping && admitted.success) {
+    const value: IAutoMovieMotionHumanPrepared = compose({
+      ...props,
+      base,
+      parts,
+    });
+    if (props.decisive === undefined || value.decisive !== undefined)
+      return { success: true, value, ...metadata };
+    return {
+      success: false,
+      value,
+      errors: [
+        toHumanMotionError({
+          kind: "parameter",
+          axis: "decisive",
+          value: props.decisive,
+          feasible: {
+            kind: "alternatives",
+            values: value.events.map(
+              (event: IAutoMovieMotionEvent): string => event.name,
+            ),
+          },
+          reason: `the act names no event "${props.decisive}"`,
+          fix: "name the decisive instant by one of the act's events",
+        }),
+      ],
+      ...metadata,
+    };
+  }
+  if (!admitted.success) errors.push(...admitted.errors);
+  if (admitted.value === null)
+    return { success: false, value: null, errors, ...metadata };
+  const {
+    decisive: _decisive, interrupts: _interrupts, ...retained
+  }: IAutoMovieMotionHumanAuthoring.IPrepareResult = props;
+  const [keptBase, ...keptParts]: readonly [
+    IAutoMovieMotionHumanPreparedPart, ...IAutoMovieMotionHumanPreparedPart[],
+  ] = admitted.value;
+  const value: IAutoMovieMotionHumanPrepared = compose({
+    ...retained,
+    phases: { end: props.phases.end, events: (): [] => [] },
+    base: keptBase,
+    parts: keptParts,
+  });
+  return { success: false, value, errors, ...metadata };
+}
+
+function compose(props: IPrepare): IAutoMovieMotionHumanPrepared {
   const joined: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
     props.base,
     ...props.parts,
@@ -33,37 +104,23 @@ export function prepareHumanAuthoring(
     variations: joined.variations.slice(props.base.variations.length),
   };
   const phased: readonly IAutoMovieMotionEvent[] = props.phases.events();
+  const phaseNames: Set<string> | undefined = props.base.events.length === 0
+    ? undefined
+    : new Set(phased.map((event: IAutoMovieMotionEvent): string => event.name));
   const events: readonly IAutoMovieMotionEvent[] = [
     ...phased,
     ...props.base.events.filter(
       (event: IAutoMovieMotionEvent): boolean =>
-        !phased.some(
-          (named: IAutoMovieMotionEvent): boolean =>
-            named.name === event.name,
-        ),
+        !phaseNames!.has(event.name),
     ),
     ...added.events,
   ];
-  if (
+  const missing: boolean =
     props.decisive !== undefined &&
     !events.some(
       (event: IAutoMovieMotionEvent): boolean =>
         event.name === props.decisive,
-    )
-  )
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "decisive",
-      value: props.decisive,
-      feasible: {
-        kind: "alternatives",
-        values: events.map(
-          (event: IAutoMovieMotionEvent): string => event.name,
-        ),
-      },
-      reason: `the act names no event "${props.decisive}"`,
-      fix: "name the decisive instant by one of the act's events",
-    });
+    );
   let {
     balanceWindow,
     physicalWindow,
@@ -77,9 +134,13 @@ export function prepareHumanAuthoring(
   return {
     ...joined,
     end: props.phases.end,
-    tracks: orderHumanTracks(joined.tracks, joined.inputs),
+    tracks: orderHumanTracks(joined.holds.length === 0 ? joined.tracks : [
+      ...props.base.tracks,
+      ...prepareContinuingGripTracks(joined, props.phases.end),
+      ...added.tracks,
+    ], joined.inputs),
     events,
-    contacts: [
+    contacts: props.base.contacts.length === 0 || added.tracks.length === 0 ? joined.contacts : [
       ...releaseHumanContacts(
         props.base.contacts,
         added.tracks,
@@ -92,7 +153,7 @@ export function prepareHumanAuthoring(
       ...(props.phases.uses ?? []),
       ...added.variations,
     ],
-    cues: [...joined.cues].sort(
+    cues: joined.cues.length < 2 ? joined.cues : [...joined.cues].sort(
       (
         a: IAutoMovieMotionHumanAuthoring.ICue,
         b: IAutoMovieMotionHumanAuthoring.ICue,
@@ -109,10 +170,16 @@ export function prepareHumanAuthoring(
     ...(physicalWindow === undefined ? {} : { physicalWindow }),
     ...(props.balance === undefined ? {} : { balance: props.balance }),
     ...(balanceWindow === undefined ? {} : { balanceWindow }),
-    ...(props.decisive === undefined ? {} : { decisive: props.decisive }),
+    ...(props.decisive === undefined || missing ? {} : { decisive: props.decisive }),
     ...(props.yields === undefined ? {} : { yields: props.yields }),
   };
 }
+
+type Context = Pick<IAutoMovieMotionHumanActionContext, "subject"> &
+  Partial<Pick<IAutoMovieMotionHumanActionContext, "body">>;
+type IPreparedResult = IAutoMovieResult<
+  IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null
+>;
 
 type IPrepare = Omit<IAutoMovieMotionHumanAuthoring.IPrepare, "phases"> & {
   phases: Pick<

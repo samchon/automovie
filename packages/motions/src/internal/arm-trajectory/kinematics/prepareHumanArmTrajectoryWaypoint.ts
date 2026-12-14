@@ -37,6 +37,7 @@ export function prepareHumanArmTrajectoryWaypoint(
   resting: readonly (readonly number[])[],
   frames: IAutoMovieMotionHumanArmGeometry.IFrame[],
   sites: (IHumanArmTrajectoryModelSite | undefined)[],
+  reused?: Pick<IHumanArmTrajectoryWaypoint, "placed" | "colliders" | "reachable">,
 ) => IHumanArmTrajectoryWaypoint {
   const places: readonly ReturnType<typeof preparePlaceHumanArm>[] =
     setups.map(
@@ -48,70 +49,96 @@ export function prepareHumanArmTrajectoryWaypoint(
     resting: readonly (readonly number[])[],
     frames: IAutoMovieMotionHumanArmGeometry.IFrame[],
     sites: (IHumanArmTrajectoryModelSite | undefined)[],
+    reused?: Pick<IHumanArmTrajectoryWaypoint, "placed" | "colliders" | "reachable">,
   ): IHumanArmTrajectoryWaypoint => {
-    const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = setups.map(
-    (
-      _: IAutoMovieMotionHumanArmGeometry.ISetup,
-      a: number,
-    ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-      places[a]!(frames[a]!)(resting[a]!),
-  );
-    const colliders: IAutoMovieMotionHumanArmGeometry.IShape[][] = frames.map(
-    (
-      frame: IAutoMovieMotionHumanArmGeometry.IFrame,
-      a: number,
-    ): IAutoMovieMotionHumanArmGeometry.IShape[] =>
-      prepareHumanArmColliderReaders(frame)(placed[a]!),
-  );
+    const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] =
+      reused?.placed ??
+      setups.map(
+        (
+          _: IAutoMovieMotionHumanArmGeometry.ISetup,
+          a: number,
+        ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
+          places[a]!(frames[a]!)(resting[a]!),
+      );
+    const colliders: IAutoMovieMotionHumanArmGeometry.IShape[][] =
+      reused?.colliders ??
+      frames.map(
+        (
+          frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+          a: number,
+        ): IAutoMovieMotionHumanArmGeometry.IShape[] =>
+          prepareHumanArmColliderReaders(frame)(placed[a]!),
+      );
+    const reachable: number[][] =
+      reused?.reachable ??
+      frames.map(
+        (frame: IAutoMovieMotionHumanArmGeometry.IFrame, a: number): number[] =>
+          prepareReachableHumanArmShapes(frame, HUMAN_ARM_TRAJECTORY_REACH)(
+            placed[a]!,
+          ),
+      );
     const touches: ITouch[] = sites.map(
-    (site: IHumanArmTrajectoryModelSite | undefined, a: number): ITouch => {
-      // A grip on a held object touches no surface of the body: it is held to
-      // its point on every axis, so it has no touched collider.
-      if (site === undefined || problem.arms[a]!.grasp !== undefined)
-        return UNTOUCHED;
-      const on: IHumanArmTrajectoryModelSite["on"] = site.on;
-      const candidates: IAutoMovieMotionHumanArmGeometry.IShape[] =
-        on === undefined ? frames[a]!.shapes : colliders[on.arm]!;
-      const owners: HumanArmSegment[] =
-        on === undefined
-          ? []
-          : frames[on.arm]!.colliders.flatMap(
-              (
-                col: IAutoMovieMotionHumanArmGeometry.IFrame["colliders"][number],
-              ): HumanArmSegment[] =>
-                col.shapes.map((): HumanArmSegment => col.owner),
-            );
-      let best: number = -1;
-      let least: number = Infinity;
-      candidates.forEach(
-        (shape: IAutoMovieMotionHumanArmGeometry.IShape, i: number): void => {
-          if (on !== undefined && owners[i] !== on.owner) return;
-          const d: number = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape.shape)(shape.pose)(site.point, site.point);
+      (site: IHumanArmTrajectoryModelSite | undefined, a: number): ITouch => {
+        // A grip on a held object touches no surface of the body: it is held to
+        // its point on every axis, so it has no touched collider.
+        if (site === undefined || problem.arms[a]!.grasp !== undefined)
+          return UNTOUCHED;
+        const on: IHumanArmTrajectoryModelSite["on"] = site.on;
+        const candidates: IAutoMovieMotionHumanArmGeometry.IShape[] =
+          on === undefined ? frames[a]!.shapes : colliders[on.arm]!;
+        const owners: HumanArmSegment[] =
+          on === undefined
+            ? []
+            : frames[on.arm]!.colliders.flatMap(
+                (
+                  col: IAutoMovieMotionHumanArmGeometry.IFrame["colliders"][number],
+                ): HumanArmSegment[] =>
+                  col.shapes.map((): HumanArmSegment => col.owner),
+              );
+        let best: number = -1;
+        let least: number = Infinity;
+        const px: number = site.point.x;
+        const py: number = site.point.y;
+        const pz: number = site.point.z;
+        for (let i: number = 0; i < candidates.length; ++i) {
+          if (on !== undefined && owners[i] !== on.owner) continue;
+          const shape: IAutoMovieMotionHumanArmGeometry.IShape = candidates[i]!;
+          // O(1) bounding-sphere reject before exact convex distance query.
+          const cutoff: number = Math.min(least, AutoMovieEngineFilmTolerance.SELF);
+          const dx: number = px - shape.centre.x;
+          const dy: number = py - shape.centre.y;
+          const dz: number = pz - shape.centre.z;
+          const limit: number = shape.radius + cutoff;
+          if (limit >= 0 && dx * dx + dy * dy + dz * dz > limit * limit) continue;
+          const d: number = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+            shape.shape,
+          )(shape.pose)(site.point, site.point);
           if (d < least) {
             least = d;
             best = i;
           }
-        },
-      );
+        }
 
-      // A site touches the collider its point lies on, within the depth a
-      // pressed skin gives (`AutoMovieEngineFilmTolerance.SELF`); a site
-      // in free space, however near a collider, touches none.
-      if (best < 0 || least > AutoMovieEngineFilmTolerance.SELF)
-        return UNTOUCHED;
-      const s: IAutoMovieMotionHumanArmGeometry.IShape = candidates[best]!;
-      return {
-        touched: best,
-        height: on === undefined ? least : undefined,
-        normal: AutoMovieEnginePhysics.preparePhysicalShapeNormal(s.shape)(
-          s.pose,
-        )(
-          site.point,
-          AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(site.point, s.centre)),
-        ),
-      };
-    },
-  );
+        // A site touches the collider its point lies on, within the depth a
+        // pressed skin gives (`AutoMovieEngineFilmTolerance.SELF`); a site
+        // in free space, however near a collider, touches none.
+        if (best < 0 || least > AutoMovieEngineFilmTolerance.SELF)
+          return UNTOUCHED;
+        const s: IAutoMovieMotionHumanArmGeometry.IShape = candidates[best]!;
+        return {
+          touched: best,
+          height: on === undefined ? least : undefined,
+          normal: AutoMovieEnginePhysics.preparePhysicalShapeNormal(s.shape)(
+            s.pose,
+          )(
+            site.point,
+            AutoMovieEngineVector3.normalize(
+              AutoMovieEngineVector3.subtract(site.point, s.centre),
+            ),
+          ),
+        };
+      },
+    );
     return {
       frames,
       sites,
@@ -122,12 +149,7 @@ export function prepareHumanArmTrajectoryWaypoint(
       normals: touches.map(
         (touch: ITouch): IAutoMovieVector3 | undefined => touch.normal,
       ),
-      reachable: frames.map(
-        (frame: IAutoMovieMotionHumanArmGeometry.IFrame, a: number): number[] =>
-          prepareReachableHumanArmShapes(frame, HUMAN_ARM_TRAJECTORY_REACH)(
-            placed[a]!,
-          ),
-      ),
+      reachable,
     };
   };
 }

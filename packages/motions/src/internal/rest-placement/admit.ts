@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionHumanRest } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanRest,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { PAIRED } from "./PAIRED";
 
 /**
@@ -12,10 +16,10 @@ import { PAIRED } from "./PAIRED";
 export function admit(
   left: IAutoMovieMotionHumanRest.Place,
   right: IAutoMovieMotionHumanRest.Place,
-): void {
+): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   for (const place of PAIRED)
     if ((left === place) !== (right === place))
-      throw new AutoMovieMotionHumanRefusal({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: "rest",
         value: place,
@@ -26,7 +30,7 @@ export function admit(
     (left === "elbowSupport" && right !== "chinRest") ||
     (right === "elbowSupport" && left !== "chinRest")
   )
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "rest",
       value: "elbowSupport",
@@ -34,4 +38,5 @@ export function admit(
         "elbowSupport holds the other arm's elbow; the other hand must be at chinRest",
       fix: "put the other hand at chinRest",
     });
+  return { success: true, value: undefined };
 }

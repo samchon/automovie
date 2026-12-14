@@ -1,6 +1,9 @@
 import type {
   IAutoMovieCameraInspection,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieNearClipError,
+  IAutoMoviePlacedPixelsError,
+  IAutoMovieResult,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 import { Mesh, Object3D, type Vector3 } from "three";
@@ -9,13 +12,13 @@ import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawS
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import { FRAMING_FAILURES } from "./FRAMING_FAILURES";
 import type { ICameraOcclusionLease } from "./ICameraOcclusionLease";
-import type { ICameraOcclusionPixelMeasurement } from "./ICameraOcclusionPixelMeasurement";
 import type { IObservePlacedCameraFailure } from "./IObservePlacedCameraFailure";
 import type { IPreparedCameraSubject } from "./IPreparedCameraSubject";
 import type { IRow } from "./IRow";
 import { PREVIEW_NEAR_CLIP_TRIANGLE_BUDGET } from "./PREVIEW_NEAR_CLIP_TRIANGLE_BUDGET";
 import { PREVIEW_NEAR_SURFACE_TRIANGLE_BUDGET } from "./PREVIEW_NEAR_SURFACE_TRIANGLE_BUDGET";
 import { PREVIEW_RAY_TRIANGLE_BUDGET } from "./PREVIEW_RAY_TRIANGLE_BUDGET";
+import { distinctCameraRequirements } from "./distinctCameraRequirements";
 import { listCameraSubjectMeshes } from "./listCameraSubjectMeshes";
 import { measureCameraFrameEdge } from "./measureCameraFrameEdge";
 import { measureCameraNearClip } from "./measureCameraNearClip";
@@ -60,31 +63,20 @@ export function observeRequirements(
   const { sample, targets } = props;
   const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
   const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
-  const distinct: Map<
-    string,
-    AutoMovieRenderInspectionCamera.IObservePlacedRequirement
-  > = new Map(
-    targets.map(
-      (
-        requirement: AutoMovieRenderInspectionCamera.IObservePlacedRequirement,
-      ): [
-        string,
-        AutoMovieRenderInspectionCamera.IObservePlacedRequirement,
-      ] => [requirement.path, requirement],
-    ),
-  );
-  if (distinct.size === 0) return { findings, coverage };
+  const distinct: readonly AutoMovieRenderInspectionCamera.IObservePlacedRequirement[] =
+    distinctCameraRequirements(targets);
+  if (distinct.length === 0) return { findings, coverage };
 
   // Only the interactive preview is budgeted; capture and delivery must finish.
   const preview: boolean = sample.mode === "viewer";
   function share(budget: number): number {
     return preview
-      ? Math.floor(budget / distinct.size)
+      ? Math.floor(budget / distinct.length)
       : Number.MAX_SAFE_INTEGER;
   }
   const rayTriangles: number = share(PREVIEW_RAY_TRIANGLE_BUDGET);
   const clipTriangles: number = share(PREVIEW_NEAR_CLIP_TRIANGLE_BUDGET);
-  for (const requirement of distinct.values()) {
+  for (const requirement of distinct) {
     const { path, target, targetBounds, maxOcclusionRatio } = requirement;
     const input: AutoMovieRenderInspectionCamera.IObserveProps = {
       scene: sample.scene,
@@ -181,7 +173,7 @@ export function observeRequirements(
       grade === "crosses-side" && meshes?.length === 1
         ? (): Map<number, Vector3> => (placedVertices ??= new Map())
         : undefined;
-    const clip: AutoMovieRenderInspectionCamera.INearClipResult =
+    const clip: IAutoMovieResult<AutoMovieRenderInspectionCamera.INearClipClear | AutoMovieRenderInspectionCamera.INearClipClipped, IAutoMovieNearClipError, null> =
       measureCameraNearClip(
         {
           camera: sample.camera,
@@ -191,45 +183,44 @@ export function observeRequirements(
         },
         shareVertices,
       );
-    coverage.push(
-      !clip.success && clip.type === "over-budget"
-        ? {
-            ...nearClip,
-            success: false,
-            type: "deferred",
-            reason: clip.reason,
-          }
-        : !clip.success && clip.type === "unmeasured"
-          ? {
-              ...nearClip,
-              success: false,
-              type: "unsupported",
-              reason: clip.reason,
-            }
-          : { ...nearClip, success: true },
+    const clipError = clip.success ? undefined : clip.errors[0]!;
+    const clipped = clip.value;
+    coverage.push(clipError === undefined
+      ? { ...nearClip, success: true }
+      : {
+          ...nearClip,
+          success: false,
+          type: clipError.cause === "over-budget" ? "deferred" : "unsupported",
+          reason: clipError.reason,
+        },
     );
-    if (clip.success && clip.type === "clipped")
+    if (clip.success && clipped?.type === "clipped") {
       findings.push({
         check: nearClip.check,
         key: path,
         code: "camera-subject-clipped-near",
         paths: [path],
         category: "error",
-        confidence: clip.opaque ? "confirmed" : "candidate",
-        message: `The delivery near plane cuts ${clip.depth.toFixed(3)} m into required subject ${path}.`,
+        confidence: clipped.opaque ? "confirmed" : "candidate",
+        message: `The delivery near plane cuts ${clipped.depth.toFixed(3)} m into required subject ${path}.`,
         witness: {
-          point: clip.cut,
-          rank: clip.depth,
+          point: clipped.cut,
+          rank: clipped.depth,
           measurements: [
-            { name: "near-plane-intrusion", value: clip.depth, unit: "metres" },
+            {
+              name: "near-plane-intrusion",
+              value: clipped.depth,
+              unit: "metres",
+            },
             {
               name: "near-clip-triangles",
-              value: clip.triangles,
+              value: clipped.triangles,
               unit: "triangles",
             },
           ],
         },
       });
+    }
 
     // A frame side may cut a subject still in frame; the surface work shares
     // the near clip's triangle allowance, so one budget bounds both checks.
@@ -242,7 +233,7 @@ export function observeRequirements(
     else {
       const edgeBounds: IAutoMovieSubjectBox | undefined =
         targetBounds ??
-        (clip.success && clip.type === "clear" && clip.triangles === 0
+        (clip.success && clipped?.type === "clear" && clipped.triangles === 0
           ? prepared?.bounds
           : undefined);
       coverage.push(
@@ -255,11 +246,9 @@ export function observeRequirements(
               meshes,
               ...(edgeBounds === undefined ? {} : { bounds: edgeBounds }),
               triangleBudget:
-                !clip.success && clip.type === "over-budget"
-                  ? 0
-                  : !clip.success && clip.type === "unmeasured"
-                    ? clipTriangles
-                    : clipTriangles - clip.triangles,
+                clip.success
+                  ? clipTriangles - (clipped?.triangles ?? 0)
+                  : clip.errors[0]!.cause === "over-budget" ? 0 : clipTriangles,
             },
             shareVertices,
           ),
@@ -287,7 +276,7 @@ export function observeRequirements(
       target !== undefined &&
       maxOcclusionRatio !== undefined
     ) {
-      const attempt: ICameraOcclusionPixelMeasurement =
+      const attempt: IAutoMovieResult<AutoMovieRenderInspectionCamera.IMeasuredPlacedPixels, IAutoMoviePlacedPixelsError, null> =
         measureCameraOcclusionPixels(
           {
             ...raster,
@@ -299,12 +288,12 @@ export function observeRequirements(
           },
           lease,
         );
-      if (attempt.success) {
+      if (attempt.success && attempt.value !== null) {
         coverage.push({ ...occlusion, success: true });
-        reportPixels(findings, path, attempt, maxOcclusionRatio, grade);
+        reportPixels(findings, path, attempt.value, maxOcclusionRatio, grade);
         continue;
       }
-      audit = attempt.reason;
+      if (!attempt.success) audit = attempt.errors[0]!.reason;
     }
 
     const observation: IAutoMovieCameraInspection.IOcclusion =
@@ -364,7 +353,7 @@ export function observeRequirements(
   coverage.push(
     reportNearSurface(findings, {
       sample,
-      subjects: [...distinct.values()].flatMap(
+      subjects: distinct.flatMap(
         (
           requirement: AutoMovieRenderInspectionCamera.IObservePlacedRequirement,
         ): Object3D[] =>

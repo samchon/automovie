@@ -1,9 +1,7 @@
-import type {
-  AutoMovieMotionHumanActionKey,
-  AutoMovieMotionHumanActionName,
-} from "@automovie/interface";
+import type { AutoMovieMotionHumanActionKey } from "@automovie/interface";
 
 import { HUMAN_STYLE_MANNER } from "./HUMAN_STYLE_MANNER";
+import type { IStyleActionParams } from "./IStyleActionParams";
 import type { MannerPreference } from "./MannerPreference";
 
 /**
@@ -15,7 +13,5 @@ export function admits(
   member: MannerPreference,
 ): boolean {
   if (!Object.hasOwn(HUMAN_STYLE_MANNER, family)) return false;
-  const members: readonly MannerPreference[] =
-    HUMAN_STYLE_MANNER[family as AutoMovieMotionHumanActionName];
-  return members.includes(member);
+  return HUMAN_STYLE_MANNER[family as keyof IStyleActionParams][member] === true;
 }

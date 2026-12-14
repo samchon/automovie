@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanGlutealCut,
   IAutoMovieResult,
   IAutoMovieViewPart,
@@ -15,11 +16,11 @@ export function humanGlutealCutCreate(
   y: number,
   count: number,
 ): IAutoMovieHumanGlutealCut.CreateResult {
-  const cut: IAutoMovieResult<IAutoMovieHumanGlutealCut.IPoint[]> = humanGlutealCutRecords(
-    part,
-    y,
-    count,
-  );
+  const cut: IAutoMovieResult<
+    IAutoMovieHumanGlutealCut.IPoint[],
+    IAutoMovieGeometryError,
+    null
+  > = humanGlutealCutRecords(part, y, count);
   if (!cut.success) return cut;
   return {
     success: true,

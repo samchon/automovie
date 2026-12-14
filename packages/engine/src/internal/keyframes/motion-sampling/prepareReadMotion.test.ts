@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieKeyframe, IAutoMovieMotion } from "@automovie/interface";
 
+import type { ISegmentCursor } from "./ISegmentCursor";
 import { prepareReadMotion } from "./prepareReadMotion";
 
 function key(time: number): IAutoMovieKeyframe {
@@ -21,6 +22,25 @@ const interior = (lo: IAutoMovieKeyframe, hi: IAutoMovieKeyframe, index: number)
 });
 
 describe("prepareReadMotion", () => {
+  test("skips interpolation only at exact keys, including after a seek", () => {
+    let interpolations: number = 0;
+    const read: ReturnType<typeof prepareReadMotion<number>> = prepareReadMotion(
+      motion("none"),
+      (_frame: IAutoMovieKeyframe, index: number): number => index,
+      (_lo: IAutoMovieKeyframe, _hi: IAutoMovieKeyframe, index: number) =>
+        (): number => {
+          ++interpolations;
+          return index;
+        },
+    );
+    const cursor: ISegmentCursor = { segment: 0 };
+    for (const t of [1, 4, 0, 1, 1]) read(t, cursor);
+    assert.equal(interpolations, 0);
+    assert.equal(read(1 - Number.EPSILON / 2, cursor), 0);
+    assert.equal(read(1 + Number.EPSILON, cursor), 1);
+    assert.equal(interpolations, 2);
+  });
+
   test("holds the first and last keys outside the clip", () => {
     const read = prepareReadMotion(motion("none"), endpoint, interior);
     assert.deepEqual(read(-1), { index: 0, time: 0 });
@@ -69,5 +89,34 @@ describe("prepareReadMotion", () => {
     source.keyframes[2]!.time = 9;
     assert.deepEqual(read(9), { index: 2, time: 4 });
     assert.throws(() => prepareReadMotion({ ...source, keyframes: [] }, endpoint, interior), /motion "m" must have keyframes to sample/);
+  });
+
+  test("indexes uniformly spaced clips directly in O(1) with exact tie and cursor agreement", () => {
+    const keys: IAutoMovieKeyframe[] = Array.from(
+      { length: 61 },
+      (_: unknown, i: number): IAutoMovieKeyframe => key(i / 30),
+    );
+    const uniform: IAutoMovieMotion = {
+      id: "u",
+      skeleton: "rig",
+      duration: 2,
+      loop: "none",
+      keyframes: keys,
+    };
+    const read = prepareReadMotion(uniform, endpoint, interior);
+    const cursor: ISegmentCursor = { segment: 0 };
+    for (const i of [0, 30, 59, 60, 15, 1, 45, 30]) {
+      const exact = read(i / 30, cursor);
+      assert.equal(exact.index, i);
+      assert.ok(nclose(exact.time, i / 30, 1e-15));
+      if (i > 0 && i < 60) assert.equal(cursor.segment, i);
+    }
+    for (const i of [0, 17, 42, 59]) {
+      const mid = (i + 0.5) / 30;
+      const sample = read(mid, cursor);
+      assert.equal(sample.index, i);
+      assert.ok(nclose(sample.time, mid, 1e-15));
+      assert.equal(cursor.segment, i);
+    }
   });
 });

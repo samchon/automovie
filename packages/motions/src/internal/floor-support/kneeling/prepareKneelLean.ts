@@ -18,6 +18,8 @@ import { required } from "./required";
  * Parameter hips: The hip joints, world metres.
  * Parameter ankles: The ankles, world metres.
  * Parameter forward: The heading's unit vector.
+ * Parameter weight: Share of the rounding width at the step key. At
+ * standing and kneeling keys the exact zero tilt must meet the fixed pose.
  * Returns: Degrees, never negative.
  */
 export function prepareKneelLean(
@@ -26,6 +28,7 @@ export function prepareKneelLean(
 ): (
   hips: Record<AutoMovieHumanSide, IAutoMovieVector3>,
   ankles: Record<AutoMovieHumanSide, IAutoMovieVector3>,
+  weight?: number,
 ) => number {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   // The leg's lengths, their squares and the thigh's double, the same at
@@ -42,6 +45,7 @@ export function prepareKneelLean(
   return (
     hips: Record<AutoMovieHumanSide, IAutoMovieVector3>,
     ankles: Record<AutoMovieHumanSide, IAutoMovieVector3>,
+    weight: number = 1,
   ): number => {
     let most: number = -Infinity;
     for (const side of ["left", "right"] as const) {
@@ -75,6 +79,7 @@ export function prepareKneelLean(
     }
     // A smooth maximum with zero: (x + sqrt(x^2 + w^2)) / 2 leaves x past the
     // corner and reaches w / 2 at it.
-    return (most + Math.sqrt(most * most + ROUND * ROUND)) / 2;
+    const width: number = ROUND * weight;
+    return (most + Math.sqrt(most * most + width * width)) / 2;
   };
 }

@@ -11,13 +11,16 @@ import type {
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionPose,
   IAutoMovieMotionVehicleDrive,
-  IAutoMovieMotionVehicleDriveFailure,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
+import {
+  refuseVehicleDriveError,
+  type VehicleDriveRefusal,
+} from "../refuseVehicleDrive";
 import { admitVehicleLinks } from "../vehicleAdmission";
 import {
   prepareVehicleWheelTravel,
@@ -55,7 +58,7 @@ import { roles } from "./tow-operations/roles";
  *     from: 0,
  *     to: 12,
  *   });
- *   if (result.success) result.plan.pose(6);
+ *   if (result.success) result.value.pose(6);
  *
  * @param props The towed entity, its sheet, the leader, its site and the
  *   window.
@@ -70,7 +73,7 @@ export function tow<Link extends string>(
 ): IAutoMovieMotionVehicleDrive.IResult<Link> {
   const sheet: IAutoMovieVehicle.ITowed<Link> = props.vehicle;
   const front: IAutoMovieVehicle.ITowedFront<Link> | undefined = sheet.front;
-  const linked: IAutoMovieMotionVehicleDriveFailure | null =
+  const linked: VehicleDriveRefusal | null =
     admitVehicleLinks(props.entity, roles(sheet));
   if (linked !== null) return linked;
   if (props.end <= props.start)
@@ -218,10 +221,12 @@ export function tow<Link extends string>(
         t: number,
         x: readonly number[],
       ): IAutoMovieIntegrateMotionTrajectory.IRate => {
-        const v: IAutoMovieVector3 = siteRate(t).velocity;
-        const rise: number = rootRate(t).velocity.y;
-        const height: number = hitch(t).y;
-        const floor: number = ground(t);
+        const siteSample = siteRate(t);
+        const rootSample = rootRate(t);
+        const v: IAutoMovieVector3 = siteSample.velocity;
+        const rise: number = rootSample.velocity.y;
+        const height: number = siteSample.transform.position.y;
+        const floor: number = rootSample.transform.position.y;
         // Out of reach the lever has no rate. Admission refuses at the first
         // such second, so the integration only has to end.
         if (!reaches(height, floor)) {
@@ -259,7 +264,7 @@ export function tow<Link extends string>(
       ],
       start: props.start,
       end: props.end,
-    });
+    }).value;
 
   // Every knot and every rate reached the site, and every knot kept the front
   // axle within its lock.
@@ -279,14 +284,13 @@ export function tow<Link extends string>(
       most = Math.max(most, Math.abs(x[0]! - x[1]!) * DEGREES);
     }
   if (front !== undefined && most > front.lock)
-    return {
-      success: false,
+    return refuseVehicleDriveError({
       axis: "vehicle.front.lock",
       value: most,
-      feasible: { type: "range", minimum: 0, maximum: front.lock, unit: "deg" },
+      feasible: { kind: "range", minimum: 0, maximum: front.lock, unit: "deg" },
       reason: `the leader's path turns the front axle ${most} degrees, past its ${front.lock} degree lock`,
       fix: "lead the vehicle on wider turns",
-    };
+    });
 
   const heading: (degrees: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
@@ -328,14 +332,40 @@ export function tow<Link extends string>(
     };
     return { root, links: {}, travels };
   }
+  function rootAt(time: number): IAutoMovieRigidTransform {
+    const t: number = Math.min(props.end, Math.max(props.start, time));
+    const x: readonly number[] = trajectory.at(t).x;
+    const point: IAutoMovieVector3 = hitch(t);
+    const floor: number = ground(t);
+    const lifted: ILift = lift(point.y, floor);
+    const theta: number = x[0]!;
+    const phi: number = front === undefined ? theta : x[1]!;
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      heading(phi * DEGREES),
+      pitching(front === undefined ? lifted.pitch * DEGREES : 0),
+    );
+    const world: IAutoMovieVector3 = {
+      x: point.x - Math.sin(theta) * lifted.reach,
+      y: floor + pivot.y,
+      z: point.z - Math.cos(theta) * lifted.reach,
+    };
+    return {
+      position: AutoMovieEngineVector3.subtract(
+        world,
+        AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
+      ),
+      rotation,
+    };
+  }
   const plan: IAutoMovieMotionEntityPlan<Link> = {
     entity: props.entity,
     start: props.start,
     end: props.end,
     pose,
+    root: rootAt,
     rate: (): null => null,
     cycles: [],
     instants: [],
   };
-  return { success: true, plan };
+  return { success: true, value: plan };
 }

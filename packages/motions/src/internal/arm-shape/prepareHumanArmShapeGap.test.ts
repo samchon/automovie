@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { ZERO } from "../reference-frames/ZERO";
-import { prepareHumanArmShapeGap } from "./prepareHumanArmShapeGap";
+import { prepareHumanArmShapeGaps } from "./prepareHumanArmShapeGaps";
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const RADIUS: number = 0.1;
@@ -49,7 +49,9 @@ function frame(): IAutoMovieMotionHumanArmGeometry.IFrame {
 }
 
 describe("prepareHumanArmShapeGap", () => {
-  const gap = prepareHumanArmShapeGap(frame(), 0);
+  const ball: IAutoMovieMotionHumanArmGeometry.IFrame = frame();
+  const gap: ReturnType<ReturnType<typeof prepareHumanArmShapeGaps>> =
+    prepareHumanArmShapeGaps([[ball]], [[[0]]])(ball.shapes[0]!);
 
   test("reads a point outside the shape as its distance to the surface", () => {
     const point = { x: 2, y: 0, z: 0 };
@@ -72,7 +74,7 @@ describe("prepareHumanArmShapeGap", () => {
     );
   });
 
-  test("caches immutable hull preparation in WeakMap across poses, isolates distinct shapes and defers invalid-shape errors", () => {
+  test("shares a hull across poses within a trajectory, isolates geometries and defers invalid-shape errors", (): void => {
     const unitCubePoints: IAutoMovieVector3[] = [0, 1].flatMap((x) =>
       [0, 1].flatMap((y) => [0, 1].map((z) => ({ x, y, z }))),
     );
@@ -104,11 +106,14 @@ describe("prepareHumanArmShapeGap", () => {
       ],
     });
 
-    // First pose prepares the hull once; second pose reuses the cached reader with 0 extra reads.
-    const gapAt0 = prepareHumanArmShapeGap(makeHullFrame(sharedHull, 0), 0);
+    const first: IAutoMovieMotionHumanArmGeometry.IFrame = makeHullFrame(sharedHull, 0);
+    const second: IAutoMovieMotionHumanArmGeometry.IFrame = makeHullFrame(sharedHull, 10);
+    const gaps: ReturnType<typeof prepareHumanArmShapeGaps> =
+      prepareHumanArmShapeGaps([[first, second]], [[[0], [0]]]);
     const readsAfterFirst: number = pointsReadsA;
     assert.ok(readsAfterFirst > 0);
-    const gapAt10 = prepareHumanArmShapeGap(makeHullFrame(sharedHull, 10), 0);
+    const gapAt0: ReturnType<typeof gaps> = gaps(first.shapes[0]!);
+    const gapAt10: ReturnType<typeof gaps> = gaps(second.shapes[0]!);
     assert.equal(pointsReadsA, readsAfterFirst);
 
     // Interleaved queries keep their own poses strictly isolated.
@@ -118,7 +123,12 @@ describe("prepareHumanArmShapeGap", () => {
     assert.ok(Math.abs(gapAt10({ x: 10.5, y: 0.5, z: 0.5 }, { x: 10.5, y: 0.5, z: 0.5 }) + 0.5) <= 1e-12);
     assert.equal(pointsReadsA, readsAfterFirst);
 
-    // A distinct shape object prepares independently without sharing the WeakMap entry.
+    // The next trajectory owns its preparation, even with the same input.
+    const again: typeof gaps = prepareHumanArmShapeGaps([[first]], [[[0]]]);
+    assert.equal(pointsReadsA, 2 * readsAfterFirst);
+    assert.ok(Math.abs(again(first.shapes[0]!)({ x: 2, y: 0.5, z: 0.5 }, { x: 2, y: 0.5, z: 0.5 }) - 1) <= 1e-12);
+
+    // A material encounter may introduce geometry absent at the knots.
     let pointsReadsB: number = 0;
     const distinctHull: IAutoMoviePhysicalShape = {
       id: "cube-b",
@@ -132,7 +142,7 @@ describe("prepareHumanArmShapeGap", () => {
         );
       },
     };
-    const gapBig = prepareHumanArmShapeGap(makeHullFrame(distinctHull, 0), 0);
+    const gapBig: ReturnType<typeof gaps> = gaps(makeHullFrame(distinctHull, 0).shapes[0]!);
     assert.ok(pointsReadsB > 0);
     assert.ok(Math.abs(gapBig({ x: 3, y: 1, z: 1 }, { x: 3, y: 1, z: 1 }) - 1) <= 1e-12);
     assert.ok(Math.abs(gapAt0({ x: 3, y: 0.5, z: 0.5 }, { x: 3, y: 0.5, z: 0.5 }) - 2) <= 1e-12);
@@ -145,7 +155,7 @@ describe("prepareHumanArmShapeGap", () => {
       transform: { position: ZERO, rotation: IDENTITY },
       points: [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }],
     };
-    const badGap = prepareHumanArmShapeGap(makeHullFrame(invalidHull, 0), 0);
+    const badGap: ReturnType<typeof gaps> = gaps(makeHullFrame(invalidHull, 0).shapes[0]!);
     assert.throws(() => badGap(ZERO, ZERO));
     assert.ok(Math.abs(gapAt0({ x: 2, y: 0.5, z: 0.5 }, { x: 2, y: 0.5, z: 0.5 }) - 1) <= 1e-12);
   });

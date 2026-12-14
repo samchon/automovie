@@ -3,6 +3,8 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeStageBladeCarrier } from "../../weapons/AutoMovieArchetypeStageBladeCarrier";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { STAGE_BLADE_CARRIER_KINDS } from "../stage-prop-geometry/STAGE_BLADE_CARRIER_KINDS";
 import { buildStageCarrierConstruction } from "../stage-prop-geometry/buildStageCarrierConstruction";
 import { facingWearerStageCarrierConstruction } from "../stage-prop-geometry/facingWearerStageCarrierConstruction";
 import { HOLSTER_THROAT } from "./HOLSTER_THROAT";
@@ -12,11 +14,13 @@ import { HOLSTER_THROAT_LIP } from "./HOLSTER_THROAT_LIP";
 export function createStageBladeCarrierArchetype(
   params: AutoMovieArchetypeStageBladeCarrier.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeStageBladeCarrier.Affordance,
   AutoMovieArchetypeStageBladeCarrier.Dimension
 > {
   const kind: AutoMovieArchetypeStageBladeCarrier.Kind = params.kind;
+  if (!STAGE_BLADE_CARRIER_KINDS.includes(kind))
+    return refuseArchetypeVariant("stageBladeCarrier", "kind", kind, STAGE_BLADE_CARRIER_KINDS);
   return buildStageCarrierConstruction(kind, params, seed, (builder, d) => {
     const length: number = d.length!;
     const thick: number = d.thickness! + HOLSTER_THROAT_LIP;

@@ -7,7 +7,6 @@ import type { ISource as IPrepareHingedChainSourceSource } from "../hinged-arm-f
 import type { IFreeEffector } from "./IFreeEffector";
 import type { IFreeEffectorReader } from "./IFreeEffectorReader";
 import type { IFreeHingedChain } from "./IFreeHingedChain";
-import type { IHingedChainPosed } from "./IHingedChainPosed";
 import type { IProximal } from "./IProximal";
 import { branchOf } from "./branchOf";
 
@@ -18,7 +17,6 @@ import { branchOf } from "./branchOf";
 export function prepareHingedChainFree(
   source: Pick<IAutoMovieFitChainToTargetProps, "effectorRotation">,
   prepared: IPrepareHingedChainSourceSource,
-  posedAt: IHingedChainPosed,
 ): IFreeHingedChain {
   const { rig } = prepared;
   const readEffector: IFreeEffectorReader | null =
@@ -30,7 +28,7 @@ export function prepareHingedChainFree(
     swivel: number,
     branch: number,
   ): AutoMovieEngineMotionKinematics.IHingedChainFreeFit => {
-    const posed: AutoMovieEngineHingedArmSwivel.IPoseResult = posedAt(at).pose(
+    const posed: AutoMovieEngineHingedArmSwivel.IPoseResult = at.posed.pose(
       at.branches[branchOf(at, branch)]!.theta,
     )(swivel);
     const { upper, lower }: IProximal = rig.proximal(posed);

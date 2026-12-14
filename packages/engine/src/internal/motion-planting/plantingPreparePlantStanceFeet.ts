@@ -52,10 +52,11 @@ export function plantingPreparePlantStanceFeet(
 
   const topology: IAutoMovieSkeletonTopology =
     indexSkeletonTopology(props.skeleton);
+  const requested: AutoMovieHumanoidBone[] = legs.map(
+    (leg: IAutoMovieFootLeg): AutoMovieHumanoidBone => leg.foot,
+  );
   const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand | undefined =
-    props.poseResolution?.prepareBones(
-      legs.map((leg: IAutoMovieFootLeg): AutoMovieHumanoidBone => leg.foot),
-    );
+    props.poseResolution?.prepareBones(requested);
   const resolve: (pose: IAutoMoviePose) => IAutoMovieResolvedBones =
     demand === undefined
       ? prepareBoneMap(
@@ -63,6 +64,7 @@ export function plantingPreparePlantStanceFeet(
           topology,
           props.jointAxes,
           props.restFrames,
+          requested,
         )
       : (pose: IAutoMoviePose): IAutoMovieResolvedBones => demand.map(pose);
   const rekey: ReturnType<typeof plantingPrepareRekeyPlantedFeet> =

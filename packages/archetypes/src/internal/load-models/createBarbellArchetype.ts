@@ -1,10 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeBarbell } from "../../gym/AutoMovieArchetypeBarbell";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { BARBELL_BANDS } from "./BARBELL_BANDS";
 import { BARBELL_BETWEEN } from "./BARBELL_BETWEEN";
 import { BARBELL_DISC } from "./BARBELL_DISC";
@@ -21,20 +24,25 @@ import { BARBELL_UNITS } from "./BARBELL_UNITS";
 export function createBarbellArchetype(
   params: AutoMovieArchetypeBarbell.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeBarbell.Affordance,
   AutoMovieArchetypeBarbell.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBarbell.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBarbell.Dimension>(
       "barbell",
       BARBELL_UNITS,
       seed,
       params,
+      errors,
     );
   const kind: AutoMovieArchetypeBarbell.Kind = params.kind;
+  if (!Object.hasOwn(BARBELL_BANDS, kind))
+    return refuseArchetypeVariant(draw.archetype, "kind", kind, BARBELL_BANDS);
   const d: Partial<Record<AutoMovieArchetypeBarbell.Dimension, number>> =
     draw.dimensions(BARBELL_BANDS[kind], BARBELL_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const half: number = d.length! / 2;
   const collar: number = BARBELL_BETWEEN / 2;
   const builder: AutoMovieArchetypeBuilder<
@@ -114,5 +122,5 @@ export function createBarbellArchetype(
       length: BARBELL_HAND,
     });
   }
-  return builder.build(d.mass! + 2 * d.load!);
+  return { success: true, value: builder.build(d.mass! + 2 * d.load!) };
 }

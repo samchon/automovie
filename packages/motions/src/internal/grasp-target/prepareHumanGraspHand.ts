@@ -45,18 +45,20 @@ import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human
  * Prepare a body's hand geometry for wrist goals on changing targets.
  * Parameter body: The body.
  * Parameter side: The hand.
+ * Parameter form: A sphere meets the open palm before the fingers wrap.
  * Returns: The wrist goal, world metres and rest-relative rotation, for a
  * target and a tilt in degrees (0 when absent).
  */
 export function prepareHumanGraspHand(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
+  form: "flat" | "relaxed" = "relaxed",
 ): (
   target: IHumanGraspFrame,
   tilt?: number,
 ) => IAutoMovieMotionHumanHand.IWrist {
   const { palm, align, phalanges }: IHumanGraspHandGeometry =
-    humanGraspHandGeometry(body, side);
+    humanGraspHandGeometry(body, side, form);
   return (
     target: IHumanGraspFrame,
     tilt: number = 0,
@@ -100,7 +102,7 @@ export function prepareHumanGraspHand(
  */
 interface IHumanGraspHandGeometry {
   /**
-   * The flat palm's wrist-local point, metres.
+   * The palm socket the fingers wrap around, in wrist-local metres.
    */
   palm: IAutoMovieVector3;
 
@@ -130,11 +132,12 @@ interface IHumanGraspHandPhalanx {
 }
 
 /**
- * Read a hand's flat grip frame, palm point and straight finger phalanges.
+ * Read the grip frame, palm socket and the approaching straight phalanges.
  */
 function humanGraspHandGeometry(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
+  form: "flat" | "relaxed",
 ): IHumanGraspHandGeometry {
   const grip: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareOffset(
     body,
@@ -142,11 +145,13 @@ function humanGraspHandGeometry(
     "grip",
     "flat",
   )();
+  // A wrapped handle bears inside the palm, clear of the heel that
+  // supports a flat hand on a plane.
   const palm: IAutoMovieVector3 = humanHandPrepareOffset(
     body,
     side,
     "palm",
-    "flat",
+    form,
   )().point;
   return {
     palm,

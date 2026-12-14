@@ -1,6 +1,6 @@
 import type { IAutoMovieStepPlanner } from "@automovie/interface";
 
-import { prepareSmoother } from "../keyframes/motionEnvelopes";
+import { prepareMinimumJerk } from "../keyframes/motion-sampling/prepareMinimumJerk";
 import { stepPlannerAngle } from "./stepPlannerAngle";
 
 export function prepareStepPlannerSwing(
@@ -15,7 +15,7 @@ export function prepareStepPlannerSwing(
   const along: number = to.point[1] - from.point[1];
   const turn: number = stepPlannerAngle(to.yaw - from.yaw);
   const tilt: number = to.pitch - from.pitch;
-  const smoother = prepareSmoother();
+  const smoother: (u: number) => number = prepareMinimumJerk().share;
   return (ratio) => {
     const u: number = Math.max(0, Math.min(1, ratio));
     const weight: number = smoother(u);

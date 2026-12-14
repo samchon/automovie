@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -214,14 +215,13 @@ export function build(
           wrist(b, a),
       ),
   );
+  // The stand law prepares its arm swing through this audit (#4191).
+  // Keep the solved pose alongside the colliders for that same baseline.
+  const stancePose: IAutoMoviePose = prepareResolveHumanPosture(body)(
+    prepareStandStance(body)({ x: 0, y: 0, z: 0 }, 0, body.relaxed),
+  ).pose;
   const stance: IAutoMovieMotionHumanColliders.IPlaced[] = place(
-    bones(
-      prepareResolveHumanPosture(body)(
-        // `stand.posture`'s quiet stance, read from its lower owners: the
-        // stand law prepares its arm swing through this audit (#4191).
-        prepareStandStance(body)({ x: 0, y: 0, z: 0 }, 0, body.relaxed),
-      ).pose,
-    ),
+    bones(stancePose),
   );
   function arm(
     upper: AutoMovieHumanoidBone,
@@ -242,6 +242,7 @@ export function build(
     },
     rest,
     stance,
+    stancePose,
     baseline: baselines(parts, rest, stance),
   };
 }

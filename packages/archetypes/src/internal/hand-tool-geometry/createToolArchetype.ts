@@ -1,5 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeTool } from "../../props/AutoMovieArchetypeTool";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { HAND_TOOL_DRAW_BANDS } from "./HAND_TOOL_DRAW_BANDS";
 import { createForkArchetype } from "./createForkArchetype";
 import { createHammerArchetype } from "./createHammerArchetype";
 import { createHandSawArchetype } from "./createHandSawArchetype";
@@ -13,11 +15,13 @@ import { createTableKnifeArchetype } from "./createTableKnifeArchetype";
 export function createToolArchetype(
   params: AutoMovieArchetypeTool.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeTool.Affordance,
   AutoMovieArchetypeTool.Dimension
 > {
   // The saved input spans every variant. The selected producer checks its original recipe.
+  if (!Object.hasOwn(HAND_TOOL_DRAW_BANDS, params.kind))
+    return refuseArchetypeVariant("tool", "kind", params.kind, HAND_TOOL_DRAW_BANDS);
   switch (params.kind) {
     case "hammer":
       return createHammerArchetype(params, seed);

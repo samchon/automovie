@@ -93,7 +93,7 @@ export const AutoMovieMotionHumanGrammar: IAutoMovieMotionHumanGrammar = {
     },
     {
       name: "mutual",
-      carriedBy: "AutoMovieMotionHumanChain.mutual, AutoMovieMotionHumanChain.pair",
+      carriedBy: "AutoMovieMotionHumanChain.together",
       says: "one action several people do together",
     },
     {

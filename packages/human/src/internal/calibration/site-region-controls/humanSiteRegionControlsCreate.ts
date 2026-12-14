@@ -14,6 +14,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { humanResultReason } from "../../result/humanResultReason";
 import { humanSiteConstraintsCreate } from "../site-constraints/humanSiteConstraintsCreate";
 import { humanSiteControlsPrepare } from "../site-controls/humanSiteControlsPrepare";
 
@@ -223,7 +224,7 @@ export function humanSiteRegionControlsCreate(
     ): NonNullable<IAutoMovieViewPart.IKnot["jet"]> {
       const readingResult = AutoMovieEngineViewOutlineRead.at(outline, station);
       if (!readingResult.success)
-        throw new Error(`Shared distal parameter jet: ${readingResult.reason}`);
+        throw new Error(`Shared distal parameter jet: ${humanResultReason(readingResult)}`);
       const reading = readingResult.value;
       return {
         first: reading.parameterJet[0] * normalization,

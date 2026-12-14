@@ -8,6 +8,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -26,7 +27,6 @@ import {
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import {
   prepareHumanHandMovingTarget,
@@ -36,6 +36,8 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 describe("affordance operate lean", () => {
   const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -66,6 +68,7 @@ describe("affordance operate lean", () => {
     );
     const resolution: IAutoMovieMotionHumanBody["poseResolution"] = body.poseResolution;
     const prepareBones: typeof resolution.prepareBones = resolution.prepareBones;
+    const notices: IAutoMovieMotionError[] = [];
     let shoulderReads: number = 0;
     resolution.prepareBones = (requested) => {
       const demand = prepareBones(requested);
@@ -79,17 +82,15 @@ describe("affordance operate lean", () => {
     };
     let motion: IAutoMovieMotionHumanPrepared;
     try {
-      motion = AutoMovieMotionHumanAffordance.operate({
+      motion = requireMotionValue(AutoMovieMotionHumanAffordance.operate({
         ...context,
-        prepareAim: () => () => ({ point, normal: OUTWARD }),
-      });
+        notice: (finding: IAutoMovieMotionError): void => { notices.push(finding); },
+        prepareAim: (): ReturnType<IAutoMovieMotionHumanActionContext["prepareAim"]> => (): ReturnType<ReturnType<IAutoMovieMotionHumanActionContext["prepareAim"]>> => ({ success: true, value: ({ point, normal: OUTWARD }) }),
+      }));
     } finally {
       resolution.prepareBones = prepareBones;
     }
-    assert.ok(
-      shoulderReads > 0,
-      "the fixture observes shoulder FK during preparation",
-    );
+    assert.equal(shoulderReads, 2, "one entry shoulder for elbow knots and one standing shoulder for both reach bounds");
     shoulderReads = 0;
 
     const read: IAutoMovieMotionHumanActionPlan.Read = trunk(motion);
@@ -116,12 +117,11 @@ describe("affordance operate lean", () => {
     );
 
     point.z += 2 * (body.measure.upperArm + body.measure.forearm);
-    assert.throws(
-      () => read(0),
-      (error) =>
-        error instanceof AutoMovieMotionHumanRefusal &&
-        error.kind === "reach" && error.axis === "target",
-    );
+    assert.deepEqual(notices, []);
+    read(0);
+    assert.deepEqual(notices.map(({ kind, axis, severity }) => [kind, axis, severity]), [
+      ["reach", "target", "error"],
+    ]);
   }
 
   function verifyAnimated(
@@ -193,7 +193,7 @@ describe("affordance operate lean", () => {
             travel,
           },
         },
-        prepareAim: () => () => ({ point: position, normal: OUTWARD }),
+        prepareAim: (): ReturnType<IAutoMovieMotionHumanActionContext["prepareAim"]> => (): ReturnType<ReturnType<IAutoMovieMotionHumanActionContext["prepareAim"]>> => ({ success: true, value: ({ point: position, normal: OUTWARD }) }),
         prop: () => ({ prop, frame: frameAt }),
       };
     const queried: number[] = [];
@@ -203,8 +203,8 @@ describe("affordance operate lean", () => {
       return { ...frame, position: { ...position, z: position.z + float(t) } };
     }
 
-    const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAffordance.operate(
-      context,
+    const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanAffordance.operate(context),
     );
     const read: IAutoMovieMotionHumanActionPlan.Read = trunk(motion);
     const ready: number = second(motion, "ready");
@@ -221,7 +221,7 @@ describe("affordance operate lean", () => {
 
     queried.length = 0;
     const over: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanAffordance.operate({
+      requireMotionValue(AutoMovieMotionHumanAffordance.operate({
         ...context,
         carrier: {
           name: "stand",
@@ -233,7 +233,7 @@ describe("affordance operate lean", () => {
             acceleration: ZERO,
           }),
         },
-      });
+      }));
     const overStart: number = offset + second(over, "strokeStart");
     const overEnd: number = offset + second(over, "strokeEnd");
     assert.ok(
@@ -267,6 +267,25 @@ describe("affordance operate lean", () => {
     assert.deepEqual(sample(held, held), farther);
     assert.equal(motion.drives.length, 1);
     assert.equal(motion.drives[0]!.articulation, slider.id);
+
+    // The held contact follows the displayed part. A motion beyond reach
+    // during that hold must be located before the operation can drive it.
+    float = (time: number): number =>
+      3 * arm * Math.max(0, 1 - Math.abs(time - (offset + held)) / (held - end));
+    const refused: ReturnType<typeof AutoMovieMotionHumanAffordance.operate> =
+      AutoMovieMotionHumanAffordance.operate(context);
+    assert.ok(!refused.success && refused.value === null);
+    assert.equal(refused.errors[0]?.kind, "reach");
+    assert.equal(refused.errors[0]?.location?.filmTime, offset + held);
+
+    // At zero lean weight the wrist reads the last stroke endpoint.
+    // Subsequent motion of the released slider cannot reject the stroke.
+    float = (time: number): number => time === offset + motion.end ? 3 * arm : 0;
+    const released: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanAffordance.operate(context),
+    );
+    assert.equal(released.drives.length, 1);
+    assert.equal(trunk(released)(released.end).pitch, 0);
   }
 
   function trunk(
@@ -299,8 +318,8 @@ describe("affordance operate lean", () => {
    *    frame moves. The lean reads its actual film second and follows that
    *    motion. Elbow preparation and carrier admission retain their
    *    stroke-derived seconds.
-   * 3. Far geometry can still refuse at the zero-weight opening read, under the
-   *    original endpoint admission.
+   * 3. After the borrowed slider point moves out of reach, reading the
+   *    opening reports a located target error through the action context.
    *
    * @evidence contracts/development/common.md#meaningful-documentation The cases name the timed reads, fixed geometry and unreachable endpoint.
    * @evidence contracts/development/testing.md#behavioral-verification The public affordance prepares its normal posture track from typed stationary and articulated slider inputs. The first case counts the track's actual shoulder FK demand.
@@ -340,16 +359,28 @@ describe("affordance operate washer stop", () => {
    */
   test("Close a washer door from its previously open articulation through playback", async () => {
     const body = await humanFixtureBody("m-average");
-    const washer = AutoMovieArchetypeWashingMachine.create({}, 1);
+    const washer = requireArchetypeFixture(AutoMovieArchetypeWashingMachine.create({}, 1));
     const placement: IAutoMovieVector3 = { x: 0, y: 0.914, z: 0.77 };
+    // Face the middle of the swing from outside the door. Align the
+    // working shoulder with the handle's arc, keeping both ends in front.
+    const yaw: number = 90 - 94 / 2;
+    const angle: number = yaw * Math.PI / 180;
+    const shoulder: number = body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!.x;
+    const hinge: IAutoMovieVector3 = washer.affordance("door").frame.translation;
+    const width: number = washer.affordance("doorHandle").frame.translation.x - hinge.x;
+    const distance: number = width + 0.3;
     const film = new AutoMovieMotionHumanPerformance({
       seed: "washer-stop",
       performers: [
         {
           subject: "resident",
           body,
-          at: { x: 0.12, y: 0, z: -0.13 },
-          yaw: 0,
+          at: {
+            x: placement.x - hinge.x - distance * Math.sin(angle) - shoulder * Math.cos(angle),
+            y: 0,
+            z: placement.z - hinge.z - distance * Math.cos(angle) + shoulder * Math.sin(angle),
+          },
+          yaw,
           proficiency: { type: "level", level: "trained" },
         },
       ],
@@ -383,10 +414,11 @@ describe("affordance operate washer stop", () => {
           },
         }).node,
     });
-    const start = film.time({ of: "close", event: "strokeStart" });
-    const end = film.time({ of: "close", event: "strokeEnd" });
+    assert.deepEqual(film.errors, [], "the washer operation admits both actions");
+    const start: number = requireMotionValue(film.time({ of: "close", event: "strokeStart" }));
+    const end: number = requireMotionValue(film.time({ of: "close", event: "strokeEnd" }));
     const travel = film.state("washer");
-    const handle = film.site("washer", "doorHandle");
+    const handle: ReturnType<AutoMovieMotionHumanPerformance["site"]> = film.site("washer", "doorHandle");
     const midway = travel((start + end) / 2).door!;
     assert.ok(nclose(midway, 47, 1e-9), `midstroke door angle was ${midway}°`);
     const rest = washer.affordance("doorHandle").frame.translation;
@@ -402,13 +434,13 @@ describe("affordance operate washer stop", () => {
         `closing door at ${second} s was ${degrees}°`,
       );
       assert.ok(
-        vclose(handle(second).position, closed, 1e-8),
+        vclose(requireMotionValue(handle(second)).position, closed, 1e-8),
         `door handle at ${second} s missed its rest site`,
       );
     }
-    assert.throws(
-      () => washer.articulate({ door: -0.25 }),
-      /cannot travel -0\.25/,
-    );
+    const refused = washer.articulate({ door: -0.25 });
+    assert.equal(refused.success, false);
+    assert.equal(refused.value, washer);
+    assert.match(refused.errors[0]?.reason ?? "", /cannot travel -0\.25/);
   });
 });

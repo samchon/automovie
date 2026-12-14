@@ -1,6 +1,8 @@
 import { AutoMovieEngineLoftSectionNative } from "@automovie/engine";
 import type { IAutoMovieHumanHeadSectionConstraints } from "@automovie/interface";
 
+import { humanCalibratedSection } from "../../result/humanCalibratedSection";
+
 /**
  * Radius of the engine-owned original section; no validity fallback changes
  * its shape. The engine reader refuses a failed section or an unread phase.
@@ -10,8 +12,8 @@ export function humanHeadSectionConstraintsRadius(
   shoulders: IAutoMovieHumanHeadSectionConstraints.Extents,
   angle: number,
 ): number {
-  return AutoMovieEngineLoftSectionNative.value({
+  return humanCalibratedSection(AutoMovieEngineLoftSectionNative.value({
     extents,
     shoulders,
-  })(angle);
+  }))(angle);
 }

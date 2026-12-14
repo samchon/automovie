@@ -27,6 +27,7 @@ import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 
 /*
  * Matched visual and displayed-skeleton comparisons for distinct variation
@@ -366,7 +367,7 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
   const body: IAutoMovieMotionHumanBody = figure.body;
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   function make(variant: IVariant): AutoMovieMotionHumanPerformance {
-    return new AutoMovieMotionHumanPerformance({
+    return requireCapturePerformance({
       seed: variant.seed,
       performers: [
         {

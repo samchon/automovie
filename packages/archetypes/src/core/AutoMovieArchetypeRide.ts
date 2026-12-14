@@ -1,14 +1,17 @@
 import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieResult,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 import type { IArchetypeTowedGeometryTowedRide } from "../internal/towing-geometry/IArchetypeTowedGeometryTowedRide";
 import type { IArchetypeTowedGeometryTowedSample } from "../internal/towing-geometry/IArchetypeTowedGeometryTowedSample";
 import type { IArchetypeTowingOptions } from "../internal/towing-geometry/IArchetypeTowingOptions";
 import { towedRideArchetype } from "../internal/towing-geometry/towedRideArchetype";
-import { alongRideArchetype } from "../internal/trajectory/alongRideArchetype";
 import { articulatedRideArchetype } from "../internal/trajectory/articulatedRideArchetype";
+import { prepareAlongRideArchetype } from "../internal/trajectory/prepareAlongRideArchetype";
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
@@ -132,6 +135,9 @@ export namespace AutoMovieArchetypeRide {
     /** The archetype in its state at that point of the trajectory. */
     archetype: AutoMovieArchetype<Id, Dimension>;
 
+    /** The sampled expression of a requested articulation, with its playable model. */
+    readonly articulation?: IAutoMovieResult<AutoMovieArchetype<Id, Dimension>, IAutoMovieArchetypeError, AutoMovieArchetype<Id, Dimension> | null> | undefined;
+
     /**
      * The placement of the archetype's root in the world, which may differ from
      * the trajectory's own by a lean or a bob.
@@ -250,7 +256,7 @@ export namespace AutoMovieArchetypeRide {
    *   trajectory unchanged.
    * @param instants Instants the support adds to the trajectory's.
    * @returns The ride.
-   * @throws {AutoMovieArchetypeRefusal} As {@link AutoMovieArchetypeTrajectory.plan}
+   * The failure reports these input findings. As {@link AutoMovieArchetypeTrajectory.plan}
    *   does for a malformed trajectory.
    */
   export function along<Id extends string, D extends string>(
@@ -261,8 +267,13 @@ export namespace AutoMovieArchetypeRide {
       t: number,
     ) => IPose<Id, D>,
     instants: readonly IAlongInstant[] | undefined = undefined,
-  ): IRide<Id, D> {
-    return alongRideArchetype<Id, D>(archetype, trajectory, pose, instants);
+  ): AutoMovieArchetype.IAdmission<IRide<Id, D>> {
+    return prepareAlongRideArchetype(
+      archetype,
+      trajectory,
+      pose,
+      instants ?? [],
+    );
   }
 
   /**
@@ -320,11 +331,8 @@ export namespace AutoMovieArchetypeRide {
    *   the authored plane under the axle instead of the leader's trajectory datum.
    *   An optional `type` names the mode, and the option types admit only the
    *   support and ground that mode reads.
-   * @returns The trailer's ride.
-   * @throws {AutoMovieArchetypeRefusal} For inconsistent support/options, an
-   *   unreachable or unsupported hitch height, an invalid support/articulation,
-   *   a coupling that does not close, a nonpositive projected reach, missing
-   *   contacts/line ends or front steering beyond its declared lock.
+   * @returns The trailer's ride or findings about its support, hitch, coupling,
+   *   line contacts or steering limits.
    */
   export function towed<
     LeaderId extends string,
@@ -337,14 +345,17 @@ export namespace AutoMovieArchetypeRide {
     trailer: AutoMovieArchetype<Id, Dimension>,
     coupling: Id,
     options: ITowedOptions<Id, Dimension> | undefined = undefined,
-  ): ITowedWithLeader<LeaderId, LeaderDimension, Id, Dimension> {
-    return towedRideArchetype<LeaderId, LeaderDimension, Id, Dimension>(
-      leader,
-      hitch,
-      trailer,
-      coupling,
-      options,
+  ): IAutoMovieResult<ITowedWithLeader<LeaderId, LeaderDimension, Id, Dimension>, IAutoMovieArchetypeError, ITowedWithLeader<LeaderId, LeaderDimension, Id, Dimension> | null> {
+    const prepared = prepareArchetypeOperation(() =>
+      towedRideArchetype<LeaderId, LeaderDimension, Id, Dimension>(
+        leader,
+        hitch,
+        trailer,
+        coupling,
+        options,
+      ),
     );
+    return prepared.success ? prepared.value : prepared;
   }
 
   /** One element of `instants` of `IRide`. */

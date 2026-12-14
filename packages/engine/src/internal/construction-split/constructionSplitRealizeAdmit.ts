@@ -3,6 +3,7 @@ import type {
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionSplitCompose,
   IAutoMovieConstructionState,
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieResult,
   IAutoMovieSolidBody,
@@ -11,6 +12,7 @@ import type {
 
 import { AutoMovieEngineLoftFrame } from "../../geometry/AutoMovieEngineLoftFrame";
 import { AutoMovieEngineSolidBody } from "../../geometry/AutoMovieEngineSolidBody";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
 import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
 import { basisConstructionSplitCompose } from "./basisConstructionSplitCompose";
@@ -26,7 +28,7 @@ export function constructionSplitRealizeAdmit(
   state: IAutoMovieConstructionState.IState,
   snapshot: IAutoMovieConstructionState.ISnapshot,
   walk: (node: IAutoMovieConstructionNode) => void,
-): IAutoMovieResult<IConstructionSplitRealizeFace[]> {
+): IAutoMovieResult<IConstructionSplitRealizeFace[], IAutoMovieGeometryError, null> {
   for (const child of node.children) walk(child.part);
   const out: IConstructionSplitRealizeFace[] = [];
   for (const child of node.children) {
@@ -35,16 +37,10 @@ export function constructionSplitRealizeAdmit(
       child.partFace,
     );
     if (index === undefined || index < snapshot.faces || chain === undefined)
-      return {
-        success: false,
-        reason: `the child face ${child.partFace} was not realized`,
-      };
+      return refuseGeometry("construction", `the child face ${child.partFace} was not realized`);
     const kind: "start" | "end" = child.partEnd === "bottom" ? "start" : "end";
     if (AutoMovieEngineSolidBody.ended(body, index, kind))
-      return {
-        success: false,
-        reason: `the child face ${child.partFace}'s ${child.partEnd} side is already cut away`,
-      };
+      return refuseGeometry("construction", `the child face ${child.partFace}'s ${child.partEnd} side is already cut away`);
     const surface: IAutoMovieSolidSurface = body.faces[index]!.surface;
     const into: 1 | -1 = child.partEnd === "bottom" ? 1 : -1;
     const domain: [number, number] = surface.domain ?? [

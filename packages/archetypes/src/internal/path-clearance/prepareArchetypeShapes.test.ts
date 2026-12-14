@@ -160,4 +160,30 @@ describe("ArchetypeShapes.prepare", (): void => {
     const reader = prepareArchetypeShapes(parts, model.convexCells)(parts, parts, false);
     assert.throws(reader, /Convex cell cell no longer matches its visible geometry/);
   });
+
+  test("reuses each admitted convex cell's precomputed hull across rest and reposed reads", (): void => {
+    const model: AutoMovieArchetype<never, never> = cubeAndRod();
+    const cell = model.convexCells.get("cell");
+    assert.ok(cell !== undefined && cell.hull !== undefined);
+    const restShape = model.shapes().find((shape): boolean => shape.id === "cell");
+    assert.ok(restShape !== undefined && restShape.kind === "hull");
+    assert.equal(restShape.hull, cell.hull);
+    const movedParts: IAutoMovieModelPart[] = model.parts.map(
+      (part: IAutoMovieModelPart): IAutoMovieModelPart =>
+        part.id === "cell" && part.transform !== null
+          ? {
+              ...part,
+              transform: {
+                ...part.transform,
+                translation: { x: 1, y: 0.2, z: -0.5 },
+              },
+            }
+          : part,
+    );
+    const reposed = model.reposed(movedParts);
+    const movedShape = reposed.shapes().find((shape): boolean => shape.id === "cell");
+    assert.ok(movedShape !== undefined && movedShape.kind === "hull");
+    assert.equal(movedShape.hull, cell.hull);
+    assert.deepEqual(movedShape.transform.position, { x: 1, y: 0.2, z: -0.5 });
+  });
 });

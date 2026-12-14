@@ -9,7 +9,11 @@ export function prepareSlerpTrackSegments(
   last: number,
 ): (u: number, lo: number) => number[] {
   const segments: ((u: number) => number[])[] = new Array(last);
-  for (let lo: number = 0; lo < last; ++lo)
-    segments[lo] = prepareSlerpChannelValues(key(lo), key(lo + 1));
+  let left: number[] = key(0);
+  for (let lo: number = 0; lo < last; ++lo) {
+    const right: number[] = key(lo + 1);
+    segments[lo] = prepareSlerpChannelValues(left, right);
+    left = right;
+  }
   return (u: number, lo: number): number[] => segments[lo]!(u);
 }

@@ -2,9 +2,8 @@
  * Original sine series, whose full-period mean is zero.
  */
 export function humanNeckSourceOdd(values: readonly number[], phase: number): number {
-  return values.reduce(
-    (sum: number, value: number, k: number): number =>
-      sum + value * Math.sin((k + 1) * phase),
-    0,
-  );
+  let sum: number = 0;
+  for (let k: number = 0; k < values.length; ++k)
+    sum += values[k]! * Math.sin((k + 1) * phase);
+  return sum;
 }

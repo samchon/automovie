@@ -1,10 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCue } from "../../sport/AutoMovieArchetypeCue";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { CUE_BANDS } from "./CUE_BANDS";
 import { CUE_BUTTS } from "./CUE_BUTTS";
 import { CUE_SHAFTS } from "./CUE_SHAFTS";
@@ -16,16 +18,18 @@ import type { ICueShaft } from "./ICueShaft";
 export function createCueArchetype(
   params: AutoMovieArchetypeCue.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeCue.Affordance,
   AutoMovieArchetypeCue.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCue.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCue.Dimension>(
       "cue",
       CUE_UNITS,
       seed,
       params,
+      errors,
     );
   const buttModel: ICueButtModel = draw.model(
     "buttSize",
@@ -38,6 +42,7 @@ export function createCueArchetype(
     butt: buttModel.figures.butt,
     tip: shaft.figures.tip,
   };
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeCue.Affordance,
     AutoMovieArchetypeCue.Dimension
@@ -118,5 +123,5 @@ export function createCueArchetype(
     ),
     extent: null,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

@@ -1,10 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypePoloMallet } from "../../sport/AutoMovieArchetypePoloMallet";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { POLO_MALLET_BANDS } from "./POLO_MALLET_BANDS";
 import { POLO_MALLET_CANE } from "./POLO_MALLET_CANE";
 import { POLO_MALLET_GRIP_LENGTH } from "./POLO_MALLET_GRIP_LENGTH";
@@ -19,19 +21,22 @@ import { POLO_MALLET_UNITS } from "./POLO_MALLET_UNITS";
 export function createPoloMalletArchetype(
   params: AutoMovieArchetypePoloMallet.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypePoloMallet.Affordance,
   AutoMovieArchetypePoloMallet.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePoloMallet.Dimension> =
   new AutoMovieArchetypeDrawSession<AutoMovieArchetypePoloMallet.Dimension>(
     "poloMallet",
     POLO_MALLET_UNITS,
     seed,
     params,
+    errors,
   );
   const d: Record<AutoMovieArchetypePoloMallet.Dimension, number> =
   draw.dimensions(POLO_MALLET_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
   AutoMovieArchetypePoloMallet.Affordance,
   AutoMovieArchetypePoloMallet.Dimension
@@ -142,5 +147,5 @@ export function createPoloMalletArchetype(
     extent: null,
     width: d.headLength,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

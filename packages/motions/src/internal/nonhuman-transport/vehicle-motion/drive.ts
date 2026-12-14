@@ -4,9 +4,10 @@ import type {
   IAutoMovieMotionPose,
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
-  IAutoMovieMotionVehicleDriveFailure,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import type { VehicleDriveRefusal } from "../refuseVehicleDrive";
 import { readVehicleRideRate, type IVehicleRide } from "../vehicleRide";
 import { prepare } from "./drive-operations/prepare";
 
@@ -21,7 +22,7 @@ import { prepare } from "./drive-operations/prepare";
 export function drive<Link extends string>(
   props: IAutoMovieMotionVehicleDrive.IProps<Link>,
 ): IAutoMovieMotionVehicleDrive.IResult<Link> {
-  const ride: IVehicleRide<Link> | IAutoMovieMotionVehicleDriveFailure =
+  const ride: IVehicleRide<Link> | VehicleDriveRefusal =
     prepare(props);
   if ("success" in ride) return ride;
   const trajectory: IAutoMovieMotionTrajectory.IPlan = props.trajectory;
@@ -43,7 +44,7 @@ export function drive<Link extends string>(
   );
   return {
     success: true,
-    plan: {
+    value: {
       entity: props.entity,
       start: trajectory.knots[0]!,
       end: ride.settles ? trajectory.knots.at(-1)! : Infinity,
@@ -52,6 +53,24 @@ export function drive<Link extends string>(
           throw new RangeError(`Vehicle pose time must be finite, got ${t}`);
         return ride.pose(trajectory.at(t), t);
       },
+      ...(ride.root !== undefined
+        ? {
+            root: (t: number): IAutoMovieRigidTransform => {
+              if (!Number.isFinite(t))
+                throw new RangeError(`Vehicle pose time must be finite, got ${t}`);
+              return ride.root!(trajectory.at(t), t);
+            },
+          }
+        : ride.analytic
+          ? {
+              root: (t: number): IAutoMovieRigidTransform => {
+                if (!Number.isFinite(t))
+                  throw new RangeError(`Vehicle pose time must be finite, got ${t}`);
+                const placement = trajectory.at(t).placement;
+                return { position: placement.translation, rotation: placement.rotation };
+              },
+            }
+          : {}),
       rate: ride.analytic
         ? (t: number): IAutoMovieMotionFrameSample | null =>
             readVehicleRideRate(trajectory.at(t))

@@ -23,6 +23,9 @@ export interface ITrajectoryLimbSwivelKnotsSwivelKnot {
    */
   held?: readonly AutoMovieHumanLimb[];
 
+  /** A goal that changes discontinuously at this authored instant. */
+  jump?: AutoMovieHumanLimb;
+
   /**
    * Every other limb's seed the knot's resolve reported (a leg on its goal),
    * which the next knot continues and no second between knots reads; none for

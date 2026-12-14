@@ -11,48 +11,128 @@ export function prepareJacobian(
   f: (x: readonly number[]) => number[],
   x: readonly number[],
   analytic?: readonly (readonly number[] | undefined)[],
+  current?: readonly number[],
+  coordinate?: IAutoMovieFitDigitDescent.IProps["projectCoordinate"],
 ) => number[][] {
   return (
     f: (x: readonly number[]) => number[],
     x: readonly number[],
     analytic?: readonly (readonly number[] | undefined)[],
+    current?: readonly number[],
+    coordinate?: IAutoMovieFitDigitDescent.IProps["projectCoordinate"],
   ): number[][] => {
-    function difference(i: number): number[] {
-      const up: number[] = [...x];
-      const down: number[] = [...x];
-      up[i] = up[i]! + step;
-      down[i] = down[i]! - step;
-      const projectedUp: number[] = [...project(up)];
-      const projectedDown: number[] = [...project(down)];
+    const trial: number[] = new Array<number>(n);
+    const up: number[] = new Array<number>(n);
+    const down: number[] = new Array<number>(n);
+    for (let i: number = 0; i < n; ++i) {
+      const value: number = x[i]!;
+      trial[i] = value;
+      up[i] = value;
+      down[i] = value;
+    }
+    const columns: (readonly number[] | null)[] = new Array<readonly number[] | null>(
+      n,
+    );
+    let rows: number = current?.length ?? -1;
+
+    function difference(i: number): number[] | null {
+      const xi: number = x[i]!;
+      if (coordinate !== undefined && current !== undefined) {
+        const higher: number = coordinate(i, xi + step);
+        const lower: number = coordinate(i, xi - step);
+        if (higher === lower) return null;
+        let a: readonly number[];
+        if (higher === xi) {
+          a = current;
+        } else {
+          trial[i] = higher;
+          a = f(trial);
+          trial[i] = xi;
+        }
+        let b: readonly number[];
+        if (lower === xi) {
+          b = current;
+        } else {
+          trial[i] = lower;
+          b = f(trial);
+          trial[i] = xi;
+        }
+        const span: number =
+          higher === xi + step && lower === xi - step
+            ? 2 * step
+            : higher - lower;
+        const length: number = a.length;
+        const column: number[] = new Array<number>(length);
+        for (let k: number = 0; k < length; ++k) column[k] = (a[k]! - b[k]!) / span;
+        return column;
+      }
+      up[i] = xi + step;
+      down[i] = xi - step;
+      const projectedUp: readonly number[] = project(up);
+      const projectedDown: readonly number[] = project(down);
 
       // A separable bound can shorten just this coordinate's probe. Its
       // residual difference must use that actual feasible displacement;
       // dividing by 2*step would halve a derivative at either active end.
-      const clipped: boolean =
+      let clipped: boolean =
         projectedUp.length === n &&
         projectedDown.length === n &&
-        x.every(
-          (value: number, index: number): boolean =>
-            index === i ||
-            (Object.is(projectedUp[index], value) &&
-              Object.is(projectedDown[index], value)),
-        ) &&
         (!Object.is(projectedUp[i], up[i]) ||
           !Object.is(projectedDown[i], down[i]));
+      if (clipped) {
+        for (let index: number = 0; index < n; ++index) {
+          if (index === i) continue;
+          const value: number = x[index]!;
+          if (
+            !Object.is(projectedUp[index], value) ||
+            !Object.is(projectedDown[index], value)
+          ) {
+            clipped = false;
+            break;
+          }
+        }
+      }
       const span: number = clipped
         ? projectedUp[i]! - projectedDown[i]!
         : 2 * step;
-      const divisor: number = span === 0 ? 2 * step : span;
-      const a: number[] = f(clipped ? projectedUp : up);
-      const b: number[] = f(clipped ? projectedDown : down);
-      return a.map((v: number, k: number): number => (v - b[k]!) / divisor);
+      // The separable check above proves the other coordinates are
+      // unchanged. A pinned axis needs neither probe, a bound only one.
+      if (clipped && span === 0) {
+        up[i] = xi;
+        down[i] = xi;
+        return null;
+      }
+      const a: readonly number[] =
+        clipped && current !== undefined && Object.is(projectedUp[i], xi)
+          ? current
+          : f(clipped ? projectedUp : up);
+      const b: readonly number[] =
+        clipped && current !== undefined && Object.is(projectedDown[i], xi)
+          ? current
+          : f(clipped ? projectedDown : down);
+      up[i] = xi;
+      down[i] = xi;
+      const length: number = a.length;
+      const column: number[] = new Array<number>(length);
+      for (let k: number = 0; k < length; ++k) column[k] = (a[k]! - b[k]!) / span;
+      return column;
     }
-    const columns: (readonly number[])[] = x.map(
-      (_v: number, i: number): readonly number[] =>
-        analytic?.[i] ?? difference(i),
-    );
-    return columns[0]!.map((_r: number, k: number): number[] =>
-      columns.map((c: readonly number[]): number => c[k]!),
-    );
+
+    for (let i: number = 0; i < n; ++i) {
+      const col: readonly number[] | null = analytic?.[i] ?? difference(i);
+      columns[i] = col;
+      if (col !== null && rows < 0) rows = col.length;
+    }
+    if (rows < 0) rows = f(x).length;
+    const out: number[][] = new Array<number[]>(rows);
+    for (let k: number = 0; k < rows; ++k) {
+      const row: number[] = new Array<number>(n);
+      for (let i: number = 0; i < n; ++i) {
+        const col: readonly number[] | null = columns[i]!;
+        row[i] = col === null ? 0 : col[k]!;
+      }
+      out[k] = row;
+    }
+    return out;
   };
 }

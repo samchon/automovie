@@ -8,8 +8,9 @@ export interface ISparseQuadraticConic {
   data: IQuadraticData;
   /** Original CSC slots, bitwise complemented for lower-bound entries. */
   sources: Int32Array;
+  /** Original slots of retained coefficients, omitted when all are used. */
+  retained: Int32Array | undefined;
   factor: ReturnType<typeof prepareKktFactor>;
   numeric?: ISparseQuadraticNumeric;
-  bScratch?: Float64Array;
   stateBuffer?: Float64Array;
 }

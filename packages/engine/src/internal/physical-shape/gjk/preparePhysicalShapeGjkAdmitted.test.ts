@@ -167,4 +167,13 @@ describe("preparePhysicalShapeGjkAdmitted", () => {
     assert.ok(coincident.upper >= 0);
     assert.equal(coincident.lower, -0);
   });
+
+  it("keeps internal packed coordinate symbols non-enumerable for deepStrictEqual callers", () => {
+    const { admit } = preparePhysicalShapeGjkAdmitted();
+    const admitted = admit({ points: [{ x: 0.1, y: 0, z: 0 }], radius: 0.01 });
+    assert.deepStrictEqual(admitted, {
+      points: [{ x: 0.1, y: 0, z: 0 }],
+      radius: 0.01,
+    });
+  });
 });

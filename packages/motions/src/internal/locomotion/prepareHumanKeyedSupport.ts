@@ -1,13 +1,17 @@
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
+  AutoMovieEngineGravity,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRomTolerance,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
@@ -17,32 +21,50 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
 import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { prepareHumanLegGoalAt } from "../leg-placement/prepareHumanLegGoalAt";
+import { HUMAN_LIMB_ORDER_OWNERS } from "../limb-chain-placement/HUMAN_LIMB_ORDER_OWNERS";
+import { humanLimbOrderOwner } from "../limb-chain-placement/humanLimbOrderOwner";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
-import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
+import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
 import { DOWN as INWARD } from "../reference-frames/DOWN";
 import { UP } from "../reference-frames/UP";
 import { ZERO } from "../reference-frames/ZERO";
+import type { IHumanFixedSupportKey } from "./IHumanFixedSupportKey";
+import type { IHumanKeyedSelfSupport } from "./IHumanKeyedSelfSupport";
 import type { IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
+import type { IPrepareHumanKeyedSupportFlight as IFlight } from "./IPrepareHumanKeyedSupportFlight";
 import type { IPrepareHumanKeyedSupportGoal as IGoal } from "./IPrepareHumanKeyedSupportGoal";
 import type { IPrepareHumanKeyedSupportKey as IKey } from "./IPrepareHumanKeyedSupportKey";
 import type { IPrepareHumanKeyedSupportPreferred as IPreferred } from "./IPrepareHumanKeyedSupportPreferred";
 import type { IPrepareHumanKeyedSupportSwing as ISwing } from "./IPrepareHumanKeyedSupportSwing";
 import { PREPARE_HUMAN_KEYED_SUPPORT_SITE_MM as SITE_MM } from "./PREPARE_HUMAN_KEYED_SUPPORT_SITE_MM";
+import { orderHumanKeyedSelfSupports } from "./orderHumanKeyedSelfSupports";
+import { prepareGripTransfer } from "./prepareGripTransfer";
+import { prepareHumanKeyedSelfSupport } from "./prepareHumanKeyedSelfSupport";
+import { prepareHumanKeyedSelfSupportSeed } from "./prepareHumanKeyedSelfSupportSeed";
+import { prepareHumanKeyedSelfSupportTrack } from "./prepareHumanKeyedSelfSupportTrack";
+import { prepareHumanKeyedSupportBearing } from "./prepareHumanKeyedSupportBearing";
 import { prepareHumanKeyedSupportContact } from "./prepareHumanKeyedSupportContact";
-import { prepareHumanKeyedSupportGripCentre as gripCentre } from "./prepareHumanKeyedSupportGripCentre";
-import { prepareHumanKeyedSupportOpeningGripCentre as openingGripCentre } from "./prepareHumanKeyedSupportOpeningGripCentre";
-import { prepareHumanKeyedSupportPlaceSeed } from "./prepareHumanKeyedSupportPlaceSeed";
+import { prepareHumanKeyedSupportContactParameter as parameter } from "./prepareHumanKeyedSupportContactParameter";
+import { prepareHumanKeyedSupportFlights as prepareFlights } from "./prepareHumanKeyedSupportFlights";
+import { prepareHumanKeyedSupportHand } from "./prepareHumanKeyedSupportHand";
+import { prepareHumanKeyedSupportPivot } from "./prepareHumanKeyedSupportPivot";
 import { prepareHumanKeyedSupportPostureAt as postureAt } from "./prepareHumanKeyedSupportPostureAt";
+import { prepareHumanKeyedSupportRegistration } from "./prepareHumanKeyedSupportRegistration";
 import { prepareHumanKeyedSupportSwings as prepareSwings } from "./prepareHumanKeyedSupportSwings";
 import { prepareHumanKeyedSupportTracks as tracks } from "./prepareHumanKeyedSupportTracks";
 
@@ -57,34 +79,97 @@ import { prepareHumanKeyedSupportTracks as tracks } from "./prepareHumanKeyedSup
 export function prepareHumanKeyedSupport<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ISupport<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const end: number = props.phases.end;
   if (end <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "contacts",
       value: end,
       reason: "a supported action needs a positive duration",
       fix: "give the support at least one moving or holding phase",
-    });
+    }]);
+  const errors: IAutoMovieMotionError[] = [];
+  const warnings: IAutoMovieMotionError[] = [];
+  const keys: IPreferred[] = [];
   let prior: number = -Infinity;
-  const keys: readonly IPreferred[] = (props.keys ?? []).map(
-    (key: IAutoMovieMotionHumanBase.ISupportKey<Instant>, i: number): IPreferred => {
-      const time: number = props.phases.time(key.time);
-      if (time < 0 || time > end || time <= prior)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter", axis: `keys[${i}].time`, value: time,
-          reason: "the posture keys must increase inside the action",
-          fix: "give each posture a later instant inside the action",
-        });
-      prior = time;
-      return { ...key, time, name: key.time };
-    },
+  for (const [i, key] of (props.keys ?? []).entries()) {
+    const timing: IAutoMovieResult<number, IAutoMovieMotionError, null> = readHumanValidation(
+      context,
+      () => props.phases.time(key.time),
+    );
+    if (!timing.success) {
+      errors.push(...timing.errors);
+      continue;
+    }
+    const time: number = timing.value;
+    if (time < 0 || time > end || time <= prior) {
+      errors.push(...parameter(context, `keys[${i}].time`, time,
+        "the posture keys must increase inside the action",
+        "give each posture a later instant inside the action",
+      ).errors);
+      continue;
+    }
+    prior = time;
+    keys.push({ ...key, time, name: key.time });
+  }
+  const contacts: IHumanKeyedSupportContact[] = [];
+  const planes: Map<IAutoMovieHumanoidSurfaces.IFrame, IAutoMovieHumanoidSurfaces.IFrame> = new Map();
+  for (const [index, contact] of props.contacts.entries()) {
+    const prepared: IAutoMovieResult<ReturnType<typeof prepareHumanKeyedSupportContact>, IAutoMovieMotionError, null> = readHumanValidation(
+      context,
+      () =>
+        prepareHumanKeyedSupportContact(
+          context,
+          props.phases,
+          contact,
+          index,
+          planes,
+        ),
+    );
+    if (prepared.success) warnings.push(...(prepared.value.warnings ?? []));
+    if (!prepared.success) errors.push(...prepared.errors);
+    else if (!prepared.value.success) errors.push(...prepared.value.errors);
+    else contacts.push(prepared.value.value);
+  }
+  const relativeContacts: IHumanKeyedSelfSupport[] = [];
+  for (const [index, contact] of (props.selfContacts ?? []).entries()) {
+    const prepared: IAutoMovieResult<ReturnType<typeof prepareHumanKeyedSelfSupport>, IAutoMovieMotionError, null> = readHumanValidation(
+      context,
+      () => prepareHumanKeyedSelfSupport(context, props.phases, contact, index),
+    );
+    if (prepared.success) warnings.push(...(prepared.value.warnings ?? []));
+    if (!prepared.success) errors.push(...prepared.errors);
+    else if (!prepared.value.success) errors.push(...prepared.value.errors);
+    else relativeContacts.push(prepared.value.value);
+  }
+  if (errors.length !== 0) return withContactWarnings({ success: false, value: null, errors }, { warnings });
+  const ordered: ReturnType<typeof orderHumanKeyedSelfSupports> = orderHumanKeyedSelfSupports(
+    context,
+    relativeContacts,
   );
-  const contacts: readonly IHumanKeyedSupportContact[] = props.contacts.map(
-    (contact: IAutoMovieMotionHumanBase.ISupportContact<Instant>, index: number): IHumanKeyedSupportContact =>
-      prepareHumanKeyedSupportContact(context, props.phases, contact, index),
-  );
+  if (!ordered.success) return withContactWarnings(ordered, { warnings });
+  const selfContacts: readonly IHumanKeyedSelfSupport[] = ordered.value;
+  for (const contact of contacts) {
+    if (contact.friction === undefined) continue;
+    const frame: IAutoMovieRigidTransform | undefined = contact.fixed;
+    if (props.balance === "free" || frame === undefined ||
+        AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP).y < 1 - 1e-12) {
+      errors.push(...humanValidationFailure(context, [{
+        kind: "base", axis: `contacts[${contact.index}].friction`, value: contact.friction,
+        reason: "only static horizontal supports admit a friction coefficient here",
+        fix: "omit the coefficient or use a stationary horizontal support",
+      }], contact.start, frame?.position).errors);
+    }
+  }
+  for (const contact of selfContacts) {
+    const axis = `selfContacts[${contact.index}]`;
+    if (contacts.some((external: IHumanKeyedSupportContact): boolean =>
+      external.start <= contact.end && contact.start <= external.end &&
+      HUMAN_LIMB_ORDER_OWNERS[humanLimbOrderOwner(external.frame.bone)]?.limb === contact.limb,
+    ))
+      errors.push(...parameter(context, axis, contact.limb, "the same limb already has an external contact in this window", "give this limb separate times for the two goals", contact.start).errors);
+  }
   const boundaries: Set<number> = new Set([0, end]);
   for (const contact of contacts) {
     boundaries.add(contact.start);
@@ -93,24 +178,63 @@ export function prepareHumanKeyedSupport<Instant extends string>(
   const phases: readonly number[] = [...boundaries].sort(
     (a: number, b: number): number => a - b,
   );
+  const preparedFlights: ReturnType<typeof prepareFlights> = prepareFlights(
+    context,
+    props.phases,
+    props.flights ?? [],
+    contacts,
+  );
+  if (!preparedFlights.success) return withContactWarnings({ ...preparedFlights, errors: [...errors, ...preparedFlights.errors] }, { warnings });
+  warnings.push(...(preparedFlights.warnings ?? []));
+  const flights: readonly IFlight[] = preparedFlights.value;
+  /** The flight a second lies strictly inside, if any. */
+  function flying(time: number): IFlight | undefined {
+    return flights.find(
+      (flight: IFlight): boolean => flight.start < time && time < flight.end,
+    );
+  }
   for (let i: number = 1; i < phases.length; ++i) {
     const start: number = phases[i - 1]!;
+    // No contact bears through a declared flight.
+    if (flights.some((flight: IFlight): boolean => flight.start <= start && start < flight.end))
+      continue;
     if (!contacts.some((contact: IHumanKeyedSupportContact): boolean => contact.start <= start && start < contact.end))
-      throw new AutoMovieMotionHumanRefusal({
+      errors.push(...humanValidationFailure(context, [{
         kind: "parameter", axis: "contacts", value: start,
         reason: `no support bears from ${start} s`,
-        fix: "keep a support open throughout each transfer",
-      });
+        fix: "keep a support open throughout each transfer, or declare the interval a flight",
+      }], start).errors);
   }
-  const swings: readonly ISwing[] = prepareSwings(contacts);
+  for (const [i, key] of keys.entries()) {
+    if (key.stop === true && flying(key.time) !== undefined)
+      errors.push(...humanValidationFailure(context, [{
+        kind: "parameter", axis: `keys[${i}].stop`, value: true,
+        reason: "a body in flight cannot come to rest",
+        fix: "let the posture pass inside the flight, or move it to the take-off or the landing",
+      }], key.time).errors);
+  }
+  if (errors.length !== 0) return withContactWarnings({ success: false, value: null, errors }, { warnings });
+  // A part that leaves its support for a flight flies with the body; it
+  // swings over no gap of its own.
+  const crossing: ReturnType<typeof prepareSwings> = prepareSwings(
+    contacts,
+    keys.map((key: IPreferred): number => key.time),
+  );
+  if (!crossing.success) return withContactWarnings(crossing, { warnings });
+  warnings.push(...(crossing.warnings ?? []));
+  const swings: readonly ISwing[] = crossing.value.filter(
+    (swing: ISwing): boolean => flying(swing.time) === undefined,
+  );
   const held: boolean =
     keys.length === 0 &&
+    selfContacts.length === 0 &&
     phases.length === 2 &&
-    contacts.every((contact: IHumanKeyedSupportContact): boolean => contact.fixed);
+    contacts.every((contact: IHumanKeyedSupportContact): boolean => contact.fixed !== undefined);
   const times: readonly number[] = held
     ? [0]
     : [...new Set([
         ...phases,
+        ...selfContacts.flatMap(({ start, end }: IHumanKeyedSelfSupport): number[] => [start, end]),
         ...keys.map((key: IPreferred): number => key.time),
         ...swings.map((swing: ISwing): number => swing.time),
       ])].sort((a: number, b: number): number => a - b);
@@ -128,6 +252,8 @@ export function prepareHumanKeyedSupport<Instant extends string>(
   };
   const fit: ReturnType<typeof prepareHumanBodyFitFit> = prepareHumanBodyFitFit(
     { body },
+    undefined,
+    "support",
   );
   const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(
     body,
@@ -144,63 +270,246 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     left: prepareHumanLegGoalAt(body, "left"),
     right: prepareHumanLegGoalAt(body, "right"),
   };
-  const placeSeed: ReturnType<typeof prepareHumanKeyedSupportPlaceSeed> =
-    prepareHumanKeyedSupportPlaceSeed(resolve, frames);
-  const standing: boolean = context.entry.base.kind === "standing";
-  const gripOrigin: IAutoMovieVector3 | undefined =
-    props.balance === "free" ? openingGripCentre(contacts) : undefined;
+  const placeRelative: ReturnType<typeof prepareHumanKeyedSelfSupportSeed> =
+    prepareHumanKeyedSelfSupportSeed(body, resolve, frames);
+  const register: ReturnType<typeof prepareHumanKeyedSupportRegistration> =
+    prepareHumanKeyedSupportRegistration(resolve, frames);
+  const prepareBearing: ReturnType<typeof prepareHumanKeyedSupportBearing> =
+    prepareHumanKeyedSupportBearing(body);
   let key: number = 0;
   let stated: IPreferred | undefined;
-  const posed: readonly IKey[] = times.map((time: number): IKey => {
+  // A return to a fixed support may have an intervening posture, or repeat in
+  // later cycles on distinct contact objects with identical fixed geometry.
+  const fixedByShape: Map<IHumanFixedSupportKey["shape"], IHumanFixedSupportKey[]> = new Map();
+  function sameFixedContact(
+    a: IHumanKeyedSupportContact,
+    b: IHumanKeyedSupportContact,
+  ): boolean {
+    if (a === b) return true;
+    if (
+      a.wholeFoot !== b.wholeFoot ||
+      a.window.part !== b.window.part ||
+      a.window.kind !== b.window.kind ||
+      a.frame.bone !== b.frame.bone ||
+      a.fixed === undefined ||
+      b.fixed === undefined
+    )
+      return false;
+    return (
+      a.frame.point.x === b.frame.point.x &&
+      a.frame.point.y === b.frame.point.y &&
+      a.frame.point.z === b.frame.point.z &&
+      a.frame.normal.x === b.frame.normal.x &&
+      a.frame.normal.y === b.frame.normal.y &&
+      a.frame.normal.z === b.frame.normal.z &&
+      a.fixed.position.x === b.fixed.position.x &&
+      a.fixed.position.y === b.fixed.position.y &&
+      a.fixed.position.z === b.fixed.position.z &&
+      a.fixed.rotation.x === b.fixed.rotation.x &&
+      a.fixed.rotation.y === b.fixed.rotation.y &&
+      a.fixed.rotation.z === b.fixed.rotation.z &&
+      a.fixed.rotation.w === b.fixed.rotation.w
+    );
+  }
+  const posed: IKey[] = [];
+  for (const time of times) {
+    const fitted: IAutoMovieResult<ReturnType<typeof fitKey>, IAutoMovieMotionError, null> = readHumanValidation(
+      context,
+      () => fitKey(time),
+      time,
+    );
+    if (!fitted.success) errors.push(...fitted.errors);
+    else if (!fitted.value.success) errors.push(...fitted.value.errors);
+    else posed.push(fitted.value.value);
+  }
+  if (errors.length !== 0) return withContactWarnings({ success: false, value: null, errors }, { warnings });
+
+  if (props.balance === "free" && selfContacts.length === 0 && flights.length === 0 &&
+    contacts.some((c: IHumanKeyedSupportContact): boolean => c.gripSocket === true)) {
+    const transfer: ReturnType<typeof prepareGripTransfer> =
+      prepareGripTransfer(body, contacts, resolve, frames, register, fit);
+    for (let i: number = posed.length - 1; i > 0; --i) {
+      const more: IKey[] = transfer(posed[i - 1]!, posed[i]!);
+      if (more.length > 0) posed.splice(i, 0, ...more);
+    }
+  }
+
+  function fitKey(time: number): IAutoMovieResult<IKey, IAutoMovieMotionError, null> {
     while (key < keys.length && keys[key]!.time <= time) stated = keys[key++];
-    const active: readonly IHumanKeyedSupportContact[] = contacts.filter(({ start, end }: IHumanKeyedSupportContact): boolean => start <= time && time <= end);
-    const settled: readonly IGoal[] = active.map((contact: IHumanKeyedSupportContact): IGoal => ({ contact, frame: contact.at(time) }));
-    const lifted: readonly IGoal[] = swings.filter((swing: ISwing): boolean => swing.time === time);
+    const relative = selfContacts.filter(
+      ({ start, end }: IHumanKeyedSelfSupport): boolean => start <= time && time <= end,
+    );
+    const angles = stated?.time === time ? stated.angles : undefined;
+    const aloft = flying(time) !== undefined;
+    // In flight no support bears: the joints take the stated posture, and the
+    // arc laid below once the take-off and the landing are fitted places the
+    // root.
+    if (aloft && relative.length === 0 && (angles?.length ?? 0) === 0) {
+      const posture: IAutoMovieMotionHumanPosture = stated === undefined
+        ? preferred
+        : postureAt(preferred, stated.posture, body.measure.stature);
+      return {
+        success: true,
+        value: {
+          time,
+          type: "pass",
+          posture,
+          root: turnHumanPosture(posture),
+          aloft: true,
+        },
+      };
+    }
+    const active: readonly IHumanKeyedSupportContact[] = aloft
+      ? []
+      : contacts.filter(
+          ({ start, end }: IHumanKeyedSupportContact): boolean => start <= time && time <= end,
+        );
+    const settled: IGoal[] = [];
+    for (const contact of active) {
+      const reading: ReturnType<typeof contact.at> = contact.at(time);
+      warnings.push(...(reading.warnings ?? []));
+      if (!reading.success) return reading;
+      settled.push({ contact, frame: reading.value });
+    }
+    const lifted: readonly IGoal[] = swings.filter(
+      (swing: ISwing): boolean => swing.time === time,
+    );
+    const stop: boolean = (stated?.time === time ? stated.stop : undefined) ?? boundaries.has(time);
+    const type: IKey["type"] = stop ? "stop" : "pass";
+    // A contact and its release often name the very same stationary pose.
+    // Check the actual active objects after reading their diagnostics.
+    const fixed: boolean = !aloft && relative.length === 0 && lifted.length === 0 &&
+      angles === undefined && active.every((c: IHumanKeyedSupportContact): boolean =>
+        c.fixed !== undefined,
+      );
+    const candidates: readonly IHumanFixedSupportKey[] | undefined =
+      fixed ? fixedByShape.get(stated?.posture) : undefined;
+    const previous: IHumanFixedSupportKey | undefined = candidates?.find(
+      (entry: IHumanFixedSupportKey): boolean =>
+        active.length === entry.contacts.length &&
+        active.every((c: IHumanKeyedSupportContact, i: number): boolean =>
+          sameFixedContact(c, entry.contacts[i]!),
+        ),
+    );
+    if (previous !== undefined)
+      return { success: true, value: { time, type, posture: previous.posture, root: previous.root } };
     const goals: readonly IGoal[] = [...settled, ...lifted];
-    const targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[] = goals.map(({ contact, frame }: IGoal, i: number): IAutoMovieMotionHumanBodyFitTypes.ITarget => ({
-      bone: contact.frame.bone,
-      point: contact.frame.point,
-      goal: ZERO,
-      frame,
-      ...(i < settled.length ? { normal: { local: contact.frame.normal, world: INWARD } } : {}),
-    }));
-    for (const { contact, frame } of settled)
-      if (contact.friction !== undefined && (
-        props.balance === "free" || !contact.fixed ||
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP).y < 1 - 1e-12
-      ))
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "base", axis: `contacts[${contact.index}].friction`, value: contact.friction,
-          reason: "only static horizontal supports admit a friction coefficient here",
-          fix: "omit the coefficient or use a stationary horizontal support",
-        });
-    // A key's shape is stated about the entry root; from a standing entry
-    // that root is at the floor, so the key is placed on its bearing contacts
-    // before the fit.
-    const seed: IAutoMovieMotionHumanPosture =
+    const targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [
+      ...goals.map(({ contact, frame }: IGoal, i: number): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
+        const rockerFoot: boolean =
+          (contact.window.part === "leftFoot" || contact.window.part === "rightFoot") &&
+          (contact.window.socket === "heel" || contact.window.socket === "ball");
+        return {
+          bone: contact.frame.bone,
+          point: contact.frame.point,
+          goal: ZERO,
+          frame,
+          // A whole-foot plant, toe pad or region holds its surface normal
+          // against the support; a named heel or ball rocker contact lets the
+          // foot pitch about that point (long-sit heels, burpee crouch balls).
+          ...(i < settled.length && contact.window.kind !== "pivot" && !rockerFoot
+            ? { normal: { local: contact.frame.normal, world: INWARD } }
+            : {}),
+        };
+      }),
+      ...relative.map(({ target }: IHumanKeyedSelfSupport): IAutoMovieMotionHumanBodyFitTypes.ITarget => target),
+    ];
+    const targetAxis = (index: number): string =>
+      index < goals.length
+        ? `contacts[${goals[index]!.contact.index}].target`
+        : `selfContacts[${relative[index - goals.length]!.index}].on`;
+    const registered: IAutoMovieMotionHumanPosture = register(
       stated === undefined
         ? preferred
-        : standing
-          ? placeSeed(postureAt(preferred, stated.posture, body.measure.stature), settled)
-          : postureAt(preferred, stated.posture, body.measure.stature);
-    const grip: IAutoMovieVector3 | undefined =
-      gripOrigin === undefined ? undefined : gripCentre(goals);
-    const start: IAutoMovieMotionHumanPosture =
-      gripOrigin === undefined || grip === undefined
-        ? seed
-        : {
-            ...seed,
-            root: AutoMovieEngineVector3.add(
-              seed.root,
-              AutoMovieEngineVector3.subtract(grip, gripOrigin),
-            ),
-          };
+        : postureAt(preferred, stated.posture, body.measure.stature),
+      settled,
+    );
+    const seed: IAutoMovieMotionHumanPosture = placeRelative(
+      registered,
+      relative,
+    );
     const balancePoints: ReturnType<typeof prepareBalancePoints> | undefined =
-      props.balance === "free" ? undefined : prepareBalancePoints(settled);
-    const result: IAutoMovieMotionHumanBodyFitTypes.IResult = fit(
-      { posture: seed, start, targets },
+      props.balance === "free" || aloft
+        ? undefined
+        : prepareBalancePoints(settled);
+    // A wall fixes the trunk's height and normal. First place it and the
+    // soles, then counterbalance with the unoccupied arms. Pulling the arms
+    // toward their hanging rest throughout can strand the back below its site.
+    const back: boolean = balancePoints !== undefined && targets.length === 3 &&
+      settled.length === 3 && (angles?.length ?? 0) === 0 &&
+      active.filter((c: IHumanKeyedSupportContact): boolean => c.wholeFoot).length === 2 &&
+      active.some((c: IHumanKeyedSupportContact): boolean => c.window.part === "back");
+    const posture: IAutoMovieMotionHumanPosture = back && balancePoints !== undefined
+      ? counterbalanced(seed, targets, balancePoints)
+      : seed;
+    function withinLimits(candidate: IAutoMovieMotionHumanBodyFitTypes.IResult): boolean {
+      if (!candidate.feasible) return false;
+      for (const residual of candidate.residuals)
+        if (
+          residual.point > SITE_MM ||
+          residual.turn > AutoMovieEngineFilmTolerance.SITE_ATTITUDE
+        )
+          return false;
+      return true;
+    }
+    let result: IAutoMovieMotionHumanBodyFitTypes.IResult = fit(
+      { posture, targets, ...(angles === undefined ? {} : { angles }) },
       balancePoints,
     );
+    if (relative.length > 0 && !withinLimits(result)) {
+      const unseeded: IAutoMovieMotionHumanBodyFitTypes.IResult = fit(
+        {
+          posture: registered,
+          targets,
+          ...(angles === undefined ? {} : { angles }),
+        },
+        balancePoints,
+      );
+      if (withinLimits(unseeded)) result = unseeded;
+    }
+    if (balancePoints !== undefined && !withinLimits(result)) {
+      const forearm: IGoal | undefined = settled.find(
+        (goal: IGoal): boolean =>
+          goal.contact.window.part === "leftLowerArm" ||
+          goal.contact.window.part === "rightLowerArm",
+      );
+      if (forearm !== undefined) {
+        const side: AutoMovieHumanSide =
+          forearm.contact.window.part === "leftLowerArm" ? "left" : "right";
+        const bentArm: IAutoMovieMotionHumanPosture = {
+          ...posture,
+          joints: {
+            ...posture.joints,
+            [`${side}UpperArm`]: [35, 20, -15],
+            [`${side}LowerArm`]: [40, 0, 0],
+          },
+        };
+        const fromBent: IAutoMovieMotionHumanBodyFitTypes.IResult = fit(
+          {
+            posture: bentArm,
+            targets,
+            ...(angles === undefined ? {} : { angles }),
+          },
+          balancePoints,
+        );
+        if (withinLimits(fromBent)) result = fromBent;
+      }
+    }
+    const priorKey: IAutoMovieMotionHumanPosture | undefined = posed.at(
+      -1,
+    )?.posture;
+    if (priorKey !== undefined && !withinLimits(result)) {
+      const continued: IAutoMovieMotionHumanBodyFitTypes.IResult = fit(
+        {
+          posture,
+          start: priorKey,
+          targets,
+          ...(angles === undefined ? {} : { angles }),
+        },
+        balancePoints,
+      );
+      if (withinLimits(continued)) result = continued;
+    }
     let failed: number = -1;
     let violation: number = 1;
     for (const [i, residual] of result.residuals.entries()) {
@@ -215,39 +524,299 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     if (failed !== -1) {
       const residual: IAutoMovieMotionHumanBodyFitTypes.IResidual =
         result.residuals[failed]!;
-      const goal: IGoal = goals[failed]!;
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach", axis: `contacts[${goal.contact.index}].target`, value: residual.point / 1000,
+      return humanValidationFailure(context, [{
+        kind: "reach", axis: targetAxis(failed), value: residual.point / 1000,
         reason: `the contact misses by ${residual.point.toFixed(1)} mm and turns ${residual.turn.toFixed(1)} degrees at ${time} s`,
         fix: "bring the supports within reach of the same posture and align their normals",
-      });
+      }], time, goals[failed]?.frame.position);
     }
     if (balancePoints !== undefined) {
-      const bones: IAutoMovieResolvedBones = frames(resolve(result.posture).pose);
+      const bones: IAutoMovieResolvedBones = frames(
+        resolve(result.posture).pose,
+      );
+      const center: IAutoMovieVector3 = centre(bones);
       const outside: number = AutoMovieEngineMath.preparePointHullDistance(
         hull(balancePoints(bones)),
-      )(centre(bones));
+      )(center);
       if (outside > AutoMovieEngineFilmTolerance.REFINEMENT)
-        throw new AutoMovieMotionHumanRefusal({
+        return humanValidationFailure(context, [{
           kind: "base", axis: "balance", value: outside,
           reason: `the centre of mass lies ${outside.toFixed(3)} m outside the support polygon at ${time} s`,
           fix: "widen the supports, adjust the posture, or use free balance",
-        });
+        }], time, center);
     }
     if (!result.feasible)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach", axis: `contacts[${active[0]!.index}].target`, value: time,
+      return humanValidationFailure(context, [{
+        kind: "reach", axis: (angles?.length ?? 0) > 0 ? `keys[${key - 1}].angles` : targetAxis(0), value: time,
         reason: `no fitted posture retains these contacts within its joint and body-clearance limits at ${time} s`,
         fix: "adjust the posture or bring its supported parts nearer",
+      }], time);
+    const root: IKey["root"] = turnHumanPosture(result.posture);
+    if (fixed) {
+      const bucket: IHumanFixedSupportKey[] = fixedByShape.get(stated?.posture) ?? [];
+      bucket.push({
+        shape: stated?.posture,
+        contacts: active,
+        posture: result.posture,
+        root,
       });
+      fixedByShape.set(stated?.posture, bucket);
+    }
     return {
-      time,
-      type: boundaries.has(time) || (stated?.time === time && stated.stop)
-        ? "stop"
-        : "pass",
-      posture: result.posture,
+      success: true,
+      value: {
+        time,
+        type,
+        posture: result.posture,
+        root,
+        ...(aloft ? { aloft: true } : {}),
+      },
+    };
+  }
+
+  function counterbalanced(
+    seed: IAutoMovieMotionHumanPosture,
+    targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[],
+    support: ReturnType<typeof prepareBalancePoints>,
+  ): IAutoMovieMotionHumanPosture {
+    const placed: ReturnType<typeof fit> = fit({ posture: seed, targets });
+    if (!placed.feasible) return seed;
+    const at: IAutoMovieMotionHumanPosture = placed.posture;
+    const bones: IAutoMovieResolvedBones = frames(resolve(at).pose);
+    const distance: ReturnType<typeof AutoMovieEngineMath.preparePointHullDistance> =
+      AutoMovieEngineMath.preparePointHullDistance(hull(support(bones)));
+    if (distance(centre(bones)) <= 0) return at;
+    const left: readonly [number, number, number] = at.joints.leftUpperArm ?? [0, 0, 0];
+    const right: readonly [number, number, number] = at.joints.rightUpperArm ?? [0, 0, 0];
+    function forward(degrees: number): IAutoMovieMotionHumanPosture {
+      return {
+        ...at,
+        joints: {
+          ...at.joints,
+          leftUpperArm: [left[0] + degrees, left[1], left[2]],
+          rightUpperArm: [right[0] + degrees, right[1], right[2]],
+        },
+      };
+    }
+    function outside(degrees: number): boolean {
+      return distance(centre(frames(resolve(forward(degrees)).pose))) > 0;
+    }
+    // Stop at horizontal. The full fit below still admits every contact,
+    // joint range, collision and the centre against the actual final soles.
+    const limit: number = 90 - Math.max(left[0], right[0]);
+    if (limit <= 0 || outside(limit)) return seed;
+    return forward(
+      AutoMovieEngineMath.bracketedBisection(
+        outside,
+        0,
+        limit,
+        AutoMovieEngineRomTolerance,
+      ),
+    );
+  }
+  // Each flight's root rides the ballistic arc of standard gravity from where
+  // the take-off's fit leaves it to where the landing's fit catches it
+  // (OpenStax University Physics, section 4.3, equations 4.19 and 4.22). The
+  // take-off, the apex and the landing alone place it: a Hermite span keyed
+  // at a parabola's ends and rates is that parabola. The apex stands at
+  // `y* = y_s + ẏ_s² / (2 g)` with the launch rate
+  // `ẏ_s = (y_e − y_s) / T + g T / 2`, and each keyed rate is read back from
+  // the stored heights by energy, `ẏ = ±√(2 g (y* − y))`, rising before the
+  // apex and falling after it, so a level span keys no rate and each keyed
+  // span of height stays monotone, as velocity keys require. Across the floor
+  // gravity fixes no rate of the root, which is not the centre of mass, and
+  // the fits at the ends leave its travel as small as noise in a hop in
+  // place. So each placing key's horizontal rate is the Fritsch–Butland
+  // harmonic mean of its neighbouring secants (Fritsch and Butland 1984,
+  // equation 4): the chord's own rate at the apex, a monotone C¹ junction at
+  // the take-off and the landing, and zero where the push and the flight run
+  // opposite ways.
+  const g: number = AutoMovieEngineGravity.STANDARD;
+  const keyed: IKey[] = [...posed];
+  for (const flight of flights) {
+    const off: number = keyed.findIndex(
+      (at: IKey): boolean => at.time === flight.start,
+    );
+    const on: number = keyed.findIndex(
+      (at: IKey): boolean => at.time === flight.end,
+    );
+    const from: IAutoMovieVector3 = keyed[off]!.root.position;
+    const to: IAutoMovieVector3 = keyed[on]!.root.position;
+    const span: number = flight.end - flight.start;
+    const rise: number = (to.y - from.y) / span;
+    const launch: number = rise + (g * span) / 2;
+    const crest: number = from.y + (launch * launch) / (2 * g);
+    const rate = (y: number, rising: boolean): number =>
+      (rising ? 1 : -1) * Math.sqrt(Math.max(0, 2 * g * (crest - y)));
+    const leaving: number = rate(from.y, launch > 0);
+    const landing: number = rate(to.y, rise - (g * span) / 2 > 0);
+    keyed[off] = { ...keyed[off]!, flown: { position: from, velocity: { x: 0, y: leaving, z: 0 } } };
+    keyed[on] = { ...keyed[on]!, flown: { position: to, velocity: { x: 0, y: landing, z: 0 } } };
+    const apex: number = flight.start + leaving / g;
+    if (leaving > 0 && landing < 0 && apex < flight.end) {
+      const share: number = (apex - flight.start) / span;
+      keyed.splice(
+        keyed.findIndex((at: IKey): boolean => at.time > apex),
+        0,
+        {
+          ...keyed[off]!,
+          time: apex,
+          type: "pass",
+          rootOnly: true,
+          flown: {
+            position: {
+              x: from.x + (to.x - from.x) * share,
+              y: crest,
+              z: from.z + (to.z - from.z) * share,
+            },
+            velocity: ZERO,
+          },
+        },
+      );
+    }
+  }
+  // A landing's absorption and a take-off's push. The root comes onto the
+  // floor at the touchdown rate and leaves it at the launch rate, and the
+  // keyed span between a landing and the next key on the floor, or a key on
+  // the floor and a take-off, holds those rates only if it sinks enough.
+  // Where it does not, the root sinks to a bottom at rest between them,
+  // keyed on the root alone: a uniform deceleration from the touchdown rate
+  // `v` sinks `|v| Δ / 2` over `Δ` (OpenStax University Physics, section 3.4,
+  // equation 3.13), and a uniform acceleration into the launch rate the same.
+  // A landing followed by a take-off meets at one bottom,
+  // `y_a − |v_a| Δ1 / 2 = y_b − v_b Δ2 / 2` with `Δ1 + Δ2 = S`; a lone landing
+  // absorbs over at least half its floor span and a lone push likewise. Each
+  // span then keys an end rate at most twice its secant, within Fritsch and
+  // Carlson's monotone bound of three (Fritsch and Carlson 1980, section 4),
+  // and the planted legs, keyed at the bottom, bend to the sunk hips or
+  // refuse on their ranges.
+  const floor: readonly IKey[] = keyed.filter(
+    (at: IKey): boolean => at.aloft !== true && flying(at.time) === undefined,
+  );
+  const sunk: IKey[] = [];
+  // Each bottom's flight: the landing it absorbs, else the take-off it pushes.
+  const beside: Map<IKey, IFlight> = new Map();
+  for (let i: number = 1; i < floor.length; ++i) {
+    const a: IKey = floor[i - 1]!;
+    const b: IKey = floor[i]!;
+    if (flights.some((flight: IFlight): boolean => flight.start === a.time && flight.end === b.time))
+      continue;
+    const landed: IFlight | undefined = flights.find(
+      (flight: IFlight): boolean => flight.end === a.time,
+    );
+    const leaving: IFlight | undefined = flights.find(
+      (flight: IFlight): boolean => flight.start === b.time,
+    );
+    const fall: number = landed === undefined
+      ? 0
+      : Math.max(0, -(a.flown?.velocity.y ?? 0));
+    const lift: number = leaving === undefined
+      ? 0
+      : Math.max(0, b.flown?.velocity.y ?? 0);
+    if (fall === 0 && lift === 0) continue;
+    const from: IAutoMovieVector3 = a.flown?.position ?? a.root.position;
+    const to: IAutoMovieVector3 = b.flown?.position ?? b.root.position;
+    const span: number = b.time - a.time;
+    let first: number;
+    if (fall > 0 && lift > 0) first = (2 * (from.y - to.y) + lift * span) / (fall + lift);
+    else if (fall > 0) {
+      if (from.y - to.y >= (fall * span) / 2) continue;
+      first = Math.max(span / 2, (2 * (from.y - to.y)) / fall);
+    } else {
+      if (to.y - from.y >= (lift * span) / 2) continue;
+      first = span - Math.max(span / 2, (2 * (to.y - from.y)) / lift);
+    }
+    if (!(first > 0 && first < span)) {
+      const flight: IFlight = (landed ?? leaving)!;
+      return withContactWarnings(humanValidationFailure(context, [{
+        kind: "parameter", axis: `flights[${flight.index}]`, value: [flight.start, flight.end],
+        reason: `the floor from ${a.time} s to ${b.time} s is too short to absorb the landing and push into the take-off at their rates`,
+        fix: "lengthen the floor between the flights, or lower the flights",
+      }], a.time, from), { warnings });
+    }
+    const share: number = first / span;
+    const position: IAutoMovieVector3 = {
+      x: from.x + (to.x - from.x) * share,
+      y: fall > 0
+        ? from.y - (fall * first) / 2
+        : to.y - (lift * (span - first)) / 2,
+      z: from.z + (to.z - from.z) * share,
+    };
+    // The hips are placed on the nearer key's posture, sunk to the bottom.
+    const near: IKey = share <= 0.5 ? a : b;
+    const bottom: IKey = {
+      ...near,
+      time: a.time + first,
+      type: "pass",
+      posture: {
+        ...near.posture,
+        root: AutoMovieEngineVector3.add(
+          near.posture.root,
+          AutoMovieEngineVector3.subtract(position, near.root.position),
+        ),
+      },
+      rootOnly: true,
+      flown: { position, velocity: ZERO },
+    };
+    sunk.push(bottom);
+    beside.set(bottom, (landed ?? leaving)!);
+  }
+  for (const bottom of sunk)
+    keyed.splice(keyed.findIndex((at: IKey): boolean => at.time > bottom.time), 0, bottom);
+  // The keys that place the root, as its position channel keys them.
+  const placing: readonly number[] = keyed.flatMap(
+    (at: IKey, i: number): number[] => (at.aloft === true ? [] : [i]),
+  );
+  placing.forEach((i: number, j: number): void => {
+    const flown: IKey["flown"] = keyed[i]!.flown;
+    if (flown === undefined) return;
+    const before: IKey = keyed[placing[j - 1]!]!;
+    const after: IKey = keyed[placing[j + 1]!]!;
+    const rate = (axis: "x" | "z"): number => {
+      const incoming: number =
+        (flown.position[axis] - (before.flown?.position ?? before.root.position)[axis]) /
+        (keyed[i]!.time - before.time);
+      const outgoing: number =
+        ((after.flown?.position ?? after.root.position)[axis] - flown.position[axis]) /
+        (after.time - keyed[i]!.time);
+      return incoming * outgoing > 0
+        ? (2 * incoming * outgoing) / (incoming + outgoing)
+        : 0;
+    };
+    keyed[i] = {
+      ...keyed[i]!,
+      flown: { ...flown, velocity: { x: rate("x"), y: flown.velocity.y, z: rate("z") } },
     };
   });
+  const keyedTracks: ReturnType<typeof tracks> = tracks(keyed, end);
+  if (!keyedTracks.success) {
+    // Only the arc's vertical rate is held against a stance: inside a flight
+    // the parabola's keyed spans are monotone, and the horizontal junctions
+    // are feasible by construction. A refused rate is a push or an absorption
+    // the keyed root cannot run at the flight's launch or touchdown rate.
+    const field: RegExpExecArray | null =
+      /^keys\[(\d+)\]\.velocity/.exec(keyedTracks.errors[0]?.axis ?? "");
+    const second: number | undefined =
+      field === null ? undefined : keyed[placing[Number(field[1])]!]?.time;
+    const flight: IFlight | undefined =
+      second === undefined
+        ? undefined
+        : flights.find(
+            (at: IFlight): boolean => at.start <= second && second <= at.end,
+          );
+    if (flight === undefined) return withContactWarnings(keyedTracks, { warnings });
+    const landing: boolean = second === flight.end;
+    return withContactWarnings(humanValidationFailure(context, [{
+      kind: "parameter", axis: `flights[${flight.index}]`, value: [flight.start, flight.end],
+      reason: landing
+        ? `the root's keyed absorption from the landing at ${flight.end} s cannot start at the flight's touchdown rate`
+        : `the root's keyed push into the take-off at ${flight.start} s cannot end at the flight's launch rate`,
+      fix: landing
+        ? "key the root lower after the landing, by at least a third of the touchdown rate over that span, or shorten the flight"
+        : "key the root lower before the take-off, by at least a third of the launch rate over that span, or shorten the flight",
+    }], second), { warnings });
+  }
+  warnings.push(...(keyedTracks.warnings ?? []));
   const events: IAutoMovieMotionEvent[] = [
     ...keys.map(({ name, time }: IPreferred): IAutoMovieMotionEvent => ({ name, time })),
     ...contacts.flatMap(({ index, start, end }: IHumanKeyedSupportContact): IAutoMovieMotionEvent[] => [
@@ -255,66 +824,169 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       { name: `support${index + 1}.end`, time: end },
     ]),
   ];
+  function bearingKeys(contact: Pick<IHumanKeyedSupportContact, "start" | "end">): readonly IKey[] {
+    return [...posed, ...sunk]
+      .filter(({ time }: IKey): boolean => contact.start <= time && time <= contact.end)
+      .sort((a: IKey, b: IKey): number => a.time - b.time);
+  }
   // Between keys the root and the joints are interpolated, which would slide
   // a planted foot, and each key's fit places the foot only within its site
   // tolerance: each fixed foot support closes its leg on the ankle where its
   // first key set it down, so the foot stays still on its support throughout.
-  const planted: IAutoMovieMotionHumanPreparedTrack[] = contacts
-    .filter(
-      (contact: IHumanKeyedSupportContact): boolean =>
-        contact.fixed &&
-        contact.window.kind === "plant" &&
-        (contact.window.part === "leftFoot" || contact.window.part === "rightFoot"),
-    )
-    .map((contact: IHumanKeyedSupportContact): IAutoMovieMotionHumanPreparedTrack => {
-      const side: AutoMovieHumanSide = contact.window.part === "leftFoot" ? "left" : "right";
+  const planted: IAutoMovieMotionHumanPreparedTrack[] = [];
+  const hands: IAutoMovieMotionHumanPreparedTrack[] = [];
+  const relativeTracks: IAutoMovieMotionHumanPreparedTrack[] = [];
+  function fittedKey(error: IAutoMovieMotionError, keys: readonly IKey[]): IKey | undefined {
+    const field: RegExpExecArray | null = /^keys\[(\d+)\]/.exec(error.axis);
+    return field === null ? undefined : keys[Number(field[1])];
+  }
+  function locateTrackFinding(error: IAutoMovieMotionError, time: number): IAutoMovieMotionError {
+    const performer: string = error.performer || context.subject;
+    return {
+      ...error,
+      performer,
+      location: {
+        ...error.location,
+        subject: error.location?.subject ?? performer,
+        filmTime: error.location?.filmTime ?? context.offset + time,
+      },
+    };
+  }
+  for (const contact of contacts) {
+    if (!contact.fixed) continue;
+    if ((contact.window.kind === "plant" || contact.window.kind === "pivot") &&
+        (contact.window.part === "leftFoot" || contact.window.part === "rightFoot")) {
+      const side: AutoMovieHumanSide = contact.window.part === "leftFoot"
+        ? "left"
+        : "right";
       const goalAt: ReturnType<typeof prepareHumanLegGoalAt> = legGoals[side];
-      const within: readonly IKey[] = posed.filter(
-        ({ time }: IKey): boolean => contact.start <= time && time <= contact.end,
+      const within: readonly IKey[] = bearingKeys(contact);
+      const plantedTrack: ReturnType<typeof prepareHumanLimbTrackResult> = contact.window.kind === "pivot"
+        ? prepareHumanKeyedSupportPivot(
+            context,
+            contact,
+            within,
+            (key: IKey) => resolve(key.posture).pose,
+            frames,
+          )
+        : plantFoot();
+      function plantFoot(): ReturnType<typeof prepareHumanLimbTrackResult> {
+        const foot: IAutoMovieResolvedBone = frames(
+          resolve(within[0]!.posture).pose,
+        )[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+        return prepareHumanLimbTrackResult({
+          body,
+          limb: `${side}Leg`,
+          start: contact.start,
+          end: contact.end,
+          command: "AutoMovieMotionHumanBase.support",
+          ...(context.work === undefined ? {} : { work: context.work }),
+          keys: within.map(({ time, type, posture }: IKey): IHumanLimbKey => ({
+            type,
+            time,
+            goal: {
+              ...goalAt(posture, foot.worldPosition, foot.worldRotation, true),
+              rotation: foot.worldRotation,
+            },
+            pose: resolve(posture).pose,
+          })),
+        });
+      }
+      warnings.push(...(plantedTrack.warnings ?? []));
+      if (plantedTrack.success) planted.push(plantedTrack.value);
+      else for (const error of plantedTrack.errors) {
+        // A leg that cannot bend to a bottom cannot absorb its flight.
+        const bottom: IKey | undefined = fittedKey(error, within);
+        const flight: IFlight | undefined = bottom === undefined
+          ? undefined
+          : beside.get(bottom);
+        if (bottom === undefined || flight === undefined)
+          errors.push(locateTrackFinding(error, bottom?.time ?? contact.start));
+        else
+          errors.push(...humanValidationFailure(context, [{
+            ...error,
+            axis: `flights[${flight.index}]`,
+            value: [flight.start, flight.end],
+            reason: `the ${side} leg cannot bend to the hips sunk to ${bottom.flown!.position.y.toFixed(3)} m at ${bottom.time} s, where the root absorbs the flight's landing or pushes into its take-off`,
+            fix: "lengthen the floor beside the flight, or lower the flight",
+          }], bottom.time, bottom.flown!.position).errors);
+      }
+    } else if (
+      (contact.window.kind === "bear" || contact.window.kind === "grip") &&
+      (contact.window.part === "leftHand" || contact.window.part === "rightHand")
+    ) {
+      const within: readonly IKey[] = bearingKeys(contact);
+      const heldTrack: ReturnType<typeof prepareHumanKeyedSupportHand> = prepareHumanKeyedSupportHand(
+        context,
+        contact,
+        within,
+        (key: IKey) => resolve(key.posture).pose,
+        frames,
       );
-      const foot: IAutoMovieResolvedBone = frames(
-        resolve(within[0]!.posture).pose,
-      )[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
-      return prepareHumanLimbTrack({
-        body,
-        limb: `${side}Leg`,
-        start: contact.start,
-        end: contact.end,
-        command: "AutoMovieMotionHumanBase.support",
-        ...(context.work === undefined ? {} : { work: context.work }),
-        keys: within.map(({ time, type, posture }: IKey): IHumanLimbKey => ({
-          type,
-          time,
-          goal: {
-            ...goalAt(posture, foot.worldPosition, foot.worldRotation, true),
-            rotation: foot.worldRotation,
-          },
-          pose: resolve(posture).pose,
-        })),
-      });
-    });
-  return prepareHumanPart({
-    tracks: [...tracks(posed, end), ...planted],
-    contacts: contacts.map(({ window }: IHumanKeyedSupportContact) => window),
-    events,
-    ...(props.ends === undefined ? {} : { ends: { kind: props.ends } }),
-  });
+      warnings.push(...(heldTrack.warnings ?? []));
+      if (heldTrack.success) hands.push(heldTrack.value);
+      else errors.push(...heldTrack.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError =>
+        locateTrackFinding(error, fittedKey(error, within)?.time ?? contact.start)));
+    }
+  }
+  for (const contact of selfContacts) {
+    if (contact.start === contact.end) continue;
+    const within: readonly IKey[] = bearingKeys(contact);
+    const relativeTrack: ReturnType<typeof prepareHumanKeyedSelfSupportTrack> = prepareHumanKeyedSelfSupportTrack(
+      context,
+      contact,
+      within,
+      (key: IKey) => resolve(key.posture).pose,
+      frames,
+    );
+    warnings.push(...(relativeTrack.warnings ?? []));
+    if (relativeTrack.success) relativeTracks.push(relativeTrack.value);
+    else {
+      const axis: string = `selfContacts[${contact.index}].on`;
+      errors.push(...relativeTrack.errors.map((error): IAutoMovieMotionError => ({
+        ...locateTrackFinding(error, fittedKey(error, within)?.time ?? contact.start), axis, path: axis,
+      })));
+    }
+  }
+  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0
+    ? {}
+    : { warnings };
+  if (errors.length !== 0) return { success: false, value: null, errors, ...notes };
+  return {
+    success: true,
+    ...notes,
+    value: prepareHumanPart({
+      tracks: [...keyedTracks.value, ...planted, ...hands, ...relativeTracks],
+      contacts: [
+        ...contacts.map(({ window }: IHumanKeyedSupportContact) => window),
+        ...selfContacts.flatMap(({ window }: IHumanKeyedSelfSupport) => window === undefined ? [] : [window]),
+      ],
+      events,
+      ...(props.ends === undefined ? {} : { ends: { kind: props.ends } }),
+    }),
+  };
 
-  /** Bind the material points and the foot outlines that bear at this key. */
+  /** Bind the same support patches for the fit and its admission check. */
   function prepareBalancePoints(
     settled: readonly IGoal[],
   ): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3[] {
     const sides: AutoMovieHumanSide[] = [];
     const points: IAutoMovieVector3[] = [];
-    for (const { contact, frame } of settled) {
+    const patches: Array<(bones: IAutoMovieResolvedBones) => readonly IAutoMovieVector3[]> = [];
+    for (const goal of settled) {
+      const { contact, frame } = goal;
       if (contact.window.kind === "grip") continue;
+      if (AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP).y <= 0) continue;
       if (contact.wholeFoot)
         sides.push(contact.window.part === "leftFoot" ? "left" : "right");
-      else points.push(frame.position);
+      else if (contact.window.part === "leftFoot" || contact.window.part === "rightFoot")
+        points.push(frame.position);
+      else patches.push(prepareBearing(goal));
     }
     return (bones: IAutoMovieResolvedBones): IAutoMovieVector3[] => [
       ...points,
       ...feet(bones).base(sides),
+      ...patches.flatMap((patch) => patch(bones)),
     ];
   }
 }

@@ -1,0 +1,88 @@
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { ARROW_BANDS } from "../internal/archery-arrow/ARROW_BANDS";
+import { ARROW_MODELS } from "../internal/archery-arrow/ARROW_MODELS";
+import { ARROW_UNITS } from "../internal/archery-arrow/ARROW_UNITS";
+import { createArrowArchetype } from "../internal/archery-arrow/createArrowArchetype";
+
+/** Public producer and authoring contract for an archery arrow. */
+export namespace AutoMovieArchetypeArrow {
+  /**
+   * An archery arrow standing along `+Y` from its nock at the origin to its
+   * point.
+   *
+   * Built from Aston and Spencer's Mary Rose and Westminster Abbey arrow
+   * records (`westminster` and `az472`), the arrow exposes rest affordances
+   * with canonicalized zero components: `nock` (butt socket seating on a bow's
+   * `nock`), `nockGrip` (precision pinch ahead of the nock for quiver draw and
+   * nocking), `shaft` (precision handle along the wooden shaft), and `point`
+   * (with `tip` alias) at `(0, length, 0)`. Its body carries wood resting
+   * friction and the cited aerodynamic drag and wood-embedding depth
+   * (Miyazaki et al. 2013; Pope 1923).
+   *
+   * @param params Optional specimen choice, free dimension overrides and id.
+   * @param seed Draws unspecified specimen and free dimensions; midpoints and
+   *   `westminster` when absent.
+   * @returns The admitted arrow archetype or independent input findings.
+   */
+  export function create(
+    params: AutoMovieArchetypeArrow.IParams | undefined = undefined,
+    seed?: number,
+  ): AutoMovieArchetype.IConstruction<
+    AutoMovieArchetypeArrow.Affordance,
+    AutoMovieArchetypeArrow.Dimension
+  > {
+    return createArrowArchetype(params, seed);
+  }
+
+  /**
+   * Historical arrow specimens: `westminster` (Westminster Abbey arrow, 11 mm
+   * shoulder diameter, 50 g) and `az472` (Mary Rose AZ472/19, 62.5 g).
+   */
+  export type Model = "westminster" | "az472";
+
+  /**
+   * The affordance ids:
+   *
+   * - `nock`: butt socket at the origin facing `-Y` to seat on a bow's `nock`.
+   * - `nockGrip`: precision handle just ahead of the nock for drawing and
+   *   nocking.
+   * - `shaft`: precision handle centred on the wooden shaft.
+   * - `point`: striking point at `(0, length, 0)`, facing `+Y`.
+   * - `tip`: alias at `(0, length, 0)` matching `AutoMovieArchetypeProjectile`.
+   */
+  export type Affordance = "nock" | "nockGrip" | "shaft" | "point" | "tip";
+
+  /**
+   * The arrow's dimensions, metres unless stated:
+   *
+   * - `length`: butt to point, 715 to 854 mm.
+   * - `diameter`: shaft diameter at the shoulder, 11 to 13 mm.
+   * - `mass`: kilograms, fixed by the chosen specimen.
+   */
+  export type Dimension = "length" | "diameter" | "mass";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = ARROW_UNITS;
+
+  /** Historical specimen figures whole, default first. */
+  export const MODELS: Readonly<
+    Record<Model, Readonly<Partial<Record<Dimension, number>>>>
+  > = ARROW_MODELS;
+
+  /** The band of each free dimension left open by a specimen. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>> =
+    ARROW_BANDS;
+
+  /** The authored parameters for constructing an arrow. */
+  export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Historical arrow specimen; drawn from the seed when absent. */
+    model?: Model;
+
+    /** Unique model id in a scene; `arrow` when absent. */
+    id?: string;
+  }
+}

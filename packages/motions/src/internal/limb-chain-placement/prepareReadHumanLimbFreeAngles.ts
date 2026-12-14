@@ -44,6 +44,6 @@ export function prepareReadHumanLimbFreeAngles(
     branch: number,
   ): AutoMovieEngineMotionKinematics.IHingedChainFreeFit | null => {
     const seen: IHumanLimbRead = read(pose, goal);
-    return placerOf(seen).free(seen.request, swivel, branch);
+    return placerOf(seen).placer.free(seen.request, swivel, branch);
   };
 }

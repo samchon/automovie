@@ -1,4 +1,8 @@
-import type { IAutoMovieProductionRenderLayer } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieProductionRenderLayer,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
 
@@ -10,5 +14,5 @@ export interface IBuildPolygonShotActorResult {
   /**
    * Evaluate the visible actor for an admitted render layer of this shot.
    */
-  drawLayer: (layer: IAutoMovieProductionRenderLayer) => void;
+  drawLayer: (layer: IAutoMovieProductionRenderLayer) => IAutoMovieResult<null, IAutoMovieMotionError>;
 }

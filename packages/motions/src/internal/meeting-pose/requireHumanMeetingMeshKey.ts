@@ -1,16 +1,20 @@
-import type { IAutoMovieMotionHumanMeeting } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanMeeting,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Require the role's authored mesh key. */
 export function requireHumanMeetingMeshKey(
   props: Pick<IAutoMovieMotionHumanMeeting.IMesh, "pose">,
   role: string,
-): IAutoMovieMotionHumanMeeting.IMeshKey {
+): IAutoMovieResult<IAutoMovieMotionHumanMeeting.IMeshKey, IAutoMovieMotionError, null> {
   const found: IAutoMovieMotionHumanMeeting.IMeshKey | undefined =
     Object.hasOwn(props.pose, role) ? props.pose[role] : undefined;
   if (found === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: `pose.${role}`,
       value: Object.keys(props.pose),
@@ -18,5 +22,5 @@ export function requireHumanMeetingMeshKey(
       reason: `the key pose has no body for the role "${role}"`,
       fix: "give the key pose one body for each role",
     });
-  return found;
+  return { success: true, value: found };
 }

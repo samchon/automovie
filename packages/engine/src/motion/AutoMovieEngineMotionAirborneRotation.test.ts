@@ -34,6 +34,14 @@ import {
 } from "../internal/test/engine/airborneStillHistory";
 import { airborneTuckReach } from "../internal/test/engine/airborneTuckReach";
 
+function admitFlight(
+  props: Parameters<typeof AutoMovieEngineMotionAirborneRotation.prepareIntegrate>[0],
+) {
+  const result = AutoMovieEngineMotionAirborneRotation.prepareIntegrate(props);
+  assert.ok(result.success);
+  return result.value;
+}
+
 /** The identity orientation. */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -351,7 +359,7 @@ function fixed(): void {
     );
   if (history === undefined) throw new Error("The fixed hip was refused");
   const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
-    AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
+    admitFlight({
       history,
       ...interval,
       q0: IDENTITY,
@@ -413,7 +421,7 @@ describe("AutoMovieEngineMotionAirborneRotation.prepareIntegrate", (): void => {
     const rate: IAutoMovieVector3 =
       AutoMovieEngineMotionAirborneRotation.prepareRate(momentum)(instant);
     const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
-      AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
+      admitFlight({
         history: () => instant,
         start: 0,
         end: 1,
@@ -452,7 +460,7 @@ describe("AutoMovieEngineMotionAirborneRotation.prepareIntegrate", (): void => {
       let before: number = 0;
       let after: number = 0;
       const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
-        AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
+        admitFlight({
           history: (
             t: number,
           ): IAutoMovieIntegrateAirborneRotation.IInstant => {
@@ -528,7 +536,7 @@ describe("AutoMovieEngineMotionAirborneRotation.prepareIntegrate", (): void => {
                 AutoMovieEngineQuaternion.rotateVector(basis, unit),
             );
             const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
-              AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
+              admitFlight({
                 history: (): IAutoMovieIntegrateAirborneRotation.IInstant => ({
                   inertia: {
                     moments: { x: 2 * scale, y: 2 * scale, z: 2 * scale },
@@ -612,7 +620,7 @@ describe("AutoMovieEngineMotionAirborneRotation.prepareIntegrate", (): void => {
         AutoMovieEngineQuaternion.prepareAxisAngle(direction);
       const rate: number = 40 / moments[axis];
       const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
-        AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
+        admitFlight({
           history,
           start: 0,
           end: 1,
@@ -640,7 +648,7 @@ describe("AutoMovieEngineMotionAirborneRotation.prepareIntegrate", (): void => {
     ]);
     const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
-      AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
+      admitFlight({
         history: AutoMovieEngineMotionAirborneRotation.prepareHistory(
           AIRBORNE_CORE,
           (t: number): IAutoMovieResolvedBones => {
@@ -682,7 +690,7 @@ describe("AutoMovieEngineMotionAirborneRotation.prepareIntegrate", (): void => {
     const lambda: number = w * Math.sqrt((1 * 1) / (1 * 3));
     const bound: number = (2 * Math.log(4 / epsilon)) / lambda;
     const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
-      AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
+      admitFlight({
         history: airborneStillHistory(body),
         start: 0,
         end: 3 * bound,
@@ -770,7 +778,7 @@ describe("AutoMovieEngineMotionAirborneRotation.prepareIntegrate", (): void => {
     };
     let reads: number = 0;
     const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
-      AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
+      admitFlight({
         history: (): IAutoMovieIntegrateAirborneRotation.IInstant => {
           ++reads;
           return spin;
@@ -849,6 +857,54 @@ describe("AutoMovieEngineMotionAirborneRotation.prepareTabulated", (): void => {
     AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
 
 
+  test("shares the held shape without skipping either transition or uniform centres", (): void => {
+    const model: IAutoMovieResolveCenterOfMass.IModel = {
+      mass: 1,
+      segments: [{
+        bone: "hips",
+        mass: 1,
+        point: { x: 0, y: 0, z: 0 },
+        inertia: { x: 1, y: 2, z: 3 },
+        axes: AutoMovieEngineQuaternion.identity(),
+      }],
+    };
+    const place: ReturnType<typeof airbornePlaced> = airbornePlaced(["hips"]);
+    let calls: number = 0;
+    const centres: number[] = [];
+    const history: IAutoMovieIntegrateAirborneRotation.IHistory =
+      AutoMovieEngineMotionAirborneRotation.prepareTabulated(
+        model,
+        (t: number): IAutoMovieResolvedBones => {
+          calls++;
+          const x: number = Math.max(0, Math.abs(t - 0.5) - 0.25);
+          return place([{ x, y: 0, z: 0 }], rotateX(90 * x));
+        },
+        { start: 0, end: 1, step: 1 / 64, hold: { start: 0.25, end: 0.75 } },
+        (index: number, centre: IAutoMovieVector3): void => {
+          centres.push(centre.x);
+          centre.x = 1;
+          assert.equal(index, centres.length - 1);
+        },
+      );
+    // Sixteen moving samples on either side and one held pose.
+    assert.equal(calls, 33);
+    assert.equal(centres.length, 65);
+    // At metre scale, 1 pm covers the rotation and pose round trip.
+    assert.ok(nclose(centres[0]!, 0.25, 1e-12));
+    assert.ok(nclose(centres[48]!, 0, 1e-12));
+    assert.ok(nclose(centres[64]!, 0.25, 1e-12));
+    // Ixx = 1. Either moving part turns 90 degrees per second and the
+    // interior is stationary. Allow 1e-10 for five-point derivatives.
+    for (const t of [0.875, 0.47, 0.125, 0.625, 0.47]) {
+      const point: IAutoMovieIntegrateAirborneRotation.IInstant = history(t);
+      const rate: number = t < 0.25 ? -Math.PI / 2 : t > 0.75 ? Math.PI / 2 : 0;
+      assert.ok(nclose(point.relative.x, rate, 1e-10));
+      point.relative.x = 10;
+      assert.ok(Object.values(point.inertia.moments).every((v: number): boolean => v > 0));
+    }
+    assert.equal(calls, 33);
+  });
+
   /** The grid admissions of the tabulated history. */
   function tabulatedGrid(): void {
     const model: IAutoMovieResolveCenterOfMass.IModel = {
@@ -905,7 +961,7 @@ describe("AutoMovieEngineMotionAirborneRotation.prepareTabulated", (): void => {
       return pose(0, t * t);
     }
     const grid: Required<
-      Parameters<typeof AutoMovieEngineMotionAirborneRotation.prepareTabulated>[2]
+      Omit<AutoMovieEngineMotionAirborneRotation.ITabulatedSpan, "hold">
     > = {
       start: 0,
       end: 1,
@@ -1127,7 +1183,7 @@ describe("AutoMovieEngineMotionAirborneRotation.prepareTabulated", (): void => {
     function flown(
       over: IAutoMovieIntegrateAirborneRotation.IHistory,
     ): IAutoMovieQuaternion {
-      return AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
+      return admitFlight({
         history: over,
         start: 0,
         end: 1,

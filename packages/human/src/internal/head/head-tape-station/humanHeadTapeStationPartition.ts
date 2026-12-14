@@ -11,6 +11,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { humanCalibratedSection } from "../../result/humanCalibratedSection";
+import { humanResultReason } from "../../result/humanResultReason";
 import { humanHeadTapeStationVector } from "./humanHeadTapeStationVector";
 
 /**
@@ -61,10 +63,10 @@ export function humanHeadTapeStationPartition(
       station,
     );
     if (!inputsResult.success)
-      throw new Error(`Head tape original span: ${inputsResult.reason}`);
+      throw new Error(`Head tape original span: ${humanResultReason(inputsResult)}`);
     const inputs = inputsResult.value;
-    const native: ReturnType<typeof AutoMovieEngineLoftSectionNative.point> =
-      AutoMovieEngineLoftSectionNative.point(inputs);
+    const native: (phase: number) => [number, number] =
+      humanCalibratedSection(AutoMovieEngineLoftSectionNative.point(inputs));
     const frame: IAutoMovieLoftSectionFrame = reader.part.axis.at(station);
     if (
       Math.hypot(

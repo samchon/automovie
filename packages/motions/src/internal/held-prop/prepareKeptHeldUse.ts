@@ -1,11 +1,13 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHeldUse,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHeldUseGrip } from "./prepareHeldUseGrip";
 
 /**
@@ -26,10 +28,10 @@ export function prepareKeptHeldUse(
   side: AutoMovieHumanSide,
   kept: IAutoMovieMotionHumanHeldUse.IKept,
   region: AutoMovieHumanoidRegion | null,
-): IAutoMovieMotionHumanGrasp.IKey | null {
+): IAutoMovieResult<IAutoMovieMotionHumanGrasp.IKey | null, IAutoMovieMotionError, null> {
   if (kept.grasp === undefined) {
     if (kept.other !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: "other",
         value: kept.other,
@@ -38,10 +40,10 @@ export function prepareKeptHeldUse(
           "a second hand is laid on a held prop where the kept grasp presents it, and this act keeps no grasp",
         fix: "name the grasp the prop was taken up by, or leave out the other handle",
       });
-    return null;
+    return { success: true, value: null };
   }
   if (kept.prop === undefined || kept.point === undefined || region === null)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "grasp",
       value: kept.grasp,

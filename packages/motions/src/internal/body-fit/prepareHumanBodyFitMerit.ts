@@ -15,6 +15,7 @@ import { HUMAN_BODY_FIT_BAND } from "./HUMAN_BODY_FIT_BAND";
 import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
 import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "./HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
 import { HUMAN_BODY_FIT_TOLERANCE } from "./HUMAN_BODY_FIT_TOLERANCE";
+import type { HumanFloorBearing } from "./HumanFloorBearing";
 import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
 import type { IHumanBodyFitMeritMisses } from "./IHumanBodyFitMeritMisses";
@@ -58,7 +59,9 @@ export function prepareHumanBodyFitMerit(
     price,
   }: Pick<IHumanBodyFitMeritProps, Of> = props;
   const n: number = variables.length;
-  const BAND: number = HUMAN_BODY_FIT_BAND;
+  const positionTolerance: number = props.tolerance ?? HUMAN_BODY_FIT_TOLERANCE;
+  const angleTolerance: number = props.angleTolerance ?? positionTolerance;
+  const BAND: number = Math.min(HUMAN_BODY_FIT_BAND, positionTolerance / 2);
   const MM: number = HUMAN_BODY_FIT_MM;
 
   // The points the named bearing parts bear on at a reading: each of their
@@ -67,8 +70,10 @@ export function prepareHumanBodyFitMerit(
   const parts: readonly RegExp[] =
     props.balance?.type === "parts" ? props.balance.parts : [];
   const named: readonly number[] = bearing.flatMap(
-    (part: RegExp, k: number): number[] =>
-      parts.some((p: RegExp): boolean => p.source === part.source) ? [k] : [],
+    (part: HumanFloorBearing, k: number): number[] =>
+      part instanceof RegExp && parts.some((p: RegExp): boolean => p.source === part.source)
+        ? [k]
+        : [],
   );
   const write: (x: Float64Array) => IAutoMovieMotionHumanPosture =
     prepareHumanFitVariablesWritten(variables, posture);
@@ -93,11 +98,16 @@ export function prepareHumanBodyFitMerit(
       misses: prepareHumanFitTargetsMisses(target, k),
       required: target.required === true,
       bounded: target.bound !== undefined,
+      pointCount: target.bound !== undefined ? 1 : (target.axes?.length ?? 3),
       weight: target.required === true ? 1 : (target.price ?? price) / price,
       tolerance:
         target.required === true
           ? HUMAN_BODY_FIT_REQUIRED_TOLERANCE
-          : HUMAN_BODY_FIT_TOLERANCE,
+          : positionTolerance,
+      angleTolerance:
+        target.required === true
+          ? HUMAN_BODY_FIT_REQUIRED_TOLERANCE
+          : angleTolerance,
     }),
   );
   const angles: readonly IAngle[] = props.angles.map(
@@ -206,19 +216,24 @@ export function prepareHumanBodyFitMerit(
   }
 
   /**
-   * The original one-sided feasibility predicate, shared across its separate
-   * row families.
+   * The one-sided feasibility predicate, shared across position/clearance rows.
    */
   function inside(d: number): boolean {
-    return d <= HUMAN_BODY_FIT_TOLERANCE;
+    return d <= positionTolerance;
   }
 
   /**
-   * The original two-sided feasibility predicate, with the same absolute
-   * tolerance.
+   * The two-sided feasibility predicate for position rows.
    */
   function close(d: number): boolean {
-    return Math.abs(d) <= HUMAN_BODY_FIT_TOLERANCE;
+    return Math.abs(d) <= positionTolerance;
+  }
+
+  /**
+   * The two-sided feasibility predicate for angular rows.
+   */
+  function closeAngle(d: number): boolean {
+    return Math.abs(d) <= angleTolerance;
   }
 
   /**
@@ -233,6 +248,21 @@ export function prepareHumanBodyFitMerit(
     return true;
   }
   return {
+    supportResidual: (x: Float64Array): number[] => {
+      // A derivative probe needs the posed rows, never the objective,
+      // feasibility bands or penalty terms of an accepted iterate.
+      const r: IHumanFloorReadingReading = floorAt(write(x));
+      const residual: number[] = [];
+      for (const goal of goals) residual.push(...goal.misses(r));
+      for (const gap of gapsAt)
+        residual.push(Math.min(0, gap(r.bones).distance));
+      // Keep one slot per witness as the lowest bearer changes. A bearer
+      // closes either way, while the other shapes only need clearance.
+      const offset: number = residual.length;
+      for (const height of r.heights) residual.push(Math.min(0, height));
+      for (const i of lowestAt(r)) residual[offset + i] = r.heights[i]!;
+      return residual;
+    },
     evaluate: (x: Float64Array): IHumanBodyFitMeritEvaluation => {
       const r: IHumanBodyFitRowsReading = read(x);
       const touching: number[] = lowestAt(r);
@@ -295,11 +325,13 @@ export function prepareHumanBodyFitMerit(
       all(m.floor, inside) &&
       all(m.balance, inside) &&
       all(m.pairs, inside) &&
-      all(m.angles, close) &&
+      all(m.angles, closeAngle) &&
       all(m.centre, close) &&
-      goals.every(({ bounded, tolerance }: IGoal, k: number): boolean =>
+      goals.every(({ bounded, pointCount, tolerance, angleTolerance: turnTolerance }: IGoal, k: number): boolean =>
         m.goals[k]!.every((d: number, j: number): boolean =>
-          bounded && j === 0 ? d <= 0 : Math.abs(d) <= tolerance,
+          bounded && j === 0
+            ? d <= 0
+            : Math.abs(d) <= (j < pointCount ? tolerance : turnTolerance),
         ),
       ),
   };

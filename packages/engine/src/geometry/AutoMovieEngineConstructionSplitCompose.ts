@@ -2,6 +2,7 @@ import type {
   IAutoMovieConstructionSkinCut,
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionSplitCompose,
+  IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -58,7 +59,7 @@ export namespace AutoMovieEngineConstructionSplitCompose {
     host: IAutoMovieConstructionSplitCompose.IBasis,
     child: IAutoMovieConstructionSplitCompose.IChild,
     samples: number,
-  ): IAutoMovieResult<IAutoMovieConstructionSkinCut.ICut> {
+  ): IAutoMovieResult<IAutoMovieConstructionSkinCut.ICut, IAutoMovieGeometryError, null> {
     return cutConstructionSplitCompose(declared, host, child, samples);
   }
 
@@ -81,7 +82,7 @@ export namespace AutoMovieEngineConstructionSplitCompose {
    */
   export function derive(
     input: IAutoMovieConstructionSplitCompose.IDeriveInput,
-  ): IAutoMovieResult<IAutoMovieConstructionSplitCompose.IDerived> {
+  ): IAutoMovieResult<IAutoMovieConstructionSplitCompose.IDerived, IAutoMovieGeometryError, null> {
     return deriveConstructionSplitCompose(input);
   }
 }

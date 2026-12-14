@@ -1,11 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeFingerRing } from "../../props/AutoMovieArchetypeFingerRing";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { FINGER_RING_BANDS } from "./FINGER_RING_BANDS";
 import { FINGER_RING_PIECES } from "./FINGER_RING_PIECES";
 import { FINGER_RING_UNITS } from "./FINGER_RING_UNITS";
@@ -14,19 +18,22 @@ import { FINGER_RING_UNITS } from "./FINGER_RING_UNITS";
 export function createFingerRingArchetype(
   params: AutoMovieArchetypeFingerRing.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeFingerRing.Affordance,
   AutoMovieArchetypeFingerRing.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeFingerRing.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeFingerRing.Dimension>(
       "fingerRing",
       FINGER_RING_UNITS,
       seed,
       params,
+      errors,
     );
   const d: Record<AutoMovieArchetypeFingerRing.Dimension, number> =
     draw.dimensions(FINGER_RING_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeFingerRing.Affordance,
     AutoMovieArchetypeFingerRing.Dimension
@@ -73,5 +80,5 @@ export function createFingerRingArchetype(
     grip: "precision",
     aperture: d.wire,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

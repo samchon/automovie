@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { SceneArchetype } from "../scenes/package/SceneArchetype";
+import { requireSceneResult } from "./requireSceneResult";
 
 /**
  * Read a placed prop's affordance where the take displays it: the model is
@@ -27,21 +28,7 @@ export function sceneAffordanceFrame(
   id: string,
   seconds: number,
 ): sceneAffordanceFrame.IPlaced {
-  const root: IAutoMovieRigidTransform = performance.prop(subject)(seconds);
-  const site: IAutoMovieAffordance = model
-    .articulate(performance.state(subject)(seconds))
-    .affordance(id);
-  return {
-    site,
-    pose: AutoMovieArchetypeFrame.compose(
-      {
-        translation: root.position,
-        rotation: root.rotation,
-        scale: { x: 1, y: 1, z: 1 },
-      },
-      site.frame,
-    ),
-  };
+  return sceneAffordanceFrame.prepare(performance, model, subject)(seconds)(id);
 }
 export namespace sceneAffordanceFrame {
   /** An affordance as the take displays it. */
@@ -51,5 +38,54 @@ export namespace sceneAffordanceFrame {
 
     /** Its frame in the world, metres. */
     pose: IAutoMovieTransform;
+  }
+
+  /** Read any affordance on a prop already placed and articulated at one film second. */
+  export type AtTime = (id: string) => IPlaced;
+
+  /**
+   * Bind a prop's trajectory and articulation readers once, then resolve
+   * affordances at each film second. Empty articulation states read directly
+   * from the rest model without calling `articulate`, and multiple affordances
+   * read at the same second share one articulation.
+   *
+   * @param performance The planned performance.
+   * @param model The prop's archetype model, at rest.
+   * @param subject The prop's scene id.
+   * @returns A reader that binds one film second and resolves affordances by id.
+   */
+  export function prepare(
+    performance: IAutoMovieMotionHumanPerformance.IView,
+    model: SceneArchetype.Model,
+    subject: string,
+  ): (seconds: number) => AtTime {
+    const propAt: (seconds: number) => IAutoMovieRigidTransform =
+      performance.prop(subject);
+    const stateAt: (seconds: number) => Record<string, number> =
+      performance.state(subject);
+    return (seconds: number): AtTime => {
+      const root: IAutoMovieRigidTransform = propAt(seconds);
+      const state: Record<string, number> = stateAt(seconds);
+      let empty: boolean = true;
+      for (const _ in state) {
+        empty = false;
+        break;
+      }
+      const posed: SceneArchetype.Model = empty
+        ? model
+        : requireSceneResult(model.articulate(state));
+      const base: IAutoMovieTransform = {
+        translation: root.position,
+        rotation: root.rotation,
+        scale: { x: 1, y: 1, z: 1 },
+      };
+      return (id: string): IPlaced => {
+        const site: IAutoMovieAffordance = posed.affordance(id);
+        return {
+          site,
+          pose: AutoMovieArchetypeFrame.compose(base, site.frame),
+        };
+      };
+    };
   }
 }

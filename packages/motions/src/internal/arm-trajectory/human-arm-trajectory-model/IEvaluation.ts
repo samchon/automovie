@@ -4,6 +4,7 @@ import type { IHumanArmSurfaceLiftReading } from "../../arm-contact/surface/IHum
 import type { ICrossing as IHumanArmTrajectoryOverlapCrossing } from "../human-arm-trajectory-overlap/ICrossing";
 import type { ISwept as IHumanArmTrajectorySweepSwept } from "../human-arm-trajectory-sweep/ISwept";
 import type { IPairsItemItem } from "./IPairsItemItem";
+import type { IStepLimit } from "./IStepLimit";
 import type { IWorst as IHumanArmTrajectoryModelWorst } from "./IWorst";
 
 /**
@@ -14,6 +15,13 @@ export interface IEvaluation {
    * Each arm placed at each waypoint.
    */
   placed: IAutoMovieMotionHumanArmGeometry.IPlaced[][];
+  /**
+   * Required duration ratios above one, indexed by the first station
+   * of each speeding interval. Infinite when no finite clock suffices.
+   */
+  paceRatios: readonly number[] | undefined;
+  /** Interval allowances used by both admission and its convex model. */
+  steps: readonly IStepLimit[];
   /**
    * The objective.
    */
@@ -65,4 +73,10 @@ export interface IEvaluation {
    * sweep is.
    */
   failing: boolean[];
+
+  /** Which stations fail a placement, range or swept clearance check. */
+  placementFailing: boolean[];
+
+  /** Which stations touch an interval or placement that fails clearance. */
+  obstructed: boolean[];
 }

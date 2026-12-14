@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePhysicalShape,
@@ -45,6 +49,52 @@ describe("prepareMotionHumanAuditShapes", () => {
     const mixed = prepareMotionHumanAuditShapes([...partShapes, sphere]);
     assert.equal(mixed.allHulls, false);
     assert.notEqual(mixed.distances[mixed.distances.length - 1], undefined);
+    assert.equal(mixed.localHulls[mixed.localHulls.length - 1], undefined);
+    assert.equal(mixed.bounds.length, mixed.shapes.length * 6);
+  });
+
+  test("pre-transformed localHulls and bounds match shape-space hull face planes", () => {
+    const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
+    const partShapes: readonly IAutoMoviePhysicalShape[] =
+      body.tangle.parts[0]!.shapes;
+    const prepared = prepareMotionHumanAuditShapes(partShapes);
+    for (let s: number = 0; s < partShapes.length; ++s) {
+      const shape = partShapes[s]!;
+      if (shape.kind !== "hull") continue;
+      const planes = prepared.localHulls[s]!;
+      const faces = prepared.hulls[s]!;
+      const inv = prepared.inverses[s]!;
+      assert.equal(planes.length, faces.length * 4);
+      const b: number = s * 6;
+      const probe: IAutoMovieVector3 = prepared.balls[s]!.centre;
+      assert.ok(
+        probe.x >= prepared.bounds[b]! &&
+          probe.x <= prepared.bounds[b + 3]! &&
+          probe.y >= prepared.bounds[b + 1]! &&
+          probe.y <= prepared.bounds[b + 4]! &&
+          probe.z >= prepared.bounds[b + 2]! &&
+          probe.z <= prepared.bounds[b + 5]!,
+      );
+      const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        inv,
+        AutoMovieEngineVector3.subtract(probe, shape.transform.position),
+      );
+      for (let f: number = 0; f < faces.length; ++f) {
+        const face = faces[f]!;
+        const expected: number =
+          face.offset - AutoMovieEngineVector3.dot(face.normal, local);
+        const o: number = f * 4;
+        const actual: number =
+          planes[o + 3]! -
+          (planes[o]! * probe.x +
+            planes[o + 1]! * probe.y +
+            planes[o + 2]! * probe.z);
+        assert.ok(
+          Math.abs(actual - expected) < 1e-12,
+          `shape ${s} face ${f}: ${actual} vs ${expected}`,
+        );
+      }
+    }
   });
 
   test("isolates prepareArm shared workspace across reentrant exceeded predicates", () => {

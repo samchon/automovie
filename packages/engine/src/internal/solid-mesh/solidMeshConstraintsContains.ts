@@ -1,9 +1,11 @@
 import type {
   AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
 } from "@automovie/interface";
 
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { isOnSolidChartSegment } from "../solid-construction/isOnSolidChartSegment";
 import { solidMeshConstraintsImages } from "./solidMeshConstraintsImages";
 
@@ -12,12 +14,9 @@ export function solidMeshConstraintsContains(
   segments: readonly IAutoMovieSolidMeshConstraints.ISegment[],
   point: Readonly<AutoMovieVector2Tuple>,
   period?: number,
-): IAutoMovieResult<boolean> {
+): IAutoMovieResult<boolean, IAutoMovieGeometryError, null> {
   if (point.length !== 2 || (period !== undefined && period <= 0))
-    return {
-      success: false,
-      reason: "constraint membership needs coordinates and a positive period",
-    };
+    return refuseGeometry("mesh", "constraint membership needs coordinates and a positive period");
   for (const segment of segments) {
     const a: Readonly<AutoMovieVector2Tuple> | undefined = vertices.get(
       segment.a,
@@ -30,11 +29,7 @@ export function solidMeshConstraintsContains(
       stored === undefined ||
       (period === undefined && segment.turn !== 0)
     )
-      return {
-        success: false,
-        reason:
-          "constraint membership has an unavailable endpoint or invalid turn",
-      };
+      return refuseGeometry("mesh", "constraint membership has an unavailable endpoint or invalid turn");
     const b: Readonly<AutoMovieVector2Tuple> = [
       stored[0],
       stored[1] + segment.turn * (period ?? 0),

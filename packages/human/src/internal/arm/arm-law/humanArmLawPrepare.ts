@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineEnvelope,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineSolidVector,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -360,7 +361,7 @@ function build(
   // curvature at either end.
   const level: AutoMovieVector3Tuple = [0, 1, 0];
   const smooth = AutoMovieEngineEnvelope.prepareSmooth();
-  const smoother = AutoMovieEngineEnvelope.prepareSmoother();
+  const smoother: (u: number) => number = AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
   const squareOwn: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
     axis.heading(ownWalk),
     -1,

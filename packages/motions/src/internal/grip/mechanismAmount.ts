@@ -1,6 +1,10 @@
-import type { IAutoMovieMotionHumanGrip } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IDriven } from "./IDriven";
 
 /**
@@ -11,26 +15,27 @@ import type { IDriven } from "./IDriven";
 export function mechanismAmount(
   mechanism: IAutoMovieMotionHumanGrip.IMechanism,
   driven: IDriven | undefined,
-): number {
+  filmTime: number,
+): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   switch (mechanism.type) {
     case "press": {
       const travel: number | undefined =
         mechanism.travel ?? driven?.declared?.travel;
       if (travel === undefined)
-        throw new AutoMovieMotionHumanRefusal({
+        return refuseHumanMotion({
           kind: "parameter",
           axis: "mechanism.travel",
           value: null,
           reason:
             "the press names no travel and its target's articulation states none",
           fix: "give the press's travel in metres",
-        });
-      return travel;
+        }, filmTime);
+      return { success: true, value: travel };
     }
     case "slide":
-      return mechanism.travel;
+      return { success: true, value: mechanism.travel };
     case "turn":
     case "swing":
-      return mechanism.angle;
+      return { success: true, value: mechanism.angle };
   }
 }

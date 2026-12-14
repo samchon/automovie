@@ -4,7 +4,6 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeTableKnife } from "../../props/AutoMovieArchetypeTableKnife";
 import { HAND_TOOL_DRAW_KNIFE_THICKNESS } from "./HAND_TOOL_DRAW_KNIFE_THICKNESS";
-import type { IHandToolDrawPrepareResult } from "./IHandToolDrawPrepareResult";
 import { handleHandToolDraw } from "./handleHandToolDraw";
 import { prepareHandToolDraw } from "./prepareHandToolDraw";
 
@@ -12,19 +11,17 @@ import { prepareHandToolDraw } from "./prepareHandToolDraw";
 export function createTableKnifeArchetype(
   params: AutoMovieArchetypeTableKnife.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeTableKnife.Affordance,
   AutoMovieArchetypeTableKnife.Dimension
 > {
-  const {
-    builder,
-    d,
-  }: IHandToolDrawPrepareResult<"knife", AutoMovieArchetypeTableKnife.Affordance> =
-    prepareHandToolDraw<"knife", AutoMovieArchetypeTableKnife.Affordance>(
-      "knife",
-      params,
-      seed,
-    );
+  const admitted = prepareHandToolDraw<"knife", AutoMovieArchetypeTableKnife.Affordance>(
+    "knife",
+    params,
+    seed,
+  );
+  if (!admitted.success) return admitted;
+  const { builder, d } = admitted.value;
   const length: number = d.length!;
   const radius: number = d.gripDiameter / 2;
 
@@ -55,5 +52,5 @@ export function createTableKnifeArchetype(
     extent: null,
     length: d.blade!,
   });
-  return builder.build(d.mass!);
+  return { success: true, value: builder.build(d.mass!) };
 }

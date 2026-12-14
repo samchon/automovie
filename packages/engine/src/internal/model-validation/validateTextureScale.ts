@@ -1,9 +1,9 @@
 import type {
+  IAutoMovieConstraintValidation,
   IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieValidateTextureScale,
-  IAutoMovieValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -19,7 +19,7 @@ import { surfaceSpan } from "./surfaceSpan";
  */
 export function validateTextureScale(
   props: IAutoMovieValidateTextureScale.IProps,
-): IAutoMovieValidation {
+): IAutoMovieConstraintValidation {
   const out: IAutoMovieViolationCollector =
     new AutoMovieEngineViolationCollector();
   props.models.forEach((model: IAutoMovieModel, modelIndex: number): void => {

@@ -49,4 +49,20 @@ describe("prepareBilinearBox", () => {
     ]);
     assert.equal(wide(0, 0, 0, 0, 0, 0), null);
   });
+
+  test("reduces a 1-DOF hinge box (y in [0, 0]) to anchor, interior peak, and endpoints", () => {
+    const hinge = prepareBilinearBox([
+      { min: 0, max: 145 },
+      { min: 0, max: 0 },
+    ]);
+    // Target peak at x = 60 deg: cos(30) = sqrt(3)/2, sin(30) = 1/2.
+    const points = hinge(Math.sqrt(3) / 2, 0.3, 0.5, -0.2, 20, 0);
+    assert.ok(points !== null);
+    assert.equal(points.length, 8);
+    assert.equal(points[0], 20);
+    assert.equal(points[1], 0);
+    assert.ok(Math.abs(points[2]! - 60) < 1e-12);
+    assert.equal(points[3], 0);
+    assert.deepEqual(points.slice(4), [0, 0, 145, 0]);
+  });
 });

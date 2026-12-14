@@ -1,10 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeLure } from "../../props/AutoMovieArchetypeLure";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { LURE_BANDS } from "./LURE_BANDS";
 import { LURE_UNITS } from "./LURE_UNITS";
 
@@ -15,20 +17,23 @@ import { LURE_UNITS } from "./LURE_UNITS";
 export function createLureArchetype(
   params: AutoMovieArchetypeLure.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeLure.Affordance,
   AutoMovieArchetypeLure.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLure.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLure.Dimension>(
       "lure",
       LURE_UNITS,
       seed,
       params,
+      errors,
     );
   const d: Record<AutoMovieArchetypeLure.Dimension, number> = draw.dimensions(
     LURE_BANDS,
   );
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeLure.Affordance,
     AutoMovieArchetypeLure.Dimension
@@ -56,5 +61,5 @@ export function createLureArchetype(
     ),
     extent: null,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

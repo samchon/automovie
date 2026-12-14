@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieAttachJob,
   IAutoMovieBeatEndActorState,
+  IAutoMovieBeatEndState,
   IAutoMovieClip,
   IAutoMovieCompileAttach,
   IAutoMovieConstraintViolation,
@@ -108,6 +109,52 @@ function point(actual: readonly number[], expected: readonly number[]): void {
     JSON.stringify({ actual, expected }),
   );
 }
+
+test("siblings share a parent pose curve and actors share the authored root curve", (): void => {
+  const rig: IAutoMovieSkeleton = createSkeleton();
+  let reads: number = 0;
+  const motion: IAutoMovieMotion = {
+    ...FILM_MOUNT_WALK,
+    get keyframes(): IAutoMovieMotion["keyframes"] {
+      ++reads;
+      return FILM_MOUNT_WALK.keyframes;
+    },
+  };
+  const nodes: IAutoMovieSceneNode[] = ["carrier", "one", "two", "three"].map(
+    (id: string, index: number): IAutoMovieSceneNode => ({
+      id, model: id, motion: motion.id, pose: null,
+      transform: { ...IDENTITY_TRANSFORM, scale: { x: index + 1, y: 1, z: 1 } },
+    }),
+  );
+  const scene: IAutoMovieResolveBeatProps["scene"] = {
+    id: "studio", name: null, nodes, cameras: [], lights: [],
+  };
+  const coupled: IAutoMovieCoupleObjects.IResult = AutoMovieEngineCoupling.coupleObjects({
+    scene, duration: 2, attachments: [],
+    mounts: nodes.slice(1).map(
+      ({ id }: IAutoMovieSceneNode): IAutoMovieStagedSet.IMount => mount(id, "carrier"),
+    ),
+    motions: { carrier: motion },
+    skeleton: () => rig,
+  });
+  assert.deepEqual(coupled.violations, []);
+  for (const { id } of nodes.slice(1))
+    point(marker(coupled.clips, id, 2), [2.75, 1.4, 0]);
+  const parentReads: number = reads;
+  reads = 0;
+  const snapshot: IAutoMovieBeatEndState = AutoMovieEngineBeat.resolveBeatSnapshot({
+    beat: "walk", scene, motions: [motion],
+    shot: {
+      id: "shot", name: null, scene: scene.id, camera: "camera",
+      cameraMotion: null, performances: [], objectMotions: [], duration: 2,
+    },
+  }, 1);
+  snapshot.actors.forEach((actor: IAutoMovieBeatEndActorState, index: number): void => {
+    assert.ok(nclose(actor.transform.translation.x, index + 1));
+    assert.ok(nclose(actor.rootVelocity!.x, index + 1));
+  });
+  assert.deepEqual({ parentReads, beatReads: reads }, { parentReads: 1, beatReads: 2 });
+});
 
 describe("AutoMovieEngineCoupling.compileAttach", (): void => {
   /**
@@ -619,10 +666,10 @@ describe("AutoMovieEngineCoupling.coupleObjects", (): void => {
       });
       assert.ok(
         !out.success &&
-          out.violations.some((v: IAutoMovieConstraintViolation): boolean =>
+          out.errors.some((v: IAutoMovieConstraintViolation): boolean =>
             v.path.includes(field),
           ),
-        JSON.stringify(out.success ? [] : out.violations),
+        JSON.stringify(out.success ? [] : out.errors),
       );
     }
     rejects({ parent: "absent" }, "parent");

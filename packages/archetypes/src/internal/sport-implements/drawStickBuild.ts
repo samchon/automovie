@@ -1,8 +1,12 @@
 import "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeStick } from "../../sport/AutoMovieArchetypeStick";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IStickBuildDrawResult } from "./IStickBuildDrawResult";
 import { STICK_BUILD_BANDS } from "./STICK_BUILD_BANDS";
 import { STICK_BUILD_NAMES } from "./STICK_BUILD_NAMES";
@@ -15,11 +19,21 @@ export function drawStickBuild<Id extends AutoMovieArchetypeStick.Affordance>(
   kind: AutoMovieArchetypeStick.Kind,
   params: Readonly<Omit<AutoMovieArchetypeStick.IParams, "kind">>,
   seed: number | undefined,
-): IStickBuildDrawResult<Id> {
+): AutoMovieArchetype.IAdmission<IStickBuildDrawResult<Id>> {
+  if (!Object.hasOwn(STICK_BUILD_BANDS, kind))
+    return refuseArchetypeVariant("stick", "kind", kind, STICK_BUILD_BANDS);
+  const errors: IAutoMovieArchetypeError[] = [];
   const drawStickBuild: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStick.Dimension> =
-    new AutoMovieArchetypeDrawSession("stick", STICK_BUILD_UNITS, seed, params);
+    new AutoMovieArchetypeDrawSession(
+      "stick",
+      STICK_BUILD_UNITS,
+      seed,
+      params,
+      errors,
+    );
   const d: Partial<Record<AutoMovieArchetypeStick.Dimension, number>> =
     drawStickBuild.dimensions(STICK_BUILD_BANDS[kind], STICK_BUILD_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     Id,
     AutoMovieArchetypeStick.Dimension
@@ -30,5 +44,5 @@ export function drawStickBuild<Id extends AutoMovieArchetypeStick.Affordance>(
     name: STICK_BUILD_NAMES[kind],
     draw: drawStickBuild,
   });
-  return { builder, d };
+  return { success: true, value: { builder, d } };
 }

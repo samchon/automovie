@@ -1,10 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeValve } from "../../architecture/AutoMovieArchetypeValve";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IValveModel } from "./IValveModel";
 import { VALVE_BANDS } from "./VALVE_BANDS";
 import { VALVE_ESTIMATES as ESTIMATES } from "./VALVE_ESTIMATES";
@@ -28,22 +30,24 @@ import { VALVE_UNITS } from "./VALVE_UNITS";
  *   dimension left free inside its band; absent, the first model and the
  *   middle of each band.
  * @returns The valve.
- * @throws {AutoMovieArchetypeRefusal} For a model the sheet does not list, or a
+ * @throws {IAutoMovieArchetypeError} For a model the sheet does not list, or a
  *   fixed dimension outside its band.
  */
 export function createValve(
   params: AutoMovieArchetypeValve.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeValve.Affordance,
   AutoMovieArchetypeValve.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeValve.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeValve.Dimension>(
       "valve",
       VALVE_UNITS,
       seed,
       params,
+      errors,
     );
   const model: IValveModel = draw.model<AutoMovieArchetypeValve.Model>(
     "model",
@@ -56,6 +60,7 @@ export function createValve(
     height: model.figures.height!,
     wheel: model.figures.wheel!,
   };
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeValve.Affordance,
     AutoMovieArchetypeValve.Dimension
@@ -129,5 +134,5 @@ export function createValve(
     grip: "power",
     radius,
   });
-  return builder.build(d.mass, { rests: "steel" });
+  return { success: true, value: builder.build(d.mass, { rests: "steel" }) };
 }

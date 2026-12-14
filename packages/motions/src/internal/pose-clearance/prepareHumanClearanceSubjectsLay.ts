@@ -11,8 +11,8 @@ import {
 import type {
   IHumanClearanceSubjectReader,
 } from "./IHumanClearanceSubjectReader";
-import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
 import { prepareHumanClearanceSubjectsEntity } from "./prepareHumanClearanceSubjectsEntity";
+import { prepareHumanClearanceSubjectsEntityMissing as missing } from "./prepareHumanClearanceSubjectsEntityMissing";
 import {
   prepareHumanClearanceSubjectsObstacles,
 } from "./prepareHumanClearanceSubjectsObstacles";
@@ -31,21 +31,35 @@ export function prepareHumanClearanceSubjectsLay(
     IAutoMovieMotionHumanClearance.ISubject,
     IAutoMovieMotionHumanClearanceOwn
   >,
-): () => IHumanClearanceSubjectReader {
-  return prepareFirstHumanBinding((): IHumanClearanceSubjectReader => {
-    if (subject.type !== "obstacles")
-      return prepareHumanClearanceSubjectsEntity(
-        context,
-        subject.type === "entity" ? subject.entity : subject.subject,
-      );
-    const obstacles: IHumanClearanceObstacleReader =
-      prepareHumanClearanceSubjectsObstacles(context.obstacles());
+): IHumanClearanceSubjectReader {
+  if (subject.type === "obstacles") {
+    const obstacles: () => IHumanClearanceObstacleReader = prepareFirstHumanBinding(
+      (): IHumanClearanceObstacleReader =>
+        prepareHumanClearanceSubjectsObstacles(context.obstacles()),
+    );
     return {
-      profile: obstacles.profile,
-      read: (t: number): IHumanClearanceSubjectsLaid => ({
-        clear: [],
-        external: obstacles.read(t),
+      get profile(): IHumanClearanceObstacleReader["profile"] {
+        return obstacles().profile;
+      },
+      read: (t: number): ReturnType<IHumanClearanceSubjectReader["read"]> => ({
+        success: true,
+        value: { clear: [], external: obstacles().read(t) },
       }),
     };
-  });
+  }
+  const id: string = subject.type === "entity"
+    ? subject.entity
+    : subject.subject;
+  let bound: IHumanClearanceSubjectReader | undefined;
+  return {
+    get profile(): IHumanClearanceSubjectReader["profile"] {
+      return bound?.profile;
+    },
+    read(t: number): ReturnType<IHumanClearanceSubjectReader["read"]> {
+      bound ??= prepareHumanClearanceSubjectsEntity(context, id);
+      return bound === undefined
+        ? missing(id, context.subject, t)
+        : bound.read(t);
+    },
+  };
 }

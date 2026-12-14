@@ -1,14 +1,15 @@
 import type {
   IAutoMovieMotionGround,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { footholdFind } from "../internal/motion-foothold/footholdFind";
 import { footholdPrepareSlide } from "../internal/motion-foothold/footholdPrepareSlide";
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
 import { AutoMovieEnginePhysicalProp } from "../physics/AutoMovieEnginePhysicalProp";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 /**
  * Admit a sole against a terrain patch and prepare its slip.
@@ -82,7 +83,11 @@ export namespace AutoMovieEngineMotionFoothold {
     /** Its velocity then, metres per second, along the ground. */
     velocity: IAutoMovieVector3;
 
-    /** Seconds until it is lifted or caught, positive. */
+    /**
+     * Seconds until it is lifted or caught, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     duration: number;
   }
 
@@ -115,10 +120,8 @@ export namespace AutoMovieEngineMotionFoothold {
    */
   export function find(
     props: IProps,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IFoothold>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return footholdFind(props);
+  ): IAutoMovieResult<IFoothold, IAutoMovieEngineKernelError<RefusalKind>, null> {
+    return admitKernelResult(footholdFind(props));
   }
 
   /**
@@ -135,11 +138,11 @@ export namespace AutoMovieEngineMotionFoothold {
    */
   export function prepareSlide(
     props: ISlide,
-  ):
-    | IAutoMovieMotionPreparationSuccess<(t: number) => IAutoMovieVector3>
-    | IAutoMovieEngineRefusal<
-        AutoMovieEnginePhysicalProp.RefusalKind | "duration"
-      > {
-    return footholdPrepareSlide(props);
+  ): IAutoMovieResult<
+    (t: number) => IAutoMovieVector3,
+    IAutoMovieEngineKernelError<AutoMovieEnginePhysicalProp.RefusalKind | "duration">,
+    null
+  > {
+    return admitKernelResult(footholdPrepareSlide(props));
   }
 }

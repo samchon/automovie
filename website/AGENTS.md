@@ -29,7 +29,7 @@ Import packages only by their roots; `build/imports.ts` refuses subpaths and sou
 
 ## Verify
 
-Verify on the production build, because the dev server compiles the packages for minutes and serves what the export does not. Root `pnpm test:unit` skips `website/src/`; run each script from `website/` or with `pnpm --filter @automovie/website <script>`:
+Verify on the production build, because the dev server compiles the packages for minutes and serves what the export does not. Root `pnpm test:unit` and `pnpm test:types:watch` exclude `website/`; run each script from `website/` or with `pnpm --filter @automovie/website <script>`:
 
 1. `test`, for `website/src/**/*.test.ts` unit suites
 2. `typecheck`

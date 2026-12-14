@@ -1,11 +1,13 @@
 import type {
   AutoMovieHumanSex,
+  IAutoMovieGeometryError,
   IAutoMovieHumanHeadComposer,
   IAutoMovieHumanHeadInputs,
   IAutoMovieHumanHeadLane,
   IAutoMovieHumanHermiteCurve,
   IAutoMovieHumanNeckSource,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -35,19 +37,23 @@ export function humanHeadLaneCreate(
   sex: AutoMovieHumanSex,
   neck: IAutoMovieHumanNeckSource.IOutput,
   prepared?: IAutoMovieHumanHeadLane.IPrepared,
-): IAutoMovieHumanHeadLane.IOutput {
-  const canonical: IAutoMovieHumanHeadLane.IPrepared =
-    prepared ?? humanHeadLanePrepare(inputs, sex, neck);
-  const composed: IAutoMovieHumanHeadComposer.IOutput =
-    humanHeadComposerCompose(
-      canonical.source.closed().tape.plan,
-      inputs.head.earPair,
-      neck.bottom[1],
-      canonical.places,
-      canonical.source,
-      canonical.originals(),
-    );
-  return {
+): IAutoMovieResult<IAutoMovieHumanHeadLane.IOutput, IAutoMovieGeometryError, null> {
+  const admitted: ReturnType<typeof humanHeadLanePrepare> = prepared === undefined
+    ? humanHeadLanePrepare(inputs, sex, neck)
+    : { success: true, value: prepared };
+  if (!admitted.success) return admitted;
+  const canonical = admitted.value;
+  const composition = humanHeadComposerCompose(
+    canonical.source.closed().tape.plan,
+    inputs.head.earPair,
+    neck.bottom[1],
+    canonical.places,
+    canonical.source,
+    canonical.originals(),
+  );
+  if (!composition.success) return composition;
+  const composed = composition.value;
+  const value: IAutoMovieHumanHeadLane.IOutput = {
     root: humanHeadTreeOf(composed).root,
     source: composed,
     face: canonical.face,
@@ -60,6 +66,7 @@ export function humanHeadLaneCreate(
     stature: canonical.stature,
     skeleton: canonical.skeleton,
   };
+  return { success: true, value };
 }
 
 /**

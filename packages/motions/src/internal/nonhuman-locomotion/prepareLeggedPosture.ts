@@ -19,6 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import { ORIGIN } from "../reference-frames/ORIGIN";
+import type { ILeggedPosePreparation } from "./ILeggedPosePreparation";
 import type { IPostureFoot } from "./IPostureFoot";
 import type { IPostureFootKey } from "./IPostureFootKey";
 import type { IPostureLimbReader } from "./IPostureLimbReader";
@@ -38,7 +39,7 @@ export function prepareLeggedPosture<
   Link extends string,
 >(
   props: IAutoMovieMotionLegged.IPose<Gait, Effector, Link>,
-): IAutoMovieMotionLegged.IPoseResult<Link> {
+): ILeggedPosePreparation<Link> {
   const { entity, keys, ground } = props;
   if (keys.length < 2)
     return refuseLeggedPosture("keys", keys.length, "Give at least two posture keys.");
@@ -281,8 +282,13 @@ export function prepareLeggedPosture<
   }
   const rotationCurve = AutoMovieEngineMotionKeyCurve.prepareRotation(rootKeys);
   const levelCurve = AutoMovieEngineMotionKeyCurve.prepare(levelKeys);
-  if (!rotationCurve.success || !levelCurve.success)
-    return refuseLeggedPosture("keys", keys, "Give posture keys on a valid film clock.");
+  if (!rotationCurve.success || !levelCurve.success) {
+    const fix = "Give posture keys on a valid film clock.";
+    return refuseLeggedPosture("keys", keys, fix, fix, null, [
+      ...(rotationCurve.success ? [] : rotationCurve.errors),
+      ...(levelCurve.success ? [] : levelCurve.errors),
+    ]);
+  }
   const rotationAt: (t: number) => IAutoMovieQuaternion = rotationCurve.value.at;
   const levelAt: (t: number) => number = levelCurve.value.at;
 
@@ -320,8 +326,17 @@ export function prepareLeggedPosture<
         value: key.pose.links[link] ?? ORIGIN.rotation,
       }),
     ));
-    if (!curve.success)
-      return refuseLeggedPosture("keys.turns", link, "Give turns that a rotation curve can read.");
+    if (!curve.success) {
+      const fix = "Give turns that a rotation curve can read.";
+      return refuseLeggedPosture(
+        "keys.turns",
+        link,
+        fix,
+        fix,
+        null,
+        curve.errors,
+      );
+    }
     linkReaders.push({ link, rotation: curve.value.at });
   }
   const start: number = keys[0]!.time;
@@ -352,6 +367,9 @@ export function prepareLeggedPosture<
     for (const read of readers) read.place(t, frames[read.parent]!, links);
     return value;
   }
+  function rootOnly(t: number): IAutoMovieRigidTransform {
+    return rootAt(rotationAt(t), levelAt(t));
+  }
   return {
     success: true,
     value: {
@@ -359,6 +377,7 @@ export function prepareLeggedPosture<
       start,
       end,
       pose,
+      root: rootOnly,
       rate: (): null => null,
       cycles: [],
       instants: keys.map(

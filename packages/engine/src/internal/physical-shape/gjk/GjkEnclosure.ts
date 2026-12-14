@@ -33,6 +33,67 @@ export class GjkEnclosure {
     return this.rounded(value, readGjkProductError(a, b, value));
   }
 
+  public addLower(a: number, b: number): number {
+    if (a === 0) return b;
+    if (b === 0) return a;
+    const value: number = a + b;
+    if (Number.isNaN(value)) return -Infinity;
+    if (!Number.isFinite(value)) return readGjkAdjacentDouble(value, false);
+    return readGjkSumError(a, b, value) >= 0
+      ? value
+      : readGjkAdjacentDouble(value, false);
+  }
+
+  public addUpper(a: number, b: number): number {
+    if (a === 0) return b;
+    if (b === 0) return a;
+    const value: number = a + b;
+    if (Number.isNaN(value)) return Infinity;
+    if (!Number.isFinite(value)) return readGjkAdjacentDouble(value, true);
+    return readGjkSumError(a, b, value) <= 0
+      ? value
+      : readGjkAdjacentDouble(value, true);
+  }
+
+  public divideLower(numerator: number, positive: number): number {
+    if (numerator === 0) return 0;
+    if (!(positive > 0) || !Number.isFinite(positive)) return -Infinity;
+    if (positive === 1) return numerator;
+    const value: number = numerator / positive;
+    if (Number.isNaN(value)) return -Infinity;
+    if (!Number.isFinite(value)) return readGjkAdjacentDouble(value, false);
+    return productGjkUpper(value, positive, value * positive) <= numerator
+      ? value
+      : readGjkAdjacentDouble(value, false);
+  }
+
+  public normUpperExact(x: number, y: number, z: number): number {
+    const ax: number = Math.abs(x);
+    const ay: number = Math.abs(y);
+    const az: number = Math.abs(z);
+    const largest: number = Math.max(ax, ay, az);
+    if (!Number.isFinite(largest) || largest === 0) return largest;
+    if (largest < 2 ** -450 || largest > 2 ** 450)
+      return this.normUpper([
+        [x, x],
+        [y, y],
+        [z, z],
+      ]);
+    const squared: number = sumGjkUpper(
+      sumGjkUpper(
+        productGjkUpper(ax, ax, ax * ax),
+        productGjkUpper(ay, ay, ay * ay),
+      ),
+      productGjkUpper(az, az, az * az),
+    );
+    let length: number = Math.sqrt(squared);
+    if (!(productLower(length, length) >= squared)) {
+      length = readGjkAdjacentDouble(length, true);
+      if (!(productLower(length, length) >= squared)) return Infinity;
+    }
+    return length;
+  }
+
   public add(a: IGjkInterval, b: IGjkInterval): IGjkInterval {
     if (isGjkZeroInterval(a)) return b;
     if (isGjkZeroInterval(b)) return a;
@@ -119,9 +180,9 @@ export class GjkEnclosure {
     );
     let length: number = Math.sqrt(squared);
     // Verify the square root even on implementations that approximate it.
-    if (!(this.product(length, length)[0] >= squared)) {
+    if (!(productLower(length, length) >= squared)) {
       length = readGjkAdjacentDouble(length, true);
-      if (!(this.product(length, length)[0] >= squared)) return Infinity;
+      if (!(productLower(length, length) >= squared)) return Infinity;
     }
     return productGjkUpper(length, scale, length * scale);
   }
@@ -130,12 +191,17 @@ export class GjkEnclosure {
     return [this.add(a[0], b[0]), this.add(a[1], b[1]), this.add(a[2], b[2])];
   }
 
+  private sub(a: IGjkInterval, b: IGjkInterval): IGjkInterval {
+    if (isGjkZeroInterval(b)) return a;
+    if (isGjkZeroInterval(a)) return negateGjkInterval(b);
+    const low: IGjkInterval = this.sum(a[0], -b[1]);
+    return a[0] === a[1] && b[0] === b[1]
+      ? low
+      : [low[0], this.sum(a[1], -b[0])[1]];
+  }
+
   public difference(a: IGjkEnclosedVector, b: IGjkEnclosedVector): IGjkEnclosedVector {
-    return [
-      this.add(a[0], negateGjkInterval(b[0])),
-      this.add(a[1], negateGjkInterval(b[1])),
-      this.add(a[2], negateGjkInterval(b[2])),
-    ];
+    return [this.sub(a[0], b[0]), this.sub(a[1], b[1]), this.sub(a[2], b[2])];
   }
 
   public scale(a: IGjkEnclosedVector, factor: IGjkInterval): IGjkEnclosedVector {
@@ -175,4 +241,13 @@ const UNBOUNDED: IGjkInterval = [-Infinity, Infinity];
 
 function maxMagnitude(interval: IGjkInterval): number {
   return Math.max(Math.abs(interval[0]), Math.abs(interval[1]));
+}
+
+function productLower(a: number, b: number): number {
+  if (a === 0 || b === 0) return 0;
+  if (a === 1 || b === 1 || a === -1 || b === -1) return a * b;
+  const value: number = a * b;
+  return readGjkProductError(a, b, value) >= 0
+    ? value
+    : readGjkAdjacentDouble(value, false);
 }

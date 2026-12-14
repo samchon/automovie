@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
   IAutoMovieMotionTrajectory,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 /*
@@ -17,6 +18,10 @@ export interface IVehicleRide<Link extends string> {
     state: IAutoMovieMotionTrajectory.IState,
     t: number,
   ): IAutoMovieMotionPose<Link>;
+  root?(
+    state: IAutoMovieMotionTrajectory.IState,
+    t: number,
+  ): IAutoMovieRigidTransform;
   cycles: IAutoMovieMotionCycle[];
   instants: IAutoMovieMotionEntityPlan.IInstant[];
   /** Whether the root is the trajectory's own placement, so its rate is closed. */

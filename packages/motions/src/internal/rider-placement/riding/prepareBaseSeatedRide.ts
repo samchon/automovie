@@ -1,13 +1,18 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRide,
+  IAutoMovieResolvedBones,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
-import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
+import { readHumanActionPlan } from "../../action-preparation/readHumanActionPlan";
 import { humanRideRide } from "./humanRideRide";
 
 /**
@@ -16,13 +21,59 @@ import { humanRideRide } from "./humanRideRide";
 export function prepareBaseSeatedRide(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanRide.IParams,
-): IAutoMovieMotionHumanBase.IPreparedSeatedRide {
-  const motion: IHumanPlan = planHumanAction(
-    humanRideRide.plan({ ...context, params: props }),
+): IAutoMovieResult<IAutoMovieMotionHumanBase.IPreparedSeatedRide, IAutoMovieMotionError, IAutoMovieMotionHumanBase.IPreparedSeatedRide | null> {
+  // A displayed seated entry can already be baked to joint angles. Start
+  // an acquisition at its displayed ankle and knee, without claiming a
+  // pre-existing plant on a pedal.
+  if (props.placeFeet === true && (
+    (props.feet?.left !== undefined && context.entry.posture.limbs.leftLeg === undefined) ||
+    (props.feet?.right !== undefined && context.entry.posture.limbs.rightLeg === undefined)
+  )) {
+    const { entry } = context;
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
+      ...entry.posture.limbs,
+    };
+    const poses: IAutoMovieResolvedBones = context.body.poseResolution.resolveMap(
+      entry.pose,
+    );
+    for (const side of ["left", "right"] as const) {
+      if (props.feet?.[side] === undefined) continue;
+      const foot: typeof entry.feet[typeof side] = entry.feet[side];
+      limbs[`${side}Leg`] ??= {
+        point: foot.ankle,
+        rotation: foot.rotation,
+        bend: poses[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
+      };
+    }
+    context = { ...context, entry: { ...entry, posture: { ...entry.posture, limbs } } };
+  }
+  const planned: ReturnType<typeof humanRideRide.plan> = humanRideRide.plan({
+    ...context,
+    params: props,
+  });
+  let ride: NonNullable<typeof planned.value>;
+  if (planned.success) ride = planned.value;
+  else {
+    if (planned.value === null) return { ...planned, value: null };
+    ride = planned.value;
+  }
+  const placed: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(
+    ride,
     context,
   );
-  return {
-    phases: AutoMovieMotionHumanPhases.sequence<"riding">(context, {
+  const errors: IAutoMovieMotionError[] = [
+    ...(planned.success ? [] : planned.errors),
+    ...(placed.success ? [] : placed.errors),
+  ];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(planned.warnings ?? []),
+    ...(placed.warnings ?? []),
+  ];
+  const motion: IHumanPlan | null = placed.value;
+  if (motion === null) return { success: false, value: null, errors, warnings };
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"riding">> = AutoMovieMotionHumanPhases.sequenceResult(
+    context,
+    {
       phases: [
         {
           name: "riding",
@@ -30,7 +81,22 @@ export function prepareBaseSeatedRide(
           event: false,
         },
       ],
-    }),
+    },
+  );
+  warnings.push(...(timed.warnings ?? []));
+  const findings: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> =
+    warnings.length === 0 ? {} : { warnings };
+  if (!timed.success)
+    return {
+      ...timed,
+      errors: [...errors, ...timed.errors],
+      ...findings,
+    };
+  const value: IAutoMovieMotionHumanBase.IPreparedSeatedRide = {
+    phases: timed.value,
     base: prepareHumanPlan(motion),
   };
+  return planned.success && placed.success
+    ? { success: true, value, ...findings }
+    : { success: false, value, errors, ...findings };
 }

@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMotionFrameSample,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionTrajectory,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -11,10 +11,11 @@ import { AutoMovieEngineQuaternion as Q } from "../../math/AutoMovieEngineQuater
 import { AutoMovieEngineVector3 as V } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineEnvelope as Envelope } from "../../motion/AutoMovieEngineEnvelope";
 import type { AutoMovieEngineMotionRotorcraft as Rotorcraft } from "../../motion/AutoMovieEngineMotionRotorcraft";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import { prepareMinimumJerk } from "../keyframes/motion-sampling/prepareMinimumJerk";
 import type { IPreparedCubic as IBakeMotionPathPreparedCubic } from "../motion-path/bake-motion-path/IPreparedCubic";
 import { prepareCubic as bakeMotionPathPrepareCubic } from "../motion-path/bake-motion-path/prepareCubic";
 import type { IPathCubic as ICatmullRomSegmentPathCubic } from "../motion-path/catmull-rom-segment/IPathCubic";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import type { IRotorcraftAutorotationSpan } from "./IRotorcraftAutorotationSpan";
 import { ROTORCRAFT_AUTOROTATION_LABELS } from "./ROTORCRAFT_AUTOROTATION_LABELS";
@@ -23,8 +24,8 @@ import { ROTORCRAFT_AUTOROTATION_LABELS } from "./ROTORCRAFT_AUTOROTATION_LABELS
 export function prepareRotorcraftAutorotation(
   props: Rotorcraft.IAutorotation,
 ):
-  | IAutoMovieMotionPreparationSuccess<Rotorcraft.IPlan>
-  | IAutoMovieEngineRefusal<Rotorcraft.RefusalKind> {
+  | IAutoMovieResult.ISuccess<Rotorcraft.IPlan, never>
+  | IKernelRefusal<Rotorcraft.RefusalKind> {
   const [flare, cushion, touchdown] = props.keys;
   const start: number = props.time;
   const end: number = touchdown.time;
@@ -74,7 +75,7 @@ export function prepareRotorcraftAutorotation(
     Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   const rotationAt = (pitch: number): IAutoMovieQuaternion =>
     Q.multiply(heading, localPitch(pitch));
-  const smooth: (u: number) => number = Envelope.prepareSmoother();
+  const smooth: (u: number) => number = prepareMinimumJerk().share;
   const degrees: number = (props.spin === "clockwise" ? -180 : 180) / Math.PI;
   const keys: Rotorcraft.IAutorotationKey[] = [
     props,

@@ -2,9 +2,7 @@ import type {
   IAutoMovieMotionHumanCarriedCouplingPose,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The bearer of a role, refused when it is not given.
@@ -14,7 +12,8 @@ export function given(
   role: string,
 ): IAutoMovieMotionHumanCarriedCouplingPose.IBearer {
   if (found === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
+      structural: true,
       kind: "participant",
       axis: "partner",
       value: role,

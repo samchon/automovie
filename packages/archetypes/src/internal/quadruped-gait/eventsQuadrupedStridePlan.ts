@@ -1,7 +1,7 @@
-import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import type { IQuadrupedStridePlanEvent } from "./IQuadrupedStridePlanEvent";
 import type { IQuadrupedStridePlanPlan } from "./IQuadrupedStridePlanPlan";
 import type { IQuadrupedStridePlanStride } from "./IQuadrupedStridePlanStride";
+import { QUADRUPED_LEADED_GAITS } from "./QUADRUPED_LEADED_GAITS";
 import { QUADRUPED_STRIDE_PLAN_LIMBS } from "./QUADRUPED_STRIDE_PLAN_LIMBS";
 
 /**
@@ -40,7 +40,7 @@ export function eventsQuadrupedStridePlan(
       });
     else if (
       was.lead !== will.lead &&
-      AutoMovieArchetypeQuadrupedGait.LEADED.includes(will.gait)
+      QUADRUPED_LEADED_GAITS.includes(will.gait)
     )
       result.push({
         time: plan.secondsAt(plan.landing("leftFore", n)),

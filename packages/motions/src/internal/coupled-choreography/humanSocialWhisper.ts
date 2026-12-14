@@ -1,14 +1,13 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLexiconParams,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 
 /*
  * Things two people do together or to each other in company, as rows of shipped
- * actions and as mutual records over them (`AutoMovieMotionHumanChain.mutual`). Register the
+ * actions and as mutual records over them (`AutoMovieMotionHumanChain.together`). Register the
  * rows a film uses.
  */
 /**
@@ -19,7 +18,7 @@ export function humanSocialWhisper(
   context: IAutoMovieMotionHumanActionContext<
     IAutoMovieMotionHumanLexiconParams["social"]["whisper"]
   >,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanTouch.kiss> {
   return AutoMovieMotionHumanTouch.kiss({
     ...context,
     params: { ...context.params, region: "earLeft", hold: 2 },

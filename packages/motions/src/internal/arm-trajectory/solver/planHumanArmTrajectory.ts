@@ -1,13 +1,12 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanArmTrajectory,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import type { IHolds as IHumanArmSeedHolds } from "../clearance/human-arm-seed/IHolds";
-import { prepareHolds as humanArmSeedPrepareHolds } from "../clearance/human-arm-seed/prepareHolds";
-import { prepareSeed as humanArmSeedPrepareSeed } from "../clearance/human-arm-seed/prepareSeed";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../human-arm-trajectory-model/prepareRanged";
@@ -18,8 +17,6 @@ import type { ISolved as IHumanArmTrajectorySolved } from "../human-arm-trajecto
 import { prepareHumanArmHermite } from "../kinematics/prepareHumanArmHermite";
 import { mirrorHumanArmTrajectory } from "../mirrorHumanArmTrajectory";
 import { prepareHumanArmTrajectoryContext } from "../prepareHumanArmTrajectoryContext";
-import { readHumanArmFrameGrid } from "../readHumanArmFrameGrid";
-import { HumanArmTrajectoryPaced } from "../timing/HumanArmTrajectoryPaced";
 import type { IHumanArmTrajectoryKnotRates } from "../timing/IHumanArmTrajectoryKnotRates";
 import type { IHumanArmTrajectoryStretchContext } from "../timing/IHumanArmTrajectoryStretchContext";
 import type { IHumanArmTrajectoryStretchGrid } from "../timing/IHumanArmTrajectoryStretchGrid";
@@ -29,16 +26,13 @@ import type { IHumanArmTrajectoryTransports } from "../timing/IHumanArmTrajector
 import type { IReadHumanArmTrajectoryStretch } from "../timing/IReadHumanArmTrajectoryStretch";
 import { closeHumanArmPaceDuration } from "../timing/closeHumanArmPaceDuration";
 import { isHumanArmTrajectoryStretchAdmitted } from "../timing/isHumanArmTrajectoryStretchAdmitted";
-import { optimiseHumanArmTrajectoryStretch } from "../timing/optimiseHumanArmTrajectoryStretch";
 import { placeHumanArmTrajectoryKnots } from "../timing/placeHumanArmTrajectoryKnots";
 import { prepareBoundedHumanArmKnotRates } from "../timing/prepareBoundedHumanArmKnotRates";
+import { prepareHumanArmContinuousDuration } from "../timing/prepareHumanArmContinuousDuration";
 import { prepareHumanArmTrajectoryTransports } from "../timing/prepareHumanArmTrajectoryTransports";
-import { prepareKnottedHumanArmTrajectoryContext } from "../timing/prepareKnottedHumanArmTrajectoryContext";
 import { prepareSnapHumanArmTrajectory } from "../timing/prepareSnapHumanArmTrajectory";
 import { readHumanArmTrajectoryStretchPlayback } from "../timing/readHumanArmTrajectoryStretchPlayback";
-import { readHumanArmTrajectoryStretchRefusal } from "../timing/readHumanArmTrajectoryStretchRefusal";
 import type { IAdmittedHumanArmTrajectory } from "./IAdmittedHumanArmTrajectory";
-import type { IHumanArmLaidTrajectoryRead } from "./IHumanArmLaidTrajectoryRead";
 import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
 import { isHumanArmMirrorLeftFirst } from "./isHumanArmMirrorLeftFirst";
 import { prepareHumanArmPrescribed } from "./prepareHumanArmPrescribed";
@@ -46,19 +40,15 @@ import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEv
 import { prepareHumanArmTrajectorySolved } from "./prepareHumanArmTrajectorySolved";
 import { prepareKeyedHumanArmTransports } from "./prepareKeyedHumanArmTransports";
 import { prepareReadHumanArmTrajectoryAdmission } from "./prepareReadHumanArmTrajectoryAdmission";
-import { prepareTraceHumanArmWaypoints } from "./prepareTraceHumanArmWaypoints";
 import { prepareTrackHumanArmHolds } from "./prepareTrackHumanArmHolds";
+import { prepareUnseededHumanArmTrajectory } from "./prepareUnseededHumanArmTrajectory";
 import { readHumanArmRestInside } from "./readHumanArmRestInside";
 import { repairHumanArmTrajectory } from "./repairHumanArmTrajectory";
 
 /**
- * The work of `HumanArmTrajectory.solve`: one solve per span. A refused
- * trajectory's hold whose hand pose its law prescribes is first tracked frame by
- * frame on the swivel, the arm's one freedom there (Tolani, Goswami and Badler
- * 2000, section 3.2). An earlier solution admitted as it stands is the plan.
- * Otherwise the transports the laid trajectory still fails are keyed in closed
- * form, whether or not an earlier solution was given; only where that fails
- * are the hold poses solved before optimising the trajectory between them.
+ * Admit, retime or repair a laid path. With no laid path, fit the constrained
+ * stations before laying the free intervals. Only the neighbourhood of a
+ * placement failure can reach the trajectory optimiser.
  * It records in `told` whether it reads the mirror image, so `solve` can tell a
  * refusal in the author's names.
  * Parameter read: The problem on given waypoints' seconds.
@@ -67,9 +57,7 @@ import { repairHumanArmTrajectory } from "./repairHumanArmTrajectory";
  * Parameter warm: An earlier solution of this action on this span's seconds.
  * Parameter stretches: Whether the span is its law's own, lengthened by a replan.
  * Parameter told: Set when the problem is solved in its mirror image.
- * Returns: Each arm's trajectory, in the problem's order, and the solution.
- * When no trajectory meets the constraints at its knots
- * and on the frame grid.
+ * Returns: Each arm's admitted trajectory, or the first terminal finding.
  */
 export function planHumanArmTrajectory(
   read: (times: readonly number[]) => IHumanArmTrajectoryProblem,
@@ -78,28 +66,43 @@ export function planHumanArmTrajectory(
   warm: IAutoMovieMotionHumanArmTrajectory.IState | undefined,
   stretches: boolean,
   told: IHumanArmTrajectoryMirrorTold,
-): IHumanArmTrajectorySolved {
-  // The frame grid over the span, the instants the played trajectory is
-  // admitted at: the trajectory's own where one was read. The knots are
-  // instants of that grid, the nearest to the caller's, so a stretch
-  // refined to the end is bounded at exactly the instants it is read at.
+): IAutoMovieResult<IHumanArmTrajectorySolved, IAutoMovieMotionError, null> {
+  let warnings: readonly IAutoMovieMotionError[] | undefined;
+  function solved(value: IHumanArmTrajectorySolved): IAutoMovieResult.ISuccess<IHumanArmTrajectorySolved, IAutoMovieMotionError> {
+    return warnings === undefined
+      ? { success: true, value }
+      : { success: true, value, warnings };
+  }
+  function refused(error: IAutoMovieMotionError): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+    return {
+      success: false,
+      value: null,
+      errors: [error],
+      ...(warnings === undefined ? {} : { warnings }),
+    };
+  }
+  // Reuse the geometric stations of the laid path. Where a laid path is
+  // unavailable, allow a refinement between each pair of authored knots.
   const grid: readonly number[] =
     trajectory?.read.context.times ??
-    readHumanArmFrameGrid(times[0]!, times[times.length - 1]!);
-  const snap = prepareSnapHumanArmTrajectory(grid);
-  const snapped: number[] = snap(times);
-  const first: IHumanArmTrajectoryProblem = read(
-    snapped.map((g: number): number => grid[g]!),
-  );
-  const flip: boolean = isHumanArmMirrorLeftFirst(first);
+    times.flatMap((time: number, index: number): number[] => {
+      const next: number | undefined = times[index + 1];
+      if (next === undefined) return [time];
+      const middle: number = time + (next - time) / 2;
+      return middle > time && middle < next ? [time, middle] : [time];
+    });
+  const authored: IHumanArmTrajectoryProblem = trajectory?.read.problem ?? read(grid);
+  const flip: boolean = trajectory === undefined
+    ? isHumanArmMirrorLeftFirst(authored)
+    : trajectory.read.mirrored === true;
   told.flip = flip;
   const reading: IReadHumanArmTrajectoryStretch = flip
     ? (t: readonly number[]): IHumanArmTrajectoryProblem =>
         mirrorHumanArmTrajectory(read(t))
     : read;
-  const problem: IHumanArmTrajectoryProblem = flip
-    ? mirrorHumanArmTrajectory(first)
-    : first;
+  const problem: IHumanArmTrajectoryProblem = trajectory === undefined && flip
+    ? mirrorHumanArmTrajectory(authored)
+    : authored;
   const contextOf: IHumanArmTrajectoryStretchContext =
     trajectory?.read.of ??
     prepareHumanArmTrajectoryContext(
@@ -108,108 +111,233 @@ export function planHumanArmTrajectory(
         (arm: IHumanArmTrajectoryArm): AutoMovieHumanSide => arm.side,
       ),
     );
-  const fine: IHumanArmTrajectoryModelContext = trajectory?.read.context ?? contextOf(reading(grid));
+  const context: IHumanArmTrajectoryModelContext = trajectory?.read.context ?? contextOf(problem);
+  // The span's first instant is fixed: the arm the trajectory leaves from, as
+  // the action is entered, which no solve moves. A rest inside a body is
+  // refused at once, naming the instant: no path leaves it clear.
+  const inside: IAutoMovieMotionError | undefined = readHumanArmRestInside(
+    context,
+    problem,
+  );
+  if (inside !== undefined) return refused(inside);
+  // An earlier trajectory can suggest the constrained poses where no lay
+  // exists, even if the changed sites prevent using that trajectory directly.
+  const warmCurves: readonly ReturnType<typeof prepareHumanArmHermite>[] | undefined =
+    warm !== undefined && warm.x.length === problem.arms.length
+      ? warm.x.map((arm) => prepareHumanArmHermite(warm.times, arm))
+      : undefined;
+  if (trajectory === undefined) {
+    const proposed: number[][][] | undefined =
+      warmCurves?.map((curve, a: number): number[][] => {
+        const ranged: ReturnType<typeof humanArmTrajectoryModelPrepareRanged> =
+          humanArmTrajectoryModelPrepareRanged(context, a);
+        return grid.map((t: number): number[] => ranged(curve(t).coordinates));
+      });
+    const seeded: ReturnType<typeof prepareUnseededHumanArmTrajectory> = prepareUnseededHumanArmTrajectory(
+      { problem, context, of: contextOf, ...(flip ? { mirrored: true } : {}) },
+      proposed,
+    );
+    if (!seeded.success) return seeded;
+    warnings = seeded.warnings;
+    trajectory = seeded.value;
+  }
+  const fine: IHumanArmTrajectoryModelContext = trajectory.read.context;
+  const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
+    trajectory.read.evaluate;
   const whole: IHumanArmTrajectoryStretchGrid = {
     reading,
     contextOf,
     grid,
     fine,
   };
-  const initial: IHumanArmTrajectoryStretchKnots = {
-    knots: snapped,
-    problem,
-    context: prepareKnottedHumanArmTrajectoryContext(whole, snapped, problem),
-  };
-  // The span's first instant is fixed: the arm the trajectory leaves from, as
-  // the action is entered, which no solve moves. A rest inside a body is
-  // refused at once, naming the instant: no path leaves it clear.
-  const inside: AutoMovieMotionHumanRefusal | undefined = readHumanArmRestInside(
-    fine,
-    problem,
-  );
-  if (inside !== undefined) throw inside;
-  let evaluate:
-    | ReturnType<typeof prepareHumanArmTrajectoryEvaluate>
-    | undefined = trajectory?.read.evaluate;
+  if (trajectory.read.evaluation === undefined)
+    trajectory = {
+      ...trajectory,
+      read: { ...trajectory.read, evaluation: evaluate(trajectory.read.x) },
+    };
+  const initialEvaluation: IHumanArmTrajectoryModelEvaluation = trajectory.read.evaluation!;
+  if (initialEvaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
+    return solved({
+      trajectories: trajectory.trajectories,
+      state: { times: [...fine.times], x: trajectory.read.x, penalty: 0 },
+    });
   const bounded: ReturnType<typeof prepareBoundedHumanArmKnotRates> =
     prepareBoundedHumanArmKnotRates(fine);
   const solvedAt: ReturnType<typeof prepareHumanArmTrajectorySolved> =
     prepareHumanArmTrajectorySolved(fine, bounded);
+  const span: number = fine.times[fine.n - 1]! - fine.times[0]!;
 
-  // A laid trajectory whose worst term is its speed has the transports its
-  // reading fails retimed along their own paths (TOPP-RA,
-  // `prepareHumanArmTrajectoryTransports`): each transport's least duration
-  // within every joint's velocity limit and the law's own pace, its time map
-  // slowed to its span where the span holds it, the holds kept at their
-  // instants (a held site moves with the clock), and the trajectory read again in
-  // full, which admits it or hands it on. Where a transport's least exceeds
-  // its span and the law's own tempo sets the span (`stretches`), the caller
-  // is handed the whole span stretched by that transport's ratio at once; a
-  // span an end of which a meeting fixes goes to the optimiser.
-  if (
-    trajectory !== undefined &&
-    warm === undefined &&
-    trajectory.refused === "speed" &&
-    trajectory.read.evaluation !== undefined
-  ) {
-    const span: number = fine.times[fine.n - 1]! - fine.times[0]!;
-    const retimed: IHumanArmTrajectoryTransports = prepareHumanArmTrajectoryTransports(fine)(
-      trajectory.read.x,
-      trajectory.read.evaluation.failing,
+  // Validate the actual interpolant on the original bases, moving sites,
+  // swept obstacles and speed limits before playing a sparser path.
+  function playKnots(
+    knotted: IHumanArmTrajectoryStretchKnots,
+    x: number[][][],
+    penalty: number,
+  ): IHumanArmTrajectorySolved | undefined {
+    const rates: IHumanArmTrajectoryKnotRates =
+      prepareBoundedHumanArmKnotRates(knotted.context)(x);
+    const played: IHumanArmTrajectoryReading =
+      prepareReadHumanArmTrajectoryAdmission(knotted.context, fine.times, evaluate)(
+        x,
+        rates,
+      );
+    const candidate: IHumanArmTrajectoryStretchSolution = {
+      ...knotted,
+      x,
+      rates,
+      evaluation: played.evaluation,
+      penalty,
+      played,
+    };
+    return isHumanArmTrajectoryStretchAdmitted(candidate)
+      ? readHumanArmTrajectoryStretchPlayback(candidate)
+      : undefined;
+  }
+  function paceRefusal(
+    minimum: number | null,
+    x: number[][][],
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+    if (stretches && minimum !== null)
+      told.state = { times: [...fine.times], x, penalty: 0 };
+    return refused(toHumanMotionError({
+      kind: "reach",
+      axis: "duration",
+      value: span,
+      feasible: minimum === null ? null : {
+        kind: "range",
+        minimum: closeHumanArmPaceDuration(minimum),
+        maximum: null,
+        unit: "s",
+      },
+      reason: `the laid trajectory of the ${problem.arms.map((a: IHumanArmTrajectoryArm): string => a.side).join(" and ")} arm moves faster than the admitted pace`,
+      fix: stretches ? "give the action more time" : "allow more time between the fixed action cues",
+    }));
+  }
+
+  // Uniform dilation (Hollerbach 1984) covers every probe interval and
+  // the continuous joint extrema. It is also an upper bound on the time
+  // to ask for. TOPP-RA can approach zero speed just before a stop, making
+  // its final constant-acceleration interval arbitrarily long.
+  function slower(
+    { x, evaluation }: IHumanArmTrajectoryReading,
+    retimed?: number,
+  ): ReturnType<typeof paceRefusal> {
+    const factor: number = evaluation.paceRatios?.reduce(
+      (largest: number, ratio: number): number => Math.max(largest, ratio), 1,
+    ) ?? 1;
+    if (!Number.isFinite(factor)) return paceRefusal(null, x);
+    const uniform: number = Math.max(
+      span * factor,
+      prepareHumanArmContinuousDuration(fine, bounded)(x),
     );
-    if (retimed.ratio <= 1) {
-      const x: number[][][] = retimed.x;
-      const evaluation: IHumanArmTrajectoryModelEvaluation =
-        trajectory.read.evaluate(x);
-      if (evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
-        return solvedAt(x);
-    } else if (stretches)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach",
-        axis: "duration",
-        value: span,
-        feasible: {
-          kind: "range",
-          minimum: closeHumanArmPaceDuration(span * retimed.ratio),
-          maximum: null,
-          unit: "s",
-        },
-        reason: `the laid trajectory of the ${problem.arms.map((a: IHumanArmTrajectoryArm): string => a.side).join(" and ")} arm over the action moves faster than the law's own pace`,
-        fix: "give the action more time",
-      });
+    return paceRefusal(
+      retimed === undefined ? uniform : Math.min(uniform, retimed),
+      x,
+    );
+  }
+
+  const laidTrajectory: IAdmittedHumanArmTrajectory = trajectory;
+  // A repair can clear the hold while leaving a fast transport elsewhere.
+  // TOPP-RA needs the clear path, including any changed stations. Retiming
+  // can move a hand into a moving obstacle, so check every constraint again.
+  function retime(
+    path: IHumanArmTrajectoryReading,
+  ): ReturnType<typeof planHumanArmTrajectory> | IHumanArmTrajectoryReading {
+    if (path.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
+      return solved(solvedAt(path.x));
+    // Try closed-form TOPP-RA transport retiming first when it can satisfy
+    // the pace bound within the existing span without introducing placement
+    // obstructions (zero SQP solves on clear gestures and reaches). Fall back
+    // to local pace repair on the already-clear path before escalating.
+    const retimed: IHumanArmTrajectoryTransports =
+      prepareHumanArmTrajectoryTransports(fine)(path);
+    let retimedEvaluation: IHumanArmTrajectoryModelEvaluation | undefined;
+    if (retimed.success && retimed.ratio <= 1 && retimed.x !== path.x) {
+      retimedEvaluation = evaluate(retimed.x);
+      if (retimedEvaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
+        return solved(solvedAt(retimed.x));
+    }
+    // A fixed cue has no later clock. A free layout can also remove a
+    // local speed peak without stretching the whole action. Once we have
+    // repaired a moving obstruction, pass that detour intact to replanning.
+    // With every interior station pinned, admission has already read
+    // each interval's pace. There is no free waypoint to smooth.
+    if (
+      !stretches ||
+      (path.x === laidTrajectory.read.x &&
+        fine.sites.some(
+          (sites: typeof fine.sites[number]): boolean =>
+            sites.some(
+              (site: typeof sites[number], k: number): boolean =>
+                k > 0 && k < fine.n - 1 && site === undefined,
+            ),
+        ))
+    ) {
+      const smoothed: IHumanArmTrajectoryReading | undefined =
+        repairHumanArmTrajectory(
+          fine,
+          {
+            ...laidTrajectory,
+            read: { ...laidTrajectory.read, ...path },
+          },
+          true,
+        ).reading;
+      if (smoothed !== undefined) return solved(solvedAt(smoothed.x));
+    }
+    if (!retimed.success) return slower(path);
+    if (retimed.ratio > 1) return slower(path, span * retimed.ratio);
+    if (retimedEvaluation === undefined) return slower(path);
+    if (retimedEvaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
+      return slower({ x: retimed.x, evaluation: retimedEvaluation });
+    return { x: retimed.x, evaluation: retimedEvaluation };
+  }
+  if (initialEvaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
+    // A fixed cue cannot move in time. A detour between authored knots
+    // can still be unnecessary (OMPL PathSimplifier::reduceVertices).
+    if (!stretches && times.length < grid.length) {
+      const knots: number[] = prepareSnapHumanArmTrajectory(grid)(times);
+      const shortcut: IHumanArmTrajectorySolved | undefined = playKnots(
+        placeHumanArmTrajectoryKnots(whole, knots),
+        trajectory.read.x.map((arm) => knots.map((k) => arm[k]!)),
+        0,
+      );
+      if (shortcut !== undefined) return solved(shortcut);
+    }
+    const timed: ReturnType<typeof retime> =
+      retime({ x: trajectory.read.x, evaluation: initialEvaluation });
+    if ("success" in timed) return timed;
+    trajectory = {
+      ...trajectory,
+      refused: timed.evaluation.worst.term,
+      read: { ...trajectory.read, ...timed },
+    };
   }
 
   // A hold whose hand pose its law prescribes is tracked frame by frame
   // before anything is optimised (`prepareTrackHumanArmHolds`): it needs no
   // solve.
   const prescribed: (g: number) => boolean = prepareHumanArmPrescribed(fine);
-  const laidTrajectory: IAdmittedHumanArmTrajectory | undefined = trajectory;
-  if (trajectory?.read.evaluation !== undefined) {
-    trajectory = prepareTrackHumanArmHolds(fine, prescribed, bounded)(
-      trajectory,
-      trajectory.read.evaluation,
-    );
-    if (trajectory.admitted)
-      return {
-        trajectories: trajectory.trajectories,
-        state: { times: [...fine.times], x: trajectory.read.x, penalty: 0 },
-      };
-  }
+  trajectory = prepareTrackHumanArmHolds(fine, prescribed, bounded)(
+    trajectory,
+    trajectory.read.evaluation!,
+  );
+  if (trajectory.admitted)
+    return solved({
+      trajectories: trajectory.trajectories,
+      state: { times: [...fine.times], x: trajectory.read.x, penalty: 0 },
+    });
 
   // An earlier plan's solution of this action, read on its own knots as it
   // stands, is the plan where the model admits it there and on the frame
   // grid.
-  let earlier: IHumanArmTrajectoryStretchSolution | undefined;
-  if (warm !== undefined && warm.x.length === problem.arms.length) {
+  if (warm !== undefined && warmCurves !== undefined) {
     const knotted: IHumanArmTrajectoryStretchKnots = placeHumanArmTrajectoryKnots(
       whole,
-      snap(warm.times),
+      prepareSnapHumanArmTrajectory(grid)(warm.times),
     );
     const c: IHumanArmTrajectoryModelContext = knotted.context;
-    const seed: number[][][] = warm.x.map(
-      (arm: readonly (readonly number[])[], a: number): number[][] => {
-        const curve: ReturnType<typeof prepareHumanArmHermite> =
-          prepareHumanArmHermite(warm.times, arm);
+    const seed: number[][][] = warmCurves.map(
+      (curve, a: number): number[][] => {
         const ranged = humanArmTrajectoryModelPrepareRanged(c, a);
         return knotted.knots.map((g: number, k: number): number[] =>
           k === 0
@@ -220,24 +348,9 @@ export function planHumanArmTrajectory(
         );
       },
     );
-    const rates: IHumanArmTrajectoryKnotRates = prepareBoundedHumanArmKnotRates(c)(
-      seed,
-    );
-    evaluate ??= prepareHumanArmTrajectoryEvaluate(fine);
-    const played: IHumanArmTrajectoryReading =
-      prepareReadHumanArmTrajectoryAdmission(c, fine.times, evaluate)(
-        seed,
-        rates,
-      );
-    earlier = {
-      ...knotted,
-      x: seed,
-      rates,
-      evaluation: played.evaluation,
-      penalty: warm.penalty,
-      played,
-    };
-    if (isHumanArmTrajectoryStretchAdmitted(earlier)) return readHumanArmTrajectoryStretchPlayback(earlier);
+    const earlier: IHumanArmTrajectorySolved | undefined =
+      playKnots(knotted, seed, warm.penalty);
+    if (earlier !== undefined) return solved(earlier);
   }
 
   // The transports the trajectory still fails are keyed again in closed form
@@ -247,75 +360,46 @@ export function planHumanArmTrajectory(
   // the optimiser keeps a transport only where a key's admissible swivels are
   // empty (moveit2 `moveit_core/robot_state/src/cartesian_interpolator.cpp`,
   // `validateAndImproveInterval`: an IK state where an interval fails).
-  if (
-    trajectory !== undefined &&
-    laidTrajectory !== undefined &&
-    trajectory.read.evaluation !== undefined
-  ) {
-    const keyed: IHumanArmLaidTrajectoryRead | undefined =
-      prepareKeyedHumanArmTransports(fine, prescribed)(
-        laidTrajectory.read.x,
-        trajectory.read,
-        trajectory.read.evaluation,
-      );
-    if (keyed !== undefined) return solvedAt(keyed.x);
-  }
-
-  // Bound the repair from the authored trajectory. A tracking attempt can move
-  // other frames and shift the defects beyond the original neighbourhood.
-  const repaired: IHumanArmTrajectorySolved | undefined =
-    laidTrajectory === undefined ||
-    warm !== undefined ||
-    laidTrajectory.refused === "speed"
-      ? undefined
-      : repairHumanArmTrajectory(
-          fine,
-          laidTrajectory,
-          trajectory === laidTrajectory ? undefined : trajectory?.read.x,
-          solvedAt,
+  const evaluation: IHumanArmTrajectoryModelEvaluation = trajectory.read.evaluation!;
+  const keyed: IHumanArmTrajectoryReading | undefined =
+    evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE
+      ? { x: trajectory.read.x, evaluation }
+      : prepareKeyedHumanArmTransports(fine, prescribed)(
+          laidTrajectory.read.x,
+          trajectory.read,
+          evaluation,
         );
-  if (repaired !== undefined) return repaired;
-
-  // Establish feasible hold positions before planning a route. The earlier
-  // iterate or the laid trajectory supplies seeds for the hold's IK; RRT-Connect
-  // supplies the initial route when there is no earlier iterate.
-  const from: IHumanArmTrajectoryStretchKnots = earlier ?? initial;
-  const laid: number[][][] | undefined =
-    trajectory === undefined
-      ? undefined
-      : prepareTraceHumanArmWaypoints(from.context)(trajectory.trajectories);
-  const pinned: IHumanArmSeedHolds = humanArmSeedPrepareHolds(
-    from.problem,
-    from.context,
-  )(earlier?.x ?? laid);
-  const seed: number[][][] =
-    earlier?.x ?? humanArmSeedPrepareSeed(from.context, fine)(pinned);
-  const solved: IHumanArmTrajectoryStretchSolution = optimiseHumanArmTrajectoryStretch(
-    whole,
-    from,
-    seed,
-    earlier?.penalty,
-    pinned,
-    evaluate,
-  );
-  if (!isHumanArmTrajectoryStretchAdmitted(solved)) {
-    const paceOnly: boolean =
-      solved.played.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE &&
-      solved.played.evaluation.worst.axis === "duration";
-    const paced =
-      stretches && paceOnly
-        ? HumanArmTrajectoryPaced(whole, solved)
-        : undefined;
-    if (paced !== undefined) {
-      told.state = paced.state;
-      throw paced.refusal;
-    }
-    const { refusal, state } = readHumanArmTrajectoryStretchRefusal(
-      whole,
-      solved,
-    );
-    if (state !== undefined) told.state = state;
-    throw refusal;
+  // Tracking can shift defects outside the initial neighbourhood. Repair
+  // only when the current path still fails placement.
+  const repaired: ReturnType<typeof repairHumanArmTrajectory> =
+    keyed === undefined
+      ? repairHumanArmTrajectory(fine, trajectory)
+      : { reading: keyed };
+  const clear: IHumanArmTrajectoryReading | undefined = repaired.reading;
+  if (clear !== undefined) {
+    const timed: ReturnType<typeof retime> = retime(clear);
+    if ("success" in timed) return timed;
+    // The time map brought an otherwise clear arm into a moving
+    // obstacle. Repair the new collision on this clock, keeping its
+    // neighbours fixed. Admit only a full reading passing speed as
+    // well as placement, including both joins of the repair.
+    const joined: IHumanArmTrajectoryReading | undefined =
+      repairHumanArmTrajectory(fine, {
+        ...trajectory,
+        read: { ...trajectory.read, ...timed },
+      }).reading;
+    return joined !== undefined &&
+      joined.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE
+      ? solved(solvedAt(joined.x))
+      : slower(clear);
   }
-  return readHumanArmTrajectoryStretchPlayback(solved);
+  const { axis, value, what }: IHumanArmTrajectoryModelEvaluation["placement"] = evaluation.placement;
+  return refused(toHumanMotionError({
+    kind: "reach",
+    axis,
+    ...(repaired.quadratic === undefined ? {} : { quadratic: repaired.quadratic }),
+    value,
+    reason: what,
+    fix: "give the obstructed span a clear waypoint or move its obstructing surface",
+  }));
 }

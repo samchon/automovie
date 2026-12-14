@@ -1,4 +1,5 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IArchetypeDrawState } from "./IArchetypeDrawState";
@@ -9,6 +10,7 @@ export function createArchetypeDrawState<Dimension extends string>(
   units: Readonly<Record<Dimension, AutoMovieArchetypeDrawSession.Unit>>,
   seed: number | undefined,
   fixed: NoInfer<Partial<Record<Dimension, number | undefined>>> = {},
+  errors?: IAutoMovieArchetypeError[],
 ): IArchetypeDrawState<Dimension> {
   const root: string | null =
     seed === undefined
@@ -18,6 +20,7 @@ export function createArchetypeDrawState<Dimension extends string>(
     units,
     root,
     fixed,
+    errors,
     values: {},
     bands: {},
     models: {},

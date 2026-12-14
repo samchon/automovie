@@ -5,6 +5,7 @@ import type {
   IAutoMovieRecoverySourceLineage,
 } from "..";
 import type { IAutoMoviePlaneFrame } from "../geometry/IAutoMoviePlaneFrame";
+import type { AutoMovieRecoveryBudgetCallback } from "./AutoMovieRecoveryBudgetCallback";
 import type { IAutoMovieMeshPlaneContour } from "./IAutoMovieMeshPlaneContour";
 
 /**
@@ -65,7 +66,7 @@ export namespace IAutoMovieRecoverySectionObservation {
      * Callback for each raw contour's observed source support and eventual
      * publication outcome.
      */
-    onSourceLineage?: (observation: IAutoMovieRecoverySourceLineage) => void;
+    onSourceLineage?: (observation: IAutoMovieRecoverySourceLineage) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus;
 
     /**
      * Callback for the internal accepted-span witness of a successfully fitted

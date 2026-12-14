@@ -3,11 +3,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { ellipsePerimeterRamanujan1 } from "../ellipse-atlas/ellipsePerimeterRamanujan1";
+import { circleDirections } from "../primitive-meshing/circleDirections";
 import {
+  addScaled,
   add as addVector3,
   cross as crossVector3,
   dot,
   length as lengthVector3,
+  normalize,
   prepareLerp,
   scale,
   subtract,
@@ -22,33 +26,30 @@ import { RING_LEFT } from "./RING_LEFT";
 import { SIDES } from "./SIDES";
 import { TIP_BEVEL } from "./TIP_BEVEL";
 import { WAIST_SHARE } from "./WAIST_SHARE";
+import { hingeBevel } from "./hingeBevel";
+import { lumbarSocket } from "./lumbarSocket";
 import { section } from "./section";
 import { vector } from "./vector";
 
 export function resolveHumanoidRingModules(
   bones: readonly IAutoMovieResolveHumanoidRingModules.IBone[],
 ): IAutoMovieResolveHumanoidRingModules.IModule[] {
-  function find(
-    name: string,
-  ): IAutoMovieResolveHumanoidRingModules.IBone | undefined {
-    return [...bones]
-      .reverse()
-      .find(
-        (bone: IAutoMovieResolveHumanoidRingModules.IBone): boolean =>
-          bone.bone === name,
-      );
-  }
-  function childrenOf(
-    parent: IAutoMovieResolveHumanoidRingModules.IBone,
-  ): IAutoMovieResolveHumanoidRingModules.IBone[] {
-    return bones.filter(
-      (bone: IAutoMovieResolveHumanoidRingModules.IBone): boolean =>
-        bone.parent === parent.bone,
-    );
+  // Index before binding, as in three.js 7817146e973c SkeletonUtils.clone.
+  // Display bones also include non-rig joints. Keep the last named record
+  // and preserve declaration order for the first eligible child and toe fan.
+  type Bone = IAutoMovieResolveHumanoidRingModules.IBone;
+  const named: Map<string, Bone> = new Map();
+  const children: Map<string, Bone[]> = new Map();
+  for (const bone of bones) {
+    named.set(bone.bone, bone);
+    const parent: string | null = bone.parent;
+    if (parent === null) continue;
+    const siblings: Bone[] | undefined = children.get(parent);
+    if (siblings === undefined) children.set(parent, [bone]);
+    else siblings.push(bone);
   }
   function boneAt(name: string): IAutoMovieResolveHumanoidRingModules.IBone {
-    const bone: IAutoMovieResolveHumanoidRingModules.IBone | undefined =
-      find(name);
+    const bone: Bone | undefined = named.get(name);
     if (bone === undefined)
       throw new Error(`Missing ring module skeleton bone: ${name}`);
     return bone;
@@ -68,12 +69,19 @@ export function resolveHumanoidRingModules(
     return scale(centre, 1 / list.length);
   }
   const modules: IAutoMovieResolveHumanoidRingModules.IModule[] = [];
+  const emitted: Set<string> = new Set();
+  // A polygon closes by index, so it needs no repeated seam vertex.
+  const directions: (readonly [number, number])[] = circleDirections(SIDES).slice(
+    0,
+    SIDES,
+  );
   function add(
     bone: IAutoMovieResolveHumanoidRingModules.IBone,
     sections: ISection[],
     axis: IAutoMovieVector3,
     breadth: IAutoMovieVector3 | null,
     pole: IAutoMovieVector3 | null,
+    basePole?: IAutoMovieVector3,
   ): void {
     // A section frame: the plane's normal, the first in-plane axis across the
     // breadth axis (forward when none is given), the second along it. Every
@@ -104,11 +112,13 @@ export function resolveHumanoidRingModules(
       return [u, scale(cross, 1 / lengthVector3(cross))];
     }
     const square: [IAutoMovieVector3, IAutoMovieVector3] = frame(axis);
+    emitted.add(bone.bone);
     modules.push({
       bone: bone.bone,
       axis,
       breadth,
       pole,
+      ...(basePole === undefined ? {} : { basePole }),
       rings: sections.map(
         ({
           normal,
@@ -118,24 +128,15 @@ export function resolveHumanoidRingModules(
             normal === undefined ? square : frame(normal);
           return {
             ...ring,
-            points: Array.from(
-              { length: SIDES },
-              (_: unknown, index: number): IAutoMovieVector3 => {
-                const angle: number = (2 * Math.PI * index) / SIDES;
-                return addVector3(
+            points: directions.map(
+              ([cos, sin]: readonly [number, number]): IAutoMovieVector3 =>
+                addVector3(
                   ring.centre,
                   addVector3(
-                    scale(
-                      u,
-                      Math.cos(angle) * ring.depth,
-                    ),
-                    scale(
-                      v,
-                      Math.sin(angle) * ring.breadth,
-                    ),
+                    scale(u, cos * ring.depth),
+                    scale(v, sin * ring.breadth),
                   ),
-                );
-              },
+                ),
             ),
           };
         },
@@ -150,6 +151,10 @@ export function resolveHumanoidRingModules(
   const chest: IAutoMovieResolveHumanoidRingModules.IBone = boneAt("chest");
   const neck: IAutoMovieResolveHumanoidRingModules.IBone = boneAt("neck");
   const head: IAutoMovieResolveHumanoidRingModules.IBone = boneAt("head");
+  const leftThigh: IAutoMovieResolveHumanoidRingModules.IBone =
+    boneAt("leftUpperLeg");
+  const rightThigh: IAutoMovieResolveHumanoidRingModules.IBone =
+    boneAt("rightUpperLeg");
   function span(left: string, right: string, floor: number): number {
     return Math.max(
       floor,
@@ -168,9 +173,7 @@ export function resolveHumanoidRingModules(
     boneAt("rightUpperArm"),
   ]);
   const hipRing: ISection = section(at(hips), hips.radius, hipBreadth);
-  // A trunk is wider than deep: the waist and chest keep their girth radius
-  // as depth and widen to the anthropometric share of the shoulder breadth,
-  // so the torso does not pinch between the hips and the shoulders.
+  // Use each girth circle's area and the corresponding share of shoulder breadth.
   const lumbarRing: ISection = section(
     at(spine),
     spine.radius,
@@ -182,18 +185,51 @@ export function resolveHumanoidRingModules(
     Math.max(chest.radius, CHEST_SHARE * shoulderBreadth),
   );
   const pelvisBottom: IAutoMovieVector3 = at(hips);
-  pelvisBottom.y -= Math.min(
-    boneAt("leftUpperLeg").radius,
-    boneAt("rightUpperLeg").radius,
-  );
+  const thighRadius: number = Math.min(leftThigh.radius, rightThigh.radius);
+  pelvisBottom.y -= thighRadius;
+  // Narrow to the medial thigh borders at the crotch. Where the two tubes
+  // touch, keep the central section inside their shared proximal width.
+  const crotch: number =
+    Math.abs(leftThigh.position[2] - rightThigh.position[2]) / 2 -
+    thighRadius;
+  // Shared flat caps separate as soon as their carriers pitch. Extend
+  // the lower module into the upper one on the joint ellipsoid,
+  // keeping the waist overlap on the pelvis clear of the flexing thigh.
   add(
     hips,
-    [section(pelvisBottom, hips.radius, hipBreadth), hipRing, lumbarRing],
+    [
+      {
+        centre: pelvisBottom,
+        depth: Math.min(hipRing.depth, thighRadius),
+        breadth: crotch > 0 ? crotch : thighRadius / 2,
+      },
+      hipRing,
+      lumbarRing,
+      hingeBevel(lumbarRing.centre, UP, lumbarRing.depth, 1, lumbarRing.breadth),
+    ],
     UP,
     null,
     null,
   );
-  add(spine, [lumbarRing, chestRing], UP, null, null);
+  // Duplicating the rib cage on the lumbar carrier exposes its upper
+  // facets when the chest twists.
+  const shoulderRing: ISection = section(
+    shoulderCentre,
+    chest.radius,
+    shoulderBreadth,
+  );
+  const socket: ISection = lumbarSocket(lumbarRing, chestRing, shoulderRing);
+  add(
+    spine,
+    [
+      lumbarRing,
+      socket,
+      hingeBevel(socket.centre, UP, socket.depth, 1, socket.breadth),
+    ],
+    UP,
+    null,
+    null,
+  );
 
   // The neck and head stay on their own rigid pivots. The lower head ring
   // reaches the existing chin landmark and overlaps the neck behind the pivot;
@@ -209,14 +245,18 @@ export function resolveHumanoidRingModules(
           z: 0,
         });
   const neckTop: number = neck.radius * 0.92;
-  const neckRings: ISection[] = [
-    section(at(neck), neck.radius, neck.radius),
-    section(at(head), neckTop, neckTop),
-  ];
+  const lowerNeck: IAutoMovieVector3 = at(neck);
   const headCentre: IAutoMovieVector3 = at(head);
+  // Vertebral centres lie behind the throat. Align the anterior surfaces
+  // at the atlas's anterior tangent and share the lower section with chest.
+  const throat: number = headCentre.x + neckTop;
+  const neckRings: ISection[] = [
+    section({ ...lowerNeck, x: throat - neck.radius }, neck.radius, neck.radius),
+    section({ ...headCentre, x: throat - neckTop }, neckTop, neckTop),
+  ];
   const jawTip: readonly [number, number, number] | null | undefined =
-    find("jaw")?.tip;
-  const behind: number = headCentre.x - neckTop;
+    named.get("jaw")?.tip;
+  const behind: number = neckRings[1]!.centre.x - neckTop;
   let jawRing: ISection = neckRings[1]!;
   if (
     jawTip !== null &&
@@ -240,29 +280,65 @@ export function resolveHumanoidRingModules(
   }
   const crownAt: (ratio: number) => IAutoMovieVector3 =
     prepareLerp(headCentre, crown);
+  // FaceBase 3D Facial Norms, age 23, European Caucasian combined group:
+  // 148.12 mm maximum width over 191.36 mm maximum length, rounded to 0.77
+  // (Weinberg et al., doi:10.1597/15-199, CDC tables 39061/DS2 pp. 3, 19).
+  // The stylized vault takes that ratio at the brow. Both measurements are
+  // skull maxima; the selection of the brow as their section is authored.
+  // Preserve the brow's circumference and front edge.
+  const cranialBreadthRatio: number = 0.77;
+  const depth: number =
+    (2 * Math.PI * head.radius) /
+    ellipsePerimeterRamanujan1(1, cranialBreadthRatio);
+  const brow: IAutoMovieVector3 = crownAt(0.35);
+  const previousBrow: ISection = section(brow, head.radius, 0.92 * head.radius);
+  brow.x += previousBrow.depth - depth;
+  const band: number = (0.75 - 0.35) / (1 - 0.35);
+  const topBand: IAutoMovieVector3 = prepareLerp(brow, crown)(band);
+  const topScale: number = Math.sqrt(1 - band * band);
   add(
     head,
     [
       jawRing,
-      section(crownAt(0.35), head.radius, head.radius * 0.92),
-      section(crownAt(0.75), head.radius * 0.85, head.radius * 0.8),
+      { centre: brow, depth, breadth: depth * cranialBreadthRatio },
+      {
+        centre: topBand,
+        depth: depth * topScale,
+        breadth: depth * topScale * cranialBreadthRatio,
+      },
     ],
     UP,
     null,
     crown,
   );
+  const neckBase: ISection = neckRings[0]!;
+  // The midpoint of a quarter-ellipse keeps the shoulder cap on the broad
+  // side of the neck-to-shoulder chord.
+  const trapezius: ISection = {
+    centre: prepareLerp(shoulderCentre, neckBase.centre)(0.5),
+    depth: (shoulderRing.depth + neckBase.depth) / 2,
+    breadth: neckBase.breadth + (shoulderBreadth - neckBase.breadth) * Math.sqrt(0.75),
+  };
+  // Close the ribs on the inferior pole of the same joint ellipsoid.
+  // As in three.js r187 ConeGeometry (MIT), one triangle per edge tapers
+  // to zero radius. The cap keeps its original fan and has no flat shelf.
   add(
     chest,
-    [
-      chestRing,
-      section(shoulderCentre, chest.radius, shoulderBreadth),
-      neckRings[0]!,
-    ],
+    [chestRing, shoulderRing, trapezius, neckBase],
+    UP,
+    null,
+    null,
+    addScaled(chestRing.centre, UP, -chestRing.depth),
+  );
+  // The throat lies in front of the cervical pivot. Continue its own
+  // section into the chest so extension does not lift the throat clear.
+  add(
+    neck,
+    [hingeBevel(neckBase.centre, UP, neck.radius, -1), ...neckRings],
     UP,
     null,
     null,
   );
-  add(neck, neckRings, UP, null, null);
 
   const footAxes: IFootAxes = { left: undefined, right: undefined };
   for (const side of ["left", "right"] as const) {
@@ -281,30 +357,38 @@ export function resolveHumanoidRingModules(
     // The palm's axis aims at the mean of the finger roots and its end
     // section sits at the farthest root along that axis, so every finger
     // starts on or inside the palm and no knuckle is left bare beyond it.
+    const wristCentre: IAutoMovieVector3 = at(hand);
     const mean: IAutoMovieVector3 = average(roots);
-    const toward: IAutoMovieVector3 = subtract(mean, at(hand));
+    const toward: IAutoMovieVector3 = subtract(mean, wristCentre);
     const reach: number = lengthVector3(toward);
     if (reach <= 0)
       throw new Error(
         `The palm of ${hand.bone} has no length to its fingers`,
       );
-    const farthest: number = Math.max(
-      ...roots.map(
-        (root: IAutoMovieResolveHumanoidRingModules.IBone): number =>
-          dot(
-            subtract(at(root), at(hand)),
-            toward,
-          ) / reach,
-      ),
-    );
-    const knuckles: IAutoMovieVector3 = addVector3(
-      at(hand),
-      scale(toward, farthest / reach),
-    );
+    const palmDirection: IAutoMovieVector3 = scale(toward, 1 / reach);
     const across: IAutoMovieVector3 = subtract(at(roots[0]!), at(roots[3]!));
-    const width: number =
-      lengthVector3(across) / 2 +
-      Math.max(roots[0]!.radius, roots[3]!.radius);
+    // Project onto the palm plane before measuring the row (three.js
+    // r187 Vector3.projectOnPlane, MIT). Each finger contributes its own
+    // radius to both support limits, independently of its forward reach.
+    const row: IAutoMovieVector3 = normalize(
+      addScaled(across, palmDirection, -dot(across, palmDirection)),
+    );
+    let farthest: number = 0;
+    let low: number = Infinity;
+    let high: number = -Infinity;
+    for (const root of roots) {
+      const offset: IAutoMovieVector3 = subtract(at(root), wristCentre);
+      const lateral: number = dot(offset, row);
+      farthest = Math.max(farthest, dot(offset, palmDirection));
+      low = Math.min(low, lateral - root.radius);
+      high = Math.max(high, lateral + root.radius);
+    }
+    const knuckles: IAutoMovieVector3 = addScaled(
+      addScaled(wristCentre, palmDirection, farthest),
+      row,
+      (low + high) / 2,
+    );
+    const width: number = (high - low) / 2;
     const wrist: number = Math.min(
       hand.radius,
       boneAt(`${side}LowerArm`).radius,
@@ -312,10 +396,11 @@ export function resolveHumanoidRingModules(
     add(
       hand,
       [
-        section(at(hand), wrist, wrist),
+        hingeBevel(wristCentre, palmDirection, wrist, -1),
+        section(wristCentre, wrist, wrist),
         section(knuckles, hand.radius, Math.max(width, hand.radius)),
       ],
-      subtract(knuckles, at(hand)),
+      palmDirection,
       across,
       null,
     );
@@ -326,18 +411,15 @@ export function resolveHumanoidRingModules(
     const midfoot: IAutoMovieResolveHumanoidRingModules.IBone = boneAt(
       `${side}Midfoot`,
     );
-    const toes: IAutoMovieResolveHumanoidRingModules.IBone[] =
-      childrenOf(midfoot);
+    const toes: Bone[] = children.get(midfoot.bone) ?? [];
     const toeCentre: IAutoMovieVector3 = average(toes);
-    const foot: IAutoMovieResolveHumanoidRingModules.IBone | undefined = find(
-      `${side}Foot`,
-    );
-    const tip: readonly [number, number, number] | null | undefined = find(
+    const foot: Bone | undefined = named.get(`${side}Foot`);
+    const tip: readonly [number, number, number] | null | undefined = named.get(
       `${side}HalluxDistal`,
     )?.tip;
     const heel: IAutoMovieVector3 = at(subtalar);
     let lateral: IAutoMovieVector3 = RING_LEFT;
-    let footAxis: IAutoMovieVector3 | undefined;
+    let footAxis: IAutoMovieVector3;
     if (foot?.heel !== undefined && tip !== null && tip !== undefined) {
       const rear: IAutoMovieVector3 = vector(foot.heel);
       const axis: IAutoMovieVector3 = {
@@ -354,6 +436,10 @@ export function resolveHumanoidRingModules(
       const retreat: number = dot(subtract(rear, heel), footAxis);
       heel.x += footAxis.x * retreat;
       heel.z += footAxis.z * retreat;
+    } else {
+      // With no measured outline the bind frame gives lateral +Z and
+      // forward +X. A skewed toe row must not turn either section axis.
+      footAxis = crossVector3(UP, lateral);
     }
     // The toe roots and their girths span the metatarsal heads across the
     // foot. A fanned row is not symmetric about its mean root or about the
@@ -362,8 +448,12 @@ export function resolveHumanoidRingModules(
     let inner: number = Infinity;
     let outer: number = -Infinity;
     let toeReach: number = subtalar.radius;
+    const midfootCentre: IAutoMovieVector3 = at(midfoot);
+    let forward: number = 0;
     for (const toe of toes) {
-      const across: number = dot(subtract(at(toe), toeCentre), lateral);
+      const offset: IAutoMovieVector3 = subtract(at(toe), toeCentre);
+      const across: number = dot(offset, lateral);
+      forward = Math.max(forward, dot(offset, footAxis));
       inner = Math.min(inner, across - toe.radius);
       outer = Math.max(outer, across + toe.radius);
       toeReach = Math.max(toeReach, Math.abs(across) + toe.radius);
@@ -372,7 +462,7 @@ export function resolveHumanoidRingModules(
     const middle: number = (outer + inner) / 2;
     // The forefoot's plantar depth stays the girth's over the farther toe
     // root's reach, so the sole keeps the plane the stance and contact laws
-    // stand it on; only its borders across the foot move.
+    // stand it on.
     const depth: number = (midfoot.radius * midfoot.radius) / toeReach;
     function centred(point: IAutoMovieVector3): IAutoMovieVector3 {
       return addVector3(
@@ -386,25 +476,39 @@ export function resolveHumanoidRingModules(
         ),
       );
     }
-    const tread: IAutoMovieVector3 = centred(at(midfoot));
-    const forefoot: IAutoMovieVector3 = centred(toeCentre);
+    // As at the knuckles, the cap must reach the foremost root.
+    const forefoot: IAutoMovieVector3 = addScaled(
+      centred(toeCentre),
+      footAxis,
+      forward,
+    );
+    // Heel and ball sockets share the lowest plantar plane. Extend each
+    // section to that plane while keeping its dorsal edge and width.
+    const sole: number = Math.min(
+      heel.y - subtalar.radius,
+      midfootCentre.y - depth,
+      forefoot.y - depth,
+    );
+    function planted(centre: IAutoMovieVector3, halfHeight: number, breadth: number): ISection {
+      const halfDepth: number = (centre.y + halfHeight - sole) / 2;
+      return {
+        centre: { ...centre, y: sole + halfDepth },
+        depth: halfDepth,
+        breadth,
+      };
+    }
+    const tread: ISection = planted(centred(midfootCentre), depth, footWidth);
     add(
       subtalar,
-      [
-        section(heel, subtalar.radius, subtalar.radius),
-        { centre: tread, depth, breadth: footWidth },
-      ],
-      footAxis ?? subtract(at(midfoot), at(subtalar)),
+      [planted(heel, subtalar.radius, subtalar.radius), tread],
+      footAxis,
       lateral,
       null,
     );
     add(
       midfoot,
-      [
-        { centre: tread, depth, breadth: footWidth },
-        { centre: forefoot, depth, breadth: footWidth },
-      ],
-      footAxis ?? subtract(toeCentre, at(midfoot)),
+      [tread, planted(forefoot, depth, footWidth)],
+      footAxis,
       lateral,
       null,
     );
@@ -414,27 +518,26 @@ export function resolveHumanoidRingModules(
   // driving pivots whose descendants carry the form.
   for (const bone of bones) {
     if (
-      modules.some(
-        (module: IAutoMovieResolveHumanoidRingModules.IModule): boolean =>
-          module.bone === bone.bone,
-      ) ||
+      emitted.has(bone.bone) ||
       /(?:Shoulder|Scapula|Foot|Eye)$/.test(bone.bone) ||
       bone.bone === "jaw" ||
       bone.bone === "atlas"
     )
       continue;
-    const next: IAutoMovieResolveHumanoidRingModules.IBone | undefined =
-      childrenOf(bone).find(
-        (child: IAutoMovieResolveHumanoidRingModules.IBone): boolean =>
-          child.bone !== "jaw" && !child.bone.endsWith("Eye"),
-      );
+    const next: Bone | undefined = bone.tip === null
+      ? children.get(bone.bone)?.find(
+          (child: Bone): boolean =>
+            child.bone !== "jaw" && !child.bone.endsWith("Eye"),
+        )
+      : undefined;
     const end: readonly [number, number, number] | undefined =
       bone.tip ?? next?.position;
     if (end === undefined) continue;
     const start: IAutoMovieVector3 = at(bone);
     const finish: IAutoMovieVector3 = vector(end);
     const axis: IAutoMovieVector3 = subtract(finish, start);
-    if (dot(axis, axis) <= 0) continue;
+    const squaredLength: number = dot(axis, axis);
+    if (squaredLength <= 0) continue;
     const distal: number =
       bone.tip === null
         ? Math.min(bone.radius, next?.radius ?? bone.radius)
@@ -449,7 +552,7 @@ export function resolveHumanoidRingModules(
     // set back from the tip until it does too: the cap's centre lies
     // c = min(r, span) behind the tip, so a ring of radius rho at depth s
     // behind the tip lies on the cap when (c - s)^2 + rho^2 = r^2.
-    const length: number = Math.sqrt(dot(axis, axis));
+    const length: number = Math.sqrt(squaredLength);
     const setBack: number =
       bone.tip !== null && HAND_DIGIT.test(bone.bone)
         ? Math.max(
@@ -462,17 +565,36 @@ export function resolveHumanoidRingModules(
       prepareLerp(start, finish);
     const last: IAutoMovieVector3 =
       setBack === 0 ? finish : lineAt(1 - setBack / length);
+    const limb: string = bone.bone.replace(/^(?:left|right)/u, "");
+    const lowerArm: boolean = limb === "LowerArm";
+    const lowerLeg: boolean = limb === "LowerLeg";
+    const upperArm: boolean = limb === "UpperArm";
+    const upperLeg: boolean = limb === "UpperLeg";
+    const startIsHinge: boolean = lowerArm || lowerLeg;
+    const endIsHinge: boolean = upperArm || upperLeg || lowerArm;
+    const proximal: number = startIsHinge
+      ? Math.min(bone.radius, boneAt(bone.parent!).radius)
+      : bone.radius;
+    // Forearm belly at 0.215 of its elbow-to-stylion length (four scanned
+    // reference bodies). Calf at the mean of ANSUR 1988 men's and women's
+    // axial sites measured down from the knee: 0.346 and 0.359.
+    const middleShare: number = lowerArm ? 0.215 : lowerLeg ? 0.3525 : 0.5;
+    const middleRadius: number =
+      upperArm || upperLeg ? (bone.radius + distal) / 2 : bone.radius;
+    const sections: ISection[] = [
+      section(start, proximal, proximal),
+      section(lineAt(middleShare), middleRadius, middleRadius),
+      section(last, distal, distal),
+    ];
+    if (startIsHinge || endIsHinge) {
+      const unitAxis: IAutoMovieVector3 = scale(axis, 1 / length);
+      if (startIsHinge)
+        sections.unshift(hingeBevel(start, unitAxis, proximal, -1));
+      if (endIsHinge) sections.push(hingeBevel(last, unitAxis, distal, 1));
+    }
     add(
       bone,
-      [
-        { centre: start, depth: bone.radius, breadth: bone.radius },
-        {
-          centre: lineAt(0.5),
-          depth: bone.radius,
-          breadth: bone.radius,
-        },
-        { centre: last, depth: distal, breadth: distal },
-      ],
+      sections,
       outlineAxis ?? axis,
       outlineAxis === undefined ? null : crossVector3(outlineAxis, UP),
       null,

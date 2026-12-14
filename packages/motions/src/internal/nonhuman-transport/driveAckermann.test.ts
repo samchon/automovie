@@ -57,7 +57,7 @@ function ride(
   props: Partial<IAutoMovieMotionVehicleDrive.IProps<Link>> = {},
 ): IVehicleRide<Link> {
   const result = driveAckermann({ ...CAR, trajectory, ...props }, CAR.vehicle);
-  assert.ok(!("success" in result), "success" in result ? result.reason : "");
+  assert.ok(!("success" in result), "success" in result ? result.errors[0]!.reason : "");
   return result;
 }
 
@@ -82,6 +82,35 @@ function near(actual: number, expected: number, tolerance: number): boolean {
 }
 
 describe("driveAckermann", () => {
+  test("uses the supplied straight progress without road load when neither pedal moves", () => {
+    let reads: number = 0;
+    let loads: number = 0;
+    const vehicle: typeof CAR.vehicle = {
+      ...CAR.vehicle,
+      accelerator: undefined,
+      brake: undefined,
+      get resistance() {
+        ++loads;
+        return CAR.vehicle.resistance;
+      },
+    };
+    const trajectory: IAutoMovieMotionTrajectory.IPlan = {
+      ...STRAIGHT,
+      at(t: number): IAutoMovieMotionTrajectory.IState {
+        ++reads;
+        return STRAIGHT.at(t);
+      },
+    };
+    const driven = driveAckermann({ ...CAR, trajectory }, vehicle);
+    assert.ok(!("success" in driven));
+    for (const t of [STRAIGHT.end, 0.3, 2, 0.3, 0]) {
+      const state = STRAIGHT.at(t);
+      assert.equal(driven.pose(state, t).travels.rearRightSpin, (state.progress / RADIUS) * DEG);
+    }
+    assert.equal(reads, 0);
+    assert.equal(loads, 0);
+  });
+
   test("holds the steering straight and rolls each wheel s / r on a straight", () => {
     const line = ride(STRAIGHT);
     for (const t of sweep(STRAIGHT)) {
@@ -143,8 +172,8 @@ describe("driveAckermann", () => {
       CAR.vehicle,
     );
     assert.ok("success" in refused && !refused.success);
-    assert.equal(refused.axis, "trajectory.legs[0].radius");
-    assert.ok(near(refused.feasible?.minimum ?? 0, least, 1e-9));
+    assert.equal(refused.errors[0]!.path, "$input.trajectory.legs[0].radius");
+    assert.ok(near(refused.errors[0]!.feasible?.minimum ?? 0, least, 1e-9));
   });
 
   test("moves the column within its rate bound through an easement", () => {
@@ -159,7 +188,7 @@ describe("driveAckermann", () => {
       deceleration: 2,
     };
     const stepped = driveAckermann({ ...CAR, trajectory: vehicleEntities.plan(joined) }, CAR.vehicle);
-    assert.ok("success" in stepped && stepped.axis.startsWith("trajectory"));
+    assert.ok("success" in stepped && stepped.errors[0]!.path.startsWith("$input.trajectory"));
     const trajectory = vehicleEntities.plan({ ...joined, transition: 4 });
     const eased = ride(trajectory);
     const dt: number = 1e-3;

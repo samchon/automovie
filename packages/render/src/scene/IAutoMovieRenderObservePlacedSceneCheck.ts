@@ -4,6 +4,7 @@ import type {
   IAutoMoviePlacedContinuity,
 } from "@automovie/interface";
 
+import type { IAutoMovieRenderContactParts } from "./IAutoMovieRenderContactParts";
 import type { IAutoMovieRenderObservePlacedSceneNativeGrip } from "./IAutoMovieRenderObservePlacedSceneNativeGrip";
 import type { IAutoMovieRenderObservePlacedSceneNativeSupport } from "./IAutoMovieRenderObservePlacedSceneNativeSupport";
 
@@ -18,6 +19,10 @@ export interface IAutoMovieRenderObservePlacedSceneCheck {
   readonly required: boolean;
   /** Ordered entity paths, in addition to the failed field when applicable. */
   readonly paths?: readonly string[];
+  /** Exact role contact and its permission window on the film clock. */
+  readonly contactAllowance?: IAutoMovieRenderObservePlacedSceneCheck.IContactAllowance;
+  /** All displayed mesh pairs admitted for a multi-mesh support or grip role. */
+  readonly contactAllowances?: readonly IAutoMovieRenderObservePlacedSceneCheck.IContactAllowance[];
   /**
    * The obligation's observations and limits: a canonical contact or continuity
    * input, a contact bound to displayed native nodes, or the raw clip findings
@@ -47,6 +52,16 @@ export interface IAutoMovieRenderObservePlacedSceneCheck {
 
 /** The clip findings and contact observations a check reads. */
 export namespace IAutoMovieRenderObservePlacedSceneCheck {
+  /** A shallow contact admitted by the selected support or grip. */
+  export interface IContactAllowance extends IAutoMovieRenderContactParts {
+    /** Included start second on the film clock. */
+    readonly startSeconds: number;
+    /** Excluded end second on the film clock. */
+    readonly endSeconds: number;
+    /** Maximum expected penetration in metres. */
+    readonly maxPenetration: number;
+  }
+
   /** An authored track's raw clip findings, prepared by its source owner. */
   export interface IResolvedViolations {
     /** Selects the authored track admission result. */

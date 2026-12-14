@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -6,6 +7,7 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedCurve,
   IAutoMoviePose,
 } from "@automovie/interface";
 import {
@@ -18,8 +20,10 @@ import { preparedCurve } from "../test/motions/preparedCurve";
 import { preparedMotion } from "../test/motions/preparedMotion";
 import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
 import { prepareDirectHumanFrame } from "./prepareDirectHumanFrame";
+import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
 import { prepareProjectedHumanFrame } from "./prepareProjectedHumanFrame";
 import { prepareReadHumanBones } from "./prepareReadHumanBones";
+import { prepareReadSettledHumanPose } from "./prepareReadSettledHumanPose";
 
 const SIX: readonly AutoMovieHumanoidBone[] = [
   "hips",
@@ -105,6 +109,41 @@ describe("prepareDirectHumanFrame and prepareReadHumanBones", () => {
     assert.ok(direct !== undefined && projected !== undefined);
     for (const t of [0, 0.25, 0.5, 0.75, 0.99, 0.25, 0]) {
       assert.ok(samePose(direct(t), projected(t)), `bit-exact pose at t=${t}`);
+    }
+  });
+
+  test("a partial arm demand reads an end attitude only to place a pivot", () => {
+    const body = motionHumanBody("m-average");
+    for (const pivot of [undefined, { x: 0, y: 0.05, z: 0 }]) {
+      let turns: number = 0;
+      const motion = preparedMotion.of([{
+        type: "limb",
+        limb: "rightArm",
+        start: 0,
+        end: 1,
+        position: preparedCurve.line(1, [-0.3, 0.2, 0.3], [-0.2, 0.35, 0.45]),
+        get rotation(): IAutoMovieMotionHumanPreparedCurve {
+          ++turns;
+          return preparedCurve.yaw(1, 70);
+        },
+        ...(pivot === undefined ? {} : { pivot }),
+        weight: preparedCurve.line(1, [0], [1]),
+        swivel: preparedCurve.held(0.05),
+        twist: preparedCurve.held(0.15),
+      }]);
+      const all = prepareDirectHumanFrame(body, motion, ["rightHand"])!;
+      for (const bone of ["rightUpperArm", "rightLowerArm"] as const) {
+        turns = 0;
+        const partial = prepareDirectHumanFrame(body, motion, [bone])!;
+        for (const t of [0.75, 0.2, 0.5, 0.2]) {
+          const expected = all(t).joints.find((joint) => joint.bone === bone)!;
+          const actual = partial(t).joints.find((joint) => joint.bone === bone)!;
+          for (const angle of ["flexion", "abduction", "twist"] as const)
+            assert.ok(nclose(actual[angle]!, expected[angle]!, 1e-10));
+        }
+        if (pivot === undefined) assert.equal(turns, 0);
+        else assert.ok(turns > 0);
+      }
     }
   });
 
@@ -219,5 +258,49 @@ describe("prepareDirectHumanFrame and prepareReadHumanBones", () => {
     body.poseResolution.prepareBones = (requested) => prev(requested);
     prepareReadHumanBones(state.people[0]!, SIX);
     assert.equal(prepareBonesCalls, 2);
+  });
+
+  test("prepareReadSettledHumanPose evaluates direct-track walks directly and matches composed read bit-for-bit", () => {
+    const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
+    const state = new HumanPerformanceState({
+      seed: "direct-settled-pose",
+      performers: [
+        {
+          subject: "a",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
+      ],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "walk",
+        template: AutoMovieMotionHumanGait.walk,
+        params: { to: { x: 0, y: 0, z: 1.5 } },
+      }).node,
+    });
+    const person = state.people[0]!;
+    const segment = person.segments[0]!;
+    const posed = preparePosedHumanFrame(body);
+    const originalRead = segment.composed.read;
+    const reference = (t: number): IAutoMoviePose =>
+      posed(originalRead(t).posture);
+    const readPose = prepareReadSettledHumanPose(person);
+    let composedReads: number = 0;
+    segment.composed = {
+      ...segment.composed,
+      read: (...args) => {
+        ++composedReads;
+        return originalRead(...args);
+      },
+    };
+    // Restore original composed reference so the direct binding matches.
+    const directRead = prepareReadSettledHumanPose(person);
+    composedReads = 0;
+    for (const t of [0.9, 0.2, 0.55, 0.1, 0.75, 0.2, 0.9]) {
+      assert.ok(samePose(directRead(t), reference(t)), `bit-exact full pose at t=${t}`);
+    }
+    assert.equal(composedReads, 0, "full-skeleton direct read should bypass composed.read");
+    assert.ok(samePose(readPose(0.5), reference(0.5)));
   });
 });

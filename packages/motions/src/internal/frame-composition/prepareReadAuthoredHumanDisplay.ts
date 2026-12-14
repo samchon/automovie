@@ -1,11 +1,13 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanComposed,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanSegment,
   IAutoMoviePose,
 } from "@automovie/interface";
 
+import { prepareBoneChannels } from "../evaluator/prepareBoneChannels";
 import { hasDirectHumanDisplay } from "../human-performance-reading/display/hasDirectHumanDisplay";
 import type { IDisplayBinding } from "./prepare-read-authored-human-display/IDisplayBinding";
 import type { IHeldDisplay } from "./prepare-read-authored-human-display/IHeldDisplay";
@@ -33,6 +35,10 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
   copy: (sample: Sample) => Sample,
 ): (t: number) => Sample {
   const { body } = person.performer;
+  const channels: ReturnType<typeof prepareBoneChannels> = prepareBoneChannels(
+    body,
+    requested,
+  );
   const posed: ReturnType<typeof preparePosedHumanFrame> =
     preparePosedHumanFrame(body);
   const settled: IAutoMovieMotionHumanSegment.IPerson["entered"] =
@@ -80,13 +86,19 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
       if (!direct) continue;
       const { composed } = segment;
       const projected: ReturnType<typeof prepareDirectHumanFrame> =
-        requested === undefined
-          ? undefined
-          : prepareDirectHumanFrame(body, composed.motion, requested);
+        requested !== undefined
+          ? prepareDirectHumanFrame(body, composed.motion, requested)
+          : body.topology.reachableBones.length === body.skeleton.bones.length
+            ? prepareDirectHumanFrame(
+                body,
+                composed.motion,
+                body.topology.reachableBones,
+              )
+            : undefined;
       const sample = (t: number): Sample =>
         project(
           projected === undefined
-            ? posed(composed.read(t).posture)
+            ? posed(composed.read(t, channels).posture)
             : projected(t),
         );
       const instants: readonly number[] = readDirectHeldInstants(
@@ -97,9 +109,21 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
       const held: IHeldDisplay<Sample>[] = new Array<IHeldDisplay<Sample>>(
         instants.length,
       );
+      const idleFrom: number | undefined = person.idle?.moves(
+        segment.end,
+        person.segments[index + 1]?.entryTime ?? Infinity,
+      )
+        ? Math.max(composed.representative(segment.end), segment.entryTime)
+        : undefined;
       for (let h: number = 0; h < instants.length; ++h) {
         const time: number = instants[h]!;
-        held[h] = { time, sample: copy(sample(time)) };
+        if (time === idleFrom) {
+          const { posture }: IAutoMovieMotionHumanComposed.IShown = composed.read(
+            time,
+            channels,
+          );
+          held[h] = { time, posture, sample: copy(project(posed(posture))) };
+        } else held[h] = { time, sample: copy(sample(time)) };
       }
       const binding: IDisplayBinding<Sample> = {
         read: composed.read,
@@ -126,7 +150,7 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
   }
   return prepareReadHumanDisplay(
     person,
-    (time, segment, _channels, _near, _entering, held) => {
+    (time, segment, _channels, _near, _entering, held, requested) => {
       if (segment === undefined)
         return standing !== undefined &&
           person.ready === undefined &&
@@ -134,6 +158,8 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
           ? copy(standing)
           : project(person.standing);
       const { composed } = segment;
+      const idle = person.idle;
+      const quiet = idle?.at(segment.end, requested);
       const binding: IDisplayBinding<Sample> | undefined =
         person.ready === undefined && person.entered === settled
           ? bindings !== undefined
@@ -142,18 +168,23 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
               ? singleBinding
               : undefined
           : undefined;
-      if (
-        binding?.read !== composed.read ||
-        binding.representative !== composed.representative
-      )
-        return project(posed(composed.read(time).posture));
-      if (!held) return binding.sample(time);
-      const preparedList: readonly IHeldDisplay<Sample>[] = binding.held;
-      for (let h: number = 0; h < preparedList.length; ++h) {
-        const prepared: IHeldDisplay<Sample> = preparedList[h]!;
-        if (Object.is(prepared.time, time)) return copy(prepared.sample);
+      const current: boolean =
+        binding?.read === composed.read &&
+        binding.representative === composed.representative;
+      const cached: IHeldDisplay<Sample> | undefined = current &&
+        (held || quiet !== undefined)
+        ? binding!.held.find((sample): boolean => Object.is(sample.time, time))
+        : undefined;
+      if (quiet !== undefined) {
+        const posture: IAutoMovieMotionHumanPosture =
+          cached?.posture ?? composed.read(time, channels).posture;
+        return project(posed(idle!.add(posture, quiet)));
       }
-      return binding.sample(time);
+      if (
+        !current
+      )
+        return project(posed(composed.read(time, channels).posture));
+      return cached === undefined ? binding!.sample(time) : copy(cached.sample);
     },
   );
 }

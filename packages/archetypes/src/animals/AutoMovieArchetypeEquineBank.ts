@@ -1,9 +1,9 @@
 import type {
   IAutoMovieModelPart,
-  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import { admitEquineBankArchetype } from "../internal/equine-body-placement/admitEquineBankArchetype";
 import { preparePitchEquineBankArchetype } from "../internal/equine-body-placement/preparePitchEquineBankArchetype";
@@ -90,6 +90,8 @@ export namespace AutoMovieArchetypeEquineBank {
     /**
      * The static friction coefficient between a loaded hoof and the face,
      * dimensionless, nonnegative.
+     *
+     * @minimum 0
      */
     friction: number;
     /** Where the friction comes from: a citation, or "authored". */
@@ -97,9 +99,15 @@ export namespace AutoMovieArchetypeEquineBank {
     /**
      * Seconds the horse takes to sit onto its haunches at the top of the face,
      * positive.
+     *
+     * @exclusiveMinimum 0
      */
     entry: number;
-    /** Seconds the horse takes to rise off its haunches at the foot, positive. */
+    /**
+     * Seconds the horse takes to rise off its haunches at the foot, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     exit: number;
   }
 
@@ -130,7 +138,7 @@ export namespace AutoMovieArchetypeEquineBank {
    * @param behind The hind hooves' distance behind the root, metres.
    * @param tail The rigid tail, which bounds how far the horse sits.
    * @returns The window.
-   * @throws {AutoMovieArchetypeRefusal} For a leg that is not a straight
+   * The failure reports these input findings. For a leg that is not a straight
    *   descent over footing with a run-out at its foot, a face its hooves hold
    *   or one steeper than `STEEPEST`, and overlapping blends.
    */
@@ -144,7 +152,7 @@ export namespace AutoMovieArchetypeEquineBank {
     footing: AutoMovieArchetypeQuadrupedFooting.IScene | undefined,
     behind: number,
     tail: ITail,
-  ): IWindow {
+  ): AutoMovieArchetype.IAdmission<IWindow> {
     return admitEquineBankArchetype(
       archetype,
       index,
@@ -213,11 +221,7 @@ export namespace AutoMovieArchetypeEquineBank {
     neutral: IAutoMovieVector3,
     attachment: IAutoMovieVector3,
     footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
-  ): (
-    t: number,
-    goal: IQuadrupedRidePoseGoal,
-    placement: IAutoMovieTransform,
-  ) => IQuadrupedRidePoseGoal {
+  ): ReturnType<typeof prepareGoalEquineBankArchetype> {
     return prepareGoalEquineBankArchetype(
       windows,
       neutral,

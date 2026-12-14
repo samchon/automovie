@@ -10,7 +10,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanoidSurfaces,
-  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEntryState,
@@ -26,9 +26,9 @@ import {
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanMovingSupport,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
@@ -96,10 +96,10 @@ describe("carrier moving support ride", () => {
     const context = motionActionContext(body, params, { props: [deck] });
     for (const lead of ["left", "right"] as const) {
       const motion: IAutoMovieMotionHumanPrepared =
-        AutoMovieMotionHumanMovingSupport.supportTransfer({
+        requireMotionValue(AutoMovieMotionHumanMovingSupport.supportTransfer({
           ...context,
           params: { ...params, lead },
-        });
+        }));
       const trailing = lead === "left" ? "right" : "left";
       assert.deepEqual(motion.events.filter(({ name }) => name === "lead" || name === "boarded"), [
           { name: "lead", time: 0.5 },
@@ -119,12 +119,13 @@ describe("carrier moving support ride", () => {
           [`${trailing}Foot`, 1, 1],
         ], "both incoming plants name the deck in landing order");
     }
-    assert.deepEqual(captureRefusal(AutoMovieMotionHumanRefusal, () =>
-        AutoMovieMotionHumanMovingSupport.supportTransfer({
-          ...context,
-          params: { ...params, approach: 0 },
-        }),
-      )?.axis, "time", "zero time to the leading landing refuses");
+    const declined: ReturnType<typeof AutoMovieMotionHumanMovingSupport.supportTransfer> = AutoMovieMotionHumanMovingSupport.supportTransfer({
+      ...context,
+      params: { ...params, approach: 0 },
+    });
+    assert.equal(declined.success, false, "zero time to the leading landing refuses");
+    assert.equal(declined.value, null);
+    assert.equal(declined.errors[0]?.axis, "time");
   }
 
   /**
@@ -136,7 +137,8 @@ describe("carrier moving support ride", () => {
    * 2. Both displayed soles stay within 5 mm of their own deck marks at the
    *    boundaries and at interior seconds sampled out of order.
    * 3. A foot entering on ground or a different carrier refuses the ride.
-   *    A held hand and a ride of zero seconds also refuse.
+   *    A carried prop in hand is admitted with upper-body yields, while a
+   *    support-bearing hand and a ride of zero seconds refuse.
    */
   async function checkRide(): Promise<void> {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -175,7 +177,7 @@ describe("carrier moving support ride", () => {
       supports,
     });
     const ride: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanMovingSupport.ride(context);
+      requireMotionValue(AutoMovieMotionHumanMovingSupport.ride(context));
     assert.deepEqual([
         ride.end,
         ride.events.find(({ name }) => name === "riding")?.time,
@@ -200,7 +202,7 @@ describe("carrier moving support ride", () => {
       AutoMovieMotionHumanEvaluator.prepareRead(body, ride);
     const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
       AutoMovieMotionHumanPosture.prepareDisplay(body);
-    const frameAt: (t: number) => IAutoMovieMotionFrameSample =
+    const frameAt: ReturnType<typeof AutoMovieMotionHumanFrame.prepareSample> =
       AutoMovieMotionHumanFrame.prepareSample(context, ride.inputs[0]!);
     const soles: readonly ((pose: IAutoMoviePose) => IAutoMovieVector3)[] = [
       body.surfaces.sockets.soleLeft,
@@ -221,7 +223,7 @@ describe("carrier moving support ride", () => {
     );
     const lastSample: number = 1.5 - 1e-6;
     for (const time of [0, lastSample, 1.15, 0.025, 0.48, 1.15]) {
-      const pose: IAutoMoviePose = display(read(time, [frameAt(time)]));
+      const pose: IAutoMoviePose = display(read(time, [requireMotionValue(frameAt(time))]));
       const world: (point: IAutoMovieVector3) => IAutoMovieVector3 =
         AutoMovieEngineRigidTransform.preparePoint(deck(offset + time));
       assert.ok(soles.every((sole, index) =>
@@ -237,10 +239,8 @@ describe("carrier moving support ride", () => {
       { kind: "ground" },
       { kind: "prop", subject: "other" },
     ] as const) {
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
-        () =>
-          AutoMovieMotionHumanMovingSupport.ride({
+      const refusal: IAutoMovieMotionError = readMotionFinding(
+        AutoMovieMotionHumanMovingSupport.ride({
             ...context,
             entry: {
               ...context.entry,
@@ -248,26 +248,39 @@ describe("carrier moving support ride", () => {
             },
           }),
       );
-      assert.deepEqual([refusal?.kind, refusal?.axis], ["base", "carrier"], `the ${support.kind} mismatch refuses the ride`);
+      assert.deepEqual([refusal.kind, refusal.axis], ["base", "carrier"], `the ${support.kind} mismatch refuses the ride`);
     }
-    const occupied: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () =>
-        AutoMovieMotionHumanMovingSupport.ride({
-          ...context,
-          entry: { ...context.entry, holds: { left: "bag" } },
-        }),
+    const carriedRide: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanMovingSupport.ride({
+        ...context,
+        entry: { ...context.entry, holds: { left: "bow" } },
+      }),
     );
-    assert.deepEqual([occupied?.kind, occupied?.axis], ["affordance", "hands"], "a held hand is refused");
-    const zero: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () =>
-        AutoMovieMotionHumanMovingSupport.ride({
+    assert.deepEqual(
+      carriedRide.yields,
+      ["leftArm", "rightArm", "leftHand", "rightHand", "head", "trunkTurn"],
+      "a carried prop enters ride with upper-body yields for overlays",
+    );
+    const borne: IAutoMovieMotionError = readMotionFinding(
+      AutoMovieMotionHumanMovingSupport.ride({
+        ...context,
+        entry: {
+          ...context.entry,
+          supports: [
+            ...supports,
+            { part: "leftHand", kind: "grip", support: { kind: "prop", subject: "deck" } },
+          ],
+        },
+      }),
+    );
+    assert.deepEqual([borne.kind, borne.axis], ["affordance", "hands"], "a support-bearing hand is refused");
+    const zero: IAutoMovieMotionError = readMotionFinding(
+      AutoMovieMotionHumanMovingSupport.ride({
           ...context,
           params: { ...params, duration: 0 },
         }),
     );
-    assert.deepEqual([zero?.kind, zero?.axis], ["parameter", "duration"], "a zero duration is refused");
+    assert.deepEqual([zero.kind, zero.axis], ["parameter", "duration"], "a zero duration is refused");
   }
 
   test("Check transfer onto a moving deck and stance carried by it", async () => {

@@ -28,7 +28,11 @@ Join continuous movement with `until` and layer simultaneous upper-body acting w
 
 Play the fitted approach or follow-through around a custom action. To use only the start of a template, cut it within its admitted window. To enter a template partway through, use an admitted cut into the named event or share. Prepare the next occurrence from the resolved entry.
 
+For a walk or run join that calls for its last footfall, use `until({ type: "event", event: "lastFootfall" })`. Inspect whether the next movement continues from the played plant and the intended speed.
+
 Keep the carrier running when the local action uses channels it yields. Check the available channels across the whole overlap. If the detail changes support, travel or a held contact, join a separate action or prepare both parts together.
+
+Stage a non-standing action, such as a hang, climb, ledge ascent or seated hold, from an admitted entry action or posture that establishes its required support and grips. Derive body-relative target heights, such as a landing root height, from the performer's standing posture rather than hardcoded zeroes.
 
 Inspect the custom interval with its lead-in and follow-through under [segment review](../segment-review.md#review-windows).
 

@@ -13,26 +13,31 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
+import { displayQuadrupedFootingPart } from "./displayQuadrupedFootingPart";
 
 /**
  * Prepare the exact lowest world Y of one rigid solid used by a rest cycle.
  * @param part The part, whose geometry and identity are fixed.
  * @param cells The producer-owned convex cells, when the model supplies them.
+ * @param ribcage The producer's display-only ribcage joint, when present.
  * @returns The reader of the part's finite unit-scale transform: the lowest
- * surface height, metres; a drawing plane has no solid and gives Infinity.
+ * surface height, metres. Drawing planes, part skins and the equid's display
+ * ribcage have no physical surface here and give Infinity.
  * @throws {RangeError} For an unregistered solid or malformed
  * dimensions/transforms.
  */
 export function prepareQuadrupedRestFloor(
   part: IAutoMovieModelPart,
   cells?: AutoMovieArchetypeConvexCell.Table,
+  ribcage?: string,
 ): (transform: IAutoMovieTransform | null) => number {
   const shape: IAutoMoviePrimitiveShape | undefined =
     part.geometry.type === "primitive" ? part.geometry.shape : undefined;
   const cell: AutoMovieArchetypeConvexCell.ICell | undefined =
     shape === undefined ? cells?.get(part.id) : undefined;
+  const display: boolean = displayQuadrupedFootingPart(part, cells, ribcage);
   if (shape === undefined) {
-    if (cell === undefined || cell.geometry !== part.geometry)
+    if (!display && (cell === undefined || cell.geometry !== part.geometry))
       throw new RangeError(`Rest requires matching convex material: ${part.id}`);
   } else if (shape.type !== "plane") {
     const dimensions: readonly number[] =
@@ -85,7 +90,7 @@ export function prepareQuadrupedRestFloor(
       throw new RangeError(
         `Rest requires transformed rigid geometry: ${part.id}`,
       );
-    if (shape?.type === "plane") return Infinity;
+    if (display || shape?.type === "plane") return Infinity;
     for (const axis of ["x", "y", "z"] as const)
       if (transform.scale[axis] !== 1)
         throw new RangeError(`Rest requires a rigid part: ${part.id}`);
@@ -102,12 +107,18 @@ export function prepareQuadrupedRestFloor(
       AutoMovieEngineQuaternion.normalize(rotation);
     if (shape === undefined) {
       // A linear coordinate on a closed convex cell takes its minimum at a corner.
+      // Compute the rotation matrix's Y row once for all corners (gl-matrix mat3 from quat).
+      const { x: qx, y: qy, z: qz, w: qw } = unit;
+      const ryx: number = 2 * (qx * qy + qw * qz);
+      const ryy: number = 1 - 2 * (qx * qx + qz * qz);
+      const ryz: number = 2 * (qy * qz - qw * qx);
       let minimum: number = Infinity;
-      for (const point of cell!.points)
-        minimum = Math.min(
-          minimum,
-          AutoMovieEngineQuaternion.rotateVectorY(unit, point),
-        );
+      const points: readonly IAutoMovieVector3[] = cell!.points;
+      for (let i: number = 0; i < points.length; ++i) {
+        const point: IAutoMovieVector3 = points[i]!;
+        const y: number = ryx * point.x + ryy * point.y + ryz * point.z;
+        if (y < minimum) minimum = y;
+      }
       return transform.translation.y + minimum;
     }
     if (shape.type === "sphere" || shape.type === "capsule" || shape.type === "box")

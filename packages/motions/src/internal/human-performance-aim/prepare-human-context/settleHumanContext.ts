@@ -2,24 +2,19 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionJointTiming,
-  IAutoMovieMotionMeeting,
 } from "@automovie/interface";
 
-import type { HumanMeetingIndex } from "../../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
 import { cast as humanPerformanceMeetingCast } from "../../human-performance-reading/human-performance-meeting/cast";
 import { plays as humanPerformanceMeetingPlays } from "../../human-performance-reading/human-performance-meeting/plays";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import type { Partner } from "./Partner";
 
 /**
- * A placed action's context, for preparing it again on the placed film: a
- * mutual act reads the meeting and the timing its roles agreed while they were
- * placed, the first recorded that lies ahead of its own start, and records
- * none.
+ * Keep the placed action's own meeting reader and select the joint timing
+ * that applies at this action's start on the placed film.
  */
 export function settleHumanContext(
   self: IHumanPerformanceState,
-  meetings: HumanMeetingIndex,
   context: IAutoMovieMotionHumanActionContext,
 ): IAutoMovieMotionHumanActionContext {
   const { subject, offset: start, timing }: IAutoMovieMotionHumanActionContext =
@@ -37,28 +32,14 @@ export function settleHumanContext(
   return {
     ...context,
     settled: true,
-    meeting: (
-      ...[kind, role, partner, window]: Parameters<
-        IAutoMovieMotionHumanActionContext["meeting"]
-      >
-    ): IAutoMovieMotionMeeting => {
-      const played: readonly string[] =
-        partner === undefined ? [subject] : cast(partner);
-      const kept: IAutoMovieMotionHumanPerformanceState.IMeetingRecord | undefined =
-        meetings.last(kind.name, played, window);
-      return kept !== undefined && kept.meeting.instants.relax > start
-        ? kept.meeting
-        : context.meeting(kind, role, partner, window);
-    },
     ...(timing === undefined
       ? {}
       : {
           timing: (
             ...[act, role, partner, needs]: Parameters<typeof timing>
-          ): IAutoMovieMotionJointTiming => {
+          ): ReturnType<typeof timing> => {
             const played: readonly string[] = cast(partner);
-            return (
-              self.timings.find(
+            const agreed: IAutoMovieMotionJointTiming | undefined = self.timings.find(
                 (
                   record: IAutoMovieMotionHumanPerformanceState.IJointTimingRecord,
                 ): boolean =>
@@ -73,8 +54,10 @@ export function settleHumanContext(
                     played,
                   ) &&
                   (record.agreed?.phases.at(-1)?.end ?? -Infinity) > start,
-              )?.agreed ?? timing(act, role, partner, needs)
-            );
+              )?.agreed;
+            return agreed === undefined
+              ? timing(act, role, partner, needs)
+              : { success: true, value: agreed };
           },
         }),
   };

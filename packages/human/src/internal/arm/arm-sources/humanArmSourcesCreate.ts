@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanArmFrame,
   IAutoMovieHumanArmHandControls,
   IAutoMovieHumanArmSources,
@@ -18,6 +19,7 @@ import { humanDigitInterimFinger } from "../../digit/digit-interim/humanDigitInt
 import { humanDigitWalkDefine } from "../../digit/digit-walk/humanDigitWalkDefine";
 import { humanHandAttachmentAttach } from "../../hand/hand-attachment/humanHandAttachmentAttach";
 import { humanHandParentFromControls } from "../../hand/hand-parent/humanHandParentFromControls";
+import { humanResultReason } from "../../result/humanResultReason";
 import { HUMAN_TRUNK_ROWS_MAX_GAP } from "../../trunk/trunk-rows/HUMAN_TRUNK_ROWS_MAX_GAP";
 import { humanArmFrameCreate } from "../arm-frame/humanArmFrameCreate";
 import { humanArmHandControlsCreate } from "../arm-hand-controls/humanArmHandControlsCreate";
@@ -79,7 +81,7 @@ export function humanArmSourcesCreate(
   // close no upper-arm tape or bideltoid constraint for a digit request.
   const frame: () => IAutoMovieHumanArmFrame.IOutput =
     AutoMovieHumanSiteViewPart.lazy((): IAutoMovieHumanArmFrame.IOutput => {
-      const value: IAutoMovieResult<IAutoMovieHumanArmFrame.IOutput> =
+      const value: IAutoMovieResult<IAutoMovieHumanArmFrame.IOutput, IAutoMovieGeometryError, null> =
         humanArmFrameCreate({
           name: `arm.${side}`,
           bones: { shoulder, elbow, wrist },
@@ -92,7 +94,7 @@ export function humanArmSourcesCreate(
           radial: hand.frame.across,
           order: HUMAN_ARM_WALK_ORDER,
         });
-      if (!value.success) throw new Error(value.reason);
+      if (!value.success) throw new Error(humanResultReason(value));
       return value.value;
     });
   const shared: () => IAutoMovieHumanArmHandControls.IOutput =
@@ -201,7 +203,7 @@ export function humanArmSourcesCreate(
 
   return {
     definition: armDefinition,
-    arm: (): Omit<IAutoMovieHumanBodyLane.ISide["arm"], "trunk"> => ({
+    arm: (): Omit<IAutoMovieHumanBodyLane.ISideArm, "trunk"> => ({
       definition: armDefinition(),
       bones: { shoulder, elbow, wrist },
       knuckle,

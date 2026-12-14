@@ -6,17 +6,19 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanEffectorWorn,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { readHumanEffectorProp } from "../readHumanEffectorProp";
 import { wears } from "./wears";
 
 /**
@@ -33,27 +35,30 @@ export function held(
   effector:
     | IAutoMovieMotionHumanEffectorHeld
     | IAutoMovieMotionHumanEffectorWorn,
-): IAutoMovieRigidTransform {
+  carried?: IAutoMovieRigidTransform,
+): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
   const { left, right } = context.entry.holds;
   if (
     effector.type === "held" &&
     (side === "left" ? left : right) !== effector.prop
   )
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
+      performer: context.subject,
       kind: "affordance",
       axis: "goal.effector.prop",
       value: effector.prop,
       reason: `the ${side} hand does not hold ${effector.prop} as the action begins, so its point cannot lead the reach`,
       fix: "take hold of the prop with this hand in an earlier action, or reach with the hand that holds it",
-    });
+    }, context.offset);
   if (effector.type === "worn" && !wears(context, side, effector.prop))
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
+      performer: context.subject,
       kind: "affordance",
       axis: "goal.effector.prop",
       value: effector.prop,
       reason: `${effector.prop} is not worn on the ${side} hand or forearm, so its point cannot lead the ${side} arm's reach`,
       fix: "wear the prop on this arm in an earlier action, or reach with the arm that wears it",
-    });
+    }, context.offset);
   // The hand as the entry displays it, the pose the prop's displayed frame
   // was carried on: the entry posture leaves out arms a custody displays.
   const bone: AutoMovieHumanoidBone =
@@ -65,25 +70,25 @@ export function held(
     position: shown.worldPosition,
     rotation: shown.worldRotation,
   };
-  const point: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
-    context,
-    {
-      target:
-        effector.site === undefined
-          ? { type: "root", entity: effector.prop }
-          : { type: "site", entity: effector.prop, site: effector.site },
-    },
-  )(0);
+  const located: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> =
+    carried === undefined
+      ? readHumanEffectorProp(context, effector)
+      : { success: true, value: carried };
+  if (!located.success) return located;
+  const point: IAutoMovieRigidTransform = located.value;
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     hand.rotation,
   );
   return {
-    position: AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(point.position, hand.position),
-    ),
-    rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(inverse, point.rotation),
-    ),
+    ...located,
+    value: {
+      position: AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(point.position, hand.position),
+      ),
+      rotation: AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(inverse, point.rotation),
+      ),
+    },
   };
 }

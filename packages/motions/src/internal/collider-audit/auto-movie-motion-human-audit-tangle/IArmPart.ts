@@ -17,6 +17,11 @@ export interface IArmPart {
   readonly centre: IAutoMovieVector3;
 
   /**
+   * Its bounding sphere's radius, metres.
+   */
+  readonly radius: number;
+
+  /**
    * Its prepared shape bounds, hull faces, and non-hull distance readers.
    */
   readonly shapes: IHumanAuditPreparedShapes;

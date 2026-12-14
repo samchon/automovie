@@ -1,11 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeMotorcycle } from "../../vehicles/AutoMovieArchetypeMotorcycle";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IMotorcycleModel } from "./IMotorcycleModel";
 import { MOTORCYCLE_BANDS } from "./MOTORCYCLE_BANDS";
 import { MOTORCYCLE_FORK } from "./MOTORCYCLE_FORK";
@@ -20,24 +25,28 @@ import { MOTORCYCLE_UNITS } from "./MOTORCYCLE_UNITS";
  * @param params The kind, its read model and any dimension the author fixes.
  * @param seed Draws within each free dimension's band. Omit for midpoints.
  * @returns The machine.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+ * @throws {IAutoMovieArchetypeError} For a fixed dimension outside its band.
  */
 export function createMotorcycleArchetype(
   params: AutoMovieArchetypeMotorcycle.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeMotorcycle.Affordance,
   AutoMovieArchetypeMotorcycle.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMotorcycle.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMotorcycle.Dimension>(
       "motorcycle",
       MOTORCYCLE_UNITS,
       seed,
       params,
+      errors,
     );
   const kind: AutoMovieArchetypeMotorcycle.Kind = params.kind;
   // One read machine of the kind, its figures laid over the dimensions no maker states.
+  if (!Object.hasOwn(MOTORCYCLE_BANDS, kind))
+    return refuseArchetypeVariant(draw.archetype, "kind", kind, MOTORCYCLE_BANDS);
   const model: IMotorcycleModel =draw.model<AutoMovieArchetypeMotorcycle.Model>(
     "model",
     params.model,
@@ -52,6 +61,7 @@ export function createMotorcycleArchetype(
     ),
     ...model.figures,
   };
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   function need(name: AutoMovieArchetypeMotorcycle.Dimension): number {
     const value: number | undefined = drawn[name];
     if (value === undefined)
@@ -272,5 +282,8 @@ export function createMotorcycleArchetype(
         depth: 0.03,
       });
     }
-  return builder.build(d.mass, { rests: "rubber", ground: "asphalt" });
+  return {
+    success: true,
+    value: builder.build(d.mass, { rests: "rubber", ground: "asphalt" }),
+  };
 }

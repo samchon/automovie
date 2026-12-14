@@ -1,12 +1,14 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetLink,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCoatPartner,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -15,23 +17,32 @@ import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { COAT_PARTNER_SETTLE } from "../wardrobe/COAT_PARTNER_SETTLE";
 import { wardrobeCollar } from "../wardrobe/wardrobeCollar";
 
 export function coatPartner(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCoatPartner>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const params: IAutoMovieMotionHumanCoatPartner = context.params;
   if (params.partner === context.subject)
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "partner",
       value: params.partner,
       reason: "a performer puts on its own jacket with wardrobe",
       fix: "name another performer as the partner",
     });
-  AutoMovieMotionHumanRefusal.Bound.above("hold", params.hold, 0, "s");
+  const hold = admitHumanNumericRange("hold", params.hold, {
+    kind: "range",
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    unit: "s",
+  });
+  if (!hold.success) return hold;
   const side: AutoMovieHumanSide =
     params.hand ??
     (context.entry.holds.right === params.prop ? "right" : "left");
@@ -44,7 +55,7 @@ export function coatPartner(
           point.id === "wear" && point.kind === "socket",
       ) !== true
   )
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "opening",
       value: "wear",
@@ -56,18 +67,30 @@ export function coatPartner(
     entity: params.partner,
     link: "chest",
   };
+  const collarAt: ReturnType<typeof wardrobeCollar> = wardrobeCollar(
+    context,
+    params.partner,
+  );
+  if (!collarAt.success) return collarAt;
   const collar: IAutoMovieMotionFrameTargetWorld = {
     type: "world",
-    transform: wardrobeCollar(context, params.partner),
+    transform: collarAt.value,
   };
-  const reach: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
+  const offset: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareRelative>> =
+    AutoMovieMotionHumanFrame.prepareRelative(context, { target: collar, in: chest })(
+      0,
+    );
+  if (!offset.success) return withContactWarnings(offset, collarAt);
+  const measured: ReturnType<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure>> = AutoMovieMotionHumanReach.prepareMeasure(context, {
     limb: side === "left" ? "leftArm" : "rightArm",
     side,
     target: collar,
     effector: { type: "held", prop: params.prop, site: "wear" },
-  })(0).travel;
-  const phases: IAutoMovieMotionHumanPhases<string> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  })(0);
+  if (!measured.success) return withContactWarnings(measured, collarAt, offset);
+  const reach: number = measured.value.travel;
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string, string>> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         {
           name: "approach",
@@ -83,38 +106,43 @@ export function coatPartner(
       ],
       names: { end: "relax" },
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    family: "coatPartner",
-    interrupts: {
-      any: [
-        { window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 },
+  if (!timed.success) return withContactWarnings(timed, collarAt, offset, measured);
+  const phases: IAutoMovieMotionHumanPhases<string> = timed.value;
+  return withContactWarnings(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      family: "coatPartner",
+      interrupts: {
+        any: [
+          { window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 },
+        ],
+      },
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanCustody.place(context, {
+          phases,
+          prop: params.prop,
+          side,
+          target: {
+            type: "wear",
+            on: chest,
+            offset: offset.value,
+          },
+          via: "wear",
+          setback: 0,
+          recourse: [],
+          keep: { subjects: [{ type: "performer", subject: params.partner }] },
+          start: "start",
+          time: "collarReady",
+          holdEnd: "jacketWorn",
+          end: "end",
+        }),
       ],
-    },
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanCustody.place(context, {
-        phases,
-        prop: params.prop,
-        side,
-        target: {
-          type: "wear",
-          on: chest,
-          offset: AutoMovieMotionHumanFrame.prepareRelative(context, {
-            target: collar,
-            in: chest,
-          })(0),
-        },
-        via: "wear",
-        setback: 0,
-        recourse: [],
-        keep: { subjects: [{ type: "performer", subject: params.partner }] },
-        start: "start",
-        time: "collarReady",
-        holdEnd: "jacketWorn",
-        end: "end",
-      }),
-    ],
-    decisive: "jacketWorn",
-  });
+      decisive: "jacketWorn",
+    }),
+    collarAt,
+    offset,
+    measured,
+    timed,
+  );
 }

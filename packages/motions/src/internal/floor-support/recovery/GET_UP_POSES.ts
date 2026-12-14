@@ -6,6 +6,7 @@ import type {
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 import { LIE_DOWN_POSES } from "./LIE_DOWN_POSES";
 import { keyed } from "./get-up-poses/keyed";
+import { pose } from "./lie-down-poses/pose";
 
 /**
  * The postures of the routes, after `lieDown`'s floor postures (provisional
@@ -16,7 +17,9 @@ import { keyed } from "./get-up-poses/keyed";
 export const GET_UP_POSES: Readonly<
   Record<IAutoMovieMotionHumanGetUp.Stage, IAutoMovieMotionHumanLieDown.IPose>
 > = {
-  sit: LIE_DOWN_POSES.sit,
+  // The squat retains the heel and toe placements set here. Cancel the
+  // shank tilt (pitch - hip + knee) so both feet start flat.
+  sit: pose(-30, 0, { hip: 110, knee: 100, ankle: -40, shoulder: -40, elbow: 5 }),
   squat: keyed(40, { hip: 120, knee: 100, ankle: 20, shoulder: 60 }),
   prone: LIE_DOWN_POSES.prone,
   quadruped: LIE_DOWN_POSES.quadruped,

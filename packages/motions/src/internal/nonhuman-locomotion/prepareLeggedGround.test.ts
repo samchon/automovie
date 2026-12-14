@@ -78,6 +78,15 @@ describe("prepareLeggedGround", () => {
     assert.ok(same(read(foot(0, 50, null)), yaw(30)));
   });
 
+  test("a downward sole stays under the joint when level ground supplies a normal", (): void => {
+    // A half turn about forward puts the sole's outward +Y below the
+    // joint. A level terrain hit must leave the link's rest pose intact.
+    const sole: IAutoMovieQuaternion = { x: 0, y: 0, z: 1, w: 0 };
+    const read: ReturnType<typeof prepareLeggedGround> =
+      prepareLeggedGround(LEVEL, [stance(0, 30)], IDENTITY, sole);
+    assert.ok(same(read(foot(0, 30, null)), yaw(30)));
+  });
+
   test("a contact turned off the link keeps its own heading on the surface", () => {
     // The contact's forward is +X, 90 degrees from the link's +Z.
     const contact: IAutoMovieQuaternion = yaw(90);

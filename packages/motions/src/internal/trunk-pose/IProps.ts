@@ -72,11 +72,10 @@ export interface IProps {
   feet: Record<AutoMovieHumanSide, IAutoMovieVector3>;
 
   /**
-   * Actual current leg goals, including the sitting law's crossed-foot trajectory.
+   * Apply the feet's roll, toe angles and optional crossed-foot trajectory.
    */
   legs(
-    root: IAutoMovieVector3,
-    yaw: number,
+    posture: IAutoMovieMotionHumanPosture,
     t: number,
-  ): IAutoMovieMotionHumanPosture["limbs"];
+  ): IAutoMovieMotionHumanPosture;
 }

@@ -7,15 +7,18 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanFlightIncoming } from "../prepareHumanFlightIncoming";
 import type { IHipOffset as IPrepareHumanFlightDiveLineupHipOffset } from "./IHipOffset";
 import type { IPreparedDive as IPrepareHumanFlightDiveLineupPreparedDive } from "./IPreparedDive";
@@ -30,8 +33,8 @@ import { refuse as prepareHumanFlightDiveLineupRefuse } from "./refuse";
 export function prepare(
   context: IAutoMovieMotionHumanActionContext,
   props: Omit<IAutoMovieMotionHumanFlight.IWaterEntry, "takeoff" | "velocity"> & { velocity?: IAutoMovieVector3 },
-  measure: (props: IAutoMovieMotionHumanFlight.IWaterEntry) => IAutoMovieMotionHumanFlight.IWaterEntryPrepared,
-): IPrepareHumanFlightDiveLineupPreparedDive {
+  measure: (props: IAutoMovieMotionHumanFlight.IWaterEntry) => IAutoMovieResult<IAutoMovieMotionHumanFlight.IWaterEntryPrepared, IAutoMovieMotionError, null>,
+): IAutoMovieResult<IPrepareHumanFlightDiveLineupPreparedDive, IAutoMovieMotionError, null> {
   const { body }: IAutoMovieMotionHumanActionContext = context;
   const { release, water, gravity = AutoMovieEngineGravity.STANDARD } = props;
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> = prepareAssembleHumanPosture(
@@ -45,20 +48,21 @@ export function prepare(
     body,
     assemble,
   );
-  const incoming: ReturnType<typeof prepareHumanFlightIncoming> = prepareHumanFlightIncoming(
-    context,
-    release,
-  );
+  const arrived = prepareHumanFlightIncoming(context, release);
+  if (!arrived.success) return arrived;
+  const incoming = arrived.value;
   const takeoff: IAutoMovieMotionHumanPosture = incoming.posture;
   const velocity: IAutoMovieVector3 = props.velocity ?? incoming.motion?.(offset.point) ?? context.entry.velocity.linear;
-  const entry: IAutoMovieMotionHumanFlight.IWaterEntryPrepared = measure({
+  const measured = measure({
     ...props,
     takeoff,
     velocity,
   });
-  const shape: IAutoMovieMotionHumanPosture = prepareHumanFlightDiveLineupDirect(
-    entry.posture,
-  );
+  if (!measured.success) return withContactWarnings(measured, arrived);
+  const entry = measured.value;
+  const prepared = prepareHumanFlightDiveLineupDirect(entry.posture);
+  if (!prepared.success) return withContactWarnings(prepared, arrived, measured);
+  const shape = prepared.value;
   const finalOffset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     shape.root,
     entry.hips,
@@ -66,21 +70,29 @@ export function prepare(
   const longest: number = Math.max(
     ...PREPARE_HUMAN_FLIGHT_DIVE_LINEUP_MARKERS.map(lever),
   );
-  return {
-    entry,
-    prepareLineup: prepareLineupReader(
-      {
-        release,
-        takeoff,
-        shape,
-        hipsAt: entry.hipsAt,
-        entryTime: entry.time,
-        finalOffset,
+  return withContactWarnings(
+    {
+      ...prepared,
+      value: {
+        entry,
+        prepareLineup: prepareLineupReader(
+          {
+            offset: context.offset,
+            release,
+            takeoff,
+            shape,
+            hipsAt: entry.hipsAt,
+            entryTime: entry.time,
+            finalOffset,
+          },
+          offset.pose,
+          clear,
+        ),
       },
-      offset.pose,
-      clear,
-    ),
-  };
+    },
+    arrived,
+    measured,
+  );
 
   function lever(marker: AutoMovieHumanoidBone): number {
     let length: number = 0;
@@ -95,7 +107,9 @@ export function prepare(
     return length;
   }
 
-  function clear(span: IPrepareHumanFlightDiveLineupSpan, start: number, angular: number): void {
+  function clear(
+    span: IPrepareHumanFlightDiveLineupSpan, start: number, angular: number,
+  ): ReturnType<typeof prepareHumanFlightDiveLineupRefuse> | undefined {
     const vertical: number = Math.max(
       Math.abs(velocity.y - gravity * (start - release)),
       Math.abs(velocity.y - gravity * (span.end - release)),
@@ -111,12 +125,19 @@ export function prepare(
       const shown: IAutoMovieResolvedBones = bonesAt(
         assemble(span.at(time)).pose,
       );
-      const gap: number = Math.min(...PREPARE_HUMAN_FLIGHT_DIVE_LINEUP_MARKERS.map((bone) => shown[AutoMovieEngineBoneIndex[bone]]!.worldPosition.y)) - water;
+      const point = PREPARE_HUMAN_FLIGHT_DIVE_LINEUP_MARKERS.reduce(
+        (lowest, bone) => {
+          const marker = shown[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+          return marker.y < lowest.y ? marker : lowest;
+        },
+        shown[AutoMovieEngineBoneIndex[PREPARE_HUMAN_FLIGHT_DIVE_LINEUP_MARKERS[0]!]]!.worldPosition,
+      );
+      const gap: number = point.y - water;
       if (gap <= AutoMovieEngineFilmTolerance.REFINEMENT)
-        throw prepareHumanFlightDiveLineupRefuse("line-up", time, "a displayed marker reaches the water before the dry line-up");
-      if (time === span.end) return;
+        return prepareHumanFlightDiveLineupRefuse("line-up", time, "a displayed marker reaches the water before the dry line-up", context.offset + time, point);
+      if (time === span.end) return undefined;
       const next: number = Math.min(span.end, time + gap / (2 * speed));
-      if (next === time) throw prepareHumanFlightDiveLineupRefuse("line-up", time, "the dry interval cannot be certified at the current clock resolution");
+      if (next === time) return prepareHumanFlightDiveLineupRefuse("line-up", time, "the dry interval cannot be certified at the current clock resolution", context.offset + time, point);
       time = next;
     }
   }

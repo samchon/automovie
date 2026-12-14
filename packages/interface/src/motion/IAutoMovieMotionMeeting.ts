@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
@@ -41,6 +43,9 @@ export interface IAutoMovieMotionMeeting {
   /** The shared instants, film seconds. */
   instants: IAutoMovieMotionMeetingTiming;
 
+  /** Each subject's approach start on the film clock, when the roles agreed it. */
+  starts?: Readonly<Record<string, number>>;
+
   /** The roles present, in the meeting's order. */
   roles: readonly Pick<IAutoMovieMotionMeetingRole, "name" | "subject">[];
 
@@ -56,6 +61,13 @@ export interface IAutoMovieMotionMeeting {
 
 /** Operation-local contracts supporting IAutoMovieMotionMeeting. */
 export namespace IAutoMovieMotionMeeting {
+  /** A synchronized meeting and any finding that prevents its physical contact. */
+  export type IResult = IAutoMovieResult<
+    IAutoMovieMotionMeeting,
+    IAutoMovieMotionError,
+    IAutoMovieMotionMeeting | null
+  >;
+
   /** Both palms and both elbow supports at one fixed tabletop key. */
   export interface ITabletop {
     /** The authored palm frames, by role name, reached by both displayed arms. */

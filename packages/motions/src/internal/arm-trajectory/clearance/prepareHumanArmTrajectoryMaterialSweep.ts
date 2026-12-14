@@ -10,7 +10,6 @@ import type {
 import { HUMAN_ARM_SURFACE_PROBE } from "../../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
 import { placeHumanArmSurfaceProbe } from "../../arm-contact/surface/placeHumanArmSurfaceProbe";
 import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
-import { prepareHumanArmShapeGap } from "../../arm-shape/HumanArmShapes";
 import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
@@ -80,7 +79,7 @@ export function prepareHumanArmTrajectoryMaterialSweep(
         ? undefined
         : {
             shape,
-            gap: prepareHumanArmShapeGap(frame, s),
+            gap: c.gap(shape),
             nearest: AutoMovieEnginePhysics.preparePhysicalShapeNearest(
               shape.shape,
             ),
@@ -255,7 +254,7 @@ export function prepareHumanArmTrajectoryMaterialSweep(
           actual.surface[sweep.probe - HUMAN_ARM_SURFACE_PROBE]!,
         );
         const clear: number =
-          prepareHumanArmShapeGap(actual, sweep.shape)(point, point) - radius;
+          c.gap(obstacle)(point, point) - radius;
         return 1000 * (sweep.lower - clear) > HUMAN_ARM_TRAJECTORY_TOLERANCE
           ? [sweep]
           : [];
@@ -276,7 +275,7 @@ interface IObstacle {
   /**
    * A segment's signed distance to it.
    */
-  gap: ReturnType<typeof prepareHumanArmShapeGap>;
+  gap: AutoMovieEnginePhysics.SegmentDistance;
 
   /**
    * The nearest point of it to a segment.

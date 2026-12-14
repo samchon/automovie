@@ -1,10 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMovingWalkway } from "../../architecture/AutoMovieArchetypeMovingWalkway";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { MOVING_WALKWAY_BANDS } from "./MOVING_WALKWAY_BANDS";
 import { MOVING_WALKWAY_LANDING as LANDING } from "./MOVING_WALKWAY_LANDING";
 import { MOVING_WALKWAY_PLATE } from "./MOVING_WALKWAY_PLATE";
@@ -18,16 +20,18 @@ import { MOVING_WALKWAY_UNITS } from "./MOVING_WALKWAY_UNITS";
 export function createMovingWalkwayArchetype(
   params: AutoMovieArchetypeMovingWalkway.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeMovingWalkway.Affordance,
   AutoMovieArchetypeMovingWalkway.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMovingWalkway.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "movingWalkway",
       MOVING_WALKWAY_UNITS,
       seed,
       params,
+      errors,
     );
   const {
     length,
@@ -36,6 +40,7 @@ export function createMovingWalkwayArchetype(
     mass,
   }: Record<AutoMovieArchetypeMovingWalkway.Dimension, number> =
     draw.dimensions(MOVING_WALKWAY_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeMovingWalkway.Affordance,
     AutoMovieArchetypeMovingWalkway.Dimension
@@ -123,5 +128,5 @@ export function createMovingWalkwayArchetype(
       length,
       aperture: 0.08,
     });
-  return builder.build(mass);
+  return { success: true, value: builder.build(mass) };
 }

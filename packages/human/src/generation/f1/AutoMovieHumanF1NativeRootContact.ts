@@ -11,6 +11,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { humanCalibratedValue } from "../../internal/result/humanCalibratedValue";
 import {
   AutoMovieHumanNativeRadialContact,
 } from "../AutoMovieHumanNativeRadialContact";
@@ -58,11 +59,11 @@ export namespace AutoMovieHumanF1NativeRootContact {
           observation,
         };
     }
-    const source: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(
-      current,
+    const source: IAutoMovieLoftViewFullSource.IReader = humanCalibratedValue(
+      AutoMovieEngineLoftViewFullSource.create(current),
     );
-    const oldSource: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(
-      before,
+    const oldSource: IAutoMovieLoftViewFullSource.IReader = humanCalibratedValue(
+      AutoMovieEngineLoftViewFullSource.create(before),
     );
     if (host.name !== hostFace)
       throw new Error("named contact host source identity mismatch");
@@ -82,18 +83,19 @@ export namespace AutoMovieHumanF1NativeRootContact {
   ): IResult {
     if (old.from < 0 || old.to > 1 || old.to <= old.from)
       throw new Error("cutter seed window must be ordered");
-    const hostSource: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(
-      host,
+    const hostSource: IAutoMovieLoftViewFullSource.IReader = humanCalibratedValue(
+      AutoMovieEngineLoftViewFullSource.create(host),
     );
     const span: number = source.domain[1] - source.domain[0];
     const found: AutoMovieHumanNativeRadialContact.IResult = AutoMovieHumanNativeRadialContact.seed(
-      (s: number): readonly number[] => source.point(s, old.phase),
+      (s: number): readonly number[] =>
+        humanCalibratedValue(source.point(s, old.phase)),
       source.domain[0] + old.from * span,
       source.domain[0] + old.to * span,
       {
         at: (s: number) => host.axis.at(s),
         point: (s: number, t: number): readonly number[] =>
-          hostSource.point(s, t),
+          humanCalibratedValue(hostSource.point(s, t)),
         domain: hostSource.domain,
       },
     );
@@ -104,9 +106,8 @@ export namespace AutoMovieHumanF1NativeRootContact {
       part: { station: found.part / 1000, phase: old.phase },
       host: { station: found.host[0] / 1000, phase: found.host[1] },
     };
-    const original: AutoMovieVector3Tuple = oldSource.point(
-      found.part,
-      old.phase,
+    const original: AutoMovieVector3Tuple = humanCalibratedValue(
+      oldSource.point(found.part, old.phase),
     );
     return {
       seed,

@@ -16,8 +16,8 @@ import type { IOrientChainEffectorSource as IPrepareOrientChainEffectorOrientCha
 import type { IOrientPlaced } from "./IOrientPlaced";
 
 /**
- * The mid bone and the fixed frame of a chain without a preparation. Full FK
- * remains the standalone admission owner, in authored record order.
+ * Resolve only the mid and end frames on an unprepared chain while admitting
+ * every authored joint in record order.
  */
 export function prepareOrientPlaced(
   props: IPrepareOrientChainEffectorOrientChainEffectorSource,
@@ -27,7 +27,10 @@ export function prepareOrientPlaced(
   const lowerIndex: number = AutoMovieEngineBoneIndex[props.chain.lower];
   const effectorIndex: number = AutoMovieEngineBoneIndex[props.chain.effector];
   const resolve: (pose: IAutoMoviePose) => IAutoMovieResolvedBones =
-    prepareBoneMap(props.skeleton, props.topology, axes, props.restFrames);
+    prepareBoneMap(props.skeleton, props.topology, axes, props.restFrames, [
+      props.chain.lower,
+      props.chain.effector,
+    ]);
   const fixedFrame: (
     pose: IAutoMoviePose,
     lower: IAutoMovieChainBone,

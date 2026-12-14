@@ -1,16 +1,16 @@
 import type {
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanClimbStairsFlight,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
-import {
   prepareHumanFootPoint,
 } from "../dance-choreography/prepareHumanFootPoint";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import {
   prepareHumanFrameLocal,
 } from "../reference-frames/prepareHumanFrameLocal";
@@ -32,8 +32,7 @@ import { footOf } from "./prepare-climb-stairs-flight-flight/footOf";
  * Returns: The flight of a standing posture, the parameters and the first
  * nosing's distance ahead of the toes when the parameters give none, metres
  * (`stairs.start`).
- * When the rounded count is below one, or when the
- * riser or tread is outside what the body can climb.
+ * Use the tread count from timing. Report any riser or tread outside the range of the body.
  */
 export function prepareClimbStairsFlightFlight(
   body: FlightBody,
@@ -41,7 +40,8 @@ export function prepareClimbStairsFlightFlight(
   posture: Pick<IAutoMovieMotionHumanPosture, "yaw" | "limbs">,
   params: IAutoMovieMotionHumanClimbStairsFlight.IStairs,
   start: number,
-) => IAutoMovieMotionHumanClimbStairsFlight.IFlight {
+  count: number,
+) => IAutoMovieResult<IAutoMovieMotionHumanClimbStairsFlight.IFlight, IAutoMovieMotionError, null> {
   const highest: number = 0.35 * body.measure.hipHeight;
   const shallowest: number = 0.6 * body.measure.footLength;
   const leftToe: IFlightToe = prepareHumanFootPoint(body, "left", "toe")();
@@ -50,22 +50,32 @@ export function prepareClimbStairsFlightFlight(
     posture: Pick<IAutoMovieMotionHumanPosture, "yaw" | "limbs">,
     params: IAutoMovieMotionHumanClimbStairsFlight.IStairs,
     start: number,
-  ): IAutoMovieMotionHumanClimbStairsFlight.IFlight => {
+    count: number,
+  ): IAutoMovieResult<IAutoMovieMotionHumanClimbStairsFlight.IFlight, IAutoMovieMotionError, null> => {
     const riser: number = params.riser ?? 0.17;
     const tread: number = params.tread ?? 0.28;
-    const count: number = AutoMovieMotionHumanRefusal.Bound.whole(
-      "count",
-      params.count,
-    );
-    AutoMovieMotionHumanRefusal.Bound.within(
+    const height: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
       "riser",
       riser,
-      0,
-      highest,
-      "m",
-      "minimum",
+      {
+        kind: "range",
+        minimum: 0,
+        maximum: highest,
+        unit: "m",
+        open: "minimum",
+      },
     );
-    AutoMovieMotionHumanRefusal.Bound.least("tread", tread, shallowest, "m");
+    const depth: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "tread",
+      tread,
+      { kind: "range", minimum: shallowest, maximum: null, unit: "m" },
+    );
+    if (!height.success || !depth.success)
+      return {
+        success: false,
+        value: null,
+        errors: [...(height.success ? [] : height.errors), ...(depth.success ? [] : depth.errors)],
+      };
     const yaw: number = posture.yaw;
     const left: IAutoMovieHumanLimbGoal = posture.limbs.leftLeg!;
     const right: IAutoMovieHumanLimbGoal = posture.limbs.rightLeg!;
@@ -83,7 +93,7 @@ export function prepareClimbStairsFlightFlight(
       local(leftToe(footOf(left, yaw))).z,
       local(rightToe(footOf(right, yaw))).z,
     );
-    return {
+    const value: IAutoMovieMotionHumanClimbStairsFlight.IFlight = {
       frame,
       first: toe + (params.start ?? start),
       count,
@@ -91,5 +101,6 @@ export function prepareClimbStairsFlightFlight(
       tread,
       direction: params.direction ?? "up",
     };
+    return { success: true, value };
   };
 }

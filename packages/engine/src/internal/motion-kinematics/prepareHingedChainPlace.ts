@@ -12,7 +12,6 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
 import type { IPrepared as IPrepareHingedChainSourcePrepared } from "../hinged-arm-fit/prepare-hinged-chain-source/IPrepared";
 import type { ISource as IPrepareHingedChainSourceSource } from "../hinged-arm-fit/prepare-hinged-chain-source/ISource";
-import type { IHingedChainPosed } from "./IHingedChainPosed";
 import type { IPlaceHingedChain } from "./IPlaceHingedChain";
 import type { IProximal } from "./IProximal";
 import type { IProximalAngles } from "./IProximalAngles";
@@ -42,7 +41,6 @@ import { branchOf } from "./branchOf";
  * The same swivel's joint angles before the range of motion applies are
  * `IHingedChainPlacer.free`'s, read without placing the chain.
  * Parameter prepared: The prepared hinged source.
- * Parameter posedAt: Its swivel geometry.
  * Parameter proximal: Its root and mid joints' angles.
  * Returns: A reader of the request's `near` and `obstruction`, its prepared
  * target, the swivel, degrees, in the frame `IAutoMovieSwivelNear` and the fit's
@@ -53,7 +51,6 @@ import { branchOf } from "./branchOf";
  */
 export function prepareHingedChainPlace(
   { workspace, prepared }: IPrepareHingedChainSourceSource,
-  posedAt: IHingedChainPosed,
   proximal: IProximalAngles,
 ): IPlaceHingedChain {
   // Whether the range of motion moved a joint off the swivel's own pose, which
@@ -76,7 +73,7 @@ export function prepareHingedChainPlace(
   ): AutoMovieEngineMotionKinematics.IHingedChainPlacement => {
     const index: number = branchOf(at, branch);
     const stop: IAutoMovieHingedArmSwivel.IStop = at.branches[index]!;
-    const posed: AutoMovieEngineHingedArmSwivel.IPoseResult = posedAt(at).pose(
+    const posed: AutoMovieEngineHingedArmSwivel.IPoseResult = at.posed.pose(
       stop.theta,
     )(swivel);
     const unclamped: IProximal = proximal(posed);

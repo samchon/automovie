@@ -1,10 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeMagazine } from "../../weapons/AutoMovieArchetypeMagazine";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { MAGAZINE_BANDS } from "./MAGAZINE_BANDS";
 import { MAGAZINE_ROUNDS } from "./MAGAZINE_ROUNDS";
 import { MAGAZINE_UNITS } from "./MAGAZINE_UNITS";
@@ -13,20 +16,25 @@ import { MAGAZINE_UNITS } from "./MAGAZINE_UNITS";
 export function createMagazineArchetype(
   params: AutoMovieArchetypeMagazine.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeMagazine.Affordance,
   AutoMovieArchetypeMagazine.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMagazine.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMagazine.Dimension>(
       "magazine",
       MAGAZINE_UNITS,
       seed,
       params,
+      errors,
     );
   const kind: AutoMovieArchetypeMagazine.Kind = params.kind;
+  if (!Object.hasOwn(MAGAZINE_BANDS, kind))
+    return refuseArchetypeVariant(draw.archetype, "kind", kind, MAGAZINE_BANDS);
   const d: Record<AutoMovieArchetypeMagazine.Dimension, number> =
     draw.dimensions(MAGAZINE_BANDS[kind]);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeMagazine.Affordance,
     AutoMovieArchetypeMagazine.Dimension
@@ -79,8 +87,11 @@ export function createMagazineArchetype(
     width: d.width,
     depth: d.depth,
   });
-  return builder.build(
-    d.mass +
-      (params.loaded === true ? MAGAZINE_ROUNDS[kind] : 0),
-  );
+  return {
+    success: true,
+    value: builder.build(
+      d.mass +
+        (params.loaded === true ? MAGAZINE_ROUNDS[kind] : 0),
+    ),
+  };
 }

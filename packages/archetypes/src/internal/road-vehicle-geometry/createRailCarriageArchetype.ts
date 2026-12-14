@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -6,6 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeRailCarriage } from "../../vehicles/AutoMovieArchetypeRailCarriage";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { UP } from "../world-axes/UP";
 import { RAIL_CARRIAGE_BANDS } from "./RAIL_CARRIAGE_BANDS";
 import { RAIL_CARRIAGE_DARK } from "./RAIL_CARRIAGE_DARK";
@@ -27,18 +29,20 @@ import type { RailCarriageDoorPair } from "./RailCarriageDoorPair";
 export function createRailCarriageArchetype(
   params: AutoMovieArchetypeRailCarriage.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeRailCarriage.Affordance,
   AutoMovieArchetypeRailCarriage.Dimension
 > {
   const id: string = params.id ?? "railCarriage";
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRailCarriage.Dimension> =
     new AutoMovieArchetypeDrawSession("railCarriage", RAIL_CARRIAGE_UNITS, seed, {
       seatHeight:
         params.seatHeight ?? (seed === undefined ? 0.45 : undefined),
-    });
+    }, errors);
   const dimensions: Record<AutoMovieArchetypeRailCarriage.Dimension, number> =
     draw.dimensions(RAIL_CARRIAGE_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeRailCarriage.Affordance,
     AutoMovieArchetypeRailCarriage.Dimension
@@ -427,5 +431,8 @@ export function createRailCarriageArchetype(
     width: aisle,
     depth: 2 * (end - 0.06),
   });
-  return builder.build(65_000 * AutoMovieArchetypeUnits.POUND);
+  return {
+    success: true,
+    value: builder.build(65_000 * AutoMovieArchetypeUnits.POUND),
+  };
 }

@@ -28,31 +28,33 @@ import type {
  *   an end.
  */
 export function prepareMinimumJerk(): AutoMovieEngineMotionSampling.IMinimumJerk {
-  function share(u: number): number {
-    if (u <= 0) return 0;
-    if (u >= 1) return 1;
-    const reflected: boolean = u > 0.5;
-    const w: number = reflected ? 1 - u : u;
-    const w2: number = w * w;
-    const firstHalf: number = w2 * w * (10 - 15 * w + 6 * w2);
-    return reflected ? 1 - firstHalf : firstHalf;
-  }
-  function rate(u: number): number {
-    if (u <= 0 || u >= 1) return 0;
-    const u2: number = u * u;
-    return 30 * u2 * (1 - 2 * u + u2);
-  }
+  return { profile, share, rate };
+}
+
+// Share-only users (including the former quintic envelope) and full profile
+// readers use the same stateless polynomial without allocating derivatives.
+function share(u: number): number {
+  if (u <= 0) return 0;
+  if (u >= 1) return 1;
+  const reflected: boolean = u > 0.5;
+  const w: number = reflected ? 1 - u : u;
+  const w2: number = w * w;
+  const firstHalf: number = w2 * w * (10 - 15 * w + 6 * w2);
+  return reflected ? 1 - firstHalf : firstHalf;
+}
+
+function rate(u: number): number {
+  if (u <= 0 || u >= 1) return 0;
+  const u2: number = u * u;
+  return 30 * u2 * (1 - 2 * u + u2);
+}
+
+function profile(u: number): IAutoMovieMinimumJerk.IProfile {
+  if (u <= 0) return { s: 0, ds: 0, dds: 0 };
+  if (u >= 1) return { s: 1, ds: 0, dds: 0 };
   return {
-    profile: (u: number): IAutoMovieMinimumJerk.IProfile => {
-      if (u <= 0) return { s: 0, ds: 0, dds: 0 };
-      if (u >= 1) return { s: 1, ds: 0, dds: 0 };
-      return {
-        s: share(u),
-        ds: rate(u),
-        dds: 60 * u * (1 - 3 * u + 2 * (u * u)),
-      };
-    },
-    share,
-    rate,
+    s: share(u),
+    ds: rate(u),
+    dds: 60 * u * (1 - 3 * u + 2 * (u * u)),
   };
 }

@@ -1,14 +1,63 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 
+import { placed } from "../part-composition/compose-human-segment/placed";
+import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoring";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { preparedMotion } from "../test/motions/preparedMotion";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import type { IHumanEvaluated } from "./IHumanEvaluated";
 import { prepareEvaluation } from "./prepareEvaluation";
 import type { Sample } from "./Sample";
 
 describe("prepareEvaluation", () => {
+  test("a continuing grip keeps its closed fingers except where a digit track moves one", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const motion: IAutoMovieMotionHumanPrepared = {
+      ...preparedMotion.of([{
+        type: "joint",
+        bone: "rightIndexProximal",
+        start: 0.25,
+        end: 0.75,
+        blend: "replace",
+        angles: { times: [0.25], width: 3, degree: 0, coefficients: [10, 0, 0] },
+      }]),
+      contacts: [{
+        kind: "grip", part: "rightHand", start: 0, end: 1,
+        support: { kind: "prop", subject: "needle" },
+      }],
+      holds: [{
+        side: "right", prop: "needle", start: 0,
+        fingers: { rightMiddleProximal: [60, 0, 0], rightIndexProximal: [40, 0, 0] },
+      }],
+    };
+    function compose(part: IAutoMovieMotionHumanPrepared): IAutoMovieMotionHumanPrepared {
+      return requireMotionValue(prepareHumanAuthoringResult({ subject: "a", body }, {
+        phases: { end: 1, events: () => [], uses: [] },
+        base: preparedMotion.part(),
+        parts: [part],
+      }));
+    }
+    const prepared: IAutoMovieMotionHumanPrepared = compose(motion);
+    const sample: Sample = prepareEvaluation(body, prepared, false, motion.end);
+    const film: Sample = prepareEvaluation(body, {
+      ...prepared, ...placed({ entry: 1, offset: 2 }, prepared, prepared.tracks),
+      end: 3,
+    }, false);
+    for (const time of [1, 0.5, 0, 0.75, 0.25, 0.5]) {
+      const pose: IAutoMovieMotionHumanPosture = sample(time, [], ["rightHand"]).posture;
+      assert.equal(pose.joints.rightMiddleProximal?.[0], 60);
+      assert.equal(pose.joints.rightIndexProximal?.[0], time >= 0.25 && time < 0.75 ? 10 : 40);
+      assert.deepEqual(film(time + 2, [], ["rightHand"]).posture.joints, pose.joints);
+    }
+    assert.equal(sample(0.5, [], ["leftHand"]).posture.joints.rightMiddleProximal, undefined);
+    const later: Sample = prepareEvaluation(body, compose({
+      ...motion, holds: [{ ...motion.holds[0]!, start: 0.5 }],
+    }), false, motion.end);
+    assert.equal(later(0, []).posture.joints.rightMiddleProximal, undefined);
+  });
+
   test("evaluates degree-1 joint polynomials without mutating beneath or aliasing samples", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const motion = preparedMotion.of([

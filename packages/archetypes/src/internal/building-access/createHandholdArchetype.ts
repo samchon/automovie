@@ -1,10 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandhold } from "../../architecture/AutoMovieArchetypeHandhold";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { HANDHOLD_BANDS } from "./HANDHOLD_BANDS";
 import { HANDHOLD_ESTIMATES as ESTIMATES } from "./HANDHOLD_ESTIMATES";
 import { HANDHOLD_LOOP } from "./HANDHOLD_LOOP";
@@ -19,18 +22,22 @@ import type { IHandholdStrapModel } from "./IHandholdStrapModel";
 export function createHandholdArchetype(
   params: AutoMovieArchetypeHandhold.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeHandhold.Affordance,
   AutoMovieArchetypeHandhold.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandhold.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandhold.Dimension>(
       "handhold",
       HANDHOLD_UNITS,
       seed,
       params,
+      errors,
     );
   const kind: AutoMovieArchetypeHandhold.Kind = params.kind;
+  if (!Object.hasOwn(HANDHOLD_BANDS, kind))
+    return refuseArchetypeVariant(draw.archetype, "kind", kind, HANDHOLD_BANDS);
   const strap: IHandholdStrapModel = draw.model<AutoMovieArchetypeHandhold.Strap>(
     "strap",
     params.strap,
@@ -43,6 +50,7 @@ export function createHandholdArchetype(
     ),
     ...strap.figures,
   };
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeHandhold.Affordance,
     AutoMovieArchetypeHandhold.Dimension
@@ -132,5 +140,5 @@ export function createHandholdArchetype(
       grip: "hook",
     });
   }
-  return builder.build(d.mass!);
+  return { success: true, value: builder.build(d.mass!) };
 }

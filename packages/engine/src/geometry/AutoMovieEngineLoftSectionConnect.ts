@@ -1,5 +1,6 @@
 import type {
   IAutoMovieFamily,
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionConnect,
   IAutoMovieResult,
@@ -14,7 +15,7 @@ export namespace AutoMovieEngineLoftSectionConnect {
     chain: IAutoMovieLoftChain,
     station: number,
     sign: 1 | -1 = 1,
-  ): IAutoMovieResult<IAutoMovieFamily> {
+  ): IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError, null> {
     return implementation.capture(chain, station, sign);
   }
 
@@ -22,7 +23,9 @@ export namespace AutoMovieEngineLoftSectionConnect {
    * Publish complete changed-span laws after kept/transformed endpoint rows
    * exist.
    */
-  export function finish(chain: IAutoMovieLoftChain): IAutoMovieLoftChain {
+  export function finish(
+    chain: IAutoMovieLoftChain,
+  ): IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null> {
     return implementation.finish(chain);
   }
 
@@ -30,7 +33,7 @@ export namespace AutoMovieEngineLoftSectionConnect {
   export function active(
     chain: IAutoMovieLoftChain,
     station: number,
-  ): IAutoMovieLoftSectionConnect.ISpan | null {
+  ): IAutoMovieResult<IAutoMovieLoftSectionConnect.ISpan | null, IAutoMovieGeometryError, null> {
     return implementation.active(chain, station);
   }
 

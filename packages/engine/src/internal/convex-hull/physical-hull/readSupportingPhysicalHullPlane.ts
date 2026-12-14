@@ -1,8 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { crossDifferenceInto } from "../../vectors/vector3/crossDifferenceInto";
-import { dot } from "../../vectors/vector3/dot";
-import { length } from "../../vectors/vector3/length";
 import type { IPhysicalHullPlane } from "./IPhysicalHullPlane";
 
 /**
@@ -27,50 +24,65 @@ export function readSupportingPhysicalHullPlane(
   minimumArea: number,
   tolerance: number,
 ): IPhysicalHullPlane | null {
-  const raw: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  crossDifferenceInto(raw, points[i]!, points[j]!, points[k]!);
-  const area: number = length(raw);
+  const pi: IAutoMovieVector3 = points[i]!;
+  const pj: IAutoMovieVector3 = points[j]!;
+  const pk: IAutoMovieVector3 = points[k]!;
+  const ax: number = pj.x - pi.x;
+  const ay: number = pj.y - pi.y;
+  const az: number = pj.z - pi.z;
+  const bx: number = pk.x - pi.x;
+  const by: number = pk.y - pi.y;
+  const bz: number = pk.z - pi.z;
+  const rx: number = ay * bz - az * by;
+  const ry: number = az * bx - ax * bz;
+  const rz: number = ax * by - ay * bx;
+  const area: number = Math.hypot(rx, ry, rz);
 
   // Collinear or coincident triples span no plane.
   if (area <= minimumArea) return null;
   const reciprocal: number = 1 / area;
-  const normal: IAutoMovieVector3 = {
-    x: raw.x * reciprocal,
-    y: raw.y * reciprocal,
-    z: raw.z * reciprocal,
-  };
-  let offset: number = dot(normal, points[i]!);
+  let nx: number = rx * reciprocal;
+  let ny: number = ry * reciprocal;
+  let nz: number = rz * reciprocal;
+  let offset: number = nx * pi.x + ny * pi.y + nz * pi.z;
   let front: boolean = false;
   let back: boolean = false;
-  for (const p of points) {
-    const d: number = dot(normal, p) - offset;
-    if (d > tolerance) front = true;
-    else if (d < -tolerance) back = true;
-    if (front && back) return null;
+  const count: number = points.length;
+  const indices: number[] = [];
+  let covering: boolean = false;
+  // Since unary negation is exact in IEEE-754, a point lies on a supporting
+  // plane iff |dot(normal, p) - offset| <= tolerance regardless of orientation.
+  for (let index: number = 0; index < count; ++index) {
+    const p: IAutoMovieVector3 = points[index]!;
+    const d: number = nx * p.x + ny * p.y + nz * p.z - offset;
+    if (d > tolerance) {
+      front = true;
+      if (back) return null;
+    } else if (d < -tolerance) {
+      back = true;
+      if (front) return null;
+    } else {
+      indices.push(index);
+      if (index !== i && index !== j && index !== k) covering = true;
+    }
   }
 
   // Points on neither side: the whole set is flat and encloses no volume.
   if (front === back) return null;
   if (front) {
-    normal.x *= -1;
-    normal.y *= -1;
-    normal.z *= -1;
+    nx = -nx;
+    ny = -ny;
+    nz = -nz;
     offset = -offset;
   }
-  let covering: boolean = false;
-  const member: boolean[] = points.map(
-    (p: IAutoMovieVector3, index: number): boolean => {
-      const included: boolean = dot(normal, p) - offset >= -tolerance;
-      if (included && index !== i && index !== j && index !== k)
-        covering = true;
-      return included;
-    },
-  );
+  const member: boolean[] = new Array<boolean>(count).fill(false);
+  for (let at: number = 0; at < indices.length; ++at) member[indices[at]!] = true;
   return {
     triple: [i, j, k],
-    normal,
+    normal: { x: nx, y: ny, z: nz },
     offset,
     member,
+    indices,
     covering: covering || !member[i] || !member[j] || !member[k],
   };
 }

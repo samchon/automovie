@@ -1,10 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeClimbingHold } from "../../architecture/AutoMovieArchetypeClimbingHold";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { CLIMBING_HOLD_BANDS } from "./CLIMBING_HOLD_BANDS";
 import { CLIMBING_HOLD_UNITS } from "./CLIMBING_HOLD_UNITS";
 
@@ -12,16 +14,18 @@ import { CLIMBING_HOLD_UNITS } from "./CLIMBING_HOLD_UNITS";
 export function createClimbingHoldArchetype(
   params: AutoMovieArchetypeClimbingHold.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeClimbingHold.Affordance,
   AutoMovieArchetypeClimbingHold.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeClimbingHold.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "climbingHold",
       CLIMBING_HOLD_UNITS,
       seed,
       params,
+      errors,
     );
   const {
     width,
@@ -30,6 +34,7 @@ export function createClimbingHoldArchetype(
     mass,
   }: Record<AutoMovieArchetypeClimbingHold.Dimension, number> =
     draw.dimensions(CLIMBING_HOLD_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeClimbingHold.Affordance,
     AutoMovieArchetypeClimbingHold.Dimension
@@ -69,5 +74,5 @@ export function createClimbingHoldArchetype(
     width,
     depth,
   });
-  return builder.build(mass);
+  return { success: true, value: builder.build(mass) };
 }

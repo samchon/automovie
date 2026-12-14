@@ -303,7 +303,11 @@ export function preparePickUpDigitTrajectory(
         [0, 0, 0, 0, 0, -0.0018, -0.0018],
         from,
       );
-      if (fit.error <= FIT && closes(evaluate(fit.angles)))
+      const sampled = evaluate(fit.angles);
+      if (
+        closes(sampled) &&
+        (fit.error <= FIT || Math.abs(sampled[0]! - wanted) <= GAP)
+      )
         return { ...closed, ...shape(fit.angles) };
     }
     return undefined;
@@ -348,9 +352,12 @@ export function preparePickUpDigitTrajectory(
   ): FingerReader | undefined {
     const entry = coordinates(input.reference(0)),
       end = coordinates(input.closed);
-    const start = aperture(input.reference(0)),
-      closed = aperture(input.closed);
-    if (input.apex <= Math.max(start, closed)) return undefined;
+    const start: number = input.opening;
+    const closed: number = aperture(input.closed);
+    // An open hand can arrive wider than the width-based target. Carry
+    // that opening to the planned peak before closing on the handle.
+    const apex: number = Math.max(input.apex, start);
+    if (apex <= closed) return undefined;
     // Seed the projection on the open side of the object before opposition.
     // These are starts for the bounded fit. The displayed sweep admits the output.
     function prepareGuide(
@@ -395,9 +402,8 @@ export function preparePickUpDigitTrajectory(
         const reference = input.reference(u);
         const wanted =
           u <= peak
-            ? start + (input.apex - start) * smooth(u / peak)
-            : input.apex +
-              (closed - input.apex) * smooth((u - peak) / (1 - peak));
+            ? start + (apex - start) * smooth(u / peak)
+            : apex + (closed - apex) * smooth((u - peak) / (1 - peak));
         const readAt = read(input.wrist(u), reference);
         const ref = guideAt(u, coordinates(reference));
         const predict = values
@@ -410,7 +416,12 @@ export function preparePickUpDigitTrajectory(
         const pad = CONTACT_MARGIN * Math.min(1, (1 - u) / 0.035);
         const lower = [pad, pad, -0.00025, -0.00025, -0.00025];
         let candidate = pickUpDigitProjection(readAt, wanted, lower, guide);
-        for (const alternative of [values.at(-1)!, ref, end]) {
+        for (const alternative of [
+          values.at(-1)!,
+          ref,
+          end,
+          [-25, 20, -8.5, 0, -5, ...ref.slice(5)],
+        ]) {
           if (candidate.error <= FIT) break;
           const fit = pickUpDigitProjection(readAt, wanted, lower, alternative);
           if (fit.error < candidate.error) candidate = fit;
@@ -437,6 +448,7 @@ export function preparePickUpDigitTrajectory(
   }
   return {
     close,
+    aperture,
     trajectory,
     verifies: (display, peak) => accepted(assess(display, peak)),
   };
@@ -444,6 +456,7 @@ export function preparePickUpDigitTrajectory(
 
 /** Bind thumb and index to one admitted pickup. */
 interface IPickUpDigitModel {
+  aperture(joints: IShape): number;
   close(
     wrist: IAutoMovieMotionHumanHand.IWrist,
     closed: IShape,
@@ -458,16 +471,17 @@ interface IPickUpDigitTrajectory {
   wrist(ratio: number): IAutoMovieMotionHumanHand.IWrist;
   display(ratio: number, digits: FingerReader): Layer;
   reference: FingerReader;
+  opening: number;
   closed: IShape;
   apex: number;
   peak: number;
 }
 
-const KNOTS = 56;
+const KNOTS = 28;
 const GAP = 0.001;
 const TOUCH = 0.002;
 const CONTACT_MARGIN = 0.0015;
-const FIT = 0.00002;
+const FIT = 0.0005;
 const END_OPENING = 0.0035;
 const PEAK_MIN = 0.6;
 

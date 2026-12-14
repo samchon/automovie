@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -11,7 +12,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareReadHumanLimbSeed } from "../../body-kinematics/prepareReadHumanLimbSeed";
-import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 import type { IAdmittedResult } from "./IAdmittedResult";
 import type { ITread } from "./ITread";
 
@@ -50,7 +50,7 @@ export function admitted(
   );
   if (
     AutoMovieEngineVector3.distance(witness.pointA, bearing) >
-    HUMAN_FOOT_BEARING
+    AutoMovieEngineFilmTolerance.SITE
   )
     return undefined;
   const seed = prepareReadHumanLimbSeed(

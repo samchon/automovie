@@ -1,7 +1,7 @@
 import type {
+  IAutoMovieConstraintValidation,
   IAutoMovieContinuityTolerances,
   IAutoMovieValidateContinuity,
-  IAutoMovieValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -15,7 +15,7 @@ import { readContinuityTolerances } from "./readContinuityTolerances";
  */
 export function validateContinuity(
   props: IAutoMovieValidateContinuity.IProps,
-): IAutoMovieValidation {
+): IAutoMovieConstraintValidation {
   const collector: IAutoMovieViolationCollector =
     new AutoMovieEngineViolationCollector();
   const tolerances: IAutoMovieContinuityTolerances | null =

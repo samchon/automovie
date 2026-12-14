@@ -1,22 +1,24 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMath,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieResult,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
-import { captureHumanArmFitInput } from "../arm-targeting/captureHumanArmFitInput";
-import { sameHumanArmFitInput } from "../arm-targeting/sameHumanArmFitInput";
 import { humanArmTrajectoryGrid } from "../arm-trajectory/humanArmTrajectoryGrid";
 import { HUMAN_POSTURE_LIMBS } from "../body-kinematics/HUMAN_POSTURE_LIMBS";
 import {
@@ -30,15 +32,18 @@ import { prepareTrajectoryHumanElbowPathSeed } from "../walk-tempo/prepareTrajec
 import { trajectoryHumanElbowPathLaid } from "../walk-tempo/trajectoryHumanElbowPathLaid";
 import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "./ITrajectoryLimbSwivelKnotsSwivelKnot";
 import type { ITrajectoryLimbSwivelsPrepare } from "./ITrajectoryLimbSwivelsPrepare";
+import type { SwivelFitSnapshot } from "./SwivelFitSnapshot";
 import { TRAJECTORY_SWIVEL_STRIDES_ACCEPT } from "./TRAJECTORY_SWIVEL_STRIDES_ACCEPT";
 import type { TrajectoryLimbSwivelKnotsRates } from "./TrajectoryLimbSwivelKnotsRates";
 import type { TrajectoryLimbSwivelsReader } from "./TrajectoryLimbSwivelsReader";
+import { captureSwivelFitSnapshot } from "./captureSwivelFitSnapshot";
 import {
   prepareTrajectoryLimbSwivelKnotsBetween,
 } from "./prepareTrajectoryLimbSwivelKnotsBetween";
 import {
   prepareTrajectoryLimbSwivelKnotsRates as trajectoryLimbSwivelKnotsRates,
 } from "./prepareTrajectoryLimbSwivelKnotsRates";
+import { sameSwivelFitSnapshot } from "./sameSwivelFitSnapshot";
 import { trajectorySwivelStridesAfter } from "./trajectorySwivelStridesAfter";
 
 /*
@@ -80,12 +85,13 @@ import { trajectorySwivelStridesAfter } from "./trajectorySwivelStridesAfter";
  */
 export function trajectoryLimbSwivelsSwivels(
   props: ITrajectoryLimbSwivelsPrepare,
-): TrajectoryLimbSwivelsReader {
+): IAutoMovieResult<TrajectoryLimbSwivelsReader, IAutoMovieMotionError, null> {
   const {
     body,
     posture: goals,
     limbs,
     span,
+    legSeeds,
   }: ITrajectoryLimbSwivelsPrepare = props;
   // A seed continued across `steps` grid frames refines within one step a
   // frame (`IAutoMovieSwivelNear.steps`): the swivel's speed limit, which a
@@ -205,8 +211,28 @@ export function trajectoryLimbSwivelsSwivels(
       );
     // Every other limb the knot before fitted (a seated leg on its rest, a
     // foot on a rail) continues that fit too, refined from its seed rather
-    // than swept afresh at every knot; the trajectory does not give it to the
-    // display, whose legs keep their own fits.
+    // than swept afresh at every knot; when the caller already solved the leg
+    // seeds across the span, place those legs in closed form directly.
+    if (legSeeds !== undefined) {
+      const preLegs = legSeeds(t);
+      for (let place: number = 0; place < others.length; ++place) {
+        if (!others[place]! || continued[place] !== undefined || goal[place] === undefined)
+          continue;
+        const legLimb: AutoMovieHumanLimb = HUMAN_POSTURE_LIMBS[place]!;
+        const seed: IAutoMovieSwivelSeed | undefined =
+          legLimb === "leftLeg"
+            ? preLegs.leftLeg
+            : legLimb === "rightLeg"
+              ? preLegs.rightLeg
+              : undefined;
+        if (seed !== undefined)
+          continued[place] = {
+            ...seed,
+            tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+            prescribed: true,
+          };
+      }
+    }
     if (from !== undefined)
       for (let place: number = 0; place < others.length; ++place) {
         const seed: IAutoMovieSwivelSeed | undefined = from.others[place];
@@ -287,6 +313,7 @@ export function trajectoryLimbSwivelsSwivels(
     }
     return {
       time: t,
+      admission: solved.admission,
       seeds: recorded(seeds),
       placed: seeds,
       others: solves.map(
@@ -359,7 +386,7 @@ export function trajectoryLimbSwivelsSwivels(
   // only step the held swivel a resolution away and back.
   function readAt(k: number): IRead {
     const posture: IAutoMovieMotionHumanPosture = postureAt(k);
-    return { posture, input: captureHumanArmFitInput(posture) };
+    return { posture, input: captureSwivelFitSnapshot(posture) };
   }
   function laidAt(
     k: number,
@@ -368,7 +395,7 @@ export function trajectoryLimbSwivelsSwivels(
     from: IFit | undefined,
     near: ReturnType<typeof prepareNear>,
   ): IFit {
-    return before !== undefined && sameHumanArmFitInput(input, before.input)
+    return before !== undefined && sameSwivelFitSnapshot(input, before.input)
       ? { ...before, time: times[k]!, input }
       : { ...fit(times[k]!, posture, from, near, undefined, 1), input };
   }
@@ -468,7 +495,7 @@ export function trajectoryLimbSwivelsSwivels(
     )
       return before.refused;
     // A held posture is the dense trajectory's copy, no fit to save.
-    if (sameHumanArmFitInput(now.input, last.knot.input)) return before.refused;
+    if (sameSwivelFitSnapshot(now.input, last.knot.input)) return before.refused;
     const prior: IFitted | undefined = before.fitted.at(-2);
     let limit: number = k;
     while (limit < times.length - 1 && !stops[limit]!) ++limit;
@@ -525,11 +552,15 @@ export function trajectoryLimbSwivelsSwivels(
     from: IFit,
     steps: number,
   ): IFit | undefined {
-    try {
-      return fit(times[j]!, posture, from, nearRefined, undefined, steps);
-    } catch {
-      return undefined;
-    }
+    const trial: IFit = fit(
+      times[j]!,
+      posture,
+      from,
+      nearRefined,
+      undefined,
+      steps,
+    );
+    return trial.admission?.success === false ? undefined : trial;
   }
   // Every knot is fitted here, in order, and the minimum-jerk path through
   // them (`trajectoryLimbSwivelKnotsRates`, Flash and Hogan 1985) is prepared
@@ -538,11 +569,12 @@ export function trajectoryLimbSwivelsSwivels(
   // takes the hand's turn, its change of path is planned and the stretch's
   // knots place the arm where the plan puts it, the other limbs continued
   // (`trajectoryHumanElbowPathLaid`).
-  const knots: readonly IFit[] = trajectoryHumanElbowPathLaid<IStrode>({
+  const laid: ReturnType<typeof trajectoryHumanElbowPathLaid<IStrode>> = trajectoryHumanElbowPathLaid<IStrode>({
     body,
     times,
     instants,
     posture: goals,
+    admission: ({ knot }: IStrode): IFit["admission"] => knot.admission,
     first: (): IStrode => {
       const knot: IFit = laidAt(
         0,
@@ -627,9 +659,17 @@ export function trajectoryLimbSwivelsSwivels(
       const seed: IAutoMovieSwivelSeed | null = (
         limb === "leftArm" ? leftSeed : rightSeed
       )(posture, arm);
-      // A planned stretch is no continuation to stride from.
-      return {
-        knot: fit(
+      // The swivel is measured about the shoulder-to-wrist axis. At an
+      // authored jump the two axes disagree, even on the same elbow branch.
+      // Keep the earlier seed until the instant its goal actually changes.
+      const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
+      const prior: IAutoMovieHumanLimbGoal | undefined =
+        stops[k] && k > 0 && goal !== undefined
+          ? goals(AutoMovieEngineMath.adjacentFloat64(times[k]!, false)).limbs[limb]
+          : undefined;
+      const jump: boolean = goal !== undefined && prior !== undefined &&
+        AutoMovieEngineVector3.distance(prior.point, goal.point) > AutoMovieEngineFilmTolerance.SITE;
+      const knot: IFit = fit(
           times[k]!,
           posture,
           before.knot,
@@ -640,14 +680,21 @@ export function trajectoryLimbSwivelsSwivels(
               ? [seed]
               : [undefined, seed],
           1,
-        ),
+        );
+      // A planned stretch is no continuation to stride from.
+      return {
+        knot: jump ? { ...knot, jump: limb } : knot,
         fitted: [],
         ahead: undefined,
         stride: 1,
         refused: false,
       };
     },
-  }).map(({ knot }: IStrode): IFit => knot);
+  });
+  if (!laid.success) return { ...laid, value: null };
+  const knots: readonly IFit[] = laid.value.map(
+    ({ knot }: IStrode): IFit => knot,
+  );
   const rates: readonly TrajectoryLimbSwivelKnotsRates[] =
     trajectoryLimbSwivelKnotsRates(knots, limbs);
   const segmentAt: (t: number) => number =
@@ -658,9 +705,10 @@ export function trajectoryLimbSwivelsSwivels(
     );
   if (times.length === 1) {
     const { seeds }: IFit = knots[0]!;
-    return (): Readonly<
-      Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>
-    > => seeds;
+    return {
+      ...laid,
+      value: (): ReturnType<TrajectoryLimbSwivelsReader> => seeds,
+    };
   }
   const between: readonly ReturnType<
     typeof prepareTrajectoryLimbSwivelKnotsBetween
@@ -678,12 +726,11 @@ export function trajectoryLimbSwivelsSwivels(
           rates[k + 1]!,
         ),
     );
-  return (
-    t: number,
-  ): Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>> => {
+  function read(t: number): ReturnType<TrajectoryLimbSwivelsReader> {
     const inside: number = Math.min(Math.max(t, span.start), span.end);
     return between[segmentAt(inside)]!(inside);
-  };
+  }
+  return { ...laid, value: read };
 }
 
 /**
@@ -714,10 +761,11 @@ type Places<T> = readonly (T | undefined)[];
  * A fitted knot with its seeds by the limbs' places.
  */
 interface IFit extends ITrajectoryLimbSwivelKnotsSwivelKnot {
+  admission?: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["admission"];
   /**
    * The prepared posture data, present only where the original fit stands.
    */
-  input?: ReturnType<typeof captureHumanArmFitInput> | undefined;
+  input?: SwivelFitSnapshot | undefined;
 
   /**
    * Each traced limb's seed.
@@ -791,7 +839,7 @@ interface IStrode {
  */
 interface IRead {
   posture: IAutoMovieMotionHumanPosture;
-  input: ReturnType<typeof captureHumanArmFitInput>;
+  input: SwivelFitSnapshot;
 }
 
 /**

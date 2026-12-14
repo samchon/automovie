@@ -1,0 +1,363 @@
+import assert from "node:assert/strict";
+import type { IAutoMovieResolveHumanoidRingModules, IAutoMovieVector3 } from "@automovie/interface";
+import { test } from "vitest";
+
+import { resolveHumanoidRingModules } from "./resolveHumanoidRingModules";
+
+type Bone = IAutoMovieResolveHumanoidRingModules.IBone;
+type Ring = IAutoMovieResolveHumanoidRingModules.IRing;
+type Module = IAutoMovieResolveHumanoidRingModules.IModule;
+
+/**
+ * Check the authored trunk, throat, cranial vault and limb section shape.
+ *
+ * @evidence contracts/development/testing.md#independent-expectations Thigh placement determines crotch breadth. A shallow hip ellipse retains its depth and a deeper hip stops at the thigh radius. Known elbow, wrist, knee and ankle positions locate the widest forearm and calf sections without moving the hinge centres.
+ */
+test("rounds the silhouette from neck to hips and keeps the limb pivots", (): void => {
+  const bones: Bone[] = bindBones();
+  const modules: readonly IAutoMovieResolveHumanoidRingModules.IModule[] =
+    resolveHumanoidRingModules(bones);
+  function rings(name: string): Ring[] {
+    return modules.find((module: Module): boolean => module.bone === name)!.rings;
+  }
+
+  const neckSections: Ring[] = rings("neck");
+  assert.equal(neckSections.length, 3);
+  // The lower bevel lies inside the chest. The two exterior sections
+  // still share the chest boundary and a vertical anterior tangent.
+  const neck: Ring[] = neckSections.slice(1);
+  const chest: Ring[] = rings("chest");
+  near(neck[0]!.centre.x + neck[0]!.depth, neck[1]!.centre.x + neck[1]!.depth);
+  assert.ok(neck[0]!.centre.x > -0.02);
+  assert.deepEqual(chest.at(-1), neck[0]);
+  assert.equal(chest.length, 4);
+  near(chest[2]!.centre.y, 1.395);
+  assert.ok(chest[2]!.breadth > (chest[1]!.breadth + chest[3]!.breadth) / 2);
+  near(chest[2]!.depth, 0.055);
+
+  const skull: Ring[] = rings("head");
+  assert.equal(skull.length, 3);
+  near(skull[1]!.centre.x + skull[1]!.depth, 0.10156521739130435);
+  assert.ok(skull[1]!.centre.x - skull[1]!.depth < -0.092);
+  assert.ok(skull[2]!.depth < skull[1]!.depth);
+  assert.deepEqual(modules.find((module: Module): boolean => module.bone === "head")!.pole, { x: 0.02, y: 1.72, z: 0 });
+  near(rings("hips")[0]!.breadth, 0.035);
+  // Thigh centres lie 0.12 m from the midline with a 0.085 m radius each.
+  // The hip ellipse keeps the area of its 0.13 m girth circle.
+  near(rings("hips")[0]!.depth, (0.13 * 0.13) / 0.205);
+  const deeper: Module[] = resolveHumanoidRingModules([
+    bone("hips", null, [0, 0.96, 0], 0.15),
+    ...bones.slice(1),
+  ]);
+  const deeperCrotch: Ring = deeper.find(
+    (module: Module): boolean => module.bone === "hips",
+  )!.rings[0]!;
+  near(deeperCrotch.breadth, 0.035);
+  near(deeperCrotch.depth, 0.085);
+
+  const upper: Ring[] = rings("leftUpperArm");
+  const forearm: Ring[] = rings("leftLowerArm");
+  const palm: Ring[] = rings("leftHand");
+  assert.equal(upper.length, 4);
+  assert.equal(forearm.length, 5);
+  assert.equal(palm.length, 3);
+  assert.ok(upper[0]!.breadth > upper[1]!.breadth && upper[1]!.breadth > upper[2]!.breadth);
+  assert.deepEqual(upper[2]!.centre, forearm[1]!.centre);
+  assert.deepEqual(forearm[3]!.centre, palm[1]!.centre);
+  near(forearm[2]!.centre.z, 0.50945);
+  near(forearm[2]!.breadth, 0.04);
+  checksHinge(upper[3]!, forearm[0]!, upper[2]!, 0.04);
+  checksHinge(forearm[4]!, palm[0]!, forearm[3]!, 0.03);
+
+  const thigh: Ring[] = rings("leftUpperLeg");
+  const shin: Ring[] = rings("leftLowerLeg");
+  assert.deepEqual(thigh[2]!.centre, shin[1]!.centre);
+  near(shin[2]!.centre.y, 0.355475);
+  checksHinge(thigh[3]!, shin[0]!, thigh[2]!, 0.055);
+  for (const module of modules)
+    for (const ring of module.rings)
+      assert.equal(ring.points.length, 8, module.bone);
+});
+
+// Pitch about each bind pivot in the sagittal plane. The straight walking
+// pose pitches the neck by 20 degrees and each trunk joint by 4 degrees.
+for (const [name, part, index, x, y, degrees, direction] of [
+  ["neck", "neck", 0, -0.06, 1.42, 20, 1],
+  ["waist", "hips", -1, 0, 1.08, 4, -1],
+  ["chest", "spine", -1, 0, 1.21, 4, -1],
+] as const) {
+  test(`keeps the bent ${name} end past the adjoining cap plane`, (): void => {
+    const modules: Module[] = resolveHumanoidRingModules(bindBones());
+    const ring: Ring = modules
+      .find((item: Module): boolean => item.bone === part)!
+      .rings.at(index)!;
+    const angle: number = (degrees * Math.PI) / 180;
+    for (const point of ring.points) {
+      const height: number =
+        (point.x - x) * Math.sin(angle) + (point.y - y) * Math.cos(angle);
+      assert.ok(direction * height < 0, `${name} exposes a gap at ${height} m`);
+    }
+  });
+}
+
+test("keeps the trunk's elliptical outline as each joint rounds over", (): void => {
+  const modules: Module[] = resolveHumanoidRingModules(bindBones());
+  for (const name of ["hips", "spine"]) {
+    const rings: Ring[] = modules.find((item: Module): boolean => item.bone === name)!.rings;
+    const joint: Ring = rings.at(-2)!;
+    const bevel: Ring = rings.at(-1)!;
+    // A section of the joint ellipsoid lies one normalized radius from its centre.
+    for (const point of bevel.points)
+      near(Math.hypot(
+        (point.x - joint.centre.x) / joint.depth,
+        (point.y - joint.centre.y) / joint.depth,
+        (point.z - joint.centre.z) / joint.breadth,
+      ), 1);
+  }
+});
+
+test("keeps the untapered lumbar end inside the rib cage and closes the chest below its pivot", (): void => {
+  const bones: Bone[] = bindBones();
+  // A roomy rib cage accommodates the entire waist through a twist.
+  bones[2] = bone("chest", "spine", [0, 1.21, 0], 0.2);
+  const modules: Module[] = resolveHumanoidRingModules(bones);
+  const spine: Module = modules.find((item: Module): boolean => item.bone === "spine")!;
+  const chest: Module = modules.find((item: Module): boolean => item.bone === "chest")!;
+  const [waist, socket]: Ring[] = spine.rings;
+  const ribs: Ring = chest.rings[0]!;
+  assert.ok(socket && waist);
+  // Before the uniform bend clearance the narrower waist continues
+  // into the ribs with its sagittal arc meeting their superior pole.
+  const scale: number = (socket.centre.y - ribs.centre.y + socket.depth) / ribs.depth;
+  near(socket.depth / scale, waist.depth);
+  near(socket.breadth / scale, waist.breadth);
+  near((socket.centre.y - ribs.centre.y) / scale + waist.depth, ribs.depth);
+  assert.ok(chest.basePole);
+  near(chest.basePole.y, ribs.centre.y - ribs.depth);
+  near(chest.basePole.x, ribs.centre.x);
+  near(chest.basePole.z, ribs.centre.z);
+});
+
+test("fits a half-facet turn exactly in the planar chest octagon", (): void => {
+  const modules: Module[] = resolveHumanoidRingModules(bindBones());
+  const spine: Module = modules.find((item: Module): boolean => item.bone === "spine")!;
+  const waist: Ring = spine.rings[0]!;
+  const socket: Ring = spine.rings[1]!;
+  const ribs: Ring = modules.find((item: Module): boolean => item.bone === "chest")!.rings[0]!;
+  near(socket.depth / waist.depth, socket.breadth / waist.breadth);
+  // Undo only the uniform bend clearance. The independent wall test below
+  // requires actual contact at the angular limit on the finished mesh.
+  const scale: number = (socket.centre.y - ribs.centre.y + socket.depth) / ribs.depth;
+  let furthest: number = -Infinity;
+  for (const angle of [-Math.PI / 8, 0, Math.PI / 8]) {
+    for (const point of socket.points) {
+      const x: number = (point.x * Math.cos(angle) - point.z * Math.sin(angle)) / scale;
+      const z: number = (point.z * Math.cos(angle) + point.x * Math.sin(angle)) / scale;
+      for (const [i, a] of ribs.points.entries()) {
+        const b: IAutoMovieVector3 = ribs.points[(i + 1) % ribs.points.length]!;
+        const dx: number = b.x - a.x;
+        const dz: number = b.z - a.z;
+        // Clockwise in XZ. The most distant vertex must just touch an edge.
+        furthest = Math.max(furthest, (dx * (z - a.z) - dz * (x - a.x)) / Math.hypot(dx, dz));
+      }
+    }
+  }
+  near(furthest, 0);
+});
+
+for (const radius of [0.12, 0.2]) {
+  test(`fits the lumbar bevel against the sloping chest walls under combined turns, radius ${radius} m`, (): void => {
+    const bones: Bone[] = bindBones();
+    bones[2] = bone("chest", "spine", [0, 1.21, 0], radius);
+    const modules: Module[] = resolveHumanoidRingModules(bones);
+    const spine: Module = modules.find((item: Module): boolean => item.bone === "spine")!;
+    const chest: Module = modules.find((item: Module): boolean => item.bone === "chest")!;
+    const waist: Ring = spine.rings[0]!;
+    const socket: Ring = spine.rings[1]!;
+    const ribs: Ring = chest.rings[0]!;
+    const shoulders: Ring = chest.rings[1]!;
+    near(socket.depth / waist.depth, socket.breadth / waist.breadth);
+    assert.ok(socket.centre.y + socket.depth <= ribs.centre.y + ribs.depth);
+    // Slice the actual convex wall at each vertex's new height. The
+    // horizontal support there interpolates linearly between the two
+    // polygons. Each edge of either polygon contributes a wall normal.
+    let furthest: number = -Infinity;
+    for (const ring of [ribs, shoulders]) {
+      for (const [i, a] of ring.points.entries()) {
+        const b: IAutoMovieVector3 = ring.points[(i + 1) % ring.points.length]!;
+        const nx: number = a.z - b.z;
+        const nz: number = b.x - a.x;
+        function edge(section: Ring): number {
+          return Math.max(...section.points.map((p: IAutoMovieVector3): number => nx * p.x + nz * p.z));
+        }
+        const lo: number = edge(ribs);
+        const hi: number = edge(shoulders);
+        for (const point of [...socket.points, ...spine.rings[2]!.points]) {
+          for (const twist of [-Math.PI / 8, 0, Math.PI / 8]) {
+            const x: number = point.x * Math.cos(twist) - point.z * Math.sin(twist);
+            const z: number = point.z * Math.cos(twist) + point.x * Math.sin(twist);
+            const y: number = point.y - ribs.centre.y;
+            for (const bend of [-Math.PI / 8, 0, Math.PI / 8]) {
+              const forward: number = x * Math.cos(bend) - y * Math.sin(bend);
+              const height: number = x * Math.sin(bend) + y * Math.cos(bend);
+              const limit: number = lo + (hi - lo) * height / (shoulders.centre.y - ribs.centre.y);
+              furthest = Math.max(furthest, (forward * nx + z * nz - limit) / Math.hypot(nx, nz));
+            }
+          }
+        }
+      }
+    }
+    // These fixtures both touch the wall at a corner of the angular range.
+    near(furthest, 0);
+  });
+}
+
+test("bounds a staggered knuckle row by its projected finger girths", (): void => {
+  const bones: Bone[] = bindBones();
+  // The mean is directly along +Z from the wrist. The outer knuckles
+  // differ in reach by 20 mm and in radius by 4 mm.
+  for (const [digit, x, z, radius] of [
+    ["Index", 0.036, 0.76, 0.012],
+    ["Middle", 0.012, 0.76, 0.011],
+    ["Ring", -0.012, 0.75, 0.009],
+    ["Little", -0.036, 0.74, 0.008],
+  ] as const) {
+    const name: string = `left${digit}Proximal`;
+    const index: number = bones.findIndex((item: Bone): boolean => item.bone === name);
+    bones[index] = bone(name, "leftHand", [x, 1.37, z], radius, [x, 1.37, 0.82]);
+  }
+  const palm: Module = resolveHumanoidRingModules(bones).find(
+    (item: Module): boolean => item.bone === "leftHand",
+  )!;
+  const row: Ring = palm.rings.at(-1)!;
+  const edges: number[] = row.points.map((point: IAutoMovieVector3): number => point.x);
+  near(Math.min(...edges), -0.044);
+  near(Math.max(...edges), 0.048);
+  near(row.centre.z, 0.76);
+});
+
+test("carries the forefoot through the foremost roots of a staggered toe row", (): void => {
+  const bones: Bone[] = bindBones();
+  // Equal lateral offsets put the axis along X. The hallux starts 20 mm
+  // ahead of its neighbour, so a cap through their mean leaves a 10 mm gap.
+  bones.push(
+    bone("leftToe2Proximal", "leftMidfoot", [0.14, 0.05, 0.13], 0.01, [0.18, 0.05, 0.13]),
+  );
+  const modules: Module[] = resolveHumanoidRingModules(bones);
+  const foot: Module = modules.find((item: Module): boolean => item.bone === "leftMidfoot")!;
+  for (const point of foot.rings.at(-1)!.points) near(point.x, 0.16);
+});
+
+test("plants the heel and ball together without lowering the ankle or instep", (): void => {
+  const bones: Bone[] = bindBones();
+  bones.push(
+    {
+      ...bone("leftFoot", "leftLowerLeg", [0, 0.09, 0.12], 0.035),
+      heel: [-0.04, 0, 0.11],
+    },
+    bone("leftHalluxDistal", "leftHalluxProximal", [0.19, 0.05, 0.11], 0.01, [0.22, 0.03, 0.11]),
+  );
+  const modules: Module[] = resolveHumanoidRingModules(bones);
+  const rear: Module = modules.find((item: Module): boolean => item.bone === "leftSubtalar")!;
+  const front: Module = modules.find((item: Module): boolean => item.bone === "leftMidfoot")!;
+  // The 30 mm girth radius and 35 mm half-width define the ball's
+  // original half-depth by equal area. The ankle top stays at 125 mm.
+  const depth: number = 0.03 ** 2 / 0.035;
+  for (const ring of [...rear.rings, ...front.rings]) {
+    const heights: number[] = ring.points.map((point: IAutoMovieVector3): number => point.y);
+    near(Math.min(...heights), 0.05 - depth);
+    near(Math.max(...heights), ring === rear.rings[0] ? 0.125 : 0.05 + depth);
+  }
+});
+
+test("reads a new toe's parent once and extends the forefoot to its outer edge", (): void => {
+  const bones: Bone[] = bindBones();
+  let reads: number = 0;
+  function forefoot(): Ring {
+    return resolveHumanoidRingModules(bones).find(
+      (module: Module): boolean => module.bone === "leftMidfoot",
+    )!.rings[1]!;
+  }
+  const first: Ring = forefoot();
+  bones.push({
+    bone: "leftToe2Proximal",
+    position: [0.16, 0.05, 0.18],
+    radius: 0.012,
+    tip: [0.18, 0.05, 0.18],
+    get parent(): string {
+      ++reads;
+      return "leftMidfoot";
+    },
+  });
+  const wider: Ring = forefoot();
+  assert.ok(wider.breadth > first.breadth);
+  near(wider.centre.z + wider.breadth, 0.192);
+  assert.equal(reads, 1);
+});
+
+function bindBones(): Bone[] {
+  const bones: Bone[] = [
+    bone("hips", null, [0, 0.96, 0], 0.13),
+    bone("spine", "hips", [0, 1.08, 0], 0.1),
+    bone("chest", "spine", [0, 1.21, 0], 0.12),
+    bone("neck", "chest", [-0.06, 1.42, 0], 0.05),
+    bone("head", "neck", [0, 1.52, 0], 0.087, [0.02, 1.72, 0]),
+    bone("jaw", "head", [0, 1.5, 0], 0.01, [0.09, 1.47, 0]),
+  ];
+  for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
+    const arm: string = `${side}UpperArm`;
+    const radius: string = `${side}LowerArm`;
+    const hand: string = `${side}Hand`;
+    const thigh: string = `${side}UpperLeg`;
+    const shin: string = `${side}LowerLeg`;
+    const ankle: string = `${side}Subtalar`;
+    const midfoot: string = `${side}Midfoot`;
+    bones.push(
+      bone(arm, "chest", [0, 1.37, sign * 0.19], 0.05),
+      bone(radius, arm, [0, 1.37, sign * 0.46], 0.04),
+      bone(hand, radius, [0, 1.37, sign * 0.69], 0.03),
+      bone(thigh, "hips", [0, 0.93, sign * 0.12], 0.085),
+      bone(shin, thigh, [0, 0.5, sign * 0.12], 0.055),
+      bone(ankle, shin, [0, 0.09, sign * 0.12], 0.035),
+      bone(midfoot, ankle, [0.095, 0.05, sign * 0.12], 0.03),
+      bone(`${side}HalluxProximal`, midfoot, [0.16, 0.05, sign * 0.11], 0.012, [0.19, 0.05, sign * 0.11]),
+      ...["Index", "Middle", "Ring", "Little"].map(
+        (digit: string, index: number): Bone =>
+          bone(`${side}${digit}Proximal`, hand, [0.012 - 0.008 * index, 1.37, sign * 0.75], 0.01, [0.012 - 0.008 * index, 1.37, sign * 0.8]),
+      ),
+    );
+  }
+  return bones;
+}
+
+/** Opposite bevels lie on the same joint sphere beyond its central planes. */
+function checksHinge(distal: Ring, proximal: Ring, joint: Ring, radius: number): void {
+  const origin = joint.centre;
+  for (const ring of [distal, proximal]) {
+    near(ring.breadth, ring.depth);
+    near(ring.breadth, Math.hypot(ring.centre.x - origin.x, ring.centre.y - origin.y, ring.centre.z - origin.z));
+    for (const point of ring.points)
+      near(Math.hypot(point.x - origin.x, point.y - origin.y, point.z - origin.z), radius);
+  }
+  assert.ok(
+    (distal.centre.x - origin.x) * (proximal.centre.x - origin.x) +
+      (distal.centre.y - origin.y) * (proximal.centre.y - origin.y) +
+      (distal.centre.z - origin.z) * (proximal.centre.z - origin.z) < 0,
+  );
+}
+
+/** Compare exact analytic geometry within binary64 roundoff. */
+function near(actual: number, expected: number): void {
+  assert.ok(Math.abs(actual - expected) <= 1e-12, `${actual} versus ${expected}`);
+}
+
+/** A synthetic bind segment in metres. */
+function bone(
+  id: string,
+  parent: string | null,
+  position: readonly [number, number, number],
+  radius: number,
+  tip: readonly [number, number, number] | null = null,
+): Bone {
+  return { bone: id, parent, position, radius, tip };
+}

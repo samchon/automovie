@@ -4,6 +4,7 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanGait,
 } from "@automovie/interface";
 
@@ -12,6 +13,7 @@ import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { m1 } from "../../executable/population/human-parameters/internal/m1";
 import { humanGaitDoubleTime } from "../locomotion/humanGaitDoubleTime";
 import { humanGaitMarch } from "../locomotion/humanGaitMarch";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 test("refits a timed flight only when its stance inputs change", () => {
   const canonical = AutoMovieHumanCanonicalBody.prepare(m1, { id: "m1", mass: 75 });
@@ -31,7 +33,7 @@ test("refits a timed flight only when its stance inputs change", () => {
   const offset = 4;
   const to = { x: 0, y: 0, z: 3 };
   const cases = [
-    { law: humanGaitDoubleTime, station: 1.45, beat: 1 / 3, reads: 5 },
+    { law: humanGaitDoubleTime, station: 1.45, beat: 1 / 3, reads: 2 },
     { law: humanGaitDoubleTime, station: 1.66, beat: 0.36, reads: 3 },
     { law: humanGaitDoubleTime, station: null, beat: null, reads: 2 },
     { law: humanGaitMarch, station: 2.66, beat: 0.5, reads: 0 },
@@ -62,15 +64,17 @@ test("refits a timed flight only when its stance inputs change", () => {
     const context = {
       ...motionActionContext(body, params, { offset }),
       attributes: { discipline: 1 },
-      cue: () => beat === null ? [] : Array.from({ length: 30 }, (_, index) => ({
-        name: "beat", time: offset + 0.61 + index * beat,
-      })),
+      cue: () => ({
+        success: true as const,
+        value: beat === null ? [] : Array.from({ length: 30 }, (_, index) => ({
+          name: "beat", time: offset + 0.61 + index * beat,
+        })),
+      }),
     };
     hipReads = 0;
-    const plan = law.plan(context);
-    // The first plan on a body reads the rest hip three times to cache its
-    // quiet-stance arm-clearance baseline (zero times on subsequent plans for
-    // the same body). Flight reads it once to bind leg lengths and once per
+    const plan: IAutoMovieMotionHumanActionPlan = requireMotionValue(law.plan(context));
+    // Every plan reads the quiet stance already solved with the body.
+    // Flight reads the rest hip once to bind leg lengths and once per
     // distinct stance to set pelvis height (1+1 in cases 1 and 3, 1+2 in case
     // 2 where the refit changes stance inputs, 0 in march).
     assert.equal(hipReads, reads);

@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicle,
   IAutoMovieMotionVehicleDrive,
-  IAutoMovieMotionVehicleDriveFailure,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -22,6 +21,7 @@ import type { IPedal } from "./driveAckermann-operations/IPedal";
 import { prepareLoad } from "./driveAckermann-operations/prepareLoad";
 import { preparePress } from "./driveAckermann-operations/preparePress";
 import { prepareVehicleSlides } from "./prepareVehicleSlides";
+import type { VehicleDriveRefusal } from "./refuseVehicleDrive";
 import { admitVehicleLock, admitVehicleSteps } from "./vehicleAdmission";
 import {
   prepareVehicleRideSpring,
@@ -49,12 +49,13 @@ import {
 export function driveAckermann<Link extends string>(
   props: IAutoMovieMotionVehicleDrive.IProps<Link>,
   vehicle: IAutoMovieVehicleAckermann<Link>,
-): IVehicleRide<Link> | IAutoMovieMotionVehicleDriveFailure {
+): IVehicleRide<Link> | VehicleDriveRefusal {
   const trajectory: IAutoMovieMotionTrajectory.IPlan = props.trajectory;
-  const refused: IAutoMovieMotionVehicleDriveFailure | null =
-    admitVehicleLock(vehicle, trajectory) ??
-    admitVehicleSteps(trajectory);
-  if (refused !== null) return refused;
+  const errors: IAutoMovieMotionVehicleDrive.IError[] = [
+    ...(admitVehicleLock(vehicle, trajectory)?.errors ?? []),
+    ...(admitVehicleSteps(trajectory)?.errors ?? []),
+  ];
+  if (errors.length > 0) return { success: false, value: null, errors };
   const slides = props.slips?.length
     ? prepareVehicleSlides(vehicle, trajectory, props.slips)
     : undefined;
@@ -67,6 +68,7 @@ export function driveAckermann<Link extends string>(
     vehicle.rear,
     trajectory,
     slides,
+    "axles",
   );
   const coupled: string[] = props.entity.rig.bones
     .filter(
@@ -99,7 +101,10 @@ export function driveAckermann<Link extends string>(
       };
     },
   );
-  const load: (speed: number) => number = prepareLoad(vehicle);
+  const load: ((speed: number) => number) | undefined =
+    vehicle.accelerator === undefined && vehicle.brake === undefined
+      ? undefined
+      : prepareLoad(vehicle);
   const bicycle: ReturnType<
     typeof AutoMovieEngineMotionVehicle.prepareAckermann
   > = AutoMovieEngineMotionVehicle.prepareAckermann({
@@ -118,7 +123,7 @@ export function driveAckermann<Link extends string>(
     vehicle.brake === undefined
       ? null
       : { link: vehicle.brake.link, press: preparePress(vehicle.brake) };
-  const fit: VehicleFittedRide | IAutoMovieMotionVehicleDriveFailure | null =
+  const fit: VehicleFittedRide | VehicleDriveRefusal | null =
     props.surface === undefined
       ? null
       : readVehicleFittedRide(
@@ -133,12 +138,42 @@ export function driveAckermann<Link extends string>(
   const sprung:
     | IAutoMovieMotionSuspension.IPrepared
     | null
-    | IAutoMovieMotionVehicleDriveFailure =
+    | VehicleDriveRefusal =
     vehicle.suspension === undefined
       ? null
       : prepareVehicleRideSpring(vehicle.suspension, trajectory);
   if (sprung !== null && "success" in sprung) return sprung;
+  const rootAt = (
+    state: IAutoMovieMotionTrajectory.IState,
+    t: number,
+    supported: ReturnType<VehicleFittedRide> | undefined = fit?.(state, t),
+  ): IAutoMovieRigidTransform => {
+    const placement: IAutoMovieTransform =
+      supported?.placement ?? state.placement;
+    const slide = slides?.frame(state.distance);
+    const base: IAutoMovieRigidTransform = {
+      position: placement.translation,
+      rotation:
+        slide && slide.angle !== 0 && yaw
+          ? AutoMovieEngineQuaternion.multiply(
+              placement.rotation,
+              yaw(slide.angle),
+            )
+          : placement.rotation,
+    };
+    const offset: IAutoMovieTransform | undefined = sprung?.sample(t).offset;
+    return offset === undefined
+      ? base
+      : AutoMovieEngineRigidTransform.prepareCompose(base)({
+          position: offset.translation,
+          rotation: offset.rotation,
+        });
+  };
   return {
+    root: (
+      state: IAutoMovieMotionTrajectory.IState,
+      t: number,
+    ): IAutoMovieRigidTransform => rootAt(state, t),
     pose: (
       state: IAutoMovieMotionTrajectory.IState,
       t: number,
@@ -148,38 +183,16 @@ export function driveAckermann<Link extends string>(
         state,
         t,
       );
-      const placement: IAutoMovieTransform =
-        supported?.placement ?? state.placement;
       const slide = slides?.frame(state.distance);
-      const base: IAutoMovieRigidTransform = {
-        position: placement.translation,
-        rotation:
-          slide && slide.angle !== 0 && yaw
-            ? AutoMovieEngineQuaternion.multiply(
-                placement.rotation,
-                yaw(slide.angle),
-              )
-            : placement.rotation,
-      };
-      const offset: IAutoMovieTransform | undefined = sprung?.sample(t).offset;
-      const root: IAutoMovieRigidTransform =
-        offset === undefined
-          ? base
-          : AutoMovieEngineRigidTransform.prepareCompose(base)({
-              position: offset.translation,
-              rotation: offset.rotation,
-            });
+      const root: IAutoMovieRigidTransform = rootAt(state, t, supported);
       // The pose's travels are keyed by link, as its contract states them.
       const travels: Partial<Record<Link, number>> = {};
       for (const spin of wheels.spins(wheels.sample(t, state)))
         travels[spin.link] = spin.degrees;
       // The lock admitted every bend, so the geometry admits every state.
-      const steer: IAutoMovieMotionVehicle.ISteer = (
-        bicycle({
-          curvature: state.curvature,
-          reverse: state.reverse,
-        }) as IAutoMovieMotionVehicle.ISuccess
-      ).value;
+      const steering = bicycle(state);
+      if (!steering.success) throw new RangeError(steering.errors[0]!.reason);
+      const steer: IAutoMovieMotionVehicle.ISteer = steering.value;
       travels[vehicle.column] =
         vehicle.ratio * (steer.mean + (slide?.mean ?? 0));
       for (const axle of axles)
@@ -193,11 +206,13 @@ export function driveAckermann<Link extends string>(
         axles.forEach((axle: IAxle<Link>, i: number): void => {
           if (axle.strut !== undefined) travels[axle.strut] = residuals[i]!;
         });
-      const gain: number = state.acceleration + load(state.speed);
-      const standing: boolean = state.speed === 0 && state.acceleration === 0;
-      if (accelerator !== null)
-        travels[accelerator.link] = accelerator.press(gain, standing);
-      if (brake !== null) travels[brake.link] = brake.press(-gain, standing);
+      if (load !== undefined) {
+        const gain: number = state.acceleration + load(state.speed);
+        const standing: boolean = state.speed === 0 && state.acceleration === 0;
+        if (accelerator !== null)
+          travels[accelerator.link] = accelerator.press(gain, standing);
+        if (brake !== null) travels[brake.link] = brake.press(-gain, standing);
+      }
       return { root, links: {}, travels };
     },
     cycles: wheels.cycles,

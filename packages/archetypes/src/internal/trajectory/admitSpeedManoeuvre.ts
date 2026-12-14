@@ -1,6 +1,7 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeManoeuvre } from "../../core/AutoMovieArchetypeManoeuvre";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 
 /**
  * Refuse a radius whose even speed, or that of a line `width` beyond it, leaves
@@ -13,11 +14,11 @@ export function admitSpeedManoeuvre(
   omega: number,
   range: AutoMovieArchetypeManoeuvre.ISpeedRange,
   width: number,
-): void {
+): AutoMovieArchetype.IAdmission<null> {
   const least: number = range.minimum / omega;
   const most: number = range.maximum / omega - width;
-  if (radius >= least && radius <= most) return;
-  throw new AutoMovieArchetypeRefusal({
+  if (radius >= least && radius <= most) return { success: true, value: null };
+  return refuseArchetypeOperation({
     kind: "parameter",
     archetype,
     axis,

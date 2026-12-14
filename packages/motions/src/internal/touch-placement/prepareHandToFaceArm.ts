@@ -1,9 +1,11 @@
 import type {
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanHandToFaceArm,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanTouchDrink,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -12,6 +14,7 @@ import { prepareHumanDrinkingPool } from "./drinking/prepareHumanDrinkingPool";
 import { prepareHumanTouchDrinkDrinking } from "./drinking/prepareHumanTouchDrinkDrinking";
 import { prepareHumanTouchDrinkHeld } from "./drinking/prepareHumanTouchDrinkHeld";
 import type { OfAt } from "./prepare-hand-to-face-arm/OfAt";
+import { humanTouchEffectorAdmit } from "./prepare-human-touch-effector-pad/humanTouchEffectorAdmit";
 import { prepareHumanTouchArmReference } from "./prepareHumanTouchArmReference";
 import { prepareHumanTouchLaidBend } from "./prepareHumanTouchLaidBend";
 import { prepareHumanTouchLaidRest } from "./prepareHumanTouchLaidRest";
@@ -30,15 +33,23 @@ import { prepareHumanTouchLaidRest } from "./prepareHumanTouchLaidRest";
  * The entries it is solved on, the head at the face and the head turned, are
  * the plan's own and fixed, so the arm is solved once, here.
  * Parameter props: The hand, its place and the entries.
+ * Parameter paired: Whether two bare hands rub the face together.
  * Returns: The arm.
  */
 export function prepareHandToFaceArm(
   props: IAutoMovieMotionHumanHandToFaceArm.IProps,
-): IAutoMovieMotionHumanHandToFaceArm.IArm {
+  paired: boolean = false,
+): IAutoMovieResult<IAutoMovieMotionHumanHandToFaceArm.IArm, IAutoMovieMotionError, null> {
   const { body, atFace, turned, side, effector, place, tangent, own } = props;
+  const refusal: ReturnType<typeof humanTouchEffectorAdmit> = humanTouchEffectorAdmit(
+    effector,
+  );
+  if (refusal !== undefined) return refusal;
   const lay: IAutoMovieMotionHumanTouch.ITouch["lay"] = props.upright
     ? "upright"
-    : "tangent";
+    // Align each palm with its forearm while keeping it on its cheek.
+    // Forcing both hands along the stroke brings the elbows across.
+    : paired ? "arm" : "tangent";
 
   // The place at the face and, for a held vessel, where it is held while
   // the drinker drinks: each read once, since over a carrier a read
@@ -60,21 +71,24 @@ export function prepareHandToFaceArm(
       after,
       prepareHumanDrinkingPool(body, side)(atFace),
     );
-    if (searched.refused !== undefined) throw searched.refused;
+    if (searched.refused !== undefined) return searched.refused;
     vessel = searched.drink;
   }
-  const tipped: IAutoMovieMotionHumanTouchDrink.IHeld | undefined =
-    own === null
-      ? undefined
-      : props.upright
-        ? prepareHumanTouchDrinkHeld(body, side, effector)(
-            atFace,
-            at,
-            own.bend,
-            own.wrist.rotation,
-            after,
-          )
-        : { lean: 0, goal: { ...own.wrist, bend: own.bend } };
+  let tipped: IAutoMovieMotionHumanTouchDrink.IHeld | undefined;
+  if (own !== null) {
+    if (props.upright) {
+      const held: ReturnType<ReturnType<typeof prepareHumanTouchDrinkHeld>> =
+        prepareHumanTouchDrinkHeld(body, side, effector)(
+          atFace,
+          at,
+          own.bend,
+          own.wrist.rotation,
+          after,
+        );
+      if (!held.success) return held;
+      tipped = held.value;
+    } else tipped = { lean: 0, goal: { ...own.wrist, bend: own.bend } };
+  }
   const lean: number | undefined = vessel?.lean ?? tipped?.lean;
   const facing: IAutoMovieVector3 | undefined = vessel?.facing;
   // A hand neither holding its grasp nor drinking from a vessel lays its
@@ -104,11 +118,14 @@ export function prepareHandToFaceArm(
   const reference: IAutoMovieMotionHumanHandToFaceArm.IArm["reference"] =
     prepareHumanTouchArmReference(body, side)(atFace, goal);
   return {
-    lay,
-    bend,
-    reference,
-    goal,
-    ...(lean === undefined ? {} : { lean }),
-    ...(facing === undefined ? {} : { facing }),
+    success: true,
+    value: {
+      lay,
+      bend,
+      reference,
+      goal,
+      ...(lean === undefined ? {} : { lean }),
+      ...(facing === undefined ? {} : { facing }),
+    },
   };
 }

@@ -24,6 +24,7 @@ import { prepareHumanArmTrajectoryMaterialSweep } from "../clearance/prepareHuma
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
+import type { IStepLimit } from "../human-arm-trajectory-model/IStepLimit";
 import type { IWorst as IHumanArmTrajectoryModelWorst } from "../human-arm-trajectory-model/IWorst";
 import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../human-arm-trajectory-model/prepareInner";
 import { prepareStepLimit } from "../human-arm-trajectory-model/prepareStepLimit";
@@ -99,6 +100,7 @@ import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
 export function prepareHumanArmTrajectoryEvaluate(
   c: IHumanArmTrajectoryModelContext,
   contact?: readonly boolean[],
+  cut: number = HUMAN_ARM_TRAJECTORY_CHECK,
 ): (
   x: readonly (readonly number[])[][],
   kept?: IHumanArmTrajectoryEvaluateKept,
@@ -120,11 +122,51 @@ export function prepareHumanArmTrajectoryEvaluate(
     }
   const inner: ReturnType<typeof humanArmTrajectoryModelPrepareInner> =
     humanArmTrajectoryModelPrepareInner(c);
+  const readInnerIndices: number[] = [];
+  for (let k: number = 0; k < n; ++k)
+    if (reads[k] === true && inner(k)) readInnerIndices.push(k);
   const stepLimit: ReturnType<typeof prepareStepLimit> =
     prepareStepLimit(c);
+  const steps: readonly IStepLimit[] = c.still
+    ? []
+    : Array.from({ length: n - 1 }, (_, k: number): IStepLimit => stepLimit(k));
   const probes: readonly ISpeedProbe[] = c.still ? [] : PROBES;
   const namePair: ReturnType<typeof prepareNameArmTrajectoryPair> =
     prepareNameArmTrajectoryPair(c);
+  function sweepReason(
+    arm: number,
+    frame: number,
+    time: number,
+    witness: IHumanArmTrajectorySweepSwept,
+    short: number,
+    material: boolean,
+    coordinates?: readonly number[],
+    endpoint?: IAutoMovieMotionHumanArmGeometry.IPlaced,
+  ): string {
+    const name: string = namePair(arm, frame, witness.probe, witness.shape);
+    const after: string = time.toFixed(3);
+    if (Number.isFinite(short))
+      return `${name} swept ${short.toFixed(1)} mm deep after ${after} s`;
+    const shape: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
+      c.frames[arm]![frame]!.shapes[witness.shape];
+    const { lower, clear, start, to, near }: IHumanArmTrajectorySweepSwept = witness;
+    const witnessKind: string = material
+      ? "material"
+      : (shape?.shape.kind ?? "unknown");
+    const raw: IAutoMovieVector3 | undefined = endpoint?.probes[witness.probe]?.[0];
+    const pose: IAutoMovieMotionHumanArmGeometry.IShape["pose"] | undefined =
+      material
+        ? undefined
+        : c.frames[arm]![witness.other]?.shapes[witness.shape]?.pose;
+    const input: string = material ? "" :
+      `, terminal second ${times[witness.other]!.toFixed(6)}, coordinates [${coordinates?.join(", ") ?? ""}], probe ${point(raw)}, obstacle poses ${point(shape?.pose.position)} to ${point(pose?.position)}, relative rotation [${Object.values(witness.turn).join(", ")}]`;
+    return `${name} has a nonfinite ${witnessKind} sweep after ${after} s (limit ${lower} m, clearance ${clear} m, shape distance ${near.distance} m, chord ${point(start)} to ${point(to)}${input})`;
+    function point(value: IAutoMovieVector3 | undefined): string {
+      return value === undefined
+        ? "unavailable"
+        : `[${value.x}, ${value.y}, ${value.z}]`;
+    }
+  }
   const arms: readonly IArm[] = c.setups.map(
     (setup: IAutoMovieMotionHumanArmGeometry.ISetup, a: number): IArm => {
       const native: boolean = (c.material?.parts[a] ?? -1) >= 0;
@@ -132,9 +174,27 @@ export function prepareHumanArmTrajectoryEvaluate(
       const place: ReturnType<typeof preparePlaceHumanArm> =
         preparePlaceHumanArm(setup);
       const locateAt = humanArmTrajectoryPairsPrepareLocated(c, a);
-      const deepestAt = humanArmTrajectoryPairsPrepareDeepest(c, a, HUMAN_ARM_TRAJECTORY_CHECK);
-      const embeddedAt = prepareEmbedded(c, a, HUMAN_ARM_TRAJECTORY_CHECK);
-      const sweepAt = humanArmTrajectorySweepPrepareLinks(c, a);
+      const deepestAt = humanArmTrajectoryPairsPrepareDeepest(
+        c,
+        a,
+        native ? Math.max(cut, HUMAN_ARM_TRAJECTORY_CHECK) : cut,
+        readInnerIndices,
+      );
+      const embeddedAt = prepareEmbedded(c, a, cut, readInnerIndices);
+      const sweepAt = c.still
+        ? undefined
+        : humanArmTrajectorySweepPrepareLinks(c, a);
+      // Share per-frame placement and collider readers across stationary-base
+      // waypoints that reference the exact same `IFrame` object. Local maps
+      // are discarded before returning the evaluator.
+      const placingByFrame: Map<
+        IAutoMovieMotionHumanArmGeometry.IFrame,
+        ReturnType<ReturnType<typeof preparePlaceHumanArm>>
+      > = new Map();
+      const collidersByFrame: Map<
+        IAutoMovieMotionHumanArmGeometry.IFrame,
+        ReturnType<typeof preparePlacedHumanArmColliders>
+      > = new Map();
       return {
         native,
         // How far the hand's far end moves a degree of its turn, millimetres.
@@ -142,10 +202,29 @@ export function prepareHumanArmTrajectoryEvaluate(
         placing: c.frames[a]!.map(
           (
             frame: IAutoMovieMotionHumanArmGeometry.IFrame,
-          ): ReturnType<ReturnType<typeof preparePlaceHumanArm>> =>
-            place(frame),
+          ): ReturnType<ReturnType<typeof preparePlaceHumanArm>> => {
+            let reader = placingByFrame.get(frame);
+            if (reader === undefined) {
+              reader = place(frame);
+              placingByFrame.set(frame, reader);
+            }
+            return reader;
+          },
         ),
-        colliders: c.frames[a]!.map(preparePlacedHumanArmColliders),
+        colliders: c.frames[a]!.map(
+          (
+            frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+          ): ReturnType<typeof preparePlacedHumanArmColliders> => {
+            let reader = collidersByFrame.get(frame);
+            if (reader === undefined) {
+              reader =
+                c.placeColliders?.(frame) ??
+                preparePlacedHumanArmColliders(frame);
+              collidersByFrame.set(frame, reader);
+            }
+            return reader;
+          },
+        ),
         travel: c.frames[a]!.map(
           (
             frame: IAutoMovieMotionHumanArmGeometry.IFrame,
@@ -193,9 +272,7 @@ export function prepareHumanArmTrajectoryEvaluate(
             _: number,
             k: number,
           ):
-            | ReturnType<
-                ReturnType<typeof prepareEmbedded>
-              >
+            | ReturnType<ReturnType<typeof prepareEmbedded>>
             | undefined =>
             reads[k] === true && inner(k) ? embeddedAt(k) : undefined,
         ),
@@ -208,7 +285,7 @@ export function prepareHumanArmTrajectoryEvaluate(
                 ReturnType<typeof humanArmTrajectorySweepPrepareLinks>
               >
             | undefined =>
-            c.still || reads[k] !== true || following[k]! < 0
+            sweepAt === undefined || reads[k] !== true || following[k]! < 0
               ? undefined
               : sweepAt(
                   k,
@@ -227,7 +304,11 @@ export function prepareHumanArmTrajectoryEvaluate(
       };
     },
   );
-  // The arms' crossings at each waypoint two arms read.
+  // The arms' crossings at each waypoint two arms read, lifted once per context.
+  const crossingAt: ReturnType<typeof prepareCrossing> | undefined =
+    c.setups.length === 2
+      ? prepareCrossing(c, cut, readInnerIndices)
+      : undefined;
   const crossings: readonly (
     | ReturnType<ReturnType<typeof prepareCrossing>>
     | undefined
@@ -238,11 +319,8 @@ export function prepareHumanArmTrajectoryEvaluate(
     ):
       | ReturnType<ReturnType<typeof prepareCrossing>>
       | undefined =>
-      c.setups.length === 2 && inner(k) && reads[k] === true
-        ? prepareCrossing(
-            c,
-            HUMAN_ARM_TRAJECTORY_CHECK,
-          )(k)
+      crossingAt !== undefined && inner(k) && reads[k] === true
+        ? crossingAt(k)
         : undefined,
   );
   return (
@@ -323,6 +401,7 @@ export function prepareHumanArmTrajectoryEvaluate(
     // note objects nor formatting closures.
     let objective: number = 0;
     let violation: number = 0;
+    let paceRatios: number[] | undefined;
     let worst: IHumanArmTrajectoryModelWorst = {
       value: 0,
       what: "",
@@ -333,6 +412,8 @@ export function prepareHumanArmTrajectoryEvaluate(
     let placement: IHumanArmTrajectoryModelWorst = worst;
     const failing: boolean[] = new Array<boolean>(n).fill(false);
     const bearing: (IBearing | undefined)[] = [];
+    const placementFailing: boolean[] = new Array<boolean>(n).fill(false);
+    const obstructed: boolean[] = new Array<boolean>(n).fill(false);
     function record(
       excess: number,
       term: HumanArmTrajectoryEvaluateNoteTerm,
@@ -352,6 +433,14 @@ export function prepareHumanArmTrajectoryEvaluate(
       if (value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
         failing[at] = true;
         if (other >= 0) failing[other] = true;
+        if (term !== "speed") {
+          placementFailing[at] = true;
+          if (other >= 0) placementFailing[other] = true;
+        }
+        if (term === "swept" || term === "probe" || term === "embedded" || term === "crossing") {
+          obstructed[at] = true;
+          if (other >= 0) obstructed[other] = true;
+        }
       }
       const over: boolean = value > worst.value;
       const placing: boolean = term !== "speed" && value > placement.value;
@@ -415,24 +504,31 @@ export function prepareHumanArmTrajectoryEvaluate(
             objective += HUMAN_ARM_TRAJECTORY_ACCELERATION * off * off;
           }
       for (let k: number = 0; k + 1 < n; ++k) {
-        const dt: number = times[k + 1]! - times[k]!;
-        const limit: number = stepLimit(k);
+        const bound: IStepLimit | undefined = steps[k];
         for (let pIdx: number = 0; pIdx < probes.length; ++pIdx) {
           const { probe, path }: ISpeedProbe = probes[pIdx]!;
           // A probe's travel is read against the arm's own base, so a carried
           // body's travel is never charged to the arm (`prepareReadHumanArmTravelStep`).
-          const step: number =
-            1000 *
+          const distance: number =
             AutoMovieEngineVector3.length(
               travel[k]!(
                 placed[a]![k]!.probes[probe]![0],
                 placed[a]![k + 1]!.probes[probe]![0],
               ),
             );
+          const step: number = 1000 * distance;
           // The path objective uses the elbow and wrist, whose travel also
           // bounds speed. Read every contributing probe just once.
           if (path) objective += HUMAN_ARM_TRAJECTORY_LENGTH * step * step;
-          const speedExcess: number = step - limit;
+          const speedExcess: number = step - bound!.limit;
+          if (speedExcess > HUMAN_ARM_TRAJECTORY_TOLERANCE && distance > 0) {
+            // Hollerbach (1984). Uniform time dilation divides every
+            // base-relative probe speed by the same factor.
+            const allowed: number = bound!.distance;
+            const ratio: number = allowed > 0 ? distance / allowed : Infinity;
+            paceRatios ??= [];
+            paceRatios[k] = Math.max(paceRatios[k] ?? 1, ratio);
+          }
           if (speedExcess > 0)
             record(
               speedExcess,
@@ -441,7 +537,7 @@ export function prepareHumanArmTrajectoryEvaluate(
               k + 1,
               0,
               (): string =>
-                `probe ${probe} moves ${(step / dt / 1000).toFixed(2)} m/s at ${times[k]!.toFixed(3)} s`,
+                `probe ${probe} moves ${(distance / bound!.duration).toFixed(2)} m/s at ${times[k]!.toFixed(3)} s`,
             );
         }
         // The collider probes swept from a read waypoint to the next.
@@ -465,8 +561,10 @@ export function prepareHumanArmTrajectoryEvaluate(
               sweep.from,
               sweep.other,
               0,
-              (): string =>
-                `${namePair(a, k, sweep.probe, sweep.shape)} swept ${short.toFixed(1)} mm deep after ${times[sweep.from]!.toFixed(3)} s`,
+              (): string => sweepReason(
+                a, k, times[sweep.from]!, sweep, short, false,
+                x[a]![sweep.other], placed[a]![sweep.other],
+              ),
             );
         }
         swept[a]![k] = sweeps;
@@ -602,10 +700,18 @@ export function prepareHumanArmTrajectoryEvaluate(
         const deepest: IHumanArmTrajectoryPairsPair[] =
           reads[k] !== true
             ? []
-            : (known?.deepest ?? deepestAt[k]!(placed[a]![k]!, undefined, undefined, colliders(a, k)));
+            : (known?.deepest ??
+                deepestAt[k]!(
+                  placed[a]![k]!,
+                  undefined,
+                  undefined,
+                  colliders(a, k),
+                ));
         const embedded: IHumanArmTrajectoryOverlapEmbedded[] =
           known?.embedded ??
-          (reads[k] === true ? embeddedAt[k]!(placed[a]![k]!, undefined, colliders(a, k)) : []);
+          (reads[k] === true
+            ? embeddedAt[k]!(placed[a]![k]!, undefined, colliders(a, k))
+            : []);
         pairs[a]![k] = { deepest, embedded };
         for (let pIdx: number = 0; pIdx < deepest.length; ++pIdx) {
           const pair: IHumanArmTrajectoryPairsPair = deepest[pIdx]!;
@@ -666,8 +772,7 @@ export function prepareHumanArmTrajectoryEvaluate(
                 k,
                 next,
                 0,
-                (): string =>
-                  `${namePair(a, k, sweep.probe, sweep.shape)} swept ${short.toFixed(1)} mm deep after ${times[k]!.toFixed(3)} s`,
+                (): string => sweepReason(a, k, times[k]!, sweep, short, true),
               );
           }
           swept[a]![k] = [...swept[a]![k]!, ...found];
@@ -680,7 +785,10 @@ export function prepareHumanArmTrajectoryEvaluate(
         crossing[k] =
           (same(k) ? kept!.reading.crossing[k] : undefined) ??
           (reads[k] === true
-            ? crossings[k]!(placed[0]![k]!, placed[1]![k]!, undefined, [colliders(0, k), colliders(1, k)])
+            ? crossings[k]!(placed[0]![k]!, placed[1]![k]!, undefined, [
+                colliders(0, k),
+                colliders(1, k),
+              ])
             : []);
         const crossingList: IHumanArmTrajectoryModelEvaluation["crossing"][number] =
           crossing[k]!;
@@ -712,11 +820,15 @@ export function prepareHumanArmTrajectoryEvaluate(
     }
     return {
       placed,
+      paceRatios,
+      steps,
       objective,
       violation,
       worst: heldWorst(worst),
       placement: heldWorst(placement),
       failing,
+      placementFailing,
+      obstructed,
       pairs,
       lifts,
       swept,

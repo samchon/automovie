@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -26,8 +27,9 @@ import type { IHumanArmTrajectoryLinksLink } from "../kinematics/IHumanArmTrajec
  * (`HumanArmTrajectorySweep.links`); none where no probe passes it. The step is
  * TrajOpt's: each probe's chord between the step's two poses, carried into the
  * shape's frame, as the hull of consecutive poses is (Schulman et al. 2014,
- * section IV-B and IV-C), with no correction for the trajectory between them. Each
- * chord is bounded first by the shape's bounding sphere and, for a hull, by the
+ * section IV-B and IV-C). Free spans keep a spatial margin as in TrajOpt's
+ * CastCollisionEvaluator (trajopt 23335de0, collision_terms.cpp). Each chord
+ * is bounded first by the shape's bounding sphere and, for a hull, by the
  * box of its points (`HumanArmShapeBox`), and read exactly only where those
  * bounds could pass its allowance and the deepest so far (branch and bound).
  * Parameter c: The context.
@@ -60,6 +62,15 @@ export function prepareHumanArmTrajectoryDeepestStep(
   return (g0: number, g1: number, carry0: Carry, carry1: Carry): IStep => {
     const point0: Point = prepareHumanArmSweepHalfStepPoint(c.frames[a]![g0]!);
     const point1: Point = prepareHumanArmSweepHalfStepPoint(c.frames[a]![g1]!);
+    // The cast follows a chord. Between free transport knots the played
+    // curve can bow into the obstacle. Keep one spatial refinement step
+    // inside the film limit there, leaving the prescribed ends and sites
+    // at their authored allowances.
+    const reserve: number =
+      g0 > 0 && g1 < c.n - 1 &&
+      c.sites[a]![g0] === undefined && c.sites[a]![g1] === undefined
+        ? AutoMovieEngineFilmTolerance.REFINEMENT
+        : 0;
     return (
       placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
       link: IHumanArmTrajectoryLinksLink,
@@ -68,10 +79,12 @@ export function prepareHumanArmTrajectoryDeepestStep(
       let deepest: number = 0;
       for (const probe of link.probes) {
         const r: number = placed[k]!.probes[probe]![1];
-        const lower: number = Math.min(
+        const allowance: number = Math.min(
           c.allowed(a, g0, probe, shape),
           c.allowed(a, g1, probe, shape),
         );
+        const lower: number =
+          allowance < 0 ? Math.min(0, allowance + reserve) : allowance;
         const start: ReturnType<Carry> = carry0(point0(placed[g0]!, probe));
         const end: ReturnType<Carry> = carry1(point1(placed[g1]!, probe));
 
@@ -175,27 +188,69 @@ function preparePlanes(
       s.shape.transform.position,
     ),
   );
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const cx: number = centre.x;
+  const cy: number = centre.y;
+  const cz: number = centre.z;
+  const inv: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     AutoMovieEngineQuaternion.multiply(
       s.pose.rotation,
       s.shape.transform.rotation,
     ),
   );
+  const qx: number = inv.x;
+  const qy: number = inv.y;
+  const qz: number = inv.z;
+  const qw: number = inv.w;
+  const xx: number = 2 * qx * qx;
+  const yy: number = 2 * qy * qy;
+  const zz: number = 2 * qz * qz;
+  const xy: number = 2 * qx * qy;
+  const xz: number = 2 * qx * qz;
+  const yz: number = 2 * qy * qz;
+  const wx: number = 2 * qw * qx;
+  const wy: number = 2 * qw * qy;
+  const wz: number = 2 * qw * qz;
+  const r00: number = 1 - yy - zz;
+  const r01: number = xy - wz;
+  const r02: number = xz + wy;
+  const r10: number = xy + wz;
+  const r11: number = 1 - xx - zz;
+  const r12: number = yz - wx;
+  const r20: number = xz - wy;
+  const r21: number = yz + wx;
+  const r22: number = 1 - xx - yy;
+  const faceCount: number = hull.faces.length;
+  const packed: Float64Array = new Float64Array(faceCount * 4);
+  for (let i: number = 0; i < faceCount; ++i) {
+    const face = hull.faces[i]!;
+    const o: number = i * 4;
+    packed[o] = face.normal.x;
+    packed[o + 1] = face.normal.y;
+    packed[o + 2] = face.normal.z;
+    packed[o + 3] = face.offset;
+  }
   return (a: IAutoMovieVector3, b: IAutoMovieVector3): number => {
-    const p: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(a, centre),
-    );
-    const q: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(b, centre),
-    );
+    const dax: number = a.x - cx;
+    const day: number = a.y - cy;
+    const daz: number = a.z - cz;
+    const px: number = r00 * dax + r01 * day + r02 * daz;
+    const py: number = r10 * dax + r11 * day + r12 * daz;
+    const pz: number = r20 * dax + r21 * day + r22 * daz;
+    const dbx: number = b.x - cx;
+    const dby: number = b.y - cy;
+    const dbz: number = b.z - cz;
+    const qpx: number = r00 * dbx + r01 * dby + r02 * dbz;
+    const qpy: number = r10 * dbx + r11 * dby + r12 * dbz;
+    const qpz: number = r20 * dbx + r21 * dby + r22 * dbz;
     let most: number = -Infinity;
-    for (const { normal: n, offset } of hull.faces) {
-      const nearer: number = Math.min(
-        n.x * p.x + n.y * p.y + n.z * p.z - offset,
-        n.x * q.x + n.y * q.y + n.z * q.z - offset,
-      );
+    for (let o: number = 0; o < packed.length; o += 4) {
+      const nx: number = packed[o]!;
+      const ny: number = packed[o + 1]!;
+      const nz: number = packed[o + 2]!;
+      const off: number = packed[o + 3]!;
+      const hp: number = nx * px + ny * py + nz * pz - off;
+      const hq: number = nx * qpx + ny * qpy + nz * qpz - off;
+      const nearer: number = hp < hq ? hp : hq;
       if (nearer > most) most = nearer;
     }
     return most - ROUNDING;

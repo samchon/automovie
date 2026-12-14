@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanContactWindowGround,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -15,5 +17,6 @@ export interface IHumanFootPedalTransfer {
   admit(
     displayed: IAutoMovieRigidTransform,
     target?: IAutoMovieMotionHumanFoot.IPlacement,
-  ): void;
+    filmTime?: number,
+  ): IAutoMovieResult<undefined, IAutoMovieMotionError, null>;
 }

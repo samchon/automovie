@@ -7,7 +7,7 @@ import { limbArmourCells } from "./limbArmourCells";
 export function createCostumeGauntletArchetype(
   params: AutoMovieArchetypeCostumeGauntlet.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeCostumeGauntlet.Affordance,
   AutoMovieArchetypeCostumeGauntlet.Dimension
 > {

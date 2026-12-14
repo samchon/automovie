@@ -43,4 +43,21 @@ describe("prepareHumanFitVariablesBounds", () => {
     ])(Float64Array.from([flexion.max + 100]), 1)[0]!;
     assert.deepEqual([row.l, row.u], [0, 0]);
   });
+
+  test("raises hip abduction and twist ceilings with flexion via abductionFlexed and twistFlexed", () => {
+    const hip = AutoMovieEngineDefaultHumanoidRom.leftUpperLeg!;
+    const bounds = prepareHumanFitVariablesBounds([
+      { kind: "angle", bone: "leftUpperLeg", axis: 0 },
+      { kind: "angle", bone: "leftUpperLeg", axis: 1 },
+      { kind: "angle", bone: "leftUpperLeg", axis: 2 },
+    ]);
+    // At neutral flexion (0 deg), abduction and twist cap at their neutral max (45 deg).
+    const neutral = bounds(Float64Array.from([0, hip.abduction!.max, hip.twist!.max]), 1);
+    assert.equal(neutral[1]!.u, 0);
+    assert.equal(neutral[2]!.u, 0);
+    // At 90 deg flexion, ceilings open to abductionFlexed.max (60 deg) and twistFlexed.max (58.9 deg).
+    const flexed = bounds(Float64Array.from([90, hip.abduction!.max, hip.twist!.max]), 2);
+    assert.ok(Math.abs(flexed[1]!.u - (hip.abductionFlexed!.max - hip.abduction!.max)) < 1e-12);
+    assert.ok(Math.abs(flexed[2]!.u - (hip.twistFlexed!.max - hip.twist!.max)) < 1e-12);
+  });
 });

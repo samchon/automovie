@@ -21,13 +21,18 @@ export function prepareTracedStrikingBlade(
   context: IAutoMovieMotionHumanActionContext,
   stroke: IAutoMovieMotionHumanStrikingBlade.IStroke,
   travel: number,
-): IAutoMovieMotionHumanActionPlan {
-  if (stroke.support !== null) return plan(context, stroke);
-  const goals: IAutoMovieMotionHumanActionPlan = plan(
+): ReturnType<StrikingBladePlan> {
+  // Recover two-handed strokes along their on-guard line just like one-handed
+  // strokes so chained polearm/longsword actions stay on guard rather than
+  // dropping back to the raw entry hold.
+  if (stroke.support !== null) return plan(context, stroke, !stroke.stay);
+  const prepared: ReturnType<StrikingBladePlan> = plan(
     context,
     stroke,
     !stroke.stay,
   );
+  if (!prepared.success) return prepared;
+  const goals: IAutoMovieMotionHumanActionPlan = prepared.value;
   const { tool, clock }: IAutoMovieMotionHumanStrikingBlade.IStroke = stroke;
   const end: number = clock.end;
   const ready: number = clock.time("strokeStart");
@@ -39,11 +44,12 @@ export function prepareTracedStrikingBlade(
     ),
     reach,
   );
-  return trajectoryArmGoal({
+  const value: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
     context,
     side: tool.side,
     plan: goals,
     span: { start: 0, ready, relax: end, end },
     pace: (): number => fastest,
   });
+  return { ...prepared, value };
 }

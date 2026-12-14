@@ -12,153 +12,101 @@ import type {
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { prepareQuadrupedRestFloor } from "../quadruped-footing/prepareQuadrupedRestFloor";
+import { skinnedArchetypePart } from "../model-assembly/skinnedArchetypePart";
+import { preparePoseQuadrupedRestFloor } from "../quadruped-footing/preparePoseQuadrupedRestFloor";
 
 /**
- * An equid's body between two posed models of it at their placements, read in
- * the second's placement and held on the floor by its lowest part.
+ * Blend two poses of the same equid in world space and return the result in
+ * the second placement. The poses share part and contact order.
  *
- * Each part's and contact's world frame blends from the first model's to the
- * second's, the rotation by spherical interpolation and the translation
- * linearly, at the share; the blend is then raised by the depth its lowest part
- * would reach under the floor, so the body rests on the floor rather than
- * passing through it. It is the transition between a stride or a stance and a
- * lying pose, where the two poses share no common rig path.
- * @param from The first posed model.
- * @param to The second posed model, whose parts and contacts the blend keeps.
- * @returns The reader of the first model's placement, the second's placement,
- * the blend's own, and the share, 0 for the first pose and 1 for the second:
- * the blended model in the second's placement.
+ * Bind the two keys once per track, as in ozz-animation's Interpolates
+ * (744eb9d, sampling_job.cc). Use glTF 2.0 LINEAR interpolation,
+ * including shortest-arc rotation and the breathing joints' scale.
+ * https://github.com/KhronosGroup/glTF/blob/f6925ecaa292418b810369de31949e898e81a467/specification/2.0/Specification.adoc#interpolation-lerp
+ *
+ * @param floors The destination's solid bounds, shared with its placement.
+ * @returns The posed model at a share from zero to one, raised as a whole
+ * when any solid would cross the ground.
  */
 export function prepareEquineBlend<Id extends string, D extends string>(
   from: AutoMovieArchetype<Id, D>,
   to: AutoMovieArchetype<Id, D>,
-): (
   fromPlacement: IAutoMovieTransform,
   toPlacement: IAutoMovieTransform,
-  share: number,
-) => AutoMovieArchetype<Id, D> {
-  // Each part's floor reader, at the part's place, over the second model's cells.
-  const floors: readonly ((transform: IAutoMovieTransform | null) => number)[] =
-    to.parts.map(
-      (
-        part: IAutoMovieModelPart,
-      ): ((transform: IAutoMovieTransform | null) => number) =>
-        prepareQuadrupedRestFloor(part, to.convexCells),
-    );
+  floors: ReturnType<typeof preparePoseQuadrupedRestFloor> =
+    preparePoseQuadrupedRestFloor(to),
+): (u: number) => AutoMovieArchetype<Id, D> {
+  type Track = (u: number) => IAutoMovieTransform;
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    toPlacement.rotation,
+  );
+  const origin: IAutoMovieVector3 = { ...toPlacement.translation };
+  const parts: readonly (Track | undefined)[] = to.parts.map(
+    (part: IAutoMovieModelPart, index: number): Track | undefined => {
+      // Skin stays in bind space. Its joint parts carry the deformation.
+      if (part.transform === null || skinnedArchetypePart(part)) return undefined;
+      const start: IAutoMovieTransform | null | undefined = from.parts[index]?.transform;
+      const end: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
+        toPlacement, part.transform,
+      );
+      return track(start ? AutoMovieArchetypeFrame.compose(fromPlacement, start) : end, end);
+    },
+  );
+  const contacts: readonly Track[] = to.affordances.map(
+    (contact: IAutoMovieAffordance, index: number): Track =>
+      track(
+        AutoMovieArchetypeFrame.compose(
+          fromPlacement,
+          from.affordances[index]?.frame ?? contact.frame,
+        ),
+        AutoMovieArchetypeFrame.compose(toPlacement, contact.frame),
+      ),
+  );
   return blend;
 
-  function blend(
-    fromPlacement: IAutoMovieTransform,
-    toPlacement: IAutoMovieTransform,
-    share: number,
-  ): AutoMovieArchetype<Id, D> {
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      toPlacement.rotation,
+  function track(a: IAutoMovieTransform, b: IAutoMovieTransform): Track {
+    const rotate: (u: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareSlerp(a.rotation, b.rotation);
+    const move: (u: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(a.translation, b.translation);
+    const scale: (u: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(a.scale, b.scale);
+    return (u: number): IAutoMovieTransform => {
+      if (u === 0 || u === 1) return AutoMovieArchetypeFrame.copy(u === 0 ? a : b);
+      return { rotation: rotate(u), translation: move(u), scale: scale(u) };
+    };
+  }
+
+  function blend(u: number): AutoMovieArchetype<Id, D> {
+    let lowest: number = 0;
+    const world: (IAutoMovieTransform | undefined)[] = parts.map(
+      (read: Track | undefined, index: number): IAutoMovieTransform | undefined => {
+        if (!read) return undefined;
+        const frame: IAutoMovieTransform = read(u);
+        lowest = Math.min(lowest, floors[index]!(to.parts[index]!, frame));
+        return frame;
+      },
     );
+    // Lowering the origin by the penetration lifts every local frame equally.
+    const shifted: IAutoMovieVector3 = { ...origin, y: origin.y + lowest };
     function local(frame: IAutoMovieTransform): IAutoMovieTransform {
       return {
-        ...frame,
         rotation: AutoMovieEngineQuaternion.multiply(inverse, frame.rotation),
         translation: AutoMovieEngineQuaternion.rotateVector(
           inverse,
-          AutoMovieEngineVector3.subtract(
-            frame.translation,
-            toPlacement.translation,
-          ),
+          AutoMovieEngineVector3.subtract(frame.translation, shifted),
         ),
+        scale: frame.scale,
       };
     }
-    function mix(
-    a: IAutoMovieTransform,
-    b: IAutoMovieTransform,
-  ): IAutoMovieTransform {
-      return local({
-      ...b,
-      rotation: AutoMovieEngineQuaternion.prepareSlerp(
-        a.rotation,
-        b.rotation,
-      )(share),
-      translation: AutoMovieEngineVector3.prepareLerp(
-        a.translation,
-        b.translation,
-      )(share),
-    });
-    }
-  // Both poses are of one animal, so a part or contact of one stands at the same place in the other.
-    let parts: IAutoMovieModelPart[] = to.parts.map(
-    (part: IAutoMovieModelPart, index: number): IAutoMovieModelPart => {
-      const was: IAutoMovieModelPart | undefined = from.parts[index];
-      if (
-        was?.transform === undefined ||
-        was.transform === null ||
-        part.transform === null
-      )
-        return part;
-      return {
-        ...part,
-        transform: mix(
-          AutoMovieArchetypeFrame.compose(fromPlacement, was.transform),
-          AutoMovieArchetypeFrame.compose(toPlacement, part.transform),
-        ),
-      };
-    },
-  );
-
-  // Hold the blended body on the floor by its lowest part.
-    const lowest: number = Math.min(
-    ...parts.flatMap((part: IAutoMovieModelPart, place: number): number[] =>
-      part.transform === null
-        ? []
-        : [
-            floors[place]!(
-              AutoMovieArchetypeFrame.compose(toPlacement, part.transform),
-            ),
-          ],
-    ),
-  );
-    const lift: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      {
-        x: 0,
-        y: Math.max(0, -lowest),
-        z: 0,
-      },
-    );
-    parts = parts.map(
-    (part: IAutoMovieModelPart): IAutoMovieModelPart =>
-      part.transform === null
-        ? part
-        : {
-            ...part,
-            transform: {
-              ...part.transform,
-              translation: AutoMovieEngineVector3.add(
-                part.transform.translation,
-                lift,
-              ),
-            },
-          },
-  );
     return to.reposed(
-    parts,
-    to.affordances.map(
-      (
-        contact: IAutoMovieAffordance,
-        index: number,
-      ): IAutoMovieTransform => {
-        const was: IAutoMovieTransform =
-          from.affordances[index]?.frame ?? contact.frame;
-        const frame: IAutoMovieTransform = mix(
-          AutoMovieArchetypeFrame.compose(fromPlacement, was),
-          AutoMovieArchetypeFrame.compose(toPlacement, contact.frame),
-        );
-        return {
-          ...frame,
-          translation: AutoMovieEngineVector3.add(frame.translation, lift),
-        };
-      },
-    ),
-  );
+      to.parts.map(
+        (part: IAutoMovieModelPart, index: number): IAutoMovieModelPart => {
+          const frame: IAutoMovieTransform | undefined = world[index];
+          return frame ? { ...part, transform: local(frame) } : part;
+        },
+      ),
+      contacts.map((read: Track): IAutoMovieTransform => local(read(u))),
+    );
   }
 }

@@ -1,4 +1,8 @@
-import type { IAutoMovieRealizeBicubicAtlas64 } from "..";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieRealizeBicubicAtlas64,
+  IAutoMovieResult,
+} from "..";
 
 /**
  * Independent ownership, observation and realization status for one analytic
@@ -29,4 +33,7 @@ export interface IAutoMovieRecoveryAnalyticReport {
 
   /** Retained triangle intervals and generating patch bounds. */
   primitiveRanges: IAutoMovieRealizeBicubicAtlas64.IPrimitiveRange[];
+
+  /** Geometry outcome for an authority that reached engine realization. */
+  realization?: IAutoMovieResult<IAutoMovieRealizeBicubicAtlas64.IResult, IAutoMovieGeometryError, IAutoMovieRealizeBicubicAtlas64.IResult | null>;
 }

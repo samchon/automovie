@@ -1,17 +1,23 @@
-import type { IAutoMovieMotionMeetingRole } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionMeetingRole,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 export function refuseTabletopReach(
   name: "first" | "second",
   role: IAutoMovieMotionMeetingRole,
   reason: string,
-): never {
-  throw new AutoMovieMotionHumanRefusal({
+  filmTime: number,
+): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  return refuseHumanMotion({
     kind: "reach",
     axis: `elbows.${name}`,
     value: role.subject,
+    performer: role.subject,
     reason,
     fix: "set the seat, support point and clasp where that arm can reach them together",
-  });
+  }, filmTime);
 }

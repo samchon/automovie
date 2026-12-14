@@ -27,7 +27,13 @@ export function searchHumanArmPlannedAxis<Trial>(
   }
   const span: number = axis.to - axis.from;
   const signs: number[] = axis.symmetric === true ? [1, -1] : [1];
-  for (let level: number = 0; ; ++level) {
+  // Cap coarse discovery to a bounded dyadic bracket (at most 2^MAX_COARSE_LEVEL
+  // intervals per side = 17..31 coarse probes across the span) before fine
+  // bisection down to `axis.resolution`. This prevents O(span / resolution)
+  // exhaustive sweeps (up to 4,096 full trajectory solves on fine angular axes)
+  // when the entire axis is infeasible, while preserving exact resolution once
+  // any feasible bracket is discovered (Boost/Brent bracket-and-bisect).
+  for (let level: number = 0; level <= MAX_COARSE_LEVEL; ++level) {
     const step: number = Math.abs(span) / 2 ** level;
     if (level > 0 && step < axis.resolution) return { lays };
     // This level's new points: the odd multiples of the step (the far end
@@ -62,4 +68,8 @@ export function searchHumanArmPlannedAxis<Trial>(
         return { value: admitted, trial: kept, lays };
       }
   }
+  return { lays };
 }
+
+/** Maximum dyadic subdivision depth for coarse bracket discovery (16 intervals per side). */
+const MAX_COARSE_LEVEL: number = 4;

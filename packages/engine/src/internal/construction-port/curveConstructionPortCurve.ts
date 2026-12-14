@@ -2,10 +2,12 @@ import type {
   IAutoMovieConstructionPortCurve,
   IAutoMovieConstructionPortField,
   IAutoMovieConstructionPortLoop,
+  IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSolidCycle } from "../../geometry/AutoMovieEngineSolidCycle";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { solidCycleShift } from "../solid-cycle/solidCycleShift";
 import type { ICurveConstructionPortCurveAtResult } from "./ICurveConstructionPortCurveAtResult";
 import type { ICurveConstructionPortCurveColumns } from "./ICurveConstructionPortCurveColumns";
 import type { ICurveConstructionPortCurveDirectionResult } from "./ICurveConstructionPortCurveDirectionResult";
@@ -17,7 +19,7 @@ export function curveConstructionPortCurve(
   loop: IAutoMovieConstructionPortLoop,
   count: number,
   period: number | undefined,
-): IAutoMovieResult<IAutoMovieConstructionPortCurve.ICurve> {
+): IAutoMovieResult<IAutoMovieConstructionPortCurve.ICurve, IAutoMovieGeometryError, null> {
   const columns: ICurveConstructionPortCurveColumns = chartConstructionPortCurve(
     loop,
     count,
@@ -27,11 +29,7 @@ export function curveConstructionPortCurve(
       ? constantConstructionPortField(1)
       : periodicConstructionPortField(loop.shape);
   if (share.bounds[0] <= 0)
-    return {
-      success: false,
-      reason:
-        "the port curve's share between columns is not positive everywhere",
-    };
+    return refuseGeometry("construction", "the port curve's share between columns is not positive everywhere");
   const y0: number = loop.centre.station * 1000;
   const p0: number = loop.centre.phase;
   const a: number = loop.semi.stationMetres * 1000;
@@ -41,10 +39,7 @@ export function curveConstructionPortCurve(
 
   /** Normalize a chart point, its phase on the branch nearest the centre. */
   function normal(u: number, v: number): [number, number] {
-    return [
-      (u - y0) / a,
-      (AutoMovieEngineSolidCycle.shift(v, p0, period) - p0) / (s * b),
-    ];
+    return [(u - y0) / a, (solidCycleShift(v, p0, period) - p0) / (s * b)];
   }
   const value: IAutoMovieConstructionPortCurve.ICurve = {
     ...columns,

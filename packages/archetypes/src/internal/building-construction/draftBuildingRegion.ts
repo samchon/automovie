@@ -1,7 +1,10 @@
 import { AutoMovieEnginePlanarRegion } from "@automovie/engine";
 import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieGeometryError,
   IAutoMovieProfilePoint,
   IAutoMovieRegionTriangulation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IAutoMovieArchetypeEnvironmentBuildingFootprint } from "../../environments/IAutoMovieArchetypeEnvironmentBuildingFootprint";
@@ -18,7 +21,7 @@ import { positiveBuildingMetres } from "./positiveBuildingMetres";
 export function draftBuildingRegion(
   footprint: IAutoMovieArchetypeEnvironmentBuildingFootprint,
   path: string,
-): IBuildingPlansRegion {
+): IAutoMovieResult<IBuildingPlansRegion, IAutoMovieArchetypeError | IAutoMovieGeometryError, null> {
   let outer: readonly IAutoMovieArchetypeEnvironmentBuildingPoint[];
   let holes: readonly (readonly IAutoMovieArchetypeEnvironmentBuildingPoint[])[] =
     [];
@@ -28,8 +31,12 @@ export function draftBuildingRegion(
     holes = footprint.value.holes ?? [];
   } else {
     const { x, z, width, depth } = footprint.value;
-    const right: number = x + positiveBuildingMetres(width, `${path}.width`);
-    const back: number = z + positiveBuildingMetres(depth, `${path}.depth`);
+    const admittedWidth = positiveBuildingMetres(width, `${path}.width`);
+    if (!admittedWidth.success) return admittedWidth;
+    const admittedDepth = positiveBuildingMetres(depth, `${path}.depth`);
+    if (!admittedDepth.success) return admittedDepth;
+    const right: number = x + admittedWidth.value;
+    const back: number = z + admittedDepth.value;
     outer = [
       { x, z },
       { x: right, z },
@@ -38,19 +45,17 @@ export function draftBuildingRegion(
     ];
     center = { x: x + width / 2, y: z + depth / 2 };
   }
-  let region: IAutoMovieRegionTriangulation;
-  try {
-    region = AutoMovieEnginePlanarRegion.triangulate({
+  const triangulated = AutoMovieEnginePlanarRegion.triangulate(
+    {
       outer: outer.map(buildingPlanPoint),
       holes: holes.map((ring): IAutoMovieProfilePoint[] =>
         ring.map(buildingPlanPoint),
       ),
-    });
-  } catch (error) {
-    throw new Error(
-      `${path}: ${error instanceof Error ? error.message : String(error)}`,
-    );
-  }
+    },
+    path,
+  );
+  if (!triangulated.success) return triangulated;
+  const region: IAutoMovieRegionTriangulation = triangulated.value;
   const rings: IAutoMovieProfilePoint[][] = region.rings.map(
     ({ start, count }): IAutoMovieProfilePoint[] =>
       region.points.slice(start, start + count),
@@ -68,9 +73,12 @@ export function draftBuildingRegion(
     bounds[3] = Math.max(bounds[3], y);
   }
   return {
-    region,
-    rings,
-    anchor: center ?? largestBuildingTriangleCenter(region),
-    bounds,
+    ...triangulated,
+    value: {
+      region,
+      rings,
+      anchor: center ?? largestBuildingTriangleCenter(region),
+      bounds,
+    },
   };
 }

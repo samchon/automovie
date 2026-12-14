@@ -1,9 +1,9 @@
 import type {
+  IAutoMovieConstraintValidation,
   IAutoMovieKeyframe,
   IAutoMovieMotion,
   IAutoMovieSkeleton,
   IAutoMovieValidateMotion,
-  IAutoMovieValidation,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -19,7 +19,7 @@ import { validateKeyframeBezier } from "./validateKeyframeBezier";
  */
 export function validateMotion(
   props: IAutoMovieValidateMotion.IProps,
-): IAutoMovieValidation {
+): IAutoMovieConstraintValidation {
   const path: string = "$input";
   const collector: IAutoMovieViolationCollector =
     new AutoMovieEngineViolationCollector();

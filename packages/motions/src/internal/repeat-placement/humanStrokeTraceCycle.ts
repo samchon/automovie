@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanRepeatTrace,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -17,10 +19,18 @@ export function humanStrokeTraceCycle(
   context: IAutoMovieMotionHumanActionContext,
   stroke: IAutoMovieMotionHumanRepeatTrace,
   speed: number,
-): number {
-  const closed: IAutoMovieVector3[] = humanStrokeTraceLoop(context, stroke);
-  return Math.max(
-    humanTracePathLength(closed) / speed,
-    prepareHumanStrokeTraceTimed(context)(closed).timed.end,
+): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+  const layout: ReturnType<typeof humanStrokeTraceLoop> = humanStrokeTraceLoop(
+    context,
+    stroke,
   );
+  if (!layout.success) return layout;
+  const closed: IAutoMovieVector3[] = layout.value;
+  return {
+    ...layout,
+    value: Math.max(
+      humanTracePathLength(closed) / speed,
+      prepareHumanStrokeTraceTimed(context)(closed).timed.end,
+    ),
+  };
 }

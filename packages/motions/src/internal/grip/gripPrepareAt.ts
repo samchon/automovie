@@ -1,81 +1,103 @@
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGrip,
+  IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
+import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../grasp/HUMAN_GRIP_CANDIDATES_CONTACT";
 import type { IHumanGripOnHeld } from "../grasp/IHumanGripOnHeld";
-import { prepareHumanGripOnAt } from "../grasp/prepareHumanGripOnAt";
+import { prepareHumanGripBinding } from "../grasp/prepareHumanGripBinding";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { propOf } from "./propOf";
 
-/**
- * Prepares a hand holding a prop's affordance: where the wrist goes, how
- * the hand is turned, how its digits close, and what it may turn freely, read
- * from the prop's displayed frame at a second.
- */
-export function gripPrepareAt(
+/** Prepare a displayed grip reader with its material and closure findings. */
+export function prepareGripAt(
   context: IAutoMovieMotionHumanActionContext,
   props: Pick<IAutoMovieMotionHumanGrip.IAt, "target" | "side" | "grip">,
-): (t: number) => IAutoMovieMotionHumanGrip.IHeld {
-  const subject: string = propOf(props.target);
+): IAutoMovieResult<(t: number) => IAutoMovieResult<IAutoMovieMotionHumanGrip.IHeld, IAutoMovieMotionError, null>, IAutoMovieMotionError, null> {
+  const subject: ReturnType<typeof propOf> = propOf(
+    props.target,
+    context.offset,
+  );
+  if (!subject.success) return subject;
   const wrist: number = context.body.measure.forearm;
-  const held: (t: number) => IHumanGripOnHeld = prepareHumanGripOnAt(
+  const held: ReturnType<typeof prepareHumanGripBinding> = prepareHumanGripBinding(
     context,
     context.body,
     {
-      subject,
+      subject: subject.value,
       affordance: props.target.site,
       side: props.side,
       ...(props.grip === undefined ? {} : { kind: props.grip }),
       bend: { x: 0, y: 0, z: 0 },
     },
+    context.offset,
   );
-  return (t: number): IAutoMovieMotionHumanGrip.IHeld => {
-    const read: IHumanGripOnHeld = held(context.offset + t);
-    const goal: IAutoMovieHumanLimbGoal = {
-      ...read.goal,
-      bend: {
-        x: read.goal.point.x,
-        y: read.goal.point.y - wrist,
-        z: read.goal.point.z,
-      },
-    };
-    const closure: IAutoMovieMotionHumanGrip.ICloseResult =
-      prepareCloseHumanGrip(
-        context.body,
-        props.side,
-        props.grip ?? read.target.grip,
-      )(
-        { point: goal.point, rotation: goal.rotation! },
-        read.target.colliders,
-      );
-    const inside: [string, number] | undefined = Object.entries(
-      closure.gaps,
-    ).find(
-      ([, gap]: [string, number | undefined]): boolean => (gap ?? 0) < 0,
-    ) as [string, number] | undefined;
+  if (!held.success) return held;
+  // A rigid placement moves the hand and every collider together. Close in
+  // prop coordinates once, then carry the wrist through each displayed frame.
+  const { frame, place } = held.value;
+  const read: IHumanGripOnHeld = place({
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  });
+  const closure: IAutoMovieMotionHumanGrip.ICloseResult =
+    prepareCloseHumanGrip(context.body, props.side, props.grip ?? read.target.grip)(
+      { point: read.goal.point, rotation: read.goal.rotation! },
+      read.target.colliders,
+    );
+  const inside: [string, number] | undefined = Object.entries(closure.gaps).find(
+    ([, gap]: [string, number]): boolean => gap < -HUMAN_GRIP_CANDIDATES_CONTACT,
+  );
+  const free: IAutoMovieMotionContactFreedom | undefined = read.goal.freedom;
+  const line: IAutoMovieMotionHumanGrip.ILine | undefined =
+    (free?.type === "cylinder" || free?.type === "hook") && read.goal.contact !== undefined
+      ? { point: read.goal.contact, axis: free.axis }
+      : undefined;
+  function value(t: number): IAutoMovieResult<IAutoMovieMotionHumanGrip.IHeld, IAutoMovieMotionError, null> {
+    const sampled: ReturnType<typeof frame> = frame(context.offset + t);
+    if (!sampled.success) return sampled;
+    const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      sampled.value.position,
+      AutoMovieEngineQuaternion.rotateVector(
+        sampled.value.rotation,
+        read.goal.point,
+      ),
+    );
     if (inside !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      return refuseHumanMotion({
         kind: "reach",
         axis: "affordance",
         value: props.target.site,
         feasible: null,
         reason: `the ${inside[0]} would close ${(-inside[1] * 1000).toFixed(1)} mm inside the part`,
         fix: "choose another grip kind or affordance",
-      });
-    const free: IAutoMovieMotionContactFreedom | undefined = goal.freedom;
-    return {
+      }, context.offset + t, point);
+    const goal: IAutoMovieHumanLimbGoal = {
+      ...read.goal,
+      point,
+      rotation: AutoMovieEngineQuaternion.multiply(
+        sampled.value.rotation,
+        read.goal.rotation!,
+      ),
+      bend: { ...point, y: point.y - wrist },
+    };
+    const prepared: IAutoMovieMotionHumanGrip.IHeld = {
       goal,
       closure,
       aperture: read.aperture,
-      ...(free !== undefined &&
-      (free.type === "cylinder" || free.type === "hook") &&
-      goal.contact !== undefined
-        ? { line: { point: goal.contact, axis: free.axis } }
-        : {}),
+      ...(line === undefined ? {} : { line }),
     };
-  };
+    return { ...sampled, value: prepared };
+  }
+  return { ...held, value };
 }

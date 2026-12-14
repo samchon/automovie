@@ -1,11 +1,10 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCrawl,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
+import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import { motionHumanCrawl } from "./motionHumanCrawl";
 import { prepareInchwormCrawl } from "./prepareInchwormCrawl";
 
@@ -13,9 +12,11 @@ import { prepareInchwormCrawl } from "./prepareInchwormCrawl";
 export function prepareHumanCrawl(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCrawl.IParams,
-): IAutoMovieMotionHumanPreparedPart & { end: number } {
+): ReturnType<typeof prepareInchwormCrawl> {
   const occurrence = { ...context, params: props };
   if (props.kind === "inchworm") return prepareInchwormCrawl(occurrence);
-  const plan: IHumanPlan = motionHumanCrawl(occurrence);
-  return { ...prepareHumanPlan(plan), end: plan.end };
+  const planned = motionHumanCrawl(occurrence);
+  if (planned.value === null) return noHumanMotionValue(planned);
+  const plan: typeof planned.value = planned.value;
+  return { ...planned, value: { ...prepareHumanPlan(plan), end: plan.end } };
 }

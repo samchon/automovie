@@ -95,36 +95,81 @@ test("rounds a very short decimated source down to zero output frames", (): void
   );
 });
 
-test("matches the 2x polyphase fast path bit-exactly against the general resampling path across the reach boundary", (): void => {
-  // With ZERO_CROSSINGS = 32 and ROLLOFF = 0.9, reach = ceil(32 / 0.9) = 36, so
-  // 2 * reach = 72 is the exact seam where source.length > 72 selects the 2x polyphase fast path.
-  const generalSource: Float32Array = new Float32Array(72);
-  const fastSource: Float32Array = new Float32Array(73);
+test("rounds duration on the correct side of a half frame at safe-integer rates", (): void => {
+  const input: Float32Array = new Float32Array(5);
+  // The lower rate is (from - 1) / 2. Five frames therefore end just
+  // below 2.5, even when the floating-point product rounds up to the tie.
+  const from: number = Number.MAX_SAFE_INTEGER;
+  const lower: number = (from - 1) / 2;
+  assert.equal(resampleProductionAudio(input, from, lower).length, 2);
+  assert.equal(resampleProductionAudio(input, 48_000, 24_000).length, 3);
+  assert.equal(resampleProductionAudio(input, from, lower + 1).length, 3);
+});
+
+test("aligns opposite impulses across a full cycle of coprime rates", (): void => {
+  // One second separates the impulses. The first and last phases have
+  // different edge clipping, but both impulses have the same right wing.
+  const source: Float32Array = new Float32Array(2 * 47_999);
+  source[0] = 1;
+  source[47_999] = -1;
+  const output: Float32Array = resampleProductionAudio(source, 47_999, 48_000);
+  assert.equal(output.length, 96_000);
+  // Half a Float32 step near the peak gain of 0.9.
+  const tolerance: number = 2 ** -25;
+  assert.ok(nclose(output[0]!, 0.9, tolerance));
+  for (let i: number = 0; i < 48_000; ++i) {
+    const distance: number = Math.min(i, 48_000 - i);
+    const expected: number = i < 24_000 ? -output[48_000 + i]! : output[48_000 + distance]!;
+    assert.ok(nclose(output[i]!, expected, tolerance), `impulse at ${i}`);
+  }
+});
+
+test("preserves passband timing and rejects aliases on fractional decimation", (): void => {
+  // 20 kHz folds to 12 kHz at 32 kHz. The existing 60 dB rejection
+  // requirement bounds the residual by 0.001 of the input amplitude.
+  for (const frequency of [2_000, 20_000]) {
+    const source: Float32Array = Float32Array.from(
+      { length: 1_536 },
+      (_: unknown, i: number): number => Math.sin((2 * Math.PI * frequency * i) / 48_000),
+    );
+    const output: Float32Array = resampleProductionAudio(source, 48_000, 32_000);
+    assert.equal(output.length, 1_024);
+    // The middle half is beyond the filter support at both ends.
+    for (let i: number = 256; i < 768; ++i) {
+      const expected: number =
+        frequency === 2_000 ? Math.sin((2 * Math.PI * i) / 16) : 0;
+      assert.ok(nclose(output[i]!, expected, 1e-3), `${frequency} Hz at ${i}`);
+    }
+  }
+});
+
+test("keeps the shared output bit-exact when one input is extended by zero", (): void => {
+  // The filter treats positions outside the source as zero, so adding a zero
+  // changes the output duration without changing the sum at a shared time.
+  const shortSource: Float32Array = new Float32Array(72);
+  const extendedSource: Float32Array = new Float32Array(73);
   for (let i: number = 0; i < 36; ++i) {
-    // Support strictly inside [0, 35] ensures index 72 never enters the convolution window for output [0..143],
-    // while exercising mixed signs, fractional magnitudes, and both even/odd output phases.
     const value: number = Math.fround(
       Math.sin((i + 1) * 0.7) * 0.6 + (i % 3 === 0 ? -0.25 : 0.125),
     );
-    generalSource[i] = value;
-    fastSource[i] = value;
+    shortSource[i] = value;
+    extendedSource[i] = value;
   }
-  const generalSnapshot: Float32Array = generalSource.slice();
-  const fastSnapshot: Float32Array = fastSource.slice();
+  const shortSnapshot: Float32Array = shortSource.slice();
+  const extendedSnapshot: Float32Array = extendedSource.slice();
 
-  const generalOut: Float32Array = resampleProductionAudio(generalSource, 24_000, 48_000);
-  const fastOut: Float32Array = resampleProductionAudio(fastSource, 24_000, 48_000);
-  assert.equal(generalOut.length, 144);
-  assert.equal(fastOut.length, 146);
-  for (let i: number = 0; i < generalOut.length; ++i)
+  const shortOut: Float32Array = resampleProductionAudio(shortSource, 24_000, 48_000);
+  const extendedOut: Float32Array = resampleProductionAudio(extendedSource, 24_000, 48_000);
+  assert.equal(shortOut.length, 144);
+  assert.equal(extendedOut.length, 146);
+  for (let i: number = 0; i < shortOut.length; ++i)
     assert.ok(
-      Object.is(fastOut[i], generalOut[i]),
-      `sample ${i}: fast=${fastOut[i]} vs general=${generalOut[i]}`,
+      Object.is(extendedOut[i], shortOut[i]),
+      `sample ${i}: extended=${extendedOut[i]} vs short=${shortOut[i]}`,
     );
 
-  // Neither path mutates the caller's source buffer.
-  assert.deepEqual(generalSource, generalSnapshot);
-  assert.deepEqual(fastSource, fastSnapshot);
+  assert.deepEqual(shortSource, shortSnapshot);
+  assert.deepEqual(extendedSource, extendedSnapshot);
 
   // Downsampling (2:1) and fractional upsampling (44.1 -> 48 kHz) preserve interior DC gain = 1.
   const dc: Float32Array = new Float32Array(300).fill(0.5);

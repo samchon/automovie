@@ -30,4 +30,6 @@ What in the picture delivers the intended outcome?
 
 ## Findings
 
+Distinguish visible staging or physical defects from sub-perceptual numerical noise. When a motion holds its required contacts, silhouette, continuity and timing in the delivery camera, proceed rather than stalling over minor residual diagnostics that are invisible on screen, and record accepted diagnostics in the [acceptance record](../review/delivery-review.md#acceptance-record). Fix every error that visibly breaks contact, support, clearance, continuity or intent.
+
 Record the time or frames, the failed requirement and the repair owner. Trace the cause under [correction rounds](../visual-debugging/correction-rounds.md#causes).

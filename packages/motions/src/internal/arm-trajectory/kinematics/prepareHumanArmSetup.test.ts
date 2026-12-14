@@ -13,7 +13,6 @@ import type {
 } from "@automovie/interface";
 import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
 import { HUMAN_ARM_SURFACE_PROBE } from "../../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
-import { prepareHumanArmShapeGap } from "../../arm-shape/HumanArmShapes";
 import { prepareDecodeHumanArm } from "../../arm-placement/prepareDecodeHumanArm";
 import { prepareHumanArmFrame } from "./prepareHumanArmFrame";
 import { prepareHumanArmSetup } from "./prepareHumanArmSetup";
@@ -113,12 +112,12 @@ describe("prepareHumanArmSetup partner hulls", () => {
           frame.body.some((corner) => corner.part === part),
         ), "both hulls contribute body corners");
       assert.ok(nclose(
-          prepareHumanArmShapeGap(frame, first)(point, point),
+          context.gap(frame.shapes[first]!)(point, point),
           (2.5 * h) / Math.sqrt(3),
           1e-12,
         ) &&
           nclose(
-            prepareHumanArmShapeGap(frame, second)(point, point),
+            context.gap(frame.shapes[second]!)(point, point),
             (-0.5 * h) / Math.sqrt(3),
             1e-12,
           ), "the probe is outside the declared rest and inside the other hull");
@@ -171,6 +170,7 @@ describe("prepareHumanArmSetup shared pose", () => {
       sites: times.map(() => undefined),
     }));
     const base = { pose, others: [] };
+    const distinctBases = times.map(() => ({ pose, others: [] }));
     const problem: IHumanArmTrajectoryContextProblem = {
       body,
       times,
@@ -179,8 +179,22 @@ describe("prepareHumanArmSetup shared pose", () => {
       still: true,
     };
     reads = 0;
-    const independent: IHumanArmTrajectoryModelContext = prepare(problem);
+    const independent: IHumanArmTrajectoryModelContext = prepare({
+      ...problem,
+      bases: distinctBases,
+    });
     assert.deepStrictEqual(reads, 6, "each independent arm reads each key");
+
+    reads = 0;
+    const repeated: IHumanArmTrajectoryModelContext = prepare(problem);
+    assert.deepStrictEqual(reads, 2, "identical consecutive bases reuse one read per arm");
+    assert.ok(repeated.frames.every((frames, a) =>
+        frames.every(
+          (frame, k) =>
+            sameShoulder(frame, independent.frames[a]![k]!) &&
+            vclose(frame.tip, independent.frames[a]![k]!.tip, 1e-12),
+        ),
+      ), "repeated base reuse preserves both frames");
   
     reads = 0;
     const placed = { base, bones: body.poseResolution.resolveMap(pose) };
@@ -214,9 +228,12 @@ describe("prepareHumanArmSetup shared pose", () => {
       },
       tip: pose,
     };
-    const sided = { ...base, arms: [base, right] };
+    const sidedBases = times.map(() => ({
+      ...base,
+      arms: [base, { ...right }],
+    }));
     const split: IHumanArmTrajectoryModelContext = prepare(
-      { ...problem, bases: [sided, sided, sided] },
+      { ...problem, bases: sidedBases },
       undefined,
       placed,
     );

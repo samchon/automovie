@@ -4,19 +4,22 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { LEFT } from "../reference-frames/LEFT";
+import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import type { IWallRunHumanWallRunWall as IWall } from "./IWallRunHumanWallRunWall";
 import { wallRunHumanWallRunFlat as flat } from "./wallRunHumanWallRunFlat";
 import { wallRunHumanWallRunUpTo as upTo } from "./wallRunHumanWallRunUpTo";
@@ -28,46 +31,56 @@ export function wallRunHumanWallRunFace(
   context: IAutoMovieMotionHumanActionContext,
   subject: string,
   id: string,
-): IWall {
-  const reader: IAutoMovieMotionHumanPropReader = context.prop(subject);
+): IAutoMovieResult<IWall, IAutoMovieMotionError, null> {
+  const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
+    context,
+    subject,
+  );
   const affordance: IAutoMovieAffordance | undefined =
-    reader.prop.affordances?.find(
+    reader?.prop.affordances?.find(
       (item: IAutoMovieAffordance): boolean => item.id === id,
     );
   if (
-    reader.prop.motion !== undefined ||
+    reader?.prop.motion !== undefined ||
     affordance?.width === undefined ||
     affordance.width <= 0
   )
-    throw new AutoMovieMotionHumanRefusal({
+    return refuseHumanMotion({
+      performer: context.subject,
       kind: "affordance",
       axis: "face",
       value: id,
       reason: `${subject} has no fixed face ${id} with a width`,
       fix: "stage the performer against a fixed wall within reach",
-    });
-  const world: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
+    }, context.offset);
+  const world: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(
     context,
     { target: { type: "root", entity: subject } },
   )(0);
+  if (!world.success) return world;
   const site: IAutoMovieMotionFrameTargetSite = {
     type: "site",
     entity: subject,
     site: id,
   };
-  const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
+  const placed: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(
     context,
     { target: site },
   )(0);
+  if (!placed.success) return world.warnings === undefined ? placed : {
+    ...placed,
+    warnings: [...world.warnings, ...(placed.warnings ?? [])],
+  };
+  const frame: IAutoMovieRigidTransform = placed.value;
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     frame.rotation,
   );
-  return {
-    center: { ...world.position, y: 0 },
+  const value: IWall = {
+    center: { ...world.value.position, y: 0 },
     floor: context.entry.posture.root.y,
     // A wall's outward normal is its own FORWARD and its run its own LEFT.
-    normal: flat(AutoMovieEngineQuaternion.rotateVector(world.rotation, FORWARD)),
-    axis: flat(AutoMovieEngineQuaternion.rotateVector(world.rotation, LEFT)),
+    normal: flat(AutoMovieEngineQuaternion.rotateVector(world.value.rotation, FORWARD)),
+    axis: flat(AutoMovieEngineQuaternion.rotateVector(world.value.rotation, LEFT)),
     at: (
       point: IAutoMovieVector3,
       normal: IAutoMovieVector3,
@@ -82,5 +95,10 @@ export function wallRunHumanWallRunFace(
         rotation: AutoMovieEngineQuaternion.multiply(inverse, upTo(normal)),
       },
     }),
+  };
+  return {
+    success: true,
+    value,
+    warnings: [...(world.warnings ?? []), ...(placed.warnings ?? [])],
   };
 }

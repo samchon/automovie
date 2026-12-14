@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanConicLoftCreate } from "../../conic/conic-loft/humanConicLoftCreate";
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { HUMAN_F1_LAYER_MM } from "./HUMAN_F1_LAYER_MM";
 import { HUMAN_F1_NOSE_COLUMNS } from "./HUMAN_F1_NOSE_COLUMNS";
 import { HUMAN_F1_NOSE_MARGIN_MM } from "./HUMAN_F1_NOSE_MARGIN_MM";
@@ -48,7 +49,11 @@ export function humanF1LegacyNostril(
     { length: 4 * HUMAN_F1_NOSE_COLUMNS },
     (_: unknown, j: number): IHumanF1Chart => {
       const psi: number = (2 * Math.PI * j) / (4 * HUMAN_F1_NOSE_COLUMNS);
-      return chart(AutoMovieEngineLoftPoint.point(chain, along(psi), psi));
+      return chart(
+        humanCalibratedValue(
+          AutoMovieEngineLoftPoint.point(chain, along(psi), psi),
+        ),
+      );
     },
   );
   const radius: number =

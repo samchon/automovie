@@ -44,4 +44,14 @@ export interface IArmPair {
    * Reference depths for the body's probes in the arm's segment.
    */
   readonly underBaseline: Float64Array;
+
+  /**
+   * Packed active (non-Infinity baseline) arm probes `[x, y, z, base, ...]`.
+   */
+  readonly overPacked: Float64Array;
+
+  /**
+   * Packed active (non-Infinity baseline) body probes `[x, y, z, base, ...]`.
+   */
+  readonly underPacked: Float64Array;
 }

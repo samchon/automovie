@@ -80,4 +80,10 @@ export interface IWalkFootSwing {
    * some 3 m/s, so a run's closing swing sets down at rest instead.
    */
   impact?: boolean;
+
+  /** An interrupted swing already in the air has no departing sole anchor. */
+  airborne?: boolean;
+
+  /** A running flight opens the knee past the supporting thigh. */
+  flight?: boolean;
 }

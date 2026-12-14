@@ -3,6 +3,42 @@ import { describe, test } from "vitest";
 import { prepareSegment } from "./prepareSegment";
 
 describe("prepareSegment", () => {
+  for (const tie of ["next", "previous"] as const)
+    test(`bounds bidirectional playback and repeat seeks with ${tie} ties`, () => {
+      // Three.js Interpolant.evaluate (7817146e973c) scans up to two
+      // neighbouring segments before bisecting the remaining range.
+      const length: number = 4097;
+      const probes: number[] = [];
+      const read: ReturnType<typeof prepareSegment> = prepareSegment(
+        length,
+        (i: number): number => {
+          probes.push(i);
+          return i * (i + 1) / 2;
+        },
+        tie,
+      );
+      const middle: number = 2048;
+      for (const offset of [-2, -1, 0, 1, 2]) {
+        const target: number = middle + offset;
+        const key: number = tie === "next" ? target : target + 1;
+        const time: number = key * (key + 1) / 2;
+        probes.length = 0;
+        assert.equal(read(time, middle), target);
+        // Two boundaries and at most two more probes in either direction.
+        assert.ok(probes.length <= 4, `offset ${offset} read ${probes.length} keys`);
+        assert.equal(new Set(probes).size, probes.length);
+      }
+      probes.length = 0;
+      assert.equal(read(0.5, length - 2), 0);
+      assert.ok(probes.length <= 2, "a wrap needs the old start and the first end");
+      for (const hint of [1, length - 2]) {
+        probes.length = 0;
+        assert.equal(read(36.5, hint), 8);
+        assert.ok(probes.length <= 4 + Math.ceil(Math.log2(length - 1)));
+        assert.equal(new Set(probes).size, probes.length);
+      }
+    });
+
   for (const exactKey of ["previous", "next"] as const)
     test(`keeps the ${exactKey} owner at exact keys during repeated and out-of-order reads`, () => {
       for (const length of [63, 96]) {

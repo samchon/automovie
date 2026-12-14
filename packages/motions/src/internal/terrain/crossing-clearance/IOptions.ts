@@ -20,4 +20,6 @@ export interface IOptions {
    * Permitted non-bearing penetration in metres.
    */
   allowance?: number;
+  /** Permitted penetration at a fitted bearing contact in metres. */
+  bearingAllowance?: number;
 }

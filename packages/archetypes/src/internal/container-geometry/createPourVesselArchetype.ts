@@ -1,11 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypePourVessel } from "../../props/AutoMovieArchetypePourVessel";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IPourVesselSection } from "./IPourVesselSection";
 import { POUR_VESSEL_BANDS } from "./POUR_VESSEL_BANDS";
 import { POUR_VESSEL_SIDES } from "./POUR_VESSEL_SIDES";
@@ -18,17 +23,22 @@ import { pourVesselSection } from "./pourVesselSection";
 export function createPourVesselArchetype(
   params: AutoMovieArchetypePourVessel.IParams,
   seed?: number,
-): AutoMovieArchetype<PourVesselAffordance, PourVesselDimension> {
+): AutoMovieArchetype.IConstruction<PourVesselAffordance, PourVesselDimension> {
   const kind: AutoMovieArchetypePourVessel.Kind = params.kind;
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<PourVesselDimension> =
     new AutoMovieArchetypeDrawSession(
       "pourVessel",
       POUR_VESSEL_UNITS,
       seed,
       params,
+      errors,
     );
+  if (!Object.hasOwn(POUR_VESSEL_BANDS, kind))
+    return refuseArchetypeVariant(draw.archetype, "kind", kind, POUR_VESSEL_BANDS);
   const { height, diameter, mass }: Record<PourVesselDimension, number> =
     draw.dimensions(POUR_VESSEL_BANDS[kind]);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const pitcher: boolean = kind === "pitcher";
   const builder: AutoMovieArchetypeBuilder<PourVesselAffordance, PourVesselDimension> =
     new AutoMovieArchetypeBuilder({
@@ -153,5 +163,5 @@ export function createPourVesselArchetype(
     ),
     extent: null,
   });
-  return builder.build(mass);
+  return { success: true, value: builder.build(mass) };
 }

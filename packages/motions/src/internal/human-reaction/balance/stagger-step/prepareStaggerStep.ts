@@ -9,7 +9,6 @@ import {
   prepareHumanFootPoint,
 } from "../../../dance-choreography/prepareHumanFootPoint";
 import type { StaggerPendulum } from "../StaggerPendulum";
-import { humanTimingSeconds } from "../humanTimingSeconds";
 import {
   STAGGER_ADAPTED_TOLERANCE,
 } from "../stagger-bounds/STAGGER_ADAPTED_TOLERANCE";
@@ -69,8 +68,13 @@ export function prepareStaggerStep(
   const STEP_LENGTH: typeof STAGGER_STEP_LENGTH = STAGGER_STEP_LENGTH;
   const { centre, forward, across, entered, width, length }: StaggerPendulum =
     pendulum;
-  const reactionTime: number = humanTimingSeconds(REACTION);
-  const transferTime: number = humanTimingSeconds(TRANSFER);
+  const reactionTime: number = REACTION.seconds;
+  const transferTime: number = TRANSFER.seconds;
+  // The measured transfer starts from rest. Once already stepping, use
+  // walking's double-to-single support ratio (10% to 40% of a stride,
+  // Perry and Burnfield, Gait Analysis) as a provisional timing model.
+  // The same interval predicts the landing and loads it on the next step.
+  const doubleToSingle: number = 0.1 / 0.4;
   const unloadedTransfer: number =
     LATERAL.footOff * (reactionTime + transferTime) - reactionTime;
   const unloadedSwing: number =
@@ -100,11 +104,13 @@ export function prepareStaggerStep(
 
     // The leg a sideways push unloads leaves the floor sooner and swings
     // longer than a forward or backward step's (`LATERAL`).
-    moved = pendulum.transfer(
-      moved,
-      stance,
-      unloaded ? unloadedTransfer : transferTime,
-    );
+    const previous: IStaggerRecoveryStep | undefined = state.steps.at(-1);
+    const loading: number = previous === undefined
+      ? unloaded
+        ? unloadedTransfer
+        : transferTime
+      : (previous.land - previous.start) * doubleToSingle;
+    moved = pendulum.transfer(moved, stance, loading);
     const from: IAutoMovieMotionHumanFoot.IPlacement = moved.feet[side];
     const swing: number = unloaded
       ? unloadedSwing
@@ -127,10 +133,10 @@ export function prepareStaggerStep(
 
     // The aim: the landing point where the extrapolated centre of mass will
     // be once the landed foot has taken the weight, over the measured weight
-    // shift (`StaggerPendulum.loaded`).
+    // shift of the continuing gait (`StaggerPendulum.loaded`).
     const goal: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       centre,
-      pendulum.loaded(moved, transferTime),
+      pendulum.loaded(moved, swing * doubleToSingle),
     );
     const ball: IAutoMovieVector3 = read.ball(from);
     const heel: IAutoMovieVector3 = read.heel(from);

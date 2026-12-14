@@ -1,3 +1,8 @@
+import type {
+  IAutoMovieMotionTrajectory,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import type { IMotionTrajectoryPathCursor } from "./IMotionTrajectoryPathCursor";
 import type { IMotionTrajectoryPathLaid } from "./IMotionTrajectoryPathLaid";
 import type { IMotionTrajectoryPathLaidCurve } from "./IMotionTrajectoryPathLaidCurve";
@@ -13,5 +18,5 @@ export interface IMotionTrajectoryPathLay {
       | IMotionTrajectoryPathStraight
       | IMotionTrajectoryPathTurn
       | IMotionTrajectoryPathLaidCurve,
-  ): IMotionTrajectoryPathLaid;
+  ): IAutoMovieResult<IMotionTrajectoryPathLaid, IAutoMovieMotionTrajectory.IError, null>;
 }

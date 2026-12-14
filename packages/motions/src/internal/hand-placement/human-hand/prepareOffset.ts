@@ -3,8 +3,10 @@ import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanBearingPlane } from "../../collider-placement/humanBearingPlane";
 import { prepareHumanHandTip } from "../../collider-placement/prepareHumanHandTip";
 
 /**
@@ -13,7 +15,7 @@ import { prepareHumanHandTip } from "../../collider-placement/prepareHumanHandTi
  * Parameter body: The body.
  * Parameter side: The hand.
  * Parameter surface: The surface.
- * Parameter form: The hand shape; it matters only for a digit's tip or pad.
+ * Parameter form: The hand shape, including a flat palm bearing on its heel.
  * Returns: The reader of the frame, its point measured from the wrist joint, at
  * the extra flexion of the fingers over the shape, degrees, as a kind of touch
  * curls them; it matters only for a digit's tip or pad.
@@ -50,8 +52,11 @@ export function prepareOffset(
             : left
               ? sockets.fistLeft
               : sockets.fistRight;
+      const point: IAutoMovieVector3 = surface === "palm" && form === "flat"
+        ? humanBearingPlane(body, palm).point
+        : frame.point;
       return (): IAutoMovieMotionHumanHand.IFrame => ({
-        point: frame.point,
+        point,
         normal: frame.normal,
         forward: frame.forward!,
       });

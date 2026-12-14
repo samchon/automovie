@@ -9,6 +9,7 @@ import type {
 
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryHold } from "./IHumanReachTrajectoryHold";
+import { observeHumanReach } from "./observeHumanReach";
 import type { IPiece } from "./prepare-human-reach-trajectory/IPiece";
 import { prepareMove } from "./prepare-human-reach-trajectory/prepareMove";
 import { prepareHumanReachTrajectoryBlend } from "./prepareHumanReachTrajectoryBlend";
@@ -43,13 +44,18 @@ export function prepareHumanReachTrajectory(
     pieces.length,
     (index: number): number => pieces[index]!.end,
   );
-  return (
+  function piece(t: number): HumanReachTrajectoryRead {
+    const place: number = after(t);
+    return place < pieces.length ? pieces[place]!.read : last;
+  }
+  function read(posture: IAutoMovieMotionHumanPosture, t: number): IAutoMovieHumanLimbGoal {
+    return piece(t)(posture, t);
+  }
+  function observe(
     posture: IAutoMovieMotionHumanPosture,
     t: number,
-  ): IAutoMovieHumanLimbGoal => {
-    const place: number = after(t);
-    return place < pieces.length
-      ? pieces[place]!.read(posture, t)
-      : last(posture, t);
-  };
+  ): ReturnType<typeof observeHumanReach<IAutoMovieHumanLimbGoal>> {
+    return observeHumanReach(piece(t), posture, t);
+  }
+  return Object.assign(read, { observe });
 }

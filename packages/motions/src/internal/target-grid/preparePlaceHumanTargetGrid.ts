@@ -9,7 +9,7 @@ import type {
   IAutoMovieMotionHumanTargetGridGridPlace,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
 import { HUMAN_TARGET_GRID_DISTANCES } from "./HUMAN_TARGET_GRID_DISTANCES";
 import { HUMAN_TARGET_GRID_HEIGHTS } from "./HUMAN_TARGET_GRID_HEIGHTS";
@@ -58,12 +58,7 @@ export function preparePlaceHumanTargetGrid(
         return nudged(named(base), place.nudge, base);
       }
       case "between": {
-        AutoMovieMotionHumanRefusal.Bound.within(
-          "between.share",
-          place.share,
-          0,
-          1,
-        );
+        HumanMotionBound.within("between.share", place.share, 0, 1);
         const a: IAutoMovieMotionHumanTarget.IDefault = named(
           admitBase(place.between[0]),
         );

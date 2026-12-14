@@ -7,7 +7,7 @@ import { torsoArmourCells } from "./torsoArmourCells";
 export function createCostumeCuirassArchetype(
   params: AutoMovieArchetypeCostumeCuirass.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeCostumeCuirass.Affordance,
   AutoMovieArchetypeCostumeCuirass.Dimension
 > {

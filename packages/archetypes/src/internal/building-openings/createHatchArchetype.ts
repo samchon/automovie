@@ -1,10 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHatch } from "../../architecture/AutoMovieArchetypeHatch";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { HATCH_BANDS } from "./HATCH_BANDS";
 import { HATCH_DATA_HATCH } from "./HATCH_DATA_HATCH";
 import { HATCH_UNITS } from "./HATCH_UNITS";
@@ -13,19 +15,22 @@ import { HATCH_UNITS } from "./HATCH_UNITS";
 export function createHatchArchetype(
   params: AutoMovieArchetypeHatch.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeHatch.Affordance,
   AutoMovieArchetypeHatch.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHatch.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHatch.Dimension>(
       "hatch",
       HATCH_UNITS,
       seed,
       params,
+      errors,
     );
   const d: Record<AutoMovieArchetypeHatch.Dimension, number> =
     draw.dimensions(HATCH_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeHatch.Affordance,
     AutoMovieArchetypeHatch.Dimension
@@ -159,5 +164,5 @@ export function createHatchArchetype(
     width: HATCH_DATA_HATCH.length,
     height: HATCH_DATA_HATCH.width,
   });
-  return builder.build(d.mass);
+  return { success: true, value: builder.build(d.mass) };
 }

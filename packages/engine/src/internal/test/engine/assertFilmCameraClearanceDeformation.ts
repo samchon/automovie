@@ -183,29 +183,24 @@ export function assertFilmCameraClearanceDeformation(
     "duplicated-rig",
     [...foldedSkeleton.bones, foldedSkeleton.bones[0]!],
   );
-  assert.ok((
-      [
-        [cyclicRig, "exactly one root"],
-        [absentParentRig, "is not a bone"],
-        [overflowingRig, "overflows"],
-        [radiusOverflowRig, "deformation radius"],
-        [duplicatedRig, "must be unique"],
-      ] satisfies Array<[IFilmCameraClearanceAdapterResult, string]>
-    ).every(
-      ([result, expected]: [
-        IFilmCameraClearanceAdapterResult,
-        string,
-      ]): boolean => {
-        const inspected: IFilmCameraClearanceAdapterResult = result;
-        return (
-          inspected.reports === undefined &&
-          inspected.out.items.some(
-            (item: IAutoMovieConstraintViolation): boolean =>
-              item.path.endsWith(".model") && item.expected.includes(expected),
-          )
-        );
-      },
-    ), "malformed or overflowing public rig bounds are addressed at their staged obstacle");
+  for (const [result, suffix, reason] of [
+    [cyclicRig, ".bones", "exactly one root"],
+    [absentParentRig, ".bones[0].parent", "is not a bone"],
+    [overflowingRig, ".bones[1].rest.translation", "overflows"],
+    [radiusOverflowRig, "", "deformation radius"],
+    [duplicatedRig, ".bones[12].bone", "must be unique"],
+  ] as const) {
+    assert.equal(result.reports, undefined);
+    assert.ok(
+      result.out.items.some(
+        (item: IAutoMovieConstraintViolation): boolean =>
+          item.severity === "error" &&
+          item.path === "$input.models[2].skeleton" + suffix &&
+          item.reason?.includes(reason) === true,
+      ),
+      JSON.stringify(result.out.items),
+    );
+  }
 
   const morphRefusal: IFilmCameraClearanceAdapterResult = inspectAdapter({
     scene: {
@@ -440,12 +435,15 @@ export function assertFilmCameraClearanceDeformation(
       },
     },
   });
-  assert.ok([cubicActor, cubicCamera, invalidSequence, openLoop].every(
-      ({ reports, out }: IFilmCameraClearanceAdapterResult): boolean =>
-        reports === undefined &&
-        out.items.some((item: IAutoMovieConstraintViolation): boolean =>
-          item.path.endsWith(".clearance"),
-        ),
+  assert.ok(([
+      [cubicActor, `$input.motions[${JSON.stringify(actorNode)}].keyframes[0].easing`],
+      [cubicCamera, "$input.hero.motion.tracks[0].interpolation"],
+      [invalidSequence, "$input.hero.motion.duration"],
+      [openLoop, "$input.hero.motion.loop"],
+    ] as const).every(
+      ([{ reports, out }, path]) => reports === undefined && out.items.some((item) =>
+        item.path === path && item.severity === "error",
+      ),
     ) &&
       cubicActor.out.items.some(
         (item: IAutoMovieConstraintViolation): boolean =>
@@ -474,7 +472,7 @@ export function assertFilmCameraClearanceDeformation(
   assert.ok(invalidDuration.reports === undefined &&
       invalidDuration.out.items.some(
         (item: IAutoMovieConstraintViolation): boolean =>
-          item.path.endsWith(".clearance") &&
+          item.path === "$input.duration" &&
           item.expected.includes("duration"),
       ), "an invalid shot duration is returned at the declaring envelope");
   const hostileMotion: IAutoMovieClip = new Proxy(

@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
+import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanColliders } from "./IAutoMovieMotionHumanColliders";
 
@@ -71,6 +72,9 @@ export namespace IAutoMovieMotionHumanAuditTangleModel {
 
     /** The segments placed in the quiet stance. */
     stance: IAutoMovieMotionHumanColliders.IPlaced[];
+
+    /** Pose used to place the quiet stance, absent on partial audit models. */
+    stancePose?: IAutoMoviePose;
 
     /**
      * Each ordered pair's reference depths, metres per probe of the first

@@ -41,7 +41,7 @@ export interface IPreparedBilinearAngleBoxCandidates {
 
   /**
    * Completed [x0,y0,x1,y1,...] list in the same order, without per-pair
-   * tuples.
+   * tuples. When `into` is supplied, it is cleared and overwritten in place.
    */
   fromScalarsFlat(
     m00: number,
@@ -50,6 +50,7 @@ export interface IPreparedBilinearAngleBoxCandidates {
     m11: number,
     referenceX: number,
     referenceY: number,
+    into?: number[],
   ): number[] | null;
 
   /**

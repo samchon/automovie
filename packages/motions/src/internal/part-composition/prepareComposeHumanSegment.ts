@@ -144,16 +144,8 @@ export function prepareComposeHumanSegment(
         IAutoMovieMotionHumanComposed,
         "read" | "leaf" | "own"
       >[] = shown.map((display) => display(transition, anchors));
-      return {
-        motion,
-        read: (
-          t: number,
-          channels?: readonly AutoMovieMotionHumanChannel[],
-          near?: IAutoMovieMotionHumanComposed.INear,
-          entering?: number,
-        ): IAutoMovieMotionHumanComposed.IShown =>
-          pieces[piece(t)]!.read(t, channels, near, entering),
-        representative: prepareRepresentative(
+      const representative: IAutoMovieMotionHumanComposed["representative"] =
+        prepareRepresentative(
           alone,
           {
             offset,
@@ -163,7 +155,27 @@ export function prepareComposeHumanSegment(
             motion: { tracks, end: authored.end, limits: authored.limits },
           },
           motion,
-        ),
+        );
+      if (pieces.length === 1) {
+        const only = pieces[0]!;
+        return {
+          motion,
+          read: only.read,
+          representative,
+          own: only.own,
+          leaf: only.leaf,
+        };
+      }
+      return {
+        motion,
+        read: (
+          t: number,
+          channels?: readonly AutoMovieMotionHumanChannel[],
+          near?: IAutoMovieMotionHumanComposed.INear,
+          entering?: number,
+        ): IAutoMovieMotionHumanComposed.IShown =>
+          pieces[piece(t)]!.read(t, channels, near, entering),
+        representative,
         own: (
           t: number,
           channels?: readonly AutoMovieMotionHumanChannel[],

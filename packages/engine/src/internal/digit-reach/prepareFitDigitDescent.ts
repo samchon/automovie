@@ -6,7 +6,17 @@ export function prepareFitDigitDescent(
   n: number,
   props: Omit<IAutoMovieFitDigitDescent.IProps, "start">,
 ): (start: readonly number[]) => number[] {
-  const { read, project, step, tolerance, jacobian } = props;
+  const {
+    read,
+    project,
+    step,
+    tolerance,
+    jacobian,
+    stopAtTolerance,
+    admitted,
+    maxIterations,
+    functionTolerance,
+  } = props;
   const descend: ReturnType<typeof prepareDescendDigitTasks> =
     prepareDescendDigitTasks(n, project, step);
   return (start: readonly number[]): number[] =>
@@ -14,6 +24,12 @@ export function prepareFitDigitDescent(
       start,
       read,
       tolerance,
+      skipFinalJacobian: true,
+      ...(props.projectCoordinate ? { projectCoordinate: props.projectCoordinate } : {}),
+      ...(stopAtTolerance === true ? { stopAtTolerance } : {}),
+      ...(admitted ? { admitted } : {}),
+      ...(maxIterations !== undefined ? { maxIterations } : {}),
+      ...(functionTolerance !== undefined ? { functionTolerance } : {}),
       ...(jacobian ? { jacobian } : {}),
     }).values;
 }

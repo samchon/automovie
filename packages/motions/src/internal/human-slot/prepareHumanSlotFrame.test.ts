@@ -33,7 +33,7 @@ describe("prepareHumanSlotFrame", () => {
       position: { x: 2, y: 0.45, z: 1 },
       rotation: turn({ x: 0, y: 1, z: 0 }, 90),
     };
-    const root = prepareHumanSlotFrame(at(base, seat), { entity: "chair", site: "seat", posture: "seat" });
+    const root = prepareHumanSlotFrame(at(base, seat, "seat"), { entity: "chair", site: "seat", posture: "seat" });
     const heading = { yaw: 90, pitch: 0, roll: 0 };
     const socket: IAutoMovieVector3 = seatedPoint(body, { at: seat.position, ...heading });
     near(root.position, seatedPrepareRoot(body)(socket, heading), 1e-9);
@@ -41,7 +41,7 @@ describe("prepareHumanSlotFrame", () => {
   });
 
   test("stands back from the site along its flattened +Y by the forearm and hand, facing it", () => {
-    const root = prepareHumanSlotFrame(at(base, HANDLE), { entity: "door", site: "handle", posture: "stand" });
+    const root = prepareHumanSlotFrame(at(base, HANDLE, "handle"), { entity: "door", site: "handle", posture: "stand" });
     const reach: number = body.measure.forearm + body.measure.hand;
     const floor: number =
       Math.min(base.entry.feet.left.ankle.y, base.entry.feet.right.ankle.y) - body.measure.ankleHeight;
@@ -50,8 +50,8 @@ describe("prepareHumanSlotFrame", () => {
   });
 
   test("kneels lower than it stands by the shank, at the same place and heading", () => {
-    const standing = prepareHumanSlotFrame(at(base, HANDLE), { entity: "door", site: "handle", posture: "stand" });
-    const kneeling = prepareHumanSlotFrame(at(base, HANDLE), { entity: "door", site: "handle", posture: "kneel" });
+    const standing = prepareHumanSlotFrame(at(base, HANDLE, "handle"), { entity: "door", site: "handle", posture: "stand" });
+    const kneeling = prepareHumanSlotFrame(at(base, HANDLE, "handle"), { entity: "door", site: "handle", posture: "kneel" });
     assert.ok(Math.abs(kneeling.position.y - (standing.position.y - body.measure.shank)) < 1e-12);
     assert.equal(kneeling.position.x, standing.position.x);
     assert.equal(kneeling.position.z, standing.position.z);
@@ -60,7 +60,7 @@ describe("prepareHumanSlotFrame", () => {
 
   test("approaches along world +Z a site whose +Y points straight up", () => {
     const up: IAutoMovieRigidTransform = { position: { x: 1, y: 1, z: 1 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
-    const root = prepareHumanSlotFrame(at(base, up), { entity: "box", site: "lid", posture: "stand" });
+    const root = prepareHumanSlotFrame(at(base, up, "lid"), { entity: "box", site: "lid", posture: "stand" });
     const reach: number = body.measure.forearm + body.measure.hand;
     assert.ok(Math.abs(root.position.x - 1) < 1e-12);
     assert.ok(Math.abs(root.position.z - (1 + reach)) < 1e-12);
@@ -73,21 +73,22 @@ const HANDLE: IAutoMovieRigidTransform = {
   rotation: turn({ x: 1, y: 0, z: 0 }, -90),
 };
 
-/** The context with one prop whose every site reads at `frame`. */
+/** The context with one prop whose named site reads at `frame`. */
 function at(
   context: IAutoMovieMotionHumanActionContext<object>,
   frame: IAutoMovieRigidTransform,
+  site: string,
 ): IAutoMovieMotionHumanActionContext<object> {
   const reader: IAutoMovieMotionHumanPropReader = {
-    prop: { subject: "thing", frame, points: {} },
+    prop: {
+      subject: "thing",
+      frame,
+      points: { [site]: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } } },
+    },
     frame: (): IAutoMovieRigidTransform => frame,
-    prepareSite: () => (): IAutoMovieRigidTransform => frame,
   };
   return {
     ...context,
-    performer: (): never => {
-      throw new Error("no performer");
-    },
     prop: (): IAutoMovieMotionHumanPropReader => reader,
   };
 }

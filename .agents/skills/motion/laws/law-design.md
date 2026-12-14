@@ -18,13 +18,17 @@ Give every time its [standard form](time.md#forms).
 
 Give each moment at which fixed inputs become known one stage. Give the last stage every live input and no other. Before returning the next stage, a stage computes every value fixed by then that a later stage needs. Each preparing stage runs once per set of inputs.
 
-A law's preparation plans its events, contacts and constraints. The channels a consumer requests are a fixed input, and `timeFn(t)` evaluates only those.
+Identify the requested channels and the inputs each one needs. For each contact, resolve the target frame and arrival time once and share them across the participants. A template declares the intended contact, timing and any required approach, bend or velocity. A tracked target stays live for as long as the contact follows it.
 
-The law places keys only at its [events](#events-and-the-decisive-instant) and branch points. It passes each shared command its keys, goals and affected channels, and prepares only the optional parts it uses. The command owns every solve, fit, search and blend within the authored window. [Unreal Motion Warping](https://dev.epicgames.com/documentation/unreal-engine/motion-warping-in-unreal-engine) and [Godot AnimationTree](https://docs.godotengine.org/en/stable/tutorials/animation/animation_tree.html) divide the work the same way.
+A shared command resolves the remaining degrees of freedom. Use geometry when it determines a feasible pose. A fixed shoulder, arm lengths, wrist target and elbow direction determine a two-link reach. Check the joint limits and clearance before accepting it. Restrict numerical fitting to the constraints that still interact.
+
+Prepare the event poses, intermediate keys and curve coefficients. Evaluate only the requested channels at `t`, without replaying earlier frames or preparing either participant again. Where a response depends on previous states, integrate only its active interval during preparation and expose a reader that can seek to any second.
+
+The law places keys only at its [events](#events-and-the-decisive-instant) and branch points. It passes each shared command its known targets, contact intervals, intentional contact exemptions, fixed postures, keys and affected channels, and prepares only the optional parts it uses. The command owns every solve, fit, search and blend within the authored window. [Unreal Motion Warping](https://dev.epicgames.com/documentation/unreal-engine/motion-warping-in-unreal-engine) and [Godot AnimationTree](https://docs.godotengine.org/en/stable/tutorials/animation/animation_tree.html) divide the work the same way.
 
 Prepare each dependent phase, cut and layer from its predecessor's displayed state.
 
-A value passes from the call that computes it only as an argument, a return value or a constant the returned stage captures. A stage, with every call it makes, writes only what that run of the stage creates. It looks up no value to learn whether it is already computed. It keeps no cache outside its prepared result, however the cache is stored, keyed or passed. Repeated, shuffled and reverse-order reads at one second then return one pose.
+A value passes from the call that computes it only as an argument, a return value or a constant the returned stage captures. Keep no hidden result cache across calls at any stage, including a closure `Map` or module-level `WeakMap`. Within one preparation call, a stage may deduplicate identical immutable inputs by value and discard that table before returning. Sampling (`timeFn(t)`) keeps no logical state outside its prepared result, so repeated, shuffled and reverse-order reads at one second return one pose. A stage may reuse a preallocated scratch buffer only when every entry is overwritten before it is read. Guard each borrow against re-entrancy, restore the buffer in `finally`, and let no reference to it escape to callers.
 
 A table or cache is prepared data. The stage that owns its inputs fills it once, the returned stage captures it, and `timeFn(t)` reads it by index or closed form. ozz-animation samples its read-only `Animation` keys this way (`sampling_job.cc`).
 

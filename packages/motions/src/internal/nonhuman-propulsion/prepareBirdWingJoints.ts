@@ -9,7 +9,7 @@ import type {
   IAutoMovieJoint,
   IAutoMovieJointLimitRange,
   IAutoMovieMotionPose,
-  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionBird } from "../../entity/AutoMovieMotionBird";
@@ -25,31 +25,43 @@ import { refuse } from "./prepareBirdWingJoints-operations/refuse";
  * admit the full range from zero to its signed tucked travel. The rig
  * supplies the mirrored axis directions.
  *
- * Call after preparing the wing law. Whole-entity admission and hinge checks
- * run once. The returned reader maps each sampled channel to joint travel.
+ * Pass the wing law's admission to limit elevation checks to realized strokes.
+ * Whole-entity admission and hinge checks run once. The returned reader maps
+ * each sampled channel to joint travel.
  */
 export function prepareBirdWingJoints<Link extends string>(
   entity: IAutoMovieEntity<Link>,
   wings: AutoMovieMotionBird.IWings<Link>,
-):
-  | IAutoMovieMotionPreparationSuccess<WingTravels<Link>>
-  | AutoMovieMotionBird.IJointRefusal {
+  admitStroke: boolean = true,
+): IAutoMovieResult<WingTravels<Link>, AutoMovieMotionBird.IJointError, null> {
   try {
     const { translation: position, rotation } =
       AutoMovieEngineTransform.identity();
-    AutoMovieEngineEntity.prepare(entity).pose({
+    // Admission checks every site and effector. At rest the wing binding
+    // needs scalar constraints alone, without world frames or contacts.
+    const prepared = AutoMovieEngineEntity.prepare(entity);
+    const rest: IAutoMovieMotionPose<Link> = {
       root: { position, rotation },
       links: {},
       travels: {},
-    });
+    };
+    if (prepared.links === undefined) prepared.pose(rest);
+    else prepared.links([])(rest);
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
-    return refuse("entity.rig", entity.rig.id, error.message);
+    return {
+      success: false,
+      value: null,
+      errors: [refuse("entity.rig", entity.rig.id, error.message)],
+    };
   }
 
   const extent: number =
-    wings.mode === "glide" || wings.mode === "soar" ? 0 : wings.amplitude / 2;
+    !admitStroke || wings.mode === "glide" || wings.mode === "soar"
+      ? 0
+      : wings.amplitude / 2;
   const drives: IWingDrive<Link>[] = [];
+  const errors: AutoMovieMotionBird.IJointError[] = [];
   for (const side of ["left", "right"] as const) {
     const shoulder: Link = wings.shoulders[side];
     drives.push({
@@ -64,14 +76,22 @@ export function prepareBirdWingJoints<Link extends string>(
     const axis: string = `wings.folds.${side}`;
     const fold: AutoMovieMotionBird.IFoldHinge<Link> | undefined =
       wings.folds?.[side];
-    if (fold === undefined)
-      return refuse(axis, fold, "Name the wing's fold hinge and tucked travel.");
-    if (fold.folded === 0 || Math.abs(fold.folded) > 180)
-      return refuse(
-        `${axis}.folded`,
-        fold.folded,
-        "Give nonzero signed tucked travel within 180 degrees.",
+    if (fold === undefined) {
+      errors.push(
+        refuse(axis, fold, "Name the wing's fold hinge and tucked travel."),
       );
+      continue;
+    }
+    if (fold.folded === 0 || Math.abs(fold.folded) > 180) {
+      errors.push(
+        refuse(
+          `${axis}.folded`,
+          fold.folded,
+          "Give nonzero signed tucked travel within 180 degrees.",
+        ),
+      );
+      continue;
+    }
     drives.push({
       axis,
       link: fold.link,
@@ -83,12 +103,18 @@ export function prepareBirdWingJoints<Link extends string>(
     });
   }
 
-  function bone(link: Link): IAutoMovieArticulatedRig.IBone<Link> | undefined {
-    return entity.rig.bones.find((candidate) => candidate.bone === link);
+  const bones: Map<Link, IAutoMovieArticulatedRig.IBone<Link>> = new Map();
+  const dependencies: Set<string> = new Set();
+  for (const node of entity.rig.bones) {
+    bones.set(node.bone, node);
+    const joint: IAutoMovieJoint = node.joint;
+    if (joint.type === "fixed" || joint.type === "spherical") continue;
+    if (joint.coupling !== undefined) dependencies.add(joint.coupling.leader);
+    if (joint.interlock !== undefined) dependencies.add(joint.interlock.by);
   }
 
   for (const [index, drive] of drives.entries()) {
-    const link: IAutoMovieArticulatedRig.IBone<Link> | undefined = bone(
+    const link: IAutoMovieArticulatedRig.IBone<Link> | undefined = bones.get(
       drive.link,
     );
     const joint: IAutoMovieJoint | undefined = link?.joint;
@@ -96,51 +122,61 @@ export function prepareBirdWingJoints<Link extends string>(
       link === undefined ||
       link.parent === null ||
       joint?.type !== "revolute"
-    )
-      return refuse(drive.axis, drive.link, "Name a wing's revolute hinge.");
-    if (drives.findIndex(({ link }) => link === drive.link) !== index)
-      return refuse(
-        drive.axis,
-        drive.link,
-        "Use a different hinge for each binding.",
+    ) {
+      errors.push(
+        refuse(drive.axis, drive.link, "Name a wing's revolute hinge."),
       );
+      continue;
+    }
+    if (drives.findIndex(({ link }) => link === drive.link) !== index) {
+      errors.push(
+        refuse(
+          drive.axis,
+          drive.link,
+          "Use a different hinge for each binding.",
+        ),
+      );
+      continue;
+    }
     if (
       joint.coupling !== undefined ||
       joint.interlock !== undefined ||
-      entity.rig.bones.some(
-        ({ joint }): boolean =>
-          joint.type !== "fixed" &&
-          joint.type !== "spherical" &&
-          (joint.coupling?.leader === drive.link ||
-            joint.interlock?.by === drive.link),
-      )
-    )
-      return refuse(
-        drive.axis,
-        drive.link,
-        "Use a hinge independent of rig couplings and interlocks.",
+      dependencies.has(drive.link)
+    ) {
+      errors.push(
+        refuse(
+          drive.axis,
+          drive.link,
+          "Use a hinge independent of rig couplings and interlocks.",
+        ),
       );
+      continue;
+    }
     if (drive.shoulder !== undefined) {
       let parent: Link | null = link.parent;
       while (parent !== null && parent !== drive.shoulder)
-        parent = bone(parent)!.parent;
-      if (parent === null)
-        return refuse(
+        parent = bones.get(parent)!.parent;
+      if (parent === null) {
+        errors.push(refuse(
           drive.axis,
           drive.link,
           "Use a fold hinge below its shoulder.",
-        );
+        ));
+        continue;
+      }
     }
     const { min, max }: IAutoMovieJointLimitRange = joint.limit;
-    if (drive.minimum < min || drive.maximum > max)
-      return refuse(
+    if ((admitStroke || drive.channel === "fold") &&
+        (drive.minimum < min || drive.maximum > max))
+      errors.push(refuse(
         drive.axis,
         drive.minimum < min ? drive.minimum : drive.maximum,
         "Fit the wing travel inside the hinge range.",
-        { type: "range", minimum: min, maximum: max, unit: "deg" },
-      );
+        { kind: "range", minimum: min, maximum: max, unit: "deg" },
+      ));
   }
 
+  if (errors.length > 0) return { success: false, value: null, errors };
   return {
     success: true,
     value: (

@@ -1,9 +1,11 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanVariation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
@@ -21,12 +23,14 @@ import { degrees } from "./degrees";
 export function poseAdd<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanPose.IAdd<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
-  const window: IHumanTrackKeys = humanInfluenceKeys(
-    props.phases.influence(props),
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+  const timing: ReturnType<typeof props.phases.influence> = props.phases.influence(
+    props,
   );
+  if (!timing.success) return timing;
+  const window: IHumanTrackKeys = humanInfluenceKeys(timing.value);
   const added: readonly IAdded[] = degrees(context, props.angles);
-  return prepareHumanPart({
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: added.map(
       ({ bone, angles }: IAdded): IAutoMovieMotionHumanPreparedJoint =>
         prepareHumanJointTrack({
@@ -48,7 +52,10 @@ export function poseAdd<Instant extends string>(
     ),
     variations: added.flatMap(
       ({ angles }: IAdded): IAutoMovieMotionHumanVariation.IUse[] =>
-        angles.flatMap(({ uses }: IRead) => [...uses]),
+        angles.flatMap(
+          ({ uses }: IRead): IAutoMovieMotionHumanVariation.IUse[] => [...uses],
+        ),
     ),
   });
+  return { ...timing, value };
 }

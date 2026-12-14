@@ -3,11 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  prepareFixedArmCollisionSolid,
-  prepareHumanArmShapeGap,
-} from "../../arm-shape/HumanArmShapes";
 import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
+import type { IContext } from "../human-arm-trajectory-model/IContext";
 
 /**
  * A shape near an arm at a waypoint, with what its readings are prepared by.
@@ -15,8 +12,8 @@ import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
 export interface INear {
   index: number;
   shape: IAutoMovieMotionHumanArmGeometry.IShape;
-  box: (p: IAutoMovieVector3) => number;
+  box?: (p: IAutoMovieVector3) => number;
   bounds: HumanArmTrajectoryBox | undefined;
-  solid: ReturnType<typeof prepareFixedArmCollisionSolid> | undefined;
-  query: ReturnType<typeof prepareHumanArmShapeGap>;
+  solid: ReturnType<IContext["fixedSolid"]> | undefined;
+  query: ReturnType<IContext["gap"]>;
 }

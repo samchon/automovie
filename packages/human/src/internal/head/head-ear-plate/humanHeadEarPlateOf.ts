@@ -16,6 +16,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { humanCalibratedSection } from "../../result/humanCalibratedSection";
+import { humanResultReason } from "../../result/humanResultReason";
 import { humanHeadMassPartSideAt } from "../head-mass-part/humanHeadMassPartSideAt";
 import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 import { humanHeadSourceAxisOf } from "../head-source-axis/humanHeadSourceAxisOf";
@@ -219,23 +221,23 @@ export function humanHeadEarPlateOf(
   const actualHigh: number = station("superaurale");
   const admitted: IAutoMovieLoftViewSource.IResult | null =
     AutoMovieEngineLoftViewSource.create(actual.part);
-  if (admitted === null || admitted.source === null)
+  if (admitted === null || !admitted.success)
     throw new Error(`Ear ${side} has no admitted original plate field`);
-  const original: IAutoMovieLoftViewSource.ISource = admitted.source;
+  const original: IAutoMovieLoftViewSource.ISource = admitted.value;
   function section(at: number): IAutoMovieHumanHeadEarPlate.ISection {
     const inputsResult = AutoMovieEngineLoftViewRead.values(original, at);
     if (!inputsResult.success)
-      throw new Error(`Ear source section: ${inputsResult.reason}`);
+      throw new Error(`Ear source section: ${humanResultReason(inputsResult)}`);
     const inputs = inputsResult.value;
     const jets = AutoMovieEngineLoftViewRead.jets(original, at);
     return {
       frame: actual.part.axis.at(at),
       inputs,
       jets: !jets.success ? null : jets.value,
-      jetFailure: !jets.success ? jets.reason : null,
+      jetFailure: !jets.success ? humanResultReason(jets) : null,
       phase: inputs.extents.every((value: number): boolean => value === 0)
         ? null
-        : AutoMovieEngineLoftSectionNative.phase(inputs),
+        : humanCalibratedSection(AutoMovieEngineLoftSectionNative.phase(inputs)),
     };
   }
   return {

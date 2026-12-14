@@ -1,10 +1,11 @@
 import type {
   IAutoMovieBuiltEnvironment,
-  IAutoMovieBuiltPlacementBody,
   IAutoMovieBuiltPlacementBounds,
   IAutoMovieBuiltPlacementSupportLocator,
   IAutoMovieBuiltSurface,
+  IAutoMovieConstraintError,
   IAutoMovieFootprint,
+  IAutoMovieResult,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
@@ -29,44 +30,52 @@ export function resolveSupport(
   environment: IAutoMovieBuiltEnvironment,
   locator: IAutoMovieBuiltPlacementSupportLocator,
   subject: IAutoMovieBuiltPlacementBounds | null,
-): IResolvedSupport | null {
+): IAutoMovieResult<IResolvedSupport | null, IAutoMovieConstraintError, null> {
   if (locator.kind === "surface") {
     const entry: IAutoMovieBuiltSurface | undefined = environment.surfaces.find(
       (candidate: IAutoMovieBuiltSurface): boolean =>
         candidate.surface.id === locator.id,
     );
-    if (entry === undefined) return null;
+    if (entry === undefined) return { success: true, value: null };
     const polygon: IAutoMovieFootprint = AutoMovieEngineSpace.surfaceFootprint(
       entry.surface,
     );
     if (AutoMovieEngineSpace.footprintConvexPieces(polygon).length === 0)
-      return null;
+      return { success: true, value: null };
     return {
-      face: { polygon, height: entry.surface },
-      basis: "surface-height-rule",
+      success: true,
+      value: {
+        face: { polygon, height: entry.surface },
+        basis: "surface-height-rule",
+      },
     };
   }
-  const body: IAutoMovieBuiltPlacementBody | null = resolvePlacementBody({
+  const result = resolvePlacementBody({
     environment,
     target: locator,
     parts: (elementId: string): IAutoMovieSubjectBox[] | null =>
       environmentElementPartBounds(environment, elementId),
   });
-  if (body === null) return null;
+  if (!result.success) return result;
+  const body = result.value;
+  if (body === null) return { ...result, value: null };
   const { min, max }: IAutoMovieSubjectBox = bearingSolid(body, subject);
   return {
-    face: {
-      polygon: {
-        outer: AutoMovieEngineSpace.footprintRing([
-          { x: min.x, y: max.y, z: min.z },
-          { x: max.x, y: max.y, z: min.z },
-          { x: max.x, y: max.y, z: max.z },
-          { x: min.x, y: max.y, z: max.z },
-        ]),
-        holes: [],
+    ...result,
+    value: {
+      face: {
+        polygon: {
+          outer: AutoMovieEngineSpace.footprintRing([
+            { x: min.x, y: max.y, z: min.z },
+            { x: max.x, y: max.y, z: min.z },
+            { x: max.x, y: max.y, z: max.z },
+            { x: min.x, y: max.y, z: max.z },
+          ]),
+          holes: [],
+        },
+        height: { height: { kind: "constant", value: max.y } },
       },
-      height: { height: { kind: "constant", value: max.y } },
+      basis: body.bounds.basis,
     },
-    basis: body.bounds.basis,
   };
 }

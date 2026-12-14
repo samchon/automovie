@@ -6,7 +6,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPlaced,
@@ -39,12 +38,14 @@ import {
 import {
   prepareHumanPlacedJoint,
 } from "../martial-forms/prepareHumanPlacedJoint";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   composeMotionHumanAction,
 } from "../phase-clock/composeMotionHumanAction";
+import { locatePhaseFailure } from "../phase-clock/locatePhaseFailure";
 import { motionClock } from "../phase-clock/motionClock";
-import { motionManner } from "../phase-clock/motionManner";
 import { motionMannerTime } from "../phase-clock/motionMannerTime";
+import { readMotionManner } from "../phase-clock/readMotionManner";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../pool-transitions/prepareLiveHumanLegGoal";
@@ -71,7 +72,7 @@ export function courtStroke(
   context: Context,
   kind: CourtStrokeKind,
   options: IOptions,
-): IAutoMovieMotionHumanActionPlan {
+): ReturnType<typeof composeMotionHumanAction> {
   const body: Context["body"] = context.body;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const profile: ICourtStrokeProfile =
@@ -85,10 +86,12 @@ export function courtStroke(
   const size: number = body.measure.stature;
   const arm: number = body.measure.upperArm + body.measure.forearm;
   const scale: number = Math.sqrt(size / REFERENCE_STATURE);
-  const manner: IAutoMovieMotionManner.IModifiers = motionManner(
+  const modifiers: ReturnType<typeof readMotionManner> = readMotionManner(
     context,
     context.params.manner,
   );
+  if (!modifiers.success) return locatePhaseFailure(context, modifiers);
+  const manner: IAutoMovieMotionManner.IModifiers = modifiers.value;
   const ready: number = profile.beats[0] * scale;
   const impact: number = ready + profile.beats[1] * scale;
   const recovery: number = profile.beats[2] * scale;
@@ -316,10 +319,12 @@ export function courtStroke(
   const partner: IAutoMovieVector3 = local(profile.balance, arm);
 
   const centre = prepareHumanPlacedShoulders(body);
-  const tool: IAutoMovieMotionHumanStrikingHeld.ITool | undefined =
+  const held: ReturnType<typeof readHeldRacket> | undefined =
     options.implement === undefined
       ? undefined
       : readHeldRacket(context, side, options.implement);
+  if (held?.success === false) return withContactWarnings(held, modifiers);
+  const tool: IAutoMovieMotionHumanStrikingHeld.ITool | undefined = held?.value;
   const racket: ReturnType<typeof courtRacketWrist> | undefined =
     tool === undefined
       ? undefined
@@ -392,7 +397,15 @@ export function courtStroke(
   const balanceOut: number = handed * out * arm;
   const balanceUp: number = up * arm;
   const balanceForward: number = forward * arm;
-  const balanceFacing: IAutoMovieVector3 = { x: -handed * 0.65, y: 0.76, z: 0 };
+  // The tossing arm reaches up through loading (Kovacs and Ellenbecker,
+  // 2011). Stage the open hand with fingers up and palm toward the racket.
+  const toss: boolean = kind === "tennisServe";
+  const balanceFacing: IAutoMovieVector3 = toss
+    ? { x: handed, y: 0, z: 0 }
+    : { x: -handed * 0.65, y: 0.76, z: 0 };
+  const balanceForwardAxis: IAutoMovieVector3 = toss
+    ? { x: 0, y: 1, z: 0 }
+    : { x: 0, y: 0.2, z: 1 };
   function balanceHand(
     posture: IAutoMovieMotionHumanPosture,
     t: number,
@@ -413,10 +426,21 @@ export function courtStroke(
         z: balanceForward * (1 - 0.4 * opened),
       }),
       facing: own.direction(balanceFacing),
-      forward: own.direction({ x: 0, y: 0.2, z: 1 }),
+      forward: own.direction(balanceForwardAxis),
     };
   }
 
+  // Release the hitting arm as the racket leaves contact so the wrist
+  // can turn through the finish. The tossing arm drops at takeoff.
+  const half: number = racket === undefined && finish === undefined && !toss
+    ? 0
+    : Math.min(
+        RACKET_CONTACT_HALF,
+        (strike - span.ready) / 2,
+        (span.relax - strike) / 2,
+      );
+  const contactStart: number = strike - half;
+  const contactEnd: number = strike + half;
   for (const hand of [side, other]) {
     const rest: ReturnType<ReturnType<typeof prepareHumanArmAnglesAngles>> =
       prepareHumanArmAnglesAngles(hand)(context.entry.pose);
@@ -426,13 +450,6 @@ export function courtStroke(
       // The tool stays in the hand throughout. Only the face needs a
       // precise world site at impact. The arm planner connects that narrow
       // window to the available entry and recovery configurations.
-      const half: number = Math.min(
-        RACKET_CONTACT_HALF,
-        (strike - span.ready) / 2,
-        (span.relax - strike) / 2,
-      );
-      const contactStart: number = strike - half;
-      const contactEnd: number = strike + half;
       const gripClock: IAutoMovieMotionClock = motionClock(duration, [
         { name: "contactStart", time: contactStart },
         { name: "contactEnd", time: contactEnd },
@@ -465,7 +482,11 @@ export function courtStroke(
           end: duration,
           rest,
           weight: extent,
-          span,
+          span: toss
+            ? strikes
+              ? { ...span, ready: contactStart, relax: contactEnd }
+              : { ...span, relax: takeoff }
+            : strikes && finish !== undefined ? { ...span, relax: contactEnd } : span,
           place: strikes
             ? (
                 posture: IAutoMovieMotionHumanPosture,
@@ -480,17 +501,24 @@ export function courtStroke(
       );
   }
 
-  const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-    base: humanBaseStill(duration, entry, contacts),
-    clock,
-    primitives,
-    contact: "stroke",
-  });
-  return tool === undefined
-    ? plan
-    : {
-        ...plan,
-        contacts: [...plan.contacts, ...readStrikingHeldGrips(tool)],
-        holds: readStrikingHeldProps(context, tool),
-      };
+  const planned: ReturnType<typeof composeMotionHumanAction> = withContactWarnings(
+    composeMotionHumanAction({
+      base: humanBaseStill(duration, entry, contacts),
+      clock,
+      primitives,
+      contact: "stroke",
+    }),
+    modifiers,
+    held,
+  );
+  if (planned.value === null || tool === undefined) return planned;
+  const plan: NonNullable<typeof planned.value> = planned.value;
+  return {
+    ...planned,
+    value: {
+      ...plan,
+      contacts: [...plan.contacts, ...readStrikingHeldGrips(tool)],
+      holds: readStrikingHeldProps(context, tool),
+    },
+  };
 }

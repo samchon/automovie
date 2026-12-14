@@ -1,11 +1,11 @@
 import type {
-  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieResult,
   IAutoMovieVector3,
   IAutoMovieWind,
 } from "@automovie/interface";
 
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import type { AutoMovieEngineWind } from "../../physics/AutoMovieEngineWind";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { drawSpectralWaves } from "../spectral-field/drawSpectralWaves";
 import { dot } from "../vectors/vector3/dot";
 import { scale as scaleVector } from "../vectors/vector3/scale";
@@ -21,7 +21,7 @@ import { windSpectrum } from "./windSpectrum";
  */
 export function prepareWindField(
   wind: IAutoMovieWind,
-): IAutoMovieMotionPreparationSuccess<AutoMovieEngineWind.IField> | IAutoMovieEngineRefusal<"gusts"> {
+): IAutoMovieResult.ISuccess<AutoMovieEngineWind.IField, never> | IKernelRefusal<"gusts"> {
   const mean: IAutoMovieVector3 = { ...wind.mean };
   const speed: number = Math.hypot(mean.x, mean.y, mean.z);
   const shear: IAutoMovieWind.IShear | undefined = wind.shear;

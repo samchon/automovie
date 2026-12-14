@@ -1,8 +1,8 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieViolationKind } from "./AutoMovieViolationKind";
+import type { IAutoMovieConstraintValidation } from "./IAutoMovieConstraintValidation";
 import type { IAutoMovieConstraintViolation } from "./IAutoMovieConstraintViolation";
-import type { IAutoMovieValidation } from "./IAutoMovieValidation";
 
 /** Mutable insertion-ordered finding storage shared by validation predicates. */
 export interface IAutoMovieViolationCollector {
@@ -93,8 +93,7 @@ export interface IAutoMovieViolationCollector {
   ): void;
 
   /**
-   * Wrap the current findings with canonical severity folding and shared
-   * storage.
+   * Return the collected errors and warnings separately in their collection order.
    */
-  toValidation(): IAutoMovieValidation;
+  toValidation(): IAutoMovieConstraintValidation;
 }

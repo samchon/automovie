@@ -7,6 +7,7 @@ import type {
 import { prepareHumanFootSole } from "../../foot-support/prepareHumanFootSole";
 import type { ISurface as IHumanSupportStepPlantsSurface } from "./ISurface";
 import type { PrepareMoved as HumanSupportStepPlantsPrepareMoved } from "./PrepareMoved";
+import type { prepareSurfaces } from "./prepareSurfaces";
 
 /**
  * What the assignment reads of the step.
@@ -26,13 +27,16 @@ export interface IStep {
    * The surfaces of the support left at a second of the step; none on the
    * ground.
    */
-  fromSurfaces: ((t: number) => IHumanSupportStepPlantsSurface[]) | undefined;
+  fromSurfaces: ReturnType<typeof prepareSurfaces> | undefined;
+
+  /** Surfaces already measured to establish the step's opening height. */
+  opening: IHumanSupportStepPlantsSurface[];
 
   /**
    * The surfaces of the support arrived on at a second of the step; none on
    * the ground.
    */
-  ontoSurfaces: ((t: number) => IHumanSupportStepPlantsSurface[]) | undefined;
+  ontoSurfaces: ReturnType<typeof prepareSurfaces> | undefined;
 
   /**
    * Each foot's sole outline for an ankle goal.

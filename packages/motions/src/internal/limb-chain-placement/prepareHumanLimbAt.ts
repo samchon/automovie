@@ -37,6 +37,7 @@ export function prepareHumanLimbAt(
 ): (
   pose: IAutoMoviePose,
   goal: IAutoMovieHumanLimbGoal,
+  capture?: (source: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace) => void,
 ) => (
   point: IAutoMovieVector3,
   swivel: number,
@@ -46,10 +47,18 @@ export function prepareHumanLimbAt(
   const request = prepareReadHumanLimbRequest(body, limb);
   const placerOf = prepareHumanLimbPlacer(body, limb);
   const place = preparePlaced(left);
-  return (pose: IAutoMoviePose, goal: IAutoMovieHumanLimbGoal) => {
+  return (
+    pose: IAutoMoviePose,
+    goal: IAutoMovieHumanLimbGoal,
+    capture?: (source: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace) => void,
+  ) => {
     const read: IHumanLimbRead = request(pose, goal);
-    const placer: AutoMovieEngineMotionKinematics.IHingedChainPlacer =
-      placerOf(read);
+    const source: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace = placerOf(
+      read,
+    );
+    // A left arm or leg is solved in its mirror, so only the unreflected
+    // workspace can read the contact on the returned pose directly.
+    if (!left) capture?.(source);
     const placed = place(pose, read);
     return (
       point: IAutoMovieVector3,
@@ -57,7 +66,7 @@ export function prepareHumanLimbAt(
       branch: number,
     ): IHumanLimbPlaced | null => {
       return placed(
-        placer.place(
+        source.placer.place(
           {
             ...read.request,
             target: read.place(left ? humanArmMirrorFlip(point) : point),

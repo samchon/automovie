@@ -11,6 +11,7 @@ import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionCoupling,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBearing,
@@ -24,6 +25,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -31,6 +33,7 @@ import {
   prepareHumanChannelMerge,
 } from "../../action-channels/prepareHumanChannelMerge";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
+import { readPreparedHumanPlan } from "../../action-preparation/readPreparedHumanPlan";
 import {
   prepareHumanArmAnglesAngles,
 } from "../../arm-placement/prepareHumanArmAnglesAngles";
@@ -50,6 +53,8 @@ import { humanHandShape } from "../../hand-kinematics/humanHandShape";
 import {
   prepareHumanHandGoal,
 } from "../../hand-kinematics/prepareHumanHandGoal";
+import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import {
   composeMotionHumanAction,
 } from "../../phase-clock/composeMotionHumanAction";
@@ -97,7 +102,7 @@ export function bearer(
   end: number,
   weight: (t: number) => number,
   members: IMembers,
-): ICoupled {
+): IAutoMovieResult<ICoupled, IAutoMovieMotionError, ICoupled | null> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const key: IAutoMovieMotionHumanBearing.ICoupleKey =
     props.role === "second" ? props.secondKey! : props.key;
@@ -392,31 +397,46 @@ export function bearer(
       primitive: IAutoMovieMotionHumanPrimitive,
     ): readonly AutoMovieMotionHumanChannel[] => primitive.channels,
   );
-  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-    base: {
-      end,
-      events: [],
-      contacts: [],
-      posture: prepareReadHumanStance(context),
+  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction(
+    {
+      base: {
+        end,
+        events: [],
+        contacts: [],
+        posture: prepareReadHumanStance(context),
+      },
+      clock: props.phases.clock,
+      primitives,
     },
-    clock: props.phases.clock,
-    primitives,
-  });
-  const prepared: IAutoMovieMotionHumanActionPlan =
-    composed.prepare?.() ?? composed;
+  );
+  if (composed.value === null) return noHumanMotionValue(composed);
+  const settled: ReturnType<typeof readPreparedHumanPlan> = withContactWarnings(
+    readPreparedHumanPlan(composed.value),
+    composed,
+  );
+  const result: ReturnType<typeof readPreparedHumanPlan> = composed.success
+    ? settled
+    : {
+        ...settled,
+        success: false,
+        errors: [...composed.errors, ...(settled.success ? [] : settled.errors)],
+      };
+  if (result.value === null) return noHumanMotionValue(result);
+  const prepared: IAutoMovieMotionHumanActionPlan = result.value;
   const plan: IHumanPlan = {
-    end,
-    events: [],
+    end: prepared.end,
+    events: result.success ? [] : prepared.events,
     contacts: prepared.contacts,
     posture: (t: number): IAutoMovieMotionHumanPosture => prepared.posture(t),
   };
   if (
+    !result.success ||
     !lone ||
     props.role !== "bearer" ||
     context.carrier !== undefined ||
     at.back <= at.reach
   )
-    return { channels, plan };
+    return { ...result, value: { channels, plan } };
   // The lone bearer takes the key stance (its trunk inclined and its knees
   // lowered) and tips about its feet by the pair's balance as its hands take
   // the body, which rides it and so tips with it.
@@ -451,7 +471,7 @@ export function bearer(
     base: IAutoMovieMotionHumanPosture,
     written: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPosture = prepareHumanChannelMerge(STANCE);
-  return {
+  const value: ICoupled = {
     channels: [...STANCE, ...channels],
     plan: {
       ...plan,
@@ -467,4 +487,5 @@ export function bearer(
       },
     },
   };
+  return { ...result, value };
 }

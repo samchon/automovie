@@ -9,15 +9,17 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import type { IFixtureFinding } from "../fixtureAdmission-operations/IFixtureFinding";
 import { admitFixtureRange } from "../fixtureAdmission-operations/admitFixtureRange";
 import { admitFixtureRevoluteJoint } from "../fixtureAdmission-operations/admitFixtureRevoluteJoint";
+import { refuseFixture } from "../fixtureAdmission-operations/refuseFixture";
 
 /** Swing a pumped playground swing. */
 export function swing<Link extends string>(
   props: IAutoMovieMotionFixture.ISwingProps<Link>,
-): IAutoMovieMotionFixture.ISuccess<Link> | IAutoMovieMotionFixture.IFailure {
+): IAutoMovieMotionFixture.IResult<Link> {
   const root: IAutoMovieRigidTransform = props.placement;
-  const refused: IAutoMovieMotionFixture.IFailure | null =
+  const refused: IFixtureFinding | null =
     admitFixtureRevoluteJoint(props.entity, props.hanger, "hanger") ??
     admitFixtureRange(
       "length",
@@ -51,11 +53,29 @@ export function swing<Link extends string>(
       "",
       props.pumps >= 0 && props.pumps <= props.halves,
     );
-  if (refused !== null) return refused;
+  if (refused !== null) return refuseFixture(props, "swing", props.epoch, refused);
   const omega: number = Math.sqrt(
     AutoMovieEngineGravity.STANDARD / props.length,
   );
   const half: number = Math.PI / omega;
+  const end: number = props.epoch + props.halves * half;
+  const cycle = props.halves === 0
+    ? undefined
+    : AutoMovieEngineMotionCycle.prepareFromTime({
+        name: "swing",
+        start: props.epoch,
+        end,
+        frequency: 1 / (2 * half),
+      });
+  if (cycle?.success === false)
+    return refuseFixture(props, "swing", props.epoch, cycle.errors.map((source) => ({
+      axis: source.axis,
+      value: { epoch: props.epoch, length: props.length, halves: props.halves, observed: source.value },
+      feasible: source.feasible,
+      reason: source.reason,
+      fix: source.fix,
+      source,
+    })));
   const turns: number[] = [props.start];
   for (let k: number = 0; k < props.halves; ++k) {
     const amplitude: number = Math.min(
@@ -76,10 +96,9 @@ export function swing<Link extends string>(
     const to: number = turns[k + 1]!;
     return (from + to) / 2 + ((from - to) / 2) * Math.cos(omega * tau);
   }
-  const end: number = props.epoch + props.halves * half;
   return {
     success: true,
-    plan: {
+    value: {
       entity: props.entity,
       start: props.epoch,
       end: end,
@@ -91,17 +110,7 @@ export function swing<Link extends string>(
         >,
       }),
       rate: (): null => null,
-      cycles:
-        props.halves === 0
-          ? []
-          : [
-              AutoMovieEngineMotionCycle.prepareFromTime({
-                name: "swing",
-                start: props.epoch,
-                end,
-                frequency: 1 / (2 * half),
-              }),
-            ],
+      cycles: cycle === undefined ? [] : [cycle.value],
       instants: turns.slice(1).map(
         (_: number, i: number): IAutoMovieMotionEntityPlan.IInstant => ({
           name: `turn${i + 1}`,

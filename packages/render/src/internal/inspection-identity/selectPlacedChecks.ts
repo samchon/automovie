@@ -3,6 +3,8 @@ import type { IAutoMovieRenderSelectPlacedChecksGripWindow } from "../../scene/I
 import type { IAutoMovieRenderSelectPlacedChecksProps } from "../../scene/IAutoMovieRenderSelectPlacedChecksProps";
 import type { IAutoMovieRenderSelectPlacedChecksSupportPhase } from "../../scene/IAutoMovieRenderSelectPlacedChecksSupportPhase";
 import type { IScheduleEntry } from "./IScheduleEntry";
+import { PLACED_CONTACT_ROLES } from "./PLACED_CONTACT_ROLES";
+import { bindContactAllowances } from "./bindContactAllowances";
 import { envelope } from "./envelope";
 import { holderOf } from "./holderOf";
 import { readGripExpected } from "./readGripExpected";
@@ -28,8 +30,14 @@ export function selectPlacedChecks(
     const phase: IAutoMovieRenderSelectPlacedChecksSupportPhase | undefined =
       support.phases[index];
     if (phase === undefined) continue;
+    const allowances: readonly IAutoMovieRenderObservePlacedSceneCheck.IContactAllowance[] =
+      bindContactAllowances(props.scene, phase, [phase.socket, phase.support]);
+    const contactAllowance: IAutoMovieRenderObservePlacedSceneCheck.IContactAllowance | undefined =
+      allowances[0];
     checks.push({
       ...envelope(support, seconds),
+      ...(contactAllowance === undefined ? {} : { contactAllowance }),
+      ...(allowances.length <= 1 ? {} : { contactAllowances: allowances }),
       input: {
         kind: "scene-support",
         path: `${support.path}.phases[${index}]`,
@@ -51,8 +59,14 @@ export function selectPlacedChecks(
     const window: IAutoMovieRenderSelectPlacedChecksGripWindow | undefined =
       grip.windows[index];
     if (window === undefined) continue;
+    const allowances: readonly IAutoMovieRenderObservePlacedSceneCheck.IContactAllowance[] =
+      bindContactAllowances(props.scene, window, [window.hand, window.prop]);
+    const contactAllowance: IAutoMovieRenderObservePlacedSceneCheck.IContactAllowance | undefined =
+      allowances[0];
     checks.push({
       ...envelope(grip, seconds),
+      ...(contactAllowance === undefined ? {} : { contactAllowance }),
+      ...(allowances.length <= 1 ? {} : { contactAllowances: allowances }),
       input: {
         kind: "scene-grip",
         path: `${grip.path}.windows[${index}]`,
@@ -92,5 +106,7 @@ export function selectPlacedChecks(
   if (props.continuity !== undefined)
     for (const track of props.continuity.tracks)
       checks.push(...trackChecks(props, props.continuity, track));
+  if ((props.supports?.length ?? 0) > 0 || (props.grips?.length ?? 0) > 0)
+    PLACED_CONTACT_ROLES.set(checks, props);
   return checks;
 }

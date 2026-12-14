@@ -1,3 +1,5 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
@@ -36,7 +38,7 @@ const KNOCK: SceneBuild.PointTarget = {
  * its origin (`x`, `z`) its back. The step over reads the edge, the height and
  * the depth from the kerb itself.
  */
-const KERB: { x: number; z: number } = { x: 2, z: 0.31 };
+const KERB: Pick<IAutoMovieVector3, "x" | "z"> = { x: 2, z: 0.31 };
 
 /**
  * How far a standing person's toes lie ahead of their floor point, metres (an
@@ -51,7 +53,7 @@ const TOE: number = 0.2;
  * climb is given the same numbers, so the feet land on the treads the visitor
  * sees.
  */
-const STAIRS: { count: number; riser: number; tread: number; start: number } = {
+const STAIRS: IStairGeometry = {
   count: 6,
   riser: 0.17,
   tread: 0.28,
@@ -65,12 +67,7 @@ const STAIRS: { count: number; riser: number; tread: number; start: number } = {
  * climbing `rungs` of them. The hands reach about four rungs above the feet, so
  * the ladder stands twice as tall as the feet climb.
  */
-const LADDER: {
-  rungs: number;
-  placed: number;
-  spacing: number;
-  start: number;
-} = { rungs: 4, placed: 8, spacing: 0.3, start: 0.15 };
+const LADDER: ILadderGeometry = { rungs: 4, placed: 8, spacing: 0.3, start: 0.15 };
 
 /**
  * The climb's window, seconds: the ladder template's slowest measured cadence,
@@ -162,8 +159,6 @@ export const SCENES_PLACES: readonly IScene[] = [
       setting: "everyday",
       roles: { ada: "host", bea: "friend" },
       needs: [],
-      // checkPhone has no public template until #4912.
-      refusedUntil: 4912,
     },
     "doorway",
     [
@@ -189,12 +184,12 @@ export const SCENES_PLACES: readonly IScene[] = [
           target: at("bea", "face"),
           duration: 0.9,
         }),
-        act("comeHere", {}, { anchor: "door-beckon" }),
+        act("gestureBeckon", {}, { anchor: "door-beckon" }),
         act("openDoor", { door: "door", handle: "push", duration: 1.5 }),
         act("rest", { left: "hip", right: "hip", hold: 1.6 }),
       ]),
       person("bea", "m1", 1.2, -1.5, 0, [
-        act("checkPhone"),
+        act("checkPhone", { hold: 0.6 }),
         act("look", {
           recruit: "head",
           cue: "seen",
@@ -202,6 +197,8 @@ export const SCENES_PLACES: readonly IScene[] = [
           duration: 1.2,
         }),
         act("checkWatch"),
+        // Only the wait may be interrupted by the beckon.
+        act("stand", { hold: 2 }),
         act(
           "walk",
           { to: to(0.55, 0.4) },
@@ -367,7 +364,24 @@ export const SCENES_PLACES: readonly IScene[] = [
         ),
         fixed: true,
       },
-      object("kerb", "createKerb", "kerb", KERB.x, KERB.z, 180),
+      {
+        ...object("kerb", "createKerb", "kerb", KERB.x, KERB.z, 180),
+        fixed: true,
+      },
     ],
   ),
 ];
+
+interface IStairGeometry {
+  count: number;
+  riser: number;
+  tread: number;
+  start: number;
+}
+
+interface ILadderGeometry {
+  rungs: number;
+  placed: number;
+  spacing: number;
+  start: number;
+}

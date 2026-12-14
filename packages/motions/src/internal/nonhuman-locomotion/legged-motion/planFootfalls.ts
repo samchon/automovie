@@ -1,10 +1,11 @@
 import type {
   IAutoMovieMotionCycle,
   IAutoMovieMotionLegged,
-  IAutoMovieMotionLeggedFailure,
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
 
+import type { ILeggedPlanAdmitted } from "../ILeggedPlanAdmitted";
+import type { ILeggedRefusal } from "../ILeggedRefusal";
 import { type ILeggedStancesResult } from "../leggedStances-operations/ILeggedStancesResult";
 import { planLeggedStances } from "../leggedStances-operations/planLeggedStances";
 import { type ILeggedStride } from "../leggedStrides-operations/ILeggedStride";
@@ -25,16 +26,14 @@ export function planFootfalls<Gait extends string, Effector extends string>(
   props: IAutoMovieMotionLegged.IProps<Gait, Effector, string>,
   reading: ILeggedTableReading<Gait, Effector>,
 ):
-  | IAutoMovieMotionLegged.ISuccess<Gait, Effector>
-  | IAutoMovieMotionLeggedFailure {
-  const defect: IAutoMovieMotionLeggedFailure | null = admitLeggedFootfalls(
-    props,
-  );
+  | ILeggedPlanAdmitted<Gait, Effector>
+  | ILeggedRefusal {
+  const defect: ILeggedRefusal | null = admitLeggedFootfalls(props);
   if (defect !== null) return defect;
   // `admitLeggedFootfalls` refuses a timed or jerk-capped trajectory, whose profile is null.
   const profile: IAutoMovieSpeedProfile.IProfile = props.trajectory.profile!;
   const standing: boolean = props.trajectory.at(profile.start).speed === 0;
-  const strides: ILeggedStride<Gait>[] | IAutoMovieMotionLeggedFailure =
+  const strides: ILeggedStride<Gait>[] | ILeggedRefusal =
     planLeggedStrides({
       reading,
       trajectory: props.trajectory,
@@ -54,7 +53,7 @@ export function planFootfalls<Gait extends string, Effector extends string>(
     (stride: ILeggedStride<Gait>): ILeggedTablePair<Effector>[] =>
       readLeggedTablePairs(reading, stride.slots),
   );
-  const feet: ILeggedStancesResult<Effector> | IAutoMovieMotionLeggedFailure =
+  const feet: ILeggedStancesResult<Effector> | ILeggedRefusal =
     planLeggedStances({
       reading,
       strides,

@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionVehicleDrive,
-  IAutoMovieMotionVehicleDriveFailure,
 } from "@automovie/interface";
 
 import { driveAckermann } from "../../driveAckermann";
@@ -8,6 +7,7 @@ import { driveDifferential } from "../../driveDifferential";
 import { driveHull } from "../../driveHull";
 import { driveTracked } from "../../driveTracked";
 import { driveTwoWheel } from "../../driveTwoWheel";
+import type { VehicleDriveRefusal } from "../../refuseVehicleDrive";
 import { admitVehicleLinks } from "../../vehicleAdmission";
 import { type IVehicleRide } from "../../vehicleRide";
 import { vehicleRoles } from "../../vehicleRoles";
@@ -17,8 +17,8 @@ import { vehicleRoles } from "../../vehicleRoles";
  */
 export function prepare<Link extends string>(
   props: IAutoMovieMotionVehicleDrive.IProps<Link>,
-): IVehicleRide<Link> | IAutoMovieMotionVehicleDriveFailure {
-  const linked: IAutoMovieMotionVehicleDriveFailure | null =
+): IVehicleRide<Link> | VehicleDriveRefusal {
+  const linked: VehicleDriveRefusal | null =
     admitVehicleLinks(props.entity, vehicleRoles(props.vehicle));
   if (linked !== null) return linked;
   switch (props.vehicle.type) {

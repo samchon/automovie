@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
+  AutoMovieEngineKinematics,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -8,6 +9,9 @@ import {
 import type {
   IAutoMovieMotionHumanSegment,
   IAutoMoviePhysicalShape,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanPosture } from "@automovie/motions";
 import assert from "node:assert/strict";
@@ -28,11 +32,21 @@ export function checkSnapshotCamera(): void {
     "createCamera",
     "Snapshot uses the named camera",
   );
-  const { performance } = PlaygroundPerformance.build(composition);
+  const prepared = PlaygroundPerformance.prepare(composition);
+  assert(prepared.success);
+  const { performance } = prepared.value;
   const photos = performance
     .segments("fay")
     .filter((segment) => segment.name === "photograph");
   assert.equal(photos.length, 2);
+  const gil = performance.performers.find(({ subject }) => subject === "gil");
+  assert.ok(gil, "the staged portrait subject is present");
+  const face = gil.body.surfaces.regions.face;
+  const facePoint =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(face);
+  const gilBones = performance.bones(gil.subject);
+  const lensAt = performance.site("camera", "lens");
+  const checkGripAt: ReturnType<typeof prepareGripCheck> = prepareGripCheck(performance, photos[0]!);
   for (const photo of photos) {
     const grip = photo.motion.contacts.find(
       (contact) =>
@@ -59,47 +73,48 @@ export function checkSnapshotCamera(): void {
     );
     const midGrip: number = ((grip.start + grip.end) / 2) * duration;
     for (const time of [supported, shutter, midGrip])
-      checkGripAt(performance, photo, photo.offset + time);
+      checkGripAt(photo.offset + time);
+    const target = facePoint(
+      gilBones(photo.entryTime)[AutoMovieEngineBoneIndex[face.bone]]!,
+    );
+    const reading: ReturnType<typeof lensAt> = lensAt(photo.offset + supported);
+    if (!reading.success)
+      assert.fail(reading.errors.map(({ path, reason }): string => `${path}: ${reason}`).join("\n"));
+    const lens: IAutoMovieRigidTransform = reading.value;
+    const ray = AutoMovieEngineQuaternion.rotateVector(lens.rotation, {
+      x: 0, y: 1, z: 0,
+    });
+    const toward = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(target, lens.position),
+    );
+    assert.ok(
+      AutoMovieEngineVector3.dot(ray, toward) >=
+        Math.cos(AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI / 180),
+      "the displayed lens points at Gil's entry face when the support hand closes",
+    );
   }
 }
 
 /**
- * Measure the named grip sites on the emitted camera and displayed hand
- * surfaces.
+ * Both photographs use Fay's body and the same camera. Bind the neutral
+ * hand shapes to each contact site once, then read only their world poses.
  */
-function checkGripAt(
-  performance: ReturnType<typeof PlaygroundPerformance.build>["performance"],
+function prepareGripCheck(
+  performance: PlaygroundPerformance.IBuilt["performance"],
   photo: IAutoMovieMotionHumanSegment,
-  seconds: number,
-): void {
+): (seconds: number) => void {
   const camera = photo.context.prop("camera").prop;
-  const prop = performance.prop("camera")(seconds);
+  const propAt: ReturnType<typeof performance.prop> = performance.prop("camera");
   const body = photo.context.body;
-  const bones = performance.bones("fay")(seconds);
+  const bonesAt: ReturnType<typeof performance.bones> = performance.bones("fay");
   const nose = body.surfaces.regions.noseBridge;
-  const head = bones[AutoMovieEngineBoneIndex[nose.bone]]!;
+  const headIndex: number = AutoMovieEngineBoneIndex[nose.bone];
   const screen = camera.affordances!.find(
     (affordance) => affordance.id === "screen",
   )!.frame.translation;
   const skin: number = AutoMovieEngineFilmTolerance.SELF;
-  assert(
-    AutoMovieEngineVector3.distance(
-      AutoMovieEngineVector3.add(
-        prop.position,
-        AutoMovieEngineQuaternion.rotateVector(prop.rotation, screen),
-      ),
-      AutoMovieEngineVector3.add(
-        head.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(head.worldRotation, nose.point),
-      ),
-    ) <= skin,
-    "the viewfinder reaches the nose bridge",
-  );
-  const fingers = /^(left|right)(Hand|Thumb|Index|Middle|Ring|Little)/;
+  const fingers: RegExp = /^(left|right)(Hand|Thumb|Index|Middle|Ring|Little)/;
   const place = AutoMovieMotionHumanPosture.prepareColliderPlacement(body);
-  const hands = place(bones).filter((part) =>
-    fingers.test(part.bone),
-  );
   const rod = camera.shapes!.find((shape) => shape.id === "grip");
   const shell = camera.shapes!.find((shape) => shape.id === "body");
   assert(rod && shell?.kind === "box" && shell.transform);
@@ -118,30 +133,53 @@ function checkGripAt(
     },
     halfExtents: { x: half.x / 4, y: half.y / 4, z: half.z / 2 },
   };
-  function gap(
-    side: "left" | "right",
-    target: IAutoMoviePhysicalShape,
-  ): number {
-    return Math.min(
-      ...hands
-        .filter((part) => part.bone.startsWith(side))
-        .flatMap((part) =>
-          part.shapes.map((shape) =>
-            AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, target)(part.pose, prop),
-          ),
-        ),
-    );
+  type Distance = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance>;
+  const pairs: Map<IAutoMoviePhysicalShape, readonly [Distance, Distance]> = new Map();
+  for (const segment of body.colliders.segments) {
+    if (!fingers.test(segment.bone)) continue;
+    for (const shape of segment.shapes)
+      if (!pairs.has(shape))
+        pairs.set(shape, [
+          AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, rod),
+          AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, support),
+        ]);
   }
-  assert(
-    Math.abs(gap("right", rod)) <= skin,
-    "the right hand closes on the grip rod",
-  );
-  assert(
-    Math.abs(gap("left", support)) <= skin,
-    "the left hand braces the outer underside",
-  );
-  assert(
-    gap("left", rod) > skin && gap("right", support) > skin,
-    "both hands miss the opposite contact site",
-  );
+  return (seconds: number): void => {
+    const prop: IAutoMovieRigidTransform = propAt(seconds);
+    const bones: IAutoMovieResolvedBones = bonesAt(seconds);
+    const head: IAutoMovieResolvedBone = bones[headIndex]!;
+    assert(
+      AutoMovieEngineVector3.distance(
+        AutoMovieEngineVector3.add(
+          prop.position,
+          AutoMovieEngineQuaternion.rotateVector(prop.rotation, screen),
+        ),
+        AutoMovieEngineVector3.add(
+          head.worldPosition,
+          AutoMovieEngineQuaternion.rotateVector(head.worldRotation, nose.point),
+        ),
+      ) <= skin,
+      "the viewfinder reaches the nose bridge",
+    );
+    let gripGap: number = Infinity;
+    let supportGap: number = Infinity;
+    let oppositeGap: number = Infinity;
+    for (const part of place(bones)) {
+      if (!fingers.test(part.bone)) continue;
+      const right: boolean = part.bone.startsWith("right");
+      for (const shape of part.shapes) {
+        const [toRod, toSupport] = pairs.get(shape)!;
+        if (right) {
+          gripGap = toRod(part.pose, prop, gripGap);
+          oppositeGap = toSupport(part.pose, prop, oppositeGap);
+        } else {
+          supportGap = toSupport(part.pose, prop, supportGap);
+          oppositeGap = toRod(part.pose, prop, oppositeGap);
+        }
+      }
+    }
+    assert(Math.abs(gripGap) <= skin, "the right hand closes on the grip rod");
+    assert(Math.abs(supportGap) <= skin, "the left hand braces the outer underside");
+    assert(oppositeGap > skin, "both hands miss the opposite contact site");
+  };
 }

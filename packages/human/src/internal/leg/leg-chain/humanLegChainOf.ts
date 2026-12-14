@@ -25,6 +25,7 @@ import { humanLimbRootStrip } from "../../body-anatomy/limb-root-strip/humanLimb
 import { humanLimbRootStripEdge } from "../../body-anatomy/limb-root-strip/humanLimbRootStripEdge";
 import { humanLimbRootStripJet } from "../../body-anatomy/limb-root-strip/humanLimbRootStripJet";
 import { humanLimbRootStripUnder } from "../../body-anatomy/limb-root-strip/humanLimbRootStripUnder";
+import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { humanLegAxisFrameAt } from "../leg-axis/humanLegAxisFrameAt";
 import { humanLegAxisFrameRate } from "../leg-axis/humanLegAxisFrameRate";
 import { humanLegAxisOf } from "../leg-axis/humanLegAxisOf";
@@ -273,11 +274,11 @@ export function humanLegChainOf(
     if (found === undefined)
       footRows.set(
         run,
-        (found = AutoMovieEngineLoftChain.ring(
+        (found = humanCalibratedValue(AutoMovieEngineLoftChain.ring(
           foot,
           footTop + run,
           HUMAN_LEG_SAMPLING_PHASES,
-        ).map((p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [p[0], p[1], sign * p[2]])),
+        )).map((p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [p[0], p[1], sign * p[2]])),
       );
     return found;
   }

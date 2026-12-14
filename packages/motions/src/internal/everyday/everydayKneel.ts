@@ -1,11 +1,15 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanKneel,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { KNEEL_BALANCE } from "./KNEEL_BALANCE";
 import { KNEEL_INTERRUPTS } from "./KNEEL_INTERRUPTS";
 
@@ -14,11 +18,16 @@ import { KNEEL_INTERRUPTS } from "./KNEEL_INTERRUPTS";
  */
 export function everydayKneel(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKneel.IParams>,
-): IAutoMovieMotionHumanPrepared {
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    ...AutoMovieMotionHumanBase.prepareKneelTransition(context, context.params),
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
+  const kneel: ReturnType<typeof AutoMovieMotionHumanBase.prepareKneelTransition> =
+    AutoMovieMotionHumanBase.prepareKneelTransition(context, context.params);
+  if (kneel.value === null) return noHumanMotionValue(kneel);
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    ...kneel.value,
+    base: { ...kneel, value: kneel.value.base },
     parts: [],
-    interrupts: KNEEL_INTERRUPTS,
-    balance: KNEEL_BALANCE,
+    ...(kneel.success
+      ? { yields: UPPER_BODY_YIELDS, interrupts: KNEEL_INTERRUPTS, balance: KNEEL_BALANCE }
+      : {}),
   });
 }

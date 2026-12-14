@@ -1,10 +1,12 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieViewOutline,
 } from "@automovie/interface";
 
 import { AutoMovieEngineNaturalSpline } from "../../../geometry/AutoMovieEngineNaturalSpline";
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { derivative as derivativeViewHermite } from "../engineViewHermite/derivative";
 import { read as readViewHermite } from "../engineViewHermite/read";
 import { at as atViewParameter } from "../engineViewParameter/at";
@@ -17,13 +19,10 @@ import { valueAt } from "./valueAt";
 export function at(
   outline: IAutoMovieViewOutline.IOutline,
   station: number,
-): IAutoMovieResult<IAutoMovieViewOutline.IReading> {
+): IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError, null> {
   const { bottom, top }: IAutoMovieViewOutline.IEnds = outline.ends;
   if (!containsViewParameter(outline.parameter, station))
-    return {
-      success: false,
-      reason: `station ${station} overflows inside the source parameter domain`,
-    };
+    return refuseGeometry("measurement", `station ${station} overflows inside the source parameter domain`);
   const x: number = atViewParameter(outline.parameter, station);
   const pole: boolean = station === bottom || station === top;
   const polynomial: [number, number, number] | null = pole

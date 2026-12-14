@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
   type AutoMovieEngineRigidCarrierSample,
@@ -6,6 +7,7 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanMountRider,
   IAutoMovieMotionHumanPosture,
@@ -13,6 +15,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanRide,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -44,6 +47,7 @@ import { crossRideReinGrip } from "./crossRideReinGrip";
 import { measureRidePalmDepthHandles } from "./measureRidePalmDepthHandles";
 import { readRideHandles } from "./readRideHandles";
 import { sideRideGrips } from "./sideRideGrips";
+import { slidingSeatCatch } from "./slidingSeatCatch";
 
 /**
  * Read the hands of a ride.
@@ -70,17 +74,37 @@ export function HumanRideHands(
   riding: IAutoMovieMotionHumanPosture,
   origin: IAutoMovieRigidTransform,
   take: number,
+  playback?: ReturnType<typeof AutoMovieEngineRigidCarrierSample.playback>,
   shown?: IHumanRideHandsShown,
-): IHumanRideHandsHands {
-  const handles: Partial<Record<AutoMovieHumanSide, IHumanRideHandsHandle>> =
-    readRideHandles(context.body, on, support, context.params.hands);
+): IAutoMovieResult<IHumanRideHandsHands, IAutoMovieMotionError, null> {
+  const read: ReturnType<typeof readRideHandles> =
+    readRideHandles(
+      context.body,
+      on,
+      support,
+      context.params.hands,
+      context.offset,
+    );
+  if (!read.success) return read;
+  const handles: Partial<Record<AutoMovieHumanSide, IHumanRideHandsHandle>> = read.value;
+  const warnings: IAutoMovieMotionError[] = [...(read.warnings ?? [])];
 
   const base = context.entry.base;
+  const seatDrive: string | undefined = support.prop.affordances?.find(
+    (site: IAutoMovieAffordance): boolean => site.id === context.params.seat,
+  )?.rides;
+  const sliding: boolean = base.kind === "seated" && base.seat?.workingSeat === true &&
+    seatDrive !== undefined && support.prop.affordances?.some(
+      (site: IAutoMovieAffordance): boolean => site.id === seatDrive && site.kind === "slider",
+    ) === true;
   const fixedSeat: boolean =
-    base.kind === "seated" && base.seat?.workingSeat === true;
+    base.kind === "seated" && base.seat?.workingSeat === true && !sliding;
   // In fixed-seat rowing most thorax inclination comes from the pelvic
   // swing (Agius et al. 2023, §4.1), about the seat that stays planted.
   const bearing: IAutoMovieVector3 = seatedPrepareSocket(context.body)(riding);
+  const station: ReturnType<typeof slidingSeatCatch> = sliding
+    ? slidingSeatCatch(context, support, riding, bearing)
+    : undefined;
   const rooted: ReturnType<typeof seatedPrepareRoot> = seatedPrepareRoot(
     context.body,
   );
@@ -220,15 +244,17 @@ export function HumanRideHands(
 
   // The lean for what the hands hold at a second: carried back into the frame the rider sat down in, where the circles of `reach` were read.
   type WristPoints = Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>;
-  function wristPoints(
-    grips: Grips,
-    frame: IAutoMovieRigidTransform,
-    heldAt?: number,
-  ): WristPoints {
-    const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+  function entryRotation(frame: IAutoMovieRigidTransform): IAutoMovieQuaternion {
+    return AutoMovieEngineQuaternion.multiply(
       origin.rotation,
       AutoMovieEngineQuaternion.inverse(frame.rotation),
     );
+  }
+  function wristPoints(
+    grips: Grips,
+    frame: IAutoMovieRigidTransform,
+    back: IAutoMovieQuaternion = entryRotation(frame),
+  ): WristPoints {
     const points: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {};
     for (const side of holding) {
       const grip: IHumanRideHandsMaterialGrip | undefined = grips[side];
@@ -253,42 +279,46 @@ export function HumanRideHands(
             }).point
           : point;
     }
-    if (
-      heldAt !== undefined &&
-      check !== undefined &&
-      seat !== undefined &&
-      points.left !== undefined &&
-      points.right !== undefined
-    )
-      check(
-        points.left,
-        points.right,
-        seatAt === undefined
-          ? undefined
-          : (): IAutoMovieRigidTransform | undefined => {
-              const current:
-                | IAutoMovieMotionHumanProp.IPlacedPoint
-                | undefined = seatAt(heldAt, support.state?.(heldAt) ?? {});
-              if (current?.rotation === undefined) return undefined;
-              return {
-                position: AutoMovieEngineVector3.add(
-                  origin.position,
-                  AutoMovieEngineQuaternion.rotateVector(
-                    back,
-                    AutoMovieEngineVector3.subtract(
-                      current.point,
-                      frame.position,
-                    ),
-                  ),
-                ),
-                rotation: AutoMovieEngineQuaternion.multiply(
-                  back,
-                  current.rotation,
-                ),
-              };
-            },
-      );
     return points;
+  }
+
+  function checkWristPoints(
+    points: WristPoints,
+    frame: IAutoMovieRigidTransform,
+    back: IAutoMovieQuaternion,
+    heldAt: number,
+  ): IAutoMovieResult<null, IAutoMovieMotionError, null> {
+    if (check === undefined || points.left === undefined || points.right === undefined)
+      return { success: true, value: null };
+    return check(
+      points.left,
+      points.right,
+      heldAt,
+      seatAt === undefined
+        ? undefined
+        : (): IAutoMovieRigidTransform | undefined => {
+            const current: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
+              seatAt(heldAt, support.state?.(heldAt) ?? {});
+            if (current?.rotation === undefined) return undefined;
+            return {
+              position: AutoMovieEngineVector3.add(
+                origin.position,
+                AutoMovieEngineQuaternion.rotateVector(
+                  back,
+                  AutoMovieEngineVector3.subtract(current.point, frame.position),
+                ),
+              ),
+              rotation: AutoMovieEngineQuaternion.multiply(back, current.rotation),
+            };
+          },
+      (point: IAutoMovieVector3): IAutoMovieVector3 => AutoMovieEngineVector3.add(
+        frame.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.inverse(back),
+          AutoMovieEngineVector3.subtract(point, origin.position),
+        ),
+      ),
+    );
   }
 
   let pelvicReach:
@@ -300,11 +330,24 @@ export function HumanRideHands(
     grips: Grips,
     frame: IAutoMovieRigidTransform,
     taken: number,
-    heldAt?: number,
   ): IAutoMovieMotionHumanPosture {
-    if (holding.length === 0) return riding;
-    const points: WristPoints = wristPoints(grips, frame, heldAt);
-    if (taken === 0) return riding;
+    if (holding.length === 0 || taken === 0) return riding;
+    if (station !== undefined) {
+      const degrees: number = station.tilt * taken;
+      const tilted: IAutoMovieMotionHumanPosture = pitchAboutSeat(
+        addHumanSpineFlexion(riding, degrees),
+        -degrees,
+      );
+      return {
+        ...tilted,
+        root: AutoMovieEngineVector3.addScaled(
+          tilted.root,
+          station.shift,
+          taken,
+        ),
+      };
+    }
+    const points: WristPoints = wristPoints(grips, frame);
     const primary: number = reach(points);
     if (fixedSeat || primary < HUMAN_MOUNT_RIDER_LEAN)
       return bow(primary * taken);
@@ -409,14 +452,19 @@ export function HumanRideHands(
       reaching === undefined
     )
       continue;
-    const cross: number = crossRideReinGrip(
+    const crossed: ReturnType<typeof crossRideReinGrip> = crossRideReinGrip(
       context.body,
       side,
       reaching,
       grip,
       handle.reinPalm.frame,
+      context.offset,
       (left ? shownLeft : shownRight) ? shown : undefined,
     );
+    if (!crossed.success)
+      return { ...crossed, warnings: [...warnings, ...(crossed.warnings ?? [])] };
+    warnings.push(...(crossed.warnings ?? []));
+    const cross: number = crossed.value;
     if (left) {
       leftCross = cross;
       begun.left = { ...grip, cross };
@@ -437,12 +485,43 @@ export function HumanRideHands(
     context.params.duration >= take
   ) {
     const heldAt: number = context.offset + take;
+    const end: number = context.offset + context.params.duration;
     const heldFrame: IAutoMovieRigidTransform = support.frame(heldAt);
+    const back: IAutoMovieQuaternion = entryRotation(heldFrame);
     const points: WristPoints = wristPoints(
-      gripsAt(heldAt, heldFrame),
+      gripsAt(heldAt, heldFrame, playback?.sample(heldAt)),
       heldFrame,
+      back,
+    );
+    const entryCheck: ReturnType<typeof checkWristPoints> = checkWristPoints(
+      points,
+      heldFrame,
+      back,
       heldAt,
     );
+    if (!entryCheck.success)
+      return { ...entryCheck, warnings: [...warnings, ...(entryCheck.warnings ?? [])] };
+    if (playback !== undefined || !support.restsThrough?.(end)) {
+      const seconds: readonly number[] = AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
+        heldAt,
+        end,
+        60,
+      );
+      for (const film of seconds.slice(1)) {
+        const frame: IAutoMovieRigidTransform = support.frame(film);
+        const back: IAutoMovieQuaternion = entryRotation(frame);
+        const grips: Grips = gripsAt(film, frame, playback?.sample(film));
+        const points: WristPoints = wristPoints(grips, frame, back);
+        const result: ReturnType<typeof checkWristPoints> = checkWristPoints(
+          points,
+          frame,
+          back,
+          film,
+        );
+        if (!result.success)
+          return { ...result, warnings: [...warnings, ...(result.warnings ?? [])] };
+      }
+    }
     const seatFrame: IAutoMovieRigidTransform = {
       position: AutoMovieEngineVector3.add(
         origin.position,
@@ -499,22 +578,19 @@ export function HumanRideHands(
     grips: Grips,
     frame: IAutoMovieRigidTransform,
     taken: number,
-    heldAt?: number,
   ) => IAutoMovieMotionHumanPosture =
     worked === undefined
       ? (
           grips: Grips,
           frame: IAutoMovieRigidTransform,
           taken: number,
-          heldAt?: number,
-        ): IAutoMovieMotionHumanPosture => leaned(grips, frame, taken, heldAt)
+        ): IAutoMovieMotionHumanPosture => leaned(grips, frame, taken)
       : (
           grips: Grips,
           frame: IAutoMovieRigidTransform,
           taken: number,
-          heldAt?: number,
         ): IAutoMovieMotionHumanPosture => {
-          const points: WristPoints = wristPoints(grips, frame, heldAt);
+          const points: WristPoints = wristPoints(grips, frame);
           if (points.left === undefined || points.right === undefined)
             return bow(reach(points) * taken);
           const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -543,9 +619,7 @@ export function HumanRideHands(
     if (left) declared.left = handle.affordance;
     else declared.right = handle.affordance;
   }
-  const closures: Partial<
-    Record<AutoMovieHumanSide, IAutoMovieMotionHumanPosture["joints"]>
-  > = closeRideHandGrips(
+  const closed: ReturnType<typeof closeRideHandGrips> = closeRideHandGrips(
     context.body,
     on,
     support,
@@ -554,12 +628,19 @@ export function HumanRideHands(
     ids,
     declared,
     origin,
+    context.offset,
   );
+  warnings.push(...(closed.warnings ?? []));
+  if (!closed.success) return { ...closed, warnings };
   return {
-    posture,
-    gripsAt,
-    closures,
-    ...(alternatives === undefined ? {} : { alternatives }),
+    success: true,
+    value: {
+      posture,
+      gripsAt,
+      closures: closed.value,
+      ...(alternatives === undefined ? {} : { alternatives }),
+    },
+    ...(warnings.length === 0 ? {} : { warnings }),
   };
 }
 

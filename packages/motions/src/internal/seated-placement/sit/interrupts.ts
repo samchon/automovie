@@ -23,4 +23,5 @@ export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
   shift: [
     { window: { start: "seated", end: 1 }, kind: "inertialize", entry: 0 },
   ],
+  any: [{ window: { start: "seated", end: 1 }, kind: "inertialize", entry: 0 }],
 };

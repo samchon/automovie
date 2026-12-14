@@ -1,10 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeBench } from "../../gym/AutoMovieArchetypeBench";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { BENCH_BANDS } from "./BENCH_BANDS";
 import { BENCH_INSET } from "./BENCH_INSET";
 import { BENCH_LEG } from "./BENCH_LEG";
@@ -19,20 +22,25 @@ import { BENCH_UNITS } from "./BENCH_UNITS";
 export function createBenchArchetype(
   params: AutoMovieArchetypeBench.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeBench.Affordance,
   AutoMovieArchetypeBench.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBench.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBench.Dimension>(
       "bench",
       BENCH_UNITS,
       seed,
       params,
+      errors,
     );
   const kind: AutoMovieArchetypeBench.Kind = params.kind ?? "flat";
+  if (!Object.hasOwn(BENCH_BANDS, kind))
+    return refuseArchetypeVariant(draw.archetype, "kind", kind, BENCH_BANDS);
   const d: Partial<Record<AutoMovieArchetypeBench.Dimension, number>> =
     draw.dimensions(BENCH_BANDS[kind], BENCH_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const length: number = d.length!;
   const width: number = d.width!;
   const height: number = d.height!;
@@ -98,5 +106,5 @@ export function createBenchArchetype(
     extent: null,
     depth: length,
   });
-  return builder.build(d.mass!);
+  return { success: true, value: builder.build(d.mass!) };
 }

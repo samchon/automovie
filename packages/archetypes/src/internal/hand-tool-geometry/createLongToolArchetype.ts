@@ -1,5 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { LONG_IMPLEMENT_DRAW_BANDS } from "./LONG_IMPLEMENT_DRAW_BANDS";
 import { createBroomArchetype } from "./createBroomArchetype";
 import { createFishingRodArchetype } from "./createFishingRodArchetype";
 import { createForestAxeArchetype } from "./createForestAxeArchetype";
@@ -15,11 +17,13 @@ import { createStageWormArchetype } from "./createStageWormArchetype";
 export function createLongToolArchetype(
   params: AutoMovieArchetypeLongTool.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeLongTool.Affordance,
   AutoMovieArchetypeLongTool.Dimension
 > {
   // The saved input spans every variant. The selected producer checks its original recipe.
+  if (!Object.hasOwn(LONG_IMPLEMENT_DRAW_BANDS, params.kind))
+    return refuseArchetypeVariant("longTool", "kind", params.kind, LONG_IMPLEMENT_DRAW_BANDS);
   switch (params.kind) {
     case "broom":
       return createBroomArchetype(params, seed);

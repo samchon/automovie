@@ -18,14 +18,25 @@ describe("findStrideFoothold", () => {
   });
   test("reports the nominal cause when no site holds", () => {
     const found = findStrideFoothold({ sole, radius: 0 } as never, 0.1, level, { x: 0, y: 0, z: 0 }, 0, () => false);
-    assert.deepEqual(found, {
-      success: false,
-      reason: "no holding foothold found at the sampled sites within 0 m (the grounded nominal sole lies outside the stance range)",
-    });
+    assert.equal(found.success, false);
+    assert.equal(found.value, null);
+    assert.equal(found.errors[0]?.cause, "range");
+    assert.equal(found.errors[0]?.reason,
+      "no holding foothold found at the sampled sites within 0 m (the grounded nominal sole lies outside the stance range)");
+  });
+  test("wraps an unsupported nominal site with the exhausted search summary while retaining kernel cause", () => {
+    const missing = { height: (): number => 0, sample: () => ({ height: 0, normal: null }) };
+    const found = findStrideFoothold({ sole, radius: 0.002 } as never, 0.001, missing, { x: 0, y: 0, z: 0 }, 0);
+    assert.equal(found.success, false);
+    assert.equal(found.value, null);
+    assert.ok(found.errors[0]?.reason.startsWith("no holding foothold found at the sampled sites within 0.002 m ("));
+    assert.ok(found.errors[0]?.cause !== undefined);
   });
   test("stops after the candidate budget", () => {
     const found = findStrideFoothold({ sole, radius: 100 } as never, 0.1, level, { x: 0, y: 0, z: 0 }, 0, () => false);
     assert.equal(found.success, false);
-    assert.ok(!found.success && found.reason.startsWith("foothold search unresolved after 4096 site trials"));
+    assert.equal(found.value, null);
+    assert.equal(found.errors[0]?.cause, "search");
+    assert.ok(found.errors[0]?.reason.startsWith("foothold search unresolved after 4096 site trials"));
   });
 });

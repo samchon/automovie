@@ -1,15 +1,9 @@
-import assert from "node:assert/strict";
-import { describe, test } from "vitest";
-import { nclose, vclose } from "@automovie/config";
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanReach,
@@ -17,6 +11,14 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { nclose, vclose } from "@automovie/config";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
 
 import {
   AutoMovieMotionHumanAuthoring,
@@ -26,11 +28,11 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanReach,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 
 /** Closed index and middle fingers, clinical degrees. */
 const FINGERS: IAutoMovieMotionHumanPosture["joints"] = {
@@ -93,18 +95,18 @@ describe("AutoMovieMotionHumanReach.openPalmReturn clasp", () => {
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(
       body,
       {},
-      { subject: "a", meeting: () => meeting },
+      { subject: "a", meeting: () => ({ success: true, value: meeting }) },
     );
     const shared: IAutoMovieMotionHumanMeeting.IShared =
-      AutoMovieMotionHumanMeeting.share(context, {
+      requireMotionValue(AutoMovieMotionHumanMeeting.share(context, {
         kind: "handshake",
         roles: [
           { name: "initiator", subject: "a", side: "right" },
           { name: "responder", subject: "b", side: "right" },
         ],
-      });
+      }));
     const frame = shared.frames.initiator!;
-    const phases = AutoMovieMotionHumanPhases.sequence<"approach" | "ready" | "relax">(
+    const phases: IAutoMovieMotionHumanPhases<"start" | "end" | "approach" | "ready" | "relax"> = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult<"approach" | "ready" | "relax">(
       context,
       {
         phases: [
@@ -113,26 +115,31 @@ describe("AutoMovieMotionHumanReach.openPalmReturn clasp", () => {
           { name: "relax", length: 0.65, fixed: true },
         ],
       },
-    );
-    const part = (clasp: IAutoMovieMotionHumanReach.IOpenPalmClasp) =>
-      AutoMovieMotionHumanReach.openPalmReturn(context, {
+    ));
+    function part(clasp: IAutoMovieMotionHumanReach.IOpenPalmClasp, setback: number = 0): ReturnType<typeof AutoMovieMotionHumanReach.openPalmReturn> {
+      return AutoMovieMotionHumanReach.openPalmReturn(context, {
         side: "right",
         phases,
         time: "ready",
         holdEnd: "relax",
         frame,
         clasp,
+        setback,
       });
+    }
     const amplitude: number = 0.025;
+    const invalidSetback: ReturnType<typeof part> = part({ fingers: FINGERS }, -0.1);
+    assert.equal(readMotionFinding(invalidSetback).axis, "setback");
+    assert.equal(invalidSetback.value, null);
     const prepared: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanAuthoring.prepare(context, {
+      requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
         phases,
         base: AutoMovieMotionHumanBase.entered(context, {
           phases,
           releaseArm: "right",
         }),
-        parts: [part({ fingers: FINGERS, pump: { count: 2, amplitude } })],
-      });
+        parts: [requireMotionValue(part({ fingers: FINGERS, pump: { count: 2, amplitude } }))],
+      }));
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, prepared);
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const posture = (t: number): IAutoMovieMotionHumanPosture =>
@@ -150,7 +157,7 @@ describe("AutoMovieMotionHumanReach.openPalmReturn clasp", () => {
     const relax: number = phases.time("relax");
     for (const t of [ready, relax])
       assert.ok(
-        vclose(palm(t), frame.position, 0.005),
+        vclose(palm(t), frame.position, AutoMovieEngineFilmTolerance.SITE),
         `palm on the target at ${t} s: ${JSON.stringify(palm(t))}`,
       );
     const peak: number = Math.sin((3 * Math.PI) / 8) ** 2 * amplitude;
@@ -176,15 +183,53 @@ describe("AutoMovieMotionHumanReach.openPalmReturn clasp", () => {
       "the digits arrive open",
     );
 
-    for (const [clasp, axis] of [
-      [{ fingers: FINGERS, pump: { count: 1.5, amplitude } }, "clasp.pump.count"],
-      [{ fingers: FINGERS, pump: { count: 0, amplitude } }, "clasp.pump.count"],
-      [{ fingers: FINGERS, pump: { count: 2, amplitude: 0 } }, "clasp.pump.amplitude"],
-      [{ fingers: FINGERS, pump: { count: 2, amplitude: 1.5 } }, "clasp.pump.amplitude"],
-    ] as const)
-      assert.equal(
-        captureRefusal(AutoMovieMotionHumanRefusal, () => part(clasp))?.axis,
-        axis,
+    // The pump ends before the grip does. Both digits keep the grip while
+    // the palm rests on the site, then open before the arm withdraws.
+    const timing: IAutoMovieMotionHumanReach.IOpenPalmPumpTiming = {
+      start: 0.75, end: 1.15, release: 1.35,
+    };
+    const timed: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases, releaseArm: "right" }),
+      parts: [requireMotionValue(part({ fingers: FINGERS, pump: { count: 1, amplitude, timing } }))],
+    }));
+    const sample: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> = AutoMovieMotionHumanEvaluator.prepareRead(body, timed);
+    for (const t of [1.35, 0.75, 1.15, 1.25, 0.75]) {
+      const held: IAutoMovieMotionHumanPosture = sample(t, [], undefined, context.entry.posture);
+      const wrist = body.poseResolution.resolveMap(display(held))[AutoMovieEngineBoneIndex.rightHand]!;
+      const site: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint({
+        position: wrist.worldPosition, rotation: wrist.worldRotation,
+      })(body.surfaces.sockets.palmRight.point);
+      assert.ok(
+        vclose(site, frame.position, AutoMovieEngineFilmTolerance.SITE),
+        `palm at rest at ${t}`,
       );
+      assert.ok(nclose(held.joints.rightIndexProximal![0], 40, 1e-6));
+    }
+    for (const invalid of [
+      { ...timing, start: ready },
+      { ...timing, end: timing.start },
+      { ...timing, end: timing.release + 0.01 },
+      { ...timing, release: relax },
+    ]) {
+      const refused: ReturnType<typeof part> = part({ fingers: FINGERS, pump: { count: 1, amplitude, timing: invalid } });
+      assert.equal(readMotionFinding(refused).axis, "clasp.pump.timing");
+      assert.equal(refused.value, null);
+    }
+
+    for (const [clasp, axis, admitsApproach] of [
+      [{ fingers: FINGERS, pump: { count: 1.5, amplitude } }, "clasp.pump.count", false],
+      [{ fingers: FINGERS, pump: { count: 0, amplitude } }, "clasp.pump.count", false],
+      [{ fingers: FINGERS, pump: { count: 2, amplitude: 0 } }, "clasp.pump.amplitude", false],
+      [{ fingers: FINGERS, pump: { count: 2, amplitude: 1.5 } }, "clasp.pump.amplitude", true],
+    ] as const) {
+      const declined: ReturnType<typeof part> = part(clasp);
+      assert.equal(readMotionFinding(declined).axis, axis);
+      if (!admitsApproach) assert.equal(declined.value, null);
+      else {
+        assert.ok(declined.value !== null && declined.value.tracks.length > 0);
+        assert.ok(declined.value.tracks.every(({ end }): boolean => end === ready));
+      }
+    }
   });
 });

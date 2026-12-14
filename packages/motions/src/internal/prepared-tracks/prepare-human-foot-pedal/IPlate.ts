@@ -1,3 +1,8 @@
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import type { IPlateFrame } from "./IPlateFrame";
 
 export interface IPlate {
@@ -6,5 +11,5 @@ export interface IPlate {
   travel: number;
   halfWidth: number;
   halfDepth: number;
-  at(travel: number): IPlateFrame;
+  at(travel: number, filmTime: number): IAutoMovieResult<IPlateFrame, IAutoMovieMotionError, null>;
 }

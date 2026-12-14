@@ -1,16 +1,16 @@
 import type {
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieMotionFrameSample,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionTrajectory,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEnginePhysicalProp";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { integrateMotionTrajectoryDynamics } from "../motion-trajectory/integration/integrateMotionTrajectoryDynamics";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { GRAVITY_DOWN } from "../physical-gravity/GRAVITY_DOWN";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
@@ -27,8 +27,8 @@ import { slideAtRest } from "./slideAtRest";
 export function preparePhysicalPropSlide(
   props: AutoMovieEnginePhysicalProp.ISlide,
 ):
-  | IAutoMovieMotionPreparationSuccess<AutoMovieEnginePhysicalProp.ISlidePlan>
-  | IAutoMovieEngineRefusal<AutoMovieEnginePhysicalProp.RefusalKind> {
+  | IAutoMovieResult.ISuccess<AutoMovieEnginePhysicalProp.ISlidePlan, never>
+  | IKernelRefusal<AutoMovieEnginePhysicalProp.RefusalKind> {
   const { surface, start, end, from } = props;
   if (end <= start)
     return refuseKernel(
@@ -187,7 +187,7 @@ export function preparePhysicalPropSlide(
         ],
         start: 0,
         end: movingDuration,
-      });
+      }).value;
     interval = trajectory.interval;
     moving = {
       position: (t: number): IAutoMovieVector3 => placePhysicalPropSlide(trajectory.at(t).x),

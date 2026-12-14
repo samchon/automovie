@@ -11,6 +11,7 @@ export interface ILeggedPoseCarried<Link extends string> {
   root: IAutoMovieRigidTransform;
   links: Partial<Record<Link, IAutoMovieQuaternion>>;
   body: ILeggedPoseCarriedBody<Link>;
-  goals: ILeggedPoseGoal[];
+  /** Indexed by limb. A fitted joint track can play without a live foot goal. */
+  goals: (ILeggedPoseGoal | undefined)[];
   speed: number;
 }

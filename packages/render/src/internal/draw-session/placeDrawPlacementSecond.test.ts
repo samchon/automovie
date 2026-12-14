@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieInspectionRequest } from "@automovie/interface";
+import type { IAutoMovieConstraintError, IAutoMovieInspectionRequest, IAutoMovieMark } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
@@ -26,6 +26,37 @@ function placement(journal: string[], reuses: boolean): IDrawPlacement {
 }
 
 const plain: IAutoMovieInspectionRequest = parseInspectionRequest((): undefined => undefined);
+
+test("binds each mark selection once and routes every sample to its own reporter", async (): Promise<void> => {
+  const bound: boolean[] = [];
+  const read: number[] = [];
+  const reports: number[] = [];
+  const subject: IAutoMovieRenderDrawScene = {
+    ...placement([], false).scene,
+    prepareMarks(
+      asks: (kind: string) => boolean,
+      report?: (findings: readonly IAutoMovieConstraintError[]) => void,
+    ): NonNullable<IAutoMovieRenderDrawScene["marks"]> {
+      bound.push(asks("contact"));
+      return (t: number): IAutoMovieMark[] => {
+        read.push(t);
+        report?.([]);
+        return [];
+      };
+    },
+  };
+  const at: IDrawPlacement = createDrawPlacement("hero", subject, { localClippingEnabled: false }, true);
+  for (const [pass, t] of [1, 1, 0.5, 0.5].entries()) {
+    const marks: string[] = [pass === 3 ? "joint" : "contact"];
+    await placeDrawPlacementSecond(
+      at, { ...plain, marks }, t, undefined, undefined, undefined,
+      (): void => { reports.push(pass); },
+    );
+  }
+  assert.deepEqual(read, [1, 1, 0.5, 0.5]);
+  assert.deepEqual(reports, [0, 1, 2, 3]);
+  assert.deepEqual(bound, [true, false]);
+});
 
 test("a reusing placement keeps a standing second for the next pass and still observes it", async (): Promise<void> => {
   const journal: string[] = [];

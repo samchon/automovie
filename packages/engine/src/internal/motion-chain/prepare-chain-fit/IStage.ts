@@ -6,17 +6,22 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import type { IHingedCandidateModel } from "../../motion-kinematics/IHingedCandidateModel";
+
 /**
  * What a chain fit reads of its rig and rest geometry alone, prepared before
  * any source pose: one limb prepares it once, a one-shot fit for itself.
  */
 export interface IStage {
+  /** Fixed swivel charts for a hinged chain. */
+  candidate: IHingedCandidateModel | undefined;
+
   /** The fit's rig-only readers (`prepareChainRigConstants`). */
   constants: IAutoMoviePrepareChainRigConstants.IRig;
 
   /**
-   * The chain's swivel geometry before a root frame; null for a chain without
-   * rest geometry.
+   * The swivel geometry before a root frame, only for a hinged chain with
+   * known rest geometry.
    */
   swivel:
     | ((

@@ -1,5 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -7,6 +10,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCrutch } from "../../props/AutoMovieArchetypeCrutch";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { CRUTCH_BANDS } from "./CRUTCH_BANDS";
 import { CRUTCH_SHAPE } from "./CRUTCH_SHAPE";
 
@@ -17,14 +21,22 @@ import { CRUTCH_SHAPE } from "./CRUTCH_SHAPE";
 export function createCrutchArchetype(
   params: AutoMovieArchetypeCrutch.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeCrutch.Affordance,
   AutoMovieArchetypeCrutch.Dimension
 > {
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCrutch.Dimension> =
-    new AutoMovieArchetypeDrawSession("crutch", { height: "m" }, seed, params);
+    new AutoMovieArchetypeDrawSession(
+      "crutch",
+      { height: "m" },
+      seed,
+      params,
+      errors,
+    );
   const { height }: Record<AutoMovieArchetypeCrutch.Dimension, number> =
     draw.dimensions(CRUTCH_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeCrutch.Affordance,
     AutoMovieArchetypeCrutch.Dimension
@@ -120,5 +132,5 @@ export function createCrutchArchetype(
     ),
     extent: null,
   });
-  return builder.build(0.5528);
+  return { success: true, value: builder.build(0.5528) };
 }

@@ -2,11 +2,14 @@ import type {
   IAutoMovieConstructionSkinCut,
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionSplitCompose,
+  IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineConstructionSkinCut } from "../../geometry/AutoMovieEngineConstructionSkinCut";
 import { createConstructionSkinCut } from "../construction-skin/createConstructionSkinCut";
+import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
 import { planeConstructionSplitCompose } from "./planeConstructionSplitCompose";
 
@@ -15,7 +18,7 @@ export function cutConstructionSplitCompose(
   host: IAutoMovieConstructionSplitCompose.IBasis,
   child: IAutoMovieConstructionSplitCompose.IChild,
   samples: number,
-): IAutoMovieResult<IAutoMovieConstructionSkinCut.ICut> {
+): IAutoMovieResult<IAutoMovieConstructionSkinCut.ICut, IAutoMovieGeometryError, null> {
   const frame: IAutoMovieConstructionSplitCompose.IBasis | null =
     declared.frame === "tree"
       ? null
@@ -29,10 +32,7 @@ export function cutConstructionSplitCompose(
       frame,
     );
     if (made === null)
-      return {
-        success: false,
-        reason: `the child face ${child.name}'s cut has a plane without a normal`,
-      };
+      return refuseGeometry("construction", `the child face ${child.name}'s cut has a plane without a normal`);
     planes.push(made);
   }
   const made: ReturnType<typeof AutoMovieEngineConstructionSkinCut.create> = createConstructionSkinCut({
@@ -46,9 +46,9 @@ export function cutConstructionSplitCompose(
     samples,
   });
   return !made.success
-    ? {
-        success: false,
-        reason: `the child face ${child.name}'s cut: ${made.reason}`,
-      }
+    ? mapGeometryFailureReason(
+        made,
+        (reason) => `the child face ${child.name}'s cut: ${reason}`,
+      )
     : made;
 }

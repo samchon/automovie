@@ -58,6 +58,7 @@ export function prepareXpbdWorldStep(
   const respond = prepareRespondXpbdArticulation();
   const motors = prepareXpbdJointMotors(h);
   const reusedBoxes: XpbdWorldStepBounds[] = [];
+  const reusedResting: AutoMovieEngineXpbdBody[] = [];
   const fillBoxes = (
     target: XpbdWorldStepBounds[],
   ): XpbdWorldStepBounds[] => {
@@ -80,18 +81,16 @@ export function prepareXpbdWorldStep(
     }
     let boxes: XpbdWorldStepBounds[] | undefined;
     if (predicted !== undefined) {
-      boxes = fillBoxes(
-        new Array<XpbdWorldStepBounds>(world.colliders.length),
-      );
-      const resting: AutoMovieEngineXpbdBody[] = [];
+      boxes = fillBoxes(reusedBoxes);
+      reusedResting.length = 0;
       for (let i: number = 0; i < bodies.length; i++) {
         const body: AutoMovieEngineXpbdBody = bodies[i]!;
-        if (!body.dynamic) resting.push(body);
+        if (!body.dynamic) reusedResting.push(body);
       }
       predicted(boxes);
       let woken: Set<AutoMovieEngineXpbdBody> | undefined;
-      for (let i: number = 0; i < resting.length; i++) {
-        const body: AutoMovieEngineXpbdBody = resting[i]!;
+      for (let i: number = 0; i < reusedResting.length; i++) {
+        const body: AutoMovieEngineXpbdBody = reusedResting[i]!;
         if (body.dynamic) {
           hasDynamic = true;
           (woken ??= new Set()).add(body);

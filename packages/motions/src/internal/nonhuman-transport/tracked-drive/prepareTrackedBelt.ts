@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieMotionVehicleDriveFailure,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import type { VehicleDriveRefusal } from "../refuseVehicleDrive";
 import type { ITrackedBelt } from "./ITrackedBelt";
 import type { ITrackedBeltInput } from "./ITrackedBeltInput";
 import type { ITrackedShoe } from "./ITrackedShoe";
@@ -29,7 +29,7 @@ export function prepareTrackedBelt<Link extends string>({
   conveyor,
   links,
   driven,
-}: ITrackedBeltInput<Link>): ITrackedBelt<Link> | IAutoMovieMotionVehicleDriveFailure {
+}: ITrackedBeltInput<Link>): ITrackedBelt<Link> | VehicleDriveRefusal {
   const frames: (displacement: number) => readonly IAutoMovieTransform[] =
     conveyor.prepareStations(
       belt.shoes.map(
@@ -39,7 +39,7 @@ export function prepareTrackedBelt<Link extends string>({
   const origins: readonly IAutoMovieTransform[] = frames(0);
   const shoes: ITrackedShoe<Link>[] = [];
   for (const [i, shoe] of belt.shoes.entries()) {
-    const prepared: ITrackedShoe<Link> | IAutoMovieMotionVehicleDriveFailure =
+    const prepared: ITrackedShoe<Link> | VehicleDriveRefusal =
       prepareTrackedShoe({
         shoe,
         field: field + ".shoes[" + i + "]",

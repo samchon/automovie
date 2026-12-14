@@ -69,6 +69,22 @@ function problem(body: IAutoMovieMotionHumanBody, arm: Partial<IArm>): IProblem 
 
 describe("mirrorHumanArmTrajectory", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  test("a stationary contact keeps one reflected base and site", () => {
+    const original: IProblem = problem(body, {});
+    const arm: IArm = original.arms[0]!;
+    const site = arm.sites[1]!;
+    const base = original.bases[0]!;
+    const image: IProblem = mirrorHumanArmTrajectory({
+      ...original,
+      bases: [base, base],
+      arms: [{ ...arm, sites: [site, site] }],
+    });
+    assert.equal(image.bases[0], image.bases[1]);
+    assert.equal(image.arms[0]!.sites[0], image.arms[0]!.sites[1]);
+    assert.notEqual(image.bases[0], base);
+    assert.notEqual(image.arms[0]!.sites[0], site);
+  });
+
   test("puts every arm on the other side, its sites reflected across x = 0", () => {
     const image: IProblem = mirrorHumanArmTrajectory(problem(body, {}));
     const arm: IArm = image.arms[0]!;

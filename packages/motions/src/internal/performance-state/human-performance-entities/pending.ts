@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The entities unplanned. One that a performer leads stands in as a reader that
@@ -21,7 +21,7 @@ export function pending(
     ): IAutoMovieMotionHumanPerformanceState.IPlannedEntity => {
       if (!led[i]!) return { entity, reader: undefined };
       const refuse: () => never = (): never => {
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "participant",
           axis: "reads",
           value: entity.id,

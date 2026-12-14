@@ -49,6 +49,7 @@ export function FigureCanvas(props: FigureCanvas.IProps): ReactElement {
     let frame: number = 0;
     let visible: boolean = true;
     let take: ITake | null = null;
+    let sample: ReturnType<typeof FigureProjection.prepare>;
     let fit: IFit | null = null;
     let clock: number = 0;
     let last: number = performance.now();
@@ -71,7 +72,7 @@ export function FigureCanvas(props: FigureCanvas.IProps): ReactElement {
       const from: number = props.from ?? 0;
       const length: number = Math.max(0.1, take.duration - from);
       const seconds: number = from + (clock % length);
-      paint(element, take, fit, camera, seconds, from);
+      paint(element, sample, fit, camera, seconds, from);
       onTime.current?.(seconds, take.duration);
       if (playing.current && visible) frame = requestAnimationFrame(draw);
     }
@@ -86,7 +87,8 @@ export function FigureCanvas(props: FigureCanvas.IProps): ReactElement {
       .then((loaded: ITake): void => {
         if (!alive) return;
         take = loaded;
-        fit = frame0(loaded, camera, props.from ?? 0);
+        sample = FigureProjection.prepare(loaded, camera);
+        fit = frame0(loaded, sample, props.from ?? 0);
         onLoad.current?.(loaded);
         clock = reduced ? (props.still ?? 0) : 0;
         setState(reduced ? "paused" : "playing");
@@ -206,7 +208,7 @@ interface IFit {
  */
 function frame0(
   take: ITake,
-  camera: FigureProjection.ICamera,
+  sample: ReturnType<typeof FigureProjection.prepare>,
   from: number,
 ): IFit {
   let x0: number = Infinity;
@@ -214,7 +216,7 @@ function frame0(
   let x1: number = -Infinity;
   let y1: number = -Infinity;
   for (let s: number = from; s <= take.duration; s += 0.25)
-    for (const figure of FigureProjection.sample(take, s, camera).figures)
+    for (const figure of sample(s).figures)
       for (const p of Object.values(figure)) {
         x0 = Math.min(x0, p.x);
         y0 = Math.min(y0, p.y);
@@ -234,7 +236,7 @@ function frame0(
  */
 function paint(
   canvas: HTMLCanvasElement,
-  take: ITake,
+  sample: ReturnType<typeof FigureProjection.prepare>,
   fit: IFit,
   camera: FigureProjection.ICamera,
   seconds: number,
@@ -261,11 +263,7 @@ function paint(
   g.fillRect(0, 0, width, height);
 
   // The floor, a metre between lines, around the figures' hips.
-  const now: FigureProjection.IFrame = FigureProjection.sample(
-    take,
-    seconds,
-    camera,
-  );
+  const now: FigureProjection.IFrame = sample(seconds);
   g.strokeStyle = FigurePoster.COLOUR.grid;
   g.lineWidth = ratio;
   g.beginPath();
@@ -309,7 +307,7 @@ function paint(
     if (seconds - lag >= from)
       figures(
         g,
-        FigureProjection.sample(take, seconds - lag, camera),
+        sample(seconds - lag),
         at,
         scale,
         alpha,
@@ -318,24 +316,20 @@ function paint(
   // The hands' paths over the last second, fading out behind.
   g.lineWidth = 1.6 * ratio;
   g.lineCap = "round";
+  const trails: FigureProjection.IFrame[] = [];
+  if (now.figures.length > 0)
+    for (let s: number = Math.max(from, seconds - 1); s <= seconds; s += 1 / 30)
+      trails.push(s === seconds ? now : sample(s));
   for (let f: number = 0; f < now.figures.length; f++)
     for (const bone of ["leftMiddleProximal", "rightMiddleProximal"]) {
       let previous: [number, number] | null = null;
-      for (
-        let s: number = Math.max(from, seconds - 1);
-        s <= seconds;
-        s += 1 / 30
-      ) {
-        const p: FigureProjection.IPoint | undefined = FigureProjection.sample(
-          take,
-          s,
-          camera,
-        ).figures[f]?.[bone];
+      for (const trail of trails) {
+        const p: FigureProjection.IPoint | undefined = trail.figures[f]?.[bone];
         if (p === undefined) continue;
         const point: [number, number] = at(p);
         if (previous !== null) {
           g.strokeStyle = FigurePoster.COLOUR.path;
-          g.globalAlpha = 0.15 + 0.6 * (1 - (seconds - s));
+          g.globalAlpha = 0.15 + 0.6 * (1 - (seconds - trail.seconds));
           g.beginPath();
           g.moveTo(...previous);
           g.lineTo(...point);

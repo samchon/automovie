@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -15,6 +16,7 @@ import type {
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanCollidersLowest } from "../collider-placement/bounds/prepareHumanCollidersLowest";
+import { ROPE_TRAVERSE_MONKEY } from "../jump-rope/ROPE_TRAVERSE_MONKEY";
 import type { IForm } from "./IForm";
 import type { IPlacedForm } from "./IPlacedForm";
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
@@ -48,12 +50,52 @@ export function prepareSupportPreferredPosture(
   const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   const lowestOf: ReturnType<typeof prepareHumanCollidersLowest> =
     prepareHumanCollidersLowest(body);
-  return (stance) => {
+  return (stance: ISupportContactStance) => {
     const preferred: ISupportContactStance["prefer"] = stance.prefer;
-    if (preferred === undefined) return (): IAutoMovieMotionHumanPosture => base;
+    if (preferred === undefined) {
+      // A body suspended by four points on a level line lies underneath
+      // them. The vector from the hands to the feet is its local forward
+      // after pitching back. An ordinary stance retains the entry shape.
+      const hands: ISupportContactPlaced[] = stance.contacts.filter(
+        (c: ISupportContactPlaced): boolean => c.kind === "grip" && c.part.endsWith("Hand"),
+      );
+      const feet: ISupportContactPlaced[] = stance.contacts.filter(
+        (c: ISupportContactPlaced): boolean => c.part.endsWith("Foot"),
+      );
+      if (hands.length !== 2 || feet.length !== 2 || stance.contacts.length !== 4)
+        return (): IAutoMovieMotionHumanPosture => base;
+      return (from: IAutoMovieMotionHumanPosture, place: SupportContactPlace): IAutoMovieMotionHumanPosture => {
+        const points: IAutoMovieVector3[] = [];
+        for (const contact of [...hands, ...feet]) {
+          const point: IAutoMovieVector3 | null = place(contact);
+          if (point === null || point.y <= base.root.y ||
+            (points.length !== 0 && Math.abs(point.y - points[0]!.y) > AutoMovieEngineFilmTolerance.SITE))
+            return base;
+          points.push(point);
+        }
+        const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          AutoMovieEngineVector3.mean(points.slice(2)),
+          AutoMovieEngineVector3.mean(points.slice(0, 2)),
+        );
+        if (Math.hypot(along.x, along.z) <= AutoMovieEngineFilmTolerance.SITE) return base;
+        const yaw: number = Math.atan2(along.x, along.z) * 180 / Math.PI;
+        const support: readonly ISupportContactPlaced[] = [...hands, ...feet];
+        return register(stance, ROPE_TRAVERSE_MONKEY, stance.turn ?? yaw - base.yaw)(
+          from,
+          (contact: ISupportContactPlaced): IAutoMovieVector3 => points[support.indexOf(contact)]!,
+        );
+      };
+    }
+    return register(stance, preferred, stance.turn ?? 0);
+  };
+  function register(
+    stance: ISupportContactStance,
+    preferred: NonNullable<ISupportContactStance["prefer"]>,
+    turn: number,
+  ): (from: IAutoMovieMotionHumanPosture, place: SupportContactPlace) => IAutoMovieMotionHumanPosture {
     const shape: IAutoMovieMotionHumanPosture = {
       root: { x: 0, y: 0, z: 0 },
-      yaw: base.yaw + (stance.turn ?? 0),
+      yaw: base.yaw + turn,
       pitch: preferred.pitch,
       roll: preferred.roll,
       joints: { ...base.joints, ...body.relaxed, ...preferred.joints },
@@ -115,5 +157,5 @@ export function prepareSupportPreferredPosture(
         root: { ...root, y: root.y - (grounded ? low : Math.min(0, low)) },
       };
     };
-  };
+  }
 }

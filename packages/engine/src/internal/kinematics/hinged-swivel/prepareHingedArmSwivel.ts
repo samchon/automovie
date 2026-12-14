@@ -10,9 +10,9 @@ import { prepareHingedArmSpan } from "../../hinged-arm-fit/prepareHingedArmSpan"
 import {
   inverse as inverseQuaternion,
   multiply,
-  prepareAxisAngle,
   rotateVector,
 } from "../../rotation/quaternion";
+import { axisAngle } from "../../rotation/quaternion/axisAngle";
 import { length, normalize, subtract } from "../../vectors/vector3";
 import type { IAimedHingedSwivel } from "./IAimedHingedSwivel";
 import type { IAimedHingedSwivelResult } from "./IAimedHingedSwivelResult";
@@ -69,8 +69,7 @@ export function prepareHingedArmSwivel(
           harmonic: (theta: number): IAutoMovieHingedArmSwivel.IHarmonic => {
             const branch: IAimedHingedSwivelResult = aimed(theta, goal);
             const { lower, line, aim }: IAimedHingedSwivelResult = branch;
-            const axis: IAutoMovieQuaternion =
-              prepareAxisAngle(line)(180);
+            const axis: IAutoMovieQuaternion = axisAngle(line, 180);
 
             // The pure generator has scalar zero algebraically; do not
             // leak floating cos(pi/2) from an evaluated pose into it.

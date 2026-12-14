@@ -21,29 +21,30 @@ export function readEarliestPhysicalHullPlane(
   minimumArea: number,
   tolerance: number,
 ): IPhysicalHullPlane {
-  const on: number[] = [];
-  plane.member.forEach((included: boolean, index: number): void => {
-    if (included) on.push(index);
-  });
-  for (let a: number = 0; a < on.length; a++)
-    for (let b: number = a + 1; b < on.length; b++)
+  if (!plane.covering) return plane;
+  const on: readonly number[] = plane.indices;
+  const t0: number = plane.triple[0];
+  const t1: number = plane.triple[1];
+  const t2: number = plane.triple[2];
+  for (let a: number = 0; a < on.length; a++) {
+    const oa: number = on[a]!;
+    for (let b: number = a + 1; b < on.length; b++) {
+      const ob: number = on[b]!;
       for (let c: number = b + 1; c < on.length; c++) {
-        if (
-          on[a] === plane.triple[0] &&
-          on[b] === plane.triple[1] &&
-          on[c] === plane.triple[2]
-        )
-          return plane;
+        const oc: number = on[c]!;
+        if (oa === t0 && ob === t1 && oc === t2) return plane;
         const found: IPhysicalHullPlane | null =
           readSupportingPhysicalHullPlane(
             points,
-            on[a]!,
-            on[b]!,
-            on[c]!,
+            oa,
+            ob,
+            oc,
             minimumArea,
             tolerance,
           );
         if (found !== null) return found;
       }
+    }
+  }
   return plane;
 }

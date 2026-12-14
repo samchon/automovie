@@ -1,9 +1,9 @@
 import type {
   IAutoMovieIntent,
-  IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
+import type { IHumanMotionAbortPlace } from "../human-refusal-diagnostics/IHumanMotionAbortPlace";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { countPlacedHumanActionOccurrences } from "./countPlacedHumanActionOccurrences";
 import { findHumanPerson } from "./findHumanPerson";
@@ -12,7 +12,7 @@ import { findHumanPerson } from "./findHumanPerson";
 export function readHumanPerformanceWhere(
   self: IHumanPerformanceState,
   intent: IAutoMovieIntent,
-): IAutoMovieMotionHumanRefusal.IWhere {
+): IHumanMotionAbortPlace {
   const id: string = intent.anchor ?? intent.capability;
   const person: IAutoMovieMotionHumanSegment.IPerson | undefined =
     findHumanPerson(self, intent.subject);

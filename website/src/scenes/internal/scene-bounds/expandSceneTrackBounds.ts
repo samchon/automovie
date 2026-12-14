@@ -3,14 +3,13 @@ import * as THREE from "three";
 import { SceneTrack } from "@automovie/gallery";
 
 /**
- * Expand a box by every position a packed track records, exactly.
+ * Include the recorded positions and the curved paths of figure joints.
  *
  * Figure groups come first in each frame; each bone's world position is its
  * stored position through `reflect`. Each prop group's frame position is
  * world, and each part's model-local position goes through the frame's
- * rotation and position. Interpolated placements lie between the recorded
- * endpoints, so the recorded ones bound the take. It scans each frame's
- * figure span and each prop group contiguously, reading every row once.
+ * rotation and position. A rotating joint can leave its endpoint box.
+ * The rigid reflection preserves the reader's chord error in metres.
  *
  * @param box The box to expand.
  * @param values The track's values.
@@ -21,7 +20,7 @@ import { SceneTrack } from "@automovie/gallery";
 export function expandSceneTrackBounds(
   box: THREE.Box3,
   values: SceneTrack.Values,
-  reader: SceneTrack.IReader,
+  reader: SceneTrack.IPrepared,
   figures: number,
   reflect: THREE.Matrix4,
 ): void {
@@ -30,6 +29,11 @@ export function expandSceneTrackBounds(
   const frame: THREE.Vector3 = new THREE.Vector3();
   const rotation: THREE.Quaternion = new THREE.Quaternion();
   const figureWidth: number = offsets[figures] ?? width;
+  reader.sweep((position: Readonly<SceneTrack.ITransform["position"]>, padding: number): void => {
+    point.copy(position).applyMatrix4(reflect);
+    box.expandByPoint(point.addScalar(-padding));
+    box.expandByPoint(point.addScalar(2 * padding));
+  });
   for (let base: number = 0; base < values.length; base += width) {
     for (
       let offset: number = base;

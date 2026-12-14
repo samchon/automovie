@@ -23,10 +23,11 @@ export function prepareBilinearAngleBoxCandidates(
     m11: number,
     referenceX: number,
     referenceY: number,
+    into?: number[],
   ): number[] | null => {
     if (!admitted)
       throw new Error("Bilinear angle boxes require ordered inputs.");
-    return enumerate(m00, m01, m10, m11, referenceX, referenceY);
+    return enumerate(m00, m01, m10, m11, referenceX, referenceY, into);
   };
   return Object.assign(
     (

@@ -13,7 +13,6 @@ import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSke
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { prepareHingedChainSource } from "../hinged-arm-fit/prepareHingedChainSource";
 import { prepareHingedChainPlace } from "./prepareHingedChainPlace";
-import { prepareHingedChainPosed } from "./prepareHingedChainPosed";
 
 const axes: IAutoMovieJointAxes = {
   flexion: { x: 1, y: 0, z: 0 },
@@ -45,7 +44,7 @@ function request(target: IAutoMovieVector3): IAutoMovieFitChainToTargetProps {
 
 describe("prepareHingedChainPlace", () => {
   const prepared = prepareHingedChainSource(request({ x: 0, y: 0, z: 2 }))!;
-  const place = prepareHingedChainPlace(prepared, prepareHingedChainPosed(prepared), prepared.rig.proximal);
+  const place = prepareHingedChainPlace(prepared, prepared.rig.proximal);
 
   test("reports a target beyond the straight chain by its excess length", () => {
     const target = { x: 0, y: 0, z: 2.25 };

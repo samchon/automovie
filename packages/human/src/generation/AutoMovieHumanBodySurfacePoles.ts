@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanSurfaceBoundary,
   IAutoMovieHumanSurfaceContext,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_BODY_SURFACE_POLES_ASPECT } from "../internal/body-surface/body-surface-poles/HUMAN_BODY_SURFACE_POLES_ASPECT";
@@ -9,6 +11,7 @@ import { HUMAN_BODY_SURFACE_POLES_DOME } from "../internal/body-surface/body-sur
 import { HUMAN_BODY_SURFACE_POLES_DOME_MOST } from "../internal/body-surface/body-surface-poles/HUMAN_BODY_SURFACE_POLES_DOME_MOST";
 import { HUMAN_BODY_SURFACE_POLES_DOME_TURN } from "../internal/body-surface/body-surface-poles/HUMAN_BODY_SURFACE_POLES_DOME_TURN";
 import { HUMAN_BODY_SURFACE_POLES_FLOOR } from "../internal/body-surface/body-surface-poles/HUMAN_BODY_SURFACE_POLES_FLOOR";
+import { humanBodySurfacePolePoint } from "../internal/body-surface/body-surface-poles/humanBodySurfacePolePoint";
 import { humanBodySurfacePolesBoundary } from "../internal/body-surface/body-surface-poles/humanBodySurfacePolesBoundary";
 import { humanBodySurfacePolesCells } from "../internal/body-surface/body-surface-poles/humanBodySurfacePolesCells";
 import { humanBodySurfacePolesDomeBase } from "../internal/body-surface/body-surface-poles/humanBodySurfacePolesDomeBase";
@@ -45,8 +48,15 @@ export namespace AutoMovieHumanBodySurfacePoles {
     end: "top" | "bottom",
     ring: number[],
     domes: DomeNormals,
-  ): void {
-    return humanBodySurfacePolesPole(context, target, end, ring, domes);
+  ): IAutoMovieResult<null, IAutoMovieGeometryError> {
+    const point: ReturnType<typeof humanBodySurfacePolePoint> = humanBodySurfacePolePoint(
+      context,
+      target,
+      end,
+    );
+    if (!point.success) return point;
+    humanBodySurfacePolesPole(context, target, end, ring, domes, point.value);
+    return { ...point, value: null };
   }
 
   /**
@@ -67,7 +77,7 @@ export namespace AutoMovieHumanBodySurfacePoles {
     context: IAutoMovieHumanSurfaceContext,
     target: IAutoMovieLoftChain,
     end: "top" | "bottom",
-  ): number | null {
+  ): ReturnType<typeof humanBodySurfacePolesDomeBase> {
     return humanBodySurfacePolesDomeBase(context, target, end);
   }
 

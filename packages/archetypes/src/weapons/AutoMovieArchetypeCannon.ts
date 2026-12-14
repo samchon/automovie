@@ -6,6 +6,7 @@ import type {
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 import { CANNON_BANDS } from "../internal/stage-mechanisms/CANNON_BANDS";
 import { CANNON_MODELS } from "../internal/stage-mechanisms/CANNON_MODELS";
 import { CANNON_UNITS } from "../internal/stage-mechanisms/CANNON_UNITS";
@@ -52,13 +53,13 @@ export namespace AutoMovieArchetypeCannon {
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The cannon.
-   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+   * @returns The admitted model or independent authored input findings.
+
    */
   export function create(
     params: AutoMovieArchetypeCannon.IParams,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeCannon.Affordance,
     AutoMovieArchetypeCannon.Dimension
   > {
@@ -270,7 +271,7 @@ export namespace AutoMovieArchetypeCannon {
   export function launch(
     gun: AutoMovieArchetype<Affordance, Dimension>,
     state: Readonly<Partial<Record<Affordance, number>>> | undefined = undefined,
-  ): ILaunch {
+  ): AutoMovieArchetype.IAdmission<ILaunch> {
     return launchCannonArchetype(gun, state);
   }
 
@@ -297,12 +298,12 @@ export namespace AutoMovieArchetypeCannon {
    *   orientation.
    * @throws {RangeError} For another producer/kind or invalid wheel-axis
    *   geometry.
-   * @throws {AutoMovieArchetypeRefusal} If a required wheel-spin affordance is
+   * The failure reports these input findings. If a required wheel-spin affordance is
    *   absent.
    */
   export function towing(
     gun: AutoMovieArchetype<Affordance, Dimension>,
-  ): ArchetypeTowingSupport<Affordance> {
-    return cannonTowing(gun);
+  ): AutoMovieArchetype.IAdmission<ArchetypeTowingSupport<Affordance>> {
+    return prepareArchetypeOperation(() => cannonTowing(gun));
   }
 }

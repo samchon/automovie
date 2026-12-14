@@ -10,41 +10,30 @@ export function orderHumanTracks(
   tracks: readonly IAutoMovieMotionHumanPreparedTrack[],
   inputs: readonly IAutoMovieMotionHumanPreparedInput[],
 ): IAutoMovieMotionHumanPreparedTrack[] {
-  const ranked: readonly IRanked[] = tracks.map(
-    (track: IAutoMovieMotionHumanPreparedTrack): IRanked => ({
-      track,
-      rank: rankHumanTrack(track),
-    }),
-  );
-  const slots: Map<string, number> = new Map();
+  const ranks: IAutoMovieMotionHumanPreparedTrack[][] = [[], [], []];
+  let slots: Map<string, number> | undefined;
   let slot: number = 0;
-  tracks.forEach((track: IAutoMovieMotionHumanPreparedTrack): void => {
-    if (track.type === "posture") {
-      const name: string = track.name;
-      if (!slots.has(name)) slots.set(name, slot);
-      ++slot;
-    }
-  });
+  for (const track of tracks) {
+    if (track.type !== "posture") continue;
+    slots ??= new Map();
+    if (!slots.has(track.name)) slots.set(track.name, slot);
+    ++slot;
+  }
   let sources: Map<string, number> | undefined;
   let nextInput: number = 0;
-  return [0, 1, 2].flatMap(
-    (rank: number): IAutoMovieMotionHumanPreparedTrack[] =>
-      ranked
-        .filter((entry: IRanked): boolean => entry.rank === rank)
-        .map(
-          ({ track }: IRanked): IAutoMovieMotionHumanPreparedTrack =>
-            "input" in track && track.input !== undefined
-              ? {
-                  ...track,
-                  source: inputSlot(track.input),
-                }
-              : track.type === "posture"
-                ? { ...track, slot: slots.get(track.name) ?? -1 }
-                : track.type === "goals"
-                  ? { ...track, slot: slots.get(track.of) ?? -1 }
-                  : track,
-        ),
-  );
+  for (const track of tracks) {
+    const rank: IAutoMovieMotionHumanPreparedTrack[] = ranks[rankHumanTrack(
+      track,
+    )]!;
+    if ("input" in track && track.input !== undefined)
+      rank.push({ ...track, source: inputSlot(track.input) });
+    else if (track.type === "posture")
+      rank.push({ ...track, slot: slots?.get(track.name) ?? -1 });
+    else if (track.type === "goals")
+      rank.push({ ...track, slot: slots?.get(track.of) ?? -1 });
+    else rank.push(track);
+  }
+  return ranks[0]!.concat(ranks[1]!, ranks[2]!);
 
   function inputSlot(name: string): number {
     const first: Map<string, number> = (sources ??= new Map());
@@ -58,9 +47,4 @@ export function orderHumanTracks(
     }
     return -1;
   }
-}
-
-interface IRanked {
-  track: IAutoMovieMotionHumanPreparedTrack;
-  rank: ReturnType<typeof rankHumanTrack>;
 }

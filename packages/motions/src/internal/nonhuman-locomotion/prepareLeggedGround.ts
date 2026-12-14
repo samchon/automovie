@@ -32,13 +32,28 @@ export function prepareLeggedGround(
       flat(foot.heading);
 
   // Preserve each contact's own heading relative to the body at rest.
+  const sole: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    rest,
+    contact,
+  );
   const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.multiply(rest, contact),
+    sole,
     { x: 0, y: 0, z: 1 },
   );
   const neutral: number = (Math.atan2(forward.x, forward.z) * 180) / Math.PI;
-  const toLink: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.inverse(contact);
+  // IAutoMovieEffector places +Y out of the contacting surface. A sole
+  // authored facing down (QUADRUPED_ENTITY_SOLE) opposes the terrain
+  // normal. Preserve its forward axis by the same half turn about +Z.
+  const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    sole,
+    { x: 0, y: 1, z: 0 },
+  );
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    contact,
+  );
+  const toLink: IAutoMovieQuaternion = outward.y < 0
+    ? AutoMovieEngineQuaternion.multiply({ x: 0, y: 0, z: 1, w: 0 }, inverse)
+    : inverse;
   // The contact normal belongs to the same point as its height, as in
   // Godot's RayCast3D hit record (scene/3d/physics/ray_cast_3d.cpp).
   const rotations: (IAutoMovieQuaternion | null)[] = stances.map(

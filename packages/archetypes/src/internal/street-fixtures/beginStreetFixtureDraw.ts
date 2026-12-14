@@ -1,10 +1,16 @@
-import type { AutoMovieAcousticMaterial } from "@automovie/interface";
+import type {
+  AutoMovieAcousticMaterial,
+  IAutoMovieArchetypeError,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeStreetFixture } from "../../architecture/AutoMovieArchetypeStreetFixture";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
 import { fixtureDrawStreetFixture } from "../mounted-fixtures/fixtureDrawStreetFixture";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IStreetFixtureDrawFixture } from "./IStreetFixtureDrawFixture";
 import { STREET_FIXTURE_BANDS } from "./STREET_FIXTURE_BANDS";
 import { STREET_FIXTURE_MODELS } from "./STREET_FIXTURE_MODELS";
@@ -20,7 +26,7 @@ import { STREET_FIXTURE_MODELS } from "./STREET_FIXTURE_MODELS";
  * @param seed The seed for unresolved choices.
  * @param acoustic Its acoustic class, which a composite declares.
  * @returns The dimensions and a builder for the selected fixture.
- * @throws {AutoMovieArchetypeRefusal} For a supplied model or dimension the
+ * @throws {IAutoMovieArchetypeError} For a supplied model or dimension the
  *   fixed fixture cannot admit.
  */
 export function beginStreetFixtureDraw<Id extends string>(
@@ -30,13 +36,17 @@ export function beginStreetFixtureDraw<Id extends string>(
   params: Omit<AutoMovieArchetypeStreetFixture.IParams, "kind">,
   seed?: number,
   acoustic?: AutoMovieAcousticMaterial,
-): IStreetFixtureDrawFixture<Id> {
+): AutoMovieArchetype.IAdmission<IStreetFixtureDrawFixture<Id>> {
+  if (!Object.hasOwn(STREET_FIXTURE_BANDS, kind))
+    return refuseArchetypeVariant("streetFixture", "kind", kind, STREET_FIXTURE_BANDS);
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStreetFixture.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "streetFixture",
       fixtureDrawStreetFixture,
       seed,
       params,
+      errors,
     );
   const model: AutoMovieArchetypeDrawSession.IModel<
     AutoMovieArchetypeStreetFixture.Model,
@@ -48,6 +58,7 @@ export function beginStreetFixtureDraw<Id extends string>(
     ...draw.dimensions(STREET_FIXTURE_BANDS[kind], STREET_FIXTURE_BANDS),
     ...model.figures,
   };
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     Id,
     AutoMovieArchetypeStreetFixture.Dimension
@@ -58,5 +69,5 @@ export function beginStreetFixtureDraw<Id extends string>(
     name: model.name === undefined ? name : `${name} ${model.name}`,
     draw,
   });
-  return { builder, d };
+  return { success: true, value: { builder, d } };
 }

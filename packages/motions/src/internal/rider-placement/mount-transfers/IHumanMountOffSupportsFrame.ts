@@ -1,5 +1,6 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
+import type { HumanMountOffSupportsRead } from "./HumanMountOffSupportsRead";
 import type { IHumanMountOffSupportsRate } from "./IHumanMountOffSupportsRate";
 
 /*
@@ -17,5 +18,5 @@ export interface IHumanMountOffSupportsFrame extends IHumanMountOffSupportsRate 
   /**
    * The world frame at an action second.
    */
-  at(t: number): IAutoMovieRigidTransform;
+  at: HumanMountOffSupportsRead;
 }

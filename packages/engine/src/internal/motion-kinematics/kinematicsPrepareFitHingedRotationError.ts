@@ -1,55 +1,18 @@
 import type {
-  IAutoMovieBone,
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
-  IAutoMoviePrepareJointRotationProjection,
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedJointAngles,
-  IAutoMovieRestFrame,
   IAutoMovieSwivelNear,
 } from "@automovie/interface";
 
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMotionDistalTwist } from "../../motion/AutoMovieEngineMotionDistalTwist";
-import { AutoMovieEngineMotionJointProjection } from "../../motion/AutoMovieEngineMotionJointProjection";
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
-import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
-import { prepareToClinicalAngle } from "../joint-rom/prepareToClinicalAngle";
-import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
-import { basisOf } from "../motion-frame/basisOf";
-
-interface IHingedRotationErrorRigCache {
-  readonly lowerBone: IAutoMovieFitChainToTargetProps["chain"]["lower"];
-  readonly effector: IAutoMovieFitChainToTargetProps["chain"]["effector"];
-  readonly lowerBasis: IAutoMovieJointAxes;
-  readonly lowerFrame: IAutoMovieRestFrame | undefined;
-  readonly lowerConstraint: IAutoMoviePreparedChainPlant["lowerDomain"]["constraint"];
-  readonly effectorBasis: IAutoMovieJointAxes;
-  readonly effectorFrame: IAutoMovieRestFrame | undefined;
-  readonly effectorRest: IAutoMovieQuaternion;
-  readonly restInverse: IAutoMovieQuaternion;
-  readonly skeleton: IAutoMovieFitChainToTargetProps["skeleton"];
-  readonly clampLower: (joint: IAutoMovieJointPose) => IAutoMovieJointPose;
-  readonly clampEffector: (joint: IAutoMovieJointPose) => IAutoMovieJointPose;
-  readonly project: IAutoMoviePrepareJointRotationProjection.IProjector;
-  readonly preparedEffector: AutoMovieEngineMotionDistalTwist.IPrepared;
-  readonly decomposeLower: (q: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles;
-  readonly composeLower: AutoMovieEngineKinematicsJointRotation.IComposer;
-  readonly untwisted: number | null;
-  readonly twist:
-    | ((
-        request: AutoMovieEngineMotionDistalTwist.IRequest,
-      ) => AutoMovieEngineMotionDistalTwist.IResult)
-    | null;
-}
-
-const ROTATION_ERROR_RIG_CACHE: WeakMap<
-  object,
-  IHingedRotationErrorRigCache
-> = new WeakMap();
+import type { IHingedRotationModel } from "./IHingedRotationModel";
+import { prepareHingedRotationModel } from "./prepareHingedRotationModel";
 
 /**
  * Prepare the scores of the displayed effector-rotation error of one chain's
@@ -61,31 +24,18 @@ export function kinematicsPrepareFitHingedRotationError(
   axes: IAutoMovieJointAxes,
   rotation: IAutoMovieQuaternion,
   rig: (AutoMovieEngineMotionKinematics.IHingedChainFitRig) | undefined,
+  model: IHingedRotationModel = prepareHingedRotationModel(
+    source,
+    prepared,
+    axes,
+    rig,
+  ),
 ): AutoMovieEngineMotionKinematics.IHingedRotationError {
   const { lower: lowerBone, effector } = source.chain;
 
-  // The rig's records of the two bones, read off the skeleton without a rig.
-  let lowerRecord: IAutoMovieBone | undefined;
-  let effectorRecord: IAutoMovieBone | undefined = rig?.bone(effector);
-  if (rig === undefined)
-    for (const bone of source.skeleton.bones)
-      if (bone.bone === lowerBone && lowerRecord === undefined)
-        lowerRecord = bone;
-      else if (bone.bone === effector && effectorRecord === undefined)
-        effectorRecord = bone;
   const rest: IAutoMovieQuaternion = prepared.effectorBaseRotation;
-  const lowerBasis: IAutoMovieJointAxes =
-    rig?.basis(lowerBone, "decomposeJointRotation axes") ??
-    basisOf(lowerRecord?.axes ?? axes);
-  const effectorBasis: IAutoMovieJointAxes =
-    rig?.basis(effector, "decomposeJointRotation axes") ??
-    basisOf(effectorRecord?.axes ?? source.jointAxes?.[effector]);
   const wanted: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.normalize(rotation);
-  const lowerFrame: IAutoMovieRestFrame | undefined =
-    source.restFrames?.[lowerBone];
-  const effectorFrame: IAutoMovieRestFrame | undefined =
-    source.restFrames?.[effector];
   let held: IAutoMovieJointPose = rig?.held() ?? {
     bone: effector,
     flexion: null,
@@ -96,134 +46,10 @@ export function kinematicsPrepareFitHingedRotationError(
     for (const joint of source.pose.joints)
       if (joint.bone === effector) held = joint;
   const effectorHeld: IAutoMovieJointPose = held;
-  const clampLower: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
-    rig?.clamp(lowerBone) ??
-    prepareClampJointToSkeletonOf(
-      lowerBone,
-      source.skeleton,
-    );
-  const clampEffector: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
-    rig?.clamp(effector) ??
-    prepareClampJointToSkeletonOf(
-      effector,
-      source.skeleton,
-    );
-  const project: IAutoMoviePrepareJointRotationProjection.IProjector =
-    rig?.effectorProjection() ??
-    AutoMovieEngineMotionJointProjection.prepare({
-      domain: {
-        bone: effector,
-        constraint: readJointRomConstraint(
-          effector,
-          effectorRecord?.constraint ?? null,
-        ),
-      },
-      basis: effectorBasis,
-      frame: effectorFrame,
-      clamp: clampEffector,
-    });
-  const restInverse: IAutoMovieQuaternion =
-    rig?.effectorRestInverse() ?? AutoMovieEngineQuaternion.inverse(rest);
-  const preparedEffector: AutoMovieEngineMotionDistalTwist.IPrepared =
-    rig?.distalTwist() ??
-    AutoMovieEngineMotionDistalTwist.prepare({
-      effectorRest: rest,
-      effectorBasis,
-      effectorFrame,
-    });
-
-  // Reuse rig-only decompositions and distal-twist projectors across frames
-  // sharing one prepared chain rig (pinocchio model/data split).
-  const cacheKey: object | undefined = rig?.clamp;
-  let cached: IHingedRotationErrorRigCache | undefined =
-    cacheKey === undefined ? undefined : ROTATION_ERROR_RIG_CACHE.get(cacheKey);
-  if (
-    cached === undefined ||
-    cached.lowerBone !== lowerBone ||
-    cached.effector !== effector ||
-    cached.lowerBasis !== lowerBasis ||
-    cached.lowerFrame !== lowerFrame ||
-    cached.lowerConstraint !== prepared.lowerDomain.constraint ||
-    cached.effectorBasis !== effectorBasis ||
-    cached.effectorFrame !== effectorFrame ||
-    cached.effectorRest.x !== rest.x ||
-    cached.effectorRest.y !== rest.y ||
-    cached.effectorRest.z !== rest.z ||
-    cached.effectorRest.w !== rest.w ||
-    cached.restInverse !== restInverse ||
-    cached.skeleton !== source.skeleton ||
-    cached.clampLower !== clampLower ||
-    cached.clampEffector !== clampEffector ||
-    cached.project !== project ||
-    cached.preparedEffector !== preparedEffector
-  ) {
-    const decomposeLower: (
-      q: IAutoMovieQuaternion,
-    ) => IAutoMovieResolvedJointAngles =
-      AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
-        lowerBasis,
-        lowerFrame,
-        prepared.lowerDomain,
-      );
-    const composeLower: AutoMovieEngineKinematicsJointRotation.IComposer =
-      rig?.composer(lowerBone, lowerFrame) ??
-      AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
-        lowerBasis,
-        lowerFrame,
-      );
-    const untwisted: number | null =
-      prepareToClinicalAngle(lowerFrame?.twist)(0);
-    const twist:
-      | ((
-          request: AutoMovieEngineMotionDistalTwist.IRequest,
-        ) => AutoMovieEngineMotionDistalTwist.IResult)
-      | null =
-      lowerBasis.twistPlacement === "distal"
-        ? AutoMovieEngineMotionDistalTwist.prepareWithProjection({
-            lower: lowerBone,
-            effector,
-            lowerBasis,
-            lowerFrame,
-            effectorRest: rest,
-            effectorRestInverse: restInverse,
-            effectorBasis,
-            effectorFrame,
-            skeleton: source.skeleton,
-            clamps: { lower: clampLower, effector: clampEffector },
-            projectEffector: project,
-            projectEffectorWithQuaternion: project.withQuaternion,
-            composeLower,
-            preparedEffector,
-          })
-        : null;
-    cached = {
-      lowerBone,
-      effector,
-      lowerBasis,
-      lowerFrame,
-      lowerConstraint: prepared.lowerDomain.constraint,
-      effectorBasis,
-      effectorFrame,
-      effectorRest: rest,
-      restInverse,
-      skeleton: source.skeleton,
-      clampLower,
-      clampEffector,
-      project,
-      preparedEffector,
-      decomposeLower,
-      composeLower,
-      untwisted,
-      twist,
-    };
-    if (cacheKey !== undefined) ROTATION_ERROR_RIG_CACHE.set(cacheKey, cached);
-  }
   const {
-    decomposeLower,
-    composeLower,
-    untwisted,
-    twist,
-  }: IHingedRotationErrorRigCache = cached;
+    effectorBasis, effectorFrame, restInverse, clampLower, project,
+    decomposeLower, composeLower, untwisted, twist,
+  }: IHingedRotationModel = model;
 
   // The held world rotation and its inverse: the rig's own, or composed here.
   const heldRotation: IAutoMovieQuaternion =
