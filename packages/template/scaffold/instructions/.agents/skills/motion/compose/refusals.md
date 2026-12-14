@@ -12,9 +12,9 @@ Prepare the performance with `AutoMovieMotionHumanPerformance.prepare`. Read `va
 
 Change the axis the refusal names and rebuild. When the refusal gives a `feasible` range or a `fix` value, choose the repair within it. Adjust the preceding action when its exit pose, support or custody causes the refusal. For an infeasible force, use a studied force or return the outcome to the screenplay.
 
-Of the feasible repairs, choose the one that realizes the beat. Do not distort staging into unnatural spacing or stiff poses solely to clear a refusal, because those workarounds break the beat's geography and acting. Fix the cause in entry posture, timing, carrier choice or a custom command. Keep the refusal visible when no faithful repair holds.
+Of the feasible repairs, choose the one that realizes the beat. Never widen spacing between performers or stiffen genuine contact solely to silence an error or warning diagnostic, because those workarounds break the beat's geography and acting. Fix the cause in entry posture, timing, carrier choice or a custom command. Keep an unrepairable refusal visible.
 
-When `IAutoMovieResult` reports warnings or non-blocking partial findings, inspect the played `value` and draft preview overlay in the delivery camera before reworking staging. Repair any finding that causes a visible defect or breaks downstream joins, and proceed without chasing sub-perceptual residuals that do not affect the delivered frames.
+When `IAutoMovieResult` reports warnings or minor error diagnostics on a playable `value`, judge contact and overlap firsthand on rendered delivery frames and the draft preview overlay before changing staging. Repair every finding that causes a visible defect or breaks downstream joins. When close proximity or sub-millimetre prop contact looks clean on screen, keep the authentic staging and record the accepted diagnostic honestly in the [acceptance record](../../review/delivery-review.md#acceptance-record).
 
 ## When no repair holds
 

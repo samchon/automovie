@@ -4,7 +4,7 @@ As film author, inspect each segment as soon as it plays. Clear its windows befo
 
 ## Review windows
 
-Inspect the exact cut in order under the [capture timing rules](../visual-debugging/capture.md#times). Check both sides of each join.
+Inspect the exact cut in order under [visual debugging](../visual-debugging/SKILL.md) and the [capture timing rules](../visual-debugging/capture.md#times), covering the full passage, decisive contacts and both sides of each join alongside normal-speed playback.
 
 Keep the render and captures. Record the revision, hash, scene, frame range, actor and prop entry and exit states, findings and decisions in the [acceptance record](../review/delivery-review.md#acceptance-record).
 

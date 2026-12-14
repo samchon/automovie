@@ -22,7 +22,7 @@ Check the commissioned [hint channels](../motion/control-channels.md), [direct r
 
 #### Decoded frame review
 
-Decode the exact candidate under the [capture timing rules](../visual-debugging/capture.md#times). Follow every visible actor in presentation order on frames or labeled sheets. Open full-size frames for unclear details.
+Decode the exact candidate under [visual debugging](../visual-debugging/SKILL.md) and the [capture timing rules](../visual-debugging/capture.md#times). Follow every visible actor, including secondary and background cast, in presentation order on chronological sheets and consecutive strips. Open full-size frames for unclear details.
 
 Record frame indices, times, observations and every defect in each window, including slight unnatural motion or reactions. Acceptance requires these findings and separate continuous 1× viewing.
 
