@@ -20,6 +20,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSkeletonPoseResolution,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -268,6 +269,28 @@ export function prepareCustodyPush<Instant extends string>(
     prop: (): IAutoMovieMotionHumanPropReader => stopped,
   };
   const hands: IAutoMovieMotionHumanPreparedPart[] = [];
+  // A carrier can travel farther than the walker's shoulder. Bring each
+  // later shoulder back with the carrier to test reach at the opening wrist.
+  // The limb track fits the moving body's wrist and elbow at each key.
+  type Shoulder = (read: ReturnType<typeof prepareFrameHumanBone>) => IAutoMovieVector3;
+  let later: Shoulder[] | undefined;
+  function shoulders(bone: AutoMovieHumanoidBone): IAutoMovieVector3[] {
+    if (keys.length < 2) return [];
+    if (later === undefined) {
+      const world: ReturnType<typeof AutoMovieCoreRigidTransform.preparePoint> =
+        AutoMovieCoreRigidTransform.preparePoint(openingFrame);
+      later = keys.slice(1).map((key: IContactKey): Shoulder => {
+        const pose: IAutoMovieSkeletonPoseResolution.IReading =
+          context.body.poseResolution.read(key.pose);
+        const point: ReturnType<typeof AutoMovieCoreRigidTransform.prepareLocalPoint> =
+          AutoMovieCoreRigidTransform.prepareLocalPoint(key.frame);
+        return (read): IAutoMovieVector3 => world(point(read(pose).position));
+      });
+    }
+    const read: ReturnType<typeof prepareFrameHumanBone> =
+      prepareFrameHumanBone(context.body, bone);
+    return later.map((at: Shoulder): IAutoMovieVector3 => at(read));
+  }
   for (const [index, { side, site }] of props.handles.entries()) {
     const handle: IAutoMovieAffordance = measured.reader.prop.affordances!
       .find(({ id }: IAutoMovieAffordance): boolean => id === site)!;
@@ -280,7 +303,9 @@ export function prepareCustodyPush<Instant extends string>(
         site,
         side,
         posture: openingKey.posture,
-        ...(handle.length === undefined ? {} : { socket: true }),
+        ...(handle.length === undefined
+          ? {}
+          : { socket: true, shoulders: shoulders(`${side}UpperArm`) }),
         time: openingKey.time,
       });
     if (!chosenResult.success) return decline(chosenResult);

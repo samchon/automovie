@@ -348,14 +348,20 @@ export function prepareHumanGripChoice(
         180) /
       Math.PI;
   }
-  function pointMissMm(point: IAutoMovieVector3): number {
-    const d: number = AutoMovieCoreVector3.distance(shoulder, point);
+  function pointMissMm(
+    point: IAutoMovieVector3,
+    root: IAutoMovieVector3 = shoulder,
+  ): number {
+    const d: number = AutoMovieCoreVector3.distance(root, point);
     if (d > maxReach) return 1000 * (d - maxReach);
     if (d < minReach) return 1000 * (minReach - d);
     return 0;
   }
   function reachLowerBoundMm(wrist: IAutoMovieMotionHumanHand.IWrist): number {
     let worst: number = pointMissMm(wrist.point);
+    if (props.shoulders !== undefined)
+      for (const root of props.shoulders)
+        worst = Math.max(worst, pointMissMm(wrist.point, root));
     for (const ride of riders) {
       const carried: IAutoMovieRigidTransform = ride({
         position: wrist.point,

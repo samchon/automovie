@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionHumanPosture,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 /**
@@ -22,6 +23,8 @@ export interface IHumanGripChoiceProps {
   posture?: IAutoMovieMotionHumanPosture;
   /** A driven handle must pass through the hand's material grip socket. */
   socket?: true;
+  /** Later shoulder positions in the opening handle frame, in world axes. */
+  shoulders?: readonly IAutoMovieVector3[];
   /**
    * The world motions the gripped prop makes after the closure to fixed
    * placements, each from its frame at the closure to its frame there.
