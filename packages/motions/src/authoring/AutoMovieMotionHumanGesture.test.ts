@@ -765,4 +765,67 @@ describe("gesture stroke over parts beneath", () => {
       assert.ok(hand.y > shoulder.y, `the raised hand stands above its shoulder at ${t} s`);
     }
   });
+
+  test("preserves an active entered standing stance and off-hand instead of resetting to attention-pose", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const baseCtx = motionActionContext<IAutoMovieMotionHumanGesture.IParams>(body, {
+      kind: "wave",
+      hand: "right",
+    });
+    const activePosture: IAutoMovieMotionHumanPosture = {
+      ...baseCtx.entry.posture,
+      limbs: {},
+      joints: {
+        ...baseCtx.entry.posture.joints,
+        leftLowerLeg: [30, 0, 0],
+        rightLowerLeg: [30, 0, 0],
+        leftUpperArm: [65, 15, 0],
+        leftLowerArm: [85, 0, 0],
+      },
+    };
+    const activeCtx: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGesture.IParams> = {
+      ...baseCtx,
+      entry: {
+        ...baseCtx.entry,
+        posture: activePosture,
+        pose: {
+          ...baseCtx.entry.pose,
+          joints: [
+            ...baseCtx.entry.pose.joints.filter(
+              (j) =>
+                j.bone !== "leftLowerLeg" &&
+                j.bone !== "rightLowerLeg" &&
+                j.bone !== "leftUpperArm" &&
+                j.bone !== "leftLowerArm",
+            ),
+            { bone: "leftLowerLeg", flexion: 30, abduction: 0, twist: 0 },
+            { bone: "rightLowerLeg", flexion: 30, abduction: 0, twist: 0 },
+            { bone: "leftUpperArm", flexion: 65, abduction: 15, twist: 0 },
+            { bone: "leftLowerArm", flexion: 85, abduction: 0, twist: 0 },
+          ],
+        },
+      },
+    };
+    const stroke = requireMotionValue(
+      AutoMovieMotionHumanGesture.prepareStroke(activeCtx, activeCtx.params),
+    );
+    const bound = requireMotionValue(stroke.bind(stroke.phases));
+    const motion = requireMotionValue(
+      AutoMovieMotionHumanAuthoring.prepareResult(activeCtx, {
+        phases: { ...stroke.phases, events: () => [] },
+        base: bound.part,
+        parts: [],
+      }),
+    );
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+    const atEnd = read(motion.end, [], undefined, activePosture);
+    assert.ok(
+      nclose(atEnd.joints.leftLowerLeg?.[0] ?? 0, 30, 1e-3),
+      `expected bent left knee ~30 deg, got ${atEnd.joints.leftLowerLeg?.[0]}`,
+    );
+    assert.ok(
+      nclose(atEnd.joints.leftUpperArm?.[0] ?? 0, 65, 1e-3),
+      `expected raised off-hand leftUpperArm ~65 deg, got ${atEnd.joints.leftUpperArm?.[0]}`,
+    );
+  });
 });

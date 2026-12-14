@@ -42,6 +42,20 @@ import {
  * Level-floor starts, stops, turns and changes of travel direction.
  *
  * Pass a template and its parameters to `AutoMovieMotionHumanChain.play`.
+ *
+ * Composition guide for continuous locomotion without attention-pose pauses:
+ *
+ * - Avoid idle settlement tails: keep `wait: 0` and `hold: 0` on
+ *   {@link travel}, {@link navigate}, {@link turnInPlace}, {@link sideShuffle}
+ *   and {@link crouchWalk} when chaining into active actions, and cut directly
+ *   from `arrive` or `lastFootfall` into the next athletic, combat, seated or
+ *   handling beat rather than inserting a bare neutral
+ *   `AutoMovieMotionHumanEveryday.stand`.
+ * - Preserve lowered posture and upper-body activity: use {@link crouchWalk} to
+ *   keep lowered athletic hip height during travel, and layer gaze
+ *   (`AutoMovieMotionHumanEveryday.look`), gestures, or ball/prop actions over
+ *   a walking or running carrier via `AutoMovieMotionHumanChain.over` so the
+ *   upper body stays active throughout movement.
  */
 export namespace AutoMovieMotionHumanLocomotion {
   /**

@@ -13,7 +13,26 @@ import { seatedTransitionsShift } from "../internal/seated-transitions/seatedTra
 import { seatedTransitionsSit } from "../internal/seated-transitions/seatedTransitionsSit";
 import { seatedTransitionsSitCarried } from "../internal/seated-transitions/seatedTransitionsSitCarried";
 
-/** Sit, rise or move along a seat. */
+/**
+ * Sit, rise or move along a seat.
+ *
+ * Composition guide for seated posture continuity:
+ *
+ * - Staying seated across beats: {@link sit} and {@link sitCarried} publish
+ *   `seatContact` and `seated` and leave the performer on a seated base. Chain
+ *   seated {@link shift}, {@link crossAnkleOverKnee}, {@link seatedHeelBounce},
+ *   `AutoMovieMotionHumanRest.rest`, `AutoMovieMotionHumanEveryday.look`, or
+ *   `AutoMovieMotionHumanEveryday.gesture` directly after `seated`—each builds
+ *   on `AutoMovieMotionHumanBase.entered` and preserves the seat and foot
+ *   supports without standing the performer up.
+ * - Cutting out of seated actions: cut from `seatContact` into {@link rise} or
+ *   another {@link shift}, and cut from `footDown` ({@link crossAnkleOverKnee})
+ *   or `heelDown` ({@link seatedHeelBounce}) to keep seated fidgets flowing
+ *   without dead pauses.
+ * - Rising into motion: cut from `standing` after {@link rise} directly into
+ *   locomotion or an active stance rather than inserting a bare neutral
+ *   `AutoMovieMotionHumanEveryday.stand`.
+ */
 export namespace AutoMovieMotionHumanSeatedTransitions {
   /** A seated rise with named cue seconds. */
   export interface IRise {

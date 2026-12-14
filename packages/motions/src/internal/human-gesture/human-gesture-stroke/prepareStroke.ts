@@ -79,10 +79,14 @@ import { TRANSPORT_SPEED as HUMAN_GESTURE_STROKE_TRANSPORT_SPEED } from "./TRANS
  * rest to the stroke's start, the stroke that carries the meaning, an optional
  * post-stroke hold, and retraction to rest.
  *
- * The feet stay planted and the body stands as the stand law places it;
- * performed over a carrier (a walk, a seat, a ride) or over parts prepared
- * beneath it (a stepping base) the body is theirs, instant by instant, and the
- * gesture takes only the parts it moves. Each
+ * The feet stay planted and the body stands as the stand law places it when
+ * entered in neutral quiet stance (or on a moving prop); when entered on ground
+ * in an active standing posture (crouched knees, pitched/turned trunk, or a
+ * raised off-hand), the gesture preserves the entered standing base and
+ * retracts to it instead of resetting to attention-pose. Performed over a
+ * carrier (a walk, a seat, a ride) or over parts prepared beneath it (a
+ * stepping base) the body is theirs, instant by instant, and the gesture takes
+ * only the parts it moves. Each
  * moving hand is an effector goal (gestureStroke), solved by inverse
  * kinematics with a natural elbow hint widened by the gesture and the Effort;
  * the moving arms are planned over the whole gesture as one trajectory
@@ -255,6 +259,15 @@ export function prepareStroke(
         s: IAutoMovieMotionHumanActionContext["entry"]["supports"][number],
       ): boolean => s.part.endsWith("Foot") && s.kind !== "seat",
     );
+  const onProp: boolean =
+    standing &&
+    context.entry.supports.some(
+      (
+        s: IAutoMovieMotionHumanActionContext["entry"]["supports"][number],
+      ): boolean => s.support.kind === "prop",
+    );
+  const preserveEnteredStanding: boolean =
+    standing && !onProp && isActiveStandingEntry(body, context.entry, sides);
   const probe: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"probe">> | undefined = carriedChinLift
     ? undefined
     : AutoMovieMotionHumanPhases.sequenceResult(context, {
@@ -262,7 +275,10 @@ export function prepareStroke(
       });
   if (probe?.success === false) return withContactWarnings(probe, admitted, initial, variation);
   const stand: ReturnType<typeof prepareStand> | undefined =
-    context.carrier === undefined && over.length === 0 && standing
+    context.carrier === undefined &&
+    over.length === 0 &&
+    standing &&
+    !preserveEnteredStanding
       ? prepareStand({ ...context, params: {} }, sides[0])
       : undefined;
   // The parts beneath as the gesture's base: their posture at each second,
@@ -558,3 +574,73 @@ export function prepareStroke(
   }
   return { success: true, value: { natural, bind }, ...notices };
 }
+
+/**
+ * Whether a ground-standing entry holds an active posture (bent knees,
+ * pitched/turned trunk, or raised non-moving off-hand) that `prepareStand`
+ * would overwrite into neutral attention-pose.
+ */
+function isActiveStandingEntry(
+  body: IAutoMovieMotionHumanBody,
+  entry: IAutoMovieMotionHumanActionContext["entry"],
+  movingSides: readonly AutoMovieHumanSide[],
+): boolean {
+  if (
+    Math.abs(entry.posture.pitch ?? 0) > ACTIVE_TRUNK_DEGREES ||
+    Math.abs(entry.posture.roll ?? 0) > ACTIVE_TRUNK_DEGREES
+  )
+    return true;
+  for (const bone of ["spine", "chest"] as const) {
+    const actual: readonly [number, number, number] = readEntryJoint(entry, bone);
+    const neutral: readonly [number, number, number] =
+      body.upright.joints[bone] ?? ZERO_ANGLES;
+    // Check trunk flexion/pitch and lateral lean; pure axial gaze twist from a
+    // preceding look unwinds naturally into a standalone standing gesture.
+    if (
+      Math.abs(actual[0] - neutral[0]) > ACTIVE_TRUNK_DEGREES ||
+      Math.abs(actual[1] - neutral[1]) > ACTIVE_TRUNK_DEGREES
+    )
+      return true;
+  }
+  for (const bone of ["leftLowerLeg", "rightLowerLeg"] as const) {
+    const actual: readonly [number, number, number] = readEntryJoint(entry, bone);
+    if (Math.abs(actual[0]) > ACTIVE_KNEE_DEGREES) return true;
+  }
+  for (const side of ["left", "right"] as const) {
+    if (movingSides.includes(side) || entry.holds[side] !== undefined) continue;
+    for (const part of ["UpperArm", "LowerArm"] as const) {
+      const bone: AutoMovieHumanoidBone = `${side}${part}`;
+      const actual: readonly [number, number, number] = readEntryJoint(entry, bone);
+      const neutral: readonly [number, number, number] =
+        body.relaxed[bone] ?? ZERO_ANGLES;
+      if (maxAngleDiff(actual, neutral) > ACTIVE_ARM_DEGREES) return true;
+    }
+  }
+  return false;
+}
+
+function readEntryJoint(
+  entry: IAutoMovieMotionHumanActionContext["entry"],
+  bone: AutoMovieHumanoidBone,
+): readonly [number, number, number] {
+  const posed = entry.pose.joints.find((j) => j.bone === bone);
+  if (posed !== undefined)
+    return [posed.flexion ?? 0, posed.abduction ?? 0, posed.twist ?? 0];
+  return entry.posture.joints[bone] ?? ZERO_ANGLES;
+}
+
+function maxAngleDiff(
+  a: readonly [number, number, number],
+  b: readonly [number, number, number],
+): number {
+  return Math.max(
+    Math.abs(a[0] - b[0]),
+    Math.abs(a[1] - b[1]),
+    Math.abs(a[2] - b[2]),
+  );
+}
+
+const ZERO_ANGLES: readonly [number, number, number] = [0, 0, 0];
+const ACTIVE_TRUNK_DEGREES: number = 10;
+const ACTIVE_KNEE_DEGREES: number = 22;
+const ACTIVE_ARM_DEGREES: number = 20;

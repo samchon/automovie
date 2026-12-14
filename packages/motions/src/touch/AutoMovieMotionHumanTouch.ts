@@ -13,8 +13,21 @@ import { prepareHumanHighFive } from "../internal/partner-contact/prepareHumanHi
 import { prepareHumanTouch } from "../internal/touch-contact/prepareHumanTouch";
 
 /**
- * Touch action templates between partners. Each prepares its motion once as
- * data.
+ * Touch action templates between partners and on the performer's own body.
+ * Each prepares its motion once as data.
+ *
+ * Composition guide for touch continuity and avoiding idle return snaps:
+ *
+ * - Active-entry preservation: {@link touch}, {@link kiss}, {@link highFive},
+ *   {@link handOnHeart}, {@link blownKiss} and {@link blownKissSend} build over
+ *   the performer's entered base (`AutoMovieMotionHumanBase.entered`), keeping
+ *   standing stances, seated supports, carried motion and untouched arms intact.
+ * - Cutting on `relax` / `rebound`: every touch publishes `ready` on contact
+ *   and `relax` at release (and `rebound` on {@link highFive}), opening outgoing
+ *   cuts from `relax` onward. Chain follow-up beats (such as {@link blownKiss}
+ *   into {@link blownKissSend}, partner exchanges, or departure steps) directly
+ *   at `relax` rather than waiting through a full arm retraction into neutral
+ *   hanging rest.
  */
 export namespace AutoMovieMotionHumanTouch {
   /**
