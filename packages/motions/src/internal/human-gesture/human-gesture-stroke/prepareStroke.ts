@@ -412,10 +412,31 @@ export function prepareStroke(
   const sweep: number = p.kind === "wave"
     ? (transport * Math.PI * 15) / (16 * HUMAN_GESTURE_STROKE_TRANSPORT_SPEED)
     : 0;
-  const retract: number = transportScale * Math.max(back, sweep, arcs(1, "rest"));
+  const prepareArc: number = arcs(0, "begin");
+  const symmetricEnd: boolean =
+    (p.kind === "clap" ||
+      p.kind === "palmsTogether" ||
+      p.kind === "rubHands") &&
+    moving.every(
+      (one: IMovingGestureArm): boolean =>
+        Object.is(one.begin.upper[0], one.rest.upper[0]) &&
+        Object.is(one.begin.upper[1], one.rest.upper[1]) &&
+        Object.is(one.begin.upper[2], one.rest.upper[2]) &&
+        Object.is(one.begin.lower[0], one.rest.lower[0]) &&
+        Object.is(one.begin.lower[1], one.rest.lower[1]) &&
+        Object.is(one.begin.lower[2], one.rest.lower[2]) &&
+        Object.is(one.begin.hand[0], one.rest.hand[0]) &&
+        Object.is(one.begin.hand[1], one.rest.hand[1]) &&
+        Object.is(one.begin.hand[2], one.rest.hand[2]),
+    );
+  const retract: number = transportScale * Math.max(
+    back,
+    sweep,
+    symmetricEnd ? prepareArc : arcs(1, "rest"),
+  );
   const prepare: number = transportScale * Math.max(
     prepareHumanVariationDuration(source, "prepare")(timed),
-    arcs(0, "begin"),
+    prepareArc,
   );
   const period: ReturnType<typeof humanTimingSeconds> = humanTimingSeconds(
     rhythm.period,

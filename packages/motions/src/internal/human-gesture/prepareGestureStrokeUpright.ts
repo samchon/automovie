@@ -325,11 +325,11 @@ export function prepareGestureStrokeUpright(
             nudge: {
               out: offsetFromPlane + apart,
               up: -0.1 + PRAYER.up * slide,
-              forward: 0.17 + PRAYER.forward * slide,
+              forward: 0.2 + PRAYER.forward * slide,
             },
           }),
           rotation: facing!(frame.yaw),
-          out: 0.1,
+          out: 0.35,
         };
       }
       case "nod":

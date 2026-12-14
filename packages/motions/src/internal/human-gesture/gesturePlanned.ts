@@ -27,6 +27,7 @@ import { humanTrunkPoseBow } from "../trunk-pose/humanTrunkPoseBow";
 import type { IGesturePlanningScope } from "./IGesturePlanningScope";
 import type { IPreparedGesturePlan } from "./IPreparedGesturePlan";
 import { prepareAdd as gestureJointsPrepareAdd } from "./gesture-joints/prepareAdd";
+import { prepareGestureChestArcArms } from "./prepareGestureChestArcArms";
 import { prepareGestureCurl } from "./prepareGestureCurl";
 
 /**
@@ -189,10 +190,25 @@ export function gesturePlanned(
     }
     return { posture: { ...posture, joints }, requests, envelope };
   }
+  // Symmetric two-hand chest gestures (`clap`, `palmsTogether`, `rubHands`) on
+  // a free-standing base use the certified analytic chest-arc path before
+  // falling back to the general trajectory planner.
+  const analytic: readonly IAutoMovieMotionHumanArmTrajectory.Played[] | undefined =
+    sides.length === 0 || bowing !== undefined
+      ? undefined
+      : prepareGestureChestArcArms(
+          scope,
+          prepare,
+          retractAt,
+          duration,
+          rising,
+          falling,
+          stroking,
+        );
   // The arms planned over the whole gesture as one trajectory, when the
   // gesture is planned, so no posture read plans them.
   const motion: ReturnType<typeof gestureHandsPlanned> | undefined =
-    sides.length === 0
+    sides.length === 0 || analytic !== undefined
       ? undefined
       : gestureHandsPlanned(
           body,
@@ -220,7 +236,8 @@ export function gesturePlanned(
   if (errors.length !== 0)
     return withContactWarnings({ success: false, value: null, errors }, { warnings }, motion);
   if (motion?.success === false) return withContactWarnings(motion, { warnings });
-  const arms: readonly IAutoMovieMotionHumanArmTrajectory.Played[] | undefined = motion?.value;
+  const arms: readonly IAutoMovieMotionHumanArmTrajectory.Played[] | undefined =
+    analytic ?? motion?.value;
   const written: ReturnType<typeof gestureHandsPrepareWritten> | undefined =
     arms === undefined ? undefined : gestureHandsPrepareWritten(sides, arms);
   // The moving arms at the entry and at rest, as the carry reads them.
