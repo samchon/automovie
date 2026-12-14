@@ -366,11 +366,7 @@ export function prepareHumanContext(
       ),
       index: instance,
     }),
-    cue: (...args: Parameters<typeof rawCue>): ReturnType<typeof rawCue> => {
-      needsSettle = true;
-      if (dependency !== undefined) dependency.readOpaque = true;
-      return rawCue(...args);
-    },
+    cue: rawCue,
     obstacles: (): readonly IAutoMovieMotionHumanObstacle[] => self.obstacles,
     ...(rawTravelPeers === undefined
       ? {}

@@ -511,7 +511,11 @@ export function weaponStrike<Instant extends string>(
         error.kind === "reach" && error.axis.startsWith("keys["),
     )
   ) {
-    for (const scale of [0.5, 0.25, 0.125, 0.0625, 0.03125, 0.015625]) {
+    const scales: readonly number[] =
+      effector.type === "held"
+        ? [0.5, 0.25, 0.125, 0.0625]
+        : [0.5, 0.25, 0.125, 0.0625, 0.03125, 0.015625];
+    for (const scale of scales) {
       const shortened: number = nominalFollow * scale;
       if (shortened < 1e-4) break;
       const retried: ReturnType<
