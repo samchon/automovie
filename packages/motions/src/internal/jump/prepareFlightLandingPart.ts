@@ -112,7 +112,44 @@ export function prepareFlightLandingPart(
     true,
   );
   // A foot that touched on its ball lowers its heel about it over the roll, bearing on the ball.
-  const roll: number = Math.min(JUMP_LANDING_HEEL_ROLL, end - start);
+  // On a low-speed elevated landing (e.g. a box jump near apex), the hip may still be above
+  // flat-foot leg reach at `JUMP_LANDING_HEEL_ROLL`; extend the roll to the exact instant along
+  // the landing descent when the flat ankle enters leg reach so the heel lowers smoothly with
+  // knee absorption rather than snapping flat while the hip is still at toe-off height.
+  const maxLegReach: number = body.measure.thigh + body.measure.shank - 0.002;
+  let requiredDrop: number = 0;
+  for (const side of ["left", "right"] as const) {
+    if (feet[side].touch === undefined) continue;
+    const h: IAutoMovieVector3 = hip[side];
+    const a: IAutoMovieVector3 = feet[side].ankle;
+    const horizSq: number = (h.x - a.x) ** 2 + (h.z - a.z) ** 2;
+    const maxDy: number = Math.sqrt(Math.max(0, maxLegReach * maxLegReach - horizSq));
+    const need: number = h.y - a.y - maxDy;
+    if (need > requiredDrop) requiredDrop = need;
+  }
+  let reachRoll: number = 0;
+  if (requiredDrop > 0 && sink > 0 && compression > 0) {
+    const reqShare: number = requiredDrop / sink;
+    if (reqShare >= 1) {
+      reachRoll = compression;
+    } else if (speed > 0) {
+      // Exact inverse of the cubic compression curve `1 - (1 - u)^3 = reqShare`.
+      reachRoll = (1 - Math.cbrt(1 - reqShare)) * compression;
+    } else {
+      let lo: number = 0;
+      let hi: number = 1;
+      for (let i: number = 0; i < 24; ++i) {
+        const mid: number = 0.5 * (lo + hi);
+        if (share(mid) < reqShare) lo = mid;
+        else hi = mid;
+      }
+      reachRoll = hi * compression;
+    }
+  }
+  const roll: number = Math.min(
+    end - start,
+    Math.max(JUMP_LANDING_HEEL_ROLL, reachRoll),
+  );
   const rollRate: number = 1 / roll;
   const rolling = (
     side: "left" | "right",
