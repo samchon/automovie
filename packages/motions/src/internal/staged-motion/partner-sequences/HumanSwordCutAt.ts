@@ -193,13 +193,19 @@ export function HumanSwordCutAt(
               a.yaw,
             )
           : { x: 0, y: 0, z: 0 };
-      // Low cross-body cuts (`belowBackhand`) start below the opposite hip;
-      // carry the chamber slightly forward of the trunk so the forearm and
-      // scabbard-drawn blade clear the pelvis cleanly.
-      const lowCrossClear: IAutoMovieVector3 =
-        up < 0 && out < 0
+      // Untargeted cross-body endpoints (`origin` with `out < 0` or `travel`
+      // with `out > 0`) pass in front of the chest instead of cutting through
+      // the trunk collider, and untargeted downward endpoints (`up > 0`) clear
+      // the hip/thigh/scabbard cleanly.
+      const untargeted: boolean = context.params.target === undefined;
+      const chamberCrossClear: IAutoMovieVector3 =
+        untargeted && out < 0
           ? s.world(
-              { out: 0, up: 0, forward: 0.35 * context.body.measure.forearm },
+              {
+                out: -0.25 * out * context.body.measure.forearm,
+                up: 0,
+                forward: 0.35 * context.body.measure.forearm,
+              },
               a.yaw,
             )
           : { x: 0, y: 0, z: 0 };
@@ -210,17 +216,42 @@ export function HumanSwordCutAt(
             AutoMovieEngineVector3.scale(a.line, context.body.measure.upperArm),
             AutoMovieEngineVector3.scale(origin, context.body.measure.forearm),
           ),
-          AutoMovieEngineVector3.add(verticalOutward, lowCrossClear),
+          AutoMovieEngineVector3.add(verticalOutward, chamberCrossClear),
         ),
       );
+      const followCrossClear: IAutoMovieVector3 =
+        untargeted && out > 0
+          ? s.world(
+              {
+                out: 0.25 * out * context.body.measure.forearm,
+                up: 0,
+                forward: 0.35 * context.body.measure.forearm,
+              },
+              a.yaw,
+            )
+          : { x: 0, y: 0, z: 0 };
+      const lowFollowClear: IAutoMovieVector3 =
+        untargeted && up > 0
+          ? s.world(
+              { out: 0, up: 0, forward: 0.25 * context.body.measure.forearm },
+              a.yaw,
+            )
+          : { x: 0, y: 0, z: 0 };
+      const followReach: number =
+        untargeted && up > 0
+          ? 0.75 * context.body.measure.forearm
+          : context.body.measure.forearm;
       const followThrough: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         a.reach,
         AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.add(
             AutoMovieEngineVector3.scale(a.line, context.body.measure.upperArm),
-            AutoMovieEngineVector3.scale(travel, context.body.measure.forearm),
+            AutoMovieEngineVector3.scale(travel, followReach),
           ),
-          verticalOutward,
+          AutoMovieEngineVector3.add(
+            verticalOutward,
+            AutoMovieEngineVector3.add(followCrossClear, lowFollowClear),
+          ),
         ),
       );
       const advanceShift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -440,14 +471,15 @@ export function HumanSwordCutAt(
       } {
         const swing: (degrees: number) => IAutoMovieQuaternion =
           AutoMovieEngineQuaternion.prepareAxisAngle(about);
-        const vertical: boolean = out === 0 && context.params.target === undefined;
+        const untargeted: boolean = context.params.target === undefined;
+        const vertical: boolean = out === 0 && untargeted;
         const measureMiss: (
           frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
           posture: IAutoMovieMotionHumanPosture,
         ) => number =
           admitted !== undefined
             ? plainMiss
-            : vertical || (up < 0 && out < 0)
+            : untargeted
               ? prepareAnchorMiss(landed)
               : plainMiss;
         const backRotation: IAutoMovieQuaternion =

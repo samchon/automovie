@@ -675,6 +675,10 @@ export function prepare(
     supportReads?.set(t, support);
     return support;
   }
+  const leftHeld: boolean =
+    context.entry.holds.left !== undefined && rests.left === undefined;
+  const rightHeld: boolean =
+    context.entry.holds.right !== undefined && rests.right === undefined;
   function lowering(hanging: boolean): IAutoMovieMotionHumanActionPlan {
     return {
       end: duration,
@@ -689,6 +693,7 @@ export function prepare(
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         const clamped: number = Math.min(duration, Math.max(0, t));
         return hands(supportAt(clamped), (side: AutoMovieHumanSide): number => {
+          if (side === "left" ? leftHeld : rightHeld) return 0;
           if (hanging && unbraced(side)) return 0;
           // A carry starting at entry already blends the displayed fingers
           // toward this shape. Apply its transport weight only once.
@@ -870,6 +875,8 @@ export function prepare(
   );
   const stage: ReturnType<NonNullable<typeof admission>> =
     admission !== undefined &&
+    !leftHeld &&
+    !rightHeld &&
     context.carrier === undefined &&
     context.stops === undefined &&
     seat.carrier === undefined &&
@@ -935,8 +942,20 @@ export function prepare(
       base: lowering(hanging),
       clock,
       primitives: [
-        arm("left", together, readHangingBase, replay?.left, retain("left")),
-        arm("right", together, readHangingBase, replay?.right, retain("right")),
+        ...(leftHeld
+          ? []
+          : [arm("left", together, readHangingBase, replay?.left, retain("left"))]),
+        ...(rightHeld
+          ? []
+          : [
+              arm(
+                "right",
+                together,
+                readHangingBase,
+                replay?.right,
+                retain("right"),
+              ),
+            ]),
       ],
       contact: "seatContact",
     });

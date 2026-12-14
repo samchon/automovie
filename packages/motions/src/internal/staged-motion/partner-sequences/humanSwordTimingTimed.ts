@@ -43,11 +43,22 @@ export function humanSwordTimingTimed(
     humanSwordTimingPeak(length, carried) / speed,
   );
   const recovery: number = readStrikingRecoveryFactor(context.skill);
+  // Keep a small neuromuscular set/retract floor when consecutive cuts start
+  // already near chamber so trajectory planning never receives a sub-millisecond
+  // reach span.
+  const prepareTime: number =
+    ready > 0
+      ? Math.max(0.08, (recovery * HUMAN_SWORD_TIMING_UNIT * ready) / speed)
+      : 0;
+  const retractTime: number =
+    back > 0
+      ? Math.max(0.08, (recovery * HUMAN_SWORD_TIMING_UNIT * back) / speed)
+      : 0;
   return prepareStagedPhrase(context, {
-    prepare: (recovery * HUMAN_SWORD_TIMING_UNIT * ready) / speed,
+    prepare: prepareTime,
     attack,
     follow: follow * attack,
     hold: 0,
-    retract: (recovery * HUMAN_SWORD_TIMING_UNIT * back) / speed,
+    retract: retractTime,
   });
 }

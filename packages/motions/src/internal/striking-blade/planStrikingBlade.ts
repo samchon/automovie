@@ -407,9 +407,14 @@ export function planStrikingBlade(
       );
       const arm: IBladeAnchor = referenceArm();
       const bend: IAutoMovieVector3 = carried(posture, arm.hint, read);
+      // When recovering along the stroke path (`along === true`, `t > relaxAt`),
+      // the hand retraces `pathOf` back to chamber and keeps the same anchored
+      // elbow branch rather than releasing the reference mid-return.
+      const referenceWeight: number =
+        along === true && t > relaxAt ? 1 : weight;
       const reference: IAutoMovieHumanLimbGoal["reference"] = {
         ...arm.reference,
-        weight,
+        weight: referenceWeight,
       };
       function goalAt(
         frameAt: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
