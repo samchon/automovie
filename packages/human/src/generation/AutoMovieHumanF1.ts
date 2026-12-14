@@ -30,6 +30,7 @@ import type {
 
 import type { IHumanConicLoftResolver } from "../internal/conic/conic-loft/IHumanConicLoftResolver";
 import { humanConicLoftResolver } from "../internal/conic/conic-loft/humanConicLoftResolver";
+import { reflectHumanMeshPiece } from "../internal/head/eye-construction/reflectHumanMeshPiece";
 import { prepareHumanMouthParts } from "../internal/head/mouth-construction/prepareHumanMouthParts";
 import { applyHumanDigitTipDome } from "../internal/limbs/tip-dome/applyHumanDigitTipDome";
 import type { IHumanBodyConstructionParams } from "../internal/native-body/construction-params/IHumanBodyConstructionParams";
@@ -61,6 +62,7 @@ import { AutoMovieHumanF1SegmentLengths } from "./AutoMovieHumanF1SegmentLengths
 import { AutoMovieHumanF1SourceScope } from "./AutoMovieHumanF1SourceScope";
 import { AutoMovieHumanRootMerge } from "./AutoMovieHumanRootMerge";
 import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
+import type { IHumanConstructionProfile } from "./IHumanConstructionProfile";
 import { AutoMovieHumanF1Arm } from "./f1/AutoMovieHumanF1Arm";
 import { AutoMovieHumanF1ArmEnd } from "./f1/AutoMovieHumanF1ArmEnd";
 import { AutoMovieHumanF1ArmRoot } from "./f1/AutoMovieHumanF1ArmRoot";
@@ -340,6 +342,7 @@ export namespace AutoMovieHumanF1 {
    * @param chain Complete, unique stored name/parent topology with changed
    *   offsets/reference rotations under the fixed-figure-frame premise; absent,
    *   the stored chain.
+   * @param profile Instrumentation sink (#5146); absent, nothing is measured.
    * @evidence contracts/development/implementation.md#principled-implementation Composes one invocation chain and poses each stored source family through those same frames, retaining its original family and actual station map for every downstream consumer.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One place closure records original and resolved identities together; constructionFrom consumes the returned complete assembly without another placement.
    * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Topology admission refuses missing, additional, duplicate or reparented joints before frame composition. It does not certify the fixed bilateral frame. Missing original identities and station maps are refused; anatomical tables and priors remain f1-specific.
@@ -351,8 +354,18 @@ export namespace AutoMovieHumanF1 {
   export function assemble(
     pose?: IAutoMovieHumanF1Placement.IPose,
     chain?: readonly IAutoMovieHumanSegmentJoint[],
+    profile?: IHumanConstructionProfile,
   ): IAutoMovieHumanF1.IAssembly {
-    return resolve(pose, chain, true);
+    if (profile === undefined) return resolve(pose, chain, true);
+    const start: number = performance.now();
+    try {
+      return resolve(pose, chain, true);
+    } finally {
+      profile.stages.push({
+        stage: "assemble",
+        milliseconds: performance.now() - start,
+      });
+    }
   }
 
   /**
@@ -1094,6 +1107,9 @@ export namespace AutoMovieHumanF1 {
    *   mm.
    * @param pose The pose the families are placed at (`assemble`); absent, the
    *   reference pose.
+   * @param params Construction parameter preset.
+   * @param profile Instrumentation sink (#5146) forwarded to both stages;
+   *   absent, nothing is measured.
    * @evidence contracts/development/implementation.md#principled-implementation Resolves the requested pose once and delegates all coupled consumers to constructionFrom with that assembly.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure Retains the existing public layer/pose call shape as one delegation.
    * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A supplied pose is always passed to assemble; resolved input has its own entry point rather than an ignored-pose combination.
@@ -1106,8 +1122,15 @@ export namespace AutoMovieHumanF1 {
     layer: number = PARAMS.sampling.layerMm,
     pose?: IAutoMovieHumanF1Placement.IPose,
     params: IHumanBodyConstructionParams = PARAMS,
+    profile?: IHumanConstructionProfile,
   ): IAutoMovieHumanF1.IConstruction {
-    return constructionFrom(assemble(pose), layer, undefined, params);
+    return constructionFrom(
+      assemble(pose, undefined, profile),
+      layer,
+      undefined,
+      params,
+      profile,
+    );
   }
 
   /**
@@ -1162,6 +1185,9 @@ export namespace AutoMovieHumanF1 {
    * @param placed Complete immutable generating inputs, already placed exactly
    *   once.
    * @param layer Physical sampling resolution in mm.
+   * @param neutralShoulder Which shoulder rests abducted, if either.
+   * @param params Construction parameter preset.
+   * @param profile Instrumentation sink (#5146); absent, nothing is measured.
    * @evidence contracts/development/implementation.md#principled-implementation All construction consumers borrow the same resolved families, reference-station lookup, station transport, frames and datums; the existing operators and root helpers own their geometry.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure The old public constructor resolves one assembly and delegates here; this distinct entry point accepts no pose or replacement source map.
    * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No template tree is paired with later replacement leaves, no ambient deformation is applied, and no unavailable derivative is filled. Existing loft-derived bare root loops remain a separate boundary-law limitation.
@@ -1175,7 +1201,9 @@ export namespace AutoMovieHumanF1 {
     layer: number = PARAMS.sampling.layerMm,
     neutralShoulder?: 1 | -1,
     params: IHumanBodyConstructionParams = PARAMS,
+    profile?: IHumanConstructionProfile,
   ): IAutoMovieHumanF1.IConstruction {
+    const stageStart: number = performance.now();
     const { sampling, bands, nostril: nostrilParams, crotch }: IHumanBodyConstructionParams =
       params;
     const sources: Map<string, IAutoMovieViewPart> = new Map();
@@ -1224,6 +1252,8 @@ export namespace AutoMovieHumanF1 {
       until: number = Infinity,
       dome: number = Infinity,
     ): IAutoMovieConstructionNode {
+      const leafStart: number =
+        profile === undefined ? 0 : performance.now();
       const from: number = family.knots[0]!;
       const to: number = Math.min(family.knots.at(-1)!, until);
       const count: number = Math.ceil((to - from) / pitch) + 1;
@@ -1281,6 +1311,11 @@ export namespace AutoMovieHumanF1 {
           resolver,
         ),
       );
+      if (profile !== undefined)
+        profile.families.push({
+          family: family.name,
+          milliseconds: performance.now() - leafStart,
+        });
       return { type: "source", name: family.name, source: family.name };
     }
 
@@ -1902,6 +1937,16 @@ export namespace AutoMovieHumanF1 {
       placed.nativePorts !== undefined,
       breastFan,
     );
+    if (profile !== undefined) {
+      for (const resolver of resolvers.values()) {
+        profile.resolverReads += resolver.reads;
+        profile.resolverHits += resolver.hits;
+      }
+      profile.stages.push({
+        stage: "constructionFrom",
+        milliseconds: performance.now() - stageStart,
+      });
+    }
     return {
       root,
       sources,
@@ -1919,19 +1964,35 @@ export namespace AutoMovieHumanF1 {
    * for any rejected crown, seam or gum and the tongue's for its own loft.
    *
    * @param declared The skin's construction, whose mouth the parts follow.
+   * @param profile Instrumentation sink (#5146); absent, nothing is measured.
    * @returns The pieces `mouth.teeth.upper`, `mouth.teeth.lower`,
    *   `mouth.gum.upper`, `mouth.gum.lower` and `mouth.tongue`, or none
    *   without a mouth.
    */
   export function mouthPieces(
     declared: IAutoMovieHumanF1.IConstruction,
+    profile?: IHumanConstructionProfile,
   ): IAutoMovieHumanF1.IPiece[] {
     if (declared.mouth === undefined) return [];
-    return prepareHumanMouthParts(
+    const start: number = performance.now();
+    const pieces: IAutoMovieHumanF1.IPiece[] = prepareHumanMouthParts(
       declared.mouth.mouth,
       AutoMovieHumanF1MouthConstruction.parts(declared.mouth.mouth),
       AutoMovieHumanF1MouthConstruction.chord(),
     ).assemble();
+    if (profile !== undefined) {
+      for (const piece of pieces)
+        profile.pieces.push({
+          owner: piece.name,
+          vertices: piece.positions.length / 3,
+          triangles: piece.indices.length / 3,
+        });
+      profile.stages.push({
+        stage: "mouthPieces",
+        milliseconds: performance.now() - start,
+      });
+    }
+    return pieces;
   }
 
   /**
@@ -1966,19 +2027,22 @@ export namespace AutoMovieHumanF1 {
   }
 
   /**
-   * Generate the independent globes for the orbital pockets that the skin
-   * construction published in this assembly's pose.
+   * Generate the detached globes for the orbital pockets that the skin
+   * construction published in this assembly's pose: the positive side's is
+   * realized, its twin reflected across the median plane.
    *
    * @param placed Assembly used to declare the skin.
    * @param faces Published faces of the skin construction. A realized eyelid
    *   band marks its pocket as admitted.
    * @param chord Mesh chord tolerance, metres.
+   * @param profile Instrumentation sink (#5146); absent, nothing is measured.
    * @returns Closed globe pieces for the admitted pockets.
    */
   export function eyePieces(
     placed: IAutoMovieHumanF1.IAssembly,
     faces: readonly { name: string }[],
     chord: number = 0.001,
+    profile?: IHumanConstructionProfile,
   ): IAutoMovieHumanF1.IPiece[] {
     const published = new Set(faces.map(({ name }) => name));
     const admitted = ["eye.pocket", "eye.pocket.mirror"].filter(
@@ -1987,25 +2051,52 @@ export namespace AutoMovieHumanF1 {
         published.has("cut." + pocket),
     );
     if (admitted.length === 0) return [];
+    const start: number = performance.now();
+    // The mirrored globe shares the positive one's gaze and profile, seated
+    // across the median plane: it is the exact mirror, so realize the
+    // positive globe once and reflect the mesh rather than realizing twice.
+    // Bitwise the reflection departs from an independent mirrored
+    // realization by about one ULP on roughly half the vertices — libm's
+    // sine and cosine do not commute exactly with the axis negation — which
+    // is geometrically nil; the reflection is perfectly symmetric where the
+    // independent build is not.
+    const positive: IAutoMovieViewPart | undefined =
+      AutoMovieHumanF1EyeConstruction.globes(placed).find(
+        (globe: IAutoMovieViewPart): boolean => globe.name === "eye.globe",
+      );
+    if (positive === undefined)
+      throw new Error("eye construction published no positive globe");
+    const eye: IAutoMovieConstructionRealization.IRealization =
+      AutoMovieCoreConstruction.realize(
+        {
+          name: positive.name,
+          root: { type: "source", name: positive.name, source: positive.name },
+        },
+        { chord, sources: new Map([[positive.name, positive]]) },
+      );
+    const piece: IAutoMovieHumanF1.IPiece = {
+      name: positive.name,
+      positions: Array.from(eye.mesh.positions),
+      indices: Array.from(eye.mesh.indices),
+      diagnostics: eye.diagnostics.map(
+        ({ node, contract, detail }): string => `${node} (${contract}): ${detail}`,
+      ),
+    };
     const pieces: IAutoMovieHumanF1.IPiece[] = [];
-    for (const globe of AutoMovieHumanF1EyeConstruction.globes(placed)) {
-      if (!admitted.includes(globe.name.replace("eye.globe", "eye.pocket")))
-        continue;
-      const eye: IAutoMovieConstructionRealization.IRealization =
-        AutoMovieCoreConstruction.realize(
-          {
-            name: globe.name,
-            root: { type: "source", name: globe.name, source: globe.name },
-          },
-          { chord, sources: new Map([[globe.name, globe]]) },
-        );
-      pieces.push({
-        name: globe.name,
-        positions: Array.from(eye.mesh.positions),
-        indices: Array.from(eye.mesh.indices),
-        diagnostics: eye.diagnostics.map(
-          ({ node, contract, detail }): string => `${node} (${contract}): ${detail}`,
-        ),
+    if (admitted.includes("eye.pocket")) pieces.push(piece);
+    if (admitted.includes("eye.pocket.mirror"))
+      pieces.push(reflectHumanMeshPiece(piece, "eye.globe.mirror"));
+    if (profile !== undefined) {
+      for (const emitted of pieces)
+        profile.pieces.push({
+          owner: emitted.name,
+          vertices: emitted.positions.length / 3,
+          triangles: emitted.indices.length / 3,
+        });
+      if (admitted.includes("eye.pocket.mirror")) profile.eyeGlobesReflected += 1;
+      profile.stages.push({
+        stage: "eyePieces",
+        milliseconds: performance.now() - start,
       });
     }
     return pieces;

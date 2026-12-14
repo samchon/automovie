@@ -10,6 +10,8 @@ import { describe, test } from "vitest";
 
 import { AutoMovieHumanConicLoft } from "../../../generation/AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection } from "../../../generation/AutoMovieHumanConicSection";
+import { humanConicLoftPartReflect } from "../../conic/conic-loft/humanConicLoftPartReflect";
+import { assertViewPartsEqual } from "../../test/geometry/assertViewPartsEqual";
 import type { IHumanThighSeparationParams } from "./IHumanThighSeparationParams";
 import { humanSmoothPositiveJet } from "./humanSmoothPositiveJet";
 import { separateHumanThighSections } from "./separateHumanThighSections";
@@ -118,6 +120,29 @@ describe("humanSmoothPositiveJet", () => {
 });
 
 describe("separateHumanThighSections", () => {
+  test("the reflected positive part reproduces the twin's own build bit for bit", () => {
+    const [left, right]: [IAutoMovieViewPart, IAutoMovieViewPart] =
+      makeSyntheticLegPair(100, 50, 30);
+    // These circular-section tubes carry no split pieces, caps or turn
+    // spacing: nothing in their build breaks reflection covariance, so the
+    // cheap reflection of the positive side equals the twin's full build
+    // exactly. A separated pair built from the reflection is therefore the
+    // pair built from the twin.
+    assertViewPartsEqual(
+      humanConicLoftPartReflect(left, "synthetic.leg.mirror"),
+      right,
+    );
+    const [outLeft, outRight]: [IAutoMovieViewPart, IAutoMovieViewPart] =
+      separateHumanThighSections(
+        humanConicLoftPartReflect(left, "synthetic.leg.mirror"),
+        right,
+        400,
+        PARAMS,
+      );
+    assert.strictEqual(outLeft.name, "synthetic.leg.mirror");
+    assert.strictEqual(outRight, right);
+  });
+
   test("leaves already-clear opposing tubes untouched", () => {
     const [left, right]: [IAutoMovieViewPart, IAutoMovieViewPart] =
       makeSyntheticLegPair(100, 50, 30);
