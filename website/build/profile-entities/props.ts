@@ -63,13 +63,22 @@ function goals() {
 /** Include each reader's real simulation or launch in its preparation cost. */
 export const propFixtures: Record<string, ProfileEntityFactory> = {
   "AutoMovieMotionArcheryFlight.solveAim": () => {
+    const start: IAutoMovieVector3 = { x: 0, y: 1.5, z: 0 };
     const solved = admitted(AutoMovieMotionArcheryFlight.solveAim({
-      origin: { x: 0, y: 1.5, z: 0 },
+      origin: start,
       target: { x: 0, y: 1.5, z: 25 },
       speed: 55,
       carrierVelocity: { x: 0, y: 0, z: 4.5 },
     }));
-    return { duration: solved.time, read: () => solved };
+    const flight = admitted(AutoMovieMotionArcheryFlight.prepareTrajectory({
+      origin: start,
+      velocity: solved.velocity,
+      start: 0,
+      duration: solved.time,
+      length: 0.78,
+      floor: 0,
+    }));
+    return { duration: solved.time, read: (t: number) => ({ solved, arrow: flight.at(t).transform }) };
   },
   "AutoMovieMotionArcheryFlight.prepareTrajectory": () => {
     const flight = admitted(AutoMovieMotionArcheryFlight.prepareTrajectory({

@@ -25,7 +25,7 @@ test("a motion worker reports a take and the summary rejects slow, missing or du
     "--case",
     "entity:AutoMovieMotionFrog.hop",
     "--case",
-    "scene:chariot",
+    "scene:chariot:0",
   ], { encoding: "utf8" });
   const rows: IProfileRow[] = output.trim().split(/\r?\n/).map((line: string): IProfileRow => JSON.parse(line));
   assert.equal(rows.length, 7);
@@ -44,7 +44,10 @@ test("a motion worker reports a take and the summary rejects slow, missing or du
   assert.ok(fixture.compositionDigest);
   assert.notEqual(trial.compositionDigest, fixture.compositionDigest);
   assert.ok(trial.timing, trial.reason);
-  assert.equal(rows.find((item: IProfileRow): boolean => item.status === "missing")?.gap, "planned-scene");
+  const chariot: IProfileRow = rows.find((item: IProfileRow): boolean => item.id === "scene:chariot:0")!;
+  assert.ok(chariot.timing, chariot.reason);
+  assert.ok(chariot.timing.frames > 1);
+  assert.ok(chariot.status === "measured" || chariot.status === "slow");
   const entities: IProfileRow[] = rows.filter((item) => item.id.startsWith("entity:"));
   assert.equal(entities.length, 2);
   for (const law of entities) {

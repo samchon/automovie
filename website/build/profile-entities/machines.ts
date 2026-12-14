@@ -245,7 +245,10 @@ function wallBreakStudy(): IProfileEntityPlan {
     end: 6.0,
     friction: 0.55,
   }));
-  return { duration: broken.end, read: (t: number) => broken.at(t) };
+  return {
+    duration: broken.end,
+    read: (t: number) => ({ wall: wall.pose(t).root, stone: shot.stone.pose(t).root, shards: broken.at(t) }),
+  };
 }
 
 /** Independent drives on authored fixture, machine and vehicle rigs. */
