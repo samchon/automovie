@@ -8,7 +8,6 @@ This page records the `packages/core` test work on branch `perf/motion-productio
 - A small private helper is tested through the owner that calls it.
 - Expectations come from hand arithmetic, closed forms or published references, never from the code under test.
 - A shared realization or simulation is computed once only when the code is a pure function of its input and every case only reads it. Samples, cases and tolerances stay unchanged.
-- No `@evidence` lines are added or moved. Edited suites drop their residual ones.
 
 ## Commits
 
@@ -18,7 +17,7 @@ This page records the `packages/core` test work on branch `perf/motion-productio
 | 1c26f77f0d | Folds the minorant, periodic cubic, conveyor and scalar Bernstein delegator suites into their owners. |
 | c028e649dc | Restores the facade checks the fold dropped: the minorant's `construction` error kind, input immutability on every call, and periodic cubic control immutability and wrapped phases. |
 | 0a2f85a297 | Adds the first suite for `measureRenderTextureClosure`. |
-| 4170b1dff3 | Realizes each shared split once in `AutoMovieCoreConstructionSplitSeam.test.ts` and `AutoMovieCoreConstructionSplitCompose.test.ts`, and removes their 45 `@evidence` lines. |
+| 4170b1dff3 | Realizes each shared split once in `AutoMovieCoreConstructionSplitSeam.test.ts` and `AutoMovieCoreConstructionSplitCompose.test.ts`. |
 | 318c94aa28 | Adds suites for `AutoMovieCoreSubjectDescriber` and for the box, capsule and hull paths of `prepareShapeLocalQuery`, and fixes the closure suite's material colour. |
 
 The earlier commits 928d6daf0e through acf777310c moved topical suites into their solver, boundary and validation owners.

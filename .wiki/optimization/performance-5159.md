@@ -1,6 +1,6 @@
 # Motion, tests and human skin in PR #5159
 
-[PR #5159](https://github.com/samchon/automovie/pull/5159) combines the motion and test changes with [PR #5160](https://github.com/samchon/automovie/pull/5160) on `perf/motion-production`. The first combined head was `546d5aa0c1`. Its [motion profile](https://github.com/samchon/automovie/actions/runs/49350451597) and [test run](https://github.com/samchon/automovie/actions/runs/49350451626) were still running at the December 15, 2026 02:45 KST checkpoint. The results below predate that merge.
+[PR #5159](https://github.com/samchon/automovie/pull/5159) combines the motion and test changes with [PR #5160](https://github.com/samchon/automovie/pull/5160) on `perf/motion-production`. The first combined head was `546d5aa0c1`. The [combined motion profile](motion-5132.md) and [test run](https://github.com/samchon/automovie/actions/runs/49350451626) failed on that head. The tables below cover earlier revisions.
 
 ## Motion results
 
@@ -35,18 +35,22 @@ The difference was 132 seconds. The second run predates the folded delegator sui
 
 The [test program type check](https://github.com/samchon/automovie/actions/runs/49350455570) failed on `546d5aa0c1` at line 19 of `measureRenderTextureClosure.test.ts`. The [core test changes](core-tests.md) in `318c94aa28` supply the missing `a` and `hex` fields. A later run must verify the correction.
 
+See the [runner, host and human test coverage](remaining-tests.md) for isolation checks, geometry cases and the limits of earlier local runs.
+
 ## Skin preparation and rendering
 
 The merge through `1cc650835d` brought in the [human campaign](https://github.com/samchon/automovie/issues/5152). The [handover](https://github.com/samchon/automovie/pull/5160#issuecomment-7705096619) links the plans for [geometry and GPU morphs](https://github.com/samchon/automovie/pull/5160#issuecomment-7706298717) and [parallel preparation and editing](https://github.com/samchon/automovie/pull/5160#issuecomment-7706299667). The following targets still require measurements on the integrated implementation.
 
 The [construction and fixed master topology](human-5146-construction-lod.md) in `7e3e40f277` and `092446e2ff` target 40,000 to 80,000 vertices. The [archive and CLI cache](human-archive.md) use this preset through `4c17cfa08c`. Check the worker host in `4709b6fce6` together with the restoration, cache identity and failure handling changes in `4b392d8087`. Verify the version 51 digest pins before timing cache hits.
 
+Use the [texture allocation and readback calculations](render-sparse-morph-and-readback.md) to compare the inventory with [live rendering and edits](sparse-morphs.md) in `21a44f6dbd`.
+
 | Work | Acceptance measurement |
 | --- | --- |
 | [Geometry](https://github.com/samchon/automovie/issues/5146), [parallel preparation](https://github.com/samchon/automovie/issues/5150) and [hot loops](https://github.com/samchon/automovie/issues/5151) | Cold preparation at most 25 s. Compare one worker and multiple workers bit for bit. |
 | [Cache](https://github.com/samchon/automovie/issues/5147) and [archive](https://github.com/samchon/automovie/issues/5148) | Warm preparation at most 2 s and archive at most 15 MiB. Verify the format version and digest after encoding changes. |
 | [Sparse GPU morphs](https://github.com/samchon/automovie/issues/5149) | At most 15 MiB of morph memory and at most 0.000001 m of GPU versus CPU position error. |
-| [Parametric edits](https://github.com/samchon/automovie/issues/5154) | At most 16.6 ms per edit at 60 fps. Verify the fixed master across parameter changes. |
+| [Parametric edits](https://github.com/samchon/automovie/issues/5154) | At most 16.6 ms per edit at 60 fps. Verify the [fixed master and skeleton](human-5154-parameters.md) across parameter changes. |
 
 After motion and unit work passes verification, capture each F1 set separately and compare `body-closeups`, `combined-matrix`, `expression-matrix` and `mouth-matrix` at 960 × 960 against a baseline captured in a clean clone of `origin/master`. Any visual regression remains open.
 
