@@ -26,13 +26,15 @@ export function prepareHumanTrunkLeanedPose(
   const tips: boolean = props.share === "ankles";
   const about: ReturnType<typeof prepareHumanTrunkPoseAbout> =
     prepareHumanTrunkPoseAbout();
-  const settle: ReturnType<typeof prepareHumanTrunkPoseSettle> =
-    prepareHumanTrunkPoseSettle(body);
   const shared: (
     posture: IAutoMovieMotionHumanPosture,
     forward: number,
     side: number,
   ) => IAutoMovieMotionHumanPosture = prepareHumanTrunkSharedLean(body, props);
+  const settle: ReturnType<typeof prepareHumanTrunkPoseSettle> | undefined =
+    tips || (props.share === "spine" && shift === 0)
+      ? undefined
+      : prepareHumanTrunkPoseSettle(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
     azimuth: number,
@@ -41,17 +43,14 @@ export function prepareHumanTrunkLeanedPose(
     if (weight === 0) return posture;
     const forward: number = angle * weight * Math.cos(azimuth);
     const side: number = angle * weight * Math.sin(azimuth);
+    if (tips) return about(posture, pivot, { pitch: forward, roll: -side });
+    const leaned: IAutoMovieMotionHumanPosture = shared(posture, forward, side);
+    if (settle === undefined) return leaned;
     const travel: number = shift * weight;
-    return tips
-      ? about(posture, pivot, { pitch: forward, roll: -side })
-      : settle(
-          shared(posture, forward, side),
-          {
-            x: travel * Math.sin(azimuth),
-            y: 0,
-            z: travel * Math.cos(azimuth),
-          },
-          undefined,
-        );
+    return settle(leaned, {
+      x: travel * Math.sin(azimuth),
+      y: 0,
+      z: travel * Math.cos(azimuth),
+    });
   };
 }

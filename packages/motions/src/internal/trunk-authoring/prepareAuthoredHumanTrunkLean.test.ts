@@ -95,6 +95,15 @@ describe("prepareAuthoredHumanTrunkLean", async () => {
     assert.deepEqual([...seconds].reverse().map(ordered).reverse(), forward);
   });
 
+  test("leaves the walking base's leg tracks to place its steps during a spinal bend", () => {
+    const bend: IAutoMovieMotionHumanPreparedPart = requireMotionValue(
+      part({ toward: heading(0), angle: 8, share: "spine" }),
+    );
+    assert.ok(bend.tracks.some((track) => track.type === "joint" && track.bone === "spine"));
+    assert.ok(bend.tracks.every((track) => track.type === "joint"));
+    assert.equal(bend.contacts.length, 0);
+  });
+
   test("carries the hips' floor point along the lean by its shift", () => {
     const shifted = lean({ toward: heading(0), angle: 4, share: "hips", shift: 0.05 })(contact);
     assert.ok(nclose(hips(shifted).z - hips(entry).z, 0.05) && nclose(hips(shifted).x - hips(entry).x, 0));

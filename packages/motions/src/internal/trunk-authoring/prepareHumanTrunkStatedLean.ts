@@ -11,6 +11,7 @@ import { prepareReadHumanStanceObservation } from "../foot-support/prepareReadHu
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
+import { prepareHumanTrunkChange } from "../prepared-tracks/prepareHumanTrunkChange";
 import type { IAuthoredHumanTrunkDirection } from "./IAuthoredHumanTrunkDirection";
 import type { IAuthoredHumanTrunkLean } from "./IAuthoredHumanTrunkLean";
 import { admitHumanTrunkLean } from "./admitHumanTrunkLean";
@@ -96,11 +97,12 @@ export function prepareHumanTrunkStatedLean(
       changed: leaned(beneath, (angle.value * Math.PI) / 180, weight(key.time)),
     });
   }
-  const value: IAutoMovieMotionHumanPreparedTrack[] = prepareHumanChange(
-    context,
-    keys,
-    influence.start,
-    influence.end,
-  );
+  // An unshifted spinal bend leaves both hips where the base placed them.
+  // Copying its two endpoint ankles as planted tracks would overwrite the
+  // base's intervening footsteps.
+  const value: IAutoMovieMotionHumanPreparedTrack[] =
+    props.share === "spine" && props.shift === 0
+      ? prepareHumanTrunkChange(keys, influence.start, influence.end)
+      : prepareHumanChange(context, keys, influence.start, influence.end);
   return withContactWarnings({ success: true, value }, { warnings });
 }
