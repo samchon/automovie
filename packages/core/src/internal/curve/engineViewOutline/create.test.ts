@@ -83,6 +83,19 @@ describe("create", () => {
     assert.ok(!result.success && result.errors[0]?.contract === "pole parameter");
   });
 
+  test("admits knots within the tolerance of the declared range and pole and refuses beyond it", () => {
+    const knots = (values: readonly number[]) =>
+      [0, 1, 2].map((i: number) => ({ site: `source.${i}`, station: i, value: values[i]! }));
+    const range = { minimum: 0, maximum: 100 };
+    assert.ok(create({ knots: knots([0, 50, 100.1]), range }).success, "range 100.1");
+    const over = create({ knots: knots([0, 50, 101]), range });
+    assert.ok(!over.success && over.errors.some((e) => e.contract === "outline" && e.reason.includes("outside its declared range")));
+    const pole = create({ knots: knots([5, 10, -3.552713678800501e-15]) }, { top: 2 });
+    assert.ok(pole.success, "pole -3.55e-15");
+    const off = create({ knots: knots([5, 10, 0.5]) }, { top: 2 });
+    assert.ok(!off.success && off.errors.some((e) => e.contract === "pole knot" && e.reason.includes("is not 0 at the pole station")));
+  });
+
   test("builds a Hermite curve only when a jet or range is declared", () => {
     const result = create({
       knots: [
