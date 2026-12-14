@@ -19,6 +19,23 @@ import {
 } from "../internal/test/engine/construction/ConstructionSplitCompose";
 
 describe("AutoMovieCoreConstructionSplitCompose", (): void => {
+  let composedSplit: IAutoMovieConstructionRealization.IRealization | undefined;
+  let plainSplit: IAutoMovieConstructionRealization.IRealization | undefined;
+
+  /**
+   * The composed split at the fixture's lean, and the same tree without
+   * `compose` on the roomier host. Realization is a pure function of the tree
+   * and the cases below only read them, so each is realized once for all.
+   */
+  function composedAtLean(): IAutoMovieConstructionRealization.IRealization {
+    return (composedSplit ??= C.realize(C.split({ lean: C.LEAN })));
+  }
+  function plainAtLean(): IAutoMovieConstructionRealization.IRealization {
+    return (plainSplit ??= C.realize(
+      C.split({ lean: C.LEAN, compose: null, host: C.roomy() }),
+    ));
+  }
+
   /**
    * A child's declared `cut` lands its band on the skin's curve in that surface
    * instead of on a station ring.
@@ -37,10 +54,6 @@ describe("AutoMovieCoreConstructionSplitCompose", (): void => {
    *    1e-7 mm at columns and between them.
    * 2. The station rail of the same tree without the cut stands more than 2 mm off
    *    the plane.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the sloped cut rail, its owning chart and the uncut station contrast.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes the same split tree with and without the declared cut and samples the resulting band edge on and between its columns.
-   * @evidence contracts/development/testing.md#independent-expectations The written frame point and normal fix a plane independently of mesh output. Every cut-edge point must lie on its plane while the corresponding station rail misses by more than 2 mm.
    */
   test("a child's declared `cut` lands its band on the skin's curve in that surface instead of on a station ring", (): void => {
     const declared: IAutoMovieConstructionSplit.ICut = {
@@ -50,9 +63,7 @@ describe("AutoMovieCoreConstructionSplitCompose", (): void => {
     const cut = C.realize(
       C.split({ lean: C.LEAN, compose: null, host: C.roomy(), cut: declared }),
     );
-    const plain = C.realize(
-      C.split({ lean: C.LEAN, compose: null, host: C.roomy() }),
-    );
+    const plain = plainAtLean();
     function away(p: readonly number[]): number {
       return (
         Math.abs(C.dot([0.3, 0, -1], [p[0]!, p[1]!, p[2]! + 36])) /
@@ -93,22 +104,14 @@ describe("AutoMovieCoreConstructionSplitCompose", (): void => {
    *    (9 - x*) / tan(b / 2). Without `compose` the seam is the chord in the end
    *    plane: depth 0, more than 1 mm inside the cylinder, ruled more than 0.1
    *    off the normal.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names computed forks, bisector planes and cylinder valleys with an authored-phase control.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes composed and ordinary versions of the three-child split, then measures fork positions, seam directions and depth.
-   * @evidence contracts/development/testing.md#independent-expectations Intersecting the two radius-9 cylinders yields the stated x* and y coordinates. Half the lean sets the bisector normal, and the child's radius sets valley reach.
    */
   test("a split whose end is composed of its children takes its forks and its seams' planes and valleys from the children's own skins", (): void => {
     const b: number = C.LEAN;
     const c2: number = Math.cos(b / 2);
     const s2: number = Math.sin(b / 2);
     const apex: number = (9 - C.fork(b)) / Math.tan(b / 2);
-    const real: IAutoMovieConstructionRealization.IRealization = C.realize(
-      C.split({ lean: b }),
-    );
-    const plain: IAutoMovieConstructionRealization.IRealization = C.realize(
-      C.split({ lean: b, compose: null, host: C.roomy() }),
-    );
+    const real: IAutoMovieConstructionRealization.IRealization = composedAtLean();
+    const plain: IAutoMovieConstructionRealization.IRealization = plainAtLean();
     assert.equal(plain.diagnostics.length, 0, "plain diagnostics");
     assert.equal(real.diagnostics.length, 0, "composed diagnostics");
     const names: string = real.body.faces
@@ -187,10 +190,6 @@ describe("AutoMovieCoreConstructionSplitCompose", (): void => {
    *    the new x* within 1e-6 mm.
    * 2. A profile with no knots under `compose` is admitted; one with a knot, and one
    *    with a heading, are refused naming the conflict.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names frame-dependent relocation and admissible empty profile versus conflicting controls.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes the changed lean and plane, then submits empty, knotted and headed profiles to the same composed split.
-   * @evidence contracts/development/testing.md#independent-expectations Using b = 0.45 in the crossing formula fixes the moved fork. Authored knots and heading conflict with planes determined from the child frames.
    */
   test("a composed split is a function of the children's frames, and its profile carries the ribbons only", (): void => {
     const wide = C.realize(
@@ -252,10 +251,6 @@ describe("AutoMovieCoreConstructionSplitCompose", (): void => {
    *    so the inner seam plane is that line's plane through `f.0`'s axis and the
    *    inner forks stand where it meets `f.0`'s end ring: on the axis in the
    *    first section axis and 9 mm either side along the second, within 1e-6 mm.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names both split levels, outer fork invariance and the inner frame check.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes a split whose child hosts another split and checks lists of bands and the generated fork positions in each owner frame.
-   * @evidence contracts/development/testing.md#independent-expectations Symmetric outer children cross at x = 0. The inner mirrored pair crosses on U = 0, which intersects its host's radius-9 ring at ±9 on the second axis.
    */
   test("a composed split whose host is a composed split's child, as a palm that parts from a wrist and is itself parted into fingers", (): void => {
     const b: number = C.LEAN;
@@ -367,10 +362,6 @@ describe("AutoMovieCoreConstructionSplitCompose", (): void => {
    *    0.9 of its depth (9 - 7.5 cos b) / sin b; `band.f.0`'s end edge lies on
    *    the zero set of the smooth minimum of its end plane and seam plane
    *    distances within 1e-7 mm.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names two-child forks, seam plane, cylinder-fit and smooth-distance end-edge checks.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes a two-child composed end and evaluates its band seam and rail against the stated geometric constraints.
-   * @evidence contracts/development/testing.md#independent-expectations Mirror symmetry fixes both forks and the seam in x = 0. The cylinder equation supplies expected valley depth and the authored plane distances define the rail zero set.
    */
   test("a composed split in two", (): void => {
     const b: number = C.LEAN;
@@ -446,14 +437,10 @@ describe("AutoMovieCoreConstructionSplitCompose", (): void => {
    *    more than 1 mm.
    * 2. Without `round`, `band.f.1`'s end edge lies on the zero set of the plain
    *    minimum of its three plane distances within 1e-7 mm.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names rounded and unrounded plane intersections, between-column samples and an ordinary-station negative control.
-   * @evidence contracts/development/testing.md#behavioral-verification Evaluates the realized children's rails through sampled section points and compares the plane-distance minimum with and without rounding.
-   * @evidence contracts/development/testing.md#independent-expectations The radius-9 cylinder and its declared planes determine the surface and cutting rules. Removing rounding switches the zero set from the smooth minimum to the plain minimum.
    */
   test("a composed split's rails are the children's skins cut by the moved planes", (): void => {
     const b: number = C.LEAN;
-    const real = C.realize(C.split({ lean: b }));
+    const real = composedAtLean();
     let middle: number = 0;
     let outer: number = 0;
     let radius: number = 0;
@@ -469,7 +456,7 @@ describe("AutoMovieCoreConstructionSplitCompose", (): void => {
     assert.ok(middle <= 1e-7, "middle rail");
     assert.ok(outer <= 1e-7, "outer rail");
     assert.ok(radius <= 1e-7, "rail on the cylinder");
-    const plain = C.realize(C.split({ lean: b, compose: null, host: C.roomy() }));
+    const plain = plainAtLean();
     assert.ok(Math.max(
         ...C.clocks().map((c: number): number =>
           Math.abs(C.residual(1, b, C.end(plain, "band.f.1", c))),
@@ -510,10 +497,6 @@ describe("AutoMovieCoreConstructionSplitCompose", (): void => {
    * 3. Children that do not lean, so their skins never part: `never enters`.
    * 4. A host whose ring, of half extents 34 and 16 mm, stands farther from the
    *    composed outline than the rail: `from the composed outline`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names independent crossing, plane, leaning and host-reach failure cases and host preservation.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes each altered fixture and reads the resulting named diagnostic and retained host.
-   * @evidence contracts/development/testing.md#independent-expectations The separated children cannot intersect at radius 9, nonleaning parallel skins cannot enter the needed valley, and the widened host exceeds the prescribed rail's reach.
    */
   test("a composed split refuses a premise it cannot meet with one named diagnostic that leaves the host alone", (): void => {
     function refused(o: C.IOptions, word: string, why: string): void {
@@ -561,10 +544,6 @@ describe("AutoMovieCoreConstructionSplitCompose", (): void => {
    * 2. An authored curved seam without `compose` (one knot 6 mm deep, 12 mm along
    *    the chord, on the roomier host) leaves the two bands' own interpolations
    *    apart by more than 1e-7 mm there.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names shared positions, reversed derivatives and comparison with independently interpolated authored seams.
-   * @evidence contracts/development/testing.md#behavioral-verification Samples both neighbouring composed bands at mid-column clocks, then repeats for an ordinary authored curved seam.
-   * @evidence contracts/development/testing.md#independent-expectations A single shared seam traces identical points from both bands and reverses the derivative under opposite traversal. The non-composed fixture supplies a distinct independent interpolation.
    */
   test("one seam of a composed split is shared by its two bands at every clock", (): void => {
     const n: number = C.COLUMNS;
@@ -603,7 +582,7 @@ describe("AutoMovieCoreConstructionSplitCompose", (): void => {
       }
       return out;
     }
-    const shared = apart(C.realize(C.split({ lean: C.LEAN })));
+    const shared = apart(composedAtLean());
     assert.ok(shared.point <= 1e-9, "shared seam points");
     assert.ok(shared.tangent <= 1e-9, "shared seam tangents");
     const authored: IAutoMovieConstructionRealization.IRealization = C.realize(
@@ -631,10 +610,6 @@ describe("AutoMovieCoreConstructionSplitCompose", (): void => {
    * 1. Every edge of the skin is used by exactly two triangles, except the edges on
    *    the four free ends (the host's bottom at z = 0.06 m and each child's far
    *    end 60 mm along its axis from the end plane), and by none in more.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the 32-column skin, expected free ends and required edge incidence.
-   * @evidence contracts/development/testing.md#behavioral-verification Builds the actual composed skin and counts triangle incidences for each edge in relation to its free ends.
-   * @evidence contracts/development/testing.md#independent-expectations A watertight interior edge needs exactly two incident triangles. Only the four authored free ends permit an unmatched edge.
    */
   test("the composed split's skin is watertight", (): void => {
     const real = C.realize({ ...C.split({ lean: C.LEAN }), count: 32 }, true);

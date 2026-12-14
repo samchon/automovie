@@ -18,6 +18,16 @@ import {
 } from "../internal/test/engine/construction/ConstructionSplitSeam";
 
 describe("AutoMovieCoreConstructionSplitSeam.create", (): void => {
+  let profiledSplit: IAutoMovieConstructionRealization.IRealization | undefined;
+
+  /**
+   * The profiled split without its skin. Realization is a pure function of the
+   * tree and the cases below only read it, so it is realized once for all.
+   */
+  function profiled(): IAutoMovieConstructionRealization.IRealization {
+    return (profiledSplit ??= S.realize(S.split(S.profile())));
+  }
+
   /**
    * A split with a curved seam realizes its two bands along the seam and the
    * host's arcs.
@@ -39,17 +49,11 @@ describe("AutoMovieCoreConstructionSplitSeam.create", (): void => {
    *    <= 29 the cross direction is (0, 1, 0) for band a and (0, -1, 0) for band
    *    b within 1e-9 and the second derivative vanishes.
    * 4. Band a's chord column k is band b's 48 - k in the start cycles.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names host arc jets, seam-plane rulings, reversed band correspondence and face population.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes a curved-seam split and reads both band jets and start cycles against its host and seam curves.
-   * @evidence contracts/development/testing.md#independent-expectations The authored host circle determines arc points. Straight cross-seam rulings have opposite y directions and zero second derivatives, and the reversed seam column is 48−k.
    */
   test("a split with a curved seam realizes its two bands along the seam and the host's arcs", (): void => {
     const n: number = S.COLUMNS;
     const m: number = n / 2;
-    const real: IAutoMovieConstructionRealization.IRealization = S.realize(
-      S.split(S.profile()),
-    );
+    const real: IAutoMovieConstructionRealization.IRealization = profiled();
     assert.equal(real.diagnostics.length, 0, "diagnostics");
     const names: string = real.body.faces
       .map((f: { chain: string }): string => f.chain)
@@ -148,15 +152,9 @@ describe("AutoMovieCoreConstructionSplitSeam.create", (): void => {
    * 2. It passes through every knot (nearest of 401 shares refined by 60
    *    golden-section steps, within 1e-6 mm), and every point lies in y = 0
    *    within 1e-9 mm.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names endpoint positions and tangents, authored knot reach and the common seam plane.
-   * @evidence contracts/development/testing.md#behavioral-verification Creates the actual seam from a realized host and samples positions, endpoint directions and nearest profile knots.
-   * @evidence contracts/development/testing.md#independent-expectations The known ring gives A and B. Differentiating its radius law gives the outward station direction. The listed knots and y = 0 constrain the entire seam.
    */
   test("`AutoMovieCoreConstructionSplitSeam.create` builds a curved seam on a realized host that leaves both forks along the host's own surface", (): void => {
-    const real: IAutoMovieConstructionRealization.IRealization = S.realize(
-      S.split(S.profile()),
-    );
+    const real: IAutoMovieConstructionRealization.IRealization = profiled();
     const trunk: IAutoMovieSolidSurface = ConstructionRead.surface(real, "trunk");
     const made: ReturnType<typeof AutoMovieCoreConstructionSplitSeam.create> =
       AutoMovieCoreConstructionSplitSeam.create({
@@ -229,16 +227,10 @@ describe("AutoMovieCoreConstructionSplitSeam.create", (): void => {
    *    most half a degree).
    * 2. Without a profile (the straight chord) the same reading at column 0 exceeds
    *    20 degrees.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the diagonal fork departure, G1 agreement and the straight-chord crease control.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes curved and straight seams, measuring the band's cross direction and normals on the same host fork.
-   * @evidence contracts/development/testing.md#independent-expectations The normalized sum of the host's outward station direction and band ruling fixes the diagonal. G1 requires matching surface normals within the independently stated angular sampling bound.
    */
   test("where a curved seam leaves a fork, each band meets the host G1", (): void => {
     const m: number = S.COLUMNS / 2;
-    const real: IAutoMovieConstructionRealization.IRealization = S.realize(
-      S.split(S.profile()),
-    );
+    const real: IAutoMovieConstructionRealization.IRealization = profiled();
     const trunk: IAutoMovieSolidSurface = ConstructionRead.surface(real, "trunk");
     const band: IAutoMovieSolidSurface = ConstructionRead.surface(real, "band.a");
     const corners: [number, number][] = [
@@ -272,10 +264,6 @@ describe("AutoMovieCoreConstructionSplitSeam.create", (): void => {
    * 2. Two knots at the same place are refused by admission naming "knot".
    * 3. A last knot at 0.05 m, beyond the 0.0463 m chord, leaves one diagnostic on
    *    the split naming the seam and no band.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names invalid corner, duplicate knot and local rejection of an out-of-span profile.
-   * @evidence contracts/development/testing.md#behavioral-verification Runs each malformed profile separately, observing admission exceptions or the retained realization diagnostic and band population.
-   * @evidence contracts/development/testing.md#independent-expectations The corner must stay below its upper angle. Coincident knots violate strict order. A 50 mm last knot cannot fit inside the authored 46.3 mm chord.
    */
   test("a curved-seam split refuses a profile it cannot realize", (): void => {
     const bad: [IAutoMovieConstructionSplit.IProfile, string][] = [
@@ -334,10 +322,6 @@ describe("AutoMovieCoreConstructionSplitSeam.create", (): void => {
    * 2. The seam passes within 0.01 mm of (R, 0, -34) mm on 4001 shares (their
    *    spacing is 0.015 mm), and over its first 3 mm of length runs less than 1
    *    mm along the chord while it stands more than 2.5 mm out.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names length-based correspondence, the non-star-shaped start and measured runout.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes the length-matched fixture and samples the seam densely around the authored out-of-fork knot.
-   * @evidence contracts/development/testing.md#independent-expectations The first knot is 4 mm along the host from A and zero along the chord. The initial path therefore advances outward much more than it advances across the chord.
    */
   test("a seam that runs out along the host before it turns across the end realizes when its children are matched by length", (): void => {
     const knots: IAutoMovieConstructionSplit.IProfileKnot[] = [
@@ -394,10 +378,6 @@ describe("AutoMovieCoreConstructionSplitSeam.create", (): void => {
    *
    * 1. Every edge of the skin is used by exactly two triangles except the edges on
    *    the free ends (z = 0.06 and z = -0.11 m), and none by more.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the closed curved-seam interior and two specified free-end planes.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes the profiled split at the stated chord and counts incidences on its emitted triangle edges.
-   * @evidence contracts/development/testing.md#independent-expectations Each interior edge of the watertight surface must have exactly two uses. The specified free-end planes explain the permitted boundary edges.
    */
   test("the curved-seam split's skin is watertight", (): void => {
     const real = S.realize(S.split(S.profile()), true);
