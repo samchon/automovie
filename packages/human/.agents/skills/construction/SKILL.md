@@ -27,7 +27,7 @@ Place joint centres from the person's inputs in the parent's anatomical frame. D
 
 ## Body and surface architecture
 
-Use one parameterized body definition across the supported population. `human` authors anatomical nodes, relative frames and surface rules; `interface` declares the contracts; `engine` realizes chains, connections and skin. Add any missing shared geometric operator in `engine` with independent unit tests.
+Use one parameterized body definition across the supported population. `human` authors anatomical nodes, relative frames and surface rules; `interface` declares the contracts; `core` realizes chains, connections and skin. Add any missing shared geometric operator in `core` with independent unit tests.
 
 Use conic families for star-shaped lofted regions so landmarks and girths scale without spline oscillation. Use ports, merges, splits, continuations, differences or trims where folds, branches or openings leave one star-shaped section. Organize curves under [composition before lofting](../../../../../.agents/skills/3d-modeling/crafting/lofting.md#composition-before-lofting).
 

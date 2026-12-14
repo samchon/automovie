@@ -18,7 +18,7 @@ At each audit, check these invariants on the actual diff, tests and captures:
   - Every added or changed formula expresses a coherent scientific, mathematical, anatomical or algorithmic model rather than ad-hoc specimen offsets.
   - Code comments record the basis (`Source`, `Derived`, `Own`, `ESTIMATE`) and flag immature single-specimen approximations. [Formula maturity](../research/SKILL.md#formula-maturity)
 - Geometry ownership and structure
-  - Defects at joins, seams and folds are fixed at the owning source curve, frame map or shared engine operator rather than masked in blend bands or downstream offsets.
+  - Defects at joins, seams and folds are fixed at the owning source curve, frame map or shared core operator rather than masked in blend bands or downstream offsets.
   - Connection edits remain isolated from wider regional parameterization under [changing a connection](../construction/SKILL.md#changing-a-connection), and no superseded trial path or dead fallback stays in scope.
 - Visual verification and neighbours
   - Open matched captures (`pnpm capture`) on the checked revision yourself and verify clay, curve-overlay and close views of every changed region and its unaffected neighbours. [Visual debugging and capture](../verification/SKILL.md#visual-debugging-and-capture)
