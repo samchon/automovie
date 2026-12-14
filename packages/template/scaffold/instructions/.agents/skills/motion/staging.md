@@ -20,7 +20,7 @@ Route a walk through a built set with `AutoMovieEngineBuiltRoute.plan` from `@au
 
 Use [composition](compose/composition.md#choosing-movement) for each person's actions and reactions. In a silent 3D motion-hint pass, back spoken beats with physical and facial acting instead of holding a bare stand, because silent frames carry cause and reaction through visible movement alone. Preserve authored pauses and anticipation.
 
-Open and sustain every active scene in a posture that fits the ongoing activity rather than an upright arms-at-sides neutral stand or an unlayered look. Enter active beats through a pre-roll cut-in, a ready or guarded stance or a living idle, and inspect every visible performer including secondary and background cast.
+Open and sustain every active scene in a posture that fits the ongoing activity, reserving an upright arms-at-sides stand or an unlayered look for beats where the screenplay calls for attention or formal stillness. When a beat calls for active engagement, enter through a pre-roll cut-in, a ready or guarded stance or a living idle, and inspect every visible performer including secondary and background cast.
 
 Give each person purposeful behavior, including off camera, while preserving authored stillness. In multi-actor scenes, carry every visible background actor or group across the scene's beats with spacing, focus, reaction and resolution rather than placing them once at scene opening, because background actors left at their opening mark stay frozen through active beats.
 
