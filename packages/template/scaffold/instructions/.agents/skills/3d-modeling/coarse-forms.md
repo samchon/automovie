@@ -16,9 +16,9 @@ Size the form from the subject's record.
 
 ## Primitives
 
-Use primitives or straight extrusions with only the sides needed at the scene's camera distance. A correctly sized low-poly piece from [Sources](sources.md) also works.
+Use primitives or straight extrusions with enough sides for the action and the camera distance. Follow the [segment budget](crafting/construction.md#segment-budget). A correctly sized low-poly piece from [Sources](sources.md) also works.
 
-For the motion pass, leave surface detail and unseen interiors out. Include detail in the finished representation when the chosen look, silhouette or acting surface needs it.
+For the motion pass, omit surface detail and unseen interiors only when interaction, support, collision and travel remain intact. Keep a concealed runner that guides a drawer. Include detail in the finished representation when the chosen look, silhouette or acting surface needs it.
 
 ## Outline check
 

@@ -14,7 +14,9 @@ Choose a representation for each part by the dimensions, motion and silhouette i
 
 Combine methods at shared connections. For a car door, dimension the opening, hinge axis and latch from the body frame. Loft the outer panel to the door rim and attach the trim in the door frame.
 
-Identify which geometry supplies mass, collision and contact sites. Count each part's mass once. With visual detail enabled, check that the hand still meets the handle and the panel and trim clear the body throughout the door's travel.
+Identify which geometry supplies mass, collision and contact sites. Count each part's mass once. Bind the trim to the moving door and check that the hand still meets the handle and the panel and trim clear the body throughout the door's travel.
+
+Compare placement bounds and support surfaces with detail off and on. Even a decorative mesh without mass can extend a desk's bounds. Check that objects still rest on the intended tabletop and that the desk fits its space.
 
 Build code CAD from dimensioned primitives with extrusion, revolution, sweeps and Boolean operations. Use installed operations or an established kernel for Booleans and offsets. Generate vertices and faces from dimensioned formulas, and draw the construction beside the result to trace defects to their inputs.
 
@@ -62,11 +64,11 @@ Let `d` be distance in meters, `θ` vertical field of view and `H` image height 
 
 ### Segment budget
 
-Give a curved section of radius `r` the fewest segments `n` whose chords stray from the arc by at most one pixel footprint. With that footprint `e = 1 / p` meters, `n = ceil(π / acos(1 - e / r))`. Hold the chords along a profile to the same tolerance `e`.
+For a circle of radius `r > 0`, use the smaller of one pixel footprint `1 / p` meters and any required contact or clearance tolerance as the positive chord error budget `e`. A full circle needs at least `n = ceil(π / (2 asin(sqrt(min(e / r, 0.5) / 2))))` equal segments. The cap keeps at least three sides even at a distance. Respect the builder's minimum and retain required contact points. For partial arcs, keep both endpoints and apply the same error budget to each chord.
 
 For example, with `H` 1080, `θ` 50 degrees and `r` 0.25 m, the budget is 17 segments at 5 m and 9 at 20 m.
 
-Apply this budget before measuring cost, and reduce further only when measurements justify it.
+Measure cost at this resolution. Preserve the error budget and functional constraints when simplifying.
 
 ## Evaluation
 
