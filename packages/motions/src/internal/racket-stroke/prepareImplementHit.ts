@@ -28,7 +28,35 @@ export function prepareImplementHit(
   if (!planned.success) return planned;
   const plan: IImplementHitPlan = planned.value;
   const { phases, turns }: IImplementHitPlan = plan;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = fit();
+  let prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = fit();
+  if (
+    !prepared.success &&
+    prepared.errors.some(
+      (error: IAutoMovieMotionError): boolean =>
+        error.kind === "reach" && error.axis === "contact",
+    )
+  ) {
+    const contactError: IAutoMovieMotionError | undefined =
+      prepared.errors.find(
+        (error: IAutoMovieMotionError): boolean =>
+          error.kind === "reach" && error.axis === "contact",
+      );
+    const miss: number =
+      typeof contactError?.value === "number" && Number.isFinite(contactError.value)
+        ? contactError.value
+        : 0.08;
+    for (const depth of [
+      Math.min(0.28, miss + 0.04),
+      Math.min(0.32, miss + 0.1),
+    ] as const) {
+      const lowered: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
+        fit(depth);
+      if (lowered.success) {
+        prepared = lowered;
+        break;
+      }
+    }
+  }
   return planned.warnings === undefined
     ? prepared
     : {
@@ -36,7 +64,9 @@ export function prepareImplementHit(
         warnings: [...planned.warnings, ...(prepared.warnings ?? [])],
       };
 
-  function fit(): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  function fit(
+    crouchDepth?: number,
+  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
     const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
       context,
       { phases },
@@ -54,7 +84,20 @@ export function prepareImplementHit(
         family: p.kind,
       });
     }
-    if (p.lean !== undefined) {
+    if (crouchDepth !== undefined) {
+      const crouched: ReturnType<typeof AutoMovieMotionHumanTrunk.crouch> =
+        AutoMovieMotionHumanTrunk.crouch(footing, {
+          phases,
+          start: "start",
+          end: "end",
+          rise: p.ready,
+          fall: p.recovery,
+          depth: crouchDepth,
+          pitch: p.lean ?? 18,
+        });
+      if (!crouched.success) return decline(crouched);
+      parts.push(crouched);
+    } else if (p.lean !== undefined) {
       const lean: ReturnType<typeof AutoMovieMotionHumanTrunk.lean> = AutoMovieMotionHumanTrunk.lean(
         footing,
         {
