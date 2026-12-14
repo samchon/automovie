@@ -1,0 +1,9 @@
+# Campaign #5135 progress record (`campaign/post-5016-convergence`)
+
+Tracks verified commits, tests and CI runs on `campaign/post-5016-convergence` (`#5135` umbrella and children `#5128` through `#5134`) opened after PR #5016 merged at `613b6b9219`. Opening CI baseline: `motion-profile` [49203782725](https://github.com/samchon/automovie/actions/runs/49203782725) on `a1d45d6ff0` (`731 / 1,077` completing, `measured = 683`, `refused = 337`, `timeout = 9`, `error = 0`, `missing = 0`, matched vs `6e5eef9ea8` 2.33× prep / 1.18× samp) and `test-run` [49195899971](https://github.com/samchon/automovie/actions/runs/49195899971) on `544f579587` (`12/14` packages 100% green, `motions` `7,439 / 7,451`, `gallery` `88 / 92`, 16 pre-existing failures across 8 files).
+
+## Landed commits on `campaign/post-5016-convergence`
+
+- `e216779eed` (`limbs`, `prepareHumanOpenPalmReturn.ts`): 9.5 mm `REFINEMENT` reserve and 7 cleared transit knots `[0.125..0.875]` against live `beneath(time)` posture (`AutoMovieMotionHumanReachClasp.test.ts` 1/1 PASS, 0 TS errors), unblocking `ben handshake#1` in `SCENES_EVERYDAY.test.ts`.
+- `8d60c23001` (`research`, [campaign-5135-specs.md](../oss/campaign-5135-specs.md)): primary-source biomechanics and OSS algorithm specs for `#5131` (`HIP_FLEXED_EXTERNAL_ROTATION` 58.9° mean vs 70–73° normative ceiling), `#5128` (deterministic 3-candidate analytic clearance-arc arm seed before RRT-Connect) and `#5129` (forearm swing-twist decomposition for vertical blade cuts and firearm recoil).
+- `186e06deb7` (`website`, `prepareGestureStrokeUpright.ts` and `SCENES_EVERYDAY.ts`): sets `palmOffset = sign * m.handBreadth * 0.75` on `palmsUp`/`shrug` and updates `ben` (`z: 2.23`) and `cal` (`(2.4, 0.4, yaw: 307)`), flipping `gallery/src/checks/SCENES_EVERYDAY.test.ts` 4/4 PASS at 12/24/48/96 Hz alongside `e216779eed` (`@automovie/gallery` now 92/92 = 100% green locally, raising green packages to 13/14).
