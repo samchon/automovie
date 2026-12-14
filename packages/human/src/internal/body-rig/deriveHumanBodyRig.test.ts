@@ -489,31 +489,51 @@ test("quadratic-logit share laws match the independent Newton fit at five repres
       },
     },
     {
-      family: "UpperChest+Chest (upper thorax)",
+      family: "UpperChest+Chest (upper anterior thorax)",
       segment: "upperChest",
       bone: "upperChest",
-      probe: [0.4, 0.25, 0.3],
+      probe: [-0.3, 0.25, 0.3],
       expected: {
-        upperChest: 0.299309,
-        chest: 0.002304,
-        leftPectoral: 0.677272,
+        upperChest: 0.245217,
+        chest: 0.006512,
+        leftPectoral: 0.635458,
         rightPectoral: 0,
-        leftLatissimus: 0.021114,
+        leftLatissimus: 0.05742,
         rightLatissimus: 0,
+        leftShoulder: 0.055393,
+        rightShoulder: 0,
       },
     },
     {
       family: "UpperChest+Chest (lower thorax via chest companion)",
       segment: "upperChest",
       bone: "chest",
-      probe: [-0.25, 0.05, 0.72],
+      probe: [-0.75, 0.05, 0.3],
       expected: {
-        upperChest: 0.033682,
-        chest: 0.966042,
+        upperChest: 0.160378,
+        chest: 0.831895,
         leftPectoral: 0,
         rightPectoral: 0,
-        leftLatissimus: 0.000276,
+        leftLatissimus: 0.004732,
         rightLatissimus: 0,
+        leftShoulder: 0.002995,
+        rightShoulder: 0,
+      },
+    },
+    {
+      family: "UpperChest+Chest (back-medial trapezius)",
+      segment: "upperChest",
+      bone: "upperChest",
+      probe: [0.15, -0.15, 0.35],
+      expected: {
+        upperChest: 0.553051,
+        chest: 0.0002,
+        leftPectoral: 0,
+        rightPectoral: 0,
+        leftLatissimus: 0.0134,
+        rightLatissimus: 0,
+        leftShoulder: 0.433349,
+        rightShoulder: 0,
       },
     },
     {
@@ -658,4 +678,86 @@ test("central hips law composes additively with thigh weights and preserves thig
   assert.ok(Math.abs(strain.radii[1]! - 0.05 / Math.PI) < 1e-12);
   assert.strictEqual(strain.radii[2], strain.radii[1]);
   assert.strictEqual(strain.radii[3], strain.radii[1]);
+});
+
+test("upper-chest inter-shoulder frame is invariant to spine subdivision and preserves shoulder strain radii", (): void => {
+  const { rig, body }: IBody = build(1);
+  const seg: IHumanBodySegment = body.segments.left.upperChest;
+  const leftArm: IAutoMovieResolvedBone = AutoMovieEngineKinematics.prepareResolvePose(
+    rig.skeleton,
+    rig.jointAxes,
+    rig.restFrames,
+  )({ skeleton: rig.skeleton.id, root: null, joints: [] }).find(
+    (bone: IAutoMovieResolvedBone): boolean => bone.bone === "leftUpperArm",
+  )!;
+  const rightArm: IAutoMovieResolvedBone = AutoMovieEngineKinematics.prepareResolvePose(
+    rig.skeleton,
+    rig.jointAxes,
+    rig.restFrames,
+  )({ skeleton: rig.skeleton.id, root: null, joints: [] }).find(
+    (bone: IAutoMovieResolvedBone): boolean => bone.bone === "rightUpperArm",
+  )!;
+  const expectedSpan: number = Math.hypot(
+    leftArm.worldPosition.x - rightArm.worldPosition.x,
+    leftArm.worldPosition.y - rightArm.worldPosition.y,
+    leftArm.worldPosition.z - rightArm.worldPosition.z,
+  );
+  assert.ok(Math.abs(seg.reference - expectedSpan) < 1e-12);
+  assert.ok(Math.abs(seg.origin[1] - 0.5 * (leftArm.worldPosition.y + rightArm.worldPosition.y)) < 1e-12);
+
+  // Additive composition with Shoulder family and strain-radius preservation.
+  const point: [number, number, number] = [
+    seg.origin[0] + seg.reference * (0.15 * seg.along[0] - 0.15 * seg.anterior[0] + 0.35 * seg.outward[0]),
+    seg.origin[1] + seg.reference * (0.15 * seg.along[1] - 0.15 * seg.anterior[1] + 0.35 * seg.outward[1]),
+    seg.origin[2] + seg.reference * (0.15 * seg.along[2] - 0.15 * seg.anterior[2] + 0.35 * seg.outward[2]),
+  ];
+  const ucOnly: Map<AutoMovieSkinJoint, number> = new Map([["upperChest", 0.5]]);
+  const shOnly: Map<AutoMovieSkinJoint, number> = new Map([["leftShoulder", 0.5]]);
+  const combined: Map<AutoMovieSkinJoint, number> = new Map([
+    ["upperChest", 0.5],
+    ["leftShoulder", 0.5],
+  ]);
+  body.share(point, ucOnly);
+  body.share(point, shOnly);
+  body.share(point, combined);
+  for (const [joint, weight] of combined) {
+    const expected: number = (ucOnly.get(joint) ?? 0) + (shOnly.get(joint) ?? 0);
+    assert.ok(
+      Math.abs(weight - expected) < 1e-12,
+      `additive upperChest+Shoulder mismatch for ${joint}: ${weight} vs ${expected}`,
+    );
+  }
+  const armSeg: IHumanBodySegment = body.segments.left.upperArm;
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const addQuad = (s: IHumanBodySegment, r: number, base: number): void => {
+    for (const station of [0, 0.2])
+      for (const dir of [s.anterior, s.outward])
+        for (let d: number = 0; d < 3; ++d)
+          positions.push(s.origin[d]! + station * s.along[d]! + r * dir[d]!);
+    indices.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);
+  };
+  addQuad(seg, 0.15, 0);
+  addQuad(armSeg, 0.05, 4);
+  const strain: IAutoMovieMeshSkin.IStrain = deriveHumanBodyStrain(
+    rig,
+    body,
+    {
+      joints: ["upperChest", "leftLatissimus", "leftShoulder", "leftUpperArm"],
+      boneIndices: [
+        0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0,
+        2, 3, 0, 0, 2, 3, 0, 0, 2, 3, 0, 0, 2, 3, 0, 0,
+      ],
+      weights: [
+        0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0,
+        0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0,
+      ],
+    },
+    positions,
+    indices,
+  );
+  assert.ok(Math.abs(strain.radii[0]! - 0.15 / Math.PI) < 1e-12);
+  assert.strictEqual(strain.radii[1], strain.radii[0]);
+  assert.ok(Math.abs(strain.radii[2]! - 0.05 / Math.PI) < 1e-12);
+  assert.strictEqual(strain.radii[3], strain.radii[2]);
 });
