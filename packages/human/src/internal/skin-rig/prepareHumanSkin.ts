@@ -29,8 +29,11 @@ import type { IHumanBodyRig } from "../body-rig/IHumanBodyRig";
 import { deriveHumanBodyRig } from "../body-rig/deriveHumanBodyRig";
 import { shareHumanBodySkinWeights } from "../body-rig/shareHumanBodySkinWeights";
 import type { IHumanBodyWeightBinding } from "../body-weights/IHumanBodyWeightBinding";
+import type { IHumanBodyWeightDenseRows } from "../body-weights/IHumanBodyWeightDenseRows";
+import { createHumanBodyWeightDenseRows } from "../body-weights/createHumanBodyWeightDenseRows";
 import { humanBodyTransferColumns } from "../body-weights/humanBodyTransferColumns";
 import { transferHumanBodyWeights } from "../body-weights/transferHumanBodyWeights";
+import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import { HUMAN_EYE_TURN } from "../eye-rig/HUMAN_EYE_TURN";
 import type { IHumanLidRig } from "../eye-rig/IHumanLidRig";
 import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
@@ -348,7 +351,8 @@ export function prepareHumanSkin(
   lap("normals");
 
   if (body !== undefined) {
-    const denseRows: Map<number, Map<AutoMovieSkinJoint, number>> = new Map();
+    const denseRowsCsr: IHumanBodyWeightDenseRows =
+      createHumanBodyWeightDenseRows(vertexCount);
     const binding: IHumanBodyWeightBinding = {
       positions,
       normals,
@@ -359,7 +363,7 @@ export function prepareHumanSkin(
       paletteIndex,
       boneIndices,
       weights,
-      denseRows,
+      denseRowsCsr,
     };
     transferHumanBodyWeights(binding, transferred);
     lap("bodyTransfer");
@@ -369,6 +373,7 @@ export function prepareHumanSkin(
     shareHumanBodySkinWeights({
       ...binding,
       share: body.share,
+      prepareSlotShare: body.prepareSlotShare,
       slots: stride,
       outBoneIndices,
       outWeights,
@@ -511,8 +516,6 @@ export function prepareHumanSkin(
 
   // MakeHuman's face targets, carried from HM08 onto the face; the jaw
   // channels' turn the jaw joint, and their targets keep what the turn leaves.
-  const shape: ReturnType<typeof prepareHumanSkinTargetShape> =
-    prepareHumanSkinTargetShape({ positions, normals, indices });
   const followers: IHumanFaceUnitsFollowers | null = liningField
     ? null
     : followHumanMouthRims({
@@ -539,6 +542,56 @@ export function prepareHumanSkin(
       if (boneIndices[off + k] === jawPalette)
         jawWeights[v] = jawWeights[v]! + weights[off + k]!;
   }
+  // Scope the target normal fan to the head/face/oral superset reachable by
+  // lid, jaw and facial targets instead of allocating whole-body buffers.
+  const targetReach: number[] = [];
+  for (let i: number = 0; i < region.binding.vertices.length; ++i)
+    targetReach.push(region.binding.vertices[i]!);
+  for (let i: number = 0; i < region.lining.length; ++i)
+    targetReach.push(region.lining[i]!);
+  if (followers !== null)
+    for (let i: number = 0; i < followers.vertices.length; ++i)
+      targetReach.push(followers.vertices[i]!);
+  if (liningField !== null) {
+    for (let i: number = 0; i < liningField.vertices.length; ++i)
+      targetReach.push(liningField.vertices[i]!);
+    for (const [v, host] of liningField.crease) {
+      targetReach.push(v);
+      targetReach.push(host);
+    }
+  }
+  if (lids !== null) {
+    for (const side of lids.sides) {
+      for (let i: number = 0; i < side.vertices.length; ++i)
+        targetReach.push(side.vertices[i]!);
+      if (side.surface !== undefined)
+        for (const v of side.surface.vertices) targetReach.push(v);
+    }
+  }
+  const oralReach: number = (4.5 * HUMAN_MOUTH_PRIOR_MUCOSA) / 1000;
+  const oralLow: number = mouth.menton[1] / 1000 - oralReach;
+  const oralHigh: number = mouth.subnasale / 1000 + oralReach;
+  const oralHalfWidth: number = (2 * mouth.width) / 1000 + oralReach;
+  const oralMinX: number =
+    Math.min(mouth.jaw[0], mouth.front - 2 * mouth.width) / 1000 - oralReach;
+  for (let v: number = 0; v < vertexCount; ++v) {
+    if (jawWeights[v]! > 0 || rimSides[v] !== 0) {
+      targetReach.push(v);
+      continue;
+    }
+    const px: number = positions[3 * v]!;
+    const py: number = positions[3 * v + 1]!;
+    const pz: number = positions[3 * v + 2]!;
+    if (
+      px >= oralMinX &&
+      py >= oralLow &&
+      py <= oralHigh &&
+      Math.abs(pz) <= oralHalfWidth
+    )
+      targetReach.push(v);
+  }
+  const shape: ReturnType<typeof prepareHumanSkinTargetShape> =
+    prepareHumanSkinTargetShape({ positions, normals, indices }, targetReach);
   const motions: Map<string, IHumanRigidMotion> = new Map();
   for (const channel of jaw.channels) {
     const motion: IHumanRigidMotion | null = fitHumanFaceUnitJaw(
@@ -753,6 +806,7 @@ export function prepareHumanSkin(
       coordinates: mesh.coordinates,
       owners: mesh.owners,
       lining: HUMAN_MOUTH_LINING_OWNERS,
+      ...(options.runContact === undefined ? {} : { runContact: options.runContact }),
     });
     if (implicit.targets.length > 0)
       bodyMesh.targets = [...(bodyMesh.targets ?? []), ...implicit.targets];

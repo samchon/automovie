@@ -178,17 +178,14 @@ export function prepareHumanJawTargets(
         let inverse: AutoMovieQuaternionTuple | undefined;
         return {
           apply: (point: readonly number[], out: number[]): void => {
-            const turned: number[] = rotate(r, point);
-            out[0] = turned[0]! + slide[0]!;
-            out[1] = turned[1]! + slide[1]!;
-            out[2] = turned[2]! + slide[2]!;
+            rotateInto(r, point, out);
+            out[0] = out[0]! + slide[0]!;
+            out[1] = out[1]! + slide[1]!;
+            out[2] = out[2]! + slide[2]!;
           },
           solve: (vector: readonly number[], out: number[]): void => {
             inverse ??= [-r[0], -r[1], -r[2], r[3]];
-            const back: number[] = rotate(inverse, vector);
-            out[0] = back[0]!;
-            out[1] = back[1]!;
-            out[2] = back[2]!;
+            rotateInto(inverse, vector, out);
           },
         };
       });
@@ -244,20 +241,35 @@ export function prepareHumanJawTargets(
     });
   }
 
+  /** Turn a vector by a unit quaternion `[x, y, z, w]` into `out` without allocating. */
+  function rotateInto(
+    q: AutoMovieQuaternionTuple,
+    p: readonly number[],
+    out: number[],
+  ): void {
+    const x: number = q[0];
+    const y: number = q[1];
+    const z: number = q[2];
+    const w: number = q[3];
+    const px: number = p[0]!;
+    const py: number = p[1]!;
+    const pz: number = p[2]!;
+    const tx: number = 2 * (y * pz - z * py);
+    const ty: number = 2 * (z * px - x * pz);
+    const tz: number = 2 * (x * py - y * px);
+    out[0] = px + w * tx + (y * tz - z * ty);
+    out[1] = py + w * ty + (z * tx - x * tz);
+    out[2] = pz + w * tz + (x * ty - y * tx);
+  }
+
   /** Turn a vector by a unit quaternion `[x, y, z, w]`. */
   function rotate(
     q: AutoMovieQuaternionTuple,
     p: readonly number[],
   ): number[] {
-    const [x, y, z, w]: AutoMovieQuaternionTuple = q;
-    const tx: number = 2 * (y * p[2]! - z * p[1]!);
-    const ty: number = 2 * (z * p[0]! - x * p[2]!);
-    const tz: number = 2 * (x * p[1]! - y * p[0]!);
-    return [
-      p[0]! + w * tx + (y * tz - z * ty),
-      p[1]! + w * ty + (z * tx - x * tz),
-      p[2]! + w * tz + (x * ty - y * tx),
-    ];
+    const out: number[] = [0, 0, 0];
+    rotateInto(q, p, out);
+    return out;
   }
 
   const { jaw, positions, jawWeights, followers }: typeof input = input;
@@ -396,6 +408,8 @@ export function prepareHumanJawTargets(
     }
   }
 
+  const carriedByName: Map<string, IAutoMovieMeshMorphTarget> = new Map();
+  for (const t of input.carried) carriedByName.set(t.name, t);
   const channels: readonly IHumanJawRig.IMotion[] =
     open === undefined || open === jaw.channels[0]
       ? jaw.channels
@@ -421,8 +435,8 @@ export function prepareHumanJawTargets(
       channel.channel,
     );
     const placeDonor: BlendAt | undefined = donor && prepareBlend(donor, input.method);
-    const source: IAutoMovieMeshMorphTarget | undefined = input.carried.find(
-      (t: IAutoMovieMeshMorphTarget): boolean => t.name === channel.channel,
+    const source: IAutoMovieMeshMorphTarget | undefined = carriedByName.get(
+      channel.channel,
     );
     const speech: boolean = channel.channel.startsWith("viseme_");
     const active: boolean = channel === open || speech;
@@ -432,13 +446,19 @@ export function prepareHumanJawTargets(
         : null;
     const whole: boolean = active || coupled;
     const vertices: number[] = whole ? [...weighed] : weighed.slice(0, common);
-    if (source !== undefined)
-      (source.indices ?? []).forEach((v: number, r: number): void => {
-        carried[3 * v] = source.positions[3 * r]!;
-        carried[3 * v + 1] = source.positions[3 * r + 1]!;
-        carried[3 * v + 2] = source.positions[3 * r + 2]!;
+    if (source !== undefined && source.indices !== undefined && source.indices !== null) {
+      const sIdx: readonly number[] | Uint32Array = source.indices;
+      const sPos: readonly number[] | Float32Array = source.positions;
+      for (let r: number = 0; r < sIdx.length; ++r) {
+        const v: number = sIdx[r]!;
+        const vOff: number = 3 * v;
+        const rOff: number = 3 * r;
+        carried[vOff] = sPos[rOff]!;
+        carried[vOff + 1] = sPos[rOff + 1]!;
+        carried[vOff + 2] = sPos[rOff + 2]!;
         if (support[v] === 0 || (!whole && support[v] === oralOnly)) vertices.push(v);
-      });
+      }
+    }
 
     const seal: ReturnType<typeof closeHumanBilabialRim> =
       channel.channel === "viseme_PP" && rimSides
@@ -612,18 +632,21 @@ export function prepareHumanJawTargets(
     }
     const vertices: number[] = field ? [...field.vertices] : [];
     if (field) prepareWalls();
-    indices.forEach((v: number, row: number): void => {
-      if (field && lining[v]) return;
+    const sPos: readonly number[] | Float32Array = source.positions;
+    for (let row: number = 0; row < indices.length; ++row) {
+      const v: number = indices[row]!;
+      if (field && lining[v]) continue;
       const i: number = 3 * v;
-      soft[i] = source.positions[3 * row]!;
-      soft[i + 1] = source.positions[3 * row + 1]!;
-      soft[i + 2] = source.positions[3 * row + 2]!;
+      const rOff: number = 3 * row;
+      soft[i] = sPos[rOff]!;
+      soft[i + 1] = sPos[rOff + 1]!;
+      soft[i + 2] = sPos[rOff + 2]!;
       if (!field || !support[v]) vertices.push(v);
       else if (clearance) {
         read(positions, v, point);
         clearance(v, point, point, soft);
       }
-    });
+    }
     if (field) {
       extendLining();
       for (const v of field.vertices) {

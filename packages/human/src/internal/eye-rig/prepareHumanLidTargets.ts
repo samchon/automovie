@@ -92,6 +92,8 @@ export function prepareHumanLidTargets(
   const shift: Float64Array = new Float64Array(3 * vertexCount);
   const still: ReturnType<typeof blendHumanSkinMotions> =
     blendHumanSkinMotions([], [], input.method);
+  const carriedByName: Map<string, IAutoMovieMeshMorphTarget> = new Map();
+  for (const t of input.carried) carriedByName.set(t.name, t);
 
   for (const side of rig.sides) {
     const [cx, cy, cz] = side.centre;
@@ -130,19 +132,24 @@ export function prepareHumanLidTargets(
     // Keep the carried target sparse. Outside this eye's band every vertex
     // on its half of the face takes the entire displacement.
     function carried(name: string): Map<number, AutoMovieVector3Tuple> {
-      const target: IAutoMovieMeshMorphTarget | undefined = input.carried.find(
-        (t: IAutoMovieMeshMorphTarget): boolean => t.name === name,
-      );
+      const target: IAutoMovieMeshMorphTarget | undefined =
+        carriedByName.get(name);
       const field: Map<number, AutoMovieVector3Tuple> = new Map();
       if (target === undefined) return field;
-      for (let row: number = 0; row < target.positions.length / 3; ++row) {
-        const v: number = target.indices?.[row] ?? row;
-        if (Math.sign(positions[3 * v + 2]!) !== Math.sign(cz)) continue;
+      const tPos: readonly number[] | Float32Array = target.positions;
+      const tIdx: readonly number[] | Uint32Array | null | undefined =
+        target.indices;
+      const rowCount: number = tPos.length / 3;
+      const signCz: number = Math.sign(cz);
+      for (let row: number = 0; row < rowCount; ++row) {
+        const v: number = tIdx ? tIdx[row]! : row;
+        if (Math.sign(positions[3 * v + 2]!) !== signCz) continue;
         const w: number = face.get(v) ?? 1;
         if (w === 0) continue;
-        const x: number = w * target.positions[3 * row]!;
-        const y: number = w * target.positions[3 * row + 1]!;
-        const z: number = w * target.positions[3 * row + 2]!;
+        const rOff: number = 3 * row;
+        const x: number = w * tPos[rOff]!;
+        const y: number = w * tPos[rOff + 1]!;
+        const z: number = w * tPos[rOff + 2]!;
         if (x !== 0 || y !== 0 || z !== 0) field.set(v, [x, y, z]);
       }
       return field;
@@ -167,16 +174,24 @@ export function prepareHumanLidTargets(
       weight: number,
     ): void {
       if (weight === 0) return;
-      target.indices!.forEach((v: number, row: number): void => {
-        const sum: IHumanLidShift = active.get(v) ?? {
-          position: [0, 0, 0], normal: [0, 0, 0],
-        };
-        for (let a: number = 0; a < 3; ++a) {
-          sum.position[a]! += weight * target.positions[3 * row + a]!;
-          sum.normal[a]! += weight * target.normals![3 * row + a]!;
+      const tIdx: readonly number[] | Uint32Array = target.indices!;
+      const tPos: readonly number[] | Float32Array = target.positions;
+      const tNorm: readonly number[] | Float32Array = target.normals!;
+      for (let row: number = 0; row < tIdx.length; ++row) {
+        const v: number = tIdx[row]!;
+        let sum: IHumanLidShift | undefined = active.get(v);
+        if (sum === undefined) {
+          sum = { position: [0, 0, 0], normal: [0, 0, 0] };
+          active.set(v, sum);
         }
-        active.set(v, sum);
-      });
+        const rOff: number = 3 * row;
+        sum.position[0] = sum.position[0]! + weight * tPos[rOff]!;
+        sum.position[1] = sum.position[1]! + weight * tPos[rOff + 1]!;
+        sum.position[2] = sum.position[2]! + weight * tPos[rOff + 2]!;
+        sum.normal[0] = sum.normal[0]! + weight * tNorm[rOff]!;
+        sum.normal[1] = sum.normal[1]! + weight * tNorm[rOff + 1]!;
+        sum.normal[2] = sum.normal[2]! + weight * tNorm[rOff + 2]!;
+      }
     }
     function store(
       name: string,

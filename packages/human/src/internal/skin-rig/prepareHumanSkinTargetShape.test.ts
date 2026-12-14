@@ -77,4 +77,45 @@ describe("prepareHumanSkinTargetShape", (): void => {
       assert.ok(Math.abs(x) < 1e-12, `normal ${i}`),
     );
   });
+
+  test("a reach-scoped fan matches the full-mesh fan bit-for-bit and expands safely on unreached moves", (): void => {
+    const full = prepareHumanSkinTargetShape(MESH);
+    const scoped = prepareHumanSkinTargetShape(MESH, [2]);
+    const shift: Float64Array = new Float64Array(MESH.positions.length);
+    shift[3 * 2 + 1] = 0.5;
+    const expected = full(shift, [2]);
+    const actual = scoped(shift, [2]);
+    assert.deepEqual(actual.indices, expected.indices);
+    assert.deepEqual(actual.positions, expected.positions);
+    assert.deepEqual(actual.normals, expected.normals);
+
+    const quarter = {
+      at: (v: number, out: number[]): void => {
+        const y: number = MESH.positions[3 * v + 1]! + shift[3 * v + 1]!;
+        const z: number = MESH.positions[3 * v + 2]! + shift[3 * v + 2]!;
+        out[0] = MESH.positions[3 * v]! + shift[3 * v]!;
+        out[1] = -z;
+        out[2] = y;
+      },
+      back: (_v: number, n: readonly number[], out: number[]): void => {
+        out[0] = n[0]!;
+        out[1] = n[2]!;
+        out[2] = -n[1]!;
+      },
+    };
+    const expectedPosed = full(shift, [2], quarter);
+    const actualPosed = scoped(shift, [2], quarter);
+    assert.deepEqual(actualPosed.indices, expectedPosed.indices);
+    assert.deepEqual(actualPosed.positions, expectedPosed.positions);
+    assert.deepEqual(actualPosed.normals, expectedPosed.normals);
+
+    // Moving vertex 4 outside the declared `[2]` reach falls back to the full fan transparently.
+    shift[3 * 2 + 1] = 0;
+    shift[3 * 4 + 1] = 0.75;
+    const expectedUnreached = full(shift, [4]);
+    const actualUnreached = scoped(shift, [4]);
+    assert.deepEqual(actualUnreached.indices, expectedUnreached.indices);
+    assert.deepEqual(actualUnreached.positions, expectedUnreached.positions);
+    assert.deepEqual(actualUnreached.normals, expectedUnreached.normals);
+  });
 });

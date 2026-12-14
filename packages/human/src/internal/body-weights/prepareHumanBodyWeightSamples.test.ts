@@ -81,3 +81,87 @@ test("uses Wendland C2 compact RBF weights without Shepard 1/d^2 terracing", ():
     `expected Wendland C2 ramp slope near 1.0x true slope, got ${(midSlope / trueSlope).toFixed(4)}x`,
   );
 });
+
+test("flat iterative quickselect k-d tree matches brute-force 33-nearest Wendland C2 weights within 1e-12", (): void => {
+  const positions: number[] = [];
+  const count: number = 125;
+  for (let ix: number = 0; ix < 5; ++ix)
+    for (let iy: number = 0; iy < 5; ++iy)
+      for (let iz: number = 0; iz < 5; ++iz)
+        positions.push(ix * 0.2, iy * 0.2, iz * 0.2);
+
+  const bones: readonly AutoMovieSkinJoint[] = ["hips", "spine", "chest", "neck"];
+  const affinity = (vertex: number, normal: AutoMovieVector3Tuple): number => {
+    const dir: number = vertex % 2 === 0 ? 1 : 0.5;
+    const dot: number = dir * normal[2];
+    return dot > 0 ? dot * dot : 0;
+  };
+  const read: ReturnType<typeof prepareHumanBodyWeightSamples> =
+    prepareHumanBodyWeightSamples(
+      positions,
+      (row: Map<AutoMovieSkinJoint, number>, vertex: number, share: number): void => {
+        const bone: AutoMovieSkinJoint = bones[vertex % bones.length]!;
+        row.set(bone, (row.get(bone) ?? 0) + share);
+      },
+      affinity,
+    );
+
+  function bruteForce(
+    point: AutoMovieVector3Tuple,
+    normal: AutoMovieVector3Tuple,
+  ): Map<AutoMovieSkinJoint, number> {
+    const ranked: { vertex: number; d2: number }[] = [];
+    for (let v: number = 0; v < count; ++v) {
+      const dx: number = point[0] - positions[3 * v]!;
+      const dy: number = point[1] - positions[3 * v + 1]!;
+      const dz: number = point[2] - positions[3 * v + 2]!;
+      ranked.push({ vertex: v, d2: dx * dx + dy * dy + dz * dz });
+    }
+    ranked.sort(
+      (a: { vertex: number; d2: number }, b: { vertex: number; d2: number }): number =>
+        a.d2 - b.d2 || a.vertex - b.vertex,
+    );
+    const radius: number = Math.sqrt(ranked[32]!.d2);
+    const out: Map<AutoMovieSkinJoint, number> = new Map();
+    let sum: number = 0;
+    const wArr: number[] = new Array<number>(32);
+    for (let i: number = 0; i < 32; ++i) {
+      let w: number = affinity(ranked[i]!.vertex, normal);
+      if (w > 0) {
+        const ratio: number = Math.sqrt(ranked[i]!.d2) / radius;
+        const comp: number = 1 - ratio;
+        const comp2: number = comp * comp;
+        w *= comp2 * comp2 * (4 * ratio + 1);
+      }
+      wArr[i] = w;
+      sum += w;
+    }
+    if (sum > 0) {
+      for (let i: number = 0; i < 32; ++i) {
+        if (wArr[i]! <= 0) continue;
+        const bone: AutoMovieSkinJoint = bones[ranked[i]!.vertex % bones.length]!;
+        out.set(bone, (out.get(bone) ?? 0) + wArr[i]! / sum);
+      }
+    }
+    return out;
+  }
+
+  const probes: readonly AutoMovieVector3Tuple[] = [
+    [0.31, 0.47, 0.53],
+    [0.4, 0.4, 0.4001],
+    [0.12, 0.78, 0.29],
+    [0.65, 0.15, 0.71],
+  ];
+  const normal: AutoMovieVector3Tuple = [0, 0, 1];
+  for (const probe of probes) {
+    const actual: Map<AutoMovieSkinJoint, number> = new Map();
+    read(probe, actual, normal);
+    const expected: Map<AutoMovieSkinJoint, number> = bruteForce(probe, normal);
+    for (const bone of bones) {
+      assert.ok(
+        Math.abs((actual.get(bone) ?? 0) - (expected.get(bone) ?? 0)) <= 1e-12,
+        `mismatch on ${bone} at ${JSON.stringify(probe)}`,
+      );
+    }
+  }
+});

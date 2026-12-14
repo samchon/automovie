@@ -29,4 +29,22 @@ export interface IHumanBodyRig {
     point: readonly [number, number, number],
     weights: Map<AutoMovieSkinJoint, number>,
   ): void;
+
+  /**
+   * Bind all family weight laws directly to numeric palette slot indices so
+   * `shareHumanBodySkinWeights` runs in flat typed arrays without per-vertex
+   * `Map` lookups or tuple allocations.
+   */
+  prepareSlotShare?(
+    palette: readonly AutoMovieSkinJoint[],
+    paletteIndex: ReadonlyMap<AutoMovieSkinJoint, number>,
+  ): (
+    x: number,
+    y: number,
+    z: number,
+    accumulated: Float64Array,
+    used: Int32Array,
+    usedMark: Uint8Array,
+    usedCount: number,
+  ) => number;
 }

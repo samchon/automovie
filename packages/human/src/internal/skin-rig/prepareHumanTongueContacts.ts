@@ -1,5 +1,4 @@
 import {
-  AutoMovieCoreGeometry,
   AutoMovieCoreKinematics,
   AutoMovieCoreSkinning,
   type AutoMovieCoreImplicitSkinning,
@@ -17,11 +16,13 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_VISEME_TONGUE_CONTACTS } from "./HUMAN_VISEME_TONGUE_CONTACTS";
+import type { IHumanTongueLiningQuery } from "./IHumanTongueLiningQuery";
 import type { IHumanVisemeTongueContact } from "./IHumanVisemeTongueContact";
 import { fitHumanTongueContact } from "./fitHumanTongueContact";
 import { humanSpeechLining } from "./humanSpeechLining";
 import { humanVisemeTongueLandmarks } from "./humanVisemeTongueLandmarks";
 import { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
+import { prepareHumanTongueLiningQuery } from "./prepareHumanTongueLiningQuery";
 
 /**
  * Bake tongue contact on the seven consonants after preparing the rig.
@@ -123,6 +124,10 @@ export function prepareHumanTongueContacts(
   const matrices: Float64Array = new Float64Array(9 * vertices.length);
   const { points, places }: ReturnType<typeof humanVisemeTongueLandmarks> =
     humanVisemeTongueLandmarks(mouth.tongue, mouth);
+  const liningQuery: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(
+    lining.positions,
+    lining.indices!,
+  );
   const targets: IAutoMovieMeshMorphTarget[] = [...(tongue.targets ?? [])];
   for (const [viseme, contact] of Object.entries(
     HUMAN_VISEME_TONGUE_CONTACTS,
@@ -133,6 +138,7 @@ export function prepareHumanTongueContacts(
     const pose: IAutoMoviePose = follow(express(neutral, { [viseme]: 1 }).pose);
     const bones: readonly IAutoMovieResolvedBone[] = resolve(pose);
     const posed: Float64Array = surface(pose, bones, name);
+    liningQuery.refit(posed);
     const index: number = targets.findIndex(
       (t: IAutoMovieMeshMorphTarget): boolean => t.name === name,
     );
@@ -155,16 +161,7 @@ export function prepareHumanTongueContacts(
       point: points[contact.point],
       target: places[contact.place],
       radius,
-      query: AutoMovieCoreGeometry.createSignedMeshQuery(
-        {
-          positions: Array.from(posed),
-          indices: lining.indices,
-          normals: null,
-          uvs: null,
-          skin: null,
-        },
-        { boundary: "open" },
-      ),
+      query: liningQuery.query,
     });
     if (index < 0) targets.push(fitted);
     else targets[index] = fitted;
