@@ -18,11 +18,11 @@ import type { IHumanSkinContactWorkerDispatch } from "./IHumanSkinContactWorkerD
  * `worker_threads` worker.
  *
  * The worker posts its one-time `"ready"` handshake on `parentPort`, then
- * writes every batch reply to its dedicated `replyPort` BEFORE decrementing
- * and notifying `control[CTRL_PENDING]`. Sequential consistency on `Atomics`
- * guarantees the main thread can wake from `Atomics.wait` and drain every
- * reply synchronously via `receiveMessageOnPort` without polling or missing
- * messages.
+ * writes every batch reply (tagged with the request's monotonic `batchId`) to
+ * its dedicated `replyPort` BEFORE decrementing and notifying
+ * `control[CTRL_PENDING]`. Sequential consistency on `Atomics` guarantees the
+ * main thread can wake from `Atomics.wait` and drain every reply synchronously
+ * via `receiveMessageOnPort` without polling or missing messages.
  */
 export function runHumanSkinContactWorker(
   createDispatch: () => IHumanSkinContactWorkerDispatch,
@@ -43,6 +43,7 @@ export function runHumanSkinContactWorker(
       parentPort!.close();
       return;
     }
+    const batchId: number = message.batchId;
     try {
       if (message.type === "fit-regions") {
         const fields: (IAutoMovieImplicitRegion | null)[] = dispatch.fitRegions(
@@ -52,10 +53,10 @@ export function runHumanSkinContactWorker(
             tasks: message.tasks,
           },
         );
-        replyPort.postMessage({ ok: true, fields });
+        replyPort.postMessage({ ok: true, batchId, fields });
       } else if (message.type === "init-bake") {
         dispatch.initBake(message.context);
-        replyPort.postMessage({ ok: true });
+        replyPort.postMessage({ ok: true, batchId });
       } else if (message.type === "sample-wave") {
         const results: IHumanSkinContactSampleResult[] = dispatch.sampleWave(
           message.requests,
@@ -67,16 +68,20 @@ export function runHumanSkinContactWorker(
           if (result.shifts.buffer instanceof ArrayBuffer)
             transfers.add(result.shifts.buffer);
         }
-        replyPort.postMessage({ ok: true, results }, Array.from(transfers));
+        replyPort.postMessage(
+          { ok: true, batchId, results },
+          Array.from(transfers),
+        );
       } else if (message.type === "clear-bake") {
         dispatch.clearBake();
-        replyPort.postMessage({ ok: true });
+        replyPort.postMessage({ ok: true, batchId });
       }
       Atomics.sub(control, CTRL_PENDING, 1);
       Atomics.notify(control, CTRL_PENDING);
     } catch (error: unknown) {
       replyPort.postMessage({
         ok: false,
+        batchId,
         error:
           error instanceof Error
             ? (error.stack ?? error.message)
@@ -107,20 +112,24 @@ interface IWorkerBootData {
 type IWorkerRequest =
   | {
       readonly type: "fit-regions";
+      readonly batchId: number;
       readonly positions: Float64Array<SharedArrayBuffer>;
       readonly normals: Float64Array<SharedArrayBuffer>;
       readonly tasks: readonly IHumanSkinContactFieldTask[];
     }
   | {
       readonly type: "init-bake";
+      readonly batchId: number;
       readonly context: IHumanSkinContactBakeContext;
     }
   | {
       readonly type: "sample-wave";
+      readonly batchId: number;
       readonly requests: readonly IHumanSkinContactSampleRequest[];
     }
   | {
       readonly type: "clear-bake";
+      readonly batchId: number;
     }
   | {
       readonly type: "shutdown";

@@ -28,21 +28,32 @@ import { packSharedBufferView } from "./packSharedBufferView";
  * `SharedArrayBuffer`-backed typed views and shared read-only across every
  * worker. Each batch partitions `[0, count)` via
  * `AutoMovieCoreImplicitSkinning.partitionRange`, waits without polling via
- * `Atomics.wait`, drains replies synchronously via `receiveMessageOnPort`, and
- * writes each slice to its exact input indices `[start, end)` so synchronous
- * fallback, 1 worker and N workers produce bit-identical results.
+ * `Atomics.wait`, drains replies synchronously via `receiveMessageOnPort`
+ * verified against a monotonic `batchId`, and writes each slice to its exact
+ * input indices `[start, end)` so synchronous fallback, 1 worker and N workers
+ * produce bit-identical results.
+ *
+ * Any post-ready worker error, unexpected worker exit, batch timeout or reply
+ * protocol desynchronization transitions the pool into a terminal failed state,
+ * starts worker termination, rejects all subsequent reuse, and keeps `close()`
+ * effective and idempotent.
  */
 export async function createHumanSkinContactWorkerPool(
   options: IHumanSkinContactWorkerPoolOptions,
 ): Promise<IHumanSkinContactWorkerPool> {
   const workerCount: number = Math.max(0, Math.floor(options.workerCount));
   if (workerCount === 0) {
+    let closedSync: boolean = false;
     const dispatch: IHumanSkinContactWorkerDispatch =
       options.createFallbackDispatch();
+    const assertOpen = (): void => {
+      if (closedSync) throw new Error("Contact worker pool is already closed.");
+    };
     const executor: IHumanSkinContactExecutor = {
       fitRegions(
         input: IHumanSkinContactFitInput,
       ): (IAutoMovieImplicitRegion | null)[] {
+        assertOpen();
         return dispatch.fitRegions(input);
       },
       withBakeContext<T>(
@@ -53,12 +64,16 @@ export async function createHumanSkinContactWorkerPool(
           ) => IHumanSkinContactSampleResult[],
         ) => T,
       ): T {
+        assertOpen();
         dispatch.initBake(context);
         try {
           return run(
             (
               requests: readonly IHumanSkinContactSampleRequest[],
-            ): IHumanSkinContactSampleResult[] => dispatch.sampleWave(requests),
+            ): IHumanSkinContactSampleResult[] => {
+              assertOpen();
+              return dispatch.sampleWave(requests);
+            },
           );
         } finally {
           dispatch.clearBake();
@@ -68,9 +83,12 @@ export async function createHumanSkinContactWorkerPool(
     return {
       workerCount: 0,
       runContact<T>(run: (exec: IHumanSkinContactExecutor) => T): T {
+        assertOpen();
         return run(executor);
       },
-      close: async (): Promise<void> => undefined,
+      close: async (): Promise<void> => {
+        closedSync = true;
+      },
     };
   }
 
@@ -80,6 +98,38 @@ export async function createHumanSkinContactWorkerPool(
   );
   const workers: Worker[] = [];
   const ports: MessagePort[] = [];
+
+  let started: boolean = false;
+  let closing: boolean = false;
+  let closed: boolean = false;
+  let terminalError: Error | undefined;
+  let closePromise: Promise<void> | undefined;
+  let nextBatchId: number = 1;
+
+  function ensureClosing(): Promise<void> {
+    closing = true;
+    closed = true;
+    closePromise ??= terminateAll(workers, ports);
+    return closePromise;
+  }
+
+  function poison(error: Error): Error {
+    terminalError ??= error;
+    Atomics.store(control, CTRL_FAILED, 1);
+    Atomics.store(control, CTRL_PENDING, 0);
+    Atomics.notify(control, CTRL_PENDING);
+    if (started) void ensureClosing().catch((): void => undefined);
+    return terminalError;
+  }
+
+  function assertUsable(): void {
+    if (terminalError !== undefined)
+      throw new Error(
+        `Contact worker pool is unusable after prior failure: ${terminalError.message}`,
+      );
+    if (closed || closing)
+      throw new Error("Contact worker pool is already closed.");
+  }
 
   try {
     const readyPromises: Promise<boolean>[] = [];
@@ -96,80 +146,135 @@ export async function createHumanSkinContactWorkerPool(
         },
         transferList: [channel.port2],
       });
+      // Attach persistent runtime crash/exit listeners before awaiting ready
+      // so there is no gap where a post-ready crash can emit an uncaught error
+      // or leave a dead worker silently in the pool.
+      worker.on("error", (error: unknown): void => {
+        if (closing) return;
+        poison(
+          new Error(
+            `Contact worker ${w} crashed: ${formatErrorMessage(error)}`,
+          ),
+        );
+      });
+      worker.on("exit", (code: number): void => {
+        if (closing) return;
+        poison(
+          new Error(
+            `Contact worker ${w} exited unexpectedly with code ${code}.`,
+          ),
+        );
+      });
       workers.push(worker);
       ports.push(channel.port1);
       readyPromises.push(awaitWorkerReady(worker, w, timeoutMs));
     }
     await Promise.all(readyPromises);
+    started = true;
+    if (terminalError !== undefined) throw terminalError;
   } catch (error: unknown) {
-    await terminateAll(workers, ports);
+    started = true;
+    await ensureClosing();
     throw error;
   }
-
-  let closed: boolean = false;
 
   function waitBatch(activeCount: number): void {
     const deadline: number = Date.now() + timeoutMs;
     for (;;) {
+      if (terminalError !== undefined) throw terminalError;
       const remaining: number = Atomics.load(control, CTRL_PENDING);
       if (remaining <= 0) break;
       const budget: number = deadline - Date.now();
-      if (budget <= 0)
-        throw new Error(
+      if (budget <= 0) {
+        const timeoutError: Error = new Error(
           `Contact worker pool timed out after ${timeoutMs} ms waiting for ${remaining}/${activeCount} workers.`,
         );
+        throw poison(timeoutError);
+      }
       const status: "ok" | "not-equal" | "timed-out" = Atomics.wait(
         control,
         CTRL_PENDING,
         remaining,
         Math.min(budget, WAIT_SLICE_MS),
       );
-      if (status === "timed-out" && Date.now() >= deadline)
-        throw new Error(
+      if (terminalError !== undefined) throw terminalError;
+      if (status === "timed-out" && Date.now() >= deadline) {
+        const timeoutError: Error = new Error(
           `Contact worker pool timed out after ${timeoutMs} ms waiting for ${Atomics.load(control, CTRL_PENDING)}/${activeCount} workers.`,
         );
+        throw poison(timeoutError);
+      }
     }
+    if (terminalError !== undefined) throw terminalError;
   }
 
-  function drainReplies<R extends IWorkerReply>(count: number): R[] {
+  function drainReplies<R extends IWorkerReply>(
+    count: number,
+    expectedBatchId: number,
+  ): R[] {
     const replies: R[] = new Array<R>(count);
-    let firstError: Error | undefined;
+    let firstTaskError: Error | undefined;
+    let firstProtocolError: Error | undefined;
     for (let w: number = 0; w < count; ++w) {
       const message: { message: unknown } | undefined = receiveMessageOnPort(
         ports[w]!,
       );
       if (message === undefined) {
-        firstError ??= new Error(
+        firstProtocolError ??= new Error(
           `Contact worker ${w} completed without posting a reply.`,
         );
         continue;
       }
       const reply: R = message.message as R;
+      if (reply.batchId !== expectedBatchId) {
+        firstProtocolError ??= new Error(
+          `Contact worker ${w} replied with batch ${String(reply.batchId)}, expected ${expectedBatchId}.`,
+        );
+        continue;
+      }
       if (!reply.ok) {
-        firstError ??= new Error(
+        firstTaskError ??= new Error(
           `Contact worker ${w} failed: ${reply.error ?? "unknown error"}`,
         );
         continue;
       }
       replies[w] = reply;
     }
-    if (firstError !== undefined) throw firstError;
+    if (firstProtocolError !== undefined) throw poison(firstProtocolError);
+    if (firstTaskError !== undefined) throw firstTaskError;
     return replies;
   }
 
-  function broadcastAll(message: unknown): void {
+  function postOrPoison(workerIndex: number, message: unknown): void {
+    try {
+      workers[workerIndex]!.postMessage(message);
+    } catch (error: unknown) {
+      throw poison(
+        new Error(
+          `Failed to dispatch batch to contact worker ${workerIndex}: ${formatErrorMessage(error)}`,
+        ),
+      );
+    }
+  }
+
+  function broadcastAll(
+    buildMessage: (batchId: number) => unknown,
+  ): void {
+    assertUsable();
+    const batchId: number = nextBatchId++;
     Atomics.store(control, CTRL_FAILED, 0);
     Atomics.store(control, CTRL_PENDING, workerCount);
-    for (let w: number = 0; w < workerCount; ++w) workers[w]!.postMessage(message);
+    const message: unknown = buildMessage(batchId);
+    for (let w: number = 0; w < workerCount; ++w) postOrPoison(w, message);
     waitBatch(workerCount);
-    drainReplies<IWorkerReply>(workerCount);
+    drainReplies<IWorkerReply>(workerCount, batchId);
   }
 
   const executor: IHumanSkinContactExecutor = {
     fitRegions(
       input: IHumanSkinContactFitInput,
     ): (IAutoMovieImplicitRegion | null)[] {
-      if (closed) throw new Error("Contact worker pool is already closed.");
+      assertUsable();
       const count: number = input.tasks.length;
       if (count === 0) return [];
       const sharedPositions: Float64Array<SharedArrayBuffer> =
@@ -178,19 +283,24 @@ export async function createHumanSkinContactWorkerPool(
         packSharedBufferView(input.normals, "f64");
       const ranges: AutoMovieCoreImplicitSkinning.IWorkRange[] =
         AutoMovieCoreImplicitSkinning.partitionRange(count, workerCount);
+      const batchId: number = nextBatchId++;
       Atomics.store(control, CTRL_FAILED, 0);
       Atomics.store(control, CTRL_PENDING, ranges.length);
       for (let w: number = 0; w < ranges.length; ++w) {
         const range: AutoMovieCoreImplicitSkinning.IWorkRange = ranges[w]!;
-        workers[w]!.postMessage({
+        postOrPoison(w, {
           type: "fit-regions",
+          batchId,
           positions: sharedPositions,
           normals: sharedNormals,
           tasks: input.tasks.slice(range.start, range.end),
         });
       }
       waitBatch(ranges.length);
-      const replies: IFitReply[] = drainReplies<IFitReply>(ranges.length);
+      const replies: IFitReply[] = drainReplies<IFitReply>(
+        ranges.length,
+        batchId,
+      );
       const out: (IAutoMovieImplicitRegion | null)[] = new Array<
         IAutoMovieImplicitRegion | null
       >(count).fill(null);
@@ -211,33 +321,45 @@ export async function createHumanSkinContactWorkerPool(
         ) => IHumanSkinContactSampleResult[],
       ) => T,
     ): T {
-      if (closed) throw new Error("Contact worker pool is already closed.");
+      assertUsable();
       const sharedContext: IHumanSkinContactBakeContext =
         packSharedBakeContext(context);
-      broadcastAll({ type: "init-bake", context: sharedContext });
+      broadcastAll((batchId: number) => ({
+        type: "init-bake",
+        batchId,
+        context: sharedContext,
+      }));
+      let result: T | undefined;
+      let runError: unknown;
       let failed: boolean = false;
+      let cleanupError: unknown;
+      let cleanupFailed: boolean = false;
       try {
-        return run(
+        result = run(
           (
             requests: readonly IHumanSkinContactSampleRequest[],
           ): IHumanSkinContactSampleResult[] => {
+            assertUsable();
             const count: number = requests.length;
             if (count === 0) return [];
             const ranges: AutoMovieCoreImplicitSkinning.IWorkRange[] =
               AutoMovieCoreImplicitSkinning.partitionRange(count, workerCount);
+            const batchId: number = nextBatchId++;
             Atomics.store(control, CTRL_FAILED, 0);
             Atomics.store(control, CTRL_PENDING, ranges.length);
             for (let w: number = 0; w < ranges.length; ++w) {
               const range: AutoMovieCoreImplicitSkinning.IWorkRange =
                 ranges[w]!;
-              workers[w]!.postMessage({
+              postOrPoison(w, {
                 type: "sample-wave",
+                batchId,
                 requests: requests.slice(range.start, range.end),
               });
             }
             waitBatch(ranges.length);
             const replies: ISampleReply[] = drainReplies<ISampleReply>(
               ranges.length,
+              batchId,
             );
             const out: (IHumanSkinContactSampleResult | undefined)[] =
               new Array<IHumanSkinContactSampleResult | undefined>(count).fill(
@@ -255,22 +377,34 @@ export async function createHumanSkinContactWorkerPool(
         );
       } catch (error: unknown) {
         failed = true;
-        throw error;
+        runError = error;
       } finally {
-        if (!failed && !closed) broadcastAll({ type: "clear-bake" });
+        if (terminalError === undefined && !closed && !closing) {
+          try {
+            broadcastAll((batchId: number) => ({
+              type: "clear-bake",
+              batchId,
+            }));
+          } catch (error: unknown) {
+            cleanupFailed = true;
+            cleanupError = error;
+          }
+        }
       }
+      if (failed) throw runError;
+      if (cleanupFailed) throw cleanupError;
+      return result as T;
     },
   };
 
   return {
     workerCount,
     runContact<T>(run: (exec: IHumanSkinContactExecutor) => T): T {
+      assertUsable();
       return run(executor);
     },
     async close(): Promise<void> {
-      if (closed) return;
-      closed = true;
-      await terminateAll(workers, ports);
+      await ensureClosing();
     },
   };
 }
@@ -282,6 +416,7 @@ const WAIT_SLICE_MS: number = 1_000;
 
 interface IWorkerReply {
   readonly ok: boolean;
+  readonly batchId?: number;
   readonly error?: string;
 }
 
@@ -291,6 +426,11 @@ interface IFitReply extends IWorkerReply {
 
 interface ISampleReply extends IWorkerReply {
   readonly results: readonly IHumanSkinContactSampleResult[];
+}
+
+/** Format any thrown value into a concise message string. */
+function formatErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 /** Pack immutable bulk mesh buffers into read-only SharedArrayBuffer views once. */

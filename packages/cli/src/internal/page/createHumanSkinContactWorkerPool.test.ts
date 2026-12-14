@@ -120,6 +120,16 @@ async function buildWorkerScript(): Promise<string> {
         `    sampleWave(requests) {`,
         `      if (basePositions === null) throw new Error("missing bake context");`,
         `      return requests.map((request) => {`,
+        `        if (request.angle === 9001) {`,
+        `          // Schedule an uncaught async crash after returning so the pool's`,
+        `          // post-ready error/exit listener handles it without crashing the parent.`,
+        `          setTimeout(() => { throw new Error("uncaught worker crash after ready"); }, 10);`,
+        `        }`,
+        `        if (request.angle === 9002) {`,
+        `          // Stall longer than the test batch timeout so Atomics.wait times out.`,
+        `          const stop = Date.now() + 400;`,
+        `          while (Date.now() < stop) { /* deterministic stall */ }`,
+        `        }`,
         `        if (request.angle < 0) throw new Error("negative test angle rejected");`,
         `        const v = request.jobIndex;`,
         `        const x = basePositions![3 * v]!;`,
@@ -302,6 +312,138 @@ describe("createHumanSkinContactWorkerPool", (): void => {
         /negative test angle rejected/u,
       );
     } finally {
+      await pool.close();
+    }
+  });
+
+  test("post-ready uncaught worker crash poisons the pool, rejects reuse and keeps close effective", async (): Promise<void> => {
+    const workerScript: string = await buildWorkerScript();
+    const pool: IHumanSkinContactWorkerPool =
+      await createHumanSkinContactWorkerPool({
+        workerCount: 2,
+        workerScript,
+        eval: true,
+        timeoutMs: 15_000,
+        createFallbackDispatch: createSyntheticDispatch,
+      });
+    const context: IHumanSkinContactBakeContext = {
+      positions: [0, 0, 0, 1, 0, 0],
+      normals: [1, 0, 0, 1, 0, 0],
+      indices: null,
+      skin: {
+        joints: ["hips"],
+        boneIndices: new Uint16Array(8),
+        weights: new Float32Array(8),
+        method: "linear",
+      },
+      regions: [],
+      carriers: [],
+      vertexRegions: new Int8Array(2),
+      clearance: 0.001,
+      skeleton: { id: "crash-after-ready", bones: [] },
+      restBones: [],
+      jointAxes: {},
+      restFrames: {},
+      jobs: [],
+    };
+    try {
+      // Trigger a post-ready async uncaught exception inside one worker.
+      pool.runContact((executor) => {
+        executor.withBakeContext(context, (sampleWave) =>
+          sampleWave([
+            { jobIndex: 0, angle: 0.2 },
+            { jobIndex: 1, angle: 9001 },
+          ]),
+        );
+      });
+      await new Promise<boolean>((resolve: (done: boolean) => void): void => {
+        setTimeout((): void => resolve(true), 150);
+      });
+      // Pool must reject subsequent reuse with the preserved terminal failure.
+      assert.throws(
+        (): void => {
+          pool.runContact((executor) => {
+            executor.fitRegions({
+              positions: context.positions,
+              normals: context.normals!,
+              tasks: [
+                {
+                  region: 0,
+                  vertices: new Int32Array([0]),
+                  segment: null,
+                  joined: [false, false],
+                  samples: 1,
+                },
+              ],
+            });
+          });
+        },
+        /unusable after prior failure.*(?:crashed|exited unexpectedly)/u,
+      );
+    } finally {
+      await pool.close();
+      await pool.close();
+    }
+  });
+
+  test("waitBatch timeout poisons the pool so a late reply cannot satisfy a later runContact", async (): Promise<void> => {
+    const workerScript: string = await buildWorkerScript();
+    const pool: IHumanSkinContactWorkerPool =
+      await createHumanSkinContactWorkerPool({
+        workerCount: 2,
+        workerScript,
+        eval: true,
+        timeoutMs: 120,
+        createFallbackDispatch: createSyntheticDispatch,
+      });
+    const context: IHumanSkinContactBakeContext = {
+      positions: [0, 0, 0, 1, 0, 0],
+      normals: [1, 0, 0, 1, 0, 0],
+      indices: null,
+      skin: {
+        joints: ["hips"],
+        boneIndices: new Uint16Array(8),
+        weights: new Float32Array(8),
+        method: "linear",
+      },
+      regions: [],
+      carriers: [],
+      vertexRegions: new Int8Array(2),
+      clearance: 0.001,
+      skeleton: { id: "timeout-poison", bones: [] },
+      restBones: [],
+      jointAxes: {},
+      restFrames: {},
+      jobs: [],
+    };
+    try {
+      assert.throws(
+        (): void => {
+          pool.runContact((executor) => {
+            executor.withBakeContext(context, (sampleWave) =>
+              sampleWave([
+                { jobIndex: 0, angle: 0.2 },
+                { jobIndex: 1, angle: 9002 },
+              ]),
+            );
+          });
+        },
+        /timed out after 120 ms/u,
+      );
+      // Reuse after timeout must fail immediately rather than consuming any
+      // late reply or reusing the timed-out control counter.
+      assert.throws(
+        (): void => {
+          pool.runContact((executor) => {
+            executor.withBakeContext(context, (sampleWave) =>
+              sampleWave([{ jobIndex: 0, angle: 0.2 }]),
+            );
+          });
+        },
+        /unusable after prior failure.*timed out after 120 ms/u,
+      );
+    } finally {
+      await pool.close();
       await pool.close();
     }
   });
