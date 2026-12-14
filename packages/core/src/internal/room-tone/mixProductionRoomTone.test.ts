@@ -16,14 +16,88 @@ function bed(over: Partial<IAutoMovieProductionRoomTone>): IAutoMovieProductionR
   return { id: "a", startFrame: 0, endFrame: FRAMES, levelDbfs: -20, tiltDbPerOctave: -3, seed: 1, ...over };
 }
 
-function plan(roomTone: IAutoMovieProductionRoomTone[]): IAutoMovieProductionSoundPlan {
-  return { sampleRate: RATE, fps: 24, totalFrames: FRAMES, roomTone } as unknown as IAutoMovieProductionSoundPlan;
+/** Twelve seconds of film at 24 fps. */
+const LONG_FRAMES: number = 288;
+
+/** A plan whose only sources are these beds, `totalFrames` long. */
+function plan(roomTone: IAutoMovieProductionRoomTone[], totalFrames: number = FRAMES): IAutoMovieProductionSoundPlan {
+  return {
+    version: 1,
+    inputFingerprint: "mix_production_room_tone",
+    fps: 24,
+    totalFrames,
+    sampleRate: RATE,
+    channels: 2,
+    events: [],
+    cues: [],
+    dialogue: [],
+    roomTone,
+  };
 }
 
-function mix(roomTone: IAutoMovieProductionRoomTone[]): Float32Array {
-  const pcm: Float32Array = new Float32Array(RATE);
-  mixProductionRoomTone(pcm, plan(roomTone));
+/** Mix the beds into silent stereo PCM spanning the plan's frames. */
+function mix(roomTone: IAutoMovieProductionRoomTone[], totalFrames: number = FRAMES): Float32Array {
+  const pcm: Float32Array = new Float32Array((2 * totalFrames * RATE) / 24);
+  mixProductionRoomTone(pcm, plan(roomTone, totalFrames));
   return pcm;
+}
+
+function left(pcm: Float32Array): Float64Array {
+  return Float64Array.from({ length: pcm.length / 2 }, (_: unknown, index: number): number => pcm[2 * index]!);
+}
+
+/**
+ * Average Hann-windowed 8192-point periodograms and sum their power in each
+ * IEC 61260-1 base-two octave band from f/√2 to f√2: an estimate independent
+ * of the generator's filter bank.
+ */
+function octaveEnergies(samples: Float64Array, centres: readonly number[]): number[] {
+  const size: number = 8192;
+  const power: Float64Array = new Float64Array(size / 2);
+  for (let start: number = 0; start + size <= samples.length; start += size) {
+    const re: Float64Array = new Float64Array(size);
+    const im: Float64Array = new Float64Array(size);
+    for (let index: number = 0; index < size; ++index)
+      re[index] = samples[start + index]! * (0.5 - 0.5 * Math.cos((2 * Math.PI * index) / (size - 1)));
+    fft(re, im);
+    for (let bin: number = 1; bin < size / 2; ++bin) power[bin] += re[bin]! * re[bin]! + im[bin]! * im[bin]!;
+  }
+  return centres.map((hz: number): number => {
+    let sum: number = 0;
+    for (let bin: number = 1; bin < size / 2; ++bin) {
+      const f: number = (bin * RATE) / size;
+      if (f >= hz / Math.SQRT2 && f < hz * Math.SQRT2) sum += power[bin]!;
+    }
+    return sum;
+  });
+}
+
+/** In-place iterative radix-2 Cooley–Tukey FFT. */
+function fft(re: Float64Array, im: Float64Array): void {
+  const n: number = re.length;
+  for (let i: number = 1, j: number = 0; i < n; ++i) {
+    let bit: number = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      [re[i], re[j]] = [re[j]!, re[i]!];
+      [im[i], im[j]] = [im[j]!, im[i]!];
+    }
+  }
+  for (let length: number = 2; length <= n; length <<= 1) {
+    const angle: number = (-2 * Math.PI) / length;
+    for (let i: number = 0; i < n; i += length)
+      for (let k: number = 0; k < length / 2; ++k) {
+        const wr: number = Math.cos(angle * k);
+        const wi: number = Math.sin(angle * k);
+        const xr: number = re[i + k + length / 2]! * wr - im[i + k + length / 2]! * wi;
+        const xi: number = re[i + k + length / 2]! * wi + im[i + k + length / 2]! * wr;
+        re[i + k + length / 2] = re[i + k]! - xr;
+        im[i + k + length / 2] = im[i + k]! - xi;
+        re[i + k] += xr;
+        im[i + k] += xi;
+      }
+  }
 }
 
 describe("mixProductionRoomTone", (): void => {
@@ -54,6 +128,53 @@ describe("mixProductionRoomTone", (): void => {
     const other: Float32Array = mix([b]);
     // Spans and fades are disjoint, so each sample holds one bed's value added to 0.
     for (let at: number = 0; at < both.length; ++at) assert.equal(both[at], alone[at]! + other[at]!);
+  });
+
+  test("tilts the bed's octave-band energy by its authored slope", (): void => {
+    // Twelve seconds, measured from 0.5 s to 11.5 s away from the fades, give
+    // enough 8192-point periodograms for a stable octave estimate.
+    const centres: number[] = [125, 250, 500, 1000, 2000, 4000, 8000];
+    const slope = (tilt: number): number => {
+      const pcm: Float32Array = mix([bed({ endFrame: LONG_FRAMES, levelDbfs: -40, tiltDbPerOctave: tilt, seed: 3 })], LONG_FRAMES);
+      const energy: number[] = octaveEnergies(left(pcm).subarray(RATE / 2, 11.5 * RATE), centres);
+      const xs: number[] = centres.map((hz: number): number => Math.log2(hz / 1000));
+      const ys: number[] = energy.map((e: number): number => 10 * Math.log10(e));
+      const mx: number = xs.reduce((s: number, x: number): number => s + x, 0) / xs.length;
+      const my: number = ys.reduce((s: number, y: number): number => s + y, 0) / ys.length;
+      let num: number = 0;
+      let den: number = 0;
+      xs.forEach((x: number, index: number): void => {
+        num += (x - mx) * (ys[index]! - my);
+        den += (x - mx) * (x - mx);
+      });
+      return num / den;
+    };
+    const dark: number = slope(-4.5);
+    const bright: number = slope(1.5);
+    assert.ok(Math.abs(dark + 4.5) <= 1 && Math.abs(bright - 1.5) <= 1, `slopes ${dark}, ${bright} dB per octave`);
+  });
+
+  test("crossfades beds that meet on one frame without a larger step or a silent gap", (): void => {
+    const signal: Float64Array = left(mix([
+      bed({ endFrame: 144, levelDbfs: -50, tiltDbPerOctave: -3, seed: 7 }),
+      bed({ id: "b", startFrame: 144, endFrame: LONG_FRAMES, levelDbfs: -44, tiltDbPerOctave: -6, seed: 11 }),
+    ], LONG_FRAMES));
+    const largestStep = (from: number, to: number): number => {
+      let largest: number = 0;
+      for (let index: number = from + 1; index < to; ++index) largest = Math.max(largest, Math.abs(signal[index]! - signal[index - 1]!));
+      return largest;
+    };
+    const boundary: number = 6 * RATE;
+    const fade: number = 0.05 * RATE;
+    let quietest: number = Infinity;
+    for (let index: number = boundary - fade; index < boundary + fade; index += 480) {
+      let energy: number = 0;
+      for (let k: number = 0; k < 480; ++k) energy += signal[index + k]! ** 2;
+      quietest = Math.min(quietest, Math.sqrt(energy / 480));
+    }
+    // The delivery silence check's own amplitude, 0.001 (-60 dBFS).
+    assert.ok(largestStep(boundary - fade - 1, boundary + fade) <= Math.max(largestStep(RATE, boundary - fade), largestStep(boundary + fade, 11 * RATE)));
+    assert.ok(quietest > 0.001, `quietest ${quietest}`);
   });
 
   test("a different seed realizes a different bed", (): void => {
