@@ -2,7 +2,7 @@
 
 ## Representation
 
-Pick the representation by the form, then optimize the form within it:
+Choose a representation for each part by the dimensions, motion and silhouette it must preserve. Optimize each part within that representation.
 
 | Representation | The form |
 | --- | --- |
@@ -11,6 +11,10 @@ Pick the representation by the form, then optimize the form within it:
 | Procedural grammar or scattering | Repeats such as fences or foliage |
 | Implicit surfaces | Blended masses that never deform |
 | Formula fields, such as displacement | Fine detail over any of these |
+
+Combine methods at shared connections. For a car door, dimension the opening, hinge axis and latch from the body frame. Loft the outer panel to the door rim and attach the trim in the door frame.
+
+Identify which geometry supplies mass, collision and contact sites. Count each part's mass once. With visual detail enabled, check that the hand still meets the handle and the panel and trim clear the body throughout the door's travel.
 
 Build code CAD from dimensioned primitives with extrusion, revolution, sweeps and Boolean operations. Use installed operations or an established kernel for Booleans and offsets. Generate vertices and faces from dimensioned formulas, and draw the construction beside the result to trace defects to their inputs.
 
@@ -50,7 +54,9 @@ Plan each part in one of three form tiers, together with the closest distance a 
 
 Tertiary features leave each part's overall shape intact.
 
-Build a tier only where its smallest feature and the gap to its neighbor together span at least two pixels at that distance. A feature and its gap make one period of the pattern. A period sampled fewer than two times cannot be resolved ([Shannon 1949](https://doi.org/10.1109/JRPROC.1949.232969)).
+Keep independently moving parts, pivots, supports, contact surfaces and required clearances at any projected size. A drawer needs its grip and running clearance even when the camera cannot resolve the gap.
+
+For optional visual detail, build a tier only where its smallest feature and the gap to its neighbor together span at least two pixels at that distance. A feature and its gap make one period of the pattern. A period sampled fewer than two times cannot be resolved ([Shannon 1949](https://doi.org/10.1109/JRPROC.1949.232969)).
 
 Let `d` be distance in meters, `θ` vertical field of view and `H` image height in pixels. At that distance, one meter covers `p = H / (2 d tan(θ / 2))` pixels.
 

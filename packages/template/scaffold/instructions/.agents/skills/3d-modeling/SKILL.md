@@ -22,7 +22,7 @@ If a coarse form reads poorly, check its scale, silhouette and arrangement befor
 
 ## Commissioned detail
 
-For a [detail option](../development/entities.md#detail), choose the source and degree of detail within the commission. Work from the views, contacts and controls the asset must serve.
+For a [detail option](../development/entities.md#detail), choose the source and degree of detail [per part](crafting/construction.md#representation) within the commission. Work from the views, contacts and controls the asset must serve.
 
 | Read | To |
 | --- | --- |
