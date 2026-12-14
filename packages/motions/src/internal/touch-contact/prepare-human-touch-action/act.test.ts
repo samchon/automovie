@@ -4,6 +4,7 @@ import {
   test,
 } from "vitest";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
@@ -28,6 +29,7 @@ import {
 import {
   motionActionContext,
 } from "../../test/motions/motionActionContext";
+import { readMotionFinding } from "../../test/motions/readMotionFinding";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 
 import { heldToolContext } from "../../test/motions/heldToolContext";
@@ -137,6 +139,34 @@ test("a left-hand touch drives nothing of the right hand that holds a prop", asy
     !humanMotionDrives(motion, "right"),
     `the held right hand is driven: tracks ${JSON.stringify(motion.tracks.map((track) => `${track.type}:${humanMotionChannels({ tracks: [track] }).join("|")}`))}, contacts ${JSON.stringify(motion.contacts.map(({ part, kind }) => `${part}:${kind}`))}`,
   );
+});
+
+/**
+ * A staged miss passes its region a positive distance off it.
+ *
+ * `clear` stages a touch that never lands, such as a stage slap, that many
+ * hand lengths off the region. A clear distance of 0 or below is refused on its
+ * own axis with its value, before any part is planned.
+ */
+describe("act clear", async () => {
+  const body = await humanFixtureBody("m-average");
+  const params: IAutoMovieMotionHumanTouch.IParams = {
+    target: { kind: "self", region: "chestLeft" },
+    kind: "hold",
+    effector: "palm",
+    hand: "right",
+    hold: 0.5,
+  };
+
+  test("refuses a clear distance of 0 or below", () => {
+    for (const clear of [0, -0.5]) {
+      const finding: IAutoMovieMotionError = readMotionFinding(act(
+        motionActionContext<IAutoMovieMotionHumanTouch.IParams>(body, { ...params, clear }),
+        undefined,
+      ));
+      assert.deepEqual([finding.kind, finding.axis, finding.value], ["parameter", "clear", clear]);
+    }
+  });
 });
 
 /**
