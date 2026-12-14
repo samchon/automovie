@@ -38,27 +38,29 @@ export function humanSwordTimingTimed(
   ready: number,
   back: number,
 ): ReturnType<typeof prepareStagedPhrase> {
+  // Only a free gesture invents its own landing. An authored target can be a
+  // moving partner whose contact time is shared with another action.
+  const travel: number = humanSwordTimingPeak(length, carried) / speed;
   const attack: number = humanSkillPrepareJitter(context.skill)(
     context.random("attack"),
-    humanSwordTimingPeak(length, carried) / speed,
+    context.params.target === undefined ? movingTime(travel) : travel,
   );
   const recovery: number = readStrikingRecoveryFactor(context.skill);
-  // Keep a small neuromuscular set/retract floor when consecutive cuts start
-  // already near chamber so trajectory planning never receives a sub-millisecond
-  // reach span.
-  const prepareTime: number =
-    ready > 0
-      ? Math.max(0.08, (recovery * HUMAN_SWORD_TIMING_UNIT * ready) / speed)
-      : 0;
-  const retractTime: number =
-    back > 0
-      ? Math.max(0.08, (recovery * HUMAN_SWORD_TIMING_UNIT * back) / speed)
-      : 0;
   return prepareStagedPhrase(context, {
-    prepare: prepareTime,
+    prepare: movingTime((recovery * HUMAN_SWORD_TIMING_UNIT * ready) / speed),
     attack,
     follow: follow * attack,
     hold: 0,
-    retract: retractTime,
+    retract: movingTime((recovery * HUMAN_SWORD_TIMING_UNIT * back) / speed),
   });
+}
+
+/**
+ * Allow the same 80 ms nominal minimum for each moving phase. The reachable
+ * chamber can be less than a millimetre from the landing, where jitter on the
+ * raw travel time can leave the arm only microseconds between distinct cues.
+ * An absent phase still takes no time.
+ */
+function movingTime(seconds: number): number {
+  return seconds > 0 ? Math.max(0.08, seconds) : seconds;
 }

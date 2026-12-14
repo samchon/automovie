@@ -19,7 +19,7 @@ import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 
 /*
- * The rigid carry rows: `carry-box` grips an empty carton's two side walls
+ * The rigid carry rows: `carry-box` grips an empty carton's two side handles
  * and `carry-tray` a serving tray's two end rims, each held level 10 cm below
  * the elbows a forearm ahead, without lifting, then walks 1.5 m ahead with it.
  * Each reports the standard everyday verdicts (foot slip and range of motion),
@@ -50,6 +50,7 @@ export function carryActionCases(
         "load",
         requireArchetypeFixture(
           AutoMovieArchetypeBox.create({
+            sideHandles: true,
             width: carton.width.minimum,
             height: carton.height.minimum,
             depth: carton.depth.minimum,
