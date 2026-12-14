@@ -27,6 +27,7 @@ import { prepareHumanArmTargetGoal } from "../arm-targeting/prepareHumanArmTarge
 import { prepareHumanArmChainBlend } from "../arm-trajectory/prepareHumanArmChainBlend";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { prepareWithin } from "../collider-audit/auto-movie-motion-human-audit-tangle-margin/prepareWithin";
 import { prepareArm as prepareArmTangle } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import type { IHandRead as IGestureHandsHandRead } from "../gesture-vocabulary/phrases/gesture-hands/IHandRead";
@@ -353,6 +354,28 @@ export function prepareGestureChestArcArms(
     "right",
     { segments: rightSegments, obstacles: rightObstacles, allowance: maxDepth },
   );
+  // Exact convex-hull check on forearm/hand pairs (only ~50 pairs vs all 600)
+  // so face-crossing spine/forearm tangles are caught identically to display audit.
+  const partCount: number = body.tangle.parts.length;
+  const withinForearms: ReturnType<typeof prepareWithin> = prepareWithin(
+    body.tangle,
+    [],
+    (index: number): boolean => {
+      const a: AutoMovieHumanoidBone =
+        body.tangle.parts[Math.floor(index / partCount)]!.bone;
+      const b: AutoMovieHumanoidBone = body.tangle.parts[index % partCount]!.bone;
+      return (
+        a === "leftLowerArm" ||
+        a === "rightLowerArm" ||
+        a === "leftHand" ||
+        a === "rightHand" ||
+        b === "leftLowerArm" ||
+        b === "rightLowerArm" ||
+        b === "leftHand" ||
+        b === "rightHand"
+      );
+    },
+  );
 
   // Smooth digit blends matching `gestureHandsPrepare` and `motionHumanArmPlannedReads`.
   const leftShapedDigits: IAutoMovieMotionHumanPosture["joints"] =
@@ -412,10 +435,14 @@ export function prepareGestureChestArcArms(
     );
     const bones: IAutoMovieResolvedBones = poseBonesOf(posed);
     const placed: IAutoMovieMotionHumanColliders.IPlaced[] = placeColliders(bones);
-    return (
-      tangleLeft(bones, placed, (deg: number): boolean => deg > 0) === 0 &&
-      tangleRight(bones, placed, (deg: number): boolean => deg > 0) === 0
-    );
+    if (
+      tangleLeft(bones, placed, (deg: number): boolean => deg > 0) > 0 ||
+      tangleRight(bones, placed, (deg: number): boolean => deg > 0) > 0
+    )
+      return false;
+    for (const { pair } of withinForearms(placed, []))
+      if (pair !== undefined && pair.depth > maxDepth) return false;
+    return true;
   }
 
   // Spine-clearing approach (`[0, prepare]`) and retraction (`[retractAt, duration]`).
@@ -512,6 +539,9 @@ export function prepareGestureChestArcArms(
     prepare + strokeSpan * (0.25 / cycles),
     prepare + strokeSpan * (0.5 / cycles),
     prepare + strokeSpan * (0.75 / cycles),
+    ...(kind === "rubHands"
+      ? [prepare + strokeSpan * rubPosU, prepare + strokeSpan * rubNegU]
+      : []),
     prepare + strokeSpan * 0.5,
     retractAt,
     ...(reuseApproach

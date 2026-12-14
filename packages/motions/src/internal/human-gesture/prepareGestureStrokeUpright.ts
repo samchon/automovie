@@ -324,8 +324,8 @@ export function prepareGestureStrokeUpright(
             at: { height: "chest", lateral: "centre", distance: "near" },
             nudge: {
               out: offsetFromPlane + apart,
-              up: -0.1 + PRAYER.up * slide,
-              forward: 0.2 + PRAYER.forward * slide,
+              up: -0.05 + PRAYER.up * slide,
+              forward: 0.21 + PRAYER.forward * slide,
             },
           }),
           rotation: facing!(frame.yaw),

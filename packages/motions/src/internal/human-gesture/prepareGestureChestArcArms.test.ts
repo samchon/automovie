@@ -38,14 +38,17 @@ describe("prepareGestureChestArcArms", () => {
                 params: { kind },
               }).node,
           });
-        const report = AutoMovieMotionHumanVerdicts.read(performanceTake, {
-          rates: [12, 24, 48],
-        });
-        assert.deepEqual(
-          report.findings,
-          [],
-          `${rigName} ${kind}: ${JSON.stringify(report.findings)}`,
-        );
+        for (const rate of [12, 24, 48] as const) {
+          const report = AutoMovieMotionHumanVerdicts.read(
+            performanceTake,
+            rate,
+          );
+          assert.deepEqual(
+            report.findings,
+            [],
+            `${rigName} ${kind} @${rate}Hz: ${JSON.stringify(report.findings)}`,
+          );
+        }
       }
     }
   });
