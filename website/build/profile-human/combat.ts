@@ -200,6 +200,9 @@ export function combat(cases: HumanCases): void {
             uses: {},
           },
           offset: 0,
+          // The solo fixture has no scheduling pass left. Its aim and prop
+          // readers are final, so prepare the same segments playback uses.
+          settled: true,
           prepareAim: () => () => ({
             success: true,
             value: { point: { x: 0, y: 1.4, z: 1.2 }, normal: { x: 0, y: 0, z: -1 } },
