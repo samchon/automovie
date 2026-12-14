@@ -154,6 +154,10 @@ export namespace AutoMovieMotionHumanEveryday {
   /**
    * Prepare a gesture on the entry support or over a carrier.
    *
+   * During active locomotion or sport stances, layer this via
+   * `AutoMovieMotionHumanChain.over` on a yielding carrier (`walk`, `run`) so
+   * the performer gestures without stopping upright.
+   *
    * `strokeStart` and `strokeEnd` bound the meaningful movement. The hold
    * begins at `strokeEnd` and lasts until `retract`.
    * The carrier continues to write the channels the gesture leaves free.
@@ -243,9 +247,14 @@ export namespace AutoMovieMotionHumanEveryday {
    * pelvis settling over them in up to 0.5 s, the free arms hanging relaxed
    * and the body swaying a few millimetres. Existing held props stay in grip.
    *
-   * Use it between actions that move the body, or to hold a performer still
-   * in a shot. To stand while doing something with the arms or head, give
-   * that action instead: it is performed on a standing base already.
+   * Use it for an upright, relaxed neutral pause (conversation, waiting, idle
+   * beats) with free arms hanging naturally at the sides. It is NOT an active
+   * athletic sport or combat stance: during live court play, never insert bare
+   * `stand` between active beats or hold off-ball players in `stand` — use
+   * `AutoMovieMotionHumanCourt.ready`, `AutoMovieMotionHumanCourt.guard`, or
+   * `AutoMovieMotionHumanCourt.boxOut` (`relax: 0`) instead. To stand while
+   * doing something with the arms or head, give that action directly: it is
+   * performed on a standing base already.
    *
    * `hold` stays fixed at any skill or pace. `sway` is the RMS displacement in
    * metres along each horizontal axis: 3 mm at elite skill up to 4.8 mm at
@@ -311,8 +320,11 @@ export namespace AutoMovieMotionHumanEveryday {
    * The feet stay where they are (a stand, or the carried body under an
    * overlay), and the gaze is `AutoMovieMotionHumanLook.at`: eyes, head and
    * trunk recruited in that order, the target tracked while the look lasts.
-   * Use the gaze layer to look while doing something else; this template is
-   * for a gaze that is the whole performance or that must turn the trunk.
+   * During active locomotion or sports play, layer this over `walk`, `run`, or
+   * `AutoMovieMotionHumanCourt.ready` via `AutoMovieMotionHumanChain.over` so
+   * the performer tracks a ball or teammate without dropping into upright idle
+   * standing; use it standalone only when gaze is the whole performance or must
+   * turn the trunk in place.
    *
    * An uncued look at a target outside the attended field, 60 degrees either
    * side of the heading (the binocular field's half width, Strasburger,
@@ -376,6 +388,12 @@ export namespace AutoMovieMotionHumanEveryday {
    * Crouch or squat in place: the hips sink over the planted feet to the knee
    * flexion the depth names, the trunk inclines over the feet, the palms bear
    * on the thighs above the knees, the body holds, then stands again.
+   *
+   * This template models a deep resting or exercise squat with hands bearing
+   * on the thighs and an upright return. For an active athletic court ready
+   * crouch with free raised hands and no upright attention-pose return, use
+   * `AutoMovieMotionHumanCourt.ready` (or `AutoMovieMotionHumanCourt.boxOut`
+   * with `relax: 0`).
    *
    * The depth is a knee flexion, so one depth fits every body: `partial` is
    * the parallel squat of about 100 degrees (Escamilla 2001, Med Sci Sports

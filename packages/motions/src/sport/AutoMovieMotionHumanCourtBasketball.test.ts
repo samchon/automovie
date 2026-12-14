@@ -625,15 +625,272 @@ describe("basketball rebound and box-out", () => {
       [],
     );
 
-    // Refusals: nonpositive hold and self-opponent.
+    // Refusals: nonpositive hold, negative relax and self-opponent.
     const badHold = readMotionFinding(
       Court.boxOut(motionActionContext(body, { hold: 0 })),
     );
     assert.deepEqual([badHold.kind, badHold.axis], ["parameter", "hold"]);
+    const badRelax = readMotionFinding(
+      Court.boxOut(motionActionContext(body, { hold: 0.5, relax: -0.1 })),
+    );
+    assert.deepEqual([badRelax.kind, badRelax.axis], ["parameter", "relax"]);
     const selfOpponent = readMotionFinding(
       Court.boxOut(motionActionContext(body, { hold: 0.5, opponent: context.subject })),
     );
     assert.deepEqual([selfOpponent.kind, selfOpponent.axis], ["participant", "opponent"]);
+  });
+
+  test("boxOut with relax 0 stays in the deep crouched seal through end without returning upright", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const rim: IAutoMovieVector3 = { x: 0, y: 3.05, z: 2.5 };
+    const params: Court.IBoxOut = {
+      hold: 0.6,
+      at: rim,
+      depth: 0.1,
+      pitch: 18,
+      relax: 0,
+    };
+    const context = motionActionContext(body, params, { seed: "court-boxout-hold" });
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      Court.boxOut(context),
+    );
+    const readyAt: number = plan.events.find(({ name }) => name === "ready")!.time;
+    const relaxAt: number = plan.events.find(({ name }) => name === "relax")!.time;
+    assert.ok(nclose(relaxAt, plan.end, 1e-9), "relax aligns with end when relax is 0");
+    assert.ok(nclose(plan.end, readyAt + params.hold, 1e-9));
+
+    const take = new AutoMovieMotionHumanPerformance({
+      seed: "court-boxout-hold-play",
+      performers: [
+        {
+          subject: "defender",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
+      ],
+      composition: AutoMovieMotionHumanChain.subject("defender").play({
+        name: "boxOut",
+        template: Court.boxOut,
+        params,
+      }).node,
+    });
+    assert.deepEqual(take.errors, []);
+    const bones = take.bones("defender");
+    const hipsStart: number = bones(0)[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
+    const hipsEnd: number = bones(take.end - 1e-4)[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
+    assert.ok(
+      hipsStart - hipsEnd > 0.14,
+      `boxOut(relax: 0) stays deeply crouched at end (drop ${(hipsStart - hipsEnd).toFixed(3)} m)`,
+    );
+    const leftEndX: number = bones(take.end - 1e-4)[AutoMovieEngineBoneIndex.leftHand]!.worldPosition.x;
+    const rightEndX: number = bones(take.end - 1e-4)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.x;
+    assert.ok(
+      leftEndX - rightEndX > 0.45,
+      `boxOut(relax: 0) keeps wide bar arms at end (span ${(leftEndX - rightEndX).toFixed(3)} m)`,
+    );
+    const verdict = AutoMovieMotionHumanVerdicts.read(take);
+    assert.deepEqual(verdict.findings, []);
+  });
+
+  test("ready holds an athletic crouched stance with bent elbows, fast prepare, clean verdicts and head yield", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const ballSpot: IAutoMovieVector3 = { x: 0, y: 1.5, z: 3 };
+    const params: Court.IReady = {
+      hold: 0.8,
+      at: ballSpot,
+    };
+    const context = motionActionContext(body, params, { seed: "court-ready" });
+    const t0: number = performance.now();
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      Court.ready(context),
+    );
+    const prepareMs: number = performance.now() - t0;
+    assert.equal(plan.decisive, "ready");
+    assert.ok(prepareMs < 500, `ready prepares quickly (${prepareMs.toFixed(1)} ms)`);
+    const readyAt: number = plan.events.find(({ name }) => name === "ready")!.time;
+    const relaxAt: number = plan.events.find(({ name }) => name === "relax")!.time;
+    assert.ok(nclose(relaxAt, plan.end, 1e-9), "ready defaults to relax: 0 so posture stays crouched at end");
+
+    const sampleMs: number = assertOrderIndependentSamples(body, context, plan, [
+      0,
+      readyAt * 0.5,
+      readyAt,
+      (readyAt + plan.end) / 2,
+      plan.end - 1e-4,
+    ]);
+    assert.ok(sampleMs < 5, `O(1) sample time stays tiny (${sampleMs.toFixed(3)} ms)`);
+
+    const take = new AutoMovieMotionHumanPerformance({
+      seed: "court-ready-play",
+      performers: [
+        {
+          subject: "wing",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
+      ],
+      composition: AutoMovieMotionHumanChain.subject("wing").play({
+        name: "ready",
+        template: Court.ready,
+        params,
+      }).node,
+    });
+    assert.deepEqual(take.errors, []);
+    const bones = take.bones("wing");
+    const hipsStart: number = bones(0)[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
+    const hipsEnd: number = bones(take.end - 1e-4)[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
+    assert.ok(
+      hipsStart - hipsEnd > 0.14,
+      `ready holds a deep athletic crouch at end (drop ${(hipsStart - hipsEnd).toFixed(3)} m)`,
+    );
+    const handStart = bones(0)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+    const handEnd = bones(take.end - 1e-4)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+    assert.ok(
+      handEnd.z > handStart.z + 0.18 && handEnd.y > handStart.y + 0.08,
+      `ready raises and carries hands forward rather than hanging in attention pose (z ${handStart.z.toFixed(3)}->${handEnd.z.toFixed(3)}, y ${handStart.y.toFixed(3)}->${handEnd.y.toFixed(3)})`,
+    );
+    const endPosture = take.posture("wing")(take.end - 1e-4);
+    assert.ok(
+      (endPosture.joints.rightLowerArm?.[0] ?? 0) > 60 &&
+        (endPosture.joints.leftLowerArm?.[0] ?? 0) > 60,
+      "both elbows stay actively bent in the athletic ready stance",
+    );
+    assert.deepEqual(AutoMovieMotionHumanVerdicts.read(take).findings, []);
+
+    // Optional positive relax returns smoothly toward upright.
+    const relaxedTake = new AutoMovieMotionHumanPerformance({
+      seed: "court-ready-relax",
+      performers: [
+        {
+          subject: "wing",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
+      ],
+      composition: AutoMovieMotionHumanChain.subject("wing").play({
+        name: "ready",
+        template: Court.ready,
+        params: { hold: 0.5, relax: 0.34, at: ballSpot },
+      }).node,
+    });
+    assert.deepEqual(relaxedTake.errors, []);
+    const relaxedBones = relaxedTake.bones("wing");
+    assert.ok(
+      relaxedBones(relaxedTake.end - 1e-4)[AutoMovieEngineBoneIndex.hips]!.worldPosition.y >
+        relaxedBones(0.5)[AutoMovieEngineBoneIndex.hips]!.worldPosition.y + 0.1,
+      "explicit positive relax returns upright smoothly",
+    );
+
+    // Without at/opponent, ready yields head so Everyday.look layers cleanly over it.
+    const freeHeadPlan = requireMotionValue(
+      Court.ready(motionActionContext(body, { hold: 0.6 })),
+    );
+    assert.deepEqual(freeHeadPlan.yields, ["head"]);
+    const overlaid = new AutoMovieMotionHumanPerformance({
+      seed: "court-ready-look-overlay",
+      performers: [
+        {
+          subject: "wing",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
+      ],
+      composition: AutoMovieMotionHumanChain.subject("wing")
+        .play({
+          name: "ready",
+          template: Court.ready,
+          params: { hold: 0.8 },
+        })
+        .over((overlay) =>
+          overlay.play({
+            name: "look",
+            template: AutoMovieMotionHumanEveryday.look,
+            params: {
+              target: { kind: "point", at: { x: 1, y: 1.6, z: 3 }, frame: "world" },
+              recruit: "head",
+              duration: 0.6,
+            },
+          }),
+        ).node,
+    });
+    assert.deepEqual(overlaid.errors, []);
+
+    // Refusals: nonpositive hold, negative relax, self-opponent.
+    const badHold = readMotionFinding(Court.ready(motionActionContext(body, { hold: 0 })));
+    assert.deepEqual([badHold.kind, badHold.axis], ["parameter", "hold"]);
+    const badRelax = readMotionFinding(Court.ready(motionActionContext(body, { hold: 0.5, relax: -0.1 })));
+    assert.deepEqual([badRelax.kind, badRelax.axis], ["parameter", "relax"]);
+    const selfOpp = readMotionFinding(
+      Court.ready(motionActionContext(body, { hold: 0.5, opponent: context.subject })),
+    );
+    assert.deepEqual([selfOpp.kind, selfOpp.axis], ["participant", "opponent"]);
+  });
+
+  test("moving one-foot layup cuts directly out of fast walk into flight and rim arrival", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const ball = stockCourtBall();
+    const rim: IAutoMovieVector3 = { x: -0.15, y: 3.1, z: 2.8 };
+    const { localCentre } = heldBallOptions(body, ball, "right");
+    const take = new AutoMovieMotionHumanPerformance({
+      seed: "walk-layup",
+      performers: [
+        {
+          subject: "driver",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
+      ],
+      props: [{ ...ball, held: { subject: "driver", side: "right", site: "grip" } }],
+      composition: AutoMovieMotionHumanChain.subject("driver")
+        .play({
+          name: "walk",
+          anchor: "drive",
+          template: AutoMovieMotionHumanGait.walk,
+          params: { to: { x: 0, y: 0, z: 3.6 }, pace: "fast" },
+        })
+        .until({ type: "share", ratio: 0.4 })
+        .play({
+          name: "layup",
+          anchor: "finish",
+          template: Court.layup,
+          params: {
+            prop: ball.subject,
+            at: rim,
+            hand: "right",
+            feet: "left",
+            apex: 0.28,
+            push: 0.16,
+            flightDuration: 0.36,
+          },
+        }).node,
+    });
+    assert.deepEqual(take.errors, []);
+    const flights = take.flights(ball.subject);
+    assert.equal(flights.length, 1);
+    const arrivalFrame = take.prop(ball.subject)(flights[0]!.launch + 0.36);
+    const arrivalCentre = AutoMovieEngineVector3.add(
+      arrivalFrame.position,
+      AutoMovieEngineQuaternion.rotateVector(arrivalFrame.rotation, localCentre),
+    );
+    assert.ok(vclose(arrivalCentre, rim, 1e-5), "moving one-foot layup reaches rim target");
+    const layupSeg = take.segments("driver")[1]!;
+    const bones = take.bones("driver");
+    const zEntry: number = bones(layupSeg.entryTime)[AutoMovieEngineBoneIndex.hips]!.worldPosition.z;
+    const zEnd: number = bones(layupSeg.end - 1e-4)[AutoMovieEngineBoneIndex.hips]!.worldPosition.z;
+    assert.ok(zEnd > zEntry + 0.35, `moving one-foot layup carries forward momentum (${zEntry.toFixed(3)} -> ${zEnd.toFixed(3)})`);
+    const handEndY: number = bones(layupSeg.end - 1e-4)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y;
+    const headEndY: number = bones(layupSeg.end - 1e-4)[AutoMovieEngineBoneIndex.head]!.worldPosition.y;
+    assert.ok(handEndY > headEndY, "one-foot layup keeps finishing hand extended high through touchdown");
   });
 });
 

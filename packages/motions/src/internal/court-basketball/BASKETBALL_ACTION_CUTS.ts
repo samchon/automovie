@@ -14,6 +14,8 @@ export const BASKETBALL_ACTION_CUTS: IAutoMovieMotionHumanPrepared["interrupts"]
         "chestPass",
         "dribble",
         "guard",
+        "ready",
+        "jump",
         "jumpShot",
         "layup",
         "rebound",

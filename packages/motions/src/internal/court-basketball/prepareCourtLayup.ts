@@ -375,9 +375,10 @@ export function prepareCourtLayup(
                 table.follow[side],
               ),
               start: "follow",
+              ...(landed ? {} : { end: "touchdown" as const }),
             },
           ],
-          back: backInstant,
+          ...(landed ? { back: backInstant } : {}),
           recourse: [],
         });
       if (!arm.success) {
@@ -431,7 +432,7 @@ export function prepareCourtLayup(
       phases,
       parts,
       decisive: "release",
-      family: "layup",
+      family: "jump",
       ...(landed ? { interrupts: BASKETBALL_ACTION_CUTS } : {}),
     }),
     ...gripWarnings,

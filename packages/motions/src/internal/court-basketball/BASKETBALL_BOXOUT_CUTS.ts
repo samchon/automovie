@@ -8,11 +8,13 @@ export const BASKETBALL_BOXOUT_CUTS: IAutoMovieMotionHumanPrepared["interrupts"]
     rows: [
       { target: "rebound", window: { start: "ready", end: 1 }, blend: "smooth" },
       { target: "jump", window: { start: "ready", end: 1 }, blend: "smooth" },
+      { target: "layup", window: { start: "ready", end: 1 }, blend: "smooth" },
       { target: "stageCatch", window: { start: "ready", end: 1 }, blend: "smooth" },
+      { target: "ready", window: { start: "ready", end: 1 }, blend: "smooth" },
+      { target: "walk", window: { start: "ready", end: 1 }, blend: "smooth" },
+      { target: "run", window: { start: "ready", end: 1 }, blend: "smooth" },
+      { target: "guard", window: { start: "ready", end: 1 }, blend: "smooth" },
+      { target: "ballSport", window: { start: "ready", end: 1 }, blend: "smooth" },
       { target: "stand", window: "fromRelax", blend: "smooth" },
-      { target: "walk", window: "fromRelax", blend: "smooth" },
-      { target: "run", window: "fromRelax", blend: "smooth" },
-      { target: "guard", window: "fromRelax", blend: "smooth" },
-      { target: "ballSport", window: "fromRelax", blend: "smooth" },
     ],
   });

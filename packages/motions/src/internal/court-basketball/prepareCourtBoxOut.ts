@@ -48,6 +48,7 @@ export function prepareCourtBoxOut(
     opponent,
     depth = 0.095,
     pitch = 14,
+    relax = 0.34,
     manner,
   }: AutoMovieMotionHumanCourt.IBoxOut = context.params;
   if (context.carrier !== undefined)
@@ -66,6 +67,7 @@ export function prepareCourtBoxOut(
     ["hold", hold, 0, null, "minimum", "s"],
     ["depth", depth, 0, 0.2, "minimum", ""],
     ["pitch", pitch, 0, 35, undefined, "deg"],
+    ["relax", relax, 0, null, undefined, "s"],
   ] as const) {
     const valid: ReturnType<typeof admitHumanNumericRange> =
       admitHumanNumericRange(axis, value, {
@@ -93,15 +95,25 @@ export function prepareCourtBoxOut(
       readHumanPerformerBinding(context, opponent);
     if (!observed.success) return observed;
   }
+  const returnsUpright: boolean = relax > 0;
   type Instant = "start" | "end" | "set" | "ready" | "relax";
   const clock: ReturnType<
-    typeof AutoMovieMotionHumanPhases.sequenceResult<"set" | "ready" | "relax">
+    typeof AutoMovieMotionHumanPhases.sequenceResult<
+      "set" | "ready" | "relax",
+      "relax"
+    >
   > = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "set", length: 0.32, event: false },
-      { name: "ready", length: hold, still: true },
-      { name: "relax", length: 0.34 },
-    ],
+    phases: returnsUpright
+      ? [
+          { name: "set", length: 0.32, event: false },
+          { name: "ready", length: hold, still: true },
+          { name: "relax", length: relax },
+        ]
+      : [
+          { name: "set", length: 0.32, event: false },
+          { name: "ready", length: hold, still: true },
+        ],
+    ...(returnsUpright ? {} : { names: { end: "relax" as const } }),
     ...(manner === undefined ? {} : { manner }),
   });
   if (!clock.success) return clock;
@@ -116,7 +128,9 @@ export function prepareCourtBoxOut(
       start: "start",
       end: "end",
       rise: phases.time("ready"),
-      fall: AutoMovieMotionHumanPhases.span(phases, "relax", "end"),
+      fall: returnsUpright
+        ? AutoMovieMotionHumanPhases.span(phases, "relax", "end")
+        : 0,
       depth: AutoMovieMotionHumanFrame.distance(context, "stature", depth),
       pitch,
     });
@@ -146,6 +160,7 @@ export function prepareCourtBoxOut(
           },
           recruit: "head",
           track: "frozen",
+          ...(returnsUpright ? {} : { fall: 0 }),
         });
   if (watch?.success === false)
     return withContactWarnings(
@@ -179,10 +194,10 @@ export function prepareCourtBoxOut(
                   BASKETBALL_BOXOUT_KEYS[side],
                 ),
                 start: "ready",
-                end: "relax",
+                end: returnsUpright ? "relax" : "end",
               },
             ],
-            back: "end",
+            ...(returnsUpright ? { back: "end" as const } : {}),
           });
         return arm.success
           ? { ...arm, value: joinHumanParts([...arm.value.base, arm.value.part]) }

@@ -19,14 +19,45 @@ import { prepareHumanCourtGuard } from "../internal/court-ball/prepareHumanCourt
 import { prepareCourtBoxOut } from "../internal/court-basketball/prepareCourtBoxOut";
 import { prepareCourtJumpShot } from "../internal/court-basketball/prepareCourtJumpShot";
 import { prepareCourtLayup } from "../internal/court-basketball/prepareCourtLayup";
+import { prepareCourtReady } from "../internal/court-basketball/prepareCourtReady";
 import { prepareCourtRebound } from "../internal/court-basketball/prepareCourtRebound";
 
-/** Court action templates and basketball possession and rim targets. */
+/**
+ * Court action templates and basketball possession and rim targets.
+ *
+ * Composition guide for live athletic play (basketball, volleyball, court sports):
+ *
+ * - Active defense: use {@link guard} to follow a moving opponent along the
+ *   defended line in a crouched stepping stance with live gaze and an optional
+ *   raised contest hand.
+ * - Off-ball athletic stance: use {@link ready} (default `depth: 0.1`,
+ *   `pitch: 16`, `relax: 0`) or a deep {@link boxOut} (`depth >= 0.12`,
+ *   `pitch >= 18`, `relax: 0`) so planted players keep bent knees, forward
+ *   lean and active elbows rather than snapping upright into a neutral
+ *   attention pose. Never insert bare `AutoMovieMotionHumanEveryday.stand`
+ *   between active court beats.
+ * - Moving ball-handling and gaze: layer {@link dribble} and
+ *   `AutoMovieMotionHumanEveryday.look` over `AutoMovieMotionHumanGait.walk`
+ *   or `run` via `AutoMovieMotionHumanChain.over` so the athlete keeps active
+ *   arms and tracking gaze while moving.
+ * - Moving one-foot layups vs. jump-stops: cut `AutoMovieMotionHumanGait.walk`
+ *   (for example `pace: "fast"` during level single-foot descent, with
+ *   `push: 0.16`–`0.18` so the pelvis stays within single-leg reach) directly
+ *   into {@link layup} (`family: "jump"`) with `feet: "left"` or `"right"` to
+ *   carry stride momentum into a one-foot takeoff; use `feet: "both"` for a
+ *   planted two-foot jump-stop finish.
+ * - Flow-through and Frame 0: keep `relax: 0` on {@link ready} and chained
+ *   {@link boxOut} calls (or cut from `ready`) and begin the shot after a
+ *   brief athletic pre-roll so neither Frame 0 nor action boundaries dip into
+ *   upright neutral standing.
+ */
 export namespace AutoMovieMotionHumanCourt {
   /**
    * Guard the line between a moving attacker and a hoop or other defended point.
    * Compose the attacker first. The defender follows the delayed line with a
-   * crouched gait, looks toward the attacker, and can raise one contest hand.
+   * crouched gait, looks toward the attacker, and can raise one contest hand
+   * (`contest: "left" | "right"`). Prefer this over stationary stances whenever
+   * defending an active ball-handler or cutter.
    * The guarded line must have room for the requested gap throughout the action.
    *
    * @param context The defender, target, spacing and duration.
@@ -64,6 +95,11 @@ export namespace AutoMovieMotionHumanCourt {
   /**
    * Push a held ball from the chest with a planted base and two-arm finish.
    *
+   * Chain directly from a crouched catch (`stageCatch`), {@link ready}, or the
+   * `held` event of {@link dribble} without inserting an upright neutral
+   * `stand` between active beats; cut out from `strokeEnd` or `relax` into
+   * locomotion or {@link ready} so the passer stays athletic after release.
+   *
    * The hands that enter with the ball carry its centre through `ready` and
    * release it at `stroke`, 0.76 arm lengths ahead of the displayed
    * shoulders' midpoint. The palms face each other through the push, and a
@@ -96,8 +132,11 @@ export namespace AutoMovieMotionHumanCourt {
    * walk or run (`AutoMovieMotionHumanChain.over`).
    *
    * Use it for a player bouncing the ball in place or carrying it up the court:
-   * play a `run` and this over it. A pass, a shot or another dribble follows
-   * from `held`.
+   * play `AutoMovieMotionHumanGait.walk` or `run` and layer this via
+   * `AutoMovieMotionHumanChain.over` so the ball-handler never drops into
+   * hanging neutral arms while advancing. Pair with an overlaid
+   * `AutoMovieMotionHumanEveryday.look` when scanning teammates or the rim.
+   * A pass, a shot, a running {@link layup} or another dribble follows from `held`.
    *
    * The hand that holds the ball, palm down, takes it at the authored `palm`
    * (a place from the pelvis along the performer's root frame, the rig
@@ -349,6 +388,11 @@ export namespace AutoMovieMotionHumanCourt {
   /**
    * Jump off two feet, set the ball overhead, release near apex and land.
    *
+   * Chain directly from a catch (`stageCatch`), {@link dribble} (`held`), or
+   * {@link ready} rather than inserting a neutral `stand`; after `touchdown`
+   * cut directly into {@link ready}, {@link boxOut}, {@link rebound}, or
+   * locomotion so the shooter stays in active court posture.
+   *
    * Composes a two-foot countermovement takeoff, ballistic flight, optional
    * cushioned landing, two-hand gather and shooting-hand flick follow-through,
    * target gaze and zero-scatter spherical launch at `release` (FIBA WABC Level 1
@@ -442,6 +486,15 @@ export namespace AutoMovieMotionHumanCourt {
   /**
    * Gather and leap off one running foot or a two-foot jump-stop for a high-hand layup.
    *
+   * For a moving one-foot layup, cut `AutoMovieMotionHumanGait.walk` (for
+   * example `pace: "fast"` on a level single-foot stance during descent, with
+   * `feet: "left"`, `hand: "right"`, and `push: 0.16`–`0.18`) so the layup
+   * directly continues the stride's horizontal velocity without forcing a
+   * flat-footed stop. Reserve `feet: "both"` for an intentional two-foot
+   * jump-stop finish. One-foot takeoffs hold the extended follow-through
+   * through `touchdown` (`recover: 0`) so the arm stays high toward the rim
+   * through the airborne arc.
+   *
    * Directly continues a running approach's linear velocity on a single planted
    * takeoff foot without forcing a stationary stop, raises the finishing arm high
    * toward the rim/backboard while the off-hand protects, and launches the held
@@ -519,6 +572,11 @@ export namespace AutoMovieMotionHumanCourt {
   /**
    * Jump off two feet to grab a rebound high overhead and chin-secure it on landing.
    *
+   * Chain directly from a deep {@link boxOut} (`relax: 0` or cut from `ready`)
+   * or {@link ready} without returning upright between beats; the rebounder
+   * holds the chin-secure pose through `end` and cuts smoothly into `walk`,
+   * `run`, `chestPass`, or {@link ready} from `touchdown`.
+   *
    * Composes a two-foot takeoff, ballistic arc, cushioned landing, target gaze,
    * and bilateral overhead grab into a chest-level chin-the-ball secure (FIBA WABC
    * Level 1 pp. 235–238). Use `arms: "yield"` with `AutoMovieMotionHumanChain.over`
@@ -567,12 +625,28 @@ export namespace AutoMovieMotionHumanCourt {
      */
     pitch?: number;
 
+    /**
+     * Seconds to rise back to upright after `relax`; 0.34 when absent.
+     * Pass 0 to hold the low wide seal through `end` without returning to an
+     * upright attention pose when chaining into `rebound`, `walk`, `run`, or
+     * {@link ready}.
+     *
+     * @minimum 0
+     */
+    relax?: number;
+
     /** Pace and hold scaling for moving and held spans. */
     manner?: IAutoMovieMotionManner;
   }
 
   /**
    * Sink into a wide, low planted box-out seal with raised bar arms and rim gaze.
+   *
+   * For active play use a deep athletic seal (`depth >= 0.12`, `pitch >= 18`)
+   * with `relax: 0` (or cut from `ready`) so the player chains straight into
+   * {@link rebound}, {@link ready}, {@link guard}, or locomotion without
+   * snapping upright into an attention pose. For a general off-ball athletic
+   * court stance without wide bar arms, use {@link ready}.
    *
    * Keeps both feet planted while lowering the hips, pitching the trunk forward,
    * and raising both forearms wide outside the torso to hold rebounding position
@@ -589,5 +663,86 @@ export namespace AutoMovieMotionHumanCourt {
     context: IAutoMovieMotionHumanActionContext<IBoxOut>,
   ): ReturnType<typeof prepareCourtBoxOut> {
     return prepareCourtBoxOut(context);
+  }
+
+  /** A planted athletic court ready stance with crouched knees and active hands. */
+  export interface IReady {
+    /**
+     * Seconds to hold the athletic ready stance; positive.
+     *
+     * @exclusiveMinimum 0
+     */
+    hold: number;
+
+    /** Optional world-space point (for example ball or rim) watched while ready. */
+    at?: IAutoMovieVector3;
+
+    /**
+     * Optional opponent subject id watched live when `at` is absent, or
+     * validated as a distinct placed performer alongside `at`.
+     */
+    opponent?: string;
+
+    /**
+     * Crouch depth as a share of stature in (0, 0.2]; 0.1 when absent.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 0.2
+     */
+    depth?: number;
+
+    /**
+     * Forward trunk pitch in degrees in [0, 35]; 16 when absent.
+     *
+     * @minimum 0
+     * @maximum 35
+     */
+    pitch?: number;
+
+    /**
+     * Seconds to settle from entry into the ready stance; 0.28 when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    set?: number;
+
+    /**
+     * Seconds to return upright after `relax`; 0 when absent so the athlete
+     * stays in the crouched ready posture at `end` for continuous chaining or
+     * holding without snapping back to an upright attention pose.
+     *
+     * @minimum 0
+     */
+    relax?: number;
+
+    /** Pace and hold scaling for moving and held spans. */
+    manner?: IAutoMovieMotionManner;
+  }
+
+  /**
+   * Hold an active athletic court ready stance with crouched knees, forward
+   * trunk pitch, bent elbows and raised ready hands.
+   *
+   * Use this for off-ball court athletes (basketball, volleyball, tennis)
+   * waiting for a pass, reading a drive, or bridging between live plays instead
+   * of bare `AutoMovieMotionHumanEveryday.stand`. By default (`relax: 0`) the
+   * athlete stays in the last crouched ready posture through `end` so holding
+   * after the action or chaining into `walk`, `run`, `guard`, `boxOut`,
+   * `rebound`, `stageCatch`, or `jumpShot` never dips into an upright attention
+   * pose. When neither `at` nor `opponent` is passed, `ready` yields `head` so
+   * `AutoMovieMotionHumanEveryday.look` can layer over it via
+   * `AutoMovieMotionHumanChain.over`.
+   *
+   * Events: `ready` (decisive) and `relax`.
+   *
+   * @param context The standing athlete and ready-stance parameters.
+   * @returns The prepared athletic ready stance, or findings on footing,
+   *   opponent binding, numeric bounds or arm reach.
+   * @mechanics delegated
+   */
+  export function ready(
+    context: IAutoMovieMotionHumanActionContext<IReady>,
+  ): ReturnType<typeof prepareCourtReady> {
+    return prepareCourtReady(context);
   }
 }
