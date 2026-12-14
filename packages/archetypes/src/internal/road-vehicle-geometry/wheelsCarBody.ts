@@ -9,6 +9,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
 import { UP } from "../world-axes/UP";
 import { CAR_BRIGHT_METAL } from "./CAR_BRIGHT_METAL";
+import { CAR_RECIPE_HUB_PROJECTION } from "./CAR_RECIPE_HUB_PROJECTION";
 import { CAR_RECIPE_STEER_STEP } from "./CAR_RECIPE_STEER_STEP";
 import { CAR_TYRE_RUBBER } from "./CAR_TYRE_RUBBER";
 import { CAR_WHEEL_SPINS } from "./CAR_WHEEL_SPINS";
@@ -41,6 +42,8 @@ export function wheelsCarBody(
   const bump: number = l.d.bumpTravel!;
   const droop: number = l.d.droopTravel!;
   const track: number = 2 * (l.half - 0.08);
+  const cap: number = 0.01;
+  const outside: number = l.half + CAR_RECIPE_HUB_PROJECTION;
   for (const [name, x, z] of [
     ["front-left", 1, wheelbase / 2],
     ["front-right", -1, wheelbase / 2],
@@ -56,13 +59,13 @@ export function wheelsCarBody(
       `wheel-${name}`,
       radius,
       AutoMovieCoreVector3.create(x * (l.half - 0.18), radius, z),
-      AutoMovieCoreVector3.create(x * (l.half + 0.02), radius, z),
+      AutoMovieCoreVector3.create(x * (outside - cap), radius, z),
       { color: CAR_TYRE_RUBBER, surface: "rubber" },
     );
     builder.box(
       `hub-${name}`,
-      AutoMovieCoreVector3.create(0.01, radius * 1.6, 0.05),
-      AutoMovieCoreVector3.create(x * (l.half + 0.025), radius, z),
+      AutoMovieCoreVector3.create(cap, radius * 1.6, 0.05),
+      AutoMovieCoreVector3.create(x * (outside - cap / 2), radius, z),
       { color: CAR_BRIGHT_METAL },
     );
     const suspension: AutoMovieArchetypeCar.Affordance =

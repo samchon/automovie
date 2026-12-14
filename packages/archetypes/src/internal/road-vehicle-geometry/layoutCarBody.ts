@@ -12,9 +12,12 @@ import { CAR_RECIPE_FLOOR } from "./CAR_RECIPE_FLOOR";
 import { CAR_RECIPE_HIP } from "./CAR_RECIPE_HIP";
 import { CAR_RECIPE_OCCUPANT } from "./CAR_RECIPE_OCCUPANT";
 import { CAR_RECIPE_OVERHANG } from "./CAR_RECIPE_OVERHANG";
+import { CAR_RECIPE_PARTITION_SEAT } from "./CAR_RECIPE_PARTITION_SEAT";
 import { CAR_RECIPE_PILLAR_SGRP } from "./CAR_RECIPE_PILLAR_SGRP";
 import { CAR_RECIPE_REAR_DOOR } from "./CAR_RECIPE_REAR_DOOR";
+import { CAR_RECIPE_REAR_PANEL } from "./CAR_RECIPE_REAR_PANEL";
 import { CAR_RECIPE_ROCKER } from "./CAR_RECIPE_ROCKER";
+import { CAR_RECIPE_ROW_PITCH } from "./CAR_RECIPE_ROW_PITCH";
 import { CAR_RECIPE_WHEEL_AFT } from "./CAR_RECIPE_WHEEL_AFT";
 import { CAR_RECIPE_WHEEL_HEIGHT } from "./CAR_RECIPE_WHEEL_HEIGHT";
 import { CAR_RECIPE_WINDOW } from "./CAR_RECIPE_WINDOW";
@@ -44,13 +47,27 @@ export function layoutCarBody(
   const rear: number = front - d.length!;
   const floor: number = kind === "van" ? d.sideStep! : CAR_RECIPE_FLOOR;
 
-  // The front doors from the front axle, the middle pillar their span behind, and the seating reference point just ahead of the pillar, as the measured sedans have them; a pickup takes the same cabin. A van's middle pillar is its bulkhead, which its sheet places by the load length ahead of the rear doors' inner face, their 0.04 m panel inside the rear: a van's cab partition is its B-pillar line, and no source read gives the Transit's front-door or B-pillar station (three searches recorded), so the station is derived from the bulkhead rather than borrowed from the sedans, whose door chain would put the pillar 75.6 mm behind the read bulkhead.
+  // The front hinge follows the axle. The van's partition replaces its
+  // middle pillar and the loading length determines its cargo face.
   const door: number = wheelbase / 2 - CAR_RECIPE_DOOR_AXLE;
-  // A van's rear doors' inner face, their 0.04 m panel inside the rear.
-  const inside: number = rear + 0.04;
+  // Both commercial bodies specify the clear floor length inside the rear panel.
+  const inside: number = rear + CAR_RECIPE_REAR_PANEL;
   const pillar: number =
     kind === "van" ? inside + d.loadLength! : door - CAR_RECIPE_DOOR_SPAN;
-  const sz: number = pillar + CAR_RECIPE_PILLAR_SGRP;
+  const back: number =
+    kind === "van"
+      ? inside
+      : kind === "pickup"
+        ? inside + d.bedLength!
+        : door - CAR_RECIPE_REAR_DOOR;
+  // Translate the seating package and its controls together, preserving
+  // the front-to-rear row pitch and all seat-relative reach distances.
+  const sz: number =
+    kind === "van"
+      ? pillar + CAR_RECIPE_PARTITION_SEAT
+      : kind === "pickup"
+        ? back + CAR_RECIPE_PARTITION_SEAT + CAR_RECIPE_ROW_PITCH
+        : pillar + CAR_RECIPE_PILLAR_SGRP;
   const sy: number = floor + d.seatHeight!;
   const sx: number = side * CAR_RECIPE_OCCUPANT;
 
@@ -74,7 +91,10 @@ export function layoutCarBody(
     heel.y + CAR_RECIPE_WHEEL_HEIGHT,
     ball.z - CAR_RECIPE_WHEEL_AFT,
   );
-  const firewall: number = door + CAR_RECIPE_DOOR_LEAD;
+  // Only the short van cab needs extra space for the depressed pedal.
+  const firewall: number =
+    door + CAR_RECIPE_DOOR_LEAD +
+    (kind === "van" ? CAR_RECIPE_PARTITION_SEAT - CAR_RECIPE_PILLAR_SGRP : 0);
 
   // The belt line from the rocker's lower edge and the windows' top above it, as the measured sedan has them; a pickup's belt is its bed's rail.
   const belt: number =
@@ -94,12 +114,7 @@ export function layoutCarBody(
     top: d.height!,
     firewall,
     pillar,
-    back:
-      kind === "van"
-        ? inside
-        : kind === "pickup"
-          ? rear + d.bedLength!
-          : door - CAR_RECIPE_REAR_DOOR,
+    back,
     reference: AutoMovieCoreVector3.create(sx, sy, sz),
     heel,
     ball,

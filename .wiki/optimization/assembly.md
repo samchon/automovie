@@ -1,0 +1,37 @@
+# Assembly interfaces in the crib and cargo vehicles
+
+[Campaign #5161](https://github.com/samchon/automovie/issues/5161) covers the following repairs in [PR #5159](https://github.com/samchon/automovie/pull/5159). The dimensions below follow from the source at `88b45aadc6`.
+
+## Crib frame
+
+In [#5166](https://github.com/samchon/automovie/issues/5166), a 10 mm radius slat centered 15 mm outside the mattress support missed its edge by 5 mm. Place four lower rails against the deck edges with their tops at the support height. Span the clear opening with upper rails between the inner post faces. The posts move outward by 10 mm per side to clear the mattress corners. The side grip centers stay fixed and their available length ends at the posts.
+
+The slats have flat ends. Their upper ends meet the underside of the round rails along the rail axes. This coarse model represents contact and omits mortises or fasteners. No safety certification follows from these geometric checks.
+
+## Van
+
+In [#5164](https://github.com/samchon/automovie/issues/5164), a 40 mm leaf centered on the body side overlapped the floor and rear flank by 20 mm. The rear hub projects 30 mm beyond that side. A straight upper track gives the leaf another 10 mm of running clearance. Fixed jambs and a sill close the gap to the body while the header fills the strip above the opening. The straight slide cannot pull the leaf inward on closing.
+
+The load surface spans the rear doors' inner face to the bulkhead. In the unit fixture its Z interval is [−2.446, 0.154] m. The floor continues under the rear doors. The raised deck stops at the inner wall plane along the side opening. The 1.301 m aperture starts at the exposed step. Subtract the rise to the deck for clearance farther inside.
+
+For [#5173](https://github.com/samchon/automovie/issues/5173), hinge each rear leaf at its inner face. For a point at distance u toward the seam and depth t toward the exterior, its signed distance from the center plane is h − u cos θ + t sin θ, with half-width h and 0 ≤ u ≤ h. The minimum is zero at closure, positive during opening and h from 90° through 180°. The former exterior pivot reversed the thickness term. Test the former overlap maximum at atan(0.04 / h) as well as the sequential 45° strokes in the gallery.
+
+## Cab layout
+
+In [#5171](https://github.com/samchon/automovie/issues/5171), the Transit partition and Ranger cab wall cut through reclining backrests. The rear upper corner reaches 0.6 sin θ + 0.1 cos θ metres behind its hinge. This increases throughout the 0° to 30° band. Reserve its maximum plus an estimated 10 mm running clearance from the cabin face. Applying the same offset at every requested angle keeps the rest layout independent of the travel setting.
+
+The last row fixes the other seating references through the 963 mm row pitch. All pedals, rests and steering references follow the front seat. The van firewall advances with it. The partition serves as the last door jamb, so only the passenger side of its thickness contributes to boarding space.
+
+## Pickup
+
+In [#5165](https://github.com/samchon/automovie/issues/5165), rotating about the center of the 40 mm panel put 20 mm of its thickness inside the floor at full travel. Move the hinge to the inner bottom edge. Relative to that edge each panel point has y ≥ 0 and z ≤ 0. During the turn about −X its new Z offset is z cos θ − y sin θ ≤ 0 throughout [0°, 90°]. At 90° the inner face lies at the floor height. The side walls still reach the rear exterior, and the front wall shifts forward one panel thickness to preserve clear bed length.
+
+The loading scene places the toolbox halfway from the hinge to the lowered grip along Z. Its support height equals the bed height. Keep the 90° carry heading because the toolbox diagonal can exceed the gate depth. The outer corner travels slightly farther aft before the final pose, so use the full hinge-to-grip radius for the opener's stance.
+
+## Reference and verification
+
+MuJoCo [joint frames](https://github.com/google-deepmind/mujoco/blob/da8449a1/doc/XMLreference.rst#L2507-L2533) and [forward kinematics](https://github.com/google-deepmind/mujoco/blob/da8449a1/src/engine/engine_core_smooth.c#L117-L149) at local revision `da8449a1` give the single-axis slide and fixed-anchor rotation conventions. AutoMovie's `prepareMotionArticulation` uses local X for slides and local Y for hinges. No new solver or dynamics are needed.
+
+Three.js [OBB.intersectsOBB](https://github.com/mrdoob/three.js/blob/7817146e9/examples/jsm/math/OBB.js#L228) tests separating axes for arbitrary boxes. These joins have known separating planes. The tests project the articulated colliders onto those axes with `archetypeExtent`, allowing contact at the closed seam and requiring separation during opening.
+
+The batch still needs to run `pnpm --filter @automovie/archetypes test cribCareBedConstruction layoutCarBody doorsCarCabin vanCarRear bedCarRear createCarArchetype seatsCarCabin addCarCabinSeat shellCarBody wheelsCarBody`, `pnpm --filter @automovie/website scenes` and the vehicle and crib captures. Check both Transit lengths and driving sides, both Ranger models and the upper and lower bounds of the crib dimensions. Review hand contact, the four base corners of each load and the restored floor seams in takes 0 and 2 of `van-and-pickup`.

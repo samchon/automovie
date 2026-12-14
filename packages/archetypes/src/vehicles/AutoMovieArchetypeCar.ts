@@ -138,7 +138,8 @@ export namespace AutoMovieArchetypeCar {
   /**
    * The front door's lower leading edge aft of the firewall, metres: 390.5 mm,
    * the 2023 report's firewall (3804) less the mean of its doors' lower leading
-   * edges (3409 and 3418) (data sheet 12).
+   * edges (3409 and 3418) (data sheet 12). The van advances the firewall
+   * with the seating reference to preserve pedal clearance.
    */
   export const DOOR_LEAD: number = CAR_RECIPE_DOOR_LEAD;
 
@@ -154,7 +155,9 @@ export namespace AutoMovieArchetypeCar {
    * 262 mm. This is the 2018 Accord's driver H-point to B-post striker along
    * the car (M20185302, data sheet 3, p. 13), with the striker taken at the
    * front door's trailing edge, where the door latches to it. SAE J1516 and the
-   * sedan package's L6 and H17 place the steering wheel from it.
+   * sedan package's L6 and H17 place the steering wheel from it. Commercial
+   * vehicles anchor the last row to the cab partition instead, reserving
+   * space for the full backrest sweep and keeping the same row spacing.
    */
   export const PILLAR_SGRP: number = CAR_RECIPE_PILLAR_SGRP;
 
@@ -355,9 +358,8 @@ export namespace AutoMovieArchetypeCar {
    *   kerb side, running back along `+X` of its frame, the opening it clears,
    *   and the cargo floor.
    * - `cargoLeftDoor`, `cargoRightDoor`: a van's two rear doors, meeting at the
-   *   middle, each hinged at its outer edge on the body's rear face; a positive
-   *   travel swings a door out behind the van, to 180 degrees, flat beside the
-   *   body.
+   *   middle. Each pivots at the outer edge of its inner face and swings
+   *   outward through 180 degrees.
    * - `cargoLeftDoorHandle`, `cargoRightDoorHandle`: their outside handles near
    *   the middle, each riding its door.
    * - `tailgate`, `bed`: a pickup's tailgate, a positive travel lowering it, and

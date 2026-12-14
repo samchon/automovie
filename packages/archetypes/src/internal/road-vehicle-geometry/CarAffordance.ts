@@ -54,9 +54,8 @@
  *   kerb side, running back along `+X` of its frame, the opening it clears, and
  *   the cargo floor.
  * - `cargoLeftDoor`, `cargoRightDoor`: a van's two rear doors, meeting at the
- *   middle, each hinged at its outer edge on the body's rear face; a positive
- *   travel swings a door out behind the van, to 180 degrees, flat beside the
- *   body.
+ *   middle. Each pivots at the outer edge of its inner face and swings
+ *   outward through 180 degrees.
  * - `cargoLeftDoorHandle`, `cargoRightDoorHandle`: their outside handles near
  *   the middle, each riding its door.
  * - `tailgate`, `bed`: a pickup's tailgate, a positive travel lowering it, and

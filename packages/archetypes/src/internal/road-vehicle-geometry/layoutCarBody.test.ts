@@ -87,7 +87,7 @@ describe("layoutCarBody", (): void => {
       bedFloor: 0.75,
       bedDepth: 0.5,
     });
-    near(pickup.back, -1.25);
+    near(pickup.back, -1.21);
     near(pickup.belt, 1.25);
     near(pickup.window, 1.663);
     near(pickup.reference.x, -0.381);

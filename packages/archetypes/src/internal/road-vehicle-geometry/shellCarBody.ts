@@ -131,11 +131,19 @@ export function shellCarBody(
     ),
     { color: CAR_BODY_PAINT },
   );
+  // The van walls and pickup cab partition already carry the roof.
+  // A separate rear post at the van's inner door plane cuts into the leaf.
+  const rearPosts: readonly (readonly [string, number, number, number])[] =
+    l.kind === "van" || l.kind === "pickup"
+      ? []
+      : [
+          ["pillar-rear-left", l.half - 0.03, l.back, l.back],
+          ["pillar-rear-right", -l.half + 0.03, l.back, l.back],
+        ];
   for (const [name, x, z0, z1] of [
     ["pillar-front-left", l.half - 0.03, l.firewall, l.firewall - 0.35],
     ["pillar-front-right", -l.half + 0.03, l.firewall, l.firewall - 0.35],
-    ["pillar-rear-left", l.half - 0.03, l.back, l.back],
-    ["pillar-rear-right", -l.half + 0.03, l.back, l.back],
+    ...rearPosts,
   ] as const)
     builder.rod(
       name,

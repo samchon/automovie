@@ -3,8 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
-import { CAR_RECIPE_REAR_DOOR } from "./CAR_RECIPE_REAR_DOOR";
-import { CAR_RECIPE_REAR_SGRP } from "./CAR_RECIPE_REAR_SGRP";
+import { CAR_RECIPE_ROW_PITCH } from "./CAR_RECIPE_ROW_PITCH";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
 import { addCarCabinSeat } from "./addCarCabinSeat";
 
@@ -51,7 +50,7 @@ export function seatsCarCabin(
       AutoMovieCoreVector3.create(
         0,
         l.surface,
-        l.door - CAR_RECIPE_REAR_DOOR + CAR_RECIPE_REAR_SGRP,
+        reference.z - CAR_RECIPE_ROW_PITCH,
       ),
       l.d.width! - 0.3,
     );

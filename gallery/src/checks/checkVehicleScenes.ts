@@ -165,9 +165,67 @@ function readLoading({ composition, performance }: checkSceneTakes.IPlayed): voi
   const briefcase = performance.prop("case")(performance.end);
   assert(Math.abs(briefcase.position.y - cargo.position.y) <= AutoMovieCoreFilmTolerance.SITE);
   const hinge: IAutoMovieRigidTransform = requireSceneResult(performance.site("pickup", "tailgate")(performance.end));
-  const grip = model("pickup").affordance("tailgateGrip");
+  const bed: IAutoMovieRigidTransform = requireSceneResult(performance.site("pickup", "bed")(performance.end));
+  const edge: IAutoMovieRigidTransform = requireSceneResult(performance.site("pickup", "tailgateGrip")(performance.end));
+  const truck = model("pickup");
+  const grip = truck.affordance("tailgateGrip");
   const toolbox = performance.prop("toolbox")(performance.end);
-  assert(Math.abs(toolbox.position.y - hinge.position.y - grip.aperture! / 2) <= AutoMovieCoreFilmTolerance.SITE);
+  assert(Math.abs(hinge.position.y - bed.position.y) <= AutoMovieCoreFilmTolerance.SITE);
+  assert(Math.abs(toolbox.position.y - bed.position.y) <= AutoMovieCoreFilmTolerance.SITE);
+  assert(Math.abs(toolbox.position.y - edge.position.y - grip.aperture!) <= AutoMovieCoreFilmTolerance.SITE);
+  assert(Math.abs(toolbox.position.z - (hinge.position.z + edge.position.z) / 2) <= AutoMovieCoreFilmTolerance.SITE);
+  // Both trucks are parked facing world +Z. Check the four feet of each
+  // load in its final orientation, including any yaw chosen by the planner.
+  const carrier = model("van");
+  const bay = carrier.affordance("cargo");
+  for (const [id, pose, centre, width, depth] of [
+    ["case", briefcase, cargo.position, bay.width!, bay.depth!],
+    ["toolbox", toolbox, {
+      x: hinge.position.x,
+      y: hinge.position.y,
+      z: (hinge.position.z + edge.position.z) / 2,
+    }, truck.affordance("bed").width!, hinge.position.z - edge.position.z],
+  ] as const) {
+    const dimensions = model(id).dimensions;
+    for (const x of [-0.5, 0.5])
+      for (const z of [-0.5, 0.5]) {
+        const corner = AutoMovieCoreVector3.add(
+          pose.position,
+          AutoMovieCoreQuaternion.rotateVector(pose.rotation, {
+            x: x * dimensions["width"]!, y: 0, z: z * dimensions["depth"]!,
+          }),
+        );
+        assert(Math.abs(corner.x - centre.x) <= width / 2, id + " width");
+        assert(Math.abs(corner.z - centre.z) <= depth / 2, id + " depth");
+        assert(Math.abs(corner.y - centre.y) <= AutoMovieCoreFilmTolerance.SITE, id + " bearing");
+      }
+  }
+  for (const [loader, vehicle, handles] of [
+    ["ann", "van", ["cargoRightDoorHandle", "cargoLeftDoorHandle"]],
+    ["ben", "pickup", ["tailgateGrip"]],
+  ] as const) {
+    const actor = performance.performers.find(({ subject }) => subject === loader);
+    assert(actor);
+    const colliders = AutoMovieMotionHumanPosture.prepareColliderDistance(actor.body);
+    const bonesAt = performance.bones(loader);
+    const vehicleAt = sceneAffordanceFrame.prepare(performance, vehicle === "van" ? carrier : truck, vehicle);
+    const strokes = performance.segments(loader).filter(({ name }) => name === "operate");
+    assert.equal(strokes.length, handles.length);
+    for (const [i, stroke] of strokes.entries()) {
+      const window = stroke.motion.contacts.find(({ kind, support }) =>
+        kind === "grip" && support.kind === "prop" && support.subject === vehicle);
+      assert(window && (window.part === "leftHand" || window.part === "rightHand"));
+      const slot = AutoMovieCoreBoneIndex[window.part];
+      for (const fraction of PUSH_FRACTIONS) {
+        const share = window.start + fraction * (window.end - window.start);
+        const at = stroke.offset + share * stroke.motion.end;
+        const hand: IAutoMovieResolvedBones = Object.assign([], { [slot]: bonesAt(at)[slot] });
+        const handle = vehicleAt(at)(handles[i]!);
+        const point = handle.pose.translation;
+        assert(colliders(hand)(point, point).distance <= handle.site.aperture! / 2 + GRIP, handles[i]);
+      }
+    }
+  }
 }
 
 /**

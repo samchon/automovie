@@ -285,12 +285,11 @@ const VAN_HANDLE: Readonly<IFootPair> =
     right: parked(VAN, PARKED.van, "cargoRightDoorHandle"),
   };
 
-/** The van's rear face: the line its rear doors hinge on. */
+/** The cargo floor starts at the inner face of the closed rear doors. */
 const VAN_REAR: number = parked(VAN, PARKED.van, "cargoLeftDoor").z;
 
 /**
- * The loader's stance behind the van's rear face to take the case up,
- * metres: the scene's choice, behind the opened doors' free edges.
+ * Loader's stance behind the cargo threshold to take the case up, metres.
  */
 const CASE_STANCE: number = 0.7;
 
@@ -341,7 +340,7 @@ const AT_HAND: Readonly<IRacketStance> = {
 };
 
 /**
- * The loader's stance behind the van's rear face to set the case on the cargo
+ * The loader's stance behind the cargo threshold to set the case on the cargo
  * floor, and the case's place in from the floor's rear edge, metres: the
  * scene's choice, the case set where a slight lean reaches.
  */
@@ -360,15 +359,14 @@ const TAILGATE_GRIP: IAutoMovieVector3 = parked(
   "tailgateGrip",
 );
 
-/** How far the tailgate reaches behind the pickup lowered level, metres. */
-const TAILGATE_LENGTH: number = TAILGATE_GRIP.y - TAILGATE.y;
-
-/**
- * The tailgate's top face lowered level, world metres: half its thickness (the
- * grip's aperture) above its hinge.
- */
-const TAILGATE_TOP: number =
-  TAILGATE.y + PICKUP.affordance("tailgateGrip").aperture! / 2;
+/** The lowered grip marks the free edge of the horizontal loading surface. */
+const TAILGATE_END: IAutoMovieVector3 = parked(
+  ArchetypeRegistry.requireValue(PICKUP.articulate({
+    tailgate: PICKUP.affordance("tailgate").travel!,
+  })),
+  PARKED.pickup,
+  "tailgateGrip",
+);
 
 /**
  * The tailgate opener's clearance behind the lowered tailgate's end, metres:
@@ -377,9 +375,9 @@ const TAILGATE_TOP: number =
  */
 const TAILGATE_CLEAR: number = 0.155;
 
-/** The tailgate opener's stance behind the pickup, world metres along Z. */
+/** Clear the outer corner's full arc, which peaks just before the gate is level. */
 const TAILGATE_STANCE: number =
-  TAILGATE_GRIP.z - TAILGATE_LENGTH - TAILGATE_CLEAR;
+  TAILGATE.z - Math.hypot(TAILGATE_GRIP.y - TAILGATE.y, TAILGATE_GRIP.z - TAILGATE.z) - TAILGATE_CLEAR;
 
 /** Turn the free left shoulder toward the closed grip from the stance. */
 const TAILGATE_HEADING: number = -10;
@@ -820,10 +818,12 @@ export const SCENES_PLANNED: readonly IScene[] = [
           }),
           act("putDown", {
             prop: "toolbox",
+            // Keep the carry heading. A diagonal footprint overhangs the gate.
+            yaw: 90,
             to: {
               x: TAILGATE_GRIP.x,
-              y: TAILGATE_TOP,
-              z: TAILGATE_GRIP.z - TAILGATE_LENGTH / 2,
+              y: TAILGATE.y,
+              z: (TAILGATE.z + TAILGATE_END.z) / 2,
             },
           }),
         ],
