@@ -37,7 +37,9 @@ The [test program type check](https://github.com/samchon/automovie/actions/runs/
 
 ## Skin preparation and rendering
 
-The merge through `1cc650835d` brought in the [human campaign](https://github.com/samchon/automovie/issues/5152). The [handover](https://github.com/samchon/automovie/pull/5160#issuecomment-7705096619) links the plans for [geometry and GPU morphs](https://github.com/samchon/automovie/pull/5160#issuecomment-7706298717) and [parallel preparation and editing](https://github.com/samchon/automovie/pull/5160#issuecomment-7706299667). The per-face chord table and fixed topology in `092446e2ff` postdate the combined head. Measure the realized vertex count against the 40,000 to 80,000 target. The following targets still require measurements on the integrated implementation.
+The merge through `1cc650835d` brought in the [human campaign](https://github.com/samchon/automovie/issues/5152). The [handover](https://github.com/samchon/automovie/pull/5160#issuecomment-7705096619) links the plans for [geometry and GPU morphs](https://github.com/samchon/automovie/pull/5160#issuecomment-7706298717) and [parallel preparation and editing](https://github.com/samchon/automovie/pull/5160#issuecomment-7706299667). The following targets still require measurements on the integrated implementation.
+
+The [construction and fixed master topology](human-5146-construction-lod.md) in `7e3e40f277` and `092446e2ff` target 40,000 to 80,000 vertices. The [archive and CLI cache](human-archive.md) use this preset through `4c17cfa08c`. Check the worker host in `4709b6fce6` together with the restoration, cache identity and failure handling changes in `4b392d8087`. Verify the version 51 digest pins before timing cache hits.
 
 | Work | Acceptance measurement |
 | --- | --- |
@@ -46,7 +48,7 @@ The merge through `1cc650835d` brought in the [human campaign](https://github.co
 | [Sparse GPU morphs](https://github.com/samchon/automovie/issues/5149) | At most 15 MiB of morph memory and at most 0.000001 m of GPU versus CPU position error. |
 | [Parametric edits](https://github.com/samchon/automovie/issues/5154) | At most 16.6 ms per edit at 60 fps. Verify the fixed master across parameter changes. |
 
-After motion and unit work passes verification, compare the four F1 sets `body-closeups`, `combined-matrix`, `expression-matrix` and `mouth-matrix` at 960 × 960 against a clean baseline from `origin/master`. Any visual regression remains open.
+After motion and unit work passes verification, capture each F1 set separately and compare `body-closeups`, `combined-matrix`, `expression-matrix` and `mouth-matrix` at 960 × 960 against a baseline captured in a clean clone of `origin/master`. Any visual regression remains open.
 
 ## Source comparisons
 
