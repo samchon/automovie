@@ -99,7 +99,7 @@ function fleeing(
       {
         sync: { of: "street", event: "threat", latency: "reaction" },
         over: [
-          act("look", { target: THREAT_POINT, cue: "seen", duration: 0.8 }),
+          act("look", { target: THREAT_POINT, cue: "seen", duration: 0.55 }),
         ],
       },
     ),

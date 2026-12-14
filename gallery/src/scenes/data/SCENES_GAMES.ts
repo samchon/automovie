@@ -593,7 +593,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("stand", { hold: 4.5 }),
         act(
           "run",
-          { to: to(2.6, 5), pace: "sprint" },
+          { to: to(2.2, 7), pace: "sprint" },
           { sync: { of: "pen-kick", event: "start" }, until: { type: "event", event: "leftHeelStrike2" } },
         ),
         act("slidingTackle", {
