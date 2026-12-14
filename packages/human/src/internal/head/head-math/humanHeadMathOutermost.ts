@@ -48,6 +48,9 @@ export function humanHeadMathOutermost(
   for (let i: number = 0; i < 100 && hi - lo > 1e-10; i++) {
     const m: number = (lo * fh - hi * fl) / (fh - fl);
     const fm: number = h(m) - 1;
+    // An exact root ends the march: kept as the outer end, it would pin every
+    // later secant to itself and leave the inside end short of the crossing.
+    if (fm === 0) return m;
     if (fm < 0) {
       lo = m;
       fl = fm;
