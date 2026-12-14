@@ -11,20 +11,12 @@ import type {
 import * as THREE from "three";
 import { test } from "vitest";
 
-import { prepareHumanSkin } from "../internal/skin-rig/prepareHumanSkin";
-import { createHumanSkinTubeFace } from "../internal/test/skin-rig/createHumanSkinTubeFace";
-import { createHumanSkinTubeFrames } from "../internal/test/skin-rig/createHumanSkinTubeFrames";
-import { createHumanSkinTubeMesh } from "../internal/test/skin-rig/createHumanSkinTubeMesh";
+import { prepareHumanSkinTube } from "../internal/test/skin-rig/prepareHumanSkinTube";
 import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
 import { listHumanCaptureBodyEntries } from "./listHumanCaptureBodyEntries";
 
-let tube: IAutoMovieHumanPreparedSkin | undefined;
 function prepareTube(): IAutoMovieHumanPreparedSkin {
-  return tube ??= prepareHumanSkin(
-    createHumanSkinTubeMesh(),
-    createHumanSkinTubeFrames(),
-    { ...createHumanSkinTubeFace(), contact: false },
-  );
+  return prepareHumanSkinTube(false).skin;
 }
 
 test("combined limit poses use each side's own clinical endpoint", (): void => {

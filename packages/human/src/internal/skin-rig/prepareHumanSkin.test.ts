@@ -24,6 +24,8 @@ import { AutoMovieHumanPreparedSkin } from "../../skeleton/AutoMovieHumanPrepare
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
+import type { IHumanSkinTube } from "../test/skin-rig/IHumanSkinTube";
+import { prepareHumanSkinTube } from "../test/skin-rig/prepareHumanSkinTube";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
 import { groupCoincidentHumanSkinVertices } from "./groupCoincidentHumanSkinVertices";
 import { humanJawAngles } from "./humanJawAngles";
@@ -858,11 +860,15 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
      * @evidence contracts/development/testing.md#independent-expectations At a triangle corner the barycentric interpolation must match the directly skinned vertex within one nanometre.
      */
     test(`${method} skins every located vertex onto its posed and expressed position`, (): void => {
-      const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-        createHumanSkinTubeMesh(),
-        createHumanSkinTubeFrames(),
-        { ...createHumanSkinTubeFace(), method },
-      );
+      // The default preparation skins by dual quaternions.
+      const prepared: IAutoMovieHumanPreparedSkin =
+        method === "dual-quaternion"
+          ? prepareHumanSkinTube(true).skin
+          : prepareHumanSkin(
+              createHumanSkinTubeMesh(),
+              createHumanSkinTubeFrames(),
+              { ...createHumanSkinTubeFace(), method },
+            );
       const undriven: IAutoMovieMeshMorphTarget | undefined = (
         prepared.bodyMesh.targets ?? []
       ).find(
@@ -1030,22 +1036,10 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     // by degree-one moving least squares (#5089) changed only the targets.
     // Integer values hash exactly. Round normals and deltas to 1e-9 and weights
     // to 1e-7 before hashing.
-    const tube: ReturnType<typeof createHumanSkinTubeMesh> =
-      createHumanSkinTubeMesh();
-    const rest: number[] = Array.from(tube.positions);
+    const rest: number[] = Array.from(createHumanSkinTubeMesh().positions);
     const face: ReturnType<typeof createHumanSkinTubeFace> =
       createHumanSkinTubeFace();
-    const progress: string[] = [];
-    const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-      tube,
-      createHumanSkinTubeFrames(),
-      {
-        ...face,
-        onContactProgress: (part: string): void => {
-          progress.push(part);
-        },
-      },
-    );
+    const { skin: prepared, progress }: IHumanSkinTube = prepareHumanSkinTube(true);
     // The incisor pair is symmetric. Its midpoint lies on the midline
     // at either central incisor's sagittal edge, in millimetres.
     const incisor: IAutoMovieHumanToothPlacement = face.mouth.teeth.find(

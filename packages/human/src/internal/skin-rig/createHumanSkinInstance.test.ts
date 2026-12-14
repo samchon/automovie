@@ -18,6 +18,7 @@ import { prepareHumanSelfContact } from "../self-contact/prepareHumanSelfContact
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
+import { prepareHumanSkinTube } from "../test/skin-rig/prepareHumanSkinTube";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
 import { prepareHumanSkin } from "./prepareHumanSkin";
 import { restoreHumanSkin } from "./restoreHumanSkin";
@@ -158,9 +159,7 @@ test("binds each independent part only when first read", (): void => {
  * @evidence contracts/development/testing.md#independent-expectations Project the actual shaped points directly against the two fields. The two double precision routes must agree to one nanometre at every point.
  */
 test("contact follows the expressed surface through speech and restore", (): void => {
-  const base: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-    createHumanSkinTubeMesh(), createHumanSkinTubeFrames(), createHumanSkinTubeFace(),
-  );
+  const base: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(true).skin;
   const fields: IAutoMovieMeshContact = base.bodyMesh.contact!;
   const left: number = fields.carriers.indexOf("leftUpperLeg");
   const right: number = fields.carriers.indexOf("rightUpperLeg");
