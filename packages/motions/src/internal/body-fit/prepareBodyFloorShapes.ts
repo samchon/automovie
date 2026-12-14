@@ -28,7 +28,7 @@ export function prepareBodyFloorShapes(body: IAutoMovieMotionHumanBody): {
   segments: readonly {
     bone: AutoMovieHumanoidBone;
     shapes: readonly {
-      sphere: boolean;
+      radius: number | undefined;
       transform: IAutoMovieRigidTransform;
       hullCoords: Float64Array | undefined;
       bounds: (
@@ -67,12 +67,14 @@ export function prepareBodyFloorShapes(body: IAutoMovieMotionHumanBody): {
           }
         }
         return {
-          sphere: shape.kind === "sphere",
+          radius: shape.kind === "sphere" ? shape.radius : undefined,
           transform: shape.transform,
           hullCoords,
           bounds: AutoMovieCorePhysics.preparePhysicalShapeBoundsFromFrame(shape),
           candidates:
-            shape.kind === "hull" ? undefined : prepareCandidates(shape),
+            shape.kind === "hull" || shape.kind === "sphere"
+              ? undefined
+              : prepareCandidates(shape),
         };
       }),
     }));
