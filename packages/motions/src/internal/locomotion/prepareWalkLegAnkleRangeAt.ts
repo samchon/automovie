@@ -15,7 +15,7 @@ import { WALK_LEG_PLANTAR } from "./WALK_LEG_PLANTAR";
 
 const SMOOTH_LESSER_PITCH: (a: number, b: number) => number =
   AutoMovieEngineMotionSampling.prepareSmoothMinimum(
-    4 * AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+    6 * AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
   );
 
 /**

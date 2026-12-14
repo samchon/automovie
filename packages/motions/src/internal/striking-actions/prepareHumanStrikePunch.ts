@@ -320,57 +320,60 @@ export function prepareHumanStrikePunch(
       advance,
     );
   // When a shuffle step or trunk turn lowers or shifts the shoulder at impact
-  // leaving the target slightly beyond arm length, close the remaining
-  // horizontal shortfall once within the guard's advance cap.
+  // (or the dragging rear foot leaves the pelvis behind the lead step at
+  // impact), close the remaining horizontal shortfall within the guard's
+  // advance cap.
   if (p.feint === undefined && p.at.kind !== "none") {
     const impactTime: number = phases.time("impact");
-    const check = prepareHumanReachMeasuredTarget(bodyState.over, {
-      limb: `${side}Arm`,
-      side,
-      effector,
-      align: "contact",
-    })(target)(impactTime);
     const segments: number =
       context.body.measure.upperArm + context.body.measure.forearm;
-    if (
-      check.success &&
-      check.value.measured.distance >
-        segments + AutoMovieEngineFilmTolerance.REFINEMENT
-    ) {
-      const longest: number = Math.max(
-        stance.length,
-        2.4 * context.body.measure.shoulderHalfWidth,
-      );
+    const longest: number = Math.max(
+      stance.length,
+      2.4 * context.body.measure.shoulderHalfWidth,
+    );
+    for (let attempt: number = 0; attempt < 2; attempt++) {
+      const check = prepareHumanReachMeasuredTarget(bodyState.over, {
+        limb: `${side}Arm`,
+        side,
+        effector,
+        align: "contact",
+      })(target)(impactTime);
+      if (
+        !check.success ||
+        check.value.measured.distance <=
+          segments + AutoMovieEngineFilmTolerance.REFINEMENT
+      )
+        break;
       const currentLength: number = AutoMovieEngineVector3.length(travel);
       const room: number = longest - currentLength;
-      if (room > 1e-4) {
-        const shortfall: number = check.value.measured.distance - segments + 0.015;
-        const dir: IAutoMovieVector3 =
-          currentLength > 1e-6
-            ? AutoMovieEngineVector3.scale(travel, 1 / currentLength)
-            : AutoMovieEngineVector3.normalize(
-                AutoMovieEngineVector3.horizontal(
-                  AutoMovieEngineVector3.subtract(
-                    check.value.frame.position,
-                    context.entry.posture.root,
-                  ),
+      if (room <= 1e-4) break;
+      // The dragging rear foot completes after `impact`, so the pelvis carries
+      // roughly 65% of an added shuffle step by `impact`.
+      const shortfall: number =
+        (check.value.measured.distance - segments + 0.015) / 0.65;
+      const dir: IAutoMovieVector3 =
+        currentLength > 1e-6
+          ? AutoMovieEngineVector3.scale(travel, 1 / currentLength)
+          : AutoMovieEngineVector3.normalize(
+              AutoMovieEngineVector3.horizontal(
+                AutoMovieEngineVector3.subtract(
+                  check.value.frame.position,
+                  context.entry.posture.root,
                 ),
-              );
-        const extra: number = Math.min(room, shortfall);
-        if (AutoMovieEngineVector3.length(dir) > 0 && extra > 0) {
-          const updated: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-            travel,
-            dir,
-            extra,
-          );
-          const retried: ReturnType<typeof prepareBodyContext> =
-            prepareBodyContext(updated);
-          if (retried.ok) {
-            travel = updated;
-            bodyState = retried;
-          }
-        }
-      }
+              ),
+            );
+      const extra: number = Math.min(room, shortfall);
+      if (AutoMovieEngineVector3.length(dir) <= 0 || extra <= 0) break;
+      const updated: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+        travel,
+        dir,
+        extra,
+      );
+      const retried: ReturnType<typeof prepareBodyContext> =
+        prepareBodyContext(updated);
+      if (!retried.ok) break;
+      travel = updated;
+      bodyState = retried;
     }
   }
   const body: readonly IAutoMovieMotionHumanAuthoring.IPartOutcome[] =

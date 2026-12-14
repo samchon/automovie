@@ -202,7 +202,7 @@ export function HumanSwordCutAt(
         untargeted && out < 0
           ? s.world(
               {
-                out: -0.25 * out * context.body.measure.forearm,
+                out: 0,
                 up: 0,
                 forward: 0.35 * context.body.measure.forearm,
               },
@@ -223,7 +223,7 @@ export function HumanSwordCutAt(
         untargeted && out > 0
           ? s.world(
               {
-                out: 0.25 * out * context.body.measure.forearm,
+                out: 0,
                 up: 0,
                 forward: 0.35 * context.body.measure.forearm,
               },
@@ -328,7 +328,12 @@ export function HumanSwordCutAt(
         const p0: IAutoMoviePose = resolveAt({
           ...a.posture,
           limbs: {
-            ...a.posture.limbs,
+            ...(a.posture.limbs.leftLeg === undefined
+              ? {}
+              : { leftLeg: a.posture.limbs.leftLeg }),
+            ...(a.posture.limbs.rightLeg === undefined
+              ? {}
+              : { rightLeg: a.posture.limbs.rightLeg }),
             ...(left
               ? { leftArm: { ...g0, bend: hang(a.posture) } }
               : { rightArm: { ...g0, bend: hang(a.posture) } }),
@@ -370,7 +375,12 @@ export function HumanSwordCutAt(
           const posed: IAutoMoviePose = resolveAt({
             ...posture,
             limbs: {
-              ...posture.limbs,
+              ...(posture.limbs.leftLeg === undefined
+                ? {}
+                : { leftLeg: posture.limbs.leftLeg }),
+              ...(posture.limbs.rightLeg === undefined
+                ? {}
+                : { rightLeg: posture.limbs.rightLeg }),
               ...(left ? { leftArm: goal } : { rightArm: goal }),
             },
           }).pose;

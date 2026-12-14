@@ -35,7 +35,7 @@ import { prepareStagedPhrase } from "./prepareStagedPhrase";
 export const humanSwordGuardGuard: IStagedBladeLaw<IAutoMovieMotionHumanSwordGuard.IParams> =
   {
     name: "swordGuard",
-    interrupts: readStrikingHeldInterrupts("stroke"),
+    interrupts: readStrikingHeldInterrupts(0),
     plan: (
       context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwordGuard.IParams>,
     ): ReturnType<typeof humanSwordSetup> => humanSwordSetup(context, (

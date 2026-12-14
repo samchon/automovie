@@ -1,13 +1,27 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanStrikingRoll,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareRefitHumanPosture } from "../body-kinematics/prepareRefitHumanPosture";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { humanFreedomChoiceChosen } from "../contact-freedom/humanFreedomChoiceChosen";
+import { prepareFrame } from "../hand-placement/human-hand/prepareFrame";
 import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import type { IStrikingWristReach } from "./prepare-striking-wrist-reach/IStrikingWristReach";
+import { prepareStrikingHeldDeviation } from "./prepareStrikingHeldDeviation";
+import { prepareStrikingHeldGoal } from "./prepareStrikingHeldGoal";
 import { prepareStrikingReachMiss } from "./prepareStrikingReachMiss";
 import { prepareStrikingWristReach } from "./prepareStrikingWristReach";
 
@@ -23,6 +37,12 @@ export function prepareStrikingChosenRoll(
 ): (
   props: Omit<IAutoMovieMotionHumanStrikingRoll.IChoice, "back">,
 ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
+  const left: boolean = tool.side === "left";
+  const limb: AutoMovieHumanLimb = left ? "leftArm" : "rightArm";
+  const other: AutoMovieHumanSide = left ? "right" : "left";
+  const handBone: number = left
+    ? AutoMovieEngineBoneIndex.leftHand
+    : AutoMovieEngineBoneIndex.rightHand;
   const wrist: ReturnType<typeof prepareStrikingWristReach> =
     prepareStrikingWristReach(context, tool);
   const miss: ReturnType<typeof prepareStrikingReachMiss> = prepareStrikingReachMiss(
@@ -30,10 +50,48 @@ export function prepareStrikingChosenRoll(
     tool,
     back,
   );
+  const goalOf: ReturnType<typeof prepareStrikingHeldGoal> =
+    prepareStrikingHeldGoal(context, tool, back);
+  const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+    AutoMovieMotionHumanBend.prepareHang(context.body, tool.side);
+  const resolveBase: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(context.body);
+  const fitSingle: ReturnType<typeof prepareRefitHumanPosture>["single"][typeof limb] =
+    prepareRefitHumanPosture(context.body, { assembled: true }).single[limb];
+  const handAt: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    context.body,
+    [left ? "leftHand" : "rightHand"],
+  );
+  const gripAt: ReturnType<typeof prepareFrame> = prepareFrame(
+    context.body,
+    tool.side,
+    "grip",
+  );
+  const strayed: ReturnType<typeof prepareStrikingHeldDeviation> =
+    prepareStrikingHeldDeviation(tool, back);
+  const zeroBend: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   return (
     props: Omit<IAutoMovieMotionHumanStrikingRoll.IChoice, "back">,
   ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
     const { frame, tried, freedoms, posture } = props;
+    // When the posture is fixed across every candidate in this choice, resolve
+    // the trunk and legs once here and fit only the active arm per candidate.
+    const fixedPose: IAutoMoviePose | undefined =
+      typeof posture === "function"
+        ? undefined
+        : resolveBase({
+            ...posture,
+            limbs: {
+              ...(posture.limbs.leftLeg === undefined
+                ? {}
+                : { leftLeg: posture.limbs.leftLeg }),
+              ...(posture.limbs.rightLeg === undefined
+                ? {}
+                : { rightLeg: posture.limbs.rightLeg }),
+            },
+          }).pose;
+    const fixedBend: IAutoMovieVector3 | undefined =
+      typeof posture === "function" ? undefined : hang(posture);
     return frame(
       humanFreedomChoiceChosen({
         tried,
@@ -46,6 +104,28 @@ export function prepareStrikingChosenRoll(
               typeof posture === "function" ? posture(posed) : posture;
             const reach: IStrikingWristReach = wrist(posed, current);
             if (reach.distance > reach.limit) return [Infinity];
+            if (fixedPose !== undefined && fixedBend !== undefined) {
+              const arm: IAutoMovieHumanLimbGoal = {
+                ...goalOf(posed, zeroBend),
+                bend: fixedBend,
+              };
+              const fitted: ReturnType<typeof fitSingle> = fitSingle(
+                fixedPose,
+                arm,
+                [other],
+                undefined,
+                undefined,
+                true,
+              );
+              const bones: IAutoMovieResolvedBones = handAt(
+                fitted.success ? fitted.value.pose : fixedPose,
+              );
+              const fittedFrame: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {
+                point: gripAt(bones).point,
+                rotation: bones[handBone]!.worldRotation,
+              };
+              return [strayed(fittedFrame, posed)];
+            }
             return [miss(posed, current)];
           } catch (error) {
             if (isHumanMotionAbort(error)) return [Infinity];

@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -13,11 +14,14 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieMotionHumanStrikingBlade,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
+  IAutoMovieSeededChainFit,
+  IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -29,6 +33,7 @@ import {
   prepareMotionClockThrough,
 } from "../authored-motion-timing/prepareMotionClockThrough";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareSeededAt } from "../body-kinematics/prepare-refit-human-posture/prepareSeededAt";
 import {
   prepareResolveHumanPosture,
 } from "../body-kinematics/prepareResolveHumanPosture";
@@ -489,9 +494,287 @@ export function planStrikingBlade(
             shoulderOf,
             borne: ends,
           });
+    const rawPosture: IAutoMovieMotionHumanActionPlan["posture"] =
+      preparePosture(source, (): IBladeAnchor => prepared, path);
+    if (supportAt === undefined || end <= 0) {
+      return {
+        ...metadata,
+        posture: rawPosture,
+      };
+    }
+    // Two-handed strokes bypass one-handed arm trajectory planning, so pre-solve
+    // the coupled arm-pair swivel seeds once on a sparse knot grid here. Every
+    // verified continuous sub-interval then evaluates both arms in closed form
+    // (O(1)) during settlement and frame sampling instead of running the coupled
+    // 2D pair search on every frame.
+    const seededAt = prepareTwoHandedSeeds(
+      body,
+      rawPosture,
+      resolveAt,
+      clock.events().map((event) => event.time),
+      end,
+      stroke.stay && stroke.advance === "none" && prepareFollow === undefined
+        ? clock.time("ready")
+        : undefined,
+    );
     return {
       ...metadata,
-      posture: preparePosture(source, (): IBladeAnchor => prepared, path),
+      posture: (
+        asked: number,
+        projection?: IAutoMovieMotionHumanPosture.Projection,
+      ): IAutoMovieMotionHumanPosture => {
+        const posture: IAutoMovieMotionHumanPosture = rawPosture(
+          asked,
+          projection,
+        );
+        if (projection !== undefined) return posture;
+        const seeds = seededAt(Math.min(end, Math.max(0, asked)));
+        if (seeds === undefined) return posture;
+        const leftGoal: IAutoMovieHumanLimbGoal | undefined =
+          posture.limbs.leftArm;
+        const rightGoal: IAutoMovieHumanLimbGoal | undefined =
+          posture.limbs.rightArm;
+        return {
+          ...posture,
+          limbs: {
+            ...posture.limbs,
+            ...(leftGoal !== undefined && seeds.left !== undefined
+              ? { leftArm: { ...leftGoal, seed: seeds.left } }
+              : {}),
+            ...(rightGoal !== undefined && seeds.right !== undefined
+              ? { rightArm: { ...rightGoal, seed: seeds.right } }
+              : {}),
+          },
+        };
+      },
     };
   }
+}
+
+interface ITwoHandedSeedKnot {
+  time: number;
+  left: IAutoMovieSwivelSeed | undefined;
+  right: IAutoMovieSwivelSeed | undefined;
+  ok: boolean;
+}
+
+interface ITwoHandedSeedSegment {
+  t0: number;
+  t1: number;
+  left0: IAutoMovieSwivelSeed | undefined;
+  left1: IAutoMovieSwivelSeed | undefined;
+  right0: IAutoMovieSwivelSeed | undefined;
+  right1: IAutoMovieSwivelSeed | undefined;
+}
+
+/**
+ * Pre-solve coupled two-arm swivel seeds at deterministic knots and verify
+ * closed-form interpolation across each interval so frame sampling avoids
+ * repeated 2D coupled arm-pair optimization.
+ */
+function prepareTwoHandedSeeds(
+  body: IAutoMovieMotionHumanBody,
+  rawPosture: IAutoMovieMotionHumanActionPlan["posture"],
+  resolveAt: ReturnType<typeof prepareResolveHumanPosture>,
+  eventTimes: readonly number[],
+  end: number,
+  stationaryFrom: number | undefined,
+): (
+  t: number,
+) =>
+  | {
+      left: IAutoMovieSwivelSeed | undefined;
+      right: IAutoMovieSwivelSeed | undefined;
+    }
+  | undefined {
+  const MAX_SPAN: number = 0.16;
+  const MAX_SWIVEL_STEP: number = 28;
+  const rawTimes: number[] = [0, end];
+  for (const time of eventTimes) {
+    if (time > 0 && time < end) rawTimes.push(time);
+  }
+  rawTimes.sort((a: number, b: number): number => a - b);
+  const anchors: number[] = [];
+  for (const time of rawTimes) {
+    if (anchors.length === 0 || time - anchors[anchors.length - 1]! > 1e-5)
+      anchors.push(time);
+  }
+  const times: number[] = [anchors[0]!];
+  for (let i: number = 0; i < anchors.length - 1; i++) {
+    const t0: number = anchors[i]!;
+    const t1: number = anchors[i + 1]!;
+    const isStatic: boolean =
+      stationaryFrom !== undefined && t0 >= stationaryFrom - 1e-5;
+    const steps: number = isStatic
+      ? 1
+      : Math.max(1, Math.ceil((t1 - t0) / MAX_SPAN));
+    for (let s: number = 1; s <= steps; s++)
+      times.push(t0 + ((t1 - t0) * s) / steps);
+  }
+
+  const solveKnot = (time: number): ITwoHandedSeedKnot => {
+    const posture: IAutoMovieMotionHumanPosture = rawPosture(time);
+    const resolved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+      resolveAt(posture);
+    return {
+      time,
+      left: resolved.seeds.leftArm ?? undefined,
+      right: resolved.seeds.rightArm ?? undefined,
+      ok: resolved.admission === undefined,
+    };
+  };
+
+  const knots: ITwoHandedSeedKnot[] = [];
+  for (const time of times) {
+    knots.push(solveKnot(time));
+  }
+
+  const seedLeft = prepareSeededAt(body, "leftArm");
+  const seedRight = prepareSeededAt(body, "rightArm");
+  const interpolateSeed = (
+    s0: IAutoMovieSwivelSeed,
+    s1: IAutoMovieSwivelSeed,
+    u: number,
+  ): IAutoMovieSwivelSeed => {
+    const delta: number = AutoMovieEngineMath.wrapDegrees(
+      s1.swivel - s0.swivel,
+    );
+    const swivel: number = AutoMovieEngineMath.wrapDegrees(
+      s0.swivel + u * delta,
+    );
+    const twist: number | undefined =
+      s0.twist !== undefined && s1.twist !== undefined
+        ? s0.twist + u * (s1.twist - s0.twist)
+        : undefined;
+    return {
+      swivel,
+      branch: s0.branch,
+      ...(twist === undefined ? {} : { twist }),
+    };
+  };
+
+  const compatible = (
+    s0: IAutoMovieSwivelSeed | undefined,
+    s1: IAutoMovieSwivelSeed | undefined,
+  ): boolean =>
+    s0 !== undefined &&
+    s1 !== undefined &&
+    s0.branch === s1.branch &&
+    Math.abs(AutoMovieEngineMath.wrapDegrees(s1.swivel - s0.swivel)) <=
+      MAX_SWIVEL_STEP;
+
+  const verifyInterval = (
+    k0: ITwoHandedSeedKnot,
+    k1: ITwoHandedSeedKnot,
+    isStatic: boolean,
+  ): { left: boolean; right: boolean } => {
+    let leftOk: boolean = k0.ok && k1.ok && compatible(k0.left, k1.left);
+    let rightOk: boolean = k0.ok && k1.ok && compatible(k0.right, k1.right);
+    if (!leftOk && !rightOk) return { left: false, right: false };
+    const probes: readonly number[] = isStatic ? [0.5] : [0.25, 0.5, 0.75];
+    for (const u of probes) {
+      const t: number = k0.time + u * (k1.time - k0.time);
+      const posture: IAutoMovieMotionHumanPosture = rawPosture(t);
+      const basePose: IAutoMoviePose = resolveAt({
+        ...posture,
+        limbs: {
+          ...(posture.limbs.leftLeg === undefined
+            ? {}
+            : { leftLeg: posture.limbs.leftLeg }),
+          ...(posture.limbs.rightLeg === undefined
+            ? {}
+            : { rightLeg: posture.limbs.rightLeg }),
+        },
+      }).pose;
+      if (leftOk) {
+        const goal: IAutoMovieHumanLimbGoal | undefined =
+          posture.limbs.leftArm;
+        const fit: IAutoMovieSeededChainFit | null =
+          goal === undefined
+            ? null
+            : seedLeft(basePose, goal, interpolateSeed(k0.left!, k1.left!, u));
+        if (fit === null) leftOk = false;
+      }
+      if (rightOk) {
+        const goal: IAutoMovieHumanLimbGoal | undefined =
+          posture.limbs.rightArm;
+        const fit: IAutoMovieSeededChainFit | null =
+          goal === undefined
+            ? null
+            : seedRight(
+                basePose,
+                goal,
+                interpolateSeed(k0.right!, k1.right!, u),
+              );
+        if (fit === null) rightOk = false;
+      }
+      if (!leftOk && !rightOk) break;
+    }
+    return { left: leftOk, right: rightOk };
+  };
+
+  const segments: ITwoHandedSeedSegment[] = [];
+  const buildSegment = (
+    k0: ITwoHandedSeedKnot,
+    k1: ITwoHandedSeedKnot,
+    depth: number,
+  ): void => {
+    const isStatic: boolean =
+      stationaryFrom !== undefined && k0.time >= stationaryFrom - 1e-5;
+    const verified = verifyInterval(k0, k1, isStatic);
+    if (verified.left && verified.right) {
+      segments.push({
+        t0: k0.time,
+        t1: k1.time,
+        left0: k0.left,
+        left1: k1.left,
+        right0: k0.right,
+        right1: k1.right,
+      });
+      return;
+    }
+    if (depth < 1 && !isStatic && k1.time - k0.time > 0.04) {
+      const mid: ITwoHandedSeedKnot = solveKnot((k0.time + k1.time) / 2);
+      buildSegment(k0, mid, depth + 1);
+      buildSegment(mid, k1, depth + 1);
+      return;
+    }
+    segments.push({
+      t0: k0.time,
+      t1: k1.time,
+      left0: verified.left ? k0.left : undefined,
+      left1: verified.left ? k1.left : undefined,
+      right0: verified.right ? k0.right : undefined,
+      right1: verified.right ? k1.right : undefined,
+    });
+  };
+  for (let i: number = 0; i < knots.length - 1; i++) {
+    buildSegment(knots[i]!, knots[i + 1]!, 0);
+  }
+  if (segments.length === 0) return (): undefined => undefined;
+
+  return (t: number) => {
+    let lo: number = 0;
+    let hi: number = segments.length - 1;
+    while (lo < hi) {
+      const mid: number = (lo + hi) >> 1;
+      if (t > segments[mid]!.t1) lo = mid + 1;
+      else hi = mid;
+    }
+    const seg: ITwoHandedSeedSegment = segments[lo]!;
+    if (seg.left0 === undefined && seg.right0 === undefined) return undefined;
+    const span: number = seg.t1 - seg.t0;
+    const u: number =
+      span <= 1e-9 ? 0 : Math.min(1, Math.max(0, (t - seg.t0) / span));
+    return {
+      left:
+        seg.left0 !== undefined && seg.left1 !== undefined
+          ? interpolateSeed(seg.left0, seg.left1, u)
+          : undefined,
+      right:
+        seg.right0 !== undefined && seg.right1 !== undefined
+          ? interpolateSeed(seg.right0, seg.right1, u)
+          : undefined,
+    };
+  };
 }

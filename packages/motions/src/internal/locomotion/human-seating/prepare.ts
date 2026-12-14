@@ -679,6 +679,64 @@ export function prepare(
     context.entry.holds.left !== undefined && rests.left === undefined;
   const rightHeld: boolean =
     context.entry.holds.right !== undefined && rests.right === undefined;
+  const heldSides: readonly AutoMovieHumanSide[] = [
+    ...(leftHeld ? (["left"] as const) : []),
+    ...(rightHeld ? (["right"] as const) : []),
+  ];
+  const entryPose: IAutoMoviePose = context.entry.pose;
+  const enteredArms: Readonly<
+    Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
+  > = {
+    left: prepareHumanArmAnglesAngles("left")(entryPose),
+    right: prepareHumanArmAnglesAngles("right")(entryPose),
+  };
+  const heldShare: (u: number) => number =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+  let heldClearance: Partial<Record<AutoMovieHumanSide, number>> | undefined;
+  function readHeldClearance(): Partial<Record<AutoMovieHumanSide, number>> {
+    if (heldClearance !== undefined) return heldClearance;
+    const offsets: Partial<Record<AutoMovieHumanSide, number>> = {};
+    if (heldSides.length > 0) {
+      const sample: IAutoMovieMotionHumanPosture = supportAt(descent);
+      const seededJoints: IAutoMovieMotionHumanPosture["joints"] = {
+        ...sample.joints,
+      };
+      for (const side of heldSides) {
+        const armAngles: IAutoMovieMotionHumanArmAngles.IAngles =
+          enteredArms[side];
+        seededJoints[`${side}UpperArm`] = [...armAngles.upper];
+        seededJoints[`${side}LowerArm`] = [...armAngles.lower];
+        seededJoints[`${side}Hand`] = [...armAngles.hand];
+        if (armAngles.fingers !== undefined)
+          Object.assign(seededJoints, armAngles.fingers);
+      }
+      const cleared: IAutoMovieMotionHumanPosture = prepareHumanArmSwing(
+        body,
+        heldSides,
+      )({
+        ...sample,
+        joints: seededJoints,
+        limbs: {
+          ...(sample.limbs.leftLeg === undefined
+            ? {}
+            : { leftLeg: sample.limbs.leftLeg }),
+          ...(sample.limbs.rightLeg === undefined
+            ? {}
+            : { rightLeg: sample.limbs.rightLeg }),
+        },
+      });
+      for (const side of heldSides) {
+        const upperKey: "leftUpperArm" | "rightUpperArm" = `${side}UpperArm`;
+        const baseAbd: number = enteredArms[side].upper[1];
+        const clearedAbd: number =
+          cleared.joints[upperKey]?.[1] ?? baseAbd;
+        const delta: number = Math.max(0, clearedAbd - baseAbd);
+        offsets[side] = delta > 0 ? delta + 4 : 0;
+      }
+    }
+    heldClearance = offsets;
+    return heldClearance;
+  }
   function lowering(hanging: boolean): IAutoMovieMotionHumanActionPlan {
     return {
       end: duration,
@@ -692,14 +750,40 @@ export function prepare(
       base,
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         const clamped: number = Math.min(duration, Math.max(0, t));
-        return hands(supportAt(clamped), (side: AutoMovieHumanSide): number => {
-          if (side === "left" ? leftHeld : rightHeld) return 0;
-          if (hanging && unbraced(side)) return 0;
-          // A carry starting at entry already blends the displayed fingers
-          // toward this shape. Apply its transport weight only once.
-          const hand: ISitHandSpansHand = spans[side];
-          return hand.span.start === 0 ? 1 : hand.progress(clamped);
-        });
+        const basePosture: IAutoMovieMotionHumanPosture = hands(
+          supportAt(clamped),
+          (side: AutoMovieHumanSide): number => {
+            if (side === "left" ? leftHeld : rightHeld) return 0;
+            if (hanging && unbraced(side)) return 0;
+            // A carry starting at entry already blends the displayed fingers
+            // toward this shape. Apply its transport weight only once.
+            const hand: ISitHandSpansHand = spans[side];
+            return hand.span.start === 0 ? 1 : hand.progress(clamped);
+          },
+        );
+        if (heldSides.length === 0) return basePosture;
+        const offsets: Partial<Record<AutoMovieHumanSide, number>> =
+          readHeldClearance();
+        const u: number =
+          descent <= 0 ? 1 : heldShare(Math.min(1, clamped / descent));
+        const joints: IAutoMovieMotionHumanPosture["joints"] = {
+          ...basePosture.joints,
+        };
+        for (const side of heldSides) {
+          const armAngles: IAutoMovieMotionHumanArmAngles.IAngles =
+            enteredArms[side];
+          const addAbd: number = (offsets[side] ?? 0) * u;
+          joints[`${side}UpperArm`] = [
+            armAngles.upper[0],
+            armAngles.upper[1] + addAbd,
+            armAngles.upper[2],
+          ];
+          joints[`${side}LowerArm`] = [...armAngles.lower];
+          joints[`${side}Hand`] = [...armAngles.hand];
+          if (armAngles.fingers !== undefined)
+            Object.assign(joints, armAngles.fingers);
+        }
+        return { ...basePosture, joints };
       },
     };
   }
@@ -841,7 +925,6 @@ export function prepare(
 
   // The legs planned once over the sit, and when each hand leaves its hang
   // and rests on the thighs they place (`sitHandSpans`).
-  const entryPose: IAutoMoviePose = context.entry.pose;
   const scheduled: ReturnType<typeof prepareSitHandSpans> = prepareSitHandSpans(
     {
       body,
@@ -862,12 +945,6 @@ export function prepare(
   const armrests: Readonly<Record<AutoMovieHumanSide, HumanSeatingArmGoal | undefined>> = {
     left: armrest("left"),
     right: armrest("right"),
-  };
-  const enteredArms: Readonly<
-    Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
-  > = {
-    left: prepareHumanArmAnglesAngles("left")(entryPose),
-    right: prepareHumanArmAnglesAngles("right")(entryPose),
   };
   const supports: IAutoMovieMotionHumanContactWindow["support"][] = contacts.map(
     ({ support }: IAutoMovieMotionHumanContactWindow): IAutoMovieMotionHumanContactWindow["support"] =>
