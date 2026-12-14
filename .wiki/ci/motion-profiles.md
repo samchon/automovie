@@ -1,6 +1,31 @@
 # What the motion profiles establish
 
-The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs, and [Campaign #5135](../optimization/campaign-5135.md) tracks Draft PR #5136 on `campaign/post-5016-convergence`. Use the verified CI run on `2fb3c99b9d` below alongside `ba78e6fff8`, `23603862c7`, `7158595b65`, `c5ba8d2a2a`, `a1d45d6ff0`, `544f579587`, `93802c6318`, `48ffa6eac2`, `e23c112407`, `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep every checkpoint strictly separated.
+The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs, and [Campaign #5135](../optimization/campaign-5135.md) tracks Draft PR #5136 on `campaign/post-5016-convergence`. Use the verified CI run on `c609104e24` below alongside `2fb3c99b9d`, `ba78e6fff8`, `23603862c7`, `7158595b65`, `c5ba8d2a2a`, `a1d45d6ff0`, `544f579587`, `93802c6318`, `48ffa6eac2`, `e23c112407`, `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep every checkpoint strictly separated.
+
+## Verified CI run on `c609104e24` (`motion-profile` 49228221853: `821 completing`, `783 measured`, `refused = 247`, 2.81x prep vs prod, Draft PR `#5136` Wave 6)
+
+[Motion profile 49228221853](https://github.com/samchon/automovie/actions/runs/49228221853) ran on pushed head `c609104e24` (Draft PR `#5136` Wave 6) in 10.8 min and produced [combined artifact 16724143056](https://github.com/samchon/automovie/actions/runs/49228221853/artifacts/16724143056) (189,954 B). Companion `build`, `test-build` and `e2e` all passed; companion `test-run` [49228221855](https://github.com/samchon/automovie/actions/runs/49228221855) is running.
+
+| Metric | Prod `6e5eef9ea8` (49115520550) | Pass 1 `22f5fc378e` (49131861870) | Open `a1d45d6ff0` (49203782725) | Wave 5 `2fb3c99b9d` (49224613933) | Wave 6 `c609104e24` (49228221853) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Total rows | 1,038 | 1,030 | 1,077 | 1,077 | 1,077 |
+| Measured (within budget) | 439 | 571 | 683 | 753 | 783 |
+| Slow | 32 | 23 | 48 | 37 | 38 |
+| Completing (`measured + slow`) | 471 | 594 | 731 | 790 | 821 |
+| Refused | 385 | 394 | 337 | 275 | 247 |
+| Timeout | 26 | 25 | 9 | 12 | 9 |
+| Error | 2 | 0 | 0 | 0 | 0 |
+| Missing | 154 | 17 | 0 | 0 | 0 |
+| Prep < 10 ms / < 100 ms | 33 / 104 | 67 / 174 | 78 / 229 | - | 85 / 238 |
+
+Matched CI aggregates on `c609104e24`:
+- vs `6e5eef9ea8` (Prod -> Wave 6, n = 465): prep `1,610.30 -> 573.46 s` (2.81x), sample 1.23x, elapsed 2.66x.
+- vs `2fb3c99b9d` (Wave 5 -> Wave 6, n = 788): prep 1.15x, sample 1.05x, elapsed 1.14x (`1,669.23 -> 1,453.38 s`).
+
+Key outcomes on `c609104e24`:
+- All-time records: `821 / 1,077` completing (+31 vs Wave 5, +350 vs prod), `783` measured (+30 vs Wave 5), `refused` down to `247` (-28 vs Wave 5, -138 vs prod), `timeout = 9` (-3: `bar-fight:1`, `chokehold:1,3`, `kitchen-and-yard:0` exited timeout), `<10 ms` / `<100 ms` prep = `85 / 238`.
+- 33 newly completing: `longsword-duel:0..3` 4/4 (`:0` 13.13 s = 3.29x), `sabre-bout:0..2` 3/3 `measured` (9.29-11.75 s), `cavalry-charge:0..3` 4/4, `ride-out:2` (4/4 `measured`), plus 100% recovery of `cafe`/`night-out`/`upper-hat`/`throwing-circle`/`smoking-break`/`letting-go` (24 takes); 9 `slow -> measured` (`a-bicycle-ride`, `driving-a-screw`, `cardio-corner`, `park-a-cart` all 4/4 `measured`); `mat-work:0..3` 2.31-2.92 s.
+- Caught 2 regressions: `victory-lap:0,3` (`w2.thumbsUp#1` 2.2 mm inside hips).
 
 ## Verified CI run on `2fb3c99b9d` (`motion-profile` 49224613933: `790 completing`, `753 measured`, `refused = 275`, 2.63x prep vs prod, Draft PR `#5136` Wave 5)
 
