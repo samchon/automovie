@@ -15,6 +15,7 @@ import { UP } from "../../reference-frames/UP";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../human-arm-trajectory-model/prepareRanged";
+import { prepareEmbedded } from "../human-arm-trajectory-overlap/prepareEmbedded";
 import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "../human-arm-trajectory-pairs/prepareDeepest";
 import type { IHumanArmSwivelKeyFrame } from "../kinematics/IHumanArmSwivelKeyFrame";
 import { prepareHumanArmSwivelKey } from "../kinematics/prepareHumanArmSwivelKey";
@@ -102,9 +103,9 @@ export function buildHumanArmClearanceArcSeeds(
             }
           }
         }
-        const deepest = evaluation.pairs[a]?.[k]?.deepest;
-        if (k > p0 && k < p1 && deepest !== undefined) {
-          for (const pair of deepest) {
+        const pairs = evaluation.pairs[a]?.[k];
+        if (k > p0 && k < p1 && pairs !== undefined) {
+          for (const pair of pairs.deepest) {
             if (pair.rested) continue;
             const depth: number = pair.short / 1000;
             if (depth > peakDepth) {
@@ -121,6 +122,21 @@ export function buildHumanArmClearanceArcSeeds(
                   ? AutoMovieCoreVector3.normalize(away)
                   : undefined;
             }
+          }
+          for (const pair of pairs.embedded) {
+            const depth: number = pair.short / 1000;
+            if (pair.rested || depth <= peakDepth) continue;
+            peakDepth = depth;
+            peakK = k;
+            // Solid contacts carry the arm's separation direction. For a
+            // body corner, move the enclosing arm shape away from the corner.
+            const away: IAutoMovieVector3 =
+              pair.direction ??
+              AutoMovieCoreVector3.subtract(pair.shape.centre, pair.point);
+            peakNormal =
+              AutoMovieCoreVector3.length(away) > 1e-6
+                ? AutoMovieCoreVector3.normalize(away)
+                : undefined;
           }
         }
       }
@@ -166,10 +182,18 @@ export function buildHumanArmClearanceArcSeeds(
         invRot1,
         endPose.hand,
       );
+      // The torso can turn between the collision and the clamped arc apex.
       const peakLocalNormal: IAutoMovieVector3 | undefined =
         peakNormal === undefined
           ? undefined
-          : AutoMovieCoreQuaternion.rotateVector(invRotApex, peakNormal);
+          : AutoMovieCoreQuaternion.rotateVector(
+              peakK === kApex
+                ? invRotApex
+                : AutoMovieCoreQuaternion.inverse(
+                    local.frames[a]![peakK]!.parent.rotation,
+                  ),
+              peakNormal,
+            );
       const localUpRaw: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         invRotApex,
         UP,
@@ -355,13 +379,24 @@ export function buildHumanArmClearanceArcSeeds(
       );
       const deepest: ReturnType<typeof humanArmTrajectoryPairsPrepareDeepest> =
         humanArmTrajectoryPairsPrepareDeepest(local, a, 0, probeKeys);
-      const penetration: readonly ((q: number[]) => number)[] = probeKeys.map(
-        (k: number): ((q: number[]) => number) => {
+      const embedded: ReturnType<typeof prepareEmbedded> = prepareEmbedded(
+        local,
+        a,
+        0,
+        probeKeys,
+      );
+      const penetration = probeKeys.map(
+        (k: number): ((q: number[], best: number) => number) => {
           const place: ReturnType<typeof placeOf> = placeOf(local.frames[a]![k]!);
           const read: ReturnType<typeof deepest> = deepest(k);
-          return (q: number[]): number => {
+          const reverse: ReturnType<typeof embedded> = embedded(k);
+          return (q: number[], best: number): number => {
+            const placed: IAutoMovieMotionHumanArmGeometry.IPlaced = place(q);
             let worst: number = 0;
-            for (const pair of read(place(q)))
+            for (const pair of read(placed))
+              if (!pair.rested && pair.short > worst) worst = pair.short;
+            if (worst >= best) return worst;
+            for (const pair of reverse(placed))
               if (!pair.rested && pair.short > worst) worst = pair.short;
             return worst;
           };
@@ -431,7 +466,7 @@ export function buildHumanArmClearanceArcSeeds(
               feasible = false;
               break;
             }
-            worst = Math.max(worst, penetration[i]!(q));
+            worst = Math.max(worst, penetration[i]!(q, bestDeltaScore));
             // The maximum can only increase. A tie keeps the earlier delta.
             if (worst >= bestDeltaScore) break;
           }

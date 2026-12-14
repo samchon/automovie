@@ -52,6 +52,11 @@ export function repairHumanArmTrajectory(
           for (const pair of pairAt.deepest) {
             if (!pair.rested && pair.short > worst) worst = pair.short;
           }
+          // A moving thigh can enter a hand between its surface probes.
+          // Rank the reverse witnesses on the same millimetre scale.
+          for (const pair of pairAt.embedded) {
+            if (!pair.rested && pair.short > worst) worst = pair.short;
+          }
         }
       }
     }
