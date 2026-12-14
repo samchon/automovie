@@ -221,6 +221,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     });
   solo(act("rebound", { at: { x: 0, y: 2.8, z: 0.3 } }));
   solo(act("boxOut", { hold: 1, at: { x: 0, y: 3.05, z: 3 } }));
+  solo(act("ready", { hold: 1, at: { x: 0, y: 3.05, z: 3 } }));
 
   const downrange: IAutoMovieMotionTarget = { kind: "point", frame: "world", at: { x: 0, y: 1.5, z: 12 } };
   fixtures.set("spanStirrup", {

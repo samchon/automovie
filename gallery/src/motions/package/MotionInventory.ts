@@ -387,6 +387,7 @@ export namespace MotionInventory {
       layup: "layup",
       rebound: "rebound",
       boxOut: "boxOut",
+      ready: "ready",
     },
     AutoMovieMotionHumanCrossbow: {
       spanStirrup: "spanStirrup",
