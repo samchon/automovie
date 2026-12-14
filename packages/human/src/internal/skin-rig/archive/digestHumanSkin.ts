@@ -52,7 +52,10 @@ export function digestHumanSkin(
     coordinates: digestSkinField(mesh.coordinates),
     owners: mesh.owners,
     frames: Object.fromEntries(frames),
-    options,
+    // prepareHumanSkin reads bodyRig truthily, so every truthy value prepares
+    // the same skin. Hash the normalized flag so equivalent inputs share one
+    // identity and a false flag stops invalidating the cache.
+    options: { ...options, bodyRig: options.bodyRig ? true : undefined },
     data: [
       HUMAN_FACE_UNITS_HM08,
       HUMAN_JAW_METAHUMAN,
@@ -75,7 +78,7 @@ export function digestHumanSkin(
       ...((options.eyePieces?.length ?? 0) === 0
         ? []
         : [HUMAN_LID_LAW, HUMAN_LID_OUTER]),
-      ...(options.bodyRig === true
+      ...(options.bodyRig
         ? [
             HUMAN_BODY_DRIVERS_METAHUMAN,
             HUMAN_BODY_HELPERS_METAHUMAN,
