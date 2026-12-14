@@ -486,15 +486,30 @@ test("quadratic-logit share laws match the independent Newton fit at five repres
       },
     },
     {
-      family: "UpperChest",
+      family: "UpperChest+Chest (upper thorax)",
       segment: "upperChest",
       bone: "upperChest",
       probe: [0.4, 0.25, 0.3],
       expected: {
-        upperChest: 0.96748,
-        leftPectoral: 0.024039,
+        upperChest: 0.299309,
+        chest: 0.002304,
+        leftPectoral: 0.677272,
         rightPectoral: 0,
-        leftLatissimus: 0.008481,
+        leftLatissimus: 0.021114,
+        rightLatissimus: 0,
+      },
+    },
+    {
+      family: "UpperChest+Chest (lower thorax via chest companion)",
+      segment: "upperChest",
+      bone: "chest",
+      probe: [-0.25, 0.05, 0.72],
+      expected: {
+        upperChest: 0.033682,
+        chest: 0.966042,
+        leftPectoral: 0,
+        rightPectoral: 0,
+        leftLatissimus: 0.000276,
         rightLatissimus: 0,
       },
     },
@@ -529,8 +544,8 @@ test("quadratic-logit share laws match the independent Newton fit at five repres
             item.probe[1] * rightSeg.anterior[d]! +
             item.probe[2] * rightSeg.outward[d]!);
     const rightBone: AutoMovieSkinJoint =
-      item.bone === "upperChest"
-        ? "upperChest"
+      item.bone === "upperChest" || item.bone === "chest"
+        ? item.bone
         : (item.bone.replace(/^left/, "right") as AutoMovieSkinJoint);
     const rightWeights: Map<AutoMovieSkinJoint, number> = new Map([[rightBone, 1]]);
     body.share(rightPoint, rightWeights);

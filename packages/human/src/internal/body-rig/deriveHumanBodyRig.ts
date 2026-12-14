@@ -40,6 +40,12 @@ const DEG: number = 180 / Math.PI;
 // The six roll helpers a skin's weight evaluator still names; their weight
 // joins their bone's family.
 const ROLLED: ReadonlySet<string> = new Set(["UpperArm", "LowerArm", "UpperLeg"]);
+// Midline trunk bones whose families and companion members have no side prefix.
+const CENTRAL: ReadonlyMap<string, AutoMovieSkinJoint> = new Map([
+  ["Chest", "chest"],
+  ["UpperChest", "upperChest"],
+]);
+const CENTRAL_JOINTS: ReadonlySet<string> = new Set(CENTRAL.values());
 
 /**
  * Derive a Human's body helper joints, their pose-space drivers and the share
@@ -388,7 +394,8 @@ function prepareFamily(
   const sources: readonly string[] = [law.family, ...(law.companions ?? [])];
   const bones: AutoMovieSkinJoint[] = [];
   for (const source of sources) {
-    if (source === "UpperChest") bones.push("upperChest");
+    const central: AutoMovieSkinJoint | undefined = CENTRAL.get(source);
+    if (central !== undefined) bones.push(central);
     else {
       bones.push(`${side}${source}` as AutoMovieSkinJoint);
       if (ROLLED.has(source))
@@ -408,19 +415,25 @@ function prepareFamily(
   }
   const sections: Map<IHumanBodySegment, ISection> = new Map();
   const scored: IScored[] = [];
-  for (const member of law.members)
-    for (const s of member.member === "bone" || !law.mirrored ? [side] : SIDES) {
+  for (const member of law.members) {
+    const isCentral: boolean =
+      member.member === "bone" || CENTRAL_JOINTS.has(member.member);
+    for (const s of isCentral || !law.mirrored ? [side] : SIDES) {
       const segment: IHumanBodySegment = segments[s][law.segment];
       let section: ISection | undefined = sections.get(segment);
       if (section === undefined) {
         section = { segment, along: 0, anterior: 0, outward: 0 };
         sections.set(segment, section);
       }
-      const joint: AutoMovieSkinJoint = member.member === "bone"
-        ? bones[0]!
-        : `${s}${member.member}` as AutoMovieSkinJoint;
+      const joint: AutoMovieSkinJoint =
+        member.member === "bone"
+          ? bones[0]!
+          : CENTRAL_JOINTS.has(member.member)
+            ? (member.member as AutoMovieSkinJoint)
+            : (`${s}${member.member}` as AutoMovieSkinJoint);
       scored.push({ joint, member, section });
     }
+  }
   // All members on one side read the same place on the segment.
   const coordinates: ISection[] = Array.from(sections.values());
   const scores: Float64Array = new Float64Array(scored.length);

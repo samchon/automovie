@@ -37,14 +37,21 @@ export function deriveHumanBodyStrain(
       families.set(segment.bone, family);
       for (const source of [law.family, ...(law.companions ?? [])])
         families.set(
-          (source === "UpperChest" ? "upperChest" : `${side}${source}`) as AutoMovieSkinJoint,
+          (source === "UpperChest"
+            ? "upperChest"
+            : source === "Chest"
+              ? "chest"
+              : `${side}${source}`) as AutoMovieSkinJoint,
           family,
         );
       origins[family] = segment.origin;
       axes[family] = segment.along;
       for (const { member } of law.members)
         if (member !== "bone")
-          families.set(`${side}${member}` as AutoMovieSkinJoint, family);
+          families.set(
+            (member === "chest" ? "chest" : `${side}${member}`) as AutoMovieSkinJoint,
+            family,
+          );
     }
   for (const { joint, head, tail } of rig.segments) {
     if (
