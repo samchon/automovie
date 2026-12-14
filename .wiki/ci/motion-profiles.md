@@ -1,6 +1,33 @@
 # What the motion profiles establish
 
-The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs, and [Campaign #5135](../optimization/campaign-5135.md) tracks Draft PR #5136 on `campaign/post-5016-convergence`. Use the verified CI run on `e91a538aea` below alongside `c609104e24`, `2fb3c99b9d`, `ba78e6fff8`, `23603862c7`, `7158595b65`, `c5ba8d2a2a`, `a1d45d6ff0`, `544f579587`, `93802c6318`, `48ffa6eac2`, `e23c112407`, `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep every checkpoint strictly separated.
+The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs, and [Campaign #5135](../optimization/campaign-5135.md) tracks Draft PR #5136 on `campaign/post-5016-convergence`. Use the verified CI run on `6e5df8b59b` below alongside `e91a538aea`, `c609104e24`, `2fb3c99b9d`, `ba78e6fff8`, `23603862c7`, `7158595b65`, `c5ba8d2a2a`, `a1d45d6ff0`, `544f579587`, `93802c6318`, `48ffa6eac2`, `e23c112407`, `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep every checkpoint strictly separated.
+
+## Verified CI run on `6e5df8b59b` (`motion-profile` 49245939856: `913 completing` [84.8%], `855 measured`, `refused = 154`, Draft PR `#5136` Wave 8)
+
+[Motion profile 49245939856](https://github.com/samchon/automovie/actions/runs/49245939856) ran on pushed head `6e5df8b59b` (Draft PR `#5136` Wave 8) in 14.1 min. Companion `build` [49245939860](https://github.com/samchon/automovie/actions/runs/49245939860) (3.2 min), `test-build` [49245939771](https://github.com/samchon/automovie/actions/runs/49245939771) (2.0 min) and `e2e` [49245939780](https://github.com/samchon/automovie/actions/runs/49245939780) (6.0 min) all passed; companion [test-run 49245940639](https://github.com/samchon/automovie/actions/runs/49245940639) is still finishing.
+
+| Metric | Prod `6e5eef9ea8` (49115520550) | Pass 1 `22f5fc378e` (49131861870) | Open `a1d45d6ff0` (49203782725) | Wave 7 `e91a538aea` (49231797462) | Wave 8 `6e5df8b59b` (49245939856) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Total rows | 1,038 | 1,030 | 1,077 | 1,077 | 1,077 |
+| Measured (within budget) | 439 | 571 | 683 | 807 | 855 |
+| Slow | 32 | 23 | 48 | 52 | 58 |
+| Completing (`measured + slow`) | 471 | 594 | 731 | 859 | 913 |
+| Refused | 385 | 394 | 337 | 210 | 154 |
+| Timeout | 26 | 25 | 9 | 8 | 10 |
+| Error | 2 | 0 | 0 | 0 | 0 |
+| Missing | 154 | 17 | 0 | 0 | 0 |
+| Prep < 10 ms / < 100 ms | 33 / 104 | 67 / 174 | 78 / 229 | 86 / 242 | 81 / 243 |
+
+Matched CI aggregates on `6e5df8b59b`:
+- vs `6e5eef9ea8` (Prod -> Wave 8, n = 462): prep `1,592.36 -> 579.04 s` (2.75x), sample `70.06 -> 57.42 s` (1.22x), elapsed `1,665.11 -> 638.53 s` (2.61x).
+- vs `e91a538aea` (Wave 7 -> Wave 8, n = 853): prep `2,201.02 -> 2,284.29 s` (0.96x), sample `141.55 -> 145.61 s` (0.97x), elapsed `2,346.90 -> 2,434.36 s` (0.96x) (runner variance).
+
+Key outcomes on `6e5df8b59b`:
+- All-time records: `913 / 1,077` completing (84.8%, `855 measured` + `58 slow`, +54 net vs Wave 7 / +442 vs prod), `refused` slashed to `154` (-56 vs Wave 7 / -231 vs prod), `timeout = 10` (+2 vs Wave 7 / -16 vs prod), `error = 0`, `missing = 0`, `<10 ms` / `<100 ms` prep = `81 / 243`.
+- 60 newly completing: `bar-work:0..3` (4/4), `boxing-class:0..3` (4/4), `boxing-counters:2`, `collect-and-shoot:0..3` (4/4), `cool-down:0,1,3` (4/4), `court-drills:0..3` (4/4), `dog-and-ox:0..3` (4/4), `doorway:2` (4/4), `gymnastics-floor:0,1,3`, `high-jump:0..3` (4/4), `human:swing` (0.01 s), `left-luggage:2` (4/4), `load-the-washer:1`, `low-table-scramble:0..3` (4/4), `penalty:0..3` (4/4), `pursuit:2` (4/4), `sparring:0,2`, `stage-brawl:1`, `tennis-rally:0,1,3`, `trial:slidingTackle` (0.21 s), `trial:splitStep` (0.16 s), `upper-bench-break:2` (4/4), `victory-lap:0..3` (4/4), `walking-with-cane:0..2` (3/3).
+- 10 `slow -> measured`: `fixture:fireRifle` (`1.75 -> 0.90 s`), `cardio-corner:1` (`26.02 -> 17.65 s`), `cannon-crew:0` (`11.40 -> 7.29 s`), `sabre-bout:0,1` (`16.14/14.09 -> 12.35/12.85 s`), `farmers-carry:2` (`8.51 -> 5.63 s`), `quiverDraw`, `mantle`, `cloth-and-rope:1`, `driving-a-screw:3`.
+- 6 `LOST` regressions (routed to owners): `fixture:signOfCross`, `human:hostageHold`, `scene:gymnastics-floor:2` (1 mm leg reach), `scene:load-the-washer:0`, `scene:meeting:2`, `scene:reload-drill:2` (3 mm arm reach).
+- 10 timeouts: `kitchen-and-yard:1..3` (3), `chokehold:0,1,3` (3), `bar-fight:0` (1), `stage-slap:0` (1), `a-motorcycle-ride:3` (1), `fixture:rideMotorcycle` (1).
 
 ## Verified CI run on `e91a538aea` (`motion-profile` 49231797462: `859 completing`, `807 measured`, `refused = 210`, `LOST = 0`, Draft PR `#5136` Wave 7)
 
