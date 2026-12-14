@@ -111,10 +111,10 @@ export function gesturePlanned(
   // Capture each moving hand's entered digit angles once from the entry pose.
   // Because `prepareStroke` starts each moving arm from `angles(context.entry.pose)`
   // while `prepareStand` overwrites `posture.joints` with `relaxed` finger curls,
-  // restoring the entered moving-hand digits during preparation (`t < prepare`)
-  // keeps the hand's digits consistent with its entered wrist/arm at `t = 0`
-  // (e.g., a closed fist or flat hip-rest hand entering `thumbsUp`) instead of
-  // snapping digits into `relaxed` and poking them into the hips at frame 0.
+  // restoring the entered moving-hand digits at `t === 0` keeps frame-0 finger
+  // continuity (e.g., a closed fist or flat hip-rest hand entering `thumbsUp`)
+  // without holding a step across `t = prepare` (for `t > 0`, the arm planner
+  // blends smoothly from `context.entry.pose` to the gesture shape).
   const enteredDigits: readonly (readonly [
     keyof IAutoMovieMotionHumanPosture["joints"],
     readonly [number, number, number],
@@ -191,7 +191,7 @@ export function gesturePlanned(
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,
     };
-    if (t < prepare && enteredDigits.length > 0) {
+    if (t === 0 && enteredDigits.length > 0) {
       for (const [bone, angles] of enteredDigits) joints[bone] = angles;
     }
     if (add !== undefined) add(joints, u, envelope);
