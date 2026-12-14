@@ -10,29 +10,32 @@ import type { IBasketballGoalSpec } from "./IBasketballGoalSpec";
  * contest, or break into a drive without hanging in an upright attention pose
  * (FIBA WABC Level 1 pp. 90–94, triple-threat and athletic ready stance).
  */
+const READY_PITCH: number = (-12.5 * Math.PI) / 180;
+const READY_ROLL: number = (30 * Math.PI) / 180;
+
 export const BASKETBALL_READY_KEYS: Readonly<
   Record<AutoMovieHumanSide, IBasketballGoalSpec>
 > = {
   left: {
-    x: 0.4,
-    y: -0.24,
-    z: 0.38,
+    x: 0.3,
+    y: -0.22,
+    z: 0.44,
     palm: {
-      x: Math.sin((15 * Math.PI) / 180) * Math.SQRT1_2,
-      y: Math.cos((15 * Math.PI) / 180) * Math.SQRT1_2,
-      z: Math.cos((15 * Math.PI) / 180) * Math.SQRT1_2,
-      w: -Math.sin((15 * Math.PI) / 180) * Math.SQRT1_2,
+      x: Math.sin(READY_PITCH) * Math.cos(READY_ROLL),
+      y: -Math.sin(READY_PITCH) * Math.sin(READY_ROLL),
+      z: Math.cos(READY_PITCH) * Math.sin(READY_ROLL),
+      w: Math.cos(READY_PITCH) * Math.cos(READY_ROLL),
     },
   },
   right: {
-    x: 0.4,
-    y: -0.24,
-    z: 0.38,
+    x: 0.3,
+    y: -0.22,
+    z: 0.44,
     palm: {
-      x: -Math.sin((15 * Math.PI) / 180) * Math.SQRT1_2,
-      y: Math.cos((15 * Math.PI) / 180) * Math.SQRT1_2,
-      z: Math.cos((15 * Math.PI) / 180) * Math.SQRT1_2,
-      w: Math.sin((15 * Math.PI) / 180) * Math.SQRT1_2,
+      x: Math.sin(READY_PITCH) * Math.cos(-READY_ROLL),
+      y: -Math.sin(READY_PITCH) * Math.sin(-READY_ROLL),
+      z: Math.cos(READY_PITCH) * Math.sin(-READY_ROLL),
+      w: Math.cos(READY_PITCH) * Math.cos(-READY_ROLL),
     },
   },
 };

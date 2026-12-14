@@ -110,16 +110,24 @@ export function prepareCloseHumanGrip(
   // `src/DBase/graspit_db_planner.cpp`, `testGraspDynamic`): a pinch taken
   // from above a flat part, its palm down, rests the thumb below the
   // fingers' pads.
+  const palmPoint: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    rest.worldPosition,
+    AutoMovieEngineQuaternion.rotateVector(
+      rest.worldRotation,
+      humanHandPrepareOffset(body, side, "palm", "flat")().point,
+    ),
+  );
   const start: (
     moved: readonly IAutoMovieCurlChainUntilContact.ICollider[],
     from: IAutoMovieMotionHumanPosture["joints"],
   ) => IAutoMovieMotionHumanPosture["joints"] =
-    kind === "power"
+    kind === "power" || kind === "two-hand"
       ? prepareBarStart(body, side, rest)
       : (
           _moved: readonly IAutoMovieCurlChainUntilContact.ICollider[],
           from: IAutoMovieMotionHumanPosture["joints"],
         ): IAutoMovieMotionHumanPosture["joints"] => from;
+  const barWrap: boolean = kind === "power" || kind === "two-hand";
   return (
     hand: IAutoMovieMotionHumanHand.IWrist,
     colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
@@ -152,23 +160,35 @@ export function prepareCloseHumanGrip(
     });
     const moved: IAutoMovieCurlChainUntilContact.ICollider[] =
       colliders.map(carried);
+    const othersCarried: IAutoMovieCurlChainUntilContact.ICollider[] =
+      others.map(carried);
     // Another hand's phalanges are carried into this rest hand's frame as the
     // object is, so no digit closes into them.
     const fixed: IAutoMovieCurlChainUntilContact.ICollider[] = [
       ...moved,
       ...(faces === undefined ? [] : faces(moved)),
-      ...others.map(carried),
+      ...othersCarried,
     ];
+    const barColliders: IAutoMovieCurlChainUntilContact.ICollider[] = barWrap
+      ? findPalmBars(palmPoint, moved)
+      : [];
+    const barFixed: IAutoMovieCurlChainUntilContact.ICollider[] | undefined =
+      barColliders.length > 0 && barColliders.length < moved.length
+        ? [...barColliders, ...othersCarried]
+        : undefined;
     // Each digit curls in closing order against the object and every digit
     // already closed, its phalanges at the body's own radii, so no finger
     // folds through a neighbour (a ring finger through the middle finger's
     // base, a tucked finger through a closed one).
     let joints: IAutoMovieMotionHumanPosture["joints"] = start(moved, from);
     const gaps: [IAutoMovieMotionHumanGrip.Digit, number][] = [];
+    const hasBar: boolean = barColliders.length > 0;
     for (const row of rows) {
       const result: IAutoMovieCurlChainUntilContact.IResult = row.close(
         joints,
         fixed,
+        barFixed,
+        hasBar,
       );
       joints = written(joints, result.pose);
       if (row.grips) gaps.push([row.digit, result.chains[0]!.gap]);
@@ -243,18 +263,84 @@ function prepareRows(
       close: (
         joints: IAutoMovieMotionHumanPosture["joints"],
         fixed: readonly IAutoMovieCurlChainUntilContact.ICollider[],
+        barFixed?: readonly IAutoMovieCurlChainUntilContact.ICollider[],
+        hasBar?: boolean,
       ): IAutoMovieCurlChainUntilContact.IResult => {
-        const colliders: IAutoMovieCurlChainUntilContact.ICollider[] = [
+        const priorPhalanges: readonly IAutoMovieCurlChainUntilContact.ICollider[] =
+          phalanges(joints);
+        let colliders: IAutoMovieCurlChainUntilContact.ICollider[] = [
           ...fixed,
-          ...phalanges(joints),
+          ...priorPhalanges,
         ];
-        const result: IAutoMovieCurlChainUntilContact.IResult = curl(
+        let result: IAutoMovieCurlChainUntilContact.IResult = curl(
           joints,
           colliders,
         );
-        return result.chains[0]!.gap < 0
-          ? missed(joints, colliders, result, curl)
-          : result;
+        if (result.chains[0]!.gap < 0)
+          result = missed(joints, colliders, result, curl);
+        // When a non-handle part (such as a shield board or boss) intersects
+        // the open straight finger before MCP/PIP can flex around a grip bar,
+        // curl against the palm-seated grip bar(s) so the closed fist wraps
+        // the handle cleanly inside its clearance cavity.
+        if (barFixed !== undefined) {
+          const flexions: readonly number[] = result.chains[0]!.flexion;
+          const blockedByBody: boolean =
+            result.chains[0]!.gap < 0 ||
+            (digit !== "Thumb" &&
+              chain.bones.length >= 3 &&
+              (flexions[1] ?? 0) < 15 &&
+              (flexions[2] ?? 0) < 15);
+          if (blockedByBody) {
+            const barColliders: IAutoMovieCurlChainUntilContact.ICollider[] = [
+              ...barFixed,
+              ...priorPhalanges,
+            ];
+            let onBar: IAutoMovieCurlChainUntilContact.IResult = curl(
+              joints,
+              barColliders,
+            );
+            if (onBar.chains[0]!.gap < 0)
+              onBar = missed(joints, barColliders, onBar, curl);
+            if (onBar.chains[0]!.gap >= 0) {
+              result = onBar;
+              colliders = barColliders;
+            }
+          }
+        }
+        // On thin cylindrical shafts/hilts, sequential MCP->PIP->DIP curling
+        // can brush the straight distal tip during PIP flexion and freeze DIP
+        // near 0 deg. Re-curl with a natural flexor-profundus DIP pre-bend
+        // (Landsmeer 1963 / Kamper et al. 2003, DIP ~ 0.65 * PIP) reusing the
+        // same prior-digit colliders so the distal phalanx wraps around the
+        // shaft without penetration or extra pose reads.
+        if (hasBar === true && digit !== "Thumb" && chain.bones.length >= 3) {
+          const flexions: readonly number[] = result.chains[0]!.flexion;
+          const pipFlex: number = flexions[1] ?? 0;
+          const dipFlex: number = flexions[2] ?? 0;
+          if (pipFlex >= 35 && dipFlex < 20) {
+            const dipBone: AutoMovieHumanoidBone = chain.bones[2]!;
+            const priorDip: readonly [number, number, number] =
+              joints[dipBone] ?? [0, 0, 0];
+            const targetDip: number = Math.min(55, Math.round(0.65 * pipFlex));
+            if (targetDip > dipFlex + 5) {
+              const seeded: IAutoMovieMotionHumanPosture["joints"] = {
+                ...joints,
+                [dipBone]: [targetDip, priorDip[1], priorDip[2]],
+              };
+              const wrapped: IAutoMovieCurlChainUntilContact.IResult = curl(
+                seeded,
+                colliders,
+              );
+              if (
+                wrapped.chains[0]!.gap >= 0 &&
+                (wrapped.chains[0]!.flexion[2] ?? 0) > dipFlex + 5
+              ) {
+                result = wrapped;
+              }
+            }
+          }
+        }
+        return result;
       },
     };
   });
@@ -547,6 +633,45 @@ function prepareBarStart(
       ? from
       : (wrapped ??= prepareWrapped(body, side, rest))(bar, from);
   };
+}
+
+function findPalmBars(
+  socket: IAutoMovieVector3,
+  colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
+): IAutoMovieCurlChainUntilContact.ICollider[] {
+  const bars: IAutoMovieCurlChainUntilContact.ICollider[] = [];
+  for (const collider of colliders) {
+    const { shape, frame } = collider;
+    if (shape.kind !== "capsule") continue;
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      frame.rotation,
+      shape.transform.rotation,
+    );
+    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      { x: 0, y: 1, z: 0 },
+    );
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      frame.position,
+      AutoMovieEngineQuaternion.rotateVector(
+        frame.rotation,
+        shape.transform.position,
+      ),
+    );
+    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      socket,
+      centre,
+    );
+    const along: number = Math.max(
+      -shape.halfLength,
+      Math.min(shape.halfLength, AutoMovieEngineVector3.dot(offset, axis)),
+    );
+    const distance: number = AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.addScaled(offset, axis, -along),
+    );
+    if (distance <= 2.5 * shape.radius) bars.push(collider);
+  }
+  return bars;
 }
 
 function prepareBarLine(
@@ -877,7 +1002,12 @@ interface IRow {
   digit: IAutoMovieMotionHumanGrip.Digit;
   chain: IAutoMovieCurlChainUntilContact.IChain;
   grips: boolean;
-  close: Curl;
+  close: (
+    joints: IAutoMovieMotionHumanPosture["joints"],
+    fixed: readonly IAutoMovieCurlChainUntilContact.ICollider[],
+    barFixed?: readonly IAutoMovieCurlChainUntilContact.ICollider[],
+    hasBar?: boolean,
+  ) => IAutoMovieCurlChainUntilContact.IResult;
 }
 
 /**

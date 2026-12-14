@@ -109,6 +109,21 @@ export function prepareHighHandContest(
             side,
             shape: "flat",
             recourse: [],
+            elbow: {
+              type: "pole",
+              target: {
+                type: "offset",
+                of: { type: "place", name: "shoulder", side },
+                transform: {
+                  position: AutoMovieMotionHumanFrame.armOffset(context, side, {
+                    x: 0.2,
+                    y: 0.15,
+                    z: 0.55,
+                  }),
+                  rotation: AutoMovieEngineQuaternion.identity(),
+                },
+              },
+            },
             stages: [
               {
                 type: "goal",
