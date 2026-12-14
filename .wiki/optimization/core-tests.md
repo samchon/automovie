@@ -19,6 +19,7 @@ This page records the `packages/core` test work on branch `perf/motion-productio
 | c028e649dc | Restores the facade checks the fold dropped: the minorant's `construction` error kind, input immutability on every call, and periodic cubic control immutability and wrapped phases. |
 | 0a2f85a297 | Adds the first suite for `measureRenderTextureClosure`. |
 | 4170b1dff3 | Realizes each shared split once in `AutoMovieCoreConstructionSplitSeam.test.ts` and `AutoMovieCoreConstructionSplitCompose.test.ts`, and removes their 45 `@evidence` lines. |
+| 318c94aa28 | Adds suites for `AutoMovieCoreSubjectDescriber` and for the box, capsule and hull paths of `prepareShapeLocalQuery`, and fixes the closure suite's material colour. |
 
 The earlier commits 928d6daf0e through acf777310c moved topical suites into their solver, boundary and validation owners.
 
@@ -49,5 +50,5 @@ Of 27 single-call delegator suites, 4 were folded into their owners. The other 2
 ## Verification gaps
 
 - The two new suites from this round, `AutoMovieCoreSubjectDescriber.test.ts` and `prepareShapeLocalQuery.test.ts`, have not run. The brief allows execution only in the integrated batch.
-- The shared type watch reported TS2739 for the material fixture in `measureRenderTextureClosure.test.ts`. The fixture now sets `a` and `hex`. No completed watch cycle confirms the fix yet.
+- The type watch cycle started at 02:44:28 on December 15, 2026 reported no core error after the TS2739 fix and both new suites. Its only errors were in `packages/render/src/internal/scene-assembly/buildSparseMorphLayout.test.ts`, outside this scope.
 - No full suite or CI run covers these commits.
