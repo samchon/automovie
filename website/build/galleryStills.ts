@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
-import type { Browser, Locator, Page } from "playwright-core";
+import type { Browser, Locator, Page, Response } from "playwright-core";
 
 import { BakedTake } from "@automovie/gallery";
 import type { ITake } from "@automovie/gallery";
@@ -20,26 +20,45 @@ const VIEWS: readonly string[] = ["Side", "Three-quarter", "Front"];
 const SITE: string = path.resolve(__dirname, "..");
 const OUT: string = path.join(SITE, ".shots", "gallery-stills");
 
-/** Every second source frame and the frames bracketing each named event. */
-function frames(take: ITake): number[] {
-  const last: number = take.track.frames - 1;
-  const fps: number = take.track.fps;
-  const needed: Set<number> = new Set([last]);
-  for (let frame: number = 0; frame < last; frame += 2) needed.add(frame);
-  for (const track of take.timeline.tracks)
-    for (const span of track.spans)
-      for (const seconds of [
-        span.from,
-        span.to,
-        ...span.events.map((event) => event.seconds),
-      ]) {
-        const index: number = Math.round(seconds * fps);
-        for (const frame of [index - 1, index, index + 1])
-          if (frame >= 0 && frame <= last) needed.add(frame);
-      }
-  return [...needed].sort(
-    (left: number, right: number): number => left - right,
+/** One sheet of adjacent frames. Keep the native stills for contact details. */
+async function writeSheet(
+  page: Page,
+  file: string,
+  first: number,
+  sources: string[],
+): Promise<void> {
+  const png: string = await page.evaluate(
+    async ({ first, sources }): Promise<string> => {
+      const columns: number = 4;
+      const width: number = 400;
+      const images: HTMLImageElement[] = sources.map((source: string) => {
+        const image: HTMLImageElement = new Image();
+        image.src = source;
+        return image;
+      });
+      await Promise.all(images.map((image) => image.decode()));
+      const height: number = Math.round(
+        (width * images[0]!.height) / images[0]!.width,
+      );
+      const canvas: HTMLCanvasElement = document.createElement("canvas");
+      canvas.width = columns * width;
+      canvas.height = Math.ceil(images.length / columns) * (height + 22);
+      const context: CanvasRenderingContext2D = canvas.getContext("2d")!;
+      context.fillStyle = "#fff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.fillStyle = "#111";
+      context.font = "16px monospace";
+      images.forEach((image, index): void => {
+        const x: number = (index % columns) * width;
+        const y: number = Math.floor(index / columns) * (height + 22);
+        context.drawImage(image, x, y, width, height);
+        context.fillText(String(first + index), x + 4, y + height + 17);
+      });
+      return canvas.toDataURL();
+    },
+    { first, sources },
   );
+  fs.writeFileSync(file, Buffer.from(png.slice(png.indexOf(",") + 1), "base64"));
 }
 
 /** Seek through the playback control and wait for the shared stage to draw. */
@@ -84,33 +103,53 @@ async function capture(
   },
 ): Promise<void> {
   const served: URL = new URL(`scenes/${id}/`, base);
-  const bytes: Buffer = fs.readFileSync(
-    path.join(SITE, "out", "baked", "scenes", `${id}.take`),
-  );
+  const url: URL = new URL(`baked/scenes/${id}.take`, base);
+  const [response]: [Response, Response | null] = await Promise.all([
+    page.waitForResponse(url.href),
+    page.goto(served.href, { waitUntil: "load" }),
+  ]);
+  if (!response.ok())
+    throw new Error(`${url.href} returned ${response.status()}`);
+  const bytes: Buffer = await response.body();
   const take: ITake = BakedTake.decode(gunzipSync(bytes));
   const folder: string = path.join(round.folder, id);
   fs.mkdirSync(folder, { recursive: true });
-  await page.goto(served.href, { waitUntil: "load" });
   const canvas: Locator = page
-    .locator('.am-scene-view[aria-busy="false"] canvas')
+    .locator('.am-scene-view[data-take="ready"] canvas')
     .first();
   await canvas.waitFor({ timeout: 60000 });
   const box: Awaited<ReturnType<Locator["boundingBox"]>> =
     await canvas.boundingBox();
-  const instants: number[] = frames(take);
+  const instants: number[] = Array.from(
+    { length: take.track.frames },
+    (_, frame: number): number => frame,
+  );
   for (const view of VIEWS) {
+    const sources: string[] = [];
     await page
       .getByRole("group", { name: "View" })
       .getByRole("button", { name: view, exact: true })
       .click();
     for (const frame of instants) {
       await seek(page, frame);
-      await canvas.screenshot({
-        path: path.join(
-          folder,
-          `${view.toLowerCase()}-${String(frame).padStart(4, "0")}.png`,
-        ),
-      });
+      const source: string = await canvas.evaluate(
+        (element: HTMLCanvasElement): string => element.toDataURL(),
+      );
+      const name: string = `${view.toLowerCase()}-${String(frame).padStart(4, "0")}`;
+      fs.writeFileSync(
+        path.join(folder, `${name}.png`),
+        Buffer.from(source.slice(source.indexOf(",") + 1), "base64"),
+      );
+      sources.push(source);
+      if (sources.length === 16 || frame === instants.length - 1) {
+        await writeSheet(
+          page,
+          path.join(folder, `${name}-sheet.png`),
+          frame + 1 - sources.length,
+          sources,
+        );
+        sources.length = 0;
+      }
     }
   }
   fs.writeFileSync(
@@ -185,7 +224,7 @@ async function main(): Promise<void> {
   const workingTree: boolean =
     execFileSync(
       "git",
-      ["status", "--porcelain", "--", "website", "packages"],
+      ["status", "--porcelain", "--", "website", "gallery", "packages"],
       { encoding: "utf8", cwd: path.join(SITE, "..") },
     ).trim() !== "";
   const started: string = new Date().toISOString().replaceAll(":", "-");

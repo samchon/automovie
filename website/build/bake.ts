@@ -1,8 +1,9 @@
 // Precompute the gallery's takes and posters before the website export.
 //
-//   pnpm run bake [--jobs <n>] [--only <pattern>]
+//   pnpm run bake [--jobs <n>] [--only <pattern>] [--review]
 //                 [--take-timeout <seconds>] [--budget <seconds>]
 //
+// Use --review for 30 fps contact strips. The default is the gallery playback rate.
 // The parent reuses verified results and assigns one take at a time to each
 // resident process. It retains completed results if a take fails and updates the
 // gallery only after every selected scene plays and passes its checks. The
@@ -62,6 +63,9 @@ const OUT: string = path.resolve(
  * under.
  */
 interface IChildJob extends IBakeWorkerJob {
+  /** Samples per second, part of the result key. */
+  fps: number;
+
   /** What is performed. */
   composition: IBakeJob["composition"];
 
@@ -125,7 +129,7 @@ function child(staged: string, takeTimeout: number): void {
       let performance: AutoMovieMotionHumanPerformance | undefined;
       const made: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
         job.composition,
-        SCENE_FPS,
+        job.fps,
         job.checks.length === 0
           ? undefined
           : (built: AutoMovieMotionHumanPerformance | undefined): void => {
@@ -212,6 +216,7 @@ function wholeOption(
 async function main(): Promise<void> {
   const argv: string[] = process.argv.slice(2);
   if (argv[0] === "--child") return child(argv[1]!, Number(argv[2]));
+  const fps: number = argv.includes("--review") ? 30 : SCENE_FPS;
   const selection: number = argv.indexOf("--only");
   if (selection !== -1 && argv[selection + 1] === undefined)
     throw new Error("--only requires a take pattern");
@@ -244,7 +249,7 @@ async function main(): Promise<void> {
   );
   if (jobs.length === 0) throw new Error("No take matches --only");
   const keyed: IKeyed[] = jobs.map((job: IBakeJob): IKeyed => {
-    const key: string = bakeCache.take(sources, job.composition, SCENE_FPS);
+    const key: string = bakeCache.take(sources, job.composition, fps);
     // A scene job performs its scene's first take.
     const take: checkSceneTakes.ITakeJob | undefined =
       job.kind === "scene" && played.has(job.id)
@@ -283,6 +288,7 @@ async function main(): Promise<void> {
     if (childJob === undefined) {
       childJob = {
         key,
+        fps,
         id: `${job.kind} ${job.id}`,
         composition: job.composition,
         checks: [],
@@ -365,7 +371,7 @@ async function main(): Promise<void> {
         `Gallery unchanged: ${baked} new takes, ${describeRefusals(report)}, ${run.summary}, ${reused} reused results.`,
       );
     }
-    publish(keyed, catalog, only !== null, `${sources}:${checks}:${SCENE_FPS}`);
+    publish(keyed, catalog, only !== null, `${sources}:${checks}:${fps}`);
   } finally {
     if (staged !== null) fs.rmSync(staged, { recursive: true, force: true });
   }
