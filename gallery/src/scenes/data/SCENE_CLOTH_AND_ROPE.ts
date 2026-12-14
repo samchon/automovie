@@ -91,7 +91,7 @@ const ROPE_DEPTH = 0.3;
 const ROPE_DIAMETER = 0.02;
 const ROPE = textile("rope", "createCord", "rope", ROPE_X + 1.1, BAR, ROPE_DEPTH, 0,
   { length: 3, diameter: ROPE_DIAMETER }, grid(1, 31, BAR, 1 / 180, 0.7));
-const ROPE_GRIPS = spread(ROPE_X, 0.4, BAR + ROPE_DIAMETER / 2, ROPE_DEPTH);
+const ROPE_GRIPS = spread(ROPE_X, 0.4, BAR, ROPE_DEPTH);
 
 const SHOE = object("shoe", "createLaceUpShoe", undefined, ROPE_X, 0.49, 0, BAR);
 const SHOE_MODEL = SceneArchetype.model(SHOE);

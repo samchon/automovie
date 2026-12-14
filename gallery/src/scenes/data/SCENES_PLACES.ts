@@ -194,14 +194,14 @@ export const SCENES_PLACES: readonly IScene[] = [
           recruit: "head",
           cue: "seen",
           target: at("ada", "face"),
-          duration: 1.2,
+          duration: 0.5,
         }),
         act("checkWatch"),
         // Only the wait may be interrupted by the beckon.
-        act("stand", { hold: 2 }),
+        act("stand", { hold: 4 }),
         act(
           "walk",
-          { to: to(0.55, 0.4) },
+          { to: to(0.5, 0.42) },
           {
             sync: {
               of: "door-beckon",

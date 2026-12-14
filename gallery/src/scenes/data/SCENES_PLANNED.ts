@@ -320,8 +320,12 @@ function vanDoorStance(
   const sign = side === "left" ? 1 : -1;
   const inward: IAutoMovieVector3 = { x: sign * along.z, y: 0, z: -sign * along.x };
   const middle = AutoMovieEngineVector3.addScaled(closed, AutoMovieEngineVector3.subtract(open, closed), 0.5);
-  // Author a quarter metre of clearance and put the working shoulder on the chord's middle.
-  const mark = AutoMovieEngineVector3.addScaled(AutoMovieEngineVector3.addScaled(middle, inward, 0.25), along, -0.18);
+  // Author 0.31 m of clearance and put the working shoulder on the chord's middle.
+  const mark = AutoMovieEngineVector3.addScaled(
+    AutoMovieEngineVector3.addScaled(middle, inward, 0.31),
+    along,
+    -0.18,
+  );
   return { x: mark.x, z: mark.z, yaw: Math.atan2(-inward.x, -inward.z) / AutoMovieEngineQuaternion.DEG2RAD };
 }
 
@@ -370,7 +374,7 @@ const TAILGATE_TOP: number =
  * the scene's choice, a body's half-depth and a little room, so the tailgate
  * comes down clear of the opener.
  */
-const TAILGATE_CLEAR: number = 0.125;
+const TAILGATE_CLEAR: number = 0.155;
 
 /** The tailgate opener's stance behind the pickup, world metres along Z. */
 const TAILGATE_STANCE: number =
@@ -909,7 +913,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       person("ugo", "m2", DIVE_POOL.x - 2 * DIVE_POOL.lane - 1, DIVE_POOL.z, 90, [
         act("stand", { hold: 0.6 }),
         act("salto", {
-          apex: 0.9,
+          apex: 0.78,
           push: 0.5,
           depth: 90,
           somersaults: -1,
@@ -940,7 +944,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
           [
             act("stand", { hold: 1.2 }),
             act("dive", {
-              support: { kind: "prop", subject: "block" },
+              support: { kind: "prop", subject: "block", point: "platform" },
               water: DIVE_POOL.water,
               to: {
                 type: "world",
@@ -963,7 +967,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
                 },
               },
               lineup: 0.15,
-              stop: 0.8,
+              stop: 0.9,
             }),
           ],
         ),
@@ -1039,7 +1043,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       ]),
     ],
     [
-      { ...object("vault", "createTable", "coffee", -1.5, 0.65), fixed: true },
+      { ...object("vault", "createTable", "coffee", -1.5, 0.72), fixed: true },
       { ...object("ledge", "createTable", "coffee", -1.5, 2.95, 180), fixed: true },
       {
         ...object("rails", "createLadder", "fixed", 1.5, 2.6, 180, 0, {

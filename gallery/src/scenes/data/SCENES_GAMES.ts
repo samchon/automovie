@@ -497,7 +497,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       ]),
       person("v4", "m2", 1.5, 2.6, 180, [
         act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 5 }),
-        act("stand", { hold: 1.5 }),
+        act("stand", { hold: 1.5, sway: 0 }),
         // The block's apex meets the spike: the feet leave the 0.25 s a 0.3 m
         // rise takes, sqrt(2 apex / g), before the spiker's stroke.
         ...leap(1.5, 2.4, 180, {
@@ -510,7 +510,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         }),
         act("step", { direction: "back", steps: 1 }),
         act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 1 }),
-        act("stand", { hold: 1 }),
+        act("stand", { hold: 1, sway: 0 }),
         ...leap(1.5, 2.4, 180, {
           sync: {
             of: "vb-spike2",
@@ -521,7 +521,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         }),
         act("step", { direction: "back", steps: 1 }),
         act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 1 }),
-        act("stand", { hold: 1 }),
+        act("stand", { hold: 1, sway: 0 }),
         ...leap(1.5, 2.4, 180, {
           sync: {
             of: "vb-spike3",
@@ -572,25 +572,25 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("gesture", { kind: "fistPump", count: 1, pump: FIST_PUMP }),
       ]),
       person("kee", "m2", 0, 11, 180, [
-        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 6 }),
+        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 3 }),
         act("step", { direction: "left", steps: 1 }),
         act("step", { direction: "right", steps: 1 }),
-        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 6 }),
+        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 3 }),
         act("step", { direction: "right", steps: 1 }),
         act("step", { direction: "left", steps: 1 }),
         act("crouch", { hold: 0.3 }),
-        act("stand", { hold: 1.9 }),
+        act("stand", { hold: 4.5, sway: 0 }),
         act(
           "goalkeeperDiveLeft",
           { feet: "both", push: 0.2, velocity: { x: -2.35, y: 1.2, z: -0.14 }, friction: 0.55, settle: 0.62 },
           { sync: { of: "pen-kick", event: "stroke", offset: 0.1 } },
         ),
       ]),
-      person("def", "f1", 3, 3, 240, [
-        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 8 }),
-        act("rest", { left: "hip", right: "hip", hold: 1.5 }),
-        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 6 }),
-        act("stand", { hold: 1.9 }),
+      person("def", "f1", 3, 3, 349, [
+        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 4 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.2 }),
+        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 4 }),
+        act("stand", { hold: 4.5 }),
         act(
           "run",
           { to: to(2.6, 5), pace: "sprint" },

@@ -14,7 +14,7 @@ const DIAMETER: number = 0.02;
 const BENCH: number = 1.067;
 const BENCH_DEPTH: number = 0.813;
 const DEPTH: number = 0.06;
-const MARK: number = 1.68;
+const MARK: number = 1.44;
 const DRAW_X: number = -0.08;
 const LIFT: number = 0.1;
 const READY: number = 0.4;
@@ -51,7 +51,7 @@ function onRope(particle: number, dx: number, dy: number): IAutoMovieMotionFrame
   return {
     type: "world",
     transform: {
-      position: { x: LENGTH * (0.5 - particle / (ROWS - 1)) + dx, y: BENCH + DIAMETER / 2 + dy, z: DEPTH },
+      position: { x: LENGTH * (0.5 - particle / (ROWS - 1)) + dx, y: BENCH + dy, z: DEPTH },
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     },
   };
@@ -92,11 +92,11 @@ export const SCENE_TUG_OF_WAR: IScene = scene(
   [
     person("ari", "m1", -MARK, 0.12, 90, [
       act("stand", { hold: READY, sway: 0 }),
-      act("pullRope", pull(30, 28), { sync: { of: "rehearsal", event: "ready" } }),
+      act("pullRope", pull(29, 28), { sync: { of: "rehearsal", event: "ready" } }),
     ]),
     person("bez", "m2", MARK, 0, -90, [
       act("stand", { hold: READY, sway: 0 }),
-      act("pullRope", pull(0, 2), { sync: { of: "rehearsal", event: "ready" } }),
+      act("pullRope", pull(1, 2), { sync: { of: "rehearsal", event: "ready" } }),
     ]),
   ],
   [
